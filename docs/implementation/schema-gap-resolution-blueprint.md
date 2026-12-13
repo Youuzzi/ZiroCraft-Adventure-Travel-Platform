@@ -185,7 +185,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ### 7.1 Implemented schema baseline
 
-Migration Prisma/SQL `20261207150000_sg008_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS mengikat upload intent ke PaymentExceptionReturnPayoutAttempt yang dimiliki exception yang sama; typed financial-claim validation dijalankan saat attempt difinalisasi menjadi RETURN_FUNDS resolution setelah tabel attempt/resolution tersedia. Ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
+Migration Prisma/SQL `20261207150000_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS mengikat upload intent ke PaymentExceptionReturnPayoutAttempt yang dimiliki exception yang sama; typed financial-claim validation dijalankan saat attempt difinalisasi menjadi RETURN_FUNDS resolution setelah tabel attempt/resolution tersedia. Ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
 
 ### 7.2 Proposed V1 purpose vocabulary
 
@@ -341,7 +341,7 @@ This is a dependency audit only; it does not authorize implementation before Doc
 
 The first four independent schema-integrity packages are implemented on branch `feat/m1-schema-integrity-foundation`, PR #112, exact head `6f7639444d986bf68ad7c3cc4503aca195ade359`. CI run #2269 (`48892320412`) is SUCCESS on that exact head: Prisma validate/generate, all 12 migrations on PostgreSQL 18.7, catalog assertions, SG-008 preflight/behavior, M1 behavior probes, lint, typecheck, tests, and build. The target schema now has 99 Prisma models / tables and 852 scalar fields; catalog counts are 99 tables/PK, 183 FK (31 composite), 117 non-primary unique indexes (22 partial/expression), 46 operational indexes, 189 CHECK constraints, and 51 user triggers.
 
-This is a clean-database CI result, not proof that an existing customer/production database is ready. Before applying migrations to any populated environment, run `packages/database/prisma/preflight/m1_schema_integrity_preflight.sql` against the eight-migration baseline and independently verify provider-side storage objects. Any nonzero preflight count requires explicit disposition; migrations intentionally stop instead of rewriting/deleting historical facts. PR #112 remains Draft/Open/Unmerged; no production database was migrated. M1 runtime checkout/Payment/refund services are not implemented merely by these schema migrations.
+This is a clean-database CI result, not proof that an existing customer/production database is ready. Before applying migrations to any populated environment, run `packages/database/prisma/preflight/schema_integrity_preflight.sql` against the eight-migration baseline and independently verify provider-side storage objects. Any nonzero preflight count requires explicit disposition; migrations intentionally stop instead of rewriting/deleting historical facts. PR #112 remains Draft/Open/Unmerged; no production database was migrated. M1 runtime checkout/Payment/refund services are not implemented merely by these schema migrations.
 
 ### 11.6 Exact baseline verification against `main` — refreshed 12 Desember 2026
 
@@ -352,9 +352,9 @@ The source-level object verification above was performed against `main` using `p
 3. `20261205100000_mfa_replay_and_challenge_expiry`
 4. `20261206100000_durable_rate_limit_buckets`
 5. `20261206110000_recovery_code_rotation`
-6. `20261207100000_sg001_booking_public_checkout`
-7. `20261207150000_sg008_media_asset_purpose_isolation`
-8. `20261208100000_sg003_execution_checklist_scopes`
+6. `20261207100000_booking_public_checkout`
+7. `20261207150000_media_asset_purpose_isolation`
+8. `20261208100000_execution_checklist_scopes`
 
 This confirms the dependency graph's existing-object assumptions and corrects the Team Directory association-guard count. It does not validate production data, provider object versions, deployed database state, or runtime behavior. All proposed changes remain additive/forward-only with fail-closed preflight; no migration is created or authorized by this audit.
 
