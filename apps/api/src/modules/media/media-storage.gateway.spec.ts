@@ -20,6 +20,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
   delete process.env.MEDIA_STORAGE_GATEWAY_URL;
   delete process.env.MEDIA_STORAGE_GATEWAY_API_KEY;
+
+  it('confirms an unpinned quarantine key is absent only when the provider reports zero versions', async () => {
+    const fetchMock = mockGatewayResponse({
+      storageKey: 'private/quarantine/asset-1', objectVersions: [],
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.verifyObjectAbsent({ storageKey: 'private/quarantine/asset-1' })).resolves.toBeUndefined();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/objects/inspect');
+  });
+
+  it('fails closed when an unpinned quarantine key has any provider version', async () => {
+    mockGatewayResponse({
+      storageKey: 'private/quarantine/asset-1', objectVersions: ['unknown-provider-version'],
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.verifyObjectAbsent({ storageKey: 'private/quarantine/asset-1' }))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED' } });
+  });
 });
 
 describe('MediaStorageGateway immutable object operations', () => {
