@@ -218,17 +218,31 @@ export class TeamMemberProfileService {
         `;
         if (!existing[0] || existing[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         if (existing[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
-        return { teamMemberProfileId: existing[0].response_reference, replayed: true };
+        const replay = await tx.$queryRaw<Array<{ slug: string; revision_id: string }>>`
+          SELECT profile.slug, revision.id AS revision_id
+          FROM team_member_profiles profile
+          INNER JOIN team_member_profile_revisions revision
+            ON revision.team_member_profile_id = profile.id AND revision.revision_number = 1
+          WHERE profile.id = ${existing[0].response_reference}::uuid
+        `;
+        if (!replay[0]) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+        return {
+          teamMemberProfileId: existing[0].response_reference, revisionId: replay[0].revision_id,
+          slug: replay[0].slug, status: 'INACTIVE', version: 2, replayed: true,
+        };
       }
 
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
       const nextOrder = await tx.$queryRaw<Array<{ sort_order: number }>>`
         SELECT COALESCE(MAX(sort_order), -1) + 1 AS sort_order
         FROM team_member_profiles WHERE status <> 'ARCHIVED'
       `;
-      await tx.$executeRaw`
+      const createdProfile = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO team_member_profiles (id, slug, category_code, sort_order)
         VALUES (${profileId}::uuid, ${input.slug}, ${input.categoryCode}, ${nextOrder[0]?.sort_order ?? 0})
+        ON CONFLICT (slug) DO NOTHING RETURNING id
       `;
+      if (!createdProfile[0]) throw new ConflictException({ code: 'TEAM_MEMBER_SLUG_ALREADY_EXISTS' });
       await tx.$executeRaw`
         INSERT INTO team_member_profile_revisions (
           id, team_member_profile_id, revision_number, content_snapshot, status, edited_by_user_id
@@ -454,6 +468,7 @@ export class TeamMemberProfileService {
     const responseReference = orderedProfileIds[0]!;
     return this.prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
         VALUES (${scope}, ${idempotencyKey}, ${requestHash}, ${responseReference}::uuid, clock_timestamp() + INTERVAL '24 hours')
