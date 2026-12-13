@@ -93,7 +93,7 @@ describe('TeamMemberProfileService', () => {
       teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
     }) => Promise<unknown | null>;
 
-    await expect(resolve({
+    await expect(resolve.call(service, {
       teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
       mediaAssetId: '00000000-0000-4000-8000-000000000002',
       usageRole: 'PORTRAIT',
@@ -111,7 +111,7 @@ describe('TeamMemberProfileService', () => {
       teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
     }) => Promise<unknown | null>;
 
-    await expect(resolve({
+    await expect(resolve.call(service, {
       teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
       mediaAssetId: '00000000-0000-4000-8000-000000000002',
       usageRole: 'PORTRAIT',
