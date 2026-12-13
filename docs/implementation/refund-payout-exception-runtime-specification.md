@@ -49,7 +49,7 @@ Database menegakkan:
 
 ## 4. Kontrak Media privat
 
-Domain Payment tidak memilih vendor storage. `RefundProofStorageGateway` memakai kontrak gateway internal yang netral vendor:
+Domain Payment tidak memilih vendor storage. Proof RefundPayoutException menggunakan `MediaStorageGateway` yang sama dengan shared Media Runtime; tidak ada adapter storage khusus Refund:
 
 ### Membuat target upload
 
