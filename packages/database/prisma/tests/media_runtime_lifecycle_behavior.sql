@@ -301,7 +301,7 @@ END;
 $cleanup_guard$;
 RESET SESSION AUTHORIZATION;
 
-DELETE FROM media_assets WHERE id IN (:'asset_id'::uuid, :'clean_asset_id'::uuid);
+DELETE FROM media_assets WHERE id IN (:'asset_id'::uuid, :'clean_asset_id'::uuid, :'quarantined_asset_id'::uuid);
 
 
 -- The dedicated cleanup identity receives only the tables needed for hold,
