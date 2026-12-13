@@ -82,4 +82,63 @@ BEGIN
 END;
 $guards$;
 
+
+-- A cleanup reservation serializes against later hold and retention-assignment inserts.
+SELECT gen_random_uuid() AS later_policy_id \\gset
+SELECT set_config('sg008.later_policy_id', :'later_policy_id', false);
+SELECT set_config('sg008.approver_id', :'approver_id', false);
+INSERT INTO data_retention_policies (
+  id, data_category, policy_version, retention_basis, retention_days, retention_action,
+  effective_from, status, approved_by_user_id
+) VALUES (
+  :'later_policy_id'::uuid, 'MEDIA_ASSET', 2, 'CI later retention fixture', 60, 'DELETE',
+  clock_timestamp() - INTERVAL '1 day', 'ACTIVE', :'approver_id'::uuid
+);
+
+SELECT gen_random_uuid() AS hold_case_id \\gset
+INSERT INTO legal_hold_cases (
+  id, case_reference, reason, status, opened_at, opened_by_user_id
+) VALUES (
+  :'hold_case_id'::uuid, 'CI-HOLD-' || :'hold_case_id',
+  'CI hold insertion race fixture', 'OPEN', clock_timestamp(), :'approver_id'::uuid
+);
+
+SET SESSION AUTHORIZATION media_cleanup_worker;
+UPDATE media_assets SET storage_delete_reserved_at = clock_timestamp()
+WHERE id = :'asset_id'::uuid;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_retention_worker_test;
+DO $late_retention_assignment$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    INSERT INTO retention_assignments (
+      retention_subject_id, retention_policy_id, retained_until, approved_by_user_id, approval_reference
+    ) VALUES (
+      current_setting('sg008.retention_subject_id')::uuid,
+      current_setting('sg008.later_policy_id')::uuid,
+      clock_timestamp() + INTERVAL '60 days',
+      current_setting('sg008.approver_id')::uuid,
+      'LEGAL-APPROVAL-CI-LATE'
+    );
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Retention assignment was appended after cleanup reservation'; END IF;
+END;
+$late_retention_assignment$;
+RESET SESSION AUTHORIZATION;
+
+DO $late_legal_hold$
+DECLARE caught BOOLEAN := false;
+BEGIN
+  BEGIN
+    INSERT INTO legal_hold_subjects (legal_hold_case_id, subject_type, subject_id)
+    VALUES (:'hold_case_id'::uuid, 'MEDIA_ASSET', :'asset_id'::uuid);
+  EXCEPTION WHEN OTHERS THEN caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Legal Hold was attached after cleanup reservation'; END IF;
+END;
+$late_legal_hold$;
+
 ROLLBACK;
