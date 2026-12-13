@@ -1,6 +1,6 @@
 # SG-001 / SG-008 — Spesifikasi Integrasi Frontend V1
 
-> Status: **baseline dokumentasi; aplikasi frontend belum tersedia pada baseline repository ini.** Dokumen ini merupakan kontrak integrasi untuk website publik dan Admin NUN di masa depan. Dokumen menetapkan perilaku pengguna dan interaksi API yang diwajibkan; dokumen ini bukan bukti bahwa frontend sudah diimplementasikan.
+> Status: **kontrak integrasi; kerangka aplikasi frontend tersedia pada repository terpisah, tetapi workflow CMS/Media belum diimplementasikan.** Dokumen ini menetapkan perilaku pengguna dan interaksi API yang diwajibkan; keberadaan shell/rute placeholder frontend bukan bukti bahwa fitur CMS/Media sudah terintegrasi.
 >
 > ZiroCraft bertanggung jawab merancang UI/UX. Referensi visual dan pengalaman pengguna menggunakan TigaDewa Adventure sebagai acuan; NUN tidak diminta merancang sitemap, struktur halaman, atau sistem visual. Konten bisnis seperti profil, foto, paket, itinerary, dan galeri dikelola NUN melalui CMS.
 
@@ -138,7 +138,7 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 ### 6.1 Website publik
 
 - `/team` memanggil `GET /public/pages/{teamDirectorySlug}` untuk published Page template `TEAM_DIRECTORY` (title, intro, editorial teamSummary), dan `GET /public/team-members` secara terpisah untuk kartu profil ACTIVE/published, filter kategori, dan pagination. Profile-list response tidak mengulang heading/intro/teamSummary; kedua sumber memiliki cache/version lifecycle masing-masing. Jika Page TEAM_DIRECTORY tidak published, halaman direktori menghasilkan 404 meskipun endpoint profil tetap merupakan resource list terpisah.
-- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Tautan Instagram, TikTok, email publik, dan WhatsApp resmi dibaca dari field `social.instagramUrl`, `social.tiktokUrl`, `contact.email`, dan `contact.whatsappNumber` pada `GET /public/site` published SiteConfigurationRevision; nilai kontak/akun yang diberikan Owner adalah seed content onboarding, bukan hardcoded constants.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Pada runtime PR #137, CTA WhatsApp dibentuk backend dari nomor pada published SiteConfigurationRevision `PRIMARY`; endpoint publik generik untuk membaca seluruh Site Configuration (termasuk tautan Instagram/TikTok/email) belum tersedia dan tidak boleh diasumsikan ada. Jangan menambahkan request ke `/public/site` sampai kontrak dan runtime Site Configuration tersedia.
 - Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
 
@@ -150,11 +150,22 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 - Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya asset CLEAN dapat di-attach. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima storage key/URL dari user.
 - `roleLabel`, statistik, credentials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan credentials terverifikasi oleh platform.
 
+### 6.3 Kontrak wire runtime Team Directory pada PR #137
+
+- Gunakan kontrak aktual di [Kontrak API CMS/Catalog, bagian wire runtime CMS–Media](../api/api-contracts-cms-catalog-scheduling-v1.md). Semua Admin route menggunakan session cookie; browser request harus menyertakan credentials. Mutasi wajib menyertakan `X-CSRF-Token` dari sesi Admin yang sama. Jangan menyimpan session cookie/token di localStorage.
+- Envelope Team Directory dan CMS Page adalah `{ data, meta }`; collection Team Directory memakai `meta.page`, `meta.pageSize`, `meta.totalItems`, `meta.totalPages`, dan `meta.requestId`. CMS Media mengembalikan object/list langsung tanpa envelope `data/meta`. Jangan menggunakan satu parser response yang mengasumsikan semua domain punya envelope identik.
+- Draft Team Directory mengirim `{ expectedRevisionId, contentSnapshot, mediaAssociations }`; `mediaAssociations` wajib berupa array, termasuk array kosong jika semua gambar dihapus. Association mengandung `mediaAssetId`, `usageRole` (`PORTRAIT` atau `GALLERY_IMAGE`), `sortOrder`, `altText?`, dan `caption?`. Tidak ada request attach terpisah.
+- Draft association mensyaratkan asset `CMS_CONTENT`, `CLEAN`, mempunyai pinned object version, belum direservasi/dihapus, dan visibility `PRIVATE` atau `PUBLIC`. Asset PRIVATE boleh dipreview dalam draft; publish hanya berhasil jika asset PUBLIC, delivery tidak diblokir, dan safe variants cocok dengan pinned object version/checksum.
+- `POST /admin/team-members/{profileId}/preview` hanya mengembalikan metadata preview. Untuk byte foto draft, gunakan `GET /admin/team-members/{profileId}/preview-media/{mediaAssetId}?revisionId={revisionId}` dengan session/permission yang sama. Endpoint ini mengembalikan binary, bukan JSON; gunakan object URL sementara dan revoke ketika gambar/komponen diganti atau dilepas.
+- `GET /public/pages/{slug}` menyediakan konten halaman TEAM_DIRECTORY yang published; `GET /public/team-members` menyediakan daftar profil secara terpisah; `GET /public/team-members/{slug}` menyediakan detail profil. Jika Page TEAM_DIRECTORY belum published, halaman direktori harus menangani 404 walaupun endpoint daftar profil secara teknis tetap tersedia.
+- `POST /admin/cms/pages` dan `POST /admin/team-members` memerlukan `Idempotency-Key`; draft update memakai optimistic concurrency melalui `expectedRevisionId`. Publish/unpublish/archive dan make-public memerlukan fresh TOTP step-up sesuai kontrak.
+- Frontend jangan membangun public image URL dari `mediaAssetId`, object key, object version, atau URL upload capability. Render hanya PublicMediaRef/delivery reference yang disediakan response publik. Upload target singkat hanya untuk transfer file dan tidak boleh dipakai sebagai URL tampilan.
+
 ## 7. Integrasi media Admin SG-008
 
 ### 7.1 Pustaka media CMS
 
-- UI media CMS hanya memanggil route list/read/upload/complete/attach khusus CMS.
+- UI media CMS hanya memanggil route khusus CMS yang tersedia: `GET /admin/cms/media`, `GET /admin/cms/media/{mediaAssetId}`, `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, `POST /admin/cms/media/{mediaAssetId}/rescan`, dan `POST /admin/cms/media/{mediaAssetId}/make-public`. Tidak ada endpoint attach terpisah; asosiasi media Team Directory dikirim melalui `PUT /admin/team-members/{profileId}/draft` pada field `mediaAssociations`.
 - Server menetapkan `CMS_CONTENT`; UI tidak mengirim purpose atau visibility sebagai field tepercaya.
 - Tampilkan hanya asset yang dikembalikan untuk actor CMS sesuai permission dan resource scope.
 - Unggah JPEG/PNG sesuai policy dari server. Tampilkan progress, verifikasi, status scan, dan error yang dapat ditindaklanjuti.
