@@ -225,6 +225,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $func$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'DRAFT' OR NEW.published_at IS NOT NULL THEN
+      RAISE EXCEPTION 'New team member profile revisions must start DRAFT';
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF NEW.team_member_profile_id IS DISTINCT FROM OLD.team_member_profile_id
      OR NEW.revision_number IS DISTINCT FROM OLD.revision_number
      OR NEW.content_snapshot IS DISTINCT FROM OLD.content_snapshot
@@ -272,7 +279,7 @@ END;
 $func$;
 
 CREATE TRIGGER team_member_profile_revision_lifecycle_guard
-  BEFORE UPDATE ON team_member_profile_revisions
+  BEFORE INSERT OR UPDATE ON team_member_profile_revisions
   FOR EACH ROW EXECUTE FUNCTION guard_team_member_profile_revision_lifecycle();
 
 
@@ -298,7 +305,7 @@ END;
 $func$;
 
 CREATE CONSTRAINT TRIGGER team_member_profile_revision_pointer_integrity
-  AFTER UPDATE ON team_member_profile_revisions
+  AFTER INSERT OR UPDATE ON team_member_profile_revisions
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION validate_team_member_profile_revision_pointer_change();
 
@@ -316,12 +323,18 @@ BEGIN
   PERFORM 1 FROM team_member_profiles
   WHERE id = NEW.team_member_profile_id
   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Team member profile owner was not found';
+  END IF;
   SELECT status INTO revision_status
   FROM team_member_profile_revisions
   WHERE id = NEW.team_member_profile_revision_id
     AND team_member_profile_id = NEW.team_member_profile_id
   FOR UPDATE;
-  IF revision_status IS DISTINCT FROM 'DRAFT' THEN
+  IF revision_status IS DISTINCT FROM 'DRAFT' OR NOT EXISTS (
+    SELECT 1 FROM team_member_profiles
+    WHERE id = NEW.team_member_profile_id AND current_draft_revision_id = NEW.team_member_profile_revision_id
+  ) THEN
     RAISE EXCEPTION 'Team member media can only be attached to the current draft revision';
   END IF;
 
@@ -416,12 +429,26 @@ BEGIN
       RAISE EXCEPTION 'Team member current draft pointer is inconsistent';
     END IF;
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM team_member_profile_revisions
+    WHERE team_member_profile_id = profile_row.id AND status = 'DRAFT'
+      AND id IS DISTINCT FROM profile_row.current_draft_revision_id
+  ) THEN
+    RAISE EXCEPTION 'Team member profile has an unreferenced DRAFT revision';
+  END IF;
   IF profile_row.published_revision_id IS NOT NULL THEN
     SELECT status INTO published_state FROM team_member_profile_revisions
     WHERE id = profile_row.published_revision_id AND team_member_profile_id = profile_row.id;
     IF published_state IS DISTINCT FROM 'PUBLISHED' THEN
       RAISE EXCEPTION 'Team member published pointer is inconsistent';
     END IF;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM team_member_profile_revisions
+    WHERE team_member_profile_id = profile_row.id AND status = 'PUBLISHED'
+      AND id IS DISTINCT FROM profile_row.published_revision_id
+  ) THEN
+    RAISE EXCEPTION 'Team member profile has an unreferenced PUBLISHED revision';
   END IF;
   IF profile_row.status = 'ACTIVE' AND profile_row.published_revision_id IS NULL THEN
     RAISE EXCEPTION 'Active team member profile requires a published pointer';
