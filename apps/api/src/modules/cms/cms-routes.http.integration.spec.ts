@@ -22,7 +22,7 @@ describe('CMS and Team Directory HTTP authorization', () => {
     getAdmin: vi.fn().mockResolvedValue({ id: 'page-1' }),
     create: vi.fn().mockResolvedValue({ id: 'page-1' }),
     preview: vi.fn().mockResolvedValue({ revisionId: 'revision-1' }),
-    updateDraft: vi.fn(),
+    updateDraft: vi.fn().mockResolvedValue({ revisionId: 'revision-2' }),
     renameSlug: vi.fn(),
     publish: vi.fn().mockResolvedValue({ status: 'PUBLISHED' }),
     unpublish: vi.fn(),
@@ -119,6 +119,46 @@ describe('CMS and Team Directory HTTP authorization', () => {
     });
     expect(accepted.status).toBe(201);
     expect(pages.create).toHaveBeenCalledOnce();
+  });
+
+  it('requires the dedicated update permission and CSRF for CMS draft changes', async () => {
+    const pageId = '00000000-0000-4000-8000-000000000001';
+    const body = {
+      expectedRevisionId: '00000000-0000-4000-8000-000000000002',
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: { title: 'Updated team page' },
+        mediaSlots: {},
+      },
+    };
+    currentUser.permissions = ['cms.page.read'];
+
+    const withoutPermission = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    expect(withoutPermission.status).toBe(403);
+    expect(pages.updateDraft).not.toHaveBeenCalled();
+
+    currentUser.permissions = ['cms.page.update'];
+    const withoutCsrf = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    expect(withoutCsrf.status).toBe(403);
+    expect(pages.updateDraft).not.toHaveBeenCalled();
+
+    const accepted = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toMatchObject({ data: { revisionId: 'revision-2' } });
+    expect(pages.updateDraft).toHaveBeenCalledOnce();
   });
 
   it('requires recent MFA step-up for CMS publication', async () => {
