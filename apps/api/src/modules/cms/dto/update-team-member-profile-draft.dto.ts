@@ -13,9 +13,10 @@ export class UpdateTeamMemberProfileDraftDto {
   @Type(() => TeamMemberContentDto)
   contentSnapshot!: TeamMemberContentDto;
 
+  @IsDefined()
   @IsArray()
   @ArrayMaxSize(21)
   @ValidateNested({ each: true })
   @Type(() => TeamMemberMediaAssociationDto)
-  mediaAssociations: TeamMemberMediaAssociationDto[] = [];
+  mediaAssociations!: TeamMemberMediaAssociationDto[];
 }
