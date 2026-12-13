@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { MediaDeliveryDatabase } from './media-delivery.database.js';
+import { MediaCleanupDatabase } from './media-cleanup.database.js';
+import { MediaCleanupWorker } from './media-cleanup.worker.js';
 import { MediaCacheInvalidationDatabase } from './media-cache-invalidation.database.js';
 import { MediaCacheInvalidationWorker } from './media-cache-invalidation.worker.js';
 import { MediaDeliveryService } from './media-delivery.service.js';
@@ -20,6 +22,8 @@ import { MediaVisibilityService } from './media-visibility.service.js';
   imports: [IdentityAccessModule],
   providers: [
     MediaStorageGateway,
+    MediaCleanupDatabase,
+    MediaCleanupWorker,
     MediaImageProcessingGateway,
     MediaPublicDeliveryGateway,
     MediaRuntimeService,
