@@ -21,14 +21,14 @@ const displayVersion = 'postgres-worker-display-' + mediaAssetId;
 describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
   const audit = new AuditService();
-  let scannerDatabase: MediaScannerDatabase;
-  let variantDatabase: MediaVariantDatabase;
+  const scannerDatabase = new MediaScannerDatabase();
+  const variantDatabase = new MediaVariantDatabase();
   const scannerLogin = 'media_scan_it_' + randomUUID().replaceAll('-', '').slice(0, 12);
   const variantLogin = 'media_variant_it_' + randomUUID().replaceAll('-', '').slice(0, 12);
   const scannerPassword = randomUUID().replaceAll('-', '');
   const variantPassword = randomUUID().replaceAll('-', '');
-  let scannerUrl: string;
-  let variantUrl: string;
+  let scannerUrl = '';
+  let variantUrl = '';
 
   beforeAll(async () => {
     await db.$connect();
@@ -44,8 +44,6 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     variantConnection.username = variantLogin;
     variantConnection.password = variantPassword;
     variantUrl = variantConnection.toString();
-    scannerDatabase = new MediaScannerDatabase();
-    variantDatabase = new MediaVariantDatabase();
     await db.$executeRaw`
       INSERT INTO media_assets (
         id, storage_key, original_filename, mime_type, size_bytes, checksum,
@@ -77,6 +75,8 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
         await tx.$executeRaw`DELETE FROM media_assets WHERE id = ${mediaAssetId}::uuid`;
       });
     } finally {
+      await db.$executeRawUnsafe('REVOKE media_scanner FROM ' + scannerLogin);
+      await db.$executeRawUnsafe('REVOKE media_variant_processor FROM ' + variantLogin);
       await db.$executeRawUnsafe('DROP ROLE IF EXISTS ' + scannerLogin);
       await db.$executeRawUnsafe('DROP ROLE IF EXISTS ' + variantLogin);
       await db.$disconnect();
