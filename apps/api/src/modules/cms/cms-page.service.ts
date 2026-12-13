@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
@@ -69,7 +69,8 @@ export class CmsPageService {
     this.validateSlug(input.slug);
     const snapshot = this.templates.validate(input.templateKey, input.contentSnapshot);
     if (!key || key.length > 200) throw new BadRequestException({ code: 'CMS_PAGE_IDEMPOTENCY_KEY_REQUIRED' });
-    const scope = `cms.page.create:${actor}`, hash = JSON.stringify({ ...input, contentSnapshot: snapshot });
+    const scope = `cms.page.create:${actor}`;
+    const hash = createHash('sha256').update(JSON.stringify({ ...input, contentSnapshot: snapshot })).digest('hex');
     const pageId = randomUUID(), revisionId = randomUUID();
     return this.prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))`;
