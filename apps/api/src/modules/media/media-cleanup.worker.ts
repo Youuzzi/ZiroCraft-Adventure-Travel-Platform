@@ -8,7 +8,7 @@ import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';
 
 interface Message { id: string; aggregate_id: string; payload: unknown; attempt_count: number; }
-interface Intent { id: string; status: string; claimed_at: Date | null; delete_reserved_at: Date | null; deleted_at: Date | null; }
+interface Intent { id: string; status: string; uploaded_at: Date | null; claimed_at: Date | null; delete_reserved_at: Date | null; deleted_at: Date | null; }
 interface Asset { id: string; storage_key: string; storage_object_version: string | null; storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null; }
 interface Variant { storage_key: string; storage_object_version: string; }
 type CleanupExecutor = Pick<MediaCleanupPrismaClient, '$queryRaw' | '$executeRaw'>;
@@ -108,7 +108,11 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       if (!asset) return;
       const variants = await this.database.client.$queryRaw<Variant[]>        `SELECT storage_key, storage_object_version FROM media_asset_variants
           WHERE media_asset_id = ${event.assetId}::uuid ORDER BY profile`;
-      const versions = [...new Set([asset.storage_object_version!, ...variants.map(v => v.storage_object_version)])];
+      if (!asset.storage_object_version) {
+        if (variants.length > 0) throw new Error('MEDIA_CLEANUP_VARIANT_WITHOUT_SOURCE_VERSION');
+        await this.storage.verifyObjectAbsent({ storageKey: asset.storage_key });
+      }
+      const versions = [...new Set([...(asset.storage_object_version ? [asset.storage_object_version] : []), ...variants.map(v => v.storage_object_version)])];
       await this.delivery.invalidateMediaAsset({
         mediaAssetId: event.assetId, objectVersions: versions,
         idempotencyKey: 'media-cleanup-cache:' + message.id,
@@ -117,7 +121,9 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       for (const variant of variants) {
         await this.storage.deleteObjectVersion({ storageKey: variant.storage_key, objectVersion: variant.storage_object_version });
       }
-      await this.storage.deleteObjectVersion({ storageKey: asset.storage_key, objectVersion: asset.storage_object_version! });
+      if (asset.storage_object_version) {
+        await this.storage.deleteObjectVersion({ storageKey: asset.storage_key, objectVersion: asset.storage_object_version });
+      }
       await this.finish(message, event.assetId, event.intentId);
     } catch (error) { await this.retry(message, error); }
   }
@@ -148,7 +154,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       throw new Error('MEDIA_CLEANUP_RETENTION_NOT_ELAPSED');
     }
 
-    const intents = await tx.$queryRaw<Intent[]>      `SELECT id, status, claimed_at, delete_reserved_at, deleted_at
+    const intents = await tx.$queryRaw<Intent[]>      `SELECT id, status, uploaded_at, claimed_at, delete_reserved_at, deleted_at
         FROM media_asset_upload_intents
         WHERE id = ${intentId}::uuid AND media_asset_id = ${assetId}::uuid FOR UPDATE`;
     const intent = intents[0];
@@ -162,7 +168,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         FROM media_assets WHERE id = ${assetId}::uuid FOR UPDATE`;
     const asset = assets[0];
     if (!asset) throw new Error('MEDIA_CLEANUP_ASSET_NOT_FOUND');
-    if (!asset.storage_object_version) throw new Error('MEDIA_CLEANUP_OBJECT_VERSION_UNPROVEN');
+    if (!asset.storage_object_version && intent.uploaded_at) throw new Error('MEDIA_CLEANUP_OBJECT_VERSION_UNPROVEN');
     if (asset.storage_deleted_at || intent.deleted_at) return null;
 
     const refs = await tx.$queryRaw<Array<{ referenced: boolean }>>      `SELECT (
@@ -258,6 +264,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_CLEANUP_LEGAL_HOLD_BLOCKED', 'MEDIA_CLEANUP_RETENTION_NOT_ELAPSED',
       'MEDIA_CLEANUP_INTENT_NOT_FOUND', 'MEDIA_CLEANUP_INTENT_NOT_ORPHANED',
       'MEDIA_CLEANUP_ASSET_NOT_FOUND', 'MEDIA_CLEANUP_OBJECT_VERSION_UNPROVEN',
+      'MEDIA_CLEANUP_VARIANT_WITHOUT_SOURCE_VERSION', 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED',
       'MEDIA_CLEANUP_SOURCE_ASSOCIATION_EXISTS', 'MEDIA_CLEANUP_RESERVATION_MISSING',
     ]);
     const dead = permanent.has(code) || message.attempt_count >= 8;
