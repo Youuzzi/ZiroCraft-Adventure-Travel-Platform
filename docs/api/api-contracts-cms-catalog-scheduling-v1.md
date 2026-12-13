@@ -463,7 +463,9 @@ Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
 
 Public CMS response DTO projections untuk Site, Page, Media, dan Team sudah ditetapkan pada §2.6; item checklist ini tetap terbuka untuk seluruh Admin/Catalog/Pricing/Scheduling DTO, machine-readable OpenAPI, dan integration-test evidence.
-- [ ] Permission additions are seeded and negative authorization tests exist.
+- [x] Permission catalog entries `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*` didaftarkan melalui migration additive PR #137.
+- [ ] Verifikasi `role_permissions` untuk Owner/Admin pada deployment seed. Permission catalog migration tidak otomatis memberi akses kepada role; repository branch ini belum membuktikan mapping role instalasi NUN.
+- [ ] Negative authorization tests untuk seluruh CMS/Catalog permission dan resource scope. PR #137 menambahkan test metadata route Team Directory, termasuk deny `cms.team_member.read` untuk preview; cakupan HTTP/E2E dan domain lain masih perlu dilengkapi.
 
 
 #### 3.1.3 MediaAsset deletion-reservation and tombstone gate
