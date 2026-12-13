@@ -193,6 +193,21 @@
 | `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
 | `evidence.disclose` | Mengungkapkan Restricted Evidence kepada penerima berwenang bila capability diaktifkan | Opsional; verifikasi kewenangan/dasar hukum, subject scope, dan penerima; audit sebelum/bersamaan disclosure; tidak diaktifkan pada NUN V1 |
 
+### 3.1 Baseline grants Owner dan Admin untuk CMS/Media
+
+ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Role adalah kumpulan permission; setiap request tetap diperiksa oleh backend.
+
+| Role sistem | Grants CMS/Media |
+|---|---|
+| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
+| `ADMIN` | Seluruh permission `cms.page.*` dan `cms.team_member.*`, serta `cms.media.read` dan `cms.media.upload`. Tidak mendapat `cms.media.manage` secara default. |
+
+- `cms.media.manage` mencakup rescan dan persetujuan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC. Aksi ini dipisahkan dari hak mengedit atau menerbitkan konten; baseline hanya memberikannya kepada Owner.
+- Kedua role baseline ini tidak memperoleh permission `booking.*`, `payment.*`, `finance.*`, `scheduling.*`, atau `evidence.*`. Hak operasional, pembayaran, Finance, dan data sensitif harus diberikan melalui role/permission domain tersendiri.
+- `OWNER` adalah Owner pada instalasi klien, bukan Platform Administrator. Owner tidak otomatis memperoleh seluruh hak operasional.
+- Migration hanya membuat katalog permission, role sistem, dan relasi `role_permissions`. Migration tidak membuat akun Owner/Admin dan tidak menambahkan baris `user_roles`; provisioning akun tetap dilakukan melalui jalur bootstrap yang terotorisasi.
+- Role grants dapat diperluas secara eksplisit oleh migration domain berikutnya. Tidak ada pewarisan permission lintas domain hanya berdasarkan nama role.
+
 ### 3.1 Kontrak delegation dan role lifecycle
 
 - `identity.role.read` hanya membaca katalog role/permission yang aman dan current grants; tidak menampilkan secret atau data internal.
