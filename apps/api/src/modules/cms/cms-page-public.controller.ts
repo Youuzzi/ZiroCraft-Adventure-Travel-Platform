@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Param, Req } from '@nestjs/common';
+import { Controller, Get, Header, Param, Redirect, Req } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { CmsPageService } from './cms-page.service.js';
 
@@ -8,10 +8,10 @@ export class CmsPagePublicController {
 
   @Get(':slug')
   @Header('Cache-Control', 'no-store')
+  @Redirect()
   async get(@Param('slug') slug: string, @Req() request: ApiRequest) {
-    return {
-      data: await this.pages.getPublicPage(slug),
-      meta: { requestId: request.requestId },
-    };
+    const data = await this.pages.getPublicPage(slug);
+    if ('redirectTo' in data) return { url: data.redirectTo, statusCode: 308 };
+    return { data, meta: { requestId: request.requestId } };
   }
 }
