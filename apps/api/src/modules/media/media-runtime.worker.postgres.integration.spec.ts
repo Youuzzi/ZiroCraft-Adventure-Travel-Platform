@@ -17,7 +17,6 @@ const sourceVersion = 'postgres-worker-source-' + mediaAssetId;
 const sourceChecksum = 'a'.repeat(64);
 const thumbnailVersion = 'postgres-worker-thumbnail-' + mediaAssetId;
 const displayVersion = 'postgres-worker-display-' + mediaAssetId;
-const context = 'media-runtime-worker-postgres-integration';
 
 describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
