@@ -100,6 +100,10 @@ export class CmsPageService {
         if (existing[0].request_hash !== hash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
         return { pageId: existing[0].response_reference, replayed: true };
       }
+      const redirectCollision = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM slug_redirects WHERE entity_type='PAGE' AND lower(old_slug)=lower(${input.slug}) LIMIT 1
+      `;
+      if (redirectCollision[0]) throw new ConflictException({ code: 'CMS_PAGE_SLUG_REDIRECT_COLLISION' });
       const created = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO pages (id,slug,template_key,status) VALUES (${pageId}::uuid,${input.slug},${input.templateKey},'DRAFT')
         ON CONFLICT DO NOTHING RETURNING id
@@ -197,7 +201,7 @@ export class CmsPageService {
     });
   }
 
-  async preview(pageId: string, revisionId: string) {
+  async preview(pageId: string, revisionId: string, actor: string, ctx: AuditRequestContext) {
     const rows=await this.prisma.$queryRaw<Array<{template_key:string;slug:string;content_snapshot:unknown}>>`
       SELECT page.template_key,page.slug,revision.content_snapshot FROM pages page
       INNER JOIN page_revisions revision ON revision.page_id=page.id
@@ -205,6 +209,8 @@ export class CmsPageService {
     `;
     if(!rows[0]) throw new NotFoundException({code:'CMS_PAGE_REVISION_NOT_FOUND'});
     const snapshot=this.templates.validate(rows[0].template_key,rows[0].content_snapshot);
+    await this.audit.record(this.prisma,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_PREVIEWED',entityType:'PAGE',
+      entityId:pageId,outcome:'SUCCESS',requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId}});
     return {slug:rows[0].slug,templateKey:rows[0].template_key,revisionId,
       templateVersion:snapshot.templateVersion,schemaVersion:snapshot.schemaVersion,content:snapshot.content,seo:snapshot.seo??null};
   }
