@@ -71,6 +71,7 @@ describe('MediaCleanupWorker', () => {
     };
     const tx = {
       $queryRaw: vi.fn()
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'retention-subject' }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ retained_until: oldDate, data_category: 'MEDIA_ASSET', retention_action: 'DELETE' }])
