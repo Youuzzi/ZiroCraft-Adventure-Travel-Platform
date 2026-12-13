@@ -13,6 +13,7 @@ const routes = [
   ['create', 'cms.page.create'],
   ['preview', 'cms.page.preview'],
   ['updateDraft', 'cms.page.update'],
+  ['renameSlug', 'cms.page.update'],
   ['publish', 'cms.page.publish'],
   ['unpublish', 'cms.page.publish'],
 ] as const;
@@ -27,7 +28,7 @@ describe('CmsPageAdminController authorization contract', () => {
     expect(Reflect.getMetadata(REQUIRED_PERMISSIONS, CmsPageAdminController.prototype[method])).toEqual([permission]);
   });
 
-  it.each(['create', 'updateDraft', 'publish', 'unpublish'] as const)('%s requires CSRF', method => {
+  it.each(['create', 'updateDraft', 'renameSlug', 'publish', 'unpublish'] as const)('%s requires CSRF', method => {
     expect(Reflect.getMetadata(GUARDS_METADATA, CmsPageAdminController.prototype[method])).toContain(CsrfGuard);
   });
 
