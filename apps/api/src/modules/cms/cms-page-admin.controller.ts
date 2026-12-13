@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -18,12 +18,14 @@ export class CmsPageAdminController {
   constructor(private readonly pages: CmsPageService) {}
 
   @Get()
+  @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.page.read')
   async list(@Req() request: ApiRequest) {
     return { data: await this.pages.listAdmin(), meta: { requestId: request.requestId } };
   }
 
   @Post()
+  @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
   @RequirePermissions('cms.page.create')
   async create(@Body() body: CreateCmsPageDto, @Headers('idempotency-key') key: string | undefined,
@@ -33,12 +35,14 @@ export class CmsPageAdminController {
   }
 
   @Post(':pageId/preview')
+  @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.page.preview')
   async preview(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PreviewCmsPageDto, @Req() request: ApiRequest) {
     return { data: await this.pages.preview(pageId, body.revisionId), meta: { requestId: request.requestId } };
   }
 
   @Post(':pageId/draft')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
   @RequirePermissions('cms.page.update')
   async updateDraft(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: UpdateCmsPageDraftDto,
@@ -48,6 +52,7 @@ export class CmsPageAdminController {
   }
 
   @Post(':pageId/publish')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard, StepUpGuard)
   @RequirePermissions('cms.page.publish')
   @RequireStepUp(300)
@@ -58,6 +63,7 @@ export class CmsPageAdminController {
   }
 
   @Post(':pageId/unpublish')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard, StepUpGuard)
   @RequirePermissions('cms.page.publish')
   @RequireStepUp(300)
