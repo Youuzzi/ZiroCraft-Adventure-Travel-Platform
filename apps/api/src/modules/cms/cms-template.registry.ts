@@ -50,8 +50,8 @@ export class CmsTemplateRegistry {
       const summary = content.teamSummary as Record<string, unknown>;
       const keys = new Set(['totalMembers', 'totalTrips', 'averageRating']);
       if (Object.keys(summary).some(key => !keys.has(key))
-        || (summary.totalMembers !== undefined && (!Number.isSafeInteger(summary.totalMembers) || (summary.totalMembers as number) < 0))
-        || (summary.totalTrips !== undefined && (!Number.isSafeInteger(summary.totalTrips) || (summary.totalTrips as number) < 0))
+        || (summary.totalMembers !== undefined && (typeof summary.totalMembers !== 'number' || !Number.isSafeInteger(summary.totalMembers) || summary.totalMembers < 0))
+        || (summary.totalTrips !== undefined && (typeof summary.totalTrips !== 'number' || !Number.isSafeInteger(summary.totalTrips) || summary.totalTrips < 0))
         || (summary.averageRating !== undefined && (typeof summary.averageRating !== 'number'
           || !Number.isFinite(summary.averageRating) || summary.averageRating < 0 || summary.averageRating > 5))) {
         throw new Error('CMS_PAGE_TEAM_SUMMARY_INVALID');
