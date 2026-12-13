@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
+import type { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaLibraryService } from './media-library.service.js';
 
 const row = {
@@ -19,7 +20,7 @@ const row = {
 describe('MediaLibraryService', () => {
   it('lists only CMS metadata and never returns storage locator fields', async () => {
     const query = vi.fn(async (sql: string) => sql.includes('COUNT(*)') ? [{ total: 1n }] : [row]);
-    const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService);
+    const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService, { record: vi.fn() } as unknown as AuditService);
 
     await expect(service.listCmsMedia({ page: '2', pageSize: '10', scanStatus: 'pending_scan' })).resolves.toEqual({
       page: 2,
@@ -56,6 +57,40 @@ describe('MediaLibraryService', () => {
     expect(query.mock.calls[0]?.[0]).toContain('purpose = $2');
     expect(query.mock.calls[0]?.[1]).toBe(row.id);
     expect(query.mock.calls[0]?.[2]).toBe('CATALOG_CONTENT');
+  });
+
+  it('requeues only a pinned PENDING_SCAN asset and records the request', async () => {
+    const asset = {
+      id: row.id, purpose: 'CMS_CONTENT', scan_status: 'PENDING_SCAN',
+      storage_object_version: 'provider-version-1',
+      storage_delete_reserved_at: null, storage_delete_started_at: null, storage_deleted_at: null,
+    };
+    const query = vi.fn(async (strings: TemplateStringsArray) => {
+      const sql = strings.join(' ');
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-row' }];
+      if (sql.includes('FROM media_assets')) return [asset];
+      if (sql.includes('FROM outbox_messages')) return [];
+      return [];
+    });
+    const execute = vi.fn(async () => 1);
+    const tx = { $queryRaw: query, $executeRaw: execute };
+    const prisma = {
+      $queryRawUnsafe: vi.fn(),
+      $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
+    } as unknown as PrismaService;
+    const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
+    const service = new MediaLibraryService(prisma, audit);
+
+    await expect(service.requestCmsRescan(
+      row.id, '22222222-2222-4222-8222-222222222222',
+      'Retry pending scan after provider recovery', 'rescan-key-001', { requestId: 'rescan-test' },
+    )).resolves.toEqual({
+      mediaAssetId: row.id, scanStatus: 'PENDING_SCAN', replayed: false, alreadyQueued: false,
+    });
+    expect(execute).toHaveBeenCalledOnce();
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'MEDIA_ASSET_RESCAN_REQUESTED', entityId: row.id,
+    }));
   });
 
   it('rejects unsupported scan-status and visibility filters', async () => {
