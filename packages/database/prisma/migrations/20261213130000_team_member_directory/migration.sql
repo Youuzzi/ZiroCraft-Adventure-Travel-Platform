@@ -22,7 +22,7 @@ CREATE TABLE team_member_profiles (
   CONSTRAINT team_member_profiles_sort_order_ck CHECK (sort_order >= 0),
   CONSTRAINT team_member_profiles_version_ck CHECK (version > 0),
   CONSTRAINT team_member_profiles_distinct_pointers_ck CHECK (
-    current_draft_revision_id IS DISTINCT FROM published_revision_id
+    (current_draft_revision_id IS NULL OR published_revision_id IS NULL OR current_draft_revision_id <> published_revision_id)
   ),
   CONSTRAINT team_member_profiles_active_published_ck CHECK (
     status <> 'ACTIVE' OR published_revision_id IS NOT NULL
