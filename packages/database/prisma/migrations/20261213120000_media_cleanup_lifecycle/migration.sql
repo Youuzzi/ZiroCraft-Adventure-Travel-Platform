@@ -81,3 +81,59 @@ $func$;
 CREATE TRIGGER media_asset_upload_intents_cleanup_guard
   BEFORE UPDATE ON media_asset_upload_intents
   FOR EACH ROW EXECUTE FUNCTION guard_media_upload_intent_cleanup();
+
+
+-- Serialize new holds and retention assignments with an in-flight asset cleanup reservation.
+CREATE OR REPLACE FUNCTION guard_media_hold_during_cleanup()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $func$
+DECLARE reserved_at TIMESTAMPTZ(6);
+BEGIN
+  IF NEW.subject_type = 'MEDIA_ASSET' THEN
+    SELECT storage_delete_reserved_at INTO reserved_at
+    FROM media_assets WHERE id = NEW.subject_id FOR UPDATE;
+    IF FOUND AND reserved_at IS NOT NULL THEN
+      RAISE EXCEPTION 'A Legal Hold cannot be attached after media cleanup reservation';
+    END IF;
+  ELSIF NEW.subject_type = 'MEDIA_ASSET_UPLOAD_INTENT' THEN
+    SELECT delete_reserved_at INTO reserved_at
+    FROM media_asset_upload_intents WHERE id = NEW.subject_id FOR UPDATE;
+    IF FOUND AND reserved_at IS NOT NULL THEN
+      RAISE EXCEPTION 'A Legal Hold cannot be attached after upload intent cleanup reservation';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER legal_hold_subjects_media_cleanup_guard
+  BEFORE INSERT ON legal_hold_subjects
+  FOR EACH ROW EXECUTE FUNCTION guard_media_hold_during_cleanup();
+
+CREATE OR REPLACE FUNCTION guard_media_retention_assignment_during_cleanup()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $func$
+DECLARE subject_type_value VARCHAR(40); subject_id_value UUID; reserved_at TIMESTAMPTZ(6);
+BEGIN
+  SELECT subject_type, subject_id INTO subject_type_value, subject_id_value
+  FROM retention_subjects WHERE id = NEW.retention_subject_id FOR UPDATE;
+  IF subject_type_value = 'MEDIA_ASSET' THEN
+    SELECT storage_delete_reserved_at INTO reserved_at
+    FROM media_assets WHERE id = subject_id_value FOR UPDATE;
+    IF FOUND AND reserved_at IS NOT NULL THEN
+      RAISE EXCEPTION 'A retention assignment cannot be appended after media cleanup reservation';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$func$;
+
+CREATE TRIGGER retention_assignments_media_cleanup_guard
+  BEFORE INSERT ON retention_assignments
+  FOR EACH ROW EXECUTE FUNCTION guard_media_retention_assignment_during_cleanup();
