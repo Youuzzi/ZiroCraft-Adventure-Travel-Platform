@@ -13,6 +13,7 @@ import { RequireStepUp } from '../identity-access/authorization/step-up.decorato
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CreateDomainMediaUploadIntentDto } from '../media/dto/create-domain-media-upload-intent.dto.js';
 import { MakeMediaPublicDto } from '../media/dto/make-media-public.dto.js';
+import { RequestMediaRescanDto } from '../media/dto/request-media-rescan.dto.js';
 import { MediaLibraryService } from '../media/media-library.service.js';
 import { MediaRuntimeService } from '../media/media-runtime.service.js';
 import { MediaVisibilityService } from '../media/media-visibility.service.js';
@@ -68,6 +69,22 @@ export class CatalogMediaController {
     @Req() request: ApiRequest,
   ) {
     return this.media.completeCatalogUpload(mediaAssetId, user.userId, auditRequestContext(request));
+  }
+
+  @Post(':mediaAssetId/rescan')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.media.manage')
+  requestRescan(
+    @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
+    @Body() body: RequestMediaRescanDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.library.requestCatalogRescan(
+      mediaAssetId, user.userId, body.reason, idempotencyKey ?? '', auditRequestContext(request),
+    );
   }
 
   @Post(':mediaAssetId/make-public')
