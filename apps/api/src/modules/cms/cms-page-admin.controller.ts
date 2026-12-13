@@ -1,0 +1,69 @@
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import type { ApiRequest } from '../../common/request-context.js';
+import { auditRequestContext } from '../../common/request-context.js';
+import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
+import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
+import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
+import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
+import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
+import { CreateCmsPageDto, PublishCmsPageDto, UnpublishCmsPageDto, UpdateCmsPageDraftDto } from './dto/cms-page.dto.js';
+import { CmsPageService } from './cms-page.service.js';
+
+@Controller('admin/pages')
+@UseGuards(SessionAuthGuard, PermissionsGuard)
+export class CmsPageAdminController {
+  constructor(private readonly pages: CmsPageService) {}
+
+  @Get()
+  @RequirePermissions('cms.page.read')
+  async list(@Req() request: ApiRequest) {
+    return { data: await this.pages.listAdmin(), meta: { requestId: request.requestId } };
+  }
+
+  @Post()
+  @UseGuards(CsrfGuard)
+  @RequirePermissions('cms.page.create')
+  async create(@Body() body: CreateCmsPageDto, @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.pages.create(body, user.userId, key ?? '', auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':pageId/preview')
+  @RequirePermissions('cms.page.preview')
+  async preview(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PublishCmsPageDto, @Req() request: ApiRequest) {
+    return { data: await this.pages.preview(pageId, body.expectedRevisionId), meta: { requestId: request.requestId } };
+  }
+
+  @Post(':pageId/draft')
+  @UseGuards(CsrfGuard)
+  @RequirePermissions('cms.page.update')
+  async updateDraft(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: UpdateCmsPageDraftDto,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.pages.updateDraft(pageId, body.expectedRevisionId, body.contentSnapshot, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':pageId/publish')
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequirePermissions('cms.page.publish')
+  @RequireStepUp(300)
+  async publish(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PublishCmsPageDto,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.pages.publish(pageId, body.expectedRevisionId, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':pageId/unpublish')
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequirePermissions('cms.page.publish')
+  @RequireStepUp(300)
+  async unpublish(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: UnpublishCmsPageDto,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.pages.unpublish(pageId, body.expectedPublishedRevisionId, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+}
