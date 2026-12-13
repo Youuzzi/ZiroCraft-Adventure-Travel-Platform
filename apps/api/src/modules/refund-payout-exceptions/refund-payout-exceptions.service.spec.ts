@@ -138,7 +138,7 @@ describe('RefundPayoutExceptionsService', () => {
   });
 
   it('creates a private restricted proof upload intent and returns only the gateway target', async () => {
-    const { service, query, execute, storage, audit } = setup(sql => {
+    const { service, query, execute, audit } = setup(sql => {
       if (sql.includes('SELECT id FROM refunds')) return [{ id: refundId }];
       if (sql.includes('SELECT id FROM refund_payout_exceptions')) return [{ id: exceptionId }];
       if (sql.includes('SELECT * FROM refund_payout_exceptions')) return [exception];
