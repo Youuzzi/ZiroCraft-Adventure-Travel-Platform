@@ -1,4 +1,20 @@
 -- Public Team Directory is a CMS aggregate, separate from operational CrewProfile and Identity.
+INSERT INTO permissions (code, description) VALUES
+  ('cms.media.read', 'Membaca metadata Media Library CMS.'),
+  ('cms.media.upload', 'Membuat dan menyelesaikan upload media CMS.'),
+  ('cms.media.manage', 'Menyetujui publikasi dan meminta retry scan media CMS.'),
+  ('catalog.product.media.read', 'Membaca metadata Media Library Catalog.'),
+  ('catalog.product.media.upload', 'Membuat dan menyelesaikan upload media Catalog.'),
+  ('catalog.product.media.manage', 'Menyetujui publikasi dan meminta retry scan media Catalog.'),
+  ('cms.team_member.read', 'Membaca daftar profil Team Directory di Admin.'),
+  ('cms.team_member.preview', 'Melihat preview revision Team Directory yang belum dipublikasikan.'),
+  ('cms.team_member.create', 'Membuat profil Team Directory.'),
+  ('cms.team_member.update', 'Membuat revision draft profil Team Directory.'),
+  ('cms.team_member.publish', 'Mempublikasikan dan menurunkan publikasi profil Team Directory.'),
+  ('cms.team_member.archive', 'Mengarsipkan profil Team Directory.'),
+  ('cms.team_member.reorder', 'Mengubah urutan profil Team Directory.')
+ON CONFLICT (code) DO UPDATE SET description = EXCLUDED.description;
+
 CREATE TABLE team_member_profiles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   slug VARCHAR(180) NOT NULL,
