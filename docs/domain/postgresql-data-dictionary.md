@@ -235,7 +235,7 @@ Keputusan DP tepat 50%, FULL 100%, refund Tigadewa, reschedule, forfeiture H-3/H
 
 ## 10. Perubahan schema SG-001 pada main
 
-> Bagian ini menjelaskan migration Prisma/SQL SG-001 yang telah digabung ke main melalui PR #40; ini bukan klaim bahwa migration telah diterapkan pada production. Rincian kanonis: [Desain SG-001 V1](../implementation/sg-001-booking-public-checkout-design.md).
+> Bagian ini menjelaskan migration Prisma/SQL SG-001 yang telah digabung ke main melalui PR #40; ini bukan klaim bahwa migration telah diterapkan pada production. Rincian kanonis: [Desain SG-001 V1](../implementation/booking-public-checkout-design.md).
 
 ### Perluasan tabel yang sudah ada
 
@@ -275,7 +275,7 @@ Runtime penyimpanan/scanner media, preflight database/storage target yang sudah 
 
 SG-003 tidak memiliki kebutuhan persistence operasional PRE_TRIP; jangan menambahkan DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active hanya untuk PRE_TRIP.
 
-SG-004 memerlukan record persistence roster kru Departure yang sederhana. Field dan constraint yang ditetapkan dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md). Migration persistence, pemetaan tabel fisik, indeks, dan implementasi FK masih harus dibuat dan ditinjau. Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah sebagai schema yang sudah ada, tetapi tidak digunakan/dibuat oleh runtime atau API NUN V1; deferred di luar scope roster sederhana.
+SG-004 memerlukan record persistence roster kru Departure yang sederhana. Field dan constraint yang ditetapkan dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md). Migration persistence, pemetaan tabel fisik, indeks, dan implementasi FK masih harus dibuat dan ditinjau. Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah sebagai schema yang sudah ada, tetapi tidak digunakan/dibuat oleh runtime atau API NUN V1; deferred di luar scope roster sederhana.
 
 ## 13. Kontrak manifest dan riwayat Departure
 
