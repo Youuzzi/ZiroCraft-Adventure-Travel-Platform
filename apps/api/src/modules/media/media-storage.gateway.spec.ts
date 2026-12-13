@@ -157,7 +157,7 @@ describe('MediaStorageGateway immutable object operations', () => {
   });
 
   it('streams only the exact pinned safe image version through the authenticated gateway', async () => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    const fetchMock = vi.fn(async () =>
       new Response(new Uint8Array([1, 2, 3]), {
         status: 200, headers: { 'content-type': 'image/jpeg', 'content-length': '3' },
       }));
