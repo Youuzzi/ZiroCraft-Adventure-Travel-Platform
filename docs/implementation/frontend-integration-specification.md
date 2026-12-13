@@ -7,9 +7,9 @@
 ## 1. Otoritas dan cakupan
 
 Dokumen ini tunduk pada:
-- [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
+- [Desain SG-001 V1](./booking-public-checkout-design.md)
 - [Kontrak Input NIK dan Perlindungan Identitas](./restricted-evidence-and-checkout-upload-contract.md)
-- [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
+- [Desain SG-008 V1](./cms-media-purpose-isolation-design.md)
 - [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
 - [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
@@ -261,15 +261,15 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 
 ## 12. Dokumen terkait
 
-- [Spesifikasi Implementasi Runtime SG-001](./sg-001-runtime-implementation-specification.md)
-- [Spesifikasi Implementasi Runtime Media SG-008](./sg-008-media-runtime-implementation-specification.md)
-- [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
-- [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
+- [Spesifikasi Implementasi Runtime SG-001](./booking-runtime-implementation-specification.md)
+- [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md)
+- [Desain SG-001 V1](./booking-public-checkout-design.md)
+- [Desain SG-008 V1](./cms-media-purpose-isolation-design.md)
 - [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
 - [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./documentation-and-test-traceability.md)
 
 
 ## 13. Integrasi frontend Admin — autentikasi dan pemulihan akun staf
