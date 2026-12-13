@@ -6,7 +6,6 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
-import { MediaStorageGateway } from '../media/media-storage.gateway.js';
 import type { CreateTeamMemberProfileDto } from './dto/create-team-member-profile.dto.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import type { TeamMemberMediaAssociationDto } from './dto/team-member-media-association.dto.js';
@@ -52,7 +51,6 @@ export class TeamMemberProfileService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly mediaDelivery: MediaDeliveryService,
-    private readonly mediaStorage: MediaStorageGateway,
   ) {}
 
   async listAdmin(query: { page?: string | undefined; pageSize?: string | undefined; category?: string | undefined; status?: string | undefined; search?: string | undefined }) {
@@ -154,46 +152,43 @@ export class TeamMemberProfileService {
       throw new ConflictException({ code: 'TEAM_MEMBER_PREVIEW_REQUIRES_ACTIVE_DRAFT' });
     }
     const associations = await this.prisma.$queryRaw<Array<MediaAssociationRow & {
-      storage_key: string; storage_object_version: string; scan_status: string;
-      purpose: string; visibility: string; storage_delete_reserved_at: Date | null;
-      storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
+      safe_thumbnail_ready: boolean; safe_display_ready: boolean;
     }>>`
       SELECT association.media_asset_id, association.usage_role, association.sort_order,
              association.alt_text, association.caption,
-             variant.storage_key, variant.storage_object_version,
-             asset.scan_status, asset.purpose, asset.visibility,
-             asset.storage_delete_reserved_at, asset.storage_delete_started_at, asset.storage_deleted_at
+             EXISTS (
+               SELECT 1 FROM media_asset_variants variant
+               WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_THUMBNAIL'
+                 AND variant.source_object_version = asset.storage_object_version
+                 AND variant.source_checksum = asset.checksum
+             ) AS safe_thumbnail_ready,
+             EXISTS (
+               SELECT 1 FROM media_asset_variants variant
+               WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_DISPLAY'
+                 AND variant.source_object_version = asset.storage_object_version
+                 AND variant.source_checksum = asset.checksum
+             ) AS safe_display_ready
       FROM team_member_profile_revision_media association
       INNER JOIN media_assets asset ON asset.id = association.media_asset_id
-      INNER JOIN media_asset_variants variant ON variant.media_asset_id = asset.id
-        AND variant.profile = 'PUBLIC_DISPLAY'
-        AND variant.source_object_version = asset.storage_object_version
-        AND variant.source_checksum = asset.checksum
       WHERE association.team_member_profile_revision_id = ${revisionId}::uuid
         AND asset.purpose = 'CMS_CONTENT' AND asset.scan_status = 'CLEAN'
         AND asset.storage_object_version IS NOT NULL
+        AND asset.public_delivery_blocked_at IS NULL
         AND asset.storage_delete_reserved_at IS NULL
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
-        AND asset.public_delivery_blocked_at IS NULL AND asset.visibility IN ('PRIVATE', 'PUBLIC')
+        AND asset.visibility IN ('PRIVATE', 'PUBLIC')
       ORDER BY association.usage_role, association.sort_order, association.media_asset_id
     `;
-    const media = await Promise.all(associations.map(async association => {
-      if (!association.storage_key || !association.storage_object_version) return null;
-      const expiresAt = new Date(Date.now() + 60_000).toISOString();
-      const target = await this.mediaStorage.createVersionedReadTarget({
-        storageKey: association.storage_key,
-        objectVersion: association.storage_object_version,
-        expiresAt,
-      });
-      return {
-        mediaAssetId: association.media_asset_id, usageRole: association.usage_role,
-        sortOrder: association.sort_order, altText: association.alt_text,
-        caption: association.caption, url: target.url, expiresAt: target.expiresAt,
-      };
+    const media = associations.map(association => ({
+      mediaAssetId: association.media_asset_id, usageRole: association.usage_role,
+      sortOrder: association.sort_order, altText: association.alt_text,
+      caption: association.caption,
+      safeVariantReady: association.safe_thumbnail_ready && association.safe_display_ready,
+      previewMediaUrl: null,
     }));
     return {
       teamMemberProfileId: profileId, revisionId, slug: revision.slug,
-      content: revision.content_snapshot, media: media.filter(Boolean),
+      content: revision.content_snapshot, media,
       previewOnly: true,
     };
   }
@@ -593,13 +588,13 @@ export class TeamMemberProfileService {
       }),
     })));
     const whatsappNumber = await this.publishedWhatsappNumber();
-    const whatsappCta = whatsappNumber ? {
+    const cta = whatsappNumber ? {
       label: 'Konsultasi Private Trip',
-      url: this.privateTripWhatsAppUrl(whatsappNumber, profile.content_snapshot.displayName),
+      whatsappUrl: this.privateTripWhatsAppUrl(whatsappNumber, profile.content_snapshot.displayName),
     } : null;
     return {
       slug: profile.slug, categoryCode: profile.category_code,
-      ...profile.content_snapshot, media, whatsappCta,
+      ...profile.content_snapshot, media, cta,
     };
   }
 
