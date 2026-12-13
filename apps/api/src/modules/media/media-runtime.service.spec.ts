@@ -157,15 +157,14 @@ describe('MediaRuntimeService.issueRefundPayoutExceptionProofUploadTarget', () =
   it('revalidates the exact exception binding and delegates create-only target issuance', async () => {
     const exceptionId = '77777777-7777-4777-8777-777777777777';
     const { service, storage } = setup('AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED', exceptionId);
-    const expiresAt = new Date(Date.now() + 15 * 60_000);
     await expect(service.issueRefundPayoutExceptionProofUploadTarget({
       mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
       exceptionId, storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
-      sizeBytes: 128, checksumSha256: 'a'.repeat(64), expiresAt,
+      sizeBytes: 128, checksumSha256: 'a'.repeat(64),
     }, actor, ctx)).resolves.toEqual(uploadTarget);
     expect(storage.createUploadTarget).toHaveBeenCalledWith({
       storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
-      checksumSha256: 'a'.repeat(64), expiresAt: expiresAt.toISOString(),
+      checksumSha256: 'a'.repeat(64), expiresAt: expect.any(String),
     });
   });
 
@@ -176,7 +175,7 @@ describe('MediaRuntimeService.issueRefundPayoutExceptionProofUploadTarget', () =
     await expect(service.issueRefundPayoutExceptionProofUploadTarget({
       mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
       exceptionId, storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
-      sizeBytes: 128, checksumSha256: 'a'.repeat(64), expiresAt: new Date(Date.now() + 15 * 60_000),
+      sizeBytes: 128, checksumSha256: 'a'.repeat(64),
     }, actor, ctx)).rejects.toThrow('storage unavailable');
     expect(execute.mock.calls[0]?.[0]).toContain("status = 'REVOKED'");
     expect(execute.mock.calls[1]?.[0]).toContain('media.asset.cleanup_candidate.requested.v1');
