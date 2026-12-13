@@ -99,6 +99,12 @@ INSERT INTO team_member_profile_revision_media (
   'PORTRAIT', 0, 'NUN Adventure guide portrait'
 );
 
+SELECT set_config('sg008.team_profile_id', :'profile_id', false);
+SELECT set_config('sg008.team_revision_id', :'revision_id', false);
+SELECT set_config('sg008.team_wrong_purpose_asset_id', :'wrong_purpose_asset_id', false);
+SELECT set_config('sg008.team_pending_asset_id', :'pending_asset_id', false);
+SELECT set_config('sg008.team_media_asset_id', :'media_asset_id', false);
+
 DO $media_association_guards$
 DECLARE caught BOOLEAN := false;
 BEGIN
