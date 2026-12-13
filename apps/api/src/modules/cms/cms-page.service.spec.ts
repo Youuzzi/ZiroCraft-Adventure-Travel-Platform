@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CmsPageService } from './cms-page.service.js';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
@@ -45,6 +45,6 @@ describe('CmsPageService public projection', () => {
       slug: 'our-team', template_key: 'TEAM_DIRECTORY', revision_id: 'revision-1',
       content_snapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Team', injected: true }, mediaSlots: {} },
     }]);
-    await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });
