@@ -68,6 +68,32 @@ Worker melakukan sweep AUTHORIZED yang telah kedaluwarsa menjadi EXPIRED dan mem
 
 Belum ada konfigurasi durasi retensi atau dasar hukum default pada repository. RetentionSubject/RetentionAssignment hanya boleh dibuat melalui proses approval yang berwenang dengan policy dan approval reference nyata. Upload yang sudah UPLOADED juga harus direvoke oleh owner sebelum cleanup; grace period dihitung dari uploaded_at dan harus ditetapkan melalui policy yang disetujui, bukan nilai tebakan.
 
+## Kontrak direct upload capability
+
+Media Storage Gateway menyediakan `POST /v1/upload-targets`. Request JSON berisi `storageKey`, `mimeType`, `sizeBytes`, `checksumSha256`, `expiresAt`, dan `createOnly: true`. Response wajib berbentuk:
+
+~~~json
+{
+  "method": "PUT",
+  "url": "https://storage-provider.example/upload-capability",
+  "headers": {
+    "content-type": "image/png"
+  },
+  "expiresAt": "2030-01-01T00:15:00.000Z"
+}
+~~~
+
+- `method` wajib `PUT` atau `POST`. Ini adalah metode HTTP untuk mengirim byte file secara langsung, bukan metode request API gateway. Gateway mengembalikan nilai provider yang benar-benar berlaku; API tidak menebak atau mengubahnya.
+- Transfer memakai raw file bytes sebagai request body, bukan JSON dan bukan multipart/form-data. Provider adapter wajib memastikan metode, URL, dan headers yang diterbitkan cocok dengan bentuk transfer ini.
+- Capability harus terikat pada satu quarantine storage key, MIME, ukuran, checksum, dan expiry yang diminta. `createOnly: true` wajib mencegah overwrite objek/quarantine key yang sudah ada.
+- URL harus HTTPS, tanpa userinfo atau fragment. Headers hanya boleh memuat nama header capability yang diizinkan gateway; jangan mengirim header aplikasi/session/CSRF ke storage provider.
+- Browser melakukan transfer ke `uploadTarget.url` dengan `uploadTarget.method`, seluruh `uploadTarget.headers`, raw File body, `credentials: 'omit'`, dan redirect error. Browser tidak boleh mengirim session cookie atau CSRF token aplikasi ke origin storage.
+- Provider CORS harus mengizinkan origin Admin yang dikonfigurasi saat deployment, method PUT/POST yang diterbitkan, dan headers capability yang dikembalikan. Jangan menggunakan wildcard origin bersama credentials.
+- API menolak response yang tidak memiliki method, method selain PUT/POST, URL tidak aman, expiry tidak valid, atau headers tidak sesuai allowlist. Response capability tidak boleh dicatat ke log atau disimpan setelah expiry.
+- Setelah transfer berhasil, browser memanggil endpoint API `complete`; endpoint tersebut tetap memverifikasi ukuran, MIME, checksum, dan object version di sisi server. Keberhasilan transfer browser bukan bukti upload sudah tervalidasi atau aman.
+
+Vendor object storage tetap belum dipilih. Adapter provider deployment wajib mengimplementasikan kontrak netral ini dan menjalani uji upload/complete pada staging sebelum integrasi dinyatakan siap produksi.
+
 ## Private Admin preview stream adapter
 
 `MediaStorageGateway` menyediakan `POST /v1/object-versions/read` sebagai jalur server-to-server untuk membaca byte safe variant secara streaming. Request berisi `storageKey` pada prefix `private/derived/` dan exact `objectVersion`; autentikasi wajib memakai `MEDIA_STORAGE_GATEWAY_API_KEY`. Response adalah raw body `image/jpeg` atau `image/png` dengan `Content-Length` bila tersedia. Endpoint tidak boleh redirect, tidak boleh mengembalikan signed/public URL, tidak boleh mengubah object, dan harus mengirim byte untuk versi yang diminta secara persis. Runtime membatasi stream maksimum 10 MiB dan menolak content encoding selain identity. Endpoint Admin hanya memanggil adapter setelah session/permission, current DRAFT owner-revision association, purpose `CMS_CONTENT`, scan `CLEAN`, deletion latch kosong, serta `PUBLIC_DISPLAY` variant yang cocok dengan pinned source version/checksum tervalidasi. Binary diproxy melalui response Admin `private, no-store` + `nosniff`; capability storage tidak pernah dikirim ke browser. Adapter provider untuk endpoint ini wajib diuji pada staging sebelum preview dinyatakan siap produksi.
