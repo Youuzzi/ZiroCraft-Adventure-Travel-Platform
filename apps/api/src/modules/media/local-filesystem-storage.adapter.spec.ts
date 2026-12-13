@@ -1,0 +1,128 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
+
+const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
+
+describe('LocalFilesystemStorageAdapter', () => {
+  let root: string;
+  let adapter: LocalFilesystemStorageAdapter;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'zirocraft-media-'));
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    vi.stubEnv('MEDIA_STORAGE_ROOT', root);
+    vi.stubEnv('MEDIA_STORAGE_SIGNING_KEY', 'local-test-signing-key-with-at-least-32-bytes');
+    vi.stubEnv('MEDIA_STORAGE_PUBLIC_BASE_URL', 'http://127.0.0.1:8080/api/v1');
+    adapter = new LocalFilesystemStorageAdapter();
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  async function targetFor(bytes = png) {
+    return adapter.createUploadTarget({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      mimeType: 'image/png',
+      sizeBytes: bytes.length,
+      checksumSha256: createHash('sha256').update(bytes).digest('hex'),
+      expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+    });
+  }
+
+  it('stores a signed upload capability as a create-only immutable object and verifies its exact version', async () => {
+    const target = await targetFor();
+    expect(target.method).toBe('PUT');
+    expect(target.url).toContain('/api/v1/internal/media-storage/uploads/');
+    const token = new URL(target.url).pathname.split('/').at(-1)!;
+
+    await adapter.upload(token, Readable.from([png]), 'image/png', String(png.length));
+    const verified = await adapter.verifyUploadedObject({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      expectedSizeBytes: png.length,
+      expectedMimeType: 'image/png',
+      expectedChecksumSha256: createHash('sha256').update(png).digest('hex'),
+    });
+
+    expect(verified.objectVersion).toBe(verified.checksumSha256);
+    expect(verified.sizeBytes).toBe(png.length);
+    expect(verified.mimeType).toBe('image/png');
+  });
+
+  it('rejects a replayed create-only upload capability', async () => {
+    const target = await targetFor();
+    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    await adapter.upload(token, Readable.from([png]), 'image/png', String(png.length));
+
+    await expect(adapter.upload(token, Readable.from([png]), 'image/png', String(png.length)))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_LOCAL_UPLOAD_ALREADY_EXISTS' } });
+  });
+
+  it('rejects content whose bytes do not match the signed size and checksum', async () => {
+    const target = await targetFor();
+    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    await expect(adapter.upload(token, Readable.from([Buffer.from('not an image')]), 'image/png', '12'))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_LOCAL_UPLOAD_VERIFICATION_FAILED' } });
+  });
+
+  it('serves a short-lived read capability only for the pinned version and deletes only that version', async () => {
+    const target = await targetFor();
+    const uploadToken = new URL(target.url).pathname.split('/').at(-1)!;
+    await adapter.upload(uploadToken, Readable.from([png]), 'image/png', String(png.length));
+    const version = (await adapter.verifyUploadedObject({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      expectedSizeBytes: png.length,
+      expectedMimeType: 'image/png',
+      expectedChecksumSha256: createHash('sha256').update(png).digest('hex'),
+    })).objectVersion;
+
+    const readTarget = await adapter.createVersionedReadTarget({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      objectVersion: version,
+      expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+    });
+    const readToken = new URL(readTarget.url).pathname.split('/').at(-1)!;
+    const read = await adapter.readWithToken(readToken);
+    const chunks: Buffer[] = [];
+    for await (const chunk of read.body) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks)).toEqual(png);
+
+    await adapter.deleteObjectVersion({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      objectVersion: version,
+    });
+    await expect(adapter.verifyObjectAbsent({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+    })).resolves.toBeUndefined();
+  });
+
+  it('rejects a read capability after its object version changes', async () => {
+    const target = await targetFor();
+    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    await adapter.upload(token, Readable.from([png]), 'image/png', String(png.length));
+    const readTarget = await adapter.createReadTarget({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+    });
+    const readToken = new URL(readTarget.url).pathname.split('/').at(-1)!;
+    await adapter.deleteObjectVersion({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      objectVersion: (await adapter.verifyUploadedObject({
+        storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+        expectedSizeBytes: png.length,
+        expectedMimeType: 'image/png',
+        expectedChecksumSha256: (await import('node:crypto')).createHash('sha256').update(png).digest('hex'),
+      })).objectVersion,
+    });
+    await expect(adapter.readWithToken(readToken)).rejects.toMatchObject({
+      response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' },
+    });
+  });
+});
