@@ -18,7 +18,7 @@ export class CatalogMediaController {
   @Post('upload-intents')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
-  @RequirePermissions('catalog.media.manage')
+  @RequirePermissions('catalog.product.media.upload')
   createUploadIntent(
     @Body() body: CreateDomainMediaUploadIntentDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
@@ -31,7 +31,7 @@ export class CatalogMediaController {
   @Post(':mediaAssetId/complete')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
-  @RequirePermissions('catalog.media.manage')
+  @RequirePermissions('catalog.product.media.upload')
   completeUpload(
     @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
     @CurrentUser() user: AuthenticatedUser,
