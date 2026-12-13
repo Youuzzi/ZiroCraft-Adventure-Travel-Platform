@@ -152,10 +152,12 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         await this.storage.verifyObjectAbsent({ storageKey: asset.storage_key });
       }
       const versions = [...new Set([...(asset.storage_object_version ? [asset.storage_object_version] : []), ...variants.map(v => v.storage_object_version)])];
-      await this.delivery.invalidateMediaAsset({
-        mediaAssetId: event.assetId, objectVersions: versions,
-        idempotencyKey: 'media-cleanup-cache:' + message.id,
-      });
+      if (versions.length > 0) {
+        await this.delivery.invalidateMediaAsset({
+          mediaAssetId: event.assetId, objectVersions: versions,
+          idempotencyKey: 'media-cleanup-cache:' + message.id,
+        });
+      }
       await this.beginDelete(message, event.assetId, event.intentId);
       for (const variant of variants) {
         await this.storage.deleteObjectVersion({ storageKey: variant.storage_key, objectVersion: variant.storage_object_version });
@@ -207,7 +209,9 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         FROM media_assets WHERE id = ${assetId}::uuid FOR UPDATE`;
     const asset = assets[0];
     if (!asset) throw new Error('MEDIA_CLEANUP_ASSET_NOT_FOUND');
-    if (!asset.storage_object_version && intent.uploaded_at) throw new Error('MEDIA_CLEANUP_OBJECT_VERSION_UNPROVEN');
+    if (Boolean(asset.storage_object_version) !== Boolean(intent.uploaded_at)) {
+      throw new Error('MEDIA_CLEANUP_OBJECT_VERSION_PROVENANCE_MISMATCH');
+    }
     if (asset.storage_deleted_at || intent.deleted_at) return null;
 
     // Re-read holds after the asset lock to close the concurrent hold-insert race.
