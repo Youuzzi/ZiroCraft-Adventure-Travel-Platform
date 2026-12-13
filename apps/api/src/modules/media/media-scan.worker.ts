@@ -3,7 +3,7 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
-import { MediaScannerGateway, mediaScannerConfiguration } from './media-scanner.gateway.js';
+import { MediaScannerGateway, mediaScannerIsConfigured } from './media-scanner.gateway.js';
 import type { MediaScanResult, MediaScanStatus } from './media-scanner.gateway.js';
 
 interface ClaimedMediaScan {
@@ -72,14 +72,14 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    const configuration = mediaScannerConfiguration();
+    const configured = mediaScannerIsConfigured();
     const databaseUrl = process.env.MEDIA_SCANNER_DATABASE_URL?.trim();
-    if (!configuration && !databaseUrl) {
+    if (!configured && !databaseUrl) {
       this.logger.warn('Media scan worker is paused; configure the dedicated scanner database identity and scanner gateway');
       return;
     }
-    if (!configuration || !databaseUrl) {
-      throw new Error('MEDIA_SCANNER_DATABASE_URL and scanner gateway URL/API key must be configured together');
+    if (!configured || !databaseUrl) {
+      throw new Error('MEDIA_SCANNER_DATABASE_URL and a complete scanner adapter configuration are required');
     }
 
     await this.database.connect(databaseUrl);
@@ -292,6 +292,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_SCANNER_INVALID_RESPONSE',
       'MEDIA_SCANNER_RESULT_MISMATCH',
       'MEDIA_SCANNER_NOT_CONFIGURED',
+      'MEDIA_SCANNER_UNAVAILABLE',
     ]);
     const scannerHttpStatus = code.startsWith('MEDIA_SCANNER_HTTP_')
       ? code.slice('MEDIA_SCANNER_HTTP_'.length) : undefined;

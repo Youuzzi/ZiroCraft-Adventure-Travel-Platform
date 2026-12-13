@@ -50,3 +50,17 @@ Pembacaan menggunakan capability bertanda tangan yang singkat masa berlakunya da
 - Backup/restore direktori media harus diuji bersama database.
 - Jangan menghapus file secara manual ketika masih direferensikan oleh database atau dilindungi Legal Hold.
 - Uji restart proses, batas upload reverse proxy, kapasitas disk, dan pemulihan backup sebelum menerima upload produksi.
+
+## Pemindaian antivirus lokal (ClamAV)
+
+Untuk satu VPS yang menggunakan filesystem lokal, scanner dapat dijalankan melalui daemon ClamAV pada jaringan privat/loopback:
+
+- MEDIA_SCANNER_ADAPTER=clamav
+- MEDIA_STORAGE_ADAPTER=local
+- MEDIA_CLAMAV_HOST=127.0.0.1 (default)
+- MEDIA_CLAMAV_PORT=3310 (default)
+- MEDIA_SCANNER_DATABASE_URL tetap wajib untuk menjalankan worker.
+
+Mode ClamAV membaca objek karantina berdasarkan storage key dan object version yang sudah dipin backend. Ukuran maksimum mengikuti batas upload 10 MiB. Koneksi menggunakan protokol INSTREAM; daemon tidak perlu menerima URL atau path dari browser. Respons OK menjadi CLEAN, signature FOUND menjadi REJECTED. Kegagalan koneksi, timeout, ukuran, atau respons protokol tidak pernah dianggap CLEAN dan mengikuti retry worker.
+
+Jalankan daemon pada host/jaringan privat dan jangan mengekspos port scanner ke internet. Pastikan signature database ClamAV diperbarui melalui mekanisme operasional host. Mode HTTP tetap tersedia dengan MEDIA_SCANNER_ADAPTER=http. Jangan mengaktifkan kedua mode sekaligus.

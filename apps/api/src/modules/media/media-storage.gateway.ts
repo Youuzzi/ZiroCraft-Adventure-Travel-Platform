@@ -115,6 +115,13 @@ export class MediaStorageGateway {
     }
   }
 
+  async streamQuarantinedObject(input: {
+    storageKey: string; objectVersion: string; maxSizeBytes: number;
+  }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number; checksumSha256: string }> {
+    if (this.useLocalAdapter()) return this.localAdapter().streamQuarantinedObject(input);
+    throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_LOCAL_STREAM_REQUIRED' });
+  }
+
   async streamVersionedObject(input: {
     storageKey: string; objectVersion: string; maxSizeBytes: number;
   }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number | null }> {

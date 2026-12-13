@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
+import { ClamAvDaemonClient } from './clamav-daemon.client.js';
 import { MediaDeliveryDatabase } from './media-delivery.database.js';
 import { MediaCleanupDatabase } from './media-cleanup.database.js';
 import { MediaCleanupWorker } from './media-cleanup.worker.js';
@@ -26,6 +27,7 @@ import { MediaVisibilityService } from './media-visibility.service.js';
   controllers: [LocalFilesystemStorageController],
   providers: [
     LocalFilesystemStorageAdapter,
+    ClamAvDaemonClient,
     MediaStorageGateway,
     MediaCleanupDatabase,
     MediaCleanupWorker,

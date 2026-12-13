@@ -179,6 +179,22 @@ export class LocalFilesystemStorageAdapter {
     }
   }
 
+  async streamQuarantinedObject(input: {
+    storageKey: string; objectVersion: string; maxSizeBytes: number;
+  }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number; checksumSha256: string }> {
+    const config = this.configuration();
+    this.assertStorageKey(input.storageKey, 'quarantine');
+    if (!Number.isSafeInteger(input.maxSizeBytes) || input.maxSizeBytes < 1 || input.maxSizeBytes > 10 * 1024 * 1024) {
+      fail('MEDIA_STORAGE_GATEWAY_INVALID_READ_REQUEST');
+    }
+    const inspected = await this.inspect(config.root, input.storageKey, input.maxSizeBytes);
+    if (inspected.objectVersion !== input.objectVersion) fail('MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH');
+    return {
+      body: createReadStream(this.objectPath(config.root, input.storageKey, 'quarantine')),
+      mimeType: inspected.mimeType, sizeBytes: inspected.sizeBytes, checksumSha256: inspected.checksumSha256,
+    };
+  }
+
   async streamVersionedObject(input: {
     storageKey: string; objectVersion: string; maxSizeBytes: number;
   }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number }> {
