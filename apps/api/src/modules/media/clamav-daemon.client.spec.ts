@@ -41,7 +41,8 @@ describe('ClamAvDaemonClient', () => {
 
   it('recognizes an infected stream without treating it as clean', async () => {
     await listen(socket => socket.on('data', chunk => {
-      if (chunk.includes(Buffer.alloc(4))) socket.write('stream: Eicar-Test-Signature FOUND\0');
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      if (bytes.includes(Buffer.alloc(4))) socket.write('stream: Eicar-Test-Signature FOUND\0');
     }));
     const client = new ClamAvDaemonClient();
     await expect(client.scan(Readable.from([Buffer.from('test')]), 10)).resolves.toBe('REJECTED');
