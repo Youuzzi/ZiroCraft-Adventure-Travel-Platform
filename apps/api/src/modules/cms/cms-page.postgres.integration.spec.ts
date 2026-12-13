@@ -145,8 +145,8 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
       contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Tim NUN ADVENTURE' }, mediaSlots: {} },
     },
   ])('creates, publishes, reads publicly, and unpublishes the $templateKey template', async ({ templateKey, contentSnapshot }) => {
-    const templateSlug = `cms-${templateKey.toLowerCase()}-${userId}`;
-    const templateKeyIdempotency = `cms-page-${templateKey.toLowerCase()}-${userId}`;
+    const templateSlug = `cms-${templateKey.toLowerCase().replaceAll('_', '-')}-${userId}`;
+    const templateKeyIdempotency = `cms-page-${templateKey.toLowerCase().replaceAll('_', '-')}-${userId}`;
     const created = await pages.create({
       slug: templateSlug, templateKey, contentSnapshot,
     }, userId, templateKeyIdempotency, context());
