@@ -80,8 +80,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     if (!this.enabled || this.running) return;
     this.running = true;
     try {
-      const messages = await this.database.client.$queryRaw<Message[]>\
-        `WITH candidates AS (
+      const messages = await this.database.client.$queryRaw<Message[]>        `WITH candidates AS (
           SELECT id FROM outbox_messages
           WHERE event_type = 'media.asset.cleanup_candidate.requested.v1'
             AND status IN ('PENDING', 'RETRY_WAIT') AND available_at <= NOW()
@@ -105,8 +104,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       const event = parseEvent(message);
       const asset = await this.reserve(message, event.assetId, event.intentId);
       if (!asset) return;
-      const variants = await this.database.client.$queryRaw<Variant[]>\
-        `SELECT storage_key, storage_object_version FROM media_asset_variants
+      const variants = await this.database.client.$queryRaw<Variant[]>        `SELECT storage_key, storage_object_version FROM media_asset_variants
           WHERE media_asset_id = ${event.assetId}::uuid ORDER BY profile`;
       const versions = [...new Set([asset.storage_object_version!, ...variants.map(v => v.storage_object_version)])];
       await this.delivery.invalidateMediaAsset({
@@ -124,26 +122,22 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
 
   // Lock order: RetentionSubject -> LegalHoldSubject -> LegalHoldCase -> UploadIntent -> MediaAsset.
   private async validate(tx: any, assetId: string, intentId: string): Promise<{ intent: Intent; asset: Asset } | null> {
-    const subjects = await tx.$queryRaw<Array<{ id: string }>>\
-      `SELECT id FROM retention_subjects
+    const subjects = await tx.$queryRaw<Array<{ id: string }>>      `SELECT id FROM retention_subjects
         WHERE subject_type = 'MEDIA_ASSET' AND subject_id = ${assetId}::uuid FOR UPDATE`;
     if (!subjects[0]) throw new Error('MEDIA_CLEANUP_RETENTION_UNASSIGNED');
 
-    const holds = await tx.$queryRaw<Array<{ legal_hold_case_id: string }>>\
-      `SELECT legal_hold_case_id FROM legal_hold_subjects
+    const holds = await tx.$queryRaw<Array<{ legal_hold_case_id: string }>>      `SELECT legal_hold_case_id FROM legal_hold_subjects
         WHERE subject_id IN (${assetId}::uuid, ${intentId}::uuid) ORDER BY id FOR UPDATE`;
     const caseIds = [...new Set(holds.map((row: { legal_hold_case_id: string }) => row.legal_hold_case_id))].sort();
     if (caseIds.length) {
-      const cases = await tx.$queryRaw<Array<{ id: string; status: string }>>\
-        `SELECT id, status FROM legal_hold_cases
+      const cases = await tx.$queryRaw<Array<{ id: string; status: string }>>        `SELECT id, status FROM legal_hold_cases
           WHERE id = ANY(${caseIds}::uuid[]) ORDER BY id FOR UPDATE`;
       if (cases.length !== caseIds.length || cases.some((row: { status: string }) => row.status !== 'CLOSED')) {
         throw new Error('MEDIA_CLEANUP_LEGAL_HOLD_BLOCKED');
       }
     }
 
-    const policies = await tx.$queryRaw<Array<{ retained_until: Date; data_category: string; retention_action: string }>>\
-      `SELECT a.retained_until, p.data_category, p.retention_action
+    const policies = await tx.$queryRaw<Array<{ retained_until: Date; data_category: string; retention_action: string }>>      `SELECT a.retained_until, p.data_category, p.retention_action
         FROM retention_assignments a JOIN data_retention_policies p ON p.id = a.retention_policy_id
         WHERE a.retention_subject_id = ${subjects[0].id}::uuid
         ORDER BY a.retained_until DESC FOR UPDATE OF a`;
@@ -152,8 +146,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       throw new Error('MEDIA_CLEANUP_RETENTION_NOT_ELAPSED');
     }
 
-    const intents = await tx.$queryRaw<Intent[]>\
-      `SELECT id, status, claimed_at, delete_reserved_at, deleted_at
+    const intents = await tx.$queryRaw<Intent[]>      `SELECT id, status, claimed_at, delete_reserved_at, deleted_at
         FROM media_asset_upload_intents
         WHERE id = ${intentId}::uuid AND media_asset_id = ${assetId}::uuid FOR UPDATE`;
     const intent = intents[0];
@@ -162,8 +155,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       throw new Error('MEDIA_CLEANUP_INTENT_NOT_ORPHANED');
     }
 
-    const assets = await tx.$queryRaw<Asset[]>\
-      `SELECT id, storage_key, storage_object_version, storage_delete_reserved_at,
+    const assets = await tx.$queryRaw<Asset[]>      `SELECT id, storage_key, storage_object_version, storage_delete_reserved_at,
               storage_delete_started_at, storage_deleted_at
         FROM media_assets WHERE id = ${assetId}::uuid FOR UPDATE`;
     const asset = assets[0];
@@ -171,8 +163,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     if (!asset.storage_object_version) throw new Error('MEDIA_CLEANUP_OBJECT_VERSION_UNPROVEN');
     if (asset.storage_deleted_at || intent.deleted_at) return null;
 
-    const refs = await tx.$queryRaw<Array<{ referenced: boolean }>>\
-      `SELECT (
+    const refs = await tx.$queryRaw<Array<{ referenced: boolean }>>      `SELECT (
         EXISTS (SELECT 1 FROM gallery_items WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM product_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM page_revision_media WHERE media_asset_id = ${assetId}::uuid)
@@ -193,14 +184,12 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       const current = await this.validate(tx, assetId, intentId);
       if (!current) { await this.markProcessed(tx, message.id); return null; }
       if (!current.intent.delete_reserved_at) {
-        await tx.$executeRaw\
-          `UPDATE media_asset_upload_intents
+        await tx.$executeRaw          `UPDATE media_asset_upload_intents
             SET status = 'DELETING', delete_reserved_at = clock_timestamp(), updated_at = clock_timestamp()
             WHERE id = ${intentId}::uuid AND status IN ('REVOKED', 'EXPIRED')`;
       }
       if (!current.asset.storage_delete_reserved_at) {
-        await tx.$executeRaw\
-          `UPDATE media_assets SET storage_delete_reserved_at = clock_timestamp()
+        await tx.$executeRaw          `UPDATE media_assets SET storage_delete_reserved_at = clock_timestamp()
             WHERE id = ${assetId}::uuid AND storage_delete_reserved_at IS NULL`;
       }
       await this.audit.record(tx, {
@@ -221,8 +210,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         throw new Error('MEDIA_CLEANUP_RESERVATION_MISSING');
       }
       if (!current.asset.storage_delete_started_at) {
-        await tx.$executeRaw\
-          `UPDATE media_assets SET storage_delete_started_at = clock_timestamp()
+        await tx.$executeRaw          `UPDATE media_assets SET storage_delete_started_at = clock_timestamp()
             WHERE id = ${assetId}::uuid AND storage_delete_started_at IS NULL`;
       }
       await this.audit.record(tx, {
@@ -239,12 +227,10 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     await this.database.client.$transaction(async tx => {
       const current = await this.validate(tx, assetId, intentId);
       if (!current || !current.asset.storage_delete_started_at) throw new Error('MEDIA_CLEANUP_DELETE_START_MISSING');
-      await tx.$executeRaw\
-        `UPDATE media_asset_upload_intents
+      await tx.$executeRaw        `UPDATE media_asset_upload_intents
           SET status = 'DELETED', deleted_at = clock_timestamp(), updated_at = clock_timestamp()
           WHERE id = ${intentId}::uuid AND status = 'DELETING' AND delete_reserved_at IS NOT NULL`;
-      await tx.$executeRaw\
-        `UPDATE media_assets SET storage_deleted_at = clock_timestamp()
+      await tx.$executeRaw        `UPDATE media_assets SET storage_deleted_at = clock_timestamp()
           WHERE id = ${assetId}::uuid AND storage_delete_started_at IS NOT NULL AND storage_deleted_at IS NULL`;
       await this.audit.record(tx, {
         actorType: 'SYSTEM_WORKER', actorReference: this.workerId,
@@ -258,8 +244,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async markProcessed(tx: any, messageId: string): Promise<void> {
-    await tx.$executeRaw\
-      `UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
+    await tx.$executeRaw      `UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
         lease_owner = NULL, lease_until = NULL, last_error = NULL
         WHERE id = ${messageId}::uuid AND lease_owner = ${this.workerId}`;
   }
@@ -276,8 +261,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     const dead = permanent.has(code) || message.attempt_count >= 8;
     const delay = Math.min(3600, 2 ** Math.min(message.attempt_count, 10));
     await this.database.client.$transaction(async tx => {
-      await tx.$executeRaw\
-        `UPDATE outbox_messages SET status = ${dead ? 'DEAD_LETTER' : 'RETRY_WAIT'},
+      await tx.$executeRaw        `UPDATE outbox_messages SET status = ${dead ? 'DEAD_LETTER' : 'RETRY_WAIT'},
           available_at = NOW() + (${delay} * INTERVAL '1 second'),
           lease_owner = NULL, lease_until = NULL, last_error = ${code},
           dead_lettered_at = CASE WHEN ${dead} THEN NOW() ELSE NULL END
