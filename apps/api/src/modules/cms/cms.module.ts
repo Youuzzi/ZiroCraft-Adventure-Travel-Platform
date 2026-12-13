@@ -3,6 +3,7 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module.
 import { MediaModule } from '../media/media.module.js';
 import { CmsMediaController } from './cms-media.controller.js';
 import { CmsPagePublicController } from './cms-page-public.controller.js';
+import { CmsPageAdminController } from './cms-page-admin.controller.js';
 import { CmsPageService } from './cms-page.service.js';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
 import { TeamMemberProfileAdminController } from './team-member-profile-admin.controller.js';
@@ -11,7 +12,7 @@ import { TeamMemberProfileService } from './team-member-profile.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CmsMediaController, CmsPagePublicController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
+  controllers: [CmsMediaController, CmsPageAdminController, CmsPagePublicController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
   providers: [CmsPageService, CmsTemplateRegistry, TeamMemberProfileService],
 })
 export class CmsModule {}
