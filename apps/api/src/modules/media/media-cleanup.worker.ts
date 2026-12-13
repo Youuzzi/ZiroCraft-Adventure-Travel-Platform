@@ -186,13 +186,12 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    const policies = await tx.$queryRaw<Array<{ assignment_count: number; eligible: boolean }>>      `SELECT COUNT(*)::int AS assignment_count,
-          BOOL_AND(p.data_category = 'MEDIA_ASSET' AND p.retention_action = 'DELETE'
-            AND a.retained_until <= clock_timestamp()) AS eligible
+    const policies = await tx.$queryRaw<Array<{ eligible: boolean }>>      `SELECT (p.data_category = 'MEDIA_ASSET' AND p.retention_action = 'DELETE'
+          AND a.retained_until <= clock_timestamp()) AS eligible
         FROM retention_assignments a JOIN data_retention_policies p ON p.id = a.retention_policy_id
         WHERE a.retention_subject_id = ${subjects[0].id}::uuid
-        FOR UPDATE OF a`;
-    if (!policies[0]?.assignment_count || policies[0].eligible !== true) {
+        ORDER BY a.retained_until DESC FOR UPDATE OF a`;
+    if (!policies.length || policies.some(policy => policy.eligible !== true)) {
       throw new Error('MEDIA_CLEANUP_RETENTION_NOT_ELAPSED');
     }
 
