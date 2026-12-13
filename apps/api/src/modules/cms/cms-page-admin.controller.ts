@@ -45,8 +45,10 @@ export class CmsPageAdminController {
   @Post(':pageId/preview')
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.page.preview')
-  async preview(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PreviewCmsPageDto, @Req() request: ApiRequest) {
-    return { data: await this.pages.preview(pageId, body.revisionId), meta: { requestId: request.requestId } };
+  async preview(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: PreviewCmsPageDto,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    return { data: await this.pages.preview(pageId, body.revisionId, user.userId, auditRequestContext(request)),
+      meta: { requestId: request.requestId } };
   }
 
   @Put(':pageId/draft')
