@@ -43,7 +43,7 @@ import { MediaVisibilityService } from './media-visibility.service.js';
   ],
   exports: [
     MediaStorageGateway, MediaImageProcessingGateway, MediaRuntimeService,
-    MediaDeliveryService, MediaVisibilityService, MediaLibraryService, MediaStorageGateway,
+    MediaDeliveryService, MediaVisibilityService, MediaLibraryService,
   ],
 })
 export class MediaModule {}
