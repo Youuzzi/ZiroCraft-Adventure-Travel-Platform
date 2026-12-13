@@ -1,6 +1,6 @@
 # Spesifikasi Implementasi Runtime CMS V1
 
-> Status: blueprint implementasi; runtime CMS belum tersedia. Model Prisma dan kontrak API yang ada adalah fondasi schema/desain, bukan bukti controller, service, worker, atau public renderer sudah berjalan.
+> Status: blueprint implementasi CMS V1. Pada PR #137 sudah tersedia API Media Library CMS/Catalog serta runtime Team Directory Admin/Public di atas MediaModule; perubahan belum di-merge dan bukan bukti bahwa seluruh CMS Page/Gallery/Navigation runtime sudah tersedia. Preview Team Directory masih belum menyajikan binary draft melalui jalur Admin yang session-bound; UI dan E2E penuh masih menjadi pekerjaan lanjutan.
 
 ## 1. Tujuan dan keputusan arsitektur
 
