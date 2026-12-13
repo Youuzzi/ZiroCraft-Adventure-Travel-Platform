@@ -320,7 +320,8 @@ export class MediaRuntimeService {
 
     return this.prisma.$transaction(async tx => {
       const current = await this.loadLockedUpload(tx, mediaAssetId);
-      if (domain === 'CMS_CATALOG') this.assertCompletable(current);\n      else this.assertRefundProofCompletable(current, exceptionId);
+      if (domain === 'CMS_CATALOG') this.assertCompletable(current);
+      else this.assertRefundProofCompletable(current, exceptionId);
 
       if (current.intent.status === 'UPLOADED') {
         if (current.asset.storage_object_version !== verified.objectVersion) {
