@@ -157,10 +157,13 @@ describe('MediaStorageGateway immutable object operations', () => {
   });
 
   it('streams only the exact pinned safe image version through the authenticated gateway', async () => {
-    const fetchMock = vi.fn(async () =>
-      new Response(new Uint8Array([1, 2, 3]), {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return new Response(new Uint8Array([1, 2, 3]), {
         status: 200, headers: { 'content-type': 'image/jpeg', 'content-length': '3' },
-      }));
+      });
+    });
     vi.stubGlobal('fetch', fetchMock);
     process.env.NODE_ENV = 'test';
     process.env.MEDIA_STORAGE_GATEWAY_URL = 'http://127.0.0.1:9090';
