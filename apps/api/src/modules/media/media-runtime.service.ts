@@ -18,7 +18,7 @@ export interface MediaUploadIntentInput {
 }
 type NormalizedMediaUploadInput = MediaUploadIntentInput;
 
-interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; created_by_user_id: string; }
+interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; created_by_user_id: string | null; }
 interface MediaAssetRow {
   id: string; storage_key: string; original_filename: string; mime_type: string;
   size_bytes: bigint; checksum: string; purpose: string; visibility: string;
