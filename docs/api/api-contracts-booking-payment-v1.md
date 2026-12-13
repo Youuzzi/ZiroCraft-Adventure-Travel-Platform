@@ -110,7 +110,7 @@ Contoh response:
 
 Response tidak mengembalikan identity reference lengkap, storage key internal, URL bukti Payment, atau data peserta lain yang tidak dibutuhkan.
 
-Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md#411-publicbookingaccessgrant-kebutuhan-additive-hasil-audit-silang-api).
+Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [SG-001 Design V1](../implementation/booking-public-checkout-design.md#411-publicbookingaccessgrant-kebutuhan-additive-hasil-audit-silang-api).
 
 ### 2.2 Membaca Booking
 
@@ -130,7 +130,7 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan slot peserta hanya state teknis sementara untuk mengikat satu sesi checkout ke target dan jumlah peserta; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Tidak ada upload authorization untuk dokumen identitas pada V1. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
-> Kontrak detail field/keamanan/transaksi: [SG-001 Design V1](../implementation/sg-001-booking-public-checkout-design.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
+> Kontrak detail field/keamanan/transaksi: [SG-001 Design V1](../implementation/booking-public-checkout-design.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
 
 #### Rujukan endpoint checkout context dan slot peserta
 
