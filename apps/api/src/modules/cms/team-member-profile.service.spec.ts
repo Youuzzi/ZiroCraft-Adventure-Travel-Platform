@@ -123,4 +123,31 @@ describe('TeamMemberProfileService', () => {
     })).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
+  it('rejects markup in Team Directory fields rendered as plain text', () => {
+    const service = createService();
+    const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
+
+    expect(() => toSnapshot({
+      displayName: 'NUN Guide',
+      specialties: ['<img src=x onerror=alert(1)>'],
+      credentials: [],
+    })).toThrowError(expect.objectContaining({
+      response: { code: 'TEAM_MEMBER_SPECIALTY_MUST_BE_PLAIN_TEXT' },
+    }));
+  });
+
+  it('rejects markup in Team Directory media alt text and captions', () => {
+    const service = createService();
+    const normalize = Reflect.get(service, 'normalizeAssociations') as (input: Array<{
+      mediaAssetId: string; usageRole: 'PORTRAIT' | 'GALLERY_IMAGE'; sortOrder: number; altText?: string;
+    }>) => unknown;
+
+    expect(() => normalize([{
+      mediaAssetId: '00000000-0000-4000-8000-000000000002',
+      usageRole: 'PORTRAIT', sortOrder: 0, altText: '<svg onload=alert(1)>',
+    }])).toThrowError(expect.objectContaining({
+      response: { code: 'TEAM_MEMBER_MEDIA_TEXT_MUST_BE_PLAIN_TEXT' },
+    }));
+  });
+
 });
