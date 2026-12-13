@@ -615,14 +615,17 @@ export class TeamMemberProfileService {
       WHERE team_member_profile_revision_id = ${profile.revision_id}::uuid
       ORDER BY CASE usage_role WHEN 'PORTRAIT' THEN 0 ELSE 1 END, sort_order, media_asset_id
     `;
-    const media = await Promise.all(associations.map(async association => ({
-      usageRole: association.usage_role, sortOrder: association.sort_order,
-      altText: association.alt_text, caption: association.caption,
-      media: await this.mediaDelivery.resolveTeamMemberProfileMedia({
+    const resolvedMedia = await Promise.all(associations.map(async association => {
+      const media = await this.resolvePublicTeamMemberMedia({
         teamMemberProfileRevisionId: profile.revision_id,
         mediaAssetId: association.media_asset_id, usageRole: association.usage_role,
-      }),
-    })));
+      });
+      return media ? {
+        usageRole: association.usage_role, sortOrder: association.sort_order,
+        altText: association.alt_text, caption: association.caption, media,
+      } : null;
+    }));
+    const media = resolvedMedia.filter((item): item is NonNullable<typeof item> => item !== null);
     const whatsappNumber = await this.publishedWhatsappNumber();
     const cta = whatsappNumber ? {
       label: 'Konsultasi Private Trip',
@@ -632,6 +635,17 @@ export class TeamMemberProfileService {
       slug: profile.slug, categoryCode: profile.category_code,
       ...profile.content_snapshot, media, cta,
     };
+  }
+
+  private async resolvePublicTeamMemberMedia(input: {
+    teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
+  }) {
+    try {
+      return await this.mediaDelivery.resolveTeamMemberProfileMedia(input);
+    } catch (error) {
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 
   private async publishedWhatsappNumber(): Promise<string | null> {
