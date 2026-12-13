@@ -47,6 +47,27 @@ Set `MEDIA_CACHE_INVALIDATION_DATABASE_URL` ke login tersebut. Role hanya dapat 
 
 Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, dan `cms.content.published.v1`/`cms.content.unpublished.v1` untuk aggregate type PAGE atau SITE_CONFIGURATION, serta `catalog.travel_product.published.v1`/`catalog.travel_product.unpublished.v1` untuk aggregate type TRAVEL_PRODUCT. Event CMS di-resolve ke seluruh media asset yang pernah terasosiasi pada revision owner tersebut, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter. Event TeamMemberProfile belum diproses karena model/runtime Team Directory belum tersedia pada baseline ini.
 
+
+## Identitas database cleanup worker
+
+Migration membuat role grup media_cleanup_worker sebagai NOLOGIN. Provision login khusus dan jangan gunakan DATABASE_URL API, scanner, atau variant worker:
+
+~~~sql
+CREATE ROLE media_cleanup_worker LOGIN;
+GRANT media_cleanup_worker TO media_cleanup_worker;
+~~~
+
+Set MEDIA_CLEANUP_DATABASE_URL ke koneksi login cleanup tersebut. Role membutuhkan SELECT terbatas untuk MediaAsset, UploadIntent, MediaAssetVariant, RetentionSubject/Assignment, LegalHoldSubject/Case, seluruh asosiasi CMS/Catalog/Finance, dan Outbox; UPDATE hanya untuk lease/status Outbox, state cleanup UploadIntent, serta deletion latch MediaAsset. Privilege UPDATE(id) pada tabel retensi/Legal Hold hanya untuk row locking; trigger immutable mencegah perubahan isi subject/assignment. INSERT Outbox dibatasi ke kolom yang diperlukan untuk membuat cleanup candidate. Role tidak dapat membaca RestrictedEvidence atau mengubah scan state/visibility.
+
+Worker memerlukan pasangan konfigurasi yang sudah diverifikasi:
+- MEDIA_STORAGE_GATEWAY_URL dan MEDIA_STORAGE_GATEWAY_API_KEY untuk delete exact object version serta inspect quarantine key yang belum memiliki pinned version.
+- MEDIA_PUBLIC_DELIVERY_GATEWAY_URL dan MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY untuk cache invalidation sebelum penghapusan.
+- MEDIA_CLEANUP_DATABASE_URL untuk koneksi database khusus.
+
+Worker melakukan sweep AUTHORIZED yang telah kedaluwarsa menjadi EXPIRED dan membuat Outbox cleanup candidate. Penghapusan tetap mensyaratkan intent REVOKED/EXPIRED yang belum diklaim, retention assignment MEDIA_ASSET/DELETE yang sudah melewati retained_until, tidak ada source association, tidak ada Legal Hold aktif, dan exact object version atau bukti provider bahwa quarantine key kosong. Reservation bersifat irreversible; setelah reservation, claim/association/delivery dan penambahan Legal Hold/retention assignment harus ditolak. Kegagalan/ambiguitas provider mempertahankan latch dan masuk retry/dead-letter; jangan menghapus key tanpa versi atau menganggap timeout sebagai konfirmasi.
+
+Belum ada konfigurasi durasi retensi atau dasar hukum default pada repository. RetentionSubject/RetentionAssignment hanya boleh dibuat melalui proses approval yang berwenang dengan policy dan approval reference nyata. Upload yang sudah UPLOADED juga harus direvoke oleh owner sebelum cleanup; grace period dihitung dari uploaded_at dan harus ditetapkan melalui policy yang disetujui, bukan nilai tebakan.
+
 ## Public delivery/CDN adapter
 
 Konfigurasikan pasangan secret berikut hanya setelah provider CDN/origin dipilih dan diverifikasi pada staging:
