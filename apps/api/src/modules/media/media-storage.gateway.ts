@@ -2,6 +2,7 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { Readable, Transform } from 'node:stream';
 
 export interface MediaUploadTarget {
+  method: 'PUT' | 'POST';
   url: string;
   headers: Record<string, string>;
   expiresAt: string;
@@ -43,6 +44,9 @@ export class MediaStorageGateway {
     expiresAt: string;
   }): Promise<MediaUploadTarget> {
     const result = await this.request<MediaUploadTarget>('/v1/upload-targets', { ...input, createOnly: true });
+    if (result.method !== 'PUT' && result.method !== 'POST') {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
+    }
     this.assertTargetUrl(result.url);
     this.assertExpiry(result.expiresAt, input.expiresAt);
     if (!result.headers || typeof result.headers !== 'object' || Array.isArray(result.headers)) {
