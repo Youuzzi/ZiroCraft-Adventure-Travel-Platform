@@ -366,7 +366,7 @@ export class RefundPayoutExceptionsService {
         `SELECT id, media_asset_id, purpose, status, expires_at
          FROM media_asset_upload_intents
          WHERE id = $1::uuid AND refund_payout_exception_id = $2::uuid
-           AND purpose = 'REFUND_PROOF' AND expires_at > NOW()
+           AND purpose = 'REFUND_PROOF'
          FOR UPDATE`,
         input.proofUploadIntentId, exceptionId,
       );
