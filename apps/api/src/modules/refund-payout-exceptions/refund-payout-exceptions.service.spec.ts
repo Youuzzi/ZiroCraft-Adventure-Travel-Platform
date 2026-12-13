@@ -128,6 +128,8 @@ describe('RefundPayoutExceptionsService', () => {
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
       expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_VERIFIED' }));
     expect(query.mock.calls.some(([sql]) => sql.includes('FOR UPDATE'))).toBe(true);
+    const proofIntentQuery = query.mock.calls.find(([sql]) => sql.includes('FROM media_asset_upload_intents'))?.[0] ?? '';
+    expect(proofIntentQuery).not.toContain('expires_at > NOW()');
   });
 
   it('creates a private restricted proof upload intent and returns only the gateway target', async () => {
