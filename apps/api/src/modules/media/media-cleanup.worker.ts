@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaCleanupDatabase } from './media-cleanup.database.js';
 import type { MediaCleanupPrismaClient } from './media-cleanup.database.js';
-import type { MediaCleanupPrismaClient } from './media-cleanup.database.js';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';
 
@@ -12,7 +11,6 @@ interface Message { id: string; aggregate_id: string; payload: unknown; attempt_
 interface Intent { id: string; status: string; claimed_at: Date | null; delete_reserved_at: Date | null; deleted_at: Date | null; }
 interface Asset { id: string; storage_key: string; storage_object_version: string | null; storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null; }
 interface Variant { storage_key: string; storage_object_version: string; }
-type CleanupExecutor = Pick<MediaCleanupPrismaClient, '$queryRaw' | '$executeRaw'>;
 type CleanupExecutor = Pick<MediaCleanupPrismaClient, '$queryRaw' | '$executeRaw'>;
 
 function errorCode(error: unknown): string {
