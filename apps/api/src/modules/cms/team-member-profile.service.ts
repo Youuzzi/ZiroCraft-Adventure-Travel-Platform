@@ -268,7 +268,7 @@ export class TeamMemberProfileService {
   async updateDraft(
     profileId: string, input: UpdateTeamMemberProfileDraftDto, actor: string, ctx: AuditRequestContext,
   ) {
-    if (!Object.prototype.hasOwnProperty.call(input, 'expectedRevisionId')) {
+    if (input.expectedRevisionId === undefined) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_EXPECTED_REVISION_REQUIRED' });
     }
     const content = this.toSnapshot(input.contentSnapshot);
@@ -740,7 +740,8 @@ export class TeamMemberProfileService {
       throw new BadRequestException({ code: 'TEAM_MEMBER_RATING_PAIR_INVALID' });
     }
     const specialties = (input.specialties ?? []).map(value => value.trim());
-    if (specialties.some(value => !value || value.length > 120) || specialties.length > 20) {
+    if (specialties.some(value => !value || value.length > 120) || specialties.length > 20
+      || new Set(specialties).size !== specialties.length) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_SPECIALTIES_INVALID' });
     }
     const credentials = (input.credentials ?? []).map(item => ({
