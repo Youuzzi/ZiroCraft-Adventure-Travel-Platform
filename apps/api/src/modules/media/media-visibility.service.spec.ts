@@ -83,6 +83,16 @@ describe('MediaVisibilityService', () => {
     expect(database.disconnect).toHaveBeenCalledOnce();
   });
 
+  it('recognizes TeamMemberProfileRevisionMedia as a valid CMS owner association', async () => {
+    vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    const { service, query } = setup();
+
+    await service.makeCmsMediaPublic(assetId, user, input, { requestId: 'visibility-team-test' });
+
+    const ownerQuery = query.mock.calls.find(call => call[0].join(' ').includes('SELECT ('));
+    expect(ownerQuery?.[0].join(' ')).toContain('team_member_profile_revision_media');
+  });
+
   it('requires the Catalog-specific permission instead of reusing CMS permission', async () => {
     vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
     const { service, database } = setup();
