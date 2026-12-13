@@ -33,12 +33,15 @@ export class CmsTemplateRegistry {
 
     const content = snapshot.content as RecordValue;
     this.validateContent(templateKey, content);
-    this.validateMediaSlots(snapshot.mediaSlots as RecordValue);
+    this.validateMediaSlots(templateKey, snapshot.mediaSlots as RecordValue);
     this.validateSeo(snapshot.seo);
     return snapshot as unknown as CmsPageContentSnapshot;
   }
 
-  private validateMediaSlots(value: RecordValue): void {
+  private validateMediaSlots(templateKey: CmsTemplateKey, value: RecordValue): void {
+    if (templateKey === 'TEAM_DIRECTORY' && Object.keys(value).length > 0) {
+      throw new Error('CMS_PAGE_MEDIA_SLOT_UNSUPPORTED');
+    }
     const allowed: Record<string, string> = {
       heroImage: 'HERO',
       sectionImage: 'SECTION_IMAGE',

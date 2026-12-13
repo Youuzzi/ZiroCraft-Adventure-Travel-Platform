@@ -72,6 +72,9 @@ describe('CmsTemplateRegistry', () => {
       .toThrow('CMS_PAGE_MEDIA_SLOT_INVALID');
     expect(() => registry.validate('HOME', { ...snapshot, mediaSlots: { heroImage: 'PORTRAIT' } }))
       .toThrow('CMS_PAGE_MEDIA_SLOT_INVALID');
+    expect(() => registry.validate('TEAM_DIRECTORY', {
+      ...envelope({ title: 'Tim NUN' }), mediaSlots: { heroImage: 'HERO' },
+    })).toThrow('CMS_PAGE_MEDIA_SLOT_UNSUPPORTED');
   });
 
   it('rejects invalid SEO paths', () => {
