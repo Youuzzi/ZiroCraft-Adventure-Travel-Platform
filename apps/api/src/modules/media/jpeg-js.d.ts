@@ -6,8 +6,9 @@ declare module 'jpeg-js' {
   }
   export interface DecodedImage { width: number; height: number; data: Uint8Array; }
   export interface EncodeOptions { quality?: number; }
-  export const jpeg: {
+  const jpeg: {
     decode(data: Buffer | Uint8Array, options?: DecodeOptions): DecodedImage;
     encode(image: { width: number; height: number; data: Uint8Array }, quality?: number): { data: Uint8Array; width: number; height: number };
   };
+  export default jpeg;
 }

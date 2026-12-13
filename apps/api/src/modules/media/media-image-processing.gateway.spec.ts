@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { jpeg } from 'jpeg-js';
+import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';

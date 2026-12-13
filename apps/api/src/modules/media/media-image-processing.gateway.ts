@@ -1,6 +1,6 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { jpeg } from 'jpeg-js';
+import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { MediaStorageGateway } from './media-storage.gateway.js';
 
