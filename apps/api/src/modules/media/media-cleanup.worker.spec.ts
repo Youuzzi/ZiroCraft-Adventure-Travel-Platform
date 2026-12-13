@@ -44,6 +44,23 @@ describe('MediaCleanupWorker', () => {
     await worker.onModuleDestroy();
   });
 
+  it('runs local cleanup without external public-delivery credentials', async () => {
+    process.env.MEDIA_CLEANUP_DATABASE_URL = 'postgresql://cleanup:test@127.0.0.1:5432/test';
+    process.env.MEDIA_STORAGE_ADAPTER = 'local';
+    const tx = { $queryRaw: vi.fn().mockResolvedValue([]), $executeRaw: vi.fn().mockResolvedValue(0) };
+    const client = {
+      $transaction: vi.fn(async (callback: (value: typeof tx) => Promise<unknown>) => callback(tx)),
+      $queryRaw: vi.fn().mockResolvedValue([]),
+    };
+    const database = { connect: vi.fn(), disconnect: vi.fn(), client } as unknown as MediaCleanupDatabase;
+    const worker = new MediaCleanupWorker(
+      database, {} as MediaStorageGateway, {} as MediaPublicDeliveryGateway, {} as AuditService,
+    );
+    await expect(worker.onModuleInit()).resolves.toBeUndefined();
+    expect(database.connect).toHaveBeenCalledOnce();
+    await worker.onModuleDestroy();
+  });
+
   it('fails startup when only part of the dedicated runtime configuration is supplied', async () => {
     process.env.MEDIA_CLEANUP_DATABASE_URL = 'postgresql://cleanup:test@127.0.0.1:5432/test';
     const database = { connect: vi.fn(), disconnect: vi.fn() } as unknown as MediaCleanupDatabase;
