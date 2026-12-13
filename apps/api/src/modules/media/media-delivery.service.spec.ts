@@ -89,6 +89,25 @@ describe('MediaDeliveryService', () => {
     expect(sql).toContain('asset.public_delivery_blocked_at IS NULL');
   });
 
+  it('authorizes each local public read against the current published owner and exact safe variant version', async () => {
+    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
+    const { service, query } = setup();
+    await expect(service.resolvePublishedMediaObject({
+      mediaAssetId: row.media_asset_id, profile: 'PUBLIC_DISPLAY', objectVersion: 'a'.repeat(64),
+    })).resolves.toEqual({ storageKey: row.storage_key, objectVersion: row.storage_object_version });
+    const sql = query.mock.calls[0]?.[0].join(' ');
+    expect(sql).toContain("asset.visibility = 'PUBLIC'");
+    expect(sql).toContain("asset.scan_status = 'CLEAN'");
+    expect(sql).toContain('asset.public_delivery_blocked_at IS NULL');
+    expect(sql).toContain('asset.storage_delete_reserved_at IS NULL');
+    expect(sql).toContain('owner.published_revision_id = revision.id');
+    expect(sql).toContain('page_revision_media');
+    expect(sql).toContain('site_configuration_revision_media');
+    expect(sql).toContain('travel_product_revision_media');
+    expect(sql).toContain('team_member_profile_revision_media');
+    expect(sql).toContain('variant.storage_object_version =');
+  });
+
   it('does not return a public URL when the published association gate yields no row', async () => {
     vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
     const { service, gateway } = setup([]);
