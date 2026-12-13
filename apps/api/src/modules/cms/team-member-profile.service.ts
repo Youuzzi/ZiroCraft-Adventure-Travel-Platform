@@ -257,7 +257,7 @@ export class TeamMemberProfileService {
     if (!Object.prototype.hasOwnProperty.call(input, 'expectedRevisionId')) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_EXPECTED_REVISION_REQUIRED' });
     }
-    const content = this.toSnapshot(input.content);
+    const content = this.toSnapshot(input.contentSnapshot);
     const associations = this.normalizeAssociations(input.mediaAssociations);
     return this.prisma.$transaction(async tx => {
       const profiles = await tx.$queryRaw<ProfileRow[]>`
