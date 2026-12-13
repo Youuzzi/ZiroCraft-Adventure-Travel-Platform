@@ -23,9 +23,27 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
   const audit = new AuditService();
   let scannerDatabase: MediaScannerDatabase;
   let variantDatabase: MediaVariantDatabase;
+  const scannerLogin = 'media_scan_it_' + randomUUID().replaceAll('-', '').slice(0, 12);
+  const variantLogin = 'media_variant_it_' + randomUUID().replaceAll('-', '').slice(0, 12);
+  const scannerPassword = randomUUID().replaceAll('-', '');
+  const variantPassword = randomUUID().replaceAll('-', '');
+  let scannerUrl: string;
+  let variantUrl: string;
 
   beforeAll(async () => {
     await db.$connect();
+    await db.$executeRawUnsafe('CREATE ROLE ' + scannerLogin + ' LOGIN PASSWORD \' ' + scannerPassword + '\'');
+    await db.$executeRawUnsafe('CREATE ROLE ' + variantLogin + ' LOGIN PASSWORD \' ' + variantPassword + '\'');
+    await db.$executeRawUnsafe('GRANT media_scanner TO ' + scannerLogin);
+    await db.$executeRawUnsafe('GRANT media_variant_processor TO ' + variantLogin);
+    const scannerConnection = new URL(process.env.DATABASE_URL!);
+    scannerConnection.username = scannerLogin;
+    scannerConnection.password = scannerPassword;
+    scannerUrl = scannerConnection.toString();
+    const variantConnection = new URL(process.env.DATABASE_URL!);
+    variantConnection.username = variantLogin;
+    variantConnection.password = variantPassword;
+    variantUrl = variantConnection.toString();
     scannerDatabase = new MediaScannerDatabase();
     variantDatabase = new MediaVariantDatabase();
     await db.$executeRaw`
@@ -50,6 +68,8 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
 
   afterAll(async () => {
     try {
+      await scannerDatabase?.disconnect();
+      await variantDatabase?.disconnect();
       await db.$transaction(async tx => {
         await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type = 'MEDIA_ASSET' AND entity_id = ${mediaAssetId}::uuid`;
         await tx.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type = 'MEDIA_ASSET' AND aggregate_id = ${mediaAssetId}::uuid`;
@@ -57,8 +77,8 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
         await tx.$executeRaw`DELETE FROM media_assets WHERE id = ${mediaAssetId}::uuid`;
       });
     } finally {
-      await scannerDatabase?.disconnect();
-      await variantDatabase?.disconnect();
+      await db.$executeRawUnsafe('DROP ROLE IF EXISTS ' + scannerLogin);
+      await db.$executeRawUnsafe('DROP ROLE IF EXISTS ' + variantLogin);
       await db.$disconnect();
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
@@ -116,10 +136,10 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     });
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('NODE_ENV', 'test');
-    vi.stubEnv('MEDIA_SCANNER_DATABASE_URL', process.env.DATABASE_URL!);
+    vi.stubEnv('MEDIA_SCANNER_DATABASE_URL', scannerUrl);
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'postgres-integration-scanner-key');
-    vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', process.env.DATABASE_URL!);
+    vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', variantUrl);
     vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_URL', 'https://image-processor.example.invalid/');
     vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY', 'postgres-integration-image-key');
 
