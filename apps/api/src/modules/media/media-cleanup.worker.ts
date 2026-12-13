@@ -62,7 +62,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (!db || (!localStorage && (!deliveryUrl || !deliveryKey || !storageUrl || !storageKey))) {
-      throw new Error('Media cleanup requires its dedicated database identity and provider credentials when using a provider adapter');
+      throw new Error('Media cleanup requires its dedicated database identity, storage credentials, and public-delivery credentials when using a provider adapter');
     }
     await this.database.connect(db);
     this.enabled = true;

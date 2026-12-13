@@ -83,7 +83,6 @@ describe('MediaDeliveryService', () => {
     const sql = query.mock.calls[0]?.[0].join(' ');
     expect(sql).toContain('team_member_profile_revision_media');
     expect(sql).toContain("asset.purpose = 'CMS_CONTENT'");
-    expect(sql).toContain("asset.purpose = 'CATALOG_CONTENT'");
     expect(sql).toContain("owner.status = 'ACTIVE'");
     expect(sql).toContain('owner.published_revision_id = revision.id');
     expect(sql).toContain("revision.status = 'PUBLISHED'");
@@ -109,6 +108,8 @@ describe('MediaDeliveryService', () => {
     expect(sql).toContain('travel_product_revision_media');
     expect(sql).toContain('team_member_profile_revision_media');
     expect(sql).toContain('variant.storage_object_version =');
+    expect(sql).toContain("asset.purpose = 'CMS_CONTENT'");
+    expect(sql).toContain("asset.purpose = 'CATALOG_CONTENT'");
   });
 
   it('does not return a public URL when the published association gate yields no row', async () => {
