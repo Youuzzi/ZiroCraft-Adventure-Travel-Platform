@@ -25,57 +25,69 @@ export class TeamMemberProfileAdminController {
   @Get()
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.read')
-  list(
+  async list(
     @Query('page') page: string | undefined,
     @Query('pageSize') pageSize: string | undefined,
     @Query('category') category: string | undefined,
     @Query('status') status: string | undefined,
     @Query('search') search: string | undefined,
+    @Req() request: ApiRequest,
   ) {
-    return this.profiles.listAdmin({ page, pageSize, category, status, search });
+    const result = await this.profiles.listAdmin({ page, pageSize, category, status, search });
+    return {
+      data: result.items,
+      meta: {
+        page: result.page, pageSize: result.pageSize, totalItems: result.total,
+        totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId,
+      },
+    };
   }
 
   @Get(':profileId')
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.read')
-  get(@Param('profileId', ParseUUIDPipe) profileId: string) {
-    return this.profiles.getAdmin(profileId);
+  async get(@Param('profileId', ParseUUIDPipe) profileId: string, @Req() request: ApiRequest) {
+    return { data: await this.profiles.getAdmin(profileId), meta: { requestId: request.requestId } };
   }
 
   @Post()
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.create')
-  create(
+  async create(
     @Body() body: CreateTeamMemberProfileDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.profiles.create(body, user.userId, idempotencyKey ?? '', auditRequestContext(request));
+    const data = await this.profiles.create(body, user.userId, idempotencyKey ?? '', auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Post(':profileId/preview')
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.preview')
-  preview(
+  async preview(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Body() body: PreviewTeamMemberProfileDto,
+    @Req() request: ApiRequest,
   ) {
-    return this.profiles.preview(profileId, body.revisionId);
+    const data = await this.profiles.preview(profileId, body.revisionId);
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Put(':profileId/draft')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.update')
-  updateDraft(
+  async updateDraft(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Body() body: UpdateTeamMemberProfileDraftDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.profiles.updateDraft(profileId, body, user.userId, auditRequestContext(request));
+    const data = await this.profiles.updateDraft(profileId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Post(':profileId/publish')
@@ -83,13 +95,14 @@ export class TeamMemberProfileAdminController {
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.publish')
   @RequireStepUp(300)
-  publish(
+  async publish(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Body() body: PublishTeamMemberProfileDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.profiles.publish(profileId, body.expectedRevisionId, user.userId, auditRequestContext(request));
+    const data = await this.profiles.publish(profileId, body.expectedRevisionId, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Post(':profileId/unpublish')
@@ -97,13 +110,14 @@ export class TeamMemberProfileAdminController {
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.publish')
   @RequireStepUp(300)
-  unpublish(
+  async unpublish(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Body() body: UnpublishTeamMemberProfileDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.profiles.unpublish(profileId, body.expectedPublishedRevisionId, user.userId, auditRequestContext(request));
+    const data = await this.profiles.unpublish(profileId, body.expectedPublishedRevisionId, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Post(':profileId/archive')
@@ -111,27 +125,29 @@ export class TeamMemberProfileAdminController {
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.archive')
   @RequireStepUp(300)
-  archive(
+  async archive(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Body() body: ArchiveTeamMemberProfileDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.profiles.archive(profileId, body.expectedVersion, body.reason, user.userId, auditRequestContext(request));
+    const data = await this.profiles.archive(profileId, body.expectedVersion, body.reason, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Put('order')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.reorder')
-  reorder(
+  async reorder(
     @Body() body: ReorderTeamMemberProfilesDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.profiles.reorder(
+    const data = await this.profiles.reorder(
       body.orderedProfileIds, body.expectedVersions, user.userId, idempotencyKey ?? '', auditRequestContext(request),
     );
+    return { data, meta: { requestId: request.requestId } };
   }
 }
