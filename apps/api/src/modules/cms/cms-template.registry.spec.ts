@@ -65,10 +65,13 @@ describe('CmsTemplateRegistry', () => {
     }))).toThrow('CMS_PAGE_HIGHLIGHT_INVALID');
   });
 
-  it('rejects media slots until revision-scoped Page media associations are implemented', () => {
-    expect(() => registry.validate('HOME', {
-      ...envelope({ hero: { title: 'Home' } }), mediaSlots: { heroImage: 'HERO' },
-    })).toThrow('CMS_PAGE_MEDIA_SLOT_UNSUPPORTED');
+  it('accepts only fixed page media slots and role mappings', () => {
+    const snapshot = { ...envelope({ hero: { title: 'Home' } }), mediaSlots: { heroImage: 'HERO', gallery: 'GALLERY_IMAGE' } };
+    expect(registry.validate('HOME', snapshot)).toEqual(snapshot);
+    expect(() => registry.validate('HOME', { ...snapshot, mediaSlots: { arbitrary: 'HERO' } }))
+      .toThrow('CMS_PAGE_MEDIA_SLOT_INVALID');
+    expect(() => registry.validate('HOME', { ...snapshot, mediaSlots: { heroImage: 'PORTRAIT' } }))
+      .toThrow('CMS_PAGE_MEDIA_SLOT_INVALID');
   });
 
   it('rejects invalid SEO paths', () => {

@@ -33,11 +33,21 @@ export class CmsTemplateRegistry {
 
     const content = snapshot.content as RecordValue;
     this.validateContent(templateKey, content);
-    // PageRevisionMedia associations are not part of the current Page runtime.
-    // Until that lifecycle is implemented, no template may claim media slots.
-    if (Object.keys(snapshot.mediaSlots as object).length !== 0) throw new Error('CMS_PAGE_MEDIA_SLOT_UNSUPPORTED');
+    this.validateMediaSlots(snapshot.mediaSlots as RecordValue);
     this.validateSeo(snapshot.seo);
     return snapshot as unknown as CmsPageContentSnapshot;
+  }
+
+  private validateMediaSlots(value: RecordValue): void {
+    const allowed: Record<string, string> = {
+      heroImage: 'HERO',
+      sectionImage: 'SECTION_IMAGE',
+      gallery: 'GALLERY_IMAGE',
+      ogImage: 'OG_IMAGE',
+    };
+    for (const [slot, role] of Object.entries(value)) {
+      if (allowed[slot] !== role) throw new Error('CMS_PAGE_MEDIA_SLOT_INVALID');
+    }
   }
 
   private validateContent(templateKey: CmsTemplateKey, content: RecordValue): void {

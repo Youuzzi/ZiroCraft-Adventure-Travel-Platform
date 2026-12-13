@@ -73,7 +73,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
     }, userId, key, context());
     expect(replay).toMatchObject({ pageId, replayed: true });
 
-    const draft = await pages.updateDraft(pageId, firstRevisionId!, snapshot('Kenali Tim NUN'), userId, context());
+    const draft = await pages.updateDraft(pageId, firstRevisionId!, snapshot('Kenali Tim NUN'), undefined, userId, context());
     await expect(pages.preview(pageId, draft.revisionId, userId, context())).resolves.toMatchObject({
       slug: originalSlug, content: { title: 'Kenali Tim NUN', intro: 'Konten direktori tim.' },
     });

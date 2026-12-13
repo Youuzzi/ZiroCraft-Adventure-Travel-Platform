@@ -1,4 +1,27 @@
-import { IsObject, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+
+export class CmsPageMediaAssociationDto {
+  @IsUUID()
+  mediaAssetId!: string;
+
+  @IsIn(['HERO', 'SECTION_IMAGE', 'GALLERY_IMAGE', 'OG_IMAGE'])
+  usageRole!: 'HERO' | 'SECTION_IMAGE' | 'GALLERY_IMAGE' | 'OG_IMAGE';
+
+  @IsInt()
+  @Min(0)
+  sortOrder = 0;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  altText?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  caption?: string | null;
+}
 
 export class CreateCmsPageDto {
   @IsString()
@@ -22,6 +45,12 @@ export class UpdateCmsPageDraftDto {
 
   @IsObject()
   contentSnapshot!: Record<string, unknown>;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CmsPageMediaAssociationDto)
+  mediaAssociations?: CmsPageMediaAssociationDto[];
 }
 
 export class PublishCmsPageDto {

@@ -57,7 +57,7 @@ export class CmsPageAdminController {
   @RequirePermissions('cms.page.update')
   async updateDraft(@Param('pageId', ParseUUIDPipe) pageId: string, @Body() body: UpdateCmsPageDraftDto,
     @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
-    const data = await this.pages.updateDraft(pageId, body.expectedRevisionId, body.contentSnapshot, user.userId, auditRequestContext(request));
+    const data = await this.pages.updateDraft(pageId, body.expectedRevisionId, body.contentSnapshot, body.mediaAssociations, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
