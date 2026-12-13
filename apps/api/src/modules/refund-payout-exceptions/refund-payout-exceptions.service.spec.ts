@@ -32,7 +32,12 @@ function setup(queryHandler: (sql: string) => unknown[] = () => []) {
     $executeRawUnsafe: execute,
   } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
-  const mediaRuntime = { completeRefundPayoutExceptionProofUpload: vi.fn(async (mediaAssetId: string) => ({
+  const mediaRuntime = {
+    issueRefundPayoutExceptionProofUploadTarget: vi.fn(async () => ({
+      url: 'https://private-upload.example/opaque', headers: { 'content-type': 'image/png' },
+      expiresAt: '2026-12-12T10:15:00.000Z',
+    })),
+    completeRefundPayoutExceptionProofUpload: vi.fn(async (mediaAssetId: string) => ({
     mediaAssetId, uploadStatus: 'UPLOADED' as const, scanStatus: 'PENDING_SCAN', replayed: false,
   })) };
   const storage = {
@@ -150,9 +155,11 @@ describe('RefundPayoutExceptionsService', () => {
       purpose: 'REFUND_PROOF', visibility: 'RESTRICTED',
       uploadUrl: 'https://private-upload.example/opaque',
     });
-    expect(storage.createUploadTarget).toHaveBeenCalledWith(expect.objectContaining({
-      mimeType: 'image/png', sizeBytes: 1024, checksumSha256: 'a'.repeat(64),
-    }));
+    expect(mediaRuntime.issueRefundPayoutExceptionProofUploadTarget).toHaveBeenCalledWith(expect.objectContaining({
+      mediaAssetId: expect.any(String), uploadIntentId: expect.any(String), exceptionId,
+      storageKey: expect.stringMatching(/^private\\/quarantine\\/refund_proof\\//),
+      mimeType: 'image/png', sizeBytes: 1024, checksumSha256: 'a'.repeat(64), expiresAt: expect.any(Date),
+    }), actorId, context);
     expect(execute).toHaveBeenCalledTimes(3);
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
       expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_PROOF_INTENT_CREATED' }));
