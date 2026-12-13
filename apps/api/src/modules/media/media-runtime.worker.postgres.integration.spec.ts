@@ -59,7 +59,7 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       ) VALUES (
         ${scannerEventId}::uuid, ${'media-scan-worker-integration:' + mediaAssetId},
         'media.asset.scan_requested.v1', 1, 'MEDIA_ASSET', ${mediaAssetId}::uuid,
-        jsonb_build_object('mediaAssetId', ${mediaAssetId}), 'PENDING'
+        jsonb_build_object('mediaAssetId', ${mediaAssetId}::text), 'PENDING'
       )
     `;
   });
