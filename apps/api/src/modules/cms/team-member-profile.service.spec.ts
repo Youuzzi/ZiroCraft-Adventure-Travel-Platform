@@ -1,3 +1,4 @@
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
@@ -5,11 +6,11 @@ import type { MediaDeliveryService } from '../media/media-delivery.service.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import { TeamMemberProfileService } from './team-member-profile.service.js';
 
-function createService() {
+function createService(mediaDelivery = {} as MediaDeliveryService) {
   return new TeamMemberProfileService(
     {} as PrismaService,
     {} as AuditService,
-    {} as MediaDeliveryService,
+    mediaDelivery,
   );
 }
 
@@ -81,4 +82,40 @@ describe('TeamMemberProfileService', () => {
     expect(message).not.toContain('Mountain Guide');
     expect(message).toContain('Private Trip');
   });
+  it('keeps the published profile available when its media is no longer eligible for public delivery', async () => {
+    const mediaDelivery = {
+      resolveTeamMemberProfileMedia: async () => {
+        throw new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' });
+      },
+    } as unknown as MediaDeliveryService;
+    const service = createService(mediaDelivery);
+    const resolve = Reflect.get(service, 'resolvePublicTeamMemberMedia') as (input: {
+      teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
+    }) => Promise<unknown | null>;
+
+    await expect(resolve({
+      teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
+      mediaAssetId: '00000000-0000-4000-8000-000000000002',
+      usageRole: 'PORTRAIT',
+    })).resolves.toBeNull();
+  });
+
+  it('does not hide storage delivery failures as missing Team Directory media', async () => {
+    const mediaDelivery = {
+      resolveTeamMemberProfileMedia: async () => {
+        throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_DELIVERY_UNAVAILABLE' });
+      },
+    } as unknown as MediaDeliveryService;
+    const service = createService(mediaDelivery);
+    const resolve = Reflect.get(service, 'resolvePublicTeamMemberMedia') as (input: {
+      teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
+    }) => Promise<unknown | null>;
+
+    await expect(resolve({
+      teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
+      mediaAssetId: '00000000-0000-4000-8000-000000000002',
+      usageRole: 'PORTRAIT',
+    })).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
 });
