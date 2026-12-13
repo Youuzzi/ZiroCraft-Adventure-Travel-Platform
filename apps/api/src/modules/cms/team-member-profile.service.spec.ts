@@ -145,7 +145,7 @@ describe('TeamMemberProfileService', () => {
       mediaAssetId: string; usageRole: 'PORTRAIT' | 'GALLERY_IMAGE'; sortOrder: number; altText?: string;
     }>) => unknown;
 
-    expect(() => normalize([{
+    expect(() => normalize.call(service, [{
       mediaAssetId: '00000000-0000-4000-8000-000000000002',
       usageRole: 'PORTRAIT', sortOrder: 0, altText: '<svg onload=alert(1)>',
     }])).toThrowError(expect.objectContaining({
