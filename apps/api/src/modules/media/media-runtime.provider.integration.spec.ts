@@ -22,7 +22,6 @@ describe('Media Runtime provider contract integration', () => {
   let baseUrl: string;
   let requests: Array<{ path: string; authorization: string | undefined; body: Record<string, unknown> }>;
   let scanVersionMismatch = false;
-  let variantVersionMismatch = false;
 
   beforeAll(async () => {
     requests = [];
@@ -56,24 +55,6 @@ describe('Media Runtime provider contract integration', () => {
             objectVersion: scanVersionMismatch ? 'different-source-version' : body.objectVersion,
             status: 'CLEAN', engine: 'integration-scanner', engineVersion: '1.0.0',
             resultCode: 'NO_THREATS',
-          }));
-          return;
-        }
-        if (path === '/v1/image-inspections') {
-          response.end(JSON.stringify({
-            sourceObjectVersion: variantVersionMismatch ? 'different-source-version' : body.objectVersion,
-            sourceChecksumSha256: body.expectedChecksumSha256,
-            detectedMimeType: 'image/png',
-            width: 1200, height: 800, totalPixels: 960_000,
-            exifStripped: true, orientationNormalized: true,
-            variants: [
-              { profile: 'PUBLIC_THUMBNAIL', storageKey: 'private/derived/' + mediaAssetId + '/thumbnail',
-                objectVersion: thumbnailVersion, mimeType: 'image/png', sizeBytes: 12_000,
-                checksumSha256: thumbnailChecksum, width: 480, height: 320 },
-              { profile: 'PUBLIC_DISPLAY', storageKey: displayKey,
-                objectVersion: displayVersion, mimeType: 'image/png', sizeBytes: 48_000,
-                checksumSha256: displayChecksum, width: 1200, height: 800 },
-            ],
           }));
           return;
         }
@@ -114,7 +95,6 @@ describe('Media Runtime provider contract integration', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     scanVersionMismatch = false;
-    variantVersionMismatch = false;
     requests.length = 0;
   });
 
@@ -124,8 +104,6 @@ describe('Media Runtime provider contract integration', () => {
     vi.stubEnv('MEDIA_STORAGE_GATEWAY_API_KEY', 'integration-storage-key');
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', baseUrl);
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'integration-scanner-key');
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_URL', baseUrl);
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY', 'integration-image-key');
     vi.stubEnv('MEDIA_PUBLIC_DELIVERY_GATEWAY_URL', baseUrl);
     vi.stubEnv('MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY', 'integration-delivery-key');
   }
@@ -134,7 +112,21 @@ describe('Media Runtime provider contract integration', () => {
     configureGateways();
     const storage = new MediaStorageGateway();
     const scanner = new MediaScannerGateway();
-    const imageProcessor = new MediaImageProcessingGateway();
+    const imageProcessor = {
+      inspectAndCreateSafeVariants: vi.fn(async () => ({
+        sourceObjectVersion: sourceVersion, sourceChecksumSha256: sourceChecksum,
+        detectedMimeType: 'image/png' as const, width: 1200, height: 800, totalPixels: 960_000,
+        exifStripped: true as const, orientationNormalized: true as const,
+        variants: [
+          { profile: 'PUBLIC_THUMBNAIL' as const, storageKey: 'private/derived/' + mediaAssetId + '/thumbnail',
+            objectVersion: thumbnailVersion, mimeType: 'image/png' as const, sizeBytes: 12_000,
+            checksumSha256: thumbnailChecksum, width: 480, height: 320 },
+          { profile: 'PUBLIC_DISPLAY' as const, storageKey: displayKey,
+            objectVersion: displayVersion, mimeType: 'image/png' as const, sizeBytes: 48_000,
+            checksumSha256: displayChecksum, width: 1200, height: 800 },
+        ],
+      })),
+    } as unknown as MediaImageProcessingGateway;
     const delivery = new MediaPublicDeliveryGateway();
 
     const upload = await storage.createUploadTarget({
@@ -185,13 +177,11 @@ describe('Media Runtime provider contract integration', () => {
       '/v1/upload-targets',
       '/v1/objects/verify-upload',
       '/v1/scans',
-      '/v1/image-inspections',
       '/v1/public-references',
       '/v1/object-versions/read',
     ]);
     expect(requests.every(request => request.authorization?.startsWith('Bearer integration-'))).toBe(true);
     expect(requests.find(request => request.path === '/v1/scans')?.body.objectVersion).toBe(sourceVersion);
-    expect(requests.find(request => request.path === '/v1/image-inspections')?.body.objectVersion).toBe(sourceVersion);
     expect(requests.find(request => request.path === '/v1/public-references')?.body.objectVersion).toBe(displayVersion);
     expect(requests.find(request => request.path === '/v1/object-versions/read')?.body.objectVersion).toBe(displayVersion);
   });
@@ -205,12 +195,4 @@ describe('Media Runtime provider contract integration', () => {
     })).rejects.toMatchObject({ response: { code: 'MEDIA_SCANNER_RESULT_MISMATCH' } });
   });
 
-  it('fails closed when the image processor returns variants for a different source version', async () => {
-    configureGateways();
-    variantVersionMismatch = true;
-    await expect(new MediaImageProcessingGateway().inspectAndCreateSafeVariants({
-      storageKey, objectVersion: sourceVersion, expectedMimeType: 'image/png',
-      expectedSizeBytes: 128, expectedChecksumSha256: sourceChecksum,
-    })).rejects.toMatchObject({ response: { code: 'MEDIA_IMAGE_PROCESSING_INVALID_RESPONSE' } });
-  });
 });

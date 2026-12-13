@@ -27,9 +27,9 @@ const source = {
 };
 const variants: SafeImageVariant[] = [
   { profile: 'PUBLIC_THUMBNAIL', storageKey: 'private/derived/asset-1/thumb', objectVersion: 'thumb-v1',
-    mimeType: 'image/jpeg', sizeBytes: 12000, checksumSha256: 'b'.repeat(64), width: 480, height: 320 },
+    mimeType: 'image/png', sizeBytes: 12000, checksumSha256: 'b'.repeat(64), width: 480, height: 320 },
   { profile: 'PUBLIC_DISPLAY', storageKey: 'private/derived/asset-1/display', objectVersion: 'display-v1',
-    mimeType: 'image/jpeg', sizeBytes: 90000, checksumSha256: 'c'.repeat(64), width: 1600, height: 1067 },
+    mimeType: 'image/png', sizeBytes: 90000, checksumSha256: 'c'.repeat(64), width: 1600, height: 1067 },
 ];
 
 function setup(payload: unknown = message.payload) {

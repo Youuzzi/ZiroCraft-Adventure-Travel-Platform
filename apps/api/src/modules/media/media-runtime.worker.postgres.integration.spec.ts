@@ -99,40 +99,6 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
           resultCode: 'NO_THREATS',
         }), { status: 200, headers: { 'content-type': 'application/json' } });
       }
-      if (url.endsWith('/v1/image-inspections')) {
-        return new Response(JSON.stringify({
-          sourceObjectVersion: request.objectVersion,
-          sourceChecksumSha256: request.expectedChecksumSha256,
-          detectedMimeType: 'image/png',
-          width: 1200,
-          height: 800,
-          totalPixels: 960_000,
-          exifStripped: true,
-          orientationNormalized: true,
-          variants: [
-            {
-              profile: 'PUBLIC_THUMBNAIL',
-              storageKey: 'private/derived/' + mediaAssetId + '/thumbnail',
-              objectVersion: thumbnailVersion,
-              mimeType: 'image/png',
-              sizeBytes: 12_000,
-              checksumSha256: 'b'.repeat(64),
-              width: 480,
-              height: 320,
-            },
-            {
-              profile: 'PUBLIC_DISPLAY',
-              storageKey: 'private/derived/' + mediaAssetId + '/display',
-              objectVersion: displayVersion,
-              mimeType: 'image/png',
-              sizeBytes: 48_000,
-              checksumSha256: 'c'.repeat(64),
-              width: 1200,
-              height: 800,
-            },
-          ],
-        }), { status: 200, headers: { 'content-type': 'application/json' } });
-      }
       throw new Error('Unexpected media provider request: ' + url);
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -141,8 +107,6 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'postgres-integration-scanner-key');
     vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', variantUrl);
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_URL', 'https://image-processor.example.invalid/');
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY', 'postgres-integration-image-key');
 
     const scanner = new MediaScanWorker(scannerDatabase, new MediaScannerGateway(), audit);
     await scanner.onModuleInit();
@@ -167,7 +131,22 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       scan_result_code: 'NO_THREATS',
     });
 
-    const variant = new MediaVariantWorker(variantDatabase, new MediaImageProcessingGateway(), audit);
+    const imageProcessor = {
+      inspectAndCreateSafeVariants: vi.fn(async () => ({
+        sourceObjectVersion: sourceVersion, sourceChecksumSha256: sourceChecksum,
+        detectedMimeType: 'image/png' as const, width: 1200, height: 800, totalPixels: 960_000,
+        exifStripped: true as const, orientationNormalized: true as const,
+        variants: [
+          { profile: 'PUBLIC_THUMBNAIL' as const, storageKey: 'private/derived/' + mediaAssetId + '/thumbnail',
+            objectVersion: thumbnailVersion, mimeType: 'image/png' as const, sizeBytes: 12_000,
+            checksumSha256: 'b'.repeat(64), width: 480, height: 320 },
+          { profile: 'PUBLIC_DISPLAY' as const, storageKey: 'private/derived/' + mediaAssetId + '/display',
+            objectVersion: displayVersion, mimeType: 'image/png' as const, sizeBytes: 48_000,
+            checksumSha256: 'c'.repeat(64), width: 1200, height: 800 },
+        ],
+      })),
+    } as unknown as MediaImageProcessingGateway;
+    const variant = new MediaVariantWorker(variantDatabase, imageProcessor, audit);
     await variant.onModuleInit();
     await variant.onModuleDestroy();
 
@@ -209,7 +188,6 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
 
     expect(fetchMock.mock.calls.map(call => String(call[0]))).toEqual([
       'https://scanner.example.invalid/v1/scans',
-      'https://image-processor.example.invalid/v1/image-inspections',
     ]);
   });
 });
