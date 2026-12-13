@@ -1,0 +1,50 @@
+import { InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CmsPageService } from './cms-page.service.js';
+import { CmsTemplateRegistry } from './cms-template.registry.js';
+
+describe('CmsPageService public projection', () => {
+  const prisma = { $queryRaw: vi.fn() };
+  let service: CmsPageService;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    service = new CmsPageService(prisma as never, new CmsTemplateRegistry());
+  });
+
+  it('returns only the published TEAM_DIRECTORY revision projection', async () => {
+    prisma.$queryRaw.mockResolvedValue([{
+      slug: 'our-team',
+      template_key: 'TEAM_DIRECTORY',
+      revision_id: 'revision-1',
+      content_snapshot: {
+        schemaVersion: 1, templateVersion: 1,
+        content: { title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.' },
+        mediaSlots: {},
+      },
+    }]);
+    await expect(service.getPublicPage('our-team')).resolves.toEqual({
+      slug: 'our-team', templateKey: 'TEAM_DIRECTORY', templateVersion: 1,
+      schemaVersion: 1, revisionId: 'revision-1',
+      content: { title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.' }, seo: null,
+    });
+  });
+
+  it('does not return drafts or unpublished pages', async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
+    await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rejects malformed slugs before querying the database', async () => {
+    await expect(service.getPublicPage('../admin')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('fails closed if a published snapshot no longer matches its fixed template', async () => {
+    prisma.$queryRaw.mockResolvedValue([{
+      slug: 'our-team', template_key: 'TEAM_DIRECTORY', revision_id: 'revision-1',
+      content_snapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Team', injected: true }, mediaSlots: {} },
+    }]);
+    await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(InternalServerErrorException);
+  });
+});
