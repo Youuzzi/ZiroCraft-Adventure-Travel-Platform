@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Readable } from 'node:stream';
 import { MediaScannerGateway } from './media-scanner.gateway.js';
+import type { MediaStorageGateway } from './media-storage.gateway.js';
+import type { ClamAvDaemonClient } from './clamav-daemon.client.js';
 
 const input = {
   storageKey: 'private/quarantine/cms_content/asset-1',
@@ -56,11 +58,11 @@ describe('MediaScannerGateway', () => {
       streamQuarantinedObject: vi.fn(async () => ({
         body, mimeType: 'image/png', sizeBytes: input.sizeBytes, checksumSha256: input.checksumSha256,
       })),
-    } as never;
+    } as unknown as MediaStorageGateway;
     const clamav = {
       version: vi.fn(async () => '1.4.2'),
       scan: vi.fn(async () => 'CLEAN' as const),
-    } as never;
+    } as unknown as ClamAvDaemonClient;
     const gateway = new MediaScannerGateway(storage, clamav);
     await expect(gateway.scanObject(input)).resolves.toEqual({
       status: 'CLEAN', engine: 'ClamAV', engineVersion: '1.4.2', resultCode: 'NO_THREATS',
@@ -79,8 +81,8 @@ describe('MediaScannerGateway', () => {
         body: Readable.from([Buffer.from('wrong')]), mimeType: 'image/png',
         sizeBytes: input.sizeBytes, checksumSha256: 'b'.repeat(64),
       })),
-    } as never;
-    const clamav = { version: vi.fn(), scan: vi.fn() } as never;
+    } as unknown as MediaStorageGateway;
+    const clamav = { version: vi.fn(), scan: vi.fn() } as unknown as ClamAvDaemonClient;
     const gateway = new MediaScannerGateway(storage, clamav);
     await expect(gateway.scanObject(input)).rejects.toMatchObject({
       response: { code: 'MEDIA_SCANNER_RESULT_MISMATCH' },
