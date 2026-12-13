@@ -3,6 +3,7 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaCleanupDatabase } from './media-cleanup.database.js';
+import type { MediaCleanupPrismaClient } from './media-cleanup.database.js';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';
 
@@ -10,6 +11,7 @@ interface Message { id: string; aggregate_id: string; payload: unknown; attempt_
 interface Intent { id: string; status: string; claimed_at: Date | null; delete_reserved_at: Date | null; deleted_at: Date | null; }
 interface Asset { id: string; storage_key: string; storage_object_version: string | null; storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null; }
 interface Variant { storage_key: string; storage_object_version: string; }
+type CleanupExecutor = Pick<MediaCleanupPrismaClient, '$queryRaw' | '$executeRaw'>;
 
 function errorCode(error: unknown): string {
   if (error instanceof HttpException) {
@@ -121,7 +123,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   // Lock order: RetentionSubject -> LegalHoldSubject -> LegalHoldCase -> UploadIntent -> MediaAsset.
-  private async validate(tx: any, assetId: string, intentId: string): Promise<{ intent: Intent; asset: Asset } | null> {
+  private async validate(tx: CleanupExecutor, assetId: string, intentId: string): Promise<{ intent: Intent; asset: Asset } | null> {
     const subjects = await tx.$queryRaw<Array<{ id: string }>>      `SELECT id FROM retention_subjects
         WHERE subject_type = 'MEDIA_ASSET' AND subject_id = ${assetId}::uuid FOR UPDATE`;
     if (!subjects[0]) throw new Error('MEDIA_CLEANUP_RETENTION_UNASSIGNED');
@@ -243,7 +245,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private async markProcessed(tx: any, messageId: string): Promise<void> {
+  private async markProcessed(tx: CleanupExecutor, messageId: string): Promise<void> {
     await tx.$executeRaw      `UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
         lease_owner = NULL, lease_until = NULL, last_error = NULL
         WHERE id = ${messageId}::uuid AND lease_owner = ${this.workerId}`;
