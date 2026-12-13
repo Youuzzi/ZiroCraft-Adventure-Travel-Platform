@@ -60,10 +60,10 @@ export class MediaLibraryService {
   ) {
     const reason = rawReason?.trim() ?? '';
     const idempotencyKey = rawIdempotencyKey?.trim() ?? '';
-    if (reason.length < 10 || reason.length > 500 || /[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(reason)) {
+    if (reason.length < 10 || reason.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reason)) {
       throw new BadRequestException({ code: 'MEDIA_RESCAN_REASON_INVALID' });
     }
-    if (!idempotencyKey || idempotencyKey.length > 200 || /[\\u0000-\\u001f\\u007f]/.test(idempotencyKey)) {
+    if (!idempotencyKey || idempotencyKey.length > 200 || /[\u0000-\u001f\u007f]/.test(idempotencyKey)) {
       throw new BadRequestException({ code: 'INVALID_IDEMPOTENCY_KEY' });
     }
 
