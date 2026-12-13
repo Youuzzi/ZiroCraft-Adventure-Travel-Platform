@@ -40,5 +40,5 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 
 - [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md)
 - [Kontrak API Booking dan Pembayaran](../api/api-contracts-booking-payment-v1.md)
-- [Desain Checkout SG-001](./sg-001-booking-public-checkout-design.md)
+- [Desain Checkout SG-001](./booking-public-checkout-design.md)
 - [Spesifikasi Keamanan Identitas](./identity-security-implementation-specification.md)
