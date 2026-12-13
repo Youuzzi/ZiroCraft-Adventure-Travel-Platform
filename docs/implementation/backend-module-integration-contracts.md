@@ -140,7 +140,7 @@ Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi 
 
 Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, CapacityAllocation, access grant, AuditEvent, dan OutboxMessage harus di-rollback. Checkout identitas tidak membuat upload atau evidence claim. Jangan memanggil email/payment provider sebelum commit.
 
-> Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
+> Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
 #### 4.2.2 Konfirmasi Booking dan manifest Departure
 
@@ -235,7 +235,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 
 
 
- > Kontrak SG-004 saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
+ > Kontrak SG-004 saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
 
  > Kontrak SG-003 saat ini: tidak ada persistence operasional PRE_TRIP atau gerbang readiness. Panduan peserta merupakan konten editorial CMS yang sudah tersedia; koordinasi offline tetap menjadi proses NUN.
 
@@ -404,7 +404,7 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 
 
 
-Kesenjangan schema untuk persistence peserta pada checkout langsung, pembersihan artefak upload KTP legacy, klasifikasi purpose MediaAsset, dan roster kru Departure sederhana dikonsolidasikan pada [Blueprint Resolusi Kesenjangan Schema V1](./schema-gap-resolution-blueprint.md), [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md), serta [Spesifikasi Roster Kru Departure Sederhana SG-004](./sg-004-minimal-departure-crew-roster-specification.md). Tidak ada unggahan Restricted Evidence yang terikat checkout pada NUN V1. Peta purpose/owner MediaAsset, sembilan association/reference paths, lima purpose-association triggers dari 13 trigger SG-008 baseline, binding sumber `MediaAssetUploadIntent`, dan rencana backfill dijelaskan pada [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md); jangan membuat workaround attach media generik lintas domain. Kontrak integrasi tidak boleh menggunakan workaround yang melanggar batas tersebut.
+Kesenjangan schema untuk persistence peserta pada checkout langsung, pembersihan artefak upload KTP legacy, klasifikasi purpose MediaAsset, dan roster kru Departure sederhana dikonsolidasikan pada [Blueprint Resolusi Kesenjangan Schema V1](./schema-gap-resolution-blueprint.md), [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md), serta [Spesifikasi Roster Kru Departure Sederhana SG-004](./departure-crew-roster-specification.md). Tidak ada unggahan Restricted Evidence yang terikat checkout pada NUN V1. Peta purpose/owner MediaAsset, sembilan association/reference paths, lima purpose-association triggers dari 13 trigger SG-008 baseline, binding sumber `MediaAssetUploadIntent`, dan rencana backfill dijelaskan pada [Desain SG-008 V1](./cms-media-purpose-isolation-design.md); jangan membuat workaround attach media generik lintas domain. Kontrak integrasi tidak boleh menggunakan workaround yang melanggar batas tersebut.
 
 
 ## 12. MediaAsset lifecycle integration contract
