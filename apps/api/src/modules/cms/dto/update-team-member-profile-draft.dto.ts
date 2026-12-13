@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsOptional, IsUUID, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDefined, IsOptional, IsUUID, ValidateNested } from 'class-validator';
 import { TeamMemberContentDto } from './team-member-content.dto.js';
 import { TeamMemberMediaAssociationDto } from './team-member-media-association.dto.js';
 
@@ -8,6 +8,7 @@ export class UpdateTeamMemberProfileDraftDto {
   @IsUUID()
   expectedRevisionId?: string | null;
 
+  @IsDefined()
   @ValidateNested()
   @Type(() => TeamMemberContentDto)
   contentSnapshot!: TeamMemberContentDto;
