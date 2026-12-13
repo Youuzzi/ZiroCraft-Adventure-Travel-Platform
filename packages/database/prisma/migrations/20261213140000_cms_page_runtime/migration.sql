@@ -11,3 +11,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS page_revisions_one_draft_per_page_uq
   ON page_revisions (page_id) WHERE publication_state = 'DRAFT';
 CREATE INDEX IF NOT EXISTS pages_public_lookup_idx
   ON pages (slug, published_revision_id) WHERE status = 'PUBLISHED';
+
+CREATE UNIQUE INDEX IF NOT EXISTS slug_redirects_page_old_slug_uq
+  ON slug_redirects (lower(old_slug)) WHERE entity_type = 'PAGE';
