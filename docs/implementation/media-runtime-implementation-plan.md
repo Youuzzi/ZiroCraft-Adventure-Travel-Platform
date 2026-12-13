@@ -43,7 +43,7 @@ Tidak ada database production yang dimigrasikan. Migration berhenti jika menemuk
 
 ### 2.2 Aplikasi API
 
-Pada base `main` PR #137, fondasi API masih bertumpu pada DatabaseModule, HealthModule, dan IdentityAccessModule. Branch PR #137 telah menambahkan MediaModule beserta shared storage gateway, MediaRuntimeService untuk create/complete upload CMS/Catalog, scanner worker, safe-variant worker, public-delivery/cache foundation, dan cleanup worker. Implementasi branch belum di-merge dan integrasi domain end-to-end belum lengkap.
+Pada base `main` PR #137, fondasi API masih bertumpu pada DatabaseModule, HealthModule, dan IdentityAccessModule. Branch PR #137 telah menambahkan MediaModule beserta shared storage gateway, MediaRuntimeService, scanner worker, safe-variant worker, public-delivery/cache foundation, dan cleanup worker. Branch juga telah mendaftarkan CmsModule dan CatalogModule dengan route `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, `POST /admin/catalog/media/upload-intents`, dan `POST /admin/catalog/media/{mediaAssetId}/complete`. Completion CMS dan Catalog memakai use case terpisah yang memvalidasi purpose serta pembuat upload intent; pengujian unit menutup akses silang purpose dan actor. Implementasi ini masih berupa fondasi Media API domain: daftar/detail Media Library, rescan, persetujuan PRIVATE→PUBLIC, asosiasi domain, Team Directory, dan E2E upload-ke-delivery belum lengkap. Branch belum di-merge.
 
 Kontrak API tetap menetapkan endpoint yang dibatasi per domain. Jangan membuat endpoint upload/attach generik `/media`.
 
