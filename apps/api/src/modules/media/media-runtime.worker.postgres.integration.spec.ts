@@ -148,6 +148,11 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     await scanner.onModuleInit();
     await scanner.onModuleDestroy();
 
+    const scannerOutbox = await db.$queryRaw<Array<{ status: string; last_error: string | null; attempt_count: number }>>`
+      SELECT status, last_error, attempt_count FROM outbox_messages WHERE id = ${scannerEventId}::uuid
+    `;
+    expect(scannerOutbox[0]).toMatchObject({ status: 'PROCESSED', last_error: null, attempt_count: 1 });
+
     const scanned = await db.$queryRaw<Array<{
       scan_status: string;
       scan_engine: string | null;
@@ -161,11 +166,6 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       scan_engine: 'postgres-integration-scanner',
       scan_result_code: 'NO_THREATS',
     });
-
-    const scannerOutbox = await db.$queryRaw<Array<{ status: string; last_error: string | null; attempt_count: number }>>`
-      SELECT status, last_error, attempt_count FROM outbox_messages WHERE id = ${scannerEventId}::uuid
-    `;
-    expect(scannerOutbox[0]).toMatchObject({ status: 'PROCESSED', last_error: null, attempt_count: 1 });
 
     const variant = new MediaVariantWorker(variantDatabase, new MediaImageProcessingGateway(), audit);
     await variant.onModuleInit();
