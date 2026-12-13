@@ -778,13 +778,16 @@ export class TeamMemberProfileService {
   }
 
   private normalizeAssociations(input: TeamMemberMediaAssociationDto[]): TeamMemberMediaAssociationDto[] {
-    const associations = (input ?? []).map(item => ({
-      mediaAssetId: item.mediaAssetId,
-      usageRole: item.usageRole,
-      sortOrder: item.sortOrder,
-      altText: item.altText?.trim() || null,
-      caption: item.caption?.trim() || null,
-    }));
+    const associations = (input ?? []).map(item => {
+      const altText = item.altText?.trim() || null;
+      const caption = item.caption?.trim() || null;
+      this.assertPlainText(altText, 'TEAM_MEMBER_MEDIA_TEXT_MUST_BE_PLAIN_TEXT');
+      this.assertPlainText(caption, 'TEAM_MEMBER_MEDIA_TEXT_MUST_BE_PLAIN_TEXT');
+      return {
+        mediaAssetId: item.mediaAssetId, usageRole: item.usageRole,
+        sortOrder: item.sortOrder, altText, caption,
+      };
+    });
     if (associations.filter(item => item.usageRole === 'PORTRAIT').length > 1) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_MULTIPLE_PORTRAITS' });
     }
@@ -797,10 +800,13 @@ export class TeamMemberProfileService {
   private toSnapshot(input: TeamMemberContentDto): ContentSnapshot {
     const displayName = input.displayName?.trim() ?? '';
     if (!displayName || displayName.length > 180) throw new BadRequestException({ code: 'TEAM_MEMBER_NAME_INVALID' });
+    this.assertPlainText(displayName, 'TEAM_MEMBER_NAME_MUST_BE_PLAIN_TEXT');
     const biography = input.biography?.trim() || null;
-    if (biography && /<\/?[a-z][^>]*>/i.test(biography)) {
-      throw new BadRequestException({ code: 'TEAM_MEMBER_BIOGRAPHY_MUST_BE_PLAIN_TEXT' });
-    }
+    this.assertPlainText(biography, 'TEAM_MEMBER_BIOGRAPHY_MUST_BE_PLAIN_TEXT');
+    const roleLabel = input.roleLabel?.trim() || null;
+    const experienceLabel = input.experienceLabel?.trim() || null;
+    this.assertPlainText(roleLabel, 'TEAM_MEMBER_LABEL_MUST_BE_PLAIN_TEXT');
+    this.assertPlainText(experienceLabel, 'TEAM_MEMBER_LABEL_MUST_BE_PLAIN_TEXT');
     const year = input.experienceStartYear ?? null;
     if (year !== null && (year < 1900 || year > new Date().getFullYear())) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_EXPERIENCE_YEAR_INVALID' });
@@ -811,23 +817,34 @@ export class TeamMemberProfileService {
       throw new BadRequestException({ code: 'TEAM_MEMBER_RATING_PAIR_INVALID' });
     }
     const specialties = (input.specialties ?? []).map(value => value.trim());
+    specialties.forEach(value => this.assertPlainText(value, 'TEAM_MEMBER_SPECIALTY_MUST_BE_PLAIN_TEXT'));
     if (specialties.some(value => !value || value.length > 120) || specialties.length > 20
       || new Set(specialties).size !== specialties.length) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_SPECIALTIES_INVALID' });
     }
-    const credentials = (input.credentials ?? []).map(item => ({
-      name: item.name.trim(), issuer: item.issuer?.trim() || null,
-      year: item.year ?? null, displayNote: item.displayNote?.trim() || null,
-    }));
+    const credentials = (input.credentials ?? []).map(item => {
+      const name = item.name.trim();
+      const issuer = item.issuer?.trim() || null;
+      const displayNote = item.displayNote?.trim() || null;
+      this.assertPlainText(name, 'TEAM_MEMBER_CREDENTIAL_MUST_BE_PLAIN_TEXT');
+      this.assertPlainText(issuer, 'TEAM_MEMBER_CREDENTIAL_MUST_BE_PLAIN_TEXT');
+      this.assertPlainText(displayNote, 'TEAM_MEMBER_CREDENTIAL_MUST_BE_PLAIN_TEXT');
+      return { name, issuer, year: item.year ?? null, displayNote };
+    });
     if (credentials.length > 30 || credentials.some(item => !item.name || item.name.length > 180
       || (item.year !== null && (item.year < 1900 || item.year > new Date().getFullYear())))) {
       throw new BadRequestException({ code: 'TEAM_MEMBER_CREDENTIALS_INVALID' });
     }
     return {
-      displayName, roleLabel: input.roleLabel?.trim() || null, biography,
-      experienceLabel: input.experienceLabel?.trim() || null, experienceStartYear: year,
+      displayName, roleLabel, biography, experienceLabel, experienceStartYear: year,
       tripCount: input.tripCount ?? null, ratingValue, reviewCount, specialties, credentials,
     };
+  }
+
+  private assertPlainText(value: string | null | undefined, code: string): void {
+    if (value && /<\/?[a-z][^>]*>/i.test(value)) {
+      throw new BadRequestException({ code });
+    }
   }
 
   private async enqueue(
