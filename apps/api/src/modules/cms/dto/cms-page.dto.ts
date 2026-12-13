@@ -32,7 +32,7 @@ export class PublishCmsPageDto {
 
 export class UnpublishCmsPageDto {
   @IsString()
-  @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i)
+  @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
   expectedPublishedRevisionId!: string;
 }
 
