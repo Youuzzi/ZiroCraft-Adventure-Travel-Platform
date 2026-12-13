@@ -6,6 +6,7 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
+import { MediaStorageGateway } from '../media/media-storage.gateway.js';
 import type { CreateTeamMemberProfileDto } from './dto/create-team-member-profile.dto.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import type { TeamMemberMediaAssociationDto } from './dto/team-member-media-association.dto.js';
@@ -51,6 +52,7 @@ export class TeamMemberProfileService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly mediaDelivery: MediaDeliveryService,
+    private readonly storageGateway: MediaStorageGateway,
   ) {}
 
   async listAdmin(query: { page?: string | undefined; pageSize?: string | undefined; category?: string | undefined; status?: string | undefined; search?: string | undefined }) {
@@ -212,6 +214,39 @@ export class TeamMemberProfileService {
       content: revision.content_snapshot, media,
       previewOnly: true,
     };
+  }
+
+  async streamPreviewMedia(profileId: string, revisionId: string, mediaAssetId: string) {
+    const rows = await this.prisma.$queryRaw<Array<{ storage_key: string; object_version: string }>>`
+      SELECT variant.storage_key, variant.storage_object_version AS object_version
+      FROM team_member_profiles profile
+      INNER JOIN team_member_profile_revisions revision
+        ON revision.team_member_profile_id = profile.id
+      INNER JOIN team_member_profile_revision_media association
+        ON association.team_member_profile_revision_id = revision.id
+        AND association.team_member_profile_id = profile.id
+      INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+      INNER JOIN media_asset_variants variant ON variant.media_asset_id = asset.id
+        AND variant.profile = 'PUBLIC_DISPLAY'
+        AND variant.source_object_version = asset.storage_object_version
+        AND variant.source_checksum = asset.checksum
+      WHERE profile.id = ${profileId}::uuid
+        AND revision.id = ${revisionId}::uuid AND revision.status = 'DRAFT'
+        AND profile.current_draft_revision_id = revision.id AND profile.status <> 'ARCHIVED'
+        AND association.media_asset_id = ${mediaAssetId}::uuid
+        AND asset.purpose = 'CMS_CONTENT' AND asset.scan_status = 'CLEAN'
+        AND asset.storage_object_version IS NOT NULL AND asset.public_delivery_blocked_at IS NULL
+        AND asset.storage_delete_reserved_at IS NULL
+        AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
+        AND variant.mime_type IN ('image/jpeg', 'image/png')
+      LIMIT 1
+    `;
+    const variant = rows[0];
+    if (!variant) throw new NotFoundException({ code: 'TEAM_MEMBER_PREVIEW_MEDIA_NOT_AVAILABLE' });
+    return this.storageGateway.streamVersionedObject({
+      storageKey: variant.storage_key, objectVersion: variant.object_version,
+      maxSizeBytes: 10 * 1024 * 1024,
+    });
   }
 
   async create(
