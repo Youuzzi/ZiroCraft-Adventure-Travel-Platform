@@ -61,7 +61,7 @@ export class MediaRuntimeService {
   async issueRefundPayoutExceptionProofUploadTarget(
     input: {
       mediaAssetId: string; uploadIntentId: string; exceptionId: string; storageKey: string;
-      mimeType: string; sizeBytes: number; checksumSha256: string; expiresAt: Date;
+      mimeType: string; sizeBytes: number; checksumSha256: string;
     },
     actor: string,
     ctx: AuditRequestContext,
@@ -85,7 +85,7 @@ export class MediaRuntimeService {
       return {
         mediaAssetId: input.mediaAssetId, uploadIntentId: input.uploadIntentId,
         storageKey: input.storageKey, mimeType: input.mimeType, sizeBytes: input.sizeBytes,
-        checksumSha256: input.checksumSha256.toLowerCase(), expiresAt: input.expiresAt, created: true,
+        checksumSha256: input.checksumSha256.toLowerCase(), expiresAt: current.intent.expires_at, created: true,
       };
     });
 
