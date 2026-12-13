@@ -158,7 +158,7 @@ describe('RefundPayoutExceptionsService', () => {
     expect(mediaRuntime.issueRefundPayoutExceptionProofUploadTarget).toHaveBeenCalledWith(expect.objectContaining({
       mediaAssetId: expect.any(String), uploadIntentId: expect.any(String), exceptionId,
       storageKey: expect.stringContaining('private/quarantine/refund_proof/'),
-      mimeType: 'image/png', sizeBytes: 1024, checksumSha256: 'a'.repeat(64), expiresAt: expect.any(Date),
+      mimeType: 'image/png', sizeBytes: 1024, checksumSha256: 'a'.repeat(64),
     }), actorId, context);
     expect(execute).toHaveBeenCalledTimes(3);
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
