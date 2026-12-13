@@ -1,6 +1,6 @@
 # Spesifikasi Modul Profil Tim dan Pemandu — V1
 
-> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Spesifikasi ini merupakan rancangan Docs-First; bukan bukti schema, API, UI, atau runtime sudah tersedia. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
+> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Schema Prisma dan migration additive Team Directory kini sudah ditambahkan pada PR #137, termasuk lifecycle revision dan media purpose guard; perubahan belum di-merge dan API/Admin/Public runtime, UI, serta E2E belum tersedia. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
 
 ## 1. Tujuan
 
@@ -105,7 +105,7 @@ Foto utama dan galeri **tidak** disimpan sebagai field/ID dalam JSON snapshot. S
 
 Seluruh revision bersifat immutable. Penyimpanan draft berikutnya membuat revision baru dan menandai draft sebelumnya `DISCARDED`; tidak mengubah snapshot revision lama. Satu profil maksimal memiliki satu revision `DRAFT`. Publish draft mengubah draft terpilih menjadi `PUBLISHED`, revision published sebelumnya menjadi `SUPERSEDED`, dan memperbarui pointer secara atomik. Jika profil `INACTIVE` masih memiliki published pointer dan tidak ada draft baru, publish dengan `expectedRevisionId` yang sama dengan published pointer mengaktifkan kembali revision tersebut tanpa membuat revision baru. Unpublish hanya mengubah status aggregate ke `INACTIVE`; published revision dan histori tetap tersimpan. Profil `ARCHIVED` tidak dapat diaktifkan kembali pada V1. Endpoint publik wajib memeriksa status aggregate `ACTIVE` serta published pointer, bukan publication_state saja.
 
-Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma model harus ditetapkan pada rekonsiliasi schema lanjutan. Jangan mengklaim entitas tersebut sudah tersedia pada `main`.
+Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma model sudah ditetapkan secara additive pada PR #137. Implementasi belum masuk `main`; seluruh route API dan runtime masih harus dibangun dan diverifikasi.
 
 ## 5. Kontrak API target
 
@@ -180,8 +180,8 @@ Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Prev
 
 ## 10. Dependensi dan status implementasi
 
-Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Application, Authorization, Media, Frontend integration, Testing, dan Readiness. Schema saat ini memiliki CrewProfile operasional, tetapi belum memiliki aggregate profil publik berversi yang sesuai. Karena itu:
+Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Application, Authorization, Media, Frontend integration, Testing, dan Readiness. Schema `main` sebelumnya hanya memiliki CrewProfile operasional; PR #137 kini menambahkan aggregate profil publik berversi secara additive. Karena itu:
 - Jangan menyimpan profil publik langsung ke CrewProfile hanya demi menghindari migration.
 - Jangan membuat asumsi bahwa Page CMS generic otomatis memenuhi kebutuhan profil terstruktur, filter, urutan, dan revision lifecycle.
-- Tambahkan schema/migration secara additive setelah audit Docs-First menyelesaikan nama field, constraints, media association, dan migration preflight.
-- Implementasi runtime tetap menunggu selesainya gerbang Docs-First dan otorisasi implementasi berikutnya.
+- Migration additive dan Prisma model berada di PR #137; CI harus membuktikan schema, FK, trigger, dan SQL behavior pada exact HEAD.
+- Implementasi runtime tetap harus menyelesaikan seluruh endpoint Admin/Public, preview, media delivery, cache behavior, permission, audit, dan E2E sebelum PR dinyatakan selesai.
