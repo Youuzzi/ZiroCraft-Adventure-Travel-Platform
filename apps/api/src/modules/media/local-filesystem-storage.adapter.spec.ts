@@ -105,7 +105,7 @@ describe('LocalFilesystemStorageAdapter', () => {
 
   it('rejects a read capability after its object version changes', async () => {
     const target = await targetFor();
-    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    const token = target.headers['x-media-upload-capability']!;
     await adapter.upload(token, Readable.from([png]), 'image/png', String(png.length));
     const readTarget = await adapter.createReadTarget({
       storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
@@ -118,7 +118,7 @@ describe('LocalFilesystemStorageAdapter', () => {
         storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
         expectedSizeBytes: png.length,
         expectedMimeType: 'image/png',
-        expectedChecksumSha256: (await import('node:crypto')).createHash('sha256').update(png).digest('hex'),
+        expectedChecksumSha256: createHash('sha256').update(png).digest('hex'),
       })).objectVersion,
     });
     await expect(adapter.readWithToken(readToken)).rejects.toMatchObject({

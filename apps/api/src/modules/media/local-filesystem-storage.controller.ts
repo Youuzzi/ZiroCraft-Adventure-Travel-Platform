@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Header, HttpCode, Put, Req, StreamableFile, UnauthorizedException,
+  Controller, Get, Header, HttpCode, Param, Put, Req, StreamableFile, UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
