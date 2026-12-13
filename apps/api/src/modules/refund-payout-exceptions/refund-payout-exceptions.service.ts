@@ -193,7 +193,7 @@ export class RefundPayoutExceptionsService {
 
     const assetId = randomUUID();
     const intentId = randomUUID();
-    const storageKey = `private/refund-proofs/${assetId}`;
+    const storageKey = `private/quarantine/refund_proof/${assetId}`;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     await this.prisma.$transaction(async tx => {
       await this.lockRefundAndException(tx, refundId, exceptionId);
