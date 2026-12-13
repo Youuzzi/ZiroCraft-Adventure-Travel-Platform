@@ -453,7 +453,7 @@ export class MediaRuntimeService {
     // Canonical lock order: UploadIntent, then MediaAsset. No network I/O occurs while locked.
     const intents = await tx.$queryRawUnsafe<UploadIntentRow[]>(
       `SELECT id, status, expires_at, expires_at <= clock_timestamp() AS is_expired,
-              refund_payout_exception_id
+              refund_payout_exception_id, created_by_user_id
        FROM media_asset_upload_intents
        WHERE media_asset_id = $1::uuid
        FOR UPDATE`,
@@ -508,8 +508,8 @@ export class MediaRuntimeService {
     }
   }
 
-  private assertCompletable(upload: LockedUpload): void {
-    if (!['CMS_CONTENT', 'CATALOG_CONTENT'].includes(upload.asset.purpose)
+  private assertCompletable(upload: LockedUpload, expectedPurpose: 'CMS_CONTENT' | 'CATALOG_CONTENT', actor: string): void {
+    if (upload.asset.purpose !== expectedPurpose || upload.intent.created_by_user_id !== actor
       || !['PUBLIC', 'PRIVATE'].includes(upload.asset.visibility)) {
       throw new ConflictException({ code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' });
     }
