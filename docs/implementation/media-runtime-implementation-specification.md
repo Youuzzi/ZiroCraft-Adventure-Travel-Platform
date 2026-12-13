@@ -5,7 +5,7 @@
 ## 1. Otoritas dan sumber kebenaran
 
 Urutan otoritas:
-1. [Desain Isolasi Purpose Media CMS SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md).
+1. [Desain Isolasi Purpose Media CMS SG-008 V1](./cms-media-purpose-isolation-design.md).
 2. [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md).
 3. [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md).
 4. [Matriks Otorisasi Backend](./backend-authorization-matrix.md), [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md).
@@ -261,15 +261,15 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 
 ## 16. Dokumen terkait
 
-- [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md)
-- [Rencana Implementasi Runtime SG-008](./sg-008-runtime-implementation-plan.md)
+- [Desain SG-008 V1](./cms-media-purpose-isolation-design.md)
+- [Rencana Implementasi Runtime SG-008](./media-runtime-implementation-plan.md)
 - [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md)
 - [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
 - [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
-- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./sg-001-sg-008-frontend-integration-specification.md)
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
+- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./documentation-and-test-traceability.md)
 
 
 ### Integrasi MediaAsset dengan Retention Worker
