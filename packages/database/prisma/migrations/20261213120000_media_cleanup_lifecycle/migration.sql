@@ -154,3 +154,76 @@ $func$;
 CREATE TRIGGER retention_assignments_media_cleanup_guard
   BEFORE INSERT ON retention_assignments
   FOR EACH ROW EXECUTE FUNCTION guard_media_retention_assignment_during_cleanup();
+
+-- Extend the canonical upload-intent state machine only for the dedicated cleanup identity.
+CREATE OR REPLACE FUNCTION guard_media_asset_upload_intent_lifecycle()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+DECLARE cleanup_actor BOOLEAN := current_user = 'media_cleanup_worker'
+  OR pg_has_role(current_user, 'media_cleanup_worker', 'member');
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'AUTHORIZED' OR NEW.uploaded_at IS NOT NULL
+       OR NEW.claimed_at IS NOT NULL OR NEW.expires_at <= NEW.created_at THEN
+      RAISE EXCEPTION 'New MediaAssetUploadIntent must start AUTHORIZED with a future expiry';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.status IN ('CLAIMED', 'DELETING', 'DELETED') THEN
+      RAISE EXCEPTION 'Claimed or cleanup-terminal upload intents are retained';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF NEW.media_asset_id IS DISTINCT FROM OLD.media_asset_id
+     OR NEW.purpose IS DISTINCT FROM OLD.purpose
+     OR NEW.booking_id IS DISTINCT FROM OLD.booking_id
+     OR NEW.refund_payout_attempt_id IS DISTINCT FROM OLD.refund_payout_attempt_id
+     OR NEW.expense_id IS DISTINCT FROM OLD.expense_id
+     OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+     OR (NEW.created_by_user_id IS DISTINCT FROM OLD.created_by_user_id AND NEW.created_by_user_id IS NOT NULL)
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'MediaAssetUploadIntent identity and target binding are immutable';
+  END IF;
+
+  IF NEW.status = OLD.status THEN
+    IF NEW.uploaded_at IS DISTINCT FROM OLD.uploaded_at OR NEW.claimed_at IS DISTINCT FROM OLD.claimed_at THEN
+      RAISE EXCEPTION 'Upload timestamps can change only with a valid lifecycle transition';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF OLD.status = 'AUTHORIZED' AND NEW.status = 'UPLOADED' THEN
+    IF clock_timestamp() >= OLD.expires_at OR NEW.uploaded_at IS NULL OR NEW.claimed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Upload authorization is expired or upload timestamps are invalid';
+    END IF;
+  ELSIF OLD.status = 'AUTHORIZED' AND NEW.status = 'EXPIRED' THEN
+    IF clock_timestamp() < OLD.expires_at OR NEW.uploaded_at IS NOT NULL OR NEW.claimed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Upload intent cannot expire before its authorization deadline';
+    END IF;
+  ELSIF OLD.status IN ('AUTHORIZED', 'UPLOADED') AND NEW.status = 'REVOKED' THEN
+    IF NEW.claimed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Revoked upload intent cannot be claimed';
+    END IF;
+  ELSIF OLD.status = 'UPLOADED' AND NEW.status = 'CLAIMED' THEN
+    IF OLD.purpose NOT IN ('PAYMENT_PROOF', 'REFUND_PROOF', 'EXPENSE_ATTACHMENT')
+       OR NEW.uploaded_at IS DISTINCT FROM OLD.uploaded_at OR NEW.claimed_at IS NULL THEN
+      RAISE EXCEPTION 'Only an uploaded financial intent may be claimed';
+    END IF;
+  ELSIF OLD.status IN ('EXPIRED', 'REVOKED') AND NEW.status = 'DELETING' THEN
+    IF NOT cleanup_actor OR NEW.uploaded_at IS DISTINCT FROM OLD.uploaded_at OR NEW.claimed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Only cleanup worker may reserve an unclaimed expired/revoked intent';
+    END IF;
+  ELSIF OLD.status = 'DELETING' AND NEW.status = 'DELETED' THEN
+    IF NOT cleanup_actor OR NEW.uploaded_at IS DISTINCT FROM OLD.uploaded_at OR NEW.claimed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Only cleanup worker may finalize an unclaimed deletion';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Invalid MediaAssetUploadIntent transition: % -> %', OLD.status, NEW.status;
+  END IF;
+  RETURN NEW;
+END;
+$func$;
