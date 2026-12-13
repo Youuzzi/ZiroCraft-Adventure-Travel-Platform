@@ -52,7 +52,7 @@ CREATE TABLE team_member_profile_revisions (
     ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT team_member_profile_revisions_editor_fk
     FOREIGN KEY (edited_by_user_id) REFERENCES users(id)
-    ON DELETE SET NULL ON UPDATE RESTRICT,
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT team_member_profile_revisions_number_ck CHECK (revision_number > 0),
   CONSTRAINT team_member_profile_revisions_status_ck CHECK (
     status IN ('DRAFT', 'PUBLISHED', 'SUPERSEDED', 'DISCARDED')
@@ -185,17 +185,29 @@ BEGIN
 
   FOR item IN SELECT value FROM jsonb_array_elements(NEW.content_snapshot->'credentials')
   LOOP
-    IF jsonb_typeof(item) <> 'object'
-       OR jsonb_typeof(item->'name') <> 'string'
-       OR length(btrim(item->>'name')) NOT BETWEEN 1 AND 180
-       OR (item ? 'issuer' AND item->'issuer' <> 'null'::jsonb AND jsonb_typeof(item->'issuer') <> 'string')
-       OR (item ? 'year' AND item->'year' <> 'null'::jsonb
-         AND (jsonb_typeof(item->'year') <> 'number'
-           OR trunc((item->>'year')::numeric) <> (item->>'year')::numeric
-           OR (item->>'year')::integer NOT BETWEEN 1900 AND current_year))
-       OR (item ? 'displayNote' AND item->'displayNote' <> 'null'::jsonb
-         AND (jsonb_typeof(item->'displayNote') <> 'string' OR length(item->>'displayNote') > 500)) THEN
+    IF jsonb_typeof(item) <> 'object' THEN
       RAISE EXCEPTION 'Team member credential snapshot is invalid';
+    END IF;
+    IF jsonb_typeof(item->'name') <> 'string'
+       OR length(btrim(item->>'name')) NOT BETWEEN 1 AND 180 THEN
+      RAISE EXCEPTION 'Team member credential name is invalid';
+    END IF;
+    IF item ? 'issuer' AND item->'issuer' <> 'null'::jsonb
+       AND jsonb_typeof(item->'issuer') <> 'string' THEN
+      RAISE EXCEPTION 'Team member credential issuer is invalid';
+    END IF;
+    IF item ? 'year' AND item->'year' <> 'null'::jsonb THEN
+      IF jsonb_typeof(item->'year') <> 'number' THEN
+        RAISE EXCEPTION 'Team member credential year is invalid';
+      END IF;
+      IF trunc((item->>'year')::numeric) <> (item->>'year')::numeric
+         OR (item->>'year')::integer NOT BETWEEN 1900 AND current_year THEN
+        RAISE EXCEPTION 'Team member credential year is invalid';
+      END IF;
+    END IF;
+    IF item ? 'displayNote' AND item->'displayNote' <> 'null'::jsonb
+       AND (jsonb_typeof(item->'displayNote') <> 'string' OR length(item->>'displayNote') > 500) THEN
+      RAISE EXCEPTION 'Team member credential display note is invalid';
     END IF;
   END LOOP;
   RETURN NEW;
@@ -260,6 +272,33 @@ $func$;
 CREATE TRIGGER team_member_profile_revision_lifecycle_guard
   BEFORE UPDATE ON team_member_profile_revisions
   FOR EACH ROW EXECUTE FUNCTION guard_team_member_profile_revision_lifecycle();
+
+
+CREATE OR REPLACE FUNCTION validate_team_member_profile_revision_pointer_change()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+DECLARE profile_row team_member_profiles%ROWTYPE;
+BEGIN
+  SELECT * INTO profile_row FROM team_member_profiles WHERE id = NEW.team_member_profile_id;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF profile_row.current_draft_revision_id = NEW.id AND NEW.status <> 'DRAFT' THEN
+    RAISE EXCEPTION 'Current team member draft pointer must reference a DRAFT revision';
+  END IF;
+  IF profile_row.published_revision_id = NEW.id AND NEW.status <> 'PUBLISHED' THEN
+    RAISE EXCEPTION 'Current team member published pointer must reference a PUBLISHED revision';
+  END IF;
+  IF NEW.status = 'PUBLISHED' AND profile_row.published_revision_id IS DISTINCT FROM NEW.id THEN
+    RAISE EXCEPTION 'A PUBLISHED team member revision must be selected by its owner pointer';
+  END IF;
+  RETURN NULL;
+END;
+$func$;
+
+CREATE CONSTRAINT TRIGGER team_member_profile_revision_pointer_integrity
+  AFTER UPDATE ON team_member_profile_revisions
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION validate_team_member_profile_revision_pointer_change();
 
 CREATE OR REPLACE FUNCTION guard_team_member_profile_revision_media()
 RETURNS trigger
@@ -396,7 +435,5 @@ CREATE CONSTRAINT TRIGGER team_member_profile_pointer_integrity
 
 GRANT SELECT ON team_member_profiles, team_member_profile_revisions, team_member_profile_revision_media
   TO media_delivery_manager, media_public_delivery, media_cache_invalidation, media_cleanup_worker;
-GRANT UPDATE (id) ON team_member_profiles, team_member_profile_revisions, team_member_profile_revision_media
-  TO media_delivery_manager;
 GRANT SELECT ON team_member_profile_revision_media, team_member_profile_revisions, team_member_profiles
   TO media_cleanup_worker;
