@@ -209,10 +209,4 @@ BEGIN
 END;
 $published_profile_guards$;
 
-SELECT set_config('sg008.team_profile_id', :'profile_id', false);
-SELECT set_config('sg008.team_revision_id', :'revision_id', false);
-SELECT set_config('sg008.team_wrong_purpose_asset_id', :'wrong_purpose_asset_id', false);
-SELECT set_config('sg008.team_pending_asset_id', :'pending_asset_id', false);
-SELECT set_config('sg008.team_media_asset_id', :'media_asset_id', false);
-
 ROLLBACK;
