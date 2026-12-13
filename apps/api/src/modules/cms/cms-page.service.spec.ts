@@ -1,4 +1,4 @@
-import { InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CmsPageService } from './cms-page.service.js';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
@@ -36,7 +36,7 @@ describe('CmsPageService public projection', () => {
   });
 
   it('rejects malformed slugs before querying the database', async () => {
-    await expect(service.getPublicPage('../admin')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getPublicPage('../admin')).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
