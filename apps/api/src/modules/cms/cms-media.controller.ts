@@ -18,7 +18,7 @@ export class CmsMediaController {
   @Post('upload-intents')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
-  @RequirePermissions('cms.media.manage')
+  @RequirePermissions('cms.media.upload')
   createUploadIntent(
     @Body() body: CreateDomainMediaUploadIntentDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
@@ -31,7 +31,7 @@ export class CmsMediaController {
   @Post(':mediaAssetId/complete')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
-  @RequirePermissions('cms.media.manage')
+  @RequirePermissions('cms.media.upload')
   completeUpload(
     @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
     @CurrentUser() user: AuthenticatedUser,
