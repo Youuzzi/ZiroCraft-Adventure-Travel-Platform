@@ -1,8 +1,8 @@
 # Rencana Implementasi Runtime SG-008
 
-> Status: **baseline database telah digabung; runtime belum dimulai.** Dokumen ini merupakan rencana implementasi yang dapat diperbarui. Desain engineering SG-008 yang telah ditetapkan tetap menjadi sumber kebenaran untuk purpose, schema, batas API, invariant keamanan, dan kriteria penerimaan.
+> Status: **runtime sudah berjalan pada branch PR #137, tetapi belum masuk main dan belum memenuhi seluruh acceptance SG-008.** Database foundation tetap berada di main; PR #137 sedang mengimplementasikan shared Media runtime. Dokumen ini mencatat rencana dan status aktual tanpa mengubah kontrak kanonis purpose, schema, batas API, invariant keamanan, atau kriteria penerimaan.
 >
-> Rencana ini hanya boleh dijalankan setelah audit Docs-First seluruh modul ditutup, kontrak lintas dokumen konsisten, dan implementasi runtime mendapat otorisasi.
+> Implementasi runtime telah mendapat otorisasi. Perubahan yang bertentangan dengan kontrak kanonis tetap harus diajukan sebagai discrepancy terpisah dengan bukti dan dampak.
 
 ## 1. Sumber kebenaran dan pengendalian perubahan dokumen
 
@@ -43,9 +43,9 @@ Tidak ada database production yang dimigrasikan. Migration berhenti jika menemuk
 
 ### 2.2 Aplikasi API
 
-Pada saat rencana ini disusun, `apps/api/src/app.module.ts` hanya mengimpor DatabaseModule, HealthModule, dan IdentityAccessModule. Modul runtime CMS, Catalog, Media, Payment, Refund, dan Finance belum tersedia. MediaStoragePort, scanner worker, dan media delivery adapter belum diimplementasikan.
+Pada base `main` PR #137, fondasi API masih bertumpu pada DatabaseModule, HealthModule, dan IdentityAccessModule. Branch PR #137 telah menambahkan MediaModule beserta shared storage gateway, MediaRuntimeService untuk create/complete upload CMS/Catalog, scanner worker, safe-variant worker, public-delivery/cache foundation, dan cleanup worker. Implementasi branch belum di-merge dan integrasi domain end-to-end belum lengkap.
 
-Kontrak API sudah menetapkan endpoint yang dibatasi per domain. Jangan membuat endpoint upload/attach generik `/media`.
+Kontrak API tetap menetapkan endpoint yang dibatasi per domain. Jangan membuat endpoint upload/attach generik `/media`.
 
 ## 3. Gerbang wajib sebelum aktivasi runtime
 
@@ -115,6 +115,18 @@ Purpose dan visibility tidak pernah dapat dipilih client. Tidak ada route yang m
 | 9 | Aktifkan per environment | Secret, backup/restore, monitoring, retensi, legal hold, dan runbook rollback terverifikasi |
 
 UI media library/unggahan frontend harus terintegrasi terhadap kontrak API khusus domain yang stabil setelah DTO dan error semantics diimplementasikan. UI tidak boleh mengarang nilai purpose sisi client atau melewati completion/scanning server-side.
+
+
+### 6.1 Status implementasi pada PR #137
+
+PR #137 masih Draft/Open dan belum di-merge. Status branch saat ini:
+
+- **Tersedia:** shared MediaStorageGateway (create-only upload, server verification, exact-version read/delete, inspect-absence), MediaRuntimeService create/complete untuk CMS/Catalog, authenticated MediaScanWorker, safe-variant processing worker, public delivery/cache adapter foundation, MediaCleanupWorker dengan database identity khusus, expiry sweep, Outbox lease/retry, pemeriksaan retention/Legal Hold/association, reservation, exact-version cleanup, dan tombstone.
+- **Sudah diuji pada level kode/SQL di branch:** storage gateway contract tests, cleanup worker unit tests, PostgreSQL lifecycle/role-boundary assertions, tombstone guards, serta race guard untuk penambahan Legal Hold dan RetentionAssignment setelah reservation. Hasil CI exact HEAD harus dilihat terpisah; commit sebelumnya tidak menjadi bukti untuk HEAD baru.
+- **Belum menjadi bukti target deployment:** preflight terhadap database target berisi data, object-storage inventory, provider capability manifest, staging contract/E2E, scanner dan CDN production provisioning, backup/restore, serta operational alerting.
+- **Masih tersisa pada runtime:** integrasi controller/authorization dan lifecycle upload/claim/read seluruh domain; migrasi kompatibilitas RefundPayoutException; byte-level inspection, EXIF/PDF validation dan safe-variant evidence end-to-end; MakeMediaPublic/public delivery end-to-end; workflow approval RetentionAssignment berbasis keputusan legal nyata; revoke UPLOADED oleh owner dan grace period dari uploaded_at; rekonsiliasi serta E2E.
+
+Cleanup worker tidak mengarang policy. Tanpa RetentionSubject/RetentionAssignment yang disetujui dan retained_until yang telah lewat, worker tidak menghapus. Upload tanpa pinned version hanya dapat dilanjutkan setelah provider membuktikan quarantine key kosong; object version yang ditemukan atau hasil lookup ambigu berarti fail-closed.
 
 ## 7. Hal yang tidak termasuk pada tahap implementasi ini
 
