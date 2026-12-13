@@ -299,9 +299,11 @@ INSERT INTO media_assets (
 INSERT INTO media_asset_upload_intents (
   id, media_asset_id, purpose, status, expires_at
 ) VALUES (
-  :'cleanup_intent_id'::uuid, :'cleanup_asset_id'::uuid, 'CMS_CONTENT', 'REVOKED',
-  clock_timestamp() - INTERVAL '1 hour'
+  :'cleanup_intent_id'::uuid, :'cleanup_asset_id'::uuid, 'CMS_CONTENT', 'AUTHORIZED',
+  clock_timestamp() + INTERVAL '1 hour'
 );
+UPDATE media_asset_upload_intents SET status = 'REVOKED'
+WHERE id = :'cleanup_intent_id'::uuid;
 
 SET SESSION AUTHORIZATION media_runtime_app_test;
 DO $cleanup_app_guard$
