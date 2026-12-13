@@ -6,6 +6,7 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaStorageGateway } from '../media/media-storage.gateway.js';
+import { MediaRuntimeService } from '../media/media-runtime.service.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 interface IdempotencyRow { id: string; request_hash: string; response_reference: string; }
@@ -47,6 +48,7 @@ export class RefundPayoutExceptionsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly storage: MediaStorageGateway,
+    private readonly mediaRuntime: MediaRuntimeService,
   ) {}
 
   async list(refundId: string, limit = 50, offset = 0, actor: string, ctx: AuditRequestContext) {
@@ -218,6 +220,16 @@ export class RefundPayoutExceptionsService {
         assetId, storageKey, originalFilename, input.mimeType, input.sizeBytes, input.checksumSha256.toLowerCase(), actor,
       );
       await tx.$executeRawUnsafe(
+        `INSERT INTO outbox_messages (
+           deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
+         ) VALUES (
+           $1, 'media.asset.upload_authorized.v1', 1, 'MEDIA_ASSET', $2::uuid,
+           jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
+         )
+         ON CONFLICT (deduplication_key) DO NOTHING`,
+        'media.asset.upload_authorized:' + intentId, assetId, intentId,
+      );
+      await tx.$executeRawUnsafe(
         `INSERT INTO media_asset_upload_intents
           (id, media_asset_id, purpose, refund_payout_exception_id, status, expires_at,
            created_by_user_id, created_at, updated_at)
@@ -244,12 +256,57 @@ export class RefundPayoutExceptionsService {
         visibility: 'RESTRICTED', expiresAt: target.expiresAt, uploadUrl: target.url, uploadHeaders: target.headers,
       };
     } catch (error) {
-      await this.prisma.$executeRawUnsafe(
-        `UPDATE media_asset_upload_intents SET status = 'REVOKED', updated_at = NOW()
-         WHERE id = $1::uuid AND status = 'AUTHORIZED'`, intentId,
-      );
+      await this.prisma.$transaction(async tx => {
+        const revoked = await tx.$executeRawUnsafe(
+          `UPDATE media_asset_upload_intents SET status = 'REVOKED', updated_at = NOW()
+           WHERE id = $1::uuid AND status = 'AUTHORIZED'`, intentId,
+        );
+        if (revoked === 1) {
+          await tx.$executeRawUnsafe(
+            `INSERT INTO outbox_messages (
+               deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
+             ) VALUES (
+               $1, 'media.asset.cleanup_candidate.requested.v1', 1, 'MEDIA_ASSET', $2::uuid,
+               jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
+             ) ON CONFLICT (deduplication_key) DO NOTHING`,
+            'media.asset.cleanup_candidate:' + intentId, assetId, intentId,
+          );
+          await this.audit.record(tx, {
+            actorType: 'HUMAN', actorUserId: actor, action: 'REFUND_PAYOUT_EXCEPTION_PROOF_TARGET_FAILED',
+            entityType: 'REFUND_PAYOUT_EXCEPTION', entityId: exceptionId, outcome: 'FAILED',
+            requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+            reason: 'Storage target issuance failed; upload intent revoked and cleanup queued',
+            metadata: { mediaAssetId: assetId, uploadIntentId: intentId, purpose: 'REFUND_PROOF' },
+          });
+        }
+      });
       throw error;
     }
+  }
+
+  async completeProofUpload(
+    refundId: string, exceptionId: string, uploadIntentId: string, actor: string, ctx: AuditRequestContext,
+  ) {
+    const mediaAssetId = await this.prisma.$transaction(async tx => {
+      await this.lockRefundAndException(tx, refundId, exceptionId);
+      const exceptions = await tx.$queryRawUnsafe<Array<{ id: string; status: string; proof_media_asset_id: string | null }>>(
+        'SELECT id, status, proof_media_asset_id FROM refund_payout_exceptions WHERE id = $1::uuid AND refund_id = $2::uuid FOR UPDATE',
+        exceptionId, refundId,
+      );
+      const exception = exceptions[0];
+      if (!exception || exception.status !== 'PENDING_REVIEW' || exception.proof_media_asset_id !== null) {
+        throw new ConflictException({ code: 'REFUND_PAYOUT_EXCEPTION_NOT_PENDING_REVIEW' });
+      }
+      const intents = await tx.$queryRawUnsafe<Array<{ media_asset_id: string }>>(
+        `SELECT media_asset_id FROM media_asset_upload_intents
+         WHERE id = $1::uuid AND refund_payout_exception_id = $2::uuid
+           AND purpose = 'REFUND_PROOF' FOR UPDATE`,
+        uploadIntentId, exceptionId,
+      );
+      if (!intents[0]) throw new NotFoundException({ code: 'REFUND_PAYOUT_EXCEPTION_PROOF_INTENT_NOT_FOUND' });
+      return intents[0].media_asset_id;
+    });
+    return this.mediaRuntime.completeRefundPayoutExceptionProofUpload(mediaAssetId, exceptionId, actor, ctx);
   }
 
   async decide(
