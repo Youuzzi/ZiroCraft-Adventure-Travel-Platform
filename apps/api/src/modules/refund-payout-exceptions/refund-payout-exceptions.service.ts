@@ -434,9 +434,10 @@ export class RefundPayoutExceptionsService {
       await this.lockRefundAndException(tx, refundId, exceptionId);
       const rows = await tx.$queryRawUnsafe<Array<{
         id: string; status: string; proof_media_asset_id: string | null; storage_key: string | null;
-        purpose: string; visibility: string; scan_status: string;
+        storage_object_version: string | null; purpose: string; visibility: string; scan_status: string;
       }>>(
-        `SELECT e.id, e.status, e.proof_media_asset_id, m.storage_key, m.purpose, m.visibility, m.scan_status
+        `SELECT e.id, e.status, e.proof_media_asset_id, m.storage_key, m.storage_object_version,
+                m.purpose, m.visibility, m.scan_status
          FROM refund_payout_exceptions e
          JOIN media_assets m ON m.id = e.proof_media_asset_id
          WHERE e.id = $1::uuid AND e.refund_id = $2::uuid FOR UPDATE OF e, m`,
@@ -444,20 +445,24 @@ export class RefundPayoutExceptionsService {
       );
       const row = rows[0];
       if (!row || !['VERIFIED','REJECTED'].includes(row.status) || !row.proof_media_asset_id
-        || !row.storage_key || row.purpose !== 'REFUND_PROOF'
+        || !row.storage_key || !row.storage_object_version || row.purpose !== 'REFUND_PROOF'
         || row.visibility !== 'RESTRICTED' || row.scan_status !== 'CLEAN') {
         throw new ConflictException({ code: 'REFUND_PAYOUT_EXCEPTION_PROOF_UNAVAILABLE' });
       }
-      return { storageKey: row.storage_key, mediaAssetId: row.proof_media_asset_id };
+      return { storageKey: row.storage_key, objectVersion: row.storage_object_version, mediaAssetId: row.proof_media_asset_id };
     });
 
     const expiresAt = new Date(Date.now() + 60_000).toISOString();
-    const target = await this.storage.createReadTarget({ storageKey: source.storageKey, expiresAt });
+    const target = await this.storage.createVersionedReadTarget({
+      storageKey: source.storageKey, objectVersion: source.objectVersion, expiresAt,
+    });
 
     await this.prisma.$transaction(async tx => {
       await this.lockRefundAndException(tx, refundId, exceptionId);
-      const rows = await tx.$queryRawUnsafe<Array<{ status: string; proof_media_asset_id: string | null; storage_key: string }>>(
-        `SELECT e.status, e.proof_media_asset_id, m.storage_key
+      const rows = await tx.$queryRawUnsafe<Array<{
+        status: string; proof_media_asset_id: string | null; storage_key: string; storage_object_version: string | null;
+      }>>(
+        `SELECT e.status, e.proof_media_asset_id, m.storage_key, m.storage_object_version
          FROM refund_payout_exceptions e
          JOIN media_assets m ON m.id = e.proof_media_asset_id
          WHERE e.id = $1::uuid AND e.refund_id = $2::uuid FOR UPDATE OF e, m`,
@@ -465,7 +470,8 @@ export class RefundPayoutExceptionsService {
       );
       const row = rows[0];
       if (!row || !['VERIFIED','REJECTED'].includes(row.status)
-        || row.proof_media_asset_id !== source.mediaAssetId || row.storage_key !== source.storageKey) {
+        || row.proof_media_asset_id !== source.mediaAssetId || row.storage_key !== source.storageKey
+        || row.storage_object_version !== source.objectVersion) {
         throw new ConflictException({ code: 'REFUND_PAYOUT_EXCEPTION_PROOF_CHANGED' });
       }
       await this.audit.record(tx, {
