@@ -1,6 +1,6 @@
 # SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1
 
-> Status: **DESAIN ENGINEERING DITETAPKAN — baseline teknis V1.** Dokumen ini merupakan kontrak desain SG-008 yang telah dibekukan. Bagian schema dan SQL ditulis sebelum implementasi untuk mempertahankan alasan desain awal; bagian database telah diterapkan pada `main` melalui PR #46 (`MediaAsset.purpose`, `MediaAssetUploadIntent`, migration/backfill, immutability, dan association guard). Jangan membaca pernyataan pra-PR #46 sebagai status schema saat ini; gunakan Prisma schema, PostgreSQL Data Dictionary, dan [Spesifikasi Runtime SG-008](./sg-008-media-runtime-implementation-specification.md) untuk status implementasi. Runtime object storage/scanner/CDN dan aktivasi production belum tersedia.
+> Status: **DESAIN ENGINEERING DITETAPKAN — baseline teknis V1.** Dokumen ini merupakan kontrak desain SG-008 yang telah dibekukan. Bagian schema dan SQL ditulis sebelum implementasi untuk mempertahankan alasan desain awal; bagian database telah diterapkan pada `main` melalui PR #46 (`MediaAsset.purpose`, `MediaAssetUploadIntent`, migration/backfill, immutability, dan association guard). Jangan membaca pernyataan pra-PR #46 sebagai status schema saat ini; gunakan Prisma schema, PostgreSQL Data Dictionary, dan [Spesifikasi Runtime SG-008](./media-runtime-implementation-specification.md) untuk status implementasi. Runtime object storage/scanner/CDN dan aktivasi production belum tersedia.
 
 ## 1. Tujuan dan keputusan desain
 
