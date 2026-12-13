@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling
 
-> Status: kontrak endpoint rancangan untuk domain CMS/Catalog/Pricing/Scheduling. Path, payload, response, permission, dan error code di sini menjadi acuan DTO/OpenAPI. Dokumen ini tidak menyatakan controller telah tersedia. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang decimal string, dan response envelope mengikuti [Kontrak API V1](./api-contracts-v1.md).
+> Status: kontrak API V1 untuk domain CMS/Catalog/Pricing/Scheduling. Bagian endpoint target membedakan rancangan dari runtime yang sudah tersedia; subbagian wire runtime CMS–Media mencatat bentuk HTTP aktual pada branch PR #137. Path, payload, response, permission, dan error code menjadi acuan DTO/OpenAPI. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang decimal string, dan response envelope mengikuti [Kontrak API V1](./api-contracts-v1.md).
 
 ## 1. Konvensi domain
 
@@ -231,7 +231,7 @@ Bagian ini mencatat bentuk HTTP yang benar-benar dihasilkan controller/service p
 - Respons Admin memakai `Cache-Control: no-store`; preview media binary memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`.
 - Header `Idempotency-Key` wajib pada create upload intent, rescan, make-public, create TeamMemberProfile, reorder TeamMemberProfile, dan create CMS Page. Header dikirim sebagai `Idempotency-Key` (HTTP header case-insensitive). Key maksimum 200 karakter pada Media Runtime dan masa simpan idempotency record 24 jam.
 - Publish/unpublish TeamMemberProfile dan CMS Page serta archive TeamMemberProfile memerlukan fresh TOTP step-up dalam jendela 300 detik. Make-public juga memerlukan fresh TOTP step-up 300 detik.
-- Timestamp dikirim sebagai ISO 8601; UUID memakai format UUID. Error mengikuti HTTP status NestJS dan body error `{ statusCode, message, error }` atau object `message` yang membawa `code`; frontend harus membaca `code` bila tersedia dan tidak mengandalkan teks pesan.
+- Timestamp dikirim sebagai ISO 8601; UUID memakai format UUID. Frontend harus menangani HTTP error berdasarkan status dan membaca domain `code` bila disediakan; jangan mengandalkan teks pesan untuk branching.
 
 **CMS Media Library**
 
