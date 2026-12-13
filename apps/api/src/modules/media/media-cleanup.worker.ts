@@ -138,9 +138,9 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         WHERE subject_id IN (${assetId}::uuid, ${intentId}::uuid) ORDER BY id FOR UPDATE`;
     const caseIds = [...new Set(holds.map((row: { legal_hold_case_id: string }) => row.legal_hold_case_id))].sort();
     if (caseIds.length) {
-      const cases = await tx.$queryRaw<Array<{ id: string; status: string }>>        `SELECT id, status FROM legal_hold_cases
+      const cases = await tx.$queryRaw<Array<{ id: string; status: string; closed_at: Date | null }>>        `SELECT id, status, closed_at FROM legal_hold_cases
           WHERE id = ANY(${caseIds}::uuid[]) ORDER BY id FOR UPDATE`;
-      if (cases.length !== caseIds.length || cases.some((row: { status: string }) => row.status !== 'CLOSED')) {
+      if (cases.length !== caseIds.length || cases.some((row: { status: string; closed_at: Date | null }) => row.status !== 'CLOSED' || !row.closed_at)) {
         throw new Error('MEDIA_CLEANUP_LEGAL_HOLD_BLOCKED');
       }
     }
@@ -170,6 +170,18 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     if (!asset) throw new Error('MEDIA_CLEANUP_ASSET_NOT_FOUND');
     if (!asset.storage_object_version && intent.uploaded_at) throw new Error('MEDIA_CLEANUP_OBJECT_VERSION_UNPROVEN');
     if (asset.storage_deleted_at || intent.deleted_at) return null;
+
+    // Re-read holds after the asset lock to close the concurrent hold-insert race.
+    const lateHolds = await tx.$queryRaw<Array<{ legal_hold_case_id: string }>>      `SELECT legal_hold_case_id FROM legal_hold_subjects
+        WHERE subject_id IN (${assetId}::uuid, ${intentId}::uuid)`;
+    const lateCaseIds = [...new Set(lateHolds.map((row: { legal_hold_case_id: string }) => row.legal_hold_case_id))].sort();
+    if (lateCaseIds.length) {
+      const lateCases = await tx.$queryRaw<Array<{ id: string; status: string; closed_at: Date | null }>>        `SELECT id, status, closed_at FROM legal_hold_cases WHERE id = ANY(${lateCaseIds}::uuid[])`;
+      if (lateCases.length !== lateCaseIds.length
+        || lateCases.some((row: { status: string; closed_at: Date | null }) => row.status !== 'CLOSED' || !row.closed_at)) {
+        throw new Error('MEDIA_CLEANUP_LEGAL_HOLD_BLOCKED');
+      }
+    }
 
     const refs = await tx.$queryRaw<Array<{ referenced: boolean }>>      `SELECT (
         EXISTS (SELECT 1 FROM gallery_items WHERE media_asset_id = ${assetId}::uuid)
