@@ -5,6 +5,14 @@ SET CONSTRAINTS ALL DEFERRED;
 
 DO $team_directory_privileges$
 BEGIN
+  IF (SELECT count(*) FROM permissions WHERE code IN (
+    'cms.media.read', 'cms.media.upload', 'cms.media.manage',
+    'catalog.product.media.read', 'catalog.product.media.upload', 'catalog.product.media.manage',
+    'cms.team_member.read', 'cms.team_member.preview', 'cms.team_member.create',
+    'cms.team_member.update', 'cms.team_member.publish', 'cms.team_member.archive', 'cms.team_member.reorder'
+  )) <> 13 THEN
+    RAISE EXCEPTION 'CMS/Catalog media and Team Directory permission catalog is incomplete';
+  END IF;
   IF NOT has_table_privilege('media_delivery_manager', 'team_member_profiles', 'SELECT')
      OR NOT has_table_privilege('media_delivery_manager', 'team_member_profile_revisions', 'SELECT')
      OR NOT has_table_privilege('media_delivery_manager', 'team_member_profile_revision_media', 'SELECT')
