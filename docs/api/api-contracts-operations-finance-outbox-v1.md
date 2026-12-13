@@ -92,7 +92,7 @@ Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi,
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key`, `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key` | Menghapus entri roster aktif; AuditEvent wajib dibuat |
 
-Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md).
 
 ### 4.3 Kru aktual selama eksekusi — di luar NUN V1
 
@@ -289,7 +289,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Backend CRUD roster SG-004, private-contact endpoint, dan Departure History roster snapshot sudah tersedia pada `main` melalui PR #129. M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Backend CRUD roster SG-004, private-contact endpoint, dan Departure History roster snapshot sudah tersedia pada `main` melalui PR #129. M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md).
 
 
 ## 12. Finance attachment binary read and archive resolution
