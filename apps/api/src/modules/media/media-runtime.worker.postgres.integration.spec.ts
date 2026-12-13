@@ -32,8 +32,8 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
 
   beforeAll(async () => {
     await db.$connect();
-    await db.$executeRawUnsafe('CREATE ROLE ' + scannerLogin + ' LOGIN PASSWORD \' ' + scannerPassword + '\'');
-    await db.$executeRawUnsafe('CREATE ROLE ' + variantLogin + ' LOGIN PASSWORD \' ' + variantPassword + '\'');
+    await db.$executeRawUnsafe('CREATE ROLE ' + scannerLogin + ' LOGIN PASSWORD \' + scannerPassword + '\'');
+    await db.$executeRawUnsafe('CREATE ROLE ' + variantLogin + ' LOGIN PASSWORD \' + variantPassword + '\'');
     await db.$executeRawUnsafe('GRANT media_scanner TO ' + scannerLogin);
     await db.$executeRawUnsafe('GRANT media_variant_processor TO ' + variantLogin);
     const scannerConnection = new URL(process.env.DATABASE_URL!);
