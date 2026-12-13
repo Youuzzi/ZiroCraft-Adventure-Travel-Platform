@@ -69,6 +69,7 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       await scannerDatabase?.disconnect();
       await variantDatabase?.disconnect();
       await db.$transaction(async tx => {
+        await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type = 'MEDIA_ASSET' AND entity_id = ${mediaAssetId}::uuid`;
         await tx.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type = 'MEDIA_ASSET' AND aggregate_id = ${mediaAssetId}::uuid`;
         await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id = ${mediaAssetId}::uuid`;
@@ -161,10 +162,10 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       scan_result_code: 'NO_THREATS',
     });
 
-    const scannerOutbox = await db.$queryRaw<Array<{ status: string }>>`
-      SELECT status FROM outbox_messages WHERE id = ${scannerEventId}::uuid
+    const scannerOutbox = await db.$queryRaw<Array<{ status: string; last_error: string | null; attempt_count: number }>>`
+      SELECT status, last_error, attempt_count FROM outbox_messages WHERE id = ${scannerEventId}::uuid
     `;
-    expect(scannerOutbox[0]?.status).toBe('PROCESSED');
+    expect(scannerOutbox[0]).toMatchObject({ status: 'PROCESSED', last_error: null, attempt_count: 1 });
 
     const variant = new MediaVariantWorker(variantDatabase, new MediaImageProcessingGateway(), audit);
     await variant.onModuleInit();
