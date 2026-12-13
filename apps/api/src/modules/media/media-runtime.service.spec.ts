@@ -202,7 +202,7 @@ describe('MediaRuntimeService.completeCmsUpload', () => {
 
   it('verifies outside the transaction, pins the exact version, and queues scanning', async () => {
     const { service, execute, audit, storage } = setup();
-    await expect(service.completeCmsCatalogUpload(mediaAssetId, actor, ctx)).resolves.toEqual({
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx)).resolves.toEqual({
       mediaAssetId, uploadStatus: 'UPLOADED', scanStatus: 'PENDING_SCAN', replayed: false,
     });
 
@@ -221,7 +221,7 @@ describe('MediaRuntimeService.completeCmsUpload', () => {
 
   it('returns the existing upload idempotently without a second provider call', async () => {
     const { service, storage, execute, audit } = setup('UPLOADED', 'CMS_CONTENT', verified.objectVersion);
-    await expect(service.completeCmsCatalogUpload(mediaAssetId, actor, ctx)).resolves.toMatchObject({
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx)).resolves.toMatchObject({
       uploadStatus: 'UPLOADED', replayed: true,
     });
     expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
@@ -254,7 +254,7 @@ describe('MediaRuntimeService.completeCmsUpload', () => {
 
   it('rejects financial-purpose assets from the CMS/Catalog completion path', async () => {
     const { service, storage, execute } = setup('AUTHORIZED', 'REFUND_PROOF');
-    await expect(service.completeCmsCatalogUpload(mediaAssetId, actor, ctx))
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx))
       .rejects.toMatchObject({ response: { code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' } });
     expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
@@ -295,7 +295,7 @@ describe('MediaRuntimeService.completeCmsUpload', () => {
 
   it('rejects assets reserved for deletion before provider verification', async () => {
     const { service, storage, execute } = setup('AUTHORIZED', 'CMS_CONTENT', null, true);
-    await expect(service.completeCmsCatalogUpload(mediaAssetId, actor, ctx))
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx))
       .rejects.toMatchObject({ response: { code: 'MEDIA_ASSET_STORAGE_DELETION_RESERVED' } });
     expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
@@ -304,7 +304,7 @@ describe('MediaRuntimeService.completeCmsUpload', () => {
   it('does not persist completion if storage verification fails', async () => {
     const { service, storage, execute } = setup();
     vi.mocked(storage.verifyUploadedObject).mockRejectedValueOnce(new Error('storage unavailable'));
-    await expect(service.completeCmsCatalogUpload(mediaAssetId, actor, ctx)).rejects.toThrow('storage unavailable');
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx)).rejects.toThrow('storage unavailable');
     expect(execute).not.toHaveBeenCalled();
   });
 });
