@@ -13,12 +13,14 @@ const verified = {
   mimeType: 'image/png', checksumSha256: 'a'.repeat(64),
 };
 
-function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: string | null = null, deletionReserved = false) {
-  const intent = { id: '33333333-3333-4333-8333-333333333333', status, expires_at: new Date(Date.now() + 60_000), is_expired: false };
+function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: string | null = null,
+  deletionReserved = false, visibility = 'PRIVATE', exceptionId: string | null = null) {
+  const intent = { id: '33333333-3333-4333-8333-333333333333', status,
+    expires_at: new Date(Date.now() + 60_000), is_expired: false, refund_payout_exception_id: exceptionId };
   const asset = {
     id: mediaAssetId, storage_key: 'private/quarantine/asset-1', original_filename: 'photo.png',
     mime_type: 'image/png', size_bytes: 128n, checksum: 'a'.repeat(64),
-    purpose, visibility: 'PRIVATE', scan_status: 'PENDING_SCAN', storage_object_version: objectVersion,
+    purpose, visibility, scan_status: 'PENDING_SCAN', storage_object_version: objectVersion,
     storage_delete_reserved_at: deletionReserved ? new Date() : null, storage_delete_started_at: null, storage_deleted_at: null,
   };
   const query = vi.fn(async (sql: string) => sql.includes('media_asset_upload_intents') ? [intent] : [asset]);
@@ -184,6 +186,39 @@ describe('MediaRuntimeService.completeCmsCatalogUpload', () => {
       .rejects.toMatchObject({ response: { code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' } });
     expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('completes a restricted refund proof through the shared pinned-version and scan lifecycle', async () => {
+    const { service, execute, audit, storage } = setup(
+      'AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED',
+      '77777777-7777-4777-8777-777777777777',
+    );
+    await expect(service.completeRefundPayoutExceptionProofUpload(
+      mediaAssetId, '77777777-7777-4777-8777-777777777777', actor, ctx,
+    )).resolves.toEqual({
+      mediaAssetId, uploadStatus: 'UPLOADED', scanStatus: 'PENDING_SCAN', replayed: false,
+    });
+    expect(storage.verifyUploadedObject).toHaveBeenCalledWith({
+      storageKey: 'private/quarantine/asset-1', expectedSizeBytes: 128,
+      expectedMimeType: 'image/png', expectedChecksumSha256: 'a'.repeat(64),
+    });
+    expect(execute).toHaveBeenCalledTimes(3);
+    expect(execute.mock.calls[1]?.[0]).toContain("status = 'UPLOADED'");
+    expect(execute.mock.calls[2]?.[0]).toContain('media.asset.scan_requested.v1');
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'MEDIA_ASSET_UPLOAD_COMPLETED', entityId: mediaAssetId,
+    }));
+  });
+
+  it('rejects a refund proof associated with a different exception before storage verification', async () => {
+    const { service, storage } = setup(
+      'AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED',
+      '88888888-8888-4888-8888-888888888888',
+    );
+    await expect(service.completeRefundPayoutExceptionProofUpload(
+      mediaAssetId, '77777777-7777-4777-8777-777777777777', actor, ctx,
+    )).rejects.toMatchObject({ response: { code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' } });
+    expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
   });
 
   it('rejects assets reserved for deletion before provider verification', async () => {
