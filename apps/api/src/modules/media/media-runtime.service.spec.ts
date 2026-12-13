@@ -41,6 +41,7 @@ const uploadInput = {
   originalFilename: 'photo.png', mimeType: 'image/png', sizeBytes: 128, checksumSha256: 'a'.repeat(64),
 };
 const uploadTarget = {
+  method: 'PUT' as const,
   url: 'https://storage.example.invalid/upload/one',
   headers: { 'content-type': 'image/png' },
   expiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -94,6 +95,7 @@ describe('MediaRuntimeService.createCmsUploadIntent', () => {
 
     expect(result.mediaAssetId).toEqual(expect.any(String));
     expect(result.uploadIntentId).toEqual(expect.any(String));
+    expect(result.uploadTarget.method).toBe(uploadTarget.method);
     expect(result.uploadTarget.url).toBe(uploadTarget.url);
     expect(result.uploadTarget.headers).toEqual(uploadTarget.headers);
     expect(result.uploadExpiresAt).toBe(uploadTarget.expiresAt);
