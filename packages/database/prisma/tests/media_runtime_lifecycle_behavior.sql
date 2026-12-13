@@ -167,7 +167,7 @@ $scanner_latch$;
 RESET SESSION AUTHORIZATION;
 
 -- QUARANTINED results must close public delivery just like REJECTED results.
-SELECT gen_random_uuid() AS quarantined_asset_id \\gset
+SELECT gen_random_uuid() AS quarantined_asset_id \gset
 INSERT INTO media_assets (
   id, storage_key, original_filename, mime_type, size_bytes, checksum,
   purpose, visibility, scan_status
