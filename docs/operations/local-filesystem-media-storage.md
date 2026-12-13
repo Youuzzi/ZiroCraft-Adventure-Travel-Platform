@@ -64,3 +64,7 @@ Untuk satu VPS yang menggunakan filesystem lokal, scanner dapat dijalankan melal
 Mode ClamAV membaca objek karantina berdasarkan storage key dan object version yang sudah dipin backend. Ukuran maksimum mengikuti batas upload 10 MiB. Koneksi menggunakan protokol INSTREAM; daemon tidak perlu menerima URL atau path dari browser. Respons OK menjadi CLEAN, signature FOUND menjadi REJECTED. Kegagalan koneksi, timeout, ukuran, atau respons protokol tidak pernah dianggap CLEAN dan mengikuti retry worker.
 
 Jalankan daemon pada host/jaringan privat dan jangan mengekspos port scanner ke internet. Pastikan signature database ClamAV diperbarui melalui mekanisme operasional host. Mode HTTP tetap tersedia dengan MEDIA_SCANNER_ADAPTER=http. Jangan mengaktifkan kedua mode sekaligus.
+
+## Pembersihan media pada mode filesystem lokal
+
+MediaCleanupWorker dapat menghapus objek melalui MediaStorageGateway lokal tanpa kredensial storage provider. Konfigurasikan MEDIA_CLEANUP_DATABASE_URL dengan identitas database khusus worker, MEDIA_STORAGE_ADAPTER=local, serta MEDIA_PUBLIC_DELIVERY_GATEWAY_URL dan MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY untuk invalidasi cache publik. Kredensial gateway storage eksternal tidak diperlukan pada mode lokal. Invalidasi delivery tetap wajib dan fail-closed sebelum objek versi-tertentu dihapus; jangan menonaktifkan langkah ini hanya karena file berada di filesystem lokal.

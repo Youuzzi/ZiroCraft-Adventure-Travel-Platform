@@ -56,12 +56,13 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     const storageKey = process.env.MEDIA_STORAGE_GATEWAY_API_KEY?.trim();
     const deliveryUrl = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_URL?.trim();
     const deliveryKey = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY?.trim();
-    if (!db && !storageUrl && !storageKey && !deliveryUrl && !deliveryKey) {
-      this.logger.warn('Media cleanup worker paused; dedicated database and provider gateways are not configured');
+    const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
+    if (!db && !storageUrl && !storageKey && !deliveryUrl && !deliveryKey && !localStorage) {
+      this.logger.warn('Media cleanup worker paused; dedicated database and runtime gateways are not configured');
       return;
     }
-    if (!db || !storageUrl || !storageKey || !deliveryUrl || !deliveryKey) {
-      throw new Error('Media cleanup requires its dedicated database identity and storage/delivery gateway credentials');
+    if (!db || !deliveryUrl || !deliveryKey || (!localStorage && (!storageUrl || !storageKey))) {
+      throw new Error('Media cleanup requires its dedicated database identity, public-delivery credentials, and storage credentials when using a provider adapter');
     }
     await this.database.connect(db);
     this.enabled = true;
