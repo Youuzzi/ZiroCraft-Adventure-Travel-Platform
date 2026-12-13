@@ -249,7 +249,7 @@ export class RefundPayoutExceptionsService {
     const target = await this.mediaRuntime.issueRefundPayoutExceptionProofUploadTarget({
       mediaAssetId: assetId, uploadIntentId: intentId, exceptionId, storageKey,
       mimeType: input.mimeType, sizeBytes: input.sizeBytes,
-      checksumSha256: input.checksumSha256.toLowerCase(), expiresAt,
+      checksumSha256: input.checksumSha256.toLowerCase(),
     }, actor, ctx);
     return {
       uploadIntentId: intentId, mediaAssetId: assetId, purpose: 'REFUND_PROOF',
