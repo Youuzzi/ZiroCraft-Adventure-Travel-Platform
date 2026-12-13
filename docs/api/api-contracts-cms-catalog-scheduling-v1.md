@@ -69,6 +69,8 @@ Create/update request example:
 
 Contoh ini menggambarkan schema template tetap. Template key, templateVersion, definisi section/field, dan media role yang diizinkan berasal dari CmsTemplateRegistry yang dimiliki kode; API menolak key/field yang tidak dikenal. PageRevisionMedia merupakan penyimpanan asosiasi media kanonis; contentSnapshot tidak pernah berisi storage URL atau storage_key. Admin dapat mengubah nilai dan mengurutkan ulang item yang secara eksplisit dapat diulang oleh template, tetapi tidak dapat mendefinisikan tipe komponen baru atau layout bebas. Endpoint ini hanya membuat CMS Page statis; halaman detail Open Trip/Private Trip merupakan record TravelProduct milik Catalog.
 
+Implementasi backend yang sudah tersedia pada branch PR #137 dibatasi pada template `TEAM_DIRECTORY`. Route Admin aktif pada branch ini menggunakan prefix `/admin/cms/pages`: GET daftar, POST create (wajib `Idempotency-Key`), POST `/{pageId}/draft`, POST `/{pageId}/preview`, POST `/{pageId}/publish`, dan POST `/{pageId}/unpublish`. Create/update/preview/publish/unpublish menggunakan payload sesuai DTO runtime. Update setelah Page dipublikasikan memakai `expectedRevisionId` yang menunjuk published revision untuk membuat draft baru; update draft berikutnya menunjuk current draft revision. Rename slug dan asosiasi media Page belum diimplementasikan. Template HOME/ABOUT/CONTACT/POLICY tetap belum aktif meskipun tercantum sebagai target V1 pada rancangan template registry.
+
 ### 2.2 Site configuration endpoints
 
 | Metode & path | Permission | Permintaan | Respons | Notes |
