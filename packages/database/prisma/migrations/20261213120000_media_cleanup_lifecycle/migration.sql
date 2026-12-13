@@ -182,6 +182,7 @@ BEGIN
      OR NEW.purpose IS DISTINCT FROM OLD.purpose
      OR NEW.booking_id IS DISTINCT FROM OLD.booking_id
      OR NEW.refund_payout_attempt_id IS DISTINCT FROM OLD.refund_payout_attempt_id
+     OR NEW.refund_payout_exception_id IS DISTINCT FROM OLD.refund_payout_exception_id
      OR NEW.expense_id IS DISTINCT FROM OLD.expense_id
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
      OR (NEW.created_by_user_id IS DISTINCT FROM OLD.created_by_user_id AND NEW.created_by_user_id IS NOT NULL)
