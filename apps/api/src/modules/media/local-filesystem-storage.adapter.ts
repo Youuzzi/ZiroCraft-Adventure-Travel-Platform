@@ -74,6 +74,23 @@ export class LocalFilesystemStorageAdapter {
     return { root, signingKey: Buffer.from(rawKey, 'utf8'), publicBaseUrl };
   }
 
+  async createPublicReference(input: {
+    mediaAssetId: string; profile: 'PUBLIC_THUMBNAIL' | 'PUBLIC_DISPLAY';
+    storageKey: string; objectVersion: string;
+  }): Promise<{ url: string; objectVersion: string }> {
+    const config = this.configuration();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.mediaAssetId)
+      || !['PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY'].includes(input.profile)
+      || !/^[a-f0-9]{64}$/.test(input.objectVersion)) fail('MEDIA_PUBLIC_DELIVERY_INVALID_REQUEST');
+    this.assertStorageKey(input.storageKey, 'derived');
+    const inspected = await this.inspect(config.root, input.storageKey, 10 * 1024 * 1024);
+    if (inspected.objectVersion !== input.objectVersion || inspected.mimeType !== 'image/png')
+      fail('MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH');
+    const url = new URL(config.publicBaseUrl.toString());
+    url.pathname = url.pathname.replace(/\/$/, '') + '/public/media/' + input.mediaAssetId + '/' + input.profile + '/' + input.objectVersion;
+    return { url: url.toString(), objectVersion: input.objectVersion };
+  }
+
   async createUploadTarget(input: {
     storageKey: string; mimeType: string; sizeBytes: number; checksumSha256: string; expiresAt: string;
   }): Promise<{ method: 'PUT'; url: string; headers: Record<string, string>; expiresAt: string }> {

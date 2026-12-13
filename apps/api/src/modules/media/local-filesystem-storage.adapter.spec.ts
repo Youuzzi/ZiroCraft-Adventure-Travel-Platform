@@ -37,6 +37,19 @@ describe('LocalFilesystemStorageAdapter', () => {
     });
   }
 
+  it('creates a public URL only for the exact existing derived version', async () => {
+    const derived = Buffer.from([137,80,78,71,13,10,26,10,1,2,3,4]);
+    const storageKey = 'private/derived/asset-1/display.png';
+    const version = (await adapter.writeDerivedObject({ storageKey, body: derived })).objectVersion;
+    const reference = await adapter.createPublicReference({
+      mediaAssetId: '11111111-1111-4111-8111-111111111111', profile: 'PUBLIC_DISPLAY', storageKey, objectVersion: version,
+    });
+    expect(reference.url).toContain('/api/v1/public/media/11111111-1111-4111-8111-111111111111/PUBLIC_DISPLAY/' + version);
+    await expect(adapter.createPublicReference({
+      mediaAssetId: '11111111-1111-4111-8111-111111111111', profile: 'PUBLIC_DISPLAY', storageKey, objectVersion: 'a'.repeat(64),
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH' } });
+  });
+
   it('stores a signed upload capability as a create-only immutable object and verifies its exact version', async () => {
     const target = await targetFor();
     expect(target.method).toBe('PUT');

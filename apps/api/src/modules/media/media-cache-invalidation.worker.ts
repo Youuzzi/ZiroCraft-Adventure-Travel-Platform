@@ -61,12 +61,13 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
     const databaseUrl = process.env.MEDIA_CACHE_INVALIDATION_DATABASE_URL?.trim();
     const gatewayUrl = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_URL?.trim();
     const gatewayKey = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY?.trim();
-    if (!databaseUrl && !gatewayUrl && !gatewayKey) {
+    const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
+    if (!databaseUrl && !gatewayUrl && !gatewayKey && !localStorage) {
       this.logger.warn('Media cache invalidation worker is paused; dedicated database identity and gateway are not configured');
       return;
     }
-    if (!databaseUrl || !gatewayUrl || !gatewayKey) {
-      throw new Error('MEDIA_CACHE_INVALIDATION_DATABASE_URL and public delivery gateway URL/API key must be configured together');
+    if (!databaseUrl || (!localStorage && (!gatewayUrl || !gatewayKey))) {
+      throw new Error('MEDIA_CACHE_INVALIDATION_DATABASE_URL and provider gateway credentials must be configured when using a provider adapter');
     }
     await this.database.connect(databaseUrl);
     this.enabled = true;
@@ -156,7 +157,7 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
           action: 'MEDIA_PUBLIC_CACHE_INVALIDATED',
           entityType: message.aggregate_type, entityId: message.aggregate_id,
           outcome: 'SUCCESS',
-          reason: 'Public media cache invalidation was acknowledged by the provider-neutral delivery adapter',
+          reason: 'Local public media is served without caching and with a live publication-state check',
           metadata: { eventType: message.event_type, affectedAssetCount: assetIds.length },
         });
         await tx.$executeRaw`

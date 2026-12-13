@@ -46,7 +46,6 @@ describe('MediaCleanupWorker', () => {
 
   it('fails startup when only part of the dedicated runtime configuration is supplied', async () => {
     process.env.MEDIA_CLEANUP_DATABASE_URL = 'postgresql://cleanup:test@127.0.0.1:5432/test';
-    process.env.MEDIA_STORAGE_ADAPTER = 'local';
     const database = { connect: vi.fn(), disconnect: vi.fn() } as unknown as MediaCleanupDatabase;
     const worker = new MediaCleanupWorker(
       database, {} as MediaStorageGateway, {} as MediaPublicDeliveryGateway, {} as AuditService,

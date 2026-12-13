@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
+import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
 
 const input = {
   mediaAssetId: '11111111-1111-4111-8111-111111111111',
@@ -20,6 +21,14 @@ function configure() {
 }
 
 describe('MediaPublicDeliveryGateway', () => {
+  it('uses local delivery without requiring an external cache service', async () => {
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    const local = { createPublicReference: vi.fn(async () => ({ url: 'https://nun.example.com/public/media', objectVersion: input.objectVersion })) } as unknown as LocalFilesystemStorageAdapter;
+    const gateway = new MediaPublicDeliveryGateway(local);
+    await expect(gateway.createPublicReference(input)).resolves.toMatchObject({ objectVersion: input.objectVersion });
+    await expect(gateway.invalidateMediaAsset({ mediaAssetId: input.mediaAssetId, objectVersions: [input.objectVersion], idempotencyKey: 'local-invalidate-1' })).resolves.toBeUndefined();
+    expect(local.createPublicReference).toHaveBeenCalledOnce();
+  });
   it('returns only a URL bound to the exact derivative version', async () => {
     configure();
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({

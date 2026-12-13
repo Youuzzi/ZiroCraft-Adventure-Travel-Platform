@@ -1,16 +1,27 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
 
 export type PublicMediaVariantProfile = 'PUBLIC_THUMBNAIL' | 'PUBLIC_DISPLAY';
 export interface PublicMediaReference { url: string; objectVersion: string; }
 
 @Injectable()
 export class MediaPublicDeliveryGateway {
+  constructor(@Optional() private readonly local?: LocalFilesystemStorageAdapter) {}
+
+  private useLocalAdapter(): boolean {
+    return process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
+  }
+
   async createPublicReference(input: {
     mediaAssetId: string; profile: PublicMediaVariantProfile; storageKey: string; objectVersion: string;
   }): Promise<PublicMediaReference> {
     if (!input.storageKey.startsWith('private/derived/')
       || !input.objectVersion.trim() || input.objectVersion.length > 500) {
       throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_DELIVERY_INVALID_REQUEST' });
+    }
+    if (this.useLocalAdapter()) {
+      if (!this.local) throw new ServiceUnavailableException({ code: 'MEDIA_LOCAL_STORAGE_NOT_AVAILABLE' });
+      return this.local.createPublicReference(input);
     }
     const result = await this.request<unknown>('/v1/public-references', input);
     if (!result || typeof result !== 'object' || Array.isArray(result)) {
@@ -37,6 +48,8 @@ export class MediaPublicDeliveryGateway {
       || input.objectVersions.some(version => !version.trim() || version.length > 500)) {
       throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_DELIVERY_INVALID_REQUEST' });
     }
+    // Local reads are checked against PostgreSQL on every request and are never cached.
+    if (this.useLocalAdapter()) return;
     const result = await this.request<unknown>('/v1/cache-invalidations', input);
     if (!result || typeof result !== 'object' || Array.isArray(result)
       || (result as Record<string, unknown>).accepted !== true) {

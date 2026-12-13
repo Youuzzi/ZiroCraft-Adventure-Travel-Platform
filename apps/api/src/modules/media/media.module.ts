@@ -18,13 +18,14 @@ import { MediaScannerGateway } from './media-scanner.gateway.js';
 import { MediaStorageGateway } from './media-storage.gateway.js';
 import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
 import { LocalFilesystemStorageController } from './local-filesystem-storage.controller.js';
+import { MediaPublicDeliveryController } from './media-public-delivery.controller.js';
 import { MediaVariantDatabase } from './media-variant.database.js';
 import { MediaVariantWorker } from './media-variant.worker.js';
 import { MediaVisibilityService } from './media-visibility.service.js';
 
 @Module({
   imports: [IdentityAccessModule],
-  controllers: [LocalFilesystemStorageController],
+  controllers: [LocalFilesystemStorageController, MediaPublicDeliveryController],
   providers: [
     LocalFilesystemStorageAdapter,
     ClamAvDaemonClient,

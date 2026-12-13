@@ -61,8 +61,8 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.warn('Media cleanup worker paused; dedicated database and runtime gateways are not configured');
       return;
     }
-    if (!db || !deliveryUrl || !deliveryKey || (!localStorage && (!storageUrl || !storageKey))) {
-      throw new Error('Media cleanup requires its dedicated database identity, public-delivery credentials, and storage credentials when using a provider adapter');
+    if (!db || (!localStorage && (!deliveryUrl || !deliveryKey || !storageUrl || !storageKey))) {
+      throw new Error('Media cleanup requires its dedicated database identity and provider credentials when using a provider adapter');
     }
     await this.database.connect(db);
     this.enabled = true;
