@@ -84,7 +84,7 @@ $guards$;
 
 
 -- A cleanup reservation serializes against later hold and retention-assignment inserts.
-SELECT gen_random_uuid() AS later_policy_id \\gset
+SELECT gen_random_uuid() AS later_policy_id \gset
 SELECT set_config('sg008.later_policy_id', :'later_policy_id', false);
 SELECT set_config('sg008.approver_id', :'approver_id', false);
 INSERT INTO data_retention_policies (
@@ -95,7 +95,7 @@ INSERT INTO data_retention_policies (
   clock_timestamp() - INTERVAL '1 day', 'ACTIVE', :'approver_id'::uuid
 );
 
-SELECT gen_random_uuid() AS hold_case_id \\gset
+SELECT gen_random_uuid() AS hold_case_id \gset
 INSERT INTO legal_hold_cases (
   id, case_reference, reason, status, opened_at, opened_by_user_id
 ) VALUES (
