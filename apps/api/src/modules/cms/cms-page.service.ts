@@ -26,7 +26,7 @@ export class CmsPageService {
         WHERE entity_type='PAGE' AND lower(old_slug)=lower(${slug}) LIMIT 1
       `;
       if (redirects[0]) {
-        if (!/^\\/public\\/pages\\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(redirects[0].target_path)) {
+        if (!/^\/public\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(redirects[0].target_path)) {
           throw new InternalServerErrorException({ code: 'CMS_PAGE_REDIRECT_INVALID' });
         }
         return { redirectTo: redirects[0].target_path };
