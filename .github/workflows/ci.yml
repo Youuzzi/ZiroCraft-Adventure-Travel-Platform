@@ -96,7 +96,7 @@ jobs:
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/cms_page_runtime_behavior.sql
 
       - name: Assert CMS and Media Owner/Admin permission boundaries
-        run: psql \"postgresql://ci:ci@localhost:5432/zirocraft_travel\" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/cms_media_role_permissions_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/cms_media_role_permissions_behavior.sql
 
       - name: Assert SG-008 approved media retention assignments
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/media_retention_assignments_behavior.sql
