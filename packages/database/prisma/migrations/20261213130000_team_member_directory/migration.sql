@@ -263,7 +263,20 @@ BEGIN
         AND (asset.purpose <> 'CMS_CONTENT' OR asset.scan_status <> 'CLEAN'
           OR asset.visibility <> 'PUBLIC' OR asset.public_delivery_blocked_at IS NOT NULL
           OR asset.storage_delete_reserved_at IS NOT NULL
-          OR asset.storage_delete_started_at IS NOT NULL OR asset.storage_deleted_at IS NOT NULL)
+          OR asset.storage_delete_started_at IS NOT NULL OR asset.storage_deleted_at IS NOT NULL
+          OR asset.storage_object_version IS NULL
+          OR NOT EXISTS (
+            SELECT 1 FROM media_asset_variants variant
+            WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_THUMBNAIL'
+              AND variant.source_object_version = asset.storage_object_version
+              AND variant.source_checksum = asset.checksum
+          )
+          OR NOT EXISTS (
+            SELECT 1 FROM media_asset_variants variant
+            WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_DISPLAY'
+              AND variant.source_object_version = asset.storage_object_version
+              AND variant.source_checksum = asset.checksum
+          ))
     ) THEN
       RAISE EXCEPTION 'Team member profile publish requires CLEAN and PUBLIC CMS media';
     END IF;
