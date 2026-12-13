@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsDefined, IsIn, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { TeamMemberContentDto } from './team-member-content.dto.js';
 
 export class CreateTeamMemberProfileDto {
@@ -12,6 +12,7 @@ export class CreateTeamMemberProfileDto {
   @IsIn(['GUIDE', 'ASSISTANT', 'PORTER', 'DOCUMENTER', 'ADMIN'])
   categoryCode!: 'GUIDE' | 'ASSISTANT' | 'PORTER' | 'DOCUMENTER' | 'ADMIN';
 
+  @IsDefined()
   @ValidateNested()
   @Type(() => TeamMemberContentDto)
   contentSnapshot!: TeamMemberContentDto;
