@@ -40,8 +40,8 @@ function setup(queryHandler: (sql: string) => unknown[] = () => []) {
       url: 'https://private-upload.example/opaque', headers: { 'content-type': 'image/png' },
       expiresAt: '2026-12-12T10:15:00.000Z',
     })),
-    createReadTarget: vi.fn(async () => ({
-      url: 'https://private-read.example/opaque', expiresAt: '2026-12-12T10:02:00.000Z',
+    createVersionedReadTarget: vi.fn(async () => ({
+      url: 'https://private-read.example/opaque', expiresAt: '2026-12-12T10:02:00.000Z', objectVersion: 'proof-version-9',
     })),
   } as unknown as MediaStorageGateway;
   return { service: new RefundPayoutExceptionsService(prisma, audit, storage, mediaRuntime as never), prisma, audit, storage, mediaRuntime, query, execute };
@@ -181,18 +181,19 @@ describe('RefundPayoutExceptionsService', () => {
       if (sql.includes('SELECT id FROM refund_payout_exceptions')) return [{ id: exceptionId }];
       if (sql.includes('SELECT e.id, e.status')) return [{
         id: exceptionId, status: 'VERIFIED', proof_media_asset_id: assetId,
-        storage_key: 'private/refund-proofs/opaque', purpose: 'REFUND_PROOF',
+        storage_key: 'private/refund-proofs/opaque', storage_object_version: 'proof-version-9', purpose: 'REFUND_PROOF',
         visibility: 'RESTRICTED', scan_status: 'CLEAN',
       }];
       if (sql.includes('SELECT e.status')) return [{
         status: 'VERIFIED', proof_media_asset_id: assetId, storage_key: 'private/refund-proofs/opaque',
+        storage_object_version: 'proof-version-9',
       }];
       throw new Error(`Unexpected query: ${sql}`);
     });
     const result = await service.proof(refundId, exceptionId, 'Finance audit evidence review', actorId, context);
     expect(result).toMatchObject({ url: 'https://private-read.example/opaque', purpose: 'REFUND_PROOF' });
-    expect(storage.createReadTarget).toHaveBeenCalledWith(expect.objectContaining({
-      storageKey: 'private/refund-proofs/opaque',
+    expect(storage.createVersionedReadTarget).toHaveBeenCalledWith(expect.objectContaining({
+      storageKey: 'private/refund-proofs/opaque', objectVersion: 'proof-version-9',
     }));
     expect(audit.record).toHaveBeenCalledWith(expect.anything(),
       expect.objectContaining({ action: 'REFUND_PAYOUT_EXCEPTION_PROOF_READ' }));
