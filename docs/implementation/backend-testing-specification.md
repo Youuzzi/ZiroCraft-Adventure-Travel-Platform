@@ -235,7 +235,7 @@ Acceptance ini menguji target design saja; migration, worker runtime, provider p
 
 ## Rangkaian pengujian penerimaan terperinci SG-001
 
-Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md). Tambahkan setidaknya pengujian PostgreSQL/API/keamanan berikut sebelum implementasi SG-001 dirilis: 
+Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001 V1](./booking-public-checkout-design.md). Tambahkan setidaknya pengujian PostgreSQL/API/keamanan berikut sebelum implementasi SG-001 dirilis: 
 
 - Ketidakcocokan target context (Open Trip Departure vs Private Trip Offer), perubahan jumlah peserta, context expired/revoked/completed, cookie tidak valid, Origin/CSRF salah, dan akses slot lintas context.
 - Slot peserta duplikat/hilang, urutan kartu UI berubah tetapi binding slot tetap stabil, upload intent tertukar, jumlah peserta duplikat, dan field peserta wajib tidak lengkap.
