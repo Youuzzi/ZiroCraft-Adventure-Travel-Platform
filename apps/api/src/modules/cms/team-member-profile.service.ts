@@ -55,7 +55,7 @@ export class TeamMemberProfileService {
     private readonly mediaStorage: MediaStorageGateway,
   ) {}
 
-  async listAdmin(query: { page?: string; pageSize?: string; category?: string; status?: string; search?: string }) {
+  async listAdmin(query: { page?: string | undefined; pageSize?: string | undefined; category?: string | undefined; status?: string | undefined; search?: string | undefined }) {
     const page = this.parseInteger(query.page, 1, 1, 100_000, 'TEAM_MEMBER_PAGE_INVALID');
     const pageSize = this.parseInteger(query.pageSize, 50, 1, 100, 'TEAM_MEMBER_PAGE_SIZE_INVALID');
     const values: unknown[] = [];
@@ -450,7 +450,7 @@ export class TeamMemberProfileService {
     this.assertIdempotencyKey(idempotencyKey);
     const scope = `cms.team_member.reorder:${actor}`;
     const requestHash = this.hash({ orderedProfileIds, expectedVersions });
-    const responseReference = orderedProfileIds[0];
+    const responseReference = orderedProfileIds[0]!;
     return this.prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
@@ -501,7 +501,7 @@ export class TeamMemberProfileService {
     });
   }
 
-  async publicList(query: { page?: string; pageSize?: string; category?: string }) {
+  async publicList(query: { page?: string | undefined; pageSize?: string | undefined; category?: string | undefined }) {
     const page = this.parseInteger(query.page, 1, 1, 100_000, 'TEAM_MEMBER_PAGE_INVALID');
     const pageSize = this.parseInteger(query.pageSize, 20, 1, 100, 'TEAM_MEMBER_PAGE_SIZE_INVALID');
     const values: unknown[] = [];
