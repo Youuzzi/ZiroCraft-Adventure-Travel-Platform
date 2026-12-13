@@ -44,7 +44,7 @@ Pembacaan menggunakan capability bertanda tangan yang singkat masa berlakunya da
 
 ## Batas dan gerbang verifikasi
 
-- Mode filesystem lokal juga mendukung scanner ClamAV dan pemrosesan gambar JPEG/PNG menjadi dua variant PNG. Public delivery dan cache invalidation tetap memiliki gerbang implementasi tersendiri; jangan menganggap keseluruhan Media Runtime sudah lokal atau siap produksi.
+- Mode filesystem lokal mendukung scanner ClamAV, pemrosesan gambar JPEG/PNG menjadi dua variant PNG, dan public delivery melalui endpoint backend `GET /public/media/{mediaAssetId}/{profile}/{objectVersion}`. Setiap GET memeriksa ulang status publikasi, visibility, scan state, deletion latch, asosiasi owner yang sedang published, serta object version di PostgreSQL sebelum mengalirkan variant. Respons menggunakan `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`, `Expires: 0`, dan `X-Accel-Expires: 0`; karena tidak ada cache publik yang diaktifkan, invalidasi gateway eksternal menjadi no-op pada mode lokal. Ini bukan bukti kesiapan produksi: backup/restore, reverse proxy, dan verifikasi VPS tetap wajib.
 - File yang gagal validasi tetap tidak boleh dipublikasikan.
 - Deployment wajib memastikan direktori berada di persistent disk dan memiliki permission yang tepat.
 - Backup/restore direktori media harus diuji bersama database.
@@ -67,7 +67,7 @@ Jalankan daemon pada host/jaringan privat dan jangan mengekspos port scanner ke 
 
 ## Pembersihan media pada mode filesystem lokal
 
-MediaCleanupWorker dapat menghapus objek melalui MediaStorageGateway lokal tanpa kredensial storage provider. Konfigurasikan MEDIA_CLEANUP_DATABASE_URL dengan identitas database khusus worker, MEDIA_STORAGE_ADAPTER=local, serta MEDIA_PUBLIC_DELIVERY_GATEWAY_URL dan MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY untuk invalidasi cache publik. Kredensial gateway storage eksternal tidak diperlukan pada mode lokal. Invalidasi delivery tetap wajib dan fail-closed sebelum objek versi-tertentu dihapus; jangan menonaktifkan langkah ini hanya karena file berada di filesystem lokal.
+MediaCleanupWorker dapat menghapus objek melalui MediaStorageGateway lokal tanpa kredensial storage provider. Konfigurasikan `MEDIA_CLEANUP_DATABASE_URL` dengan identitas database khusus worker dan `MEDIA_STORAGE_ADAPTER=local`. Pada mode lokal, `MediaPublicDeliveryGateway` tidak memanggil gateway invalidasi eksternal: setiap GET memeriksa PostgreSQL dan respons tidak boleh disimpan cache (`no-store`). Kredensial `MEDIA_STORAGE_GATEWAY_*` dan `MEDIA_PUBLIC_DELIVERY_GATEWAY_*` tidak diperlukan untuk jalur lokal. Pada mode provider, konfigurasi gateway storage dan public delivery tetap wajib; invalidasi harus diterima sebelum exact-version delete.
 
 
 ## Pemrosesan gambar lokal

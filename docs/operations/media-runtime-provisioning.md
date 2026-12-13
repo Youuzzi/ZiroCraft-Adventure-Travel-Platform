@@ -2,7 +2,7 @@
 
 ## Status
 
-Panduan ini menjelaskan identitas dan kontrak deployment untuk SG-008. Vendor object storage, malware scanner, pemroses byte/gambar, CDN, dan KMS belum dipilih. Jangan mengisi endpoint produksi dengan layanan yang belum melalui keputusan deployment.
+Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment.
 
 ## Identitas database scanner
 
@@ -45,7 +45,7 @@ GRANT media_cache_invalidation TO media_cache_invalidation_worker;
 
 Set `MEDIA_CACHE_INVALIDATION_DATABASE_URL` ke login tersebut. Role hanya dapat membaca event Outbox, asosiasi/revision CMS, dan versi turunan; mengubah status/lease/retry Outbox; serta menulis AuditEvent. Role tidak dapat mengubah visibility atau scan state.
 
-Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, `cms.content.published.v1`/`cms.content.unpublished.v1` untuk PAGE atau SITE_CONFIGURATION, `catalog.travel_product.published.v1`/`catalog.travel_product.unpublished.v1` untuk TRAVEL_PRODUCT, serta `cms.team_member.published.v1`, `.unpublished.v1`, `.archived.v1`, dan `.reordered.v1` untuk TEAM_MEMBER_PROFILE. Event owner di-resolve ke seluruh media asset yang pernah terasosiasi, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter.
+Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, `cms.content.published.v1`/`cms.content.unpublished.v1` untuk PAGE atau SITE_CONFIGURATION, `catalog.travel_product.published.v1`/`catalog.travel_product.unpublished.v1` untuk TRAVEL_PRODUCT, serta `cms.team_member.published.v1`, `.unpublished.v1`, `.archived.v1`, dan `.reordered.v1` untuk TEAM_MEMBER_PROFILE. Event owner di-resolve ke seluruh media asset yang pernah terasosiasi, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter. Pada `MEDIA_STORAGE_ADAPTER=local`, invalidasi eksternal tidak dipanggil karena endpoint public delivery membaca status terkini dari PostgreSQL pada setiap request dan mengirim header no-store. Worker tetap memakai identitas database khusus untuk memproses Outbox; konfigurasi gateway eksternal hanya diperlukan pada mode provider.
 
 
 ## Identitas database cleanup worker
@@ -59,10 +59,11 @@ GRANT media_cleanup_worker TO media_cleanup_worker_login;
 
 Set MEDIA_CLEANUP_DATABASE_URL ke koneksi login cleanup tersebut. Role membutuhkan SELECT terbatas untuk MediaAsset, UploadIntent, MediaAssetVariant, RetentionSubject/Assignment, LegalHoldSubject/Case, seluruh asosiasi CMS/Catalog/Finance, dan Outbox; UPDATE hanya untuk lease/status Outbox, state cleanup UploadIntent, serta deletion latch MediaAsset. Privilege UPDATE(id) pada tabel retensi/Legal Hold hanya untuk row locking; trigger immutable mencegah perubahan isi subject/assignment. INSERT Outbox dibatasi ke kolom yang diperlukan untuk membuat cleanup candidate. Role tidak dapat membaca RestrictedEvidence atau mengubah scan state/visibility.
 
-Worker memerlukan pasangan konfigurasi yang sudah diverifikasi:
-- MEDIA_STORAGE_GATEWAY_URL dan MEDIA_STORAGE_GATEWAY_API_KEY untuk delete exact object version serta inspect quarantine key yang belum memiliki pinned version.
-- MEDIA_PUBLIC_DELIVERY_GATEWAY_URL dan MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY untuk cache invalidation sebelum penghapusan.
-- MEDIA_CLEANUP_DATABASE_URL untuk koneksi database khusus.
+Konfigurasi worker:
+- `MEDIA_CLEANUP_DATABASE_URL` untuk koneksi database khusus.
+- `MEDIA_STORAGE_ADAPTER=local` untuk V1; `MEDIA_STORAGE_ROOT` dan `MEDIA_STORAGE_SIGNING_KEY` harus sama dengan konfigurasi API agar worker menghapus exact object version pada persistent filesystem yang sama.
+- `MEDIA_STORAGE_GATEWAY_URL` dan `MEDIA_STORAGE_GATEWAY_API_KEY` hanya diperlukan pada mode provider.
+- `MEDIA_PUBLIC_DELIVERY_GATEWAY_URL` dan `MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY` hanya diperlukan pada mode provider; mode lokal melakukan no-op invalidation karena public GET selalu memeriksa database dan no-store.
 
 Worker melakukan sweep AUTHORIZED yang telah kedaluwarsa menjadi EXPIRED dan membuat Outbox cleanup candidate. Penghapusan tetap mensyaratkan intent REVOKED/EXPIRED yang belum diklaim, retention assignment MEDIA_ASSET/DELETE yang sudah melewati retained_until, tidak ada source association, tidak ada Legal Hold aktif, dan exact object version atau bukti provider bahwa quarantine key kosong. Reservation bersifat irreversible; setelah reservation, claim/association/delivery dan penambahan Legal Hold/retention assignment harus ditolak. Kegagalan/ambiguitas provider mempertahankan latch dan masuk retry/dead-letter; jangan menghapus key tanpa versi atau menganggap timeout sebagai konfirmasi.
 
@@ -97,6 +98,12 @@ Vendor object storage tetap belum dipilih. Adapter provider deployment wajib men
 ## Private Admin preview stream adapter
 
 `MediaStorageGateway` menyediakan `POST /v1/object-versions/read` sebagai jalur server-to-server untuk membaca byte safe variant secara streaming. Request berisi `storageKey` pada prefix `private/derived/` dan exact `objectVersion`; autentikasi wajib memakai `MEDIA_STORAGE_GATEWAY_API_KEY`. Response adalah raw body `image/jpeg` atau `image/png` dengan `Content-Length` bila tersedia. Endpoint tidak boleh redirect, tidak boleh mengembalikan signed/public URL, tidak boleh mengubah object, dan harus mengirim byte untuk versi yang diminta secara persis. Runtime membatasi stream maksimum 10 MiB dan menolak content encoding selain identity. Endpoint Admin hanya memanggil adapter setelah session/permission, current DRAFT owner-revision association, purpose `CMS_CONTENT`, scan `CLEAN`, deletion latch kosong, serta `PUBLIC_DISPLAY` variant yang cocok dengan pinned source version/checksum tervalidasi. Binary diproxy melalui response Admin `private, no-store` + `nosniff`; capability storage tidak pernah dikirim ke browser. Adapter provider untuk endpoint ini wajib diuji pada staging sebelum preview dinyatakan siap produksi.
+
+## Public delivery lokal V1
+
+Pada `MEDIA_STORAGE_ADAPTER=local`, backend membentuk URL dari `MEDIA_STORAGE_PUBLIC_BASE_URL` dan menyediakan route `GET /public/media/:mediaAssetId/:profile/:objectVersion`. Profile yang diterima hanya `PUBLIC_THUMBNAIL` dan `PUBLIC_DISPLAY`; original/quarantine/private read tidak dapat diakses melalui route ini. Setiap request memeriksa `MEDIA_PUBLIC_READ_DATABASE_URL` menggunakan role read-only `media_public_delivery`, lalu memvalidasi asset `PUBLIC` dan `CLEAN`, latch pemblokiran/penghapusan kosong, asosiasi owner/revision yang masih published, serta variant dengan source version/checksum dan object version yang tepat. File dialirkan dari `private/derived/` setelah pemeriksaan tersebut.
+
+Respons mengirim `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`, `Expires: 0`, `X-Accel-Expires: 0`, `X-Content-Type-Options: nosniff`, dan `Referrer-Policy: no-referrer`. Jangan mengonfigurasi Nginx/reverse proxy untuk meng-cache route ini. Pada mode lokal, invalidasi gateway adalah no-op; unpublish, revoke, scan downgrade, dan deletion latch langsung menutup akses pada pemeriksaan DB request berikutnya. `MEDIA_STORAGE_PUBLIC_BASE_URL` wajib HTTPS di luar test dan harus menunjuk prefix API backend yang benar.
 
 ## Public delivery/CDN adapter
 
@@ -168,6 +175,8 @@ Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapa
 
 ## Operasional fail-closed
 
-Jika pasangan database URL/gateway URL/API key scanner, variant, atau cache invalidation tidak tersedia, worker terkait tidak berjalan atau startup gagal untuk konfigurasi parsial. Public read gagal tertutup jika read database atau public delivery adapter tidak tersedia. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
+Pada mode lokal, scanner ClamAV memerlukan `MEDIA_SCANNER_DATABASE_URL`, `MEDIA_STORAGE_ADAPTER=local`, dan daemon ClamAV yang tersedia; variant worker memerlukan `MEDIA_VARIANT_DATABASE_URL` serta filesystem yang sama. Public read memerlukan `MEDIA_PUBLIC_READ_DATABASE_URL`; kegagalan koneksi atau ketidakcocokan publikasi/versi harus gagal tertutup. Cache invalidation eksternal tidak diperlukan pada mode lokal karena setiap request memeriksa PostgreSQL dan tidak di-cache.
 
-Role media_delivery_manager dan media_cleanup_worker disiapkan terpisah untuk approval/delivery dan cleanup. Public delivery gagal tertutup jika adapter belum dikonfigurasi. Jangan memberikan role tersebut kepada scanner atau variant worker.
+Pada mode provider, pasangan database URL/gateway URL/API key scanner, variant, storage, dan public delivery harus lengkap sesuai worker yang diaktifkan. Public read gagal tertutup jika read database atau public delivery adapter tidak tersedia. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
+
+Role `media_delivery_manager`, `media_public_delivery`, dan `media_cleanup_worker` disiapkan terpisah untuk approval, public read, dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
