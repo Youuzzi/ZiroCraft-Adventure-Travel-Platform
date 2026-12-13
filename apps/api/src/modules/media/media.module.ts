@@ -10,6 +10,7 @@ import { MediaImageProcessingGateway } from './media-image-processing.gateway.js
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import { MediaPublicReadDatabase } from './media-public-read.database.js';
 import { MediaRuntimeService } from './media-runtime.service.js';
+import { MediaLibraryService } from './media-library.service.js';
 import { MediaScanWorker } from './media-scan.worker.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
 import { MediaScannerGateway } from './media-scanner.gateway.js';
@@ -27,6 +28,7 @@ import { MediaVisibilityService } from './media-visibility.service.js';
     MediaImageProcessingGateway,
     MediaPublicDeliveryGateway,
     MediaRuntimeService,
+    MediaLibraryService,
     MediaScannerDatabase,
     MediaScannerGateway,
     MediaScanWorker,
@@ -41,7 +43,7 @@ import { MediaVisibilityService } from './media-visibility.service.js';
   ],
   exports: [
     MediaStorageGateway, MediaImageProcessingGateway, MediaRuntimeService,
-    MediaDeliveryService, MediaVisibilityService,
+    MediaDeliveryService, MediaVisibilityService, MediaLibraryService,
   ],
 })
 export class MediaModule {}
