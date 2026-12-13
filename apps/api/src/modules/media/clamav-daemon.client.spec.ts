@@ -26,7 +26,8 @@ describe('ClamAvDaemonClient', () => {
     let received = Buffer.alloc(0);
     await listen(socket => {
       socket.on('data', chunk => {
-        received = Buffer.concat([received, chunk]);
+        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        received = Buffer.concat([received, bytes]);
         if (received.includes(Buffer.alloc(4))) socket.write('stream: OK\0');
       });
     });
