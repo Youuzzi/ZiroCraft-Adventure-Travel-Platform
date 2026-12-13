@@ -78,23 +78,39 @@ export class CmsPageService {
   async updateDraft(pageId: string, expectedRevisionId: string, contentSnapshot: unknown, actor: string, ctx: AuditRequestContext) {
     return this.prisma.$transaction(async tx => {
       const pages = await tx.$queryRaw<PageRow[]>`SELECT * FROM pages WHERE id=${pageId}::uuid FOR UPDATE`;
-      const page=pages[0]; if(!page) throw new NotFoundException({code:'CMS_PAGE_NOT_FOUND'});
-      if(page.current_draft_revision_id!==expectedRevisionId) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_STALE'});
-      const snapshot=this.templates.validate(page.template_key,contentSnapshot);
-      const old=await tx.$queryRaw<Array<{revision_number:number}>>`
-        SELECT revision_number FROM page_revisions WHERE id=${expectedRevisionId}::uuid AND page_id=${pageId}::uuid AND publication_state='DRAFT' FOR UPDATE
-      `;
-      if(!old[0]) throw new ConflictException({code:'CMS_PAGE_DRAFT_REVISION_INVALID'});
-      await tx.$executeRaw`UPDATE page_revisions SET publication_state='DISCARDED' WHERE id=${expectedRevisionId}::uuid`;
-      const revisionId=randomUUID(), revisionNumber=old[0].revision_number+1;
+      const page = pages[0];
+      if (!page) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+      const snapshot = this.templates.validate(page.template_key, contentSnapshot);
+      let nextNumber = 1;
+      if (page.current_draft_revision_id) {
+        if (page.current_draft_revision_id !== expectedRevisionId) {
+          throw new ConflictException({ code: 'CMS_PAGE_DRAFT_REVISION_STALE' });
+        }
+        const previous = await tx.$queryRaw<Array<{ revision_number: number }>>`
+          SELECT revision_number FROM page_revisions
+          WHERE id=${expectedRevisionId}::uuid AND page_id=${pageId}::uuid AND publication_state='DRAFT' FOR UPDATE
+        `;
+        if (!previous[0]) throw new ConflictException({ code: 'CMS_PAGE_DRAFT_REVISION_INVALID' });
+        nextNumber = previous[0].revision_number + 1;
+        await tx.$executeRaw`UPDATE page_revisions SET publication_state='DISCARDED' WHERE id=${expectedRevisionId}::uuid`;
+      } else {
+        if (!page.published_revision_id || page.published_revision_id !== expectedRevisionId) {
+          throw new ConflictException({ code: 'CMS_PAGE_PUBLISHED_REVISION_STALE' });
+        }
+        const latest = await tx.$queryRaw<Array<{ next_number: number }>>`
+          SELECT COALESCE(MAX(revision_number),0)+1 AS next_number FROM page_revisions WHERE page_id=${pageId}::uuid
+        `;
+        nextNumber = latest[0]?.next_number ?? 1;
+      }
+      const revisionId = randomUUID();
       await tx.$executeRaw`
         INSERT INTO page_revisions(id,page_id,revision_number,content_snapshot,publication_state,edited_by_user_id)
-        VALUES(${revisionId}::uuid,${pageId}::uuid,${revisionNumber},${JSON.stringify(snapshot)}::jsonb,'DRAFT',${actor}::uuid)
+        VALUES(${revisionId}::uuid,${pageId}::uuid,${nextNumber},${JSON.stringify(snapshot)}::jsonb,'DRAFT',${actor}::uuid)
       `;
       await tx.$executeRaw`UPDATE pages SET current_draft_revision_id=${revisionId}::uuid,updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
       await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_DRAFT_SAVED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
-        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId,revisionNumber}});
-      return {pageId,revisionId,revisionNumber};
+        requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{revisionId,revisionNumber:nextNumber}});
+      return {pageId,revisionId,revisionNumber:nextNumber};
     });
   }
 
