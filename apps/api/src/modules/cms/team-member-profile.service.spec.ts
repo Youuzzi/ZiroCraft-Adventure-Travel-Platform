@@ -26,7 +26,7 @@ describe('TeamMemberProfileService', () => {
   it('normalizes an allowed Team Directory content snapshot and keeps zero trip count', () => {
     const service = createService();
     const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
-    const result = toSnapshot({
+    const result = toSnapshot.call(service, {
       displayName: '  NUN Guide  ',
       roleLabel: 'Mountain Guide',
       biography: 'Experienced outdoor guide.',
@@ -54,7 +54,7 @@ describe('TeamMemberProfileService', () => {
     const service = createService();
     const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
 
-    expect(() => toSnapshot({
+    expect(() => toSnapshot.call(service, {
       displayName: 'NUN Guide',
       biography: '<script>alert(1)</script>',
       specialties: [],
@@ -68,7 +68,7 @@ describe('TeamMemberProfileService', () => {
     const service = createService();
     const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
 
-    expect(() => toSnapshot({
+    expect(() => toSnapshot.call(service, {
       displayName: 'NUN Guide',
       ratingValue: 4.8,
       specialties: [],
@@ -130,7 +130,7 @@ describe('TeamMemberProfileService', () => {
     const service = createService();
     const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
 
-    expect(() => toSnapshot({
+    expect(() => toSnapshot.call(service, {
       displayName: 'NUN Guide',
       specialties: ['<img src=x onerror=alert(1)>'],
       credentials: [],
