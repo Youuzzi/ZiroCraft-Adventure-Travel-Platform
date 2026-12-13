@@ -1,4 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +31,8 @@ describe('CMS and Team Directory HTTP authorization', () => {
   const profiles = {
     listAdmin: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 }),
     getAdmin: vi.fn().mockResolvedValue({ id: 'profile-1' }),
+    create: vi.fn().mockResolvedValue({ id: 'profile-1', status: 'DRAFT' }),
+    streamPreviewMedia: vi.fn().mockResolvedValue({ body: Readable.from([Buffer.from('preview-image')]), mimeType: 'image/jpeg', sizeBytes: 13 }),
     preview: vi.fn().mockResolvedValue({ revisionId: 'revision-1' }),
     updateDraft: vi.fn().mockResolvedValue({ revisionId: 'revision-2' }),
     publish: vi.fn().mockResolvedValue({ status: 'ACTIVE', revisionId: 'revision-2' }),
@@ -417,4 +420,90 @@ describe('CMS and Team Directory HTTP authorization', () => {
     expect(allowed.status).toBe(201);
     expect(profiles.preview).toHaveBeenCalledOnce();
   });
+
+  it('covers CMS Page detail, preview, slug rename, and unpublish HTTP routes', async () => {
+    const pageId = '00000000-0000-4000-8000-000000000001';
+    const revisionId = '00000000-0000-4000-8000-000000000002';
+    currentUser.permissions = ['cms.page.read'];
+    const detail = await fetch(`${baseUrl}/admin/cms/pages/${pageId}`, { headers: { cookie } });
+    expect(detail.status).toBe(200);
+    expect(await detail.json()).toMatchObject({ data: { id: 'page-1' } });
+    expect(pages.getAdmin).toHaveBeenCalledWith(pageId);
+
+    currentUser.permissions = ['cms.page.preview'];
+    const preview = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/preview`, {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ revisionId }),
+    });
+    expect(preview.status).toBe(201);
+    expect(pages.preview).toHaveBeenCalledWith(pageId, revisionId, 'user-1', expect.any(Object));
+
+    currentUser.permissions = ['cms.page.update'];
+    const renameBody = { newSlug: 'our-team', expectedRevisionId: revisionId };
+    const renameDenied = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/rename-slug`, {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(renameBody),
+    });
+    expect(renameDenied.status).toBe(403);
+    expect(pages.renameSlug).not.toHaveBeenCalled();
+    const renamed = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/rename-slug`, {
+      method: 'POST', headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify(renameBody),
+    });
+    expect(renamed.status).toBe(201);
+    expect(pages.renameSlug).toHaveBeenCalledWith(pageId, 'our-team', revisionId, 'user-1', expect.any(Object));
+
+    currentUser.permissions = ['cms.page.publish'];
+    currentUser.mfaEnabled = true;
+    currentUser.mfaMethod = 'TOTP';
+    currentUser.mfaVerifiedAt = new Date().toISOString();
+    const unpublish = await fetch(`${baseUrl}/admin/cms/pages/${pageId}/unpublish`, {
+      method: 'POST', headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedPublishedRevisionId: revisionId }),
+    });
+    expect(unpublish.status).toBe(201);
+    expect(pages.unpublish).toHaveBeenCalledWith(pageId, revisionId, 'user-1', expect.any(Object));
+  });
+
+  it('covers Team Directory create, list, detail, and private preview-media HTTP routes', async () => {
+    const profileId = '00000000-0000-4000-8000-000000000001';
+    const mediaAssetId = '00000000-0000-4000-8000-000000000003';
+    const revisionId = '00000000-0000-4000-8000-000000000002';
+    currentUser.permissions = ['cms.team_member.read'];
+    const list = await fetch(`${baseUrl}/admin/team-members?page=2&pageSize=10&category=GUIDE&status=ACTIVE&search=Ayu`, { headers: { cookie } });
+    expect(list.status).toBe(200);
+    expect(profiles.listAdmin).toHaveBeenCalledWith({ page: '2', pageSize: '10', category: 'GUIDE', status: 'ACTIVE', search: 'Ayu' });
+    const detail = await fetch(`${baseUrl}/admin/team-members/${profileId}`, { headers: { cookie } });
+    expect(detail.status).toBe(200);
+    expect(await detail.json()).toMatchObject({ data: { id: 'profile-1' } });
+    expect(profiles.getAdmin).toHaveBeenCalledWith(profileId);
+
+    currentUser.permissions = ['cms.team_member.create'];
+    const createBody = {
+      slug: 'ayu-pratama', categoryCode: 'GUIDE',
+      contentSnapshot: { displayName: 'Ayu Pratama', roleLabel: 'Mountain Guide', specialties: ['Hiking'], credentials: [] },
+    };
+    const createWithoutCsrf = await fetch(`${baseUrl}/admin/team-members`, {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json', 'idempotency-key': 'team-create-1' },
+      body: JSON.stringify(createBody),
+    });
+    expect(createWithoutCsrf.status).toBe(403);
+    expect(profiles.create).not.toHaveBeenCalled();
+    const created = await fetch(`${baseUrl}/admin/team-members`, {
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json', 'idempotency-key': 'team-create-1' },
+      body: JSON.stringify(createBody),
+    });
+    expect(created.status).toBe(201);
+    expect(profiles.create).toHaveBeenCalledWith(createBody, 'user-1', 'team-create-1', expect.any(Object));
+
+    currentUser.permissions = ['cms.team_member.preview'];
+    const previewMedia = await fetch(`${baseUrl}/admin/team-members/${profileId}/preview-media/${mediaAssetId}?revisionId=${revisionId}`, { headers: { cookie } });
+    expect(previewMedia.status).toBe(200);
+    expect(previewMedia.headers.get('cache-control')).toContain('private');
+    expect(previewMedia.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(previewMedia.headers.get('content-type')).toContain('image/jpeg');
+    expect(await previewMedia.text()).toBe('preview-image');
+    expect(profiles.streamPreviewMedia).toHaveBeenCalledWith(profileId, revisionId, mediaAssetId);
+  });
+
 });
