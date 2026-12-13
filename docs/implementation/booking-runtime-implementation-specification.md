@@ -7,7 +7,7 @@
 Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pengisian data peserta dan perlindungan NIK sebagai PII, pembuatan Booking, inisialisasi tahap pembayaran, dan konfirmasi Booking.
 
 Urutan otoritas:
-1. [Desain Booking dan Checkout Publik SG-001](./sg-001-booking-public-checkout-design.md) yang telah ditetapkan.
+1. [Desain Booking dan Checkout Publik SG-001](./booking-public-checkout-design.md) yang telah ditetapkan.
 2. [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md).
 4. Prisma schema dan migration yang sudah ada pada `main`.
@@ -266,11 +266,11 @@ Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membu
 
 ## 15. Dokumen terkait
 
-- [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md)
+- [Desain SG-001 V1](./booking-public-checkout-design.md)
 - [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md)
 - [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md)
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Register Keputusan Klien](../business/client-decisions-and-open-items.md)
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./documentation-and-test-traceability.md)
