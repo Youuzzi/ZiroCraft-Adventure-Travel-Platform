@@ -95,7 +95,9 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
             OR (event_type = 'media.asset.scan_state_changed.v1'
               AND payload->>'toStatus' IN ('REJECTED', 'QUARANTINED'))
             OR event_type IN ('cms.content.published.v1', 'cms.content.unpublished.v1',
-              'catalog.travel_product.published.v1', 'catalog.travel_product.unpublished.v1')
+              'catalog.travel_product.published.v1', 'catalog.travel_product.unpublished.v1',
+              'cms.team_member.published.v1', 'cms.team_member.unpublished.v1',
+              'cms.team_member.archived.v1', 'cms.team_member.reordered.v1')
           )
             AND status IN ('PENDING', 'RETRY_WAIT')
             AND available_at <= NOW()
@@ -174,7 +176,9 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
       return [directAssetId(message)];
     }
     if (!['cms.content.published.v1', 'cms.content.unpublished.v1',
-      'catalog.travel_product.published.v1', 'catalog.travel_product.unpublished.v1'].includes(message.event_type)) {
+      'catalog.travel_product.published.v1', 'catalog.travel_product.unpublished.v1',
+      'cms.team_member.published.v1', 'cms.team_member.unpublished.v1',
+      'cms.team_member.archived.v1', 'cms.team_member.reordered.v1'].includes(message.event_type)) {
       throw new Error('MEDIA_CACHE_EVENT_UNSUPPORTED');
     }
     if (message.aggregate_type === 'PAGE') {
@@ -204,6 +208,17 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
         FROM travel_product_revision_media association
         INNER JOIN travel_product_revisions revision ON revision.id = association.travel_product_revision_id
         WHERE revision.travel_product_id = ${message.aggregate_id}::uuid
+        ORDER BY association.media_asset_id
+      `;
+      return rows.map(row => row.media_asset_id);
+    }
+    if (message.aggregate_type === 'TEAM_MEMBER_PROFILE' && message.event_type.startsWith('cms.team_member.')) {
+      const rows = await this.database.client.$queryRaw<Array<{ media_asset_id: string }>>`
+        SELECT DISTINCT association.media_asset_id
+        FROM team_member_profile_revision_media association
+        INNER JOIN team_member_profile_revisions revision
+          ON revision.id = association.team_member_profile_revision_id
+        WHERE revision.team_member_profile_id = ${message.aggregate_id}::uuid
         ORDER BY association.media_asset_id
       `;
       return rows.map(row => row.media_asset_id);
