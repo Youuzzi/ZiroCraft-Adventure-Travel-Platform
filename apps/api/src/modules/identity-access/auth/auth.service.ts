@@ -22,6 +22,7 @@ interface SessionRow {
   email: string;
   display_name: string;
   mfa_enabled: boolean;
+  is_owner: boolean;
   mfa_verified_at: string | null;
   mfa_method: string | null;
 }
@@ -159,6 +160,12 @@ export class AuthService {
             AND mc.verified_at IS NOT NULL
             AND mc.revoked_at IS NULL
         ) AS mfa_enabled,
+        EXISTS (
+          SELECT 1
+          FROM user_roles ur
+          INNER JOIN roles r ON r.id = ur.role_id
+          WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true
+        ) AS is_owner,
         s.device_metadata->>'mfa_verified_at' AS mfa_verified_at,
         s.device_metadata->>'mfa_method' AS mfa_method
       FROM sessions s
@@ -199,7 +206,10 @@ export class AuthService {
       userId: session.user_id,
       email: session.email,
       displayName: session.display_name,
-      permissions: permissionRows.map((permission) => permission.code),
+      // First Owner bootstrap policy: no privileged permissions before TOTP enrollment is verified.
+      permissions: session.is_owner && !session.mfa_enabled
+        ? []
+        : permissionRows.map((permission) => permission.code),
       mfaEnabled: session.mfa_enabled,
       ...(session.mfa_verified_at ? { mfaVerifiedAt: session.mfa_verified_at } : {}),
       ...(session.mfa_method ? { mfaMethod: session.mfa_method } : {}),
