@@ -293,7 +293,8 @@ export class MediaRuntimeService {
     exceptionId?: string,
   ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
     const initial = await this.prisma.$transaction(tx => this.loadLockedUpload(tx, mediaAssetId));
-    if (domain === 'CMS_CATALOG') this.assertCompletable(initial);\n    else this.assertRefundProofCompletable(initial, exceptionId);
+    if (domain === 'CMS_CATALOG') this.assertCompletable(initial);
+    else this.assertRefundProofCompletable(initial, exceptionId);
 
     if (initial.intent.status === 'UPLOADED') {
       return {
