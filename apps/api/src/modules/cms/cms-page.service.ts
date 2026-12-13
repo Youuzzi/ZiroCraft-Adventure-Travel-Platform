@@ -25,7 +25,12 @@ export class CmsPageService {
         SELECT target_path FROM slug_redirects
         WHERE entity_type='PAGE' AND lower(old_slug)=lower(${slug}) LIMIT 1
       `;
-      if (redirects[0]) return { redirectTo: redirects[0].target_path };
+      if (redirects[0]) {
+        if (!/^\\/public\\/pages\\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(redirects[0].target_path)) {
+          throw new InternalServerErrorException({ code: 'CMS_PAGE_REDIRECT_INVALID' });
+        }
+        return { redirectTo: redirects[0].target_path };
+      }
       throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
     }
     try {
@@ -180,7 +185,12 @@ export class CmsPageService {
         VALUES('PAGE',${oldSlug},${targetPath})
       `;
       await tx.$executeRaw`UPDATE pages SET slug=${newSlug},updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
-      await this.enqueue(tx,'cms.content.slug_renamed.v1',pageId,currentRevisionId,newSlug);
+      await tx.$executeRaw`
+        INSERT INTO outbox_messages(deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status)
+        VALUES(${'cms.content.slug_renamed.v1:' + pageId + ':' + oldSlug},'cms.content.slug_renamed.v1',1,'PAGE',${pageId}::uuid,
+          ${JSON.stringify({pageId,oldSlug,newSlug,revisionId:currentRevisionId})}::jsonb,'PENDING')
+        ON CONFLICT(deduplication_key) DO NOTHING
+      `;
       await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_SLUG_RENAMED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
         requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{oldSlug,newSlug,revisionId:currentRevisionId}});
       return {pageId,oldSlug,slug:newSlug,redirectTo:targetPath};
