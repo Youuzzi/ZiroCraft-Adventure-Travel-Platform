@@ -77,7 +77,7 @@ export class ClamAvDaemonClient {
     catch { unavailable(); }
     let result: string;
     try {
-      result = await this.response(socket!, () => this.write(socket!, Buffer.from('zVERSION\\0', 'ascii')));
+      result = await this.response(socket!, () => this.write(socket!, Buffer.from('zVERSION\0', 'ascii')));
     } catch { unavailable(); }
     const match = /^ClamAV ([^\u0000\r\n]{1,120})$/.exec(result!);
     if (!match) throw new ServiceUnavailableException({ code: 'MEDIA_SCANNER_INVALID_RESPONSE' });
@@ -92,7 +92,7 @@ export class ClamAvDaemonClient {
     let result: string;
     try {
       result = await this.response(socket!, async () => {
-        await this.write(socket!, Buffer.from('zINSTREAM\\0', 'ascii'));
+        await this.write(socket!, Buffer.from('zINSTREAM\0', 'ascii'));
         for await (const value of stream) {
           const chunk = Buffer.isBuffer(value) ? value : Buffer.from(value);
           if (chunk.length === 0) continue;
