@@ -246,42 +246,15 @@ export class RefundPayoutExceptionsService {
       });
     });
 
-    try {
-      const target = await this.storage.createUploadTarget({
-        storageKey, mimeType: input.mimeType, sizeBytes: input.sizeBytes,
-        checksumSha256: input.checksumSha256.toLowerCase(), expiresAt: expiresAt.toISOString(),
-      });
-      return {
-        uploadIntentId: intentId, mediaAssetId: assetId, purpose: 'REFUND_PROOF',
-        visibility: 'RESTRICTED', expiresAt: target.expiresAt, uploadUrl: target.url, uploadHeaders: target.headers,
-      };
-    } catch (error) {
-      await this.prisma.$transaction(async tx => {
-        const revoked = await tx.$executeRawUnsafe(
-          `UPDATE media_asset_upload_intents SET status = 'REVOKED', updated_at = NOW()
-           WHERE id = $1::uuid AND status = 'AUTHORIZED'`, intentId,
-        );
-        if (revoked === 1) {
-          await tx.$executeRawUnsafe(
-            `INSERT INTO outbox_messages (
-               deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
-             ) VALUES (
-               $1, 'media.asset.cleanup_candidate.requested.v1', 1, 'MEDIA_ASSET', $2::uuid,
-               jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
-             ) ON CONFLICT (deduplication_key) DO NOTHING`,
-            'media.asset.cleanup_candidate:' + intentId, assetId, intentId,
-          );
-          await this.audit.record(tx, {
-            actorType: 'HUMAN', actorUserId: actor, action: 'REFUND_PAYOUT_EXCEPTION_PROOF_TARGET_FAILED',
-            entityType: 'REFUND_PAYOUT_EXCEPTION', entityId: exceptionId, outcome: 'FAILED',
-            requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-            reason: 'Storage target issuance failed; upload intent revoked and cleanup queued',
-            metadata: { mediaAssetId: assetId, uploadIntentId: intentId, purpose: 'REFUND_PROOF' },
-          });
-        }
-      });
-      throw error;
-    }
+    const target = await this.mediaRuntime.issueRefundPayoutExceptionProofUploadTarget({
+      mediaAssetId: assetId, uploadIntentId: intentId, exceptionId, storageKey,
+      mimeType: input.mimeType, sizeBytes: input.sizeBytes,
+      checksumSha256: input.checksumSha256.toLowerCase(), expiresAt,
+    }, actor, ctx);
+    return {
+      uploadIntentId: intentId, mediaAssetId: assetId, purpose: 'REFUND_PROOF',
+      visibility: 'RESTRICTED', expiresAt: target.expiresAt, uploadUrl: target.url, uploadHeaders: target.headers,
+    };
   }
 
   async completeProofUpload(
