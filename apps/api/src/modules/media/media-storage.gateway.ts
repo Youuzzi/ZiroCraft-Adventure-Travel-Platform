@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Readable, Transform } from 'node:stream';
 import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
 
@@ -37,7 +37,12 @@ export interface VerifiedMediaObject {
  */
 @Injectable()
 export class MediaStorageGateway {
-  constructor(private readonly local: LocalFilesystemStorageAdapter) {}
+  constructor(@Optional() private readonly local?: LocalFilesystemStorageAdapter) {}
+
+  private localAdapter(): LocalFilesystemStorageAdapter {
+    if (!this.local) throw new ServiceUnavailableException({ code: 'MEDIA_LOCAL_STORAGE_NOT_AVAILABLE' });
+    return this.local;
+  }
 
   private useLocalAdapter(): boolean {
     return process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
@@ -50,7 +55,7 @@ export class MediaStorageGateway {
     checksumSha256: string;
     expiresAt: string;
   }): Promise<MediaUploadTarget> {
-    if (this.useLocalAdapter()) return this.local.createUploadTarget(input);
+    if (this.useLocalAdapter()) return this.localAdapter().createUploadTarget(input);
     const result = await this.request<MediaUploadTarget>('/v1/upload-targets', { ...input, createOnly: true });
     if (result.method !== 'PUT' && result.method !== 'POST') {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
@@ -77,7 +82,7 @@ export class MediaStorageGateway {
   async verifyUploadedObject(input: {
     storageKey: string; expectedSizeBytes: number; expectedMimeType: string; expectedChecksumSha256: string;
   }): Promise<VerifiedMediaObject> {
-    if (this.useLocalAdapter()) return this.local.verifyUploadedObject(input);
+    if (this.useLocalAdapter()) return this.localAdapter().verifyUploadedObject(input);
     if (!Number.isInteger(input.expectedSizeBytes) || input.expectedSizeBytes < 1
       || typeof input.expectedMimeType !== 'string' || input.expectedMimeType.length > 160
       || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(input.expectedMimeType)
@@ -98,7 +103,7 @@ export class MediaStorageGateway {
   }
 
   async verifyObjectAbsent(input: { storageKey: string }): Promise<void> {
-    if (this.useLocalAdapter()) return this.local.verifyObjectAbsent(input);
+    if (this.useLocalAdapter()) return this.localAdapter().verifyObjectAbsent(input);
     if (!input.storageKey.startsWith('private/quarantine/')
       || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_LOOKUP_REQUEST' });
@@ -113,7 +118,7 @@ export class MediaStorageGateway {
   async streamVersionedObject(input: {
     storageKey: string; objectVersion: string; maxSizeBytes: number;
   }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number | null }> {
-    if (this.useLocalAdapter()) return this.local.streamVersionedObject(input);
+    if (this.useLocalAdapter()) return this.localAdapter().streamVersionedObject(input);
     this.assertObjectVersion(input.objectVersion);
     if (!input.storageKey.startsWith('private/derived/') || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)
       || !Number.isSafeInteger(input.maxSizeBytes) || input.maxSizeBytes < 1
@@ -181,7 +186,7 @@ export class MediaStorageGateway {
   }
 
   async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<MediaReadTarget> {
-    if (this.useLocalAdapter()) return this.local.createReadTarget(input);
+    if (this.useLocalAdapter()) return this.localAdapter().createReadTarget(input);
     const result = await this.request<MediaReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
     this.assertExpiry(result.expiresAt, input.expiresAt);
@@ -191,7 +196,7 @@ export class MediaStorageGateway {
   async createVersionedReadTarget(input: {
     storageKey: string; objectVersion: string; expiresAt: string;
   }): Promise<VersionedMediaReadTarget> {
-    if (this.useLocalAdapter()) return this.local.createVersionedReadTarget(input);
+    if (this.useLocalAdapter()) return this.localAdapter().createVersionedReadTarget(input);
     this.assertObjectVersion(input.objectVersion);
     const result = await this.request<VersionedMediaReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
@@ -203,7 +208,7 @@ export class MediaStorageGateway {
   }
 
   async deleteObjectVersion(input: { storageKey: string; objectVersion: string }): Promise<void> {
-    if (this.useLocalAdapter()) return this.local.deleteObjectVersion(input);
+    if (this.useLocalAdapter()) return this.localAdapter().deleteObjectVersion(input);
     this.assertObjectVersion(input.objectVersion);
     const result = await this.request<{ objectVersion: string; deleted: boolean; alreadyAbsent: boolean }>(
       '/v1/object-versions/delete', input,
