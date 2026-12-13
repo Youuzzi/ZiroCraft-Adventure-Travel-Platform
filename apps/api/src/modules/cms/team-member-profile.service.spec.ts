@@ -3,14 +3,19 @@ import { describe, expect, it } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
 import type { MediaDeliveryService } from '../media/media-delivery.service.js';
+import type { MediaStorageGateway } from '../media/media-storage.gateway.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import { TeamMemberProfileService } from './team-member-profile.service.js';
 
-function createService(mediaDelivery = {} as MediaDeliveryService) {
+function createService(
+  mediaDelivery = {} as MediaDeliveryService,
+  storageGateway = {} as MediaStorageGateway,
+) {
   return new TeamMemberProfileService(
     {} as PrismaService,
     {} as AuditService,
     mediaDelivery,
+    storageGateway,
   );
 }
 
