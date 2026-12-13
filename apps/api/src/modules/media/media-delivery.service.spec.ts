@@ -71,6 +71,24 @@ describe('MediaDeliveryService', () => {
     expect(catalogQuery.mock.calls[0]?.[0].join(' ')).toContain("asset.purpose = 'CATALOG_CONTENT'");
   });
 
+  it('resolves Team Directory media only for an ACTIVE owner and its published revision pointer', async () => {
+    vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
+    const { service, query } = setup();
+
+    await service.resolveTeamMemberProfileMedia({
+      teamMemberProfileRevisionId: '66666666-6666-4666-8666-666666666666',
+      mediaAssetId: row.media_asset_id, usageRole: 'PORTRAIT',
+    });
+
+    const sql = query.mock.calls[0]?.[0].join(' ');
+    expect(sql).toContain('team_member_profile_revision_media');
+    expect(sql).toContain("owner.status = 'ACTIVE'");
+    expect(sql).toContain('owner.published_revision_id = revision.id');
+    expect(sql).toContain("revision.status = 'PUBLISHED'");
+    expect(sql).toContain("asset.purpose = 'CMS_CONTENT'");
+    expect(sql).toContain('asset.public_delivery_blocked_at IS NULL');
+  });
+
   it('does not return a public URL when the published association gate yields no row', async () => {
     vi.stubEnv('MEDIA_PUBLIC_READ_DATABASE_URL', 'postgresql://media_public_delivery_worker:ci@localhost:5432/zirocraft_travel');
     const { service, gateway } = setup([]);
