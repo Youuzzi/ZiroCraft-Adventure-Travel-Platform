@@ -20,7 +20,7 @@ const routes = [
 describe('CmsPageAdminController authorization contract', () => {
   it('requires authenticated session and permission evaluation', () => {
     expect(Reflect.getMetadata(GUARDS_METADATA, CmsPageAdminController)).toEqual([SessionAuthGuard, PermissionsGuard]);
-    expect(Reflect.getMetadata(PATH_METADATA, CmsPageAdminController)).toBe('admin/pages');
+    expect(Reflect.getMetadata(PATH_METADATA, CmsPageAdminController)).toBe('admin/cms/pages');
   });
 
   it.each(routes)('%s requires its dedicated permission', (method, permission) => {
