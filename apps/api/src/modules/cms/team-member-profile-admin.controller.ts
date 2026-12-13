@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
+  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, StreamableFile, UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -74,6 +74,23 @@ export class TeamMemberProfileAdminController {
   ) {
     const data = await this.profiles.preview(profileId, body.revisionId);
     return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Get(':profileId/preview-media/:mediaAssetId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @RequirePermissions('cms.team_member.preview')
+  async previewMedia(
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
+    @Query('revisionId', ParseUUIDPipe) revisionId: string,
+  ) {
+    const media = await this.profiles.streamPreviewMedia(profileId, revisionId, mediaAssetId);
+    return new StreamableFile(media.body, {
+      type: media.mimeType,
+      disposition: 'inline',
+      ...(media.sizeBytes !== null ? { length: media.sizeBytes } : {}),
+    });
   }
 
   @Put(':profileId/draft')
