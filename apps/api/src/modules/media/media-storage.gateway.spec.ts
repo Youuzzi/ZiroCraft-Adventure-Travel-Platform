@@ -156,4 +156,59 @@ describe('MediaStorageGateway immutable object operations', () => {
       .rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED' } });
   });
 
+  it('streams only the exact pinned safe image version through the authenticated gateway', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(new Uint8Array([1, 2, 3]), {
+        status: 200, headers: { 'content-type': 'image/jpeg', 'content-length': '3' },
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+    process.env.NODE_ENV = 'test';
+    process.env.MEDIA_STORAGE_GATEWAY_URL = 'http://127.0.0.1:9090';
+    process.env.MEDIA_STORAGE_GATEWAY_API_KEY = 'test-only-gateway-key';
+    const gateway = new MediaStorageGateway();
+
+    const result = await gateway.streamVersionedObject({
+      storageKey: 'private/derived/asset-1/display', objectVersion: version, maxSizeBytes: 1024,
+    });
+    const chunks: Buffer[] = [];
+    for await (const chunk of result.body) chunks.push(Buffer.from(chunk));
+
+    expect(result.mimeType).toBe('image/jpeg');
+    expect(result.sizeBytes).toBe(3);
+    expect(Buffer.concat(chunks)).toEqual(Buffer.from([1, 2, 3]));
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/v1/object-versions/read');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      storageKey: 'private/derived/asset-1/display', objectVersion: version,
+    });
+    expect(String(fetchMock.mock.calls[0]?.[1]?.headers)).not.toContain('storage.example');
+  });
+
+  it('rejects unsafe media types from the private object read gateway', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<script/>', {
+      status: 200, headers: { 'content-type': 'text/html', 'content-length': '9' },
+    })));
+    process.env.NODE_ENV = 'test';
+    process.env.MEDIA_STORAGE_GATEWAY_URL = 'http://127.0.0.1:9090';
+    process.env.MEDIA_STORAGE_GATEWAY_API_KEY = 'test-only-gateway-key';
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.streamVersionedObject({
+      storageKey: 'private/derived/asset-1/display', objectVersion: version, maxSizeBytes: 1024,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_UNSAFE_READ_TYPE' } });
+  });
+
+  it('rejects private preview streams larger than the configured maximum', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), {
+      status: 200, headers: { 'content-type': 'image/png', 'content-length': '3' },
+    })));
+    process.env.NODE_ENV = 'test';
+    process.env.MEDIA_STORAGE_GATEWAY_URL = 'http://127.0.0.1:9090';
+    process.env.MEDIA_STORAGE_GATEWAY_API_KEY = 'test-only-gateway-key';
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.streamVersionedObject({
+      storageKey: 'private/derived/asset-1/display', objectVersion: version, maxSizeBytes: 2,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_READ_SIZE_INVALID' } });
+  });
+
 });
