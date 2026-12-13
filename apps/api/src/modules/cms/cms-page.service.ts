@@ -37,6 +37,34 @@ export class CmsPageService {
     `;
   }
 
+  async getAdmin(pageId: string) {
+    const rows = await this.prisma.$queryRaw<Array<{
+      id: string; slug: string; template_key: string; status: string;
+      current_draft_revision_id: string | null; published_revision_id: string | null;
+      current_draft_snapshot: unknown | null; published_snapshot: unknown | null;
+    }>>`
+      SELECT page.id,page.slug,page.template_key,page.status,
+        page.current_draft_revision_id,page.published_revision_id,
+        draft.content_snapshot AS current_draft_snapshot,
+        published.content_snapshot AS published_snapshot
+      FROM pages page
+      LEFT JOIN page_revisions draft
+        ON draft.id=page.current_draft_revision_id AND draft.page_id=page.id
+      LEFT JOIN page_revisions published
+        ON published.id=page.published_revision_id AND published.page_id=page.id
+      WHERE page.id=${pageId}::uuid AND page.template_key='TEAM_DIRECTORY'
+    `;
+    const page = rows[0];
+    if (!page) throw new NotFoundException({ code: 'CMS_PAGE_NOT_FOUND' });
+    return {
+      pageId: page.id, slug: page.slug, templateKey: page.template_key, status: page.status,
+      currentDraftRevisionId: page.current_draft_revision_id,
+      publishedRevisionId: page.published_revision_id,
+      draft: page.current_draft_snapshot ? this.templates.validate(page.template_key, page.current_draft_snapshot) : null,
+      published: page.published_snapshot ? this.templates.validate(page.template_key, page.published_snapshot) : null,
+    };
+  }
+
   async create(input: { slug: string; templateKey: string; contentSnapshot: unknown }, actor: string, key: string, ctx: AuditRequestContext) {
     this.validateSlug(input.slug);
     const snapshot = this.templates.validate(input.templateKey, input.contentSnapshot);
