@@ -30,7 +30,10 @@ function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: st
     $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
   } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
-  const storage = { verifyUploadedObject: vi.fn(async () => verified) } as unknown as MediaStorageGateway;
+  const storage = {
+    verifyUploadedObject: vi.fn(async () => verified),
+    createUploadTarget: vi.fn(async () => uploadTarget),
+  } as unknown as MediaStorageGateway;
   return { service: new MediaRuntimeService(prisma, audit, storage), prisma, query, execute, audit, storage };
 }
 
@@ -144,6 +147,53 @@ describe('MediaRuntimeService.createCmsUploadIntent', () => {
       response: { code: 'MEDIA_MIME_TYPE_NOT_ALLOWED' },
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(storage.createUploadTarget).not.toHaveBeenCalled();
+  });
+});
+
+describe('MediaRuntimeService.issueRefundPayoutExceptionProofUploadTarget', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('revalidates the exact exception binding and delegates create-only target issuance', async () => {
+    const exceptionId = '77777777-7777-4777-8777-777777777777';
+    const { service, storage } = setup('AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED', exceptionId);
+    const expiresAt = new Date(Date.now() + 15 * 60_000);
+    await expect(service.issueRefundPayoutExceptionProofUploadTarget({
+      mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
+      exceptionId, storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
+      sizeBytes: 128, checksumSha256: 'a'.repeat(64), expiresAt,
+    }, actor, ctx)).resolves.toEqual(uploadTarget);
+    expect(storage.createUploadTarget).toHaveBeenCalledWith({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
+      checksumSha256: 'a'.repeat(64), expiresAt: expiresAt.toISOString(),
+    });
+  });
+
+  it('revokes the exact authorized intent and queues cleanup when provider target issuance fails', async () => {
+    const exceptionId = '77777777-7777-4777-8777-777777777777';
+    const { service, storage, execute, audit } = setup('AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED', exceptionId);
+    vi.mocked(storage.createUploadTarget).mockRejectedValueOnce(new Error('storage unavailable'));
+    await expect(service.issueRefundPayoutExceptionProofUploadTarget({
+      mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
+      exceptionId, storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
+      sizeBytes: 128, checksumSha256: 'a'.repeat(64), expiresAt: new Date(Date.now() + 15 * 60_000),
+    }, actor, ctx)).rejects.toThrow('storage unavailable');
+    expect(execute.mock.calls[0]?.[0]).toContain("status = 'REVOKED'");
+    expect(execute.mock.calls[1]?.[0]).toContain('media.asset.cleanup_candidate.requested.v1');
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'MEDIA_ASSET_UPLOAD_TARGET_FAILED', entityId: mediaAssetId,
+    }));
+  });
+
+  it('rejects an exception mismatch before calling the storage provider', async () => {
+    const { service, storage } = setup('AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED',
+      '88888888-8888-4888-8888-888888888888');
+    await expect(service.issueRefundPayoutExceptionProofUploadTarget({
+      mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
+      exceptionId: '77777777-7777-4777-8777-777777777777',
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
+      sizeBytes: 128, checksumSha256: 'a'.repeat(64), expiresAt: new Date(Date.now() + 15 * 60_000),
+    }, actor, ctx)).rejects.toMatchObject({ response: { code: 'REFUND_PROOF_UPLOAD_INTENT_NOT_ISSUABLE' } });
     expect(storage.createUploadTarget).not.toHaveBeenCalled();
   });
 });
