@@ -222,6 +222,87 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 | POST `/admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CMS_CONTENT + CLEAN + at least one valid CMS owner association; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published revision association |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | Binary access separately authorized |
 
+#### 3.1.0 Kontrak wire runtime CMS–Media pada PR #137
+
+Bagian ini mencatat bentuk HTTP yang benar-benar dihasilkan controller/service pada branch PR #137. Bentuk ini lebih spesifik daripada ringkasan tabel endpoint di atas. Jangan mengasumsikan semua endpoint Media memakai envelope `data/meta`: controller Media saat ini mengembalikan hasil service secara langsung, sedangkan controller CMS Page dan Team Directory membungkus resource dengan `{ data, meta }`. Frontend wajib mengikuti bentuk aktual berikut; penyatuan envelope, bila diperlukan, merupakan perubahan runtime terpisah dan tidak boleh diasumsikan.
+
+**Konvensi akses**
+- Semua route Admin di bawah memerlukan session autentikasi dan permission yang disebutkan pada tabel. Mutasi memakai CSRF guard.
+- Respons Admin memakai `Cache-Control: no-store`; preview media binary memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`.
+- Header `Idempotency-Key` wajib pada create upload intent, rescan, make-public, create TeamMemberProfile, reorder TeamMemberProfile, dan create CMS Page. Header dikirim sebagai `Idempotency-Key` (HTTP header case-insensitive). Key maksimum 200 karakter pada Media Runtime dan masa simpan idempotency record 24 jam.
+- Publish/unpublish TeamMemberProfile dan CMS Page serta archive TeamMemberProfile memerlukan fresh TOTP step-up dalam jendela 300 detik. Make-public juga memerlukan fresh TOTP step-up 300 detik.
+- Timestamp dikirim sebagai ISO 8601; UUID memakai format UUID. Error mengikuti HTTP status NestJS dan body error `{ statusCode, message, error }` atau object `message` yang membawa `code`; frontend harus membaca `code` bila tersedia dan tidak mengandalkan teks pesan.
+
+**CMS Media Library**
+
+| Method & path | Request aktual | Wire response aktual |
+|---|---|---|
+| GET `/admin/cms/media?page=&pageSize=&scanStatus=&visibility=` | Semua query opsional; default page=1, pageSize=50; pageSize maksimum 100 | `{ page, pageSize, total, items: MediaAssetMetadata[] }` |
+| GET `/admin/cms/media/{mediaAssetId}` | UUID pada path | Satu `MediaAssetMetadata` |
+| POST `/admin/cms/media/upload-intents` | Header `Idempotency-Key`; JSON: `{ originalFilename, mimeType, sizeBytes, checksumSha256 }` | `{ mediaAssetId, uploadIntentId, uploadTarget: { url, headers, expiresAt }, uploadExpiresAt, replayed }` |
+| POST `/admin/cms/media/{mediaAssetId}/complete` | UUID pada path; body kosong | `{ mediaAssetId, uploadStatus: "UPLOADED", scanStatus, replayed }` |
+| POST `/admin/cms/media/{mediaAssetId}/rescan` | Header `Idempotency-Key`; JSON: `{ reason }` | `{ mediaAssetId, scanStatus: "PENDING_SCAN", replayed, alreadyQueued }` |
+| POST `/admin/cms/media/{mediaAssetId}/make-public` | Header `Idempotency-Key`; JSON: `{ reason, expectedUpdatedAt }` | `{ mediaAssetId, visibility: "PUBLIC", updatedAt, replayed, alreadyPublic }` |
+
+`MediaAssetMetadata` adalah allowlist: `{ mediaAssetId, originalFilename, mimeType, sizeBytes, purpose, visibility, scanStatus, publicDeliveryBlocked, deleted, createdAt, updatedAt }`. Nilai purpose untuk route ini selalu `CMS_CONTENT`; tidak ada storage key, object version, bucket, provider credential, atau private storage URL di response. `sizeBytes` adalah integer. List memakai `total` (bukan `totalItems`) dan `items` (bukan `data`); detail dan command juga tidak dibungkus `data/meta` pada implementasi saat ini.
+
+Validasi upload aktual: filename 1–255 karakter dan tidak boleh berisi slash/backslash/control character; MIME hanya `image/jpeg` atau `image/png`; ukuran 1–10 MiB; checksum SHA-256 64 digit hexadecimal. Server menetapkan purpose `CMS_CONTENT`, visibility awal `PRIVATE`, storage key quarantine, dan expiry intent 15 menit. `uploadTarget.url` serta `uploadTarget.headers` adalah capability upload singkat dari adapter; client harus mengirim byte file ke URL tersebut dengan headers persis yang diberikan, bukan ke API NestJS. Jangan menyimpan URL/headers capability setelah expiry atau menggunakannya sebagai URL gambar publik.
+
+Alur upload dan asosiasi Team Directory:
+1. Buat upload intent dengan `Idempotency-Key`; upload byte langsung ke `uploadTarget.url` memakai `uploadTarget.headers`.
+2. Panggil `POST .../{mediaAssetId}/complete`. Server memverifikasi objek, ukuran, MIME, checksum, dan mem-pin object version; respons tetap `PENDING_SCAN` sampai worker tepercaya menyelesaikan scan dan variant processing.
+3. Tunggu sampai Media Library menunjukkan `scanStatus: "CLEAN"`. Jangan mengasumsikan complete berarti file sudah siap dipublikasikan.
+4. Simpan asosiasi pada draft TeamMemberProfile melalui `PUT /admin/team-members/{profileId}/draft`. Asset harus `CMS_CONTENT` dan CLEAN; asset PRIVATE boleh terpasang pada draft.
+5. Setelah asosiasi owner tersimpan dan safe variants tersedia, pemegang `cms.media.manage` dapat memanggil make-public dengan reason, `expectedUpdatedAt` terbaru dari metadata, idempotency key, dan fresh TOTP. Make-public tidak menghasilkan URL delivery.
+6. Publish revision TeamMemberProfile dengan `expectedRevisionId`. Publish mensyaratkan seluruh media CLEAN + PUBLIC + tidak diblokir dan varian aman cocok dengan object version/checksum yang dipin.
+
+Rescan hanya menerima asset yang masih `PENDING_SCAN` dan memiliki pinned object version; bukan tombol untuk mengulang scan pada CLEAN/REJECTED/QUARANTINED. Make-public memerlukan safe variant `PUBLIC_THUMBNAIL` dan `PUBLIC_DISPLAY` yang cocok dengan object version/checksum saat ini, serta minimal satu association owner CMS. PUBLIC tidak berarti file otomatis tampil di publik: owner revision tetap harus published/ACTIVE dan delivery gate tetap lolos.
+
+**Team Directory Admin/Public**
+
+Base path Admin: `/admin/team-members`; base path publik: `/public/team-members`. Response Admin/Public Team Directory menggunakan envelope `{ data, meta: { requestId } }`; collection menggunakan `{ data: [...], meta: { page, pageSize, totalItems, totalPages, requestId } }`.
+
+| Method & path | Permission | Request aktual | Catatan |
+|---|---|---|---|
+| GET `/admin/team-members` | `cms.team_member.read` | Query `page,pageSize,category,status,search` | Default page=1, pageSize=50; maksimum 100 |
+| GET `/admin/team-members/{profileId}` | `cms.team_member.read` | UUID path | Detail aggregate, seluruh revision dan media association |
+| POST `/admin/team-members` | `cms.team_member.create` | Idempotency-Key; `{ slug, categoryCode, contentSnapshot }` | Membuat profil + revision DRAFT |
+| PUT `/admin/team-members/{profileId}/draft` | `cms.team_member.update` | `{ expectedRevisionId, contentSnapshot, mediaAssociations }` | `expectedRevisionId: null` untuk membuat draft pertama jika belum ada draft; UUID untuk mengganti draft aktif. Field wajib hadir; mediaAssociations wajib berupa array (boleh kosong) |
+| POST `/admin/team-members/{profileId}/preview` | `cms.team_member.preview` | `{ revisionId }` | Preview metadata; bukan public/shareable URL |
+| GET `/admin/team-members/{profileId}/preview-media/{mediaAssetId}?revisionId={revisionId}` | `cms.team_member.preview` | UUID profile, asset, dan revision | Binary stream dari safe display variant; session-bound |
+| POST `/admin/team-members/{profileId}/publish` | `cms.team_member.publish` | `{ expectedRevisionId }` | CSRF + fresh TOTP |
+| POST `/admin/team-members/{profileId}/unpublish` | `cms.team_member.publish` | `{ expectedPublishedRevisionId }` | CSRF + fresh TOTP |
+| POST `/admin/team-members/{profileId}/archive` | `cms.team_member.archive` | `{ expectedVersion, reason }` | CSRF + fresh TOTP; archive terminal |
+| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Idempotency-Key; `{ orderedProfileIds, expectedVersions }` | CSRF; optimistic version per profile |
+| GET `/public/team-members?page=&pageSize=&category=` | Public | Query opsional | Hanya ACTIVE + published |
+| GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe public media refs + CTA bila kontak resmi tersedia |
+
+`contentSnapshot` aktual menerima `displayName` (wajib), `roleLabel?`, `biography?`, `experienceLabel?`, `experienceStartYear?`, `tripCount?`, `ratingValue?`, `reviewCount?`, `specialties[]`, dan `credentials[]`. Credential memiliki `name` wajib serta `issuer?`, `year?`, dan `displayNote?`. Kategori yang diterima: `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, `ADMIN`. Media association menerima `mediaAssetId`, `usageRole` (`PORTRAIT` atau `GALLERY_IMAGE`), `sortOrder`, `altText?`, dan `caption?`; maksimum 21 association dan maksimum satu PORTRAIT divalidasi service. Update draft membuat revision baru dan mengganti draft sebelumnya; tidak mengedit revision lama.
+
+**CMS Page TEAM_DIRECTORY**
+
+Base path Admin: `/admin/cms/pages`; public path: `/public/pages/{slug}`. Runtime pada PR #137 hanya mengaktifkan template `TEAM_DIRECTORY`; jangan membangun editor untuk HOME/ABOUT/CONTACT/POLICY berdasarkan daftar template target yang belum aktif.
+
+| Method & path | Permission | Request aktual | Catatan |
+|---|---|---|---|
+| GET `/admin/cms/pages` | `cms.page.read` | Tidak menerima query filter saat ini | `data` berisi daftar Page TEAM_DIRECTORY |
+| GET `/admin/cms/pages/{pageId}` | `cms.page.read` | UUID path | `data` berisi pointer + draft/published snapshot |
+| POST `/admin/cms/pages` | `cms.page.create` | Idempotency-Key; `{ slug, templateKey: "TEAM_DIRECTORY", contentSnapshot }` | CSRF; create idempotent |
+| PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `{ expectedRevisionId, contentSnapshot }` | CSRF; expected pointer harus current draft, atau published pointer bila membuat draft baru |
+| POST `/admin/cms/pages/{pageId}/preview` | `cms.page.preview` | `{ revisionId }` | Preview draft |
+| POST `/admin/cms/pages/{pageId}/rename-slug` | `cms.page.update` | `{ newSlug, expectedRevisionId }` | CSRF; membuat/perataan redirect lama secara atomik |
+| POST `/admin/cms/pages/{pageId}/publish` | `cms.page.publish` | `{ expectedRevisionId }` | CSRF + fresh TOTP |
+| POST `/admin/cms/pages/{pageId}/unpublish` | `cms.page.publish` | `{ expectedPublishedRevisionId }` | CSRF + fresh TOTP |
+| GET `/public/pages/{slug}` | Public | Slug | Published snapshot; slug lama memberi HTTP 308 ke path slug baru |
+
+Page create/update memakai `contentSnapshot` tervalidasi registry, bukan layout bebas. Untuk `TEAM_DIRECTORY`, field konten yang didukung adalah `title` (wajib), `intro?`, dan `teamSummary?` (nilai editorial: `totalMembers`, `totalTrips`, `averageRating`). Foto profil dan daftar anggota tetap dimiliki aggregate TeamMemberProfile; tidak dikirim sebagai Page media association.
+
+**Batas kontrak yang belum tersedia**
+- SiteConfiguration Admin/Public, Gallery, generic Page media association, dan template CMS selain TEAM_DIRECTORY belum memiliki runtime endpoint pada PR #137.
+- Public delivery untuk Team Directory memakai safe media reference yang dihasilkan backend; frontend tidak menyusun URL dari mediaAssetId/storage key.
+- Status scan/variant berubah asynchronous. Frontend perlu menampilkan state menunggu/pending/rejected dan menyediakan refresh metadata; tidak ada endpoint polling khusus yang ditambahkan untuk pekerjaan ini.
+- Kontrak ini mendokumentasikan API yang ada pada branch PR #137, bukan menyatakan UI frontend, provider staging, atau Owner bootstrap telah selesai.
+
 Visibility is never accepted in upload-intent payloads. The server assigns initial PRIVATE visibility; purpose and visibility are never client-controlled. An authorized CMS media manager may explicitly promote a CLEAN CMS_CONTENT asset through `POST /admin/cms/media/{mediaAssetId}/make-public`. The command requires `cms.media.manage`, fresh TOTP step-up, reason, `expectedUpdatedAt`, and Idempotency-Key; it locks the asset, validates at least one CMS owner association, sets visibility PUBLIC, clears `public_delivery_blocked_at`, advances `updated_at`, and writes AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomically. It cannot set scan_status or purpose. Visibility is asset-wide: the manager action applies to all valid same-purpose associations of that asset in the installation; public delivery is still evaluated independently for each published revision/usage role. PUBLIC alone does not create a delivery URL. A generic visibility field is not added to upload requests.
 
 #### 3.1.1 Endpoint media Catalog
