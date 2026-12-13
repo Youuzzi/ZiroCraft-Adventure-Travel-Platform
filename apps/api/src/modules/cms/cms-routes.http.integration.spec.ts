@@ -1,0 +1,161 @@
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../identity-access/auth/auth.service.js';
+import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
+import { CmsPageAdminController } from './cms-page-admin.controller.js';
+import { CmsPageService } from './cms-page.service.js';
+import { TeamMemberProfileAdminController } from './team-member-profile-admin.controller.js';
+import { TeamMemberProfileService } from './team-member-profile.service.js';
+
+const sessionToken = 's'.repeat(43);
+const csrfToken = 'c'.repeat(43);
+const cookie = `zc_admin_session=${sessionToken}`;
+
+describe('CMS and Team Directory HTTP authorization', () => {
+  let app: INestApplication;
+  let baseUrl: string;
+  let currentUser: Record<string, unknown>;
+  const pages = {
+    listAdmin: vi.fn().mockResolvedValue([]),
+    getAdmin: vi.fn().mockResolvedValue({ id: 'page-1' }),
+    create: vi.fn().mockResolvedValue({ id: 'page-1' }),
+    preview: vi.fn().mockResolvedValue({ revisionId: 'revision-1' }),
+    updateDraft: vi.fn(),
+    renameSlug: vi.fn(),
+    publish: vi.fn().mockResolvedValue({ status: 'PUBLISHED' }),
+    unpublish: vi.fn(),
+  };
+  const profiles = {
+    listAdmin: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 }),
+    getAdmin: vi.fn().mockResolvedValue({ id: 'profile-1' }),
+    preview: vi.fn().mockResolvedValue({ revisionId: 'revision-1' }),
+  };
+
+  beforeEach(async () => {
+    currentUser = {
+      sessionId: 'session-1',
+      userId: 'user-1',
+      email: 'owner@example.test',
+      displayName: 'Owner',
+      permissions: ['cms.page.read', 'cms.team_member.read'],
+      mfaEnabled: false,
+    };
+
+    const moduleRef = await Test.createTestingModule({
+      controllers: [CmsPageAdminController, TeamMemberProfileAdminController],
+      providers: [
+        { provide: CmsPageService, useValue: pages },
+        { provide: TeamMemberProfileService, useValue: profiles },
+        {
+          provide: AuthService,
+          useValue: { authenticateSession: vi.fn(async () => currentUser) },
+        },
+        {
+          provide: CsrfTokenService,
+          useValue: { verify: vi.fn((_session: string, supplied: string) => supplied === csrfToken) },
+        },
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await app.listen(0, '127.0.0.1');
+    const address = app.getHttpServer().address() as { port: number };
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    await app.close();
+    vi.clearAllMocks();
+  });
+
+  it('rejects unauthenticated and insufficiently authorized CMS requests at the HTTP boundary', async () => {
+    const anonymous = await fetch(`${baseUrl}/admin/cms/pages`);
+    expect(anonymous.status).toBe(401);
+
+    currentUser.permissions = [];
+    const forbidden = await fetch(`${baseUrl}/admin/cms/pages`, { headers: { cookie } });
+    expect(forbidden.status).toBe(403);
+  });
+
+  it('serves the CMS page list only to an authenticated reader with no-store caching', async () => {
+    const response = await fetch(`${baseUrl}/admin/cms/pages`, { headers: { cookie } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toMatchObject({ data: [], meta: { page: undefined } });
+    expect(pages.listAdmin).toHaveBeenCalledOnce();
+  });
+
+  it('blocks CMS mutations without CSRF and accepts a valid session-bound token', async () => {
+    const body = {
+      slug: 'team',
+      templateKey: 'TEAM_DIRECTORY',
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: { title: 'Our Team' },
+        mediaSlots: {},
+      },
+    };
+    const blocked = await fetch(`${baseUrl}/admin/cms/pages`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json', 'idempotency-key': 'cms-create-1' },
+      body: JSON.stringify(body),
+    });
+    expect(blocked.status).toBe(403);
+    expect(pages.create).not.toHaveBeenCalled();
+
+    const accepted = await fetch(`${baseUrl}/admin/cms/pages`, {
+      method: 'POST',
+      headers: {
+        cookie,
+        'x-csrf-token': csrfToken,
+        'content-type': 'application/json',
+        'idempotency-key': 'cms-create-1',
+      },
+      body: JSON.stringify(body),
+    });
+    expect(accepted.status).toBe(201);
+    expect(pages.create).toHaveBeenCalledOnce();
+  });
+
+  it('requires recent MFA step-up for CMS publication', async () => {
+    const request = () => fetch(`${baseUrl}/admin/cms/pages/00000000-0000-4000-8000-000000000001/publish`, {
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedRevisionId: '00000000-0000-4000-8000-000000000002' }),
+    });
+
+    const blocked = await request();
+    expect(blocked.status).toBe(403);
+    expect(pages.publish).not.toHaveBeenCalled();
+
+    currentUser.mfaEnabled = true;
+    currentUser.mfaMethod = 'TOTP';
+    currentUser.mfaVerifiedAt = new Date().toISOString();
+    const accepted = await request();
+    expect(accepted.status).toBe(201);
+    expect(pages.publish).toHaveBeenCalledOnce();
+  });
+
+  it('keeps Team Directory admin reads protected and does not let ordinary read permission preview drafts', async () => {
+    const denied = await fetch(`${baseUrl}/admin/team-members/00000000-0000-4000-8000-000000000001/preview`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ revisionId: '00000000-0000-4000-8000-000000000002' }),
+    });
+    expect(denied.status).toBe(403);
+    expect(profiles.preview).not.toHaveBeenCalled();
+
+    currentUser.permissions = ['cms.team_member.preview'];
+    const allowed = await fetch(`${baseUrl}/admin/team-members/00000000-0000-4000-8000-000000000001/preview`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ revisionId: '00000000-0000-4000-8000-000000000002' }),
+    });
+    expect(allowed.status).toBe(201);
+    expect(profiles.preview).toHaveBeenCalledOnce();
+  });
+});
