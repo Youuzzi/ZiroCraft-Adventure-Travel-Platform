@@ -72,6 +72,16 @@ describe('LocalFilesystemStorageAdapter', () => {
       .rejects.toMatchObject({ response: { code: 'MEDIA_LOCAL_UPLOAD_VERIFICATION_FAILED' } });
   });
 
+  it('writes derived PNG objects create-only and treats an identical retry as idempotent', async () => {
+    const derived = Buffer.from([137,80,78,71,13,10,26,10,9,8,7,6]);
+    const key = 'private/derived/asset-1/public_thumbnail-test.png';
+    const first = await adapter.writeDerivedObject({ storageKey: key, body: derived });
+    const retry = await adapter.writeDerivedObject({ storageKey: key, body: derived });
+    expect(retry).toEqual(first);
+    await expect(adapter.writeDerivedObject({ storageKey: key, body: Buffer.from([137,80,78,71,13,10,26,10,1]) }))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_VERIFICATION_FAILED' } });
+  });
+
   it('streams the exact pinned quarantine object for local malware scanning', async () => {
     const target = await targetFor();
     await adapter.upload(target.headers['x-media-upload-capability']!, Readable.from([png]), 'image/png', String(png.length));

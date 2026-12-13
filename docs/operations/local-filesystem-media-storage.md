@@ -44,7 +44,7 @@ Pembacaan menggunakan capability bertanda tangan yang singkat masa berlakunya da
 
 ## Batas dan gerbang verifikasi
 
-- Implementasi ini hanya mengganti penyimpanan objek. Scanner, pemrosesan gambar/variant, public delivery, dan cache invalidation tetap memiliki gerbang implementasi tersendiri; jangan menganggap keseluruhan Media Runtime sudah lokal atau siap produksi.
+- Mode filesystem lokal juga mendukung scanner ClamAV dan pemrosesan gambar JPEG/PNG menjadi dua variant PNG. Public delivery dan cache invalidation tetap memiliki gerbang implementasi tersendiri; jangan menganggap keseluruhan Media Runtime sudah lokal atau siap produksi.
 - File yang gagal validasi tetap tidak boleh dipublikasikan.
 - Deployment wajib memastikan direktori berada di persistent disk dan memiliki permission yang tepat.
 - Backup/restore direktori media harus diuji bersama database.
@@ -68,3 +68,10 @@ Jalankan daemon pada host/jaringan privat dan jangan mengekspos port scanner ke 
 ## Pembersihan media pada mode filesystem lokal
 
 MediaCleanupWorker dapat menghapus objek melalui MediaStorageGateway lokal tanpa kredensial storage provider. Konfigurasikan MEDIA_CLEANUP_DATABASE_URL dengan identitas database khusus worker, MEDIA_STORAGE_ADAPTER=local, serta MEDIA_PUBLIC_DELIVERY_GATEWAY_URL dan MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY untuk invalidasi cache publik. Kredensial gateway storage eksternal tidak diperlukan pada mode lokal. Invalidasi delivery tetap wajib dan fail-closed sebelum objek versi-tertentu dihapus; jangan menonaktifkan langkah ini hanya karena file berada di filesystem lokal.
+
+
+## Pemrosesan gambar lokal
+
+Pada `MEDIA_STORAGE_ADAPTER=local`, MediaVariantWorker menggunakan decoder JavaScript `jpeg-js` dan `pngjs` tanpa layanan pemrosesan eksternal. Sumber dibaca ulang berdasarkan object version dan checksum yang dipin. Header dimensi diperiksa sebelum decode; input dibatasi 10 MiB, dimensi maksimum 12.000 piksel per sisi, dan total maksimum 40 megapiksel. JPEG mengikuti EXIF orientation 1–8, lalu kedua format di-encode ulang sebagai PNG sehingga metadata sumber tidak ikut terbawa.
+
+Worker membuat `PUBLIC_THUMBNAIL` maksimum 480 piksel dan `PUBLIC_DISPLAY` maksimum 1.280 piksel pada direktori privat `private/derived/`. Penulisan bersifat create-only. Retry menerima objek yang sudah ada hanya jika checksum dan ukuran byte sama persis; objek yang berbeda tidak pernah ditimpa. Metadata variant dicatat ke PostgreSQL setelah objek berhasil diverifikasi. Format hasil PNG sengaja dipilih agar deployment tidak memerlukan native image binary.

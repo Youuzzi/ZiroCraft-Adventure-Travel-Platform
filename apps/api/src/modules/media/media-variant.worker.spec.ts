@@ -69,10 +69,9 @@ function setup(payload: unknown = message.payload) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('MediaVariantWorker', () => {
-  it('processes the exact CLEAN source and commits both immutable variants atomically', async () => {
+  it('starts in local filesystem mode without image gateway credentials and commits both variants', async () => {
     vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', 'postgresql://media_variant_worker:ci@localhost:5432/zirocraft_travel');
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_URL', 'https://image-processor.example.invalid/');
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY', 'ci-image-key');
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
     const { worker, database, processor, audit, execute } = setup();
 
     await worker.onModuleInit();
@@ -95,8 +94,7 @@ describe('MediaVariantWorker', () => {
 
   it('dead-letters malformed or non-CLEAN transition events without processing bytes', async () => {
     vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', 'postgresql://media_variant_worker:ci@localhost:5432/zirocraft_travel');
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_URL', 'https://image-processor.example.invalid/');
-    vi.stubEnv('MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY', 'ci-image-key');
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
     const { worker, processor, execute, audit } = setup({ ...message.payload, toStatus: 'REJECTED' });
 
     await worker.onModuleInit();

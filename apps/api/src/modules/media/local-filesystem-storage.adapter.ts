@@ -170,11 +170,14 @@ export class LocalFilesystemStorageAdapter {
       await writeFile(temporary, input.body, { flag: 'wx', mode: 0o600 });
       await link(temporary, destination);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code === 'EEXIST') fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_ALREADY_EXISTS');
-      fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_WRITE_FAILED');
+      if ((error as NodeJS.ErrnoException)?.code !== 'EEXIST') {
+        fail('MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_WRITE_FAILED');
+      }
     } finally {
       await unlink(temporary).catch(() => undefined);
     }
+    // A retry may encounter its own previously-created immutable object.
+    // Accept it only when the exact bytes match; never overwrite an object.
     const inspected = await this.inspect(config.root, input.storageKey, 10 * 1024 * 1024);
     if (inspected.checksumSha256 !== checksumSha256 || inspected.mimeType !== 'image/png'
       || inspected.sizeBytes !== input.body.length) {

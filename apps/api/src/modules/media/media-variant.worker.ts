@@ -92,14 +92,15 @@ export class MediaVariantWorker implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     const databaseUrl = process.env.MEDIA_VARIANT_DATABASE_URL?.trim();
+    const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
     const gatewayUrl = process.env.MEDIA_IMAGE_PROCESSING_GATEWAY_URL?.trim();
     const gatewayKey = process.env.MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY?.trim();
     if (!databaseUrl && !gatewayUrl && !gatewayKey) {
-      this.logger.warn('Media variant worker is paused; configure its dedicated database identity and image processor');
+      this.logger.warn('Media variant worker is paused; configure its dedicated database identity');
       return;
     }
-    if (!databaseUrl || !gatewayUrl || !gatewayKey) {
-      throw new Error('MEDIA_VARIANT_DATABASE_URL and image processing gateway URL/API key must be configured together');
+    if (!databaseUrl || (!localStorage && (!gatewayUrl || !gatewayKey))) {
+      throw new Error('MEDIA_VARIANT_DATABASE_URL is required; non-local storage mode also requires image processor gateway credentials');
     }
     await this.database.connect(databaseUrl);
     this.enabled = true;
@@ -280,6 +281,9 @@ export class MediaVariantWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_VARIANT_SOURCE_VERSION_MISSING', 'MEDIA_VARIANT_SOURCE_METADATA_INVALID',
       'MEDIA_VARIANT_SOURCE_CHANGED', 'MEDIA_VARIANT_EXISTING_METADATA_MISMATCH',
       'MEDIA_IMAGE_PROCESSING_INVALID_REQUEST', 'MEDIA_IMAGE_PROCESSING_INVALID_RESPONSE',
+      'MEDIA_IMAGE_PROCESSING_INVALID_IMAGE', 'MEDIA_IMAGE_PROCESSING_PIXEL_LIMIT_EXCEEDED',
+      'MEDIA_IMAGE_PROCESSING_SOURCE_MISMATCH', 'MEDIA_IMAGE_PROCESSING_INPUT_TOO_LARGE',
+      'MEDIA_STORAGE_GATEWAY_DERIVED_OBJECT_INVALID',
       'MEDIA_IMAGE_PROCESSING_NOT_CONFIGURED', 'MEDIA_IMAGE_PROCESSING_REQUIRES_HTTPS',
     ]);
     const httpStatus = code.startsWith('MEDIA_IMAGE_PROCESSING_HTTP_')
