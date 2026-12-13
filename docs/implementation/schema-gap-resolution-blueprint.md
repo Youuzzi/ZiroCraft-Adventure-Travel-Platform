@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./sg-004-minimal-departure-crew-roster-specification.md).
+> **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./departure-crew-roster-specification.md).
 
 
 > Status per 12 Desember 2026: PR #131 telah merged ke `main` pada commit `1b1eae5d6ad0b97d53106c0ce98eee5159ed441a`; CI post-merge #48993046908 SUCCESS. `main` memuat 112 Prisma models/tables dan 18 migrations. M2E, M3E, M3F, dan M2B 100% selesai dalam scope backend masing-masing. Populated DB/provider preflight tetap wajib sebelum deployment.
@@ -28,7 +28,7 @@ Tidak semua gap harus berada dalam satu migration. Pisahkan migration per bounde
 
 ## 2. SG-001 — Data peserta pada checkout publik (penyesuaian cakupan)
 
-> Kontrak engineering terperinci: [SG-001 — Booking dan Public Checkout Design V1](./sg-001-booking-public-checkout-design.md). Blueprint ini merupakan peta gap tingkat tinggi; persistence field, keamanan checkout session tanpa upload identitas, urutan lock, kompatibilitas migration, dan acceptance criteria dijelaskan pada desain terkait. Baseline schema SG-001 telah digabung ke main melalui PR #40; audit silang API kemudian menemukan `PublicBookingAccessGrant` yang belum memiliki persistence. Runtime tetap menunggu storage/scanner adapter, pengujian keamanan aplikasi, dan gerbang operasional go-live.
+> Kontrak engineering terperinci: [SG-001 — Booking dan Public Checkout Design V1](./booking-public-checkout-design.md). Blueprint ini merupakan peta gap tingkat tinggi; persistence field, keamanan checkout session tanpa upload identitas, urutan lock, kompatibilitas migration, dan acceptance criteria dijelaskan pada desain terkait. Baseline schema SG-001 telah digabung ke main melalui PR #40; audit silang API kemudian menemukan `PublicBookingAccessGrant` yang belum memiliki persistence. Runtime tetap menunggu storage/scanner adapter, pengujian keamanan aplikasi, dan gerbang operasional go-live.
 
 ### 2.1 Temuan dan keputusan alur
 
@@ -69,7 +69,7 @@ NIK dan alamat peserta merupakan PII: enkripsi pada application layer, masking p
 | Foto/scan KTP | Tidak ada field atau relasi khusus untuk KTP; relasi `RestrictedEvidenceRecord` bersifat generik | Tidak ada upload KTP, `KTP_FRONT`, `TemporaryRestrictedUpload`, atau RestrictedEvidenceRecord KTP pada NUN V1; NIK adalah PII teks terenkripsi |
 | Booker checkout attestation | `Booking` fields `data_attested_by_booker`, `data_attested_at`, `attestation_text_version`, `checkout_intake_version` | Added; no participant-level attestation field |
 
-Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operasional tambahan sebagai keputusan baru. Peserta harus berusia minimal 17 tahun saat checkout; tidak ada persetujuan orang tua/wali. Foto KTP tidak dikumpulkan; NIK diketik manual dan dienkripsi. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada tingkat checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Migration telah digabung ke main melalui PR #40. Baris legacy tetap version 0 dan nullable; baris V1 adalah version 1 dan dijaga conditional CHECK constraint serta deferred trigger kelengkapan Booking/peserta tanpa syarat file KTP (membutuhkan migration additive untuk menghapus guard lama). Field dan tabel ini tersedia pada Prisma schema/migration di main, tetapi belum dideploy ke production. Lihat [Desain SG-001 V1](./sg-001-booking-public-checkout-design.md) untuk kontrak field serta detail kegagalan/keamanan.
+Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operasional tambahan sebagai keputusan baru. Peserta harus berusia minimal 17 tahun saat checkout; tidak ada persetujuan orang tua/wali. Foto KTP tidak dikumpulkan; NIK diketik manual dan dienkripsi. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada tingkat checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Migration telah digabung ke main melalui PR #40. Baris legacy tetap version 0 dan nullable; baris V1 adalah version 1 dan dijaga conditional CHECK constraint serta deferred trigger kelengkapan Booking/peserta tanpa syarat file KTP (membutuhkan migration additive untuk menghapus guard lama). Field dan tabel ini tersedia pada Prisma schema/migration di main, tetapi belum dideploy ke production. Lihat [Desain SG-001 V1](./booking-public-checkout-design.md) untuk kontrak field serta detail kegagalan/keamanan.
 
 ### 2.4 Persyaratan transaksi dan API
 
@@ -133,7 +133,7 @@ SG-003 tidak lagi membuat subsystem checklist/readiness PRE_TRIP internal. NUN m
 
 ## 4. SG-004 — roster kru Departure sederhana
 
-SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #129 telah melengkapi backend CRUD, private-contact endpoint, privacy-safe Departure History roster snapshot, installation-scoped permissions, dan exact Departure/entry binding. UI/frontend dan integrasi operasional tetap terpisah.
+SG-004 mempertahankan roster kru sederhana per Departure yang dikelola Admin. Record persistence dan kontrak CRUD dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Tidak diperlukan katalog CrewRole, lifecycle planned-assignment, trigger overlap/buffer, atau handoff otomatis ke TripExecution. Konfirmasi dan ketersediaan kru tetap dilakukan offline. PR #129 telah melengkapi backend CRUD, private-contact endpoint, privacy-safe Departure History roster snapshot, installation-scoped permissions, dan exact Departure/entry binding. UI/frontend dan integrasi operasional tetap terpisah.
 
 ## 5. SG-005 — Durable RateLimitBucket (implemented on main via PR #29)
 
@@ -181,7 +181,7 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ## 7. SG-008 — MediaAsset purpose/domain classification
 
-> Rancangan kanonis terperinci: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./sg-008-cms-media-purpose-isolation-design.md). Bagian ini hanya ringkasan tingkat tinggi; dokumen tersebut menjadi acuan utama untuk inventaris association, peta purpose, tahapan migration, strategi DB trigger, permission akses, penanganan kegagalan, dan pengujian.
+> Rancangan kanonis terperinci: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./cms-media-purpose-isolation-design.md). Bagian ini hanya ringkasan tingkat tinggi; dokumen tersebut menjadi acuan utama untuk inventaris association, peta purpose, tahapan migration, strategi DB trigger, permission akses, penanganan kegagalan, dan pengujian.
 
 ### 7.1 Implemented schema baseline
 
