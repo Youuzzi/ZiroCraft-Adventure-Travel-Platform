@@ -339,6 +339,3 @@ BEGIN
 END;
 $cleanup_intent_tombstone$;
 RESET SESSION AUTHORIZATION;
-
-DELETE FROM media_asset_upload_intents WHERE id = :'cleanup_intent_id'::uuid;
-DELETE FROM media_assets WHERE id = :'cleanup_asset_id'::uuid;
