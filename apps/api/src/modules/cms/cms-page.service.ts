@@ -85,7 +85,7 @@ export class CmsPageService {
     const hash = createHash('sha256').update(JSON.stringify({ ...input, contentSnapshot: snapshot })).digest('hex');
     const pageId = randomUUID(), revisionId = randomUUID();
     return this.prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))) AS lock_acquired`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope,idempotency_key,request_hash,response_reference,expires_at)
         VALUES (${scope},${key},${hash},${pageId}::uuid,clock_timestamp()+INTERVAL '24 hours')
