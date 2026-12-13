@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Readable } from 'node:stream';
 import { MediaScannerGateway } from './media-scanner.gateway.js';
 
 const input = {
@@ -45,6 +46,46 @@ describe('MediaScannerGateway', () => {
       storageKey: input.storageKey, objectVersion: input.objectVersion,
     });
     expect(request.redirect).toBe('error');
+  });
+
+  it('scans the pinned local quarantine stream with ClamAV and records its version', async () => {
+    vi.stubEnv('MEDIA_SCANNER_ADAPTER', 'clamav');
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    const body = Readable.from([Buffer.from('image bytes')]);
+    const storage = {
+      streamQuarantinedObject: vi.fn(async () => ({
+        body, mimeType: 'image/png', sizeBytes: input.sizeBytes, checksumSha256: input.checksumSha256,
+      })),
+    } as never;
+    const clamav = {
+      version: vi.fn(async () => '1.4.2'),
+      scan: vi.fn(async () => 'CLEAN' as const),
+    } as never;
+    const gateway = new MediaScannerGateway(storage, clamav);
+    await expect(gateway.scanObject(input)).resolves.toEqual({
+      status: 'CLEAN', engine: 'ClamAV', engineVersion: '1.4.2', resultCode: 'NO_THREATS',
+    });
+    expect(storage.streamQuarantinedObject).toHaveBeenCalledWith({
+      storageKey: input.storageKey, objectVersion: input.objectVersion, maxSizeBytes: input.sizeBytes,
+    });
+    expect(clamav.scan).toHaveBeenCalledWith(body, input.sizeBytes);
+  });
+
+  it('fails closed when local object metadata differs from the pinned asset metadata', async () => {
+    vi.stubEnv('MEDIA_SCANNER_ADAPTER', 'clamav');
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    const storage = {
+      streamQuarantinedObject: vi.fn(async () => ({
+        body: Readable.from([Buffer.from('wrong')]), mimeType: 'image/png',
+        sizeBytes: input.sizeBytes, checksumSha256: 'b'.repeat(64),
+      })),
+    } as never;
+    const clamav = { version: vi.fn(), scan: vi.fn() } as never;
+    const gateway = new MediaScannerGateway(storage, clamav);
+    await expect(gateway.scanObject(input)).rejects.toMatchObject({
+      response: { code: 'MEDIA_SCANNER_RESULT_MISMATCH' },
+    });
+    expect(clamav.scan).not.toHaveBeenCalled();
   });
 
   it('fails closed when scanner reports a different object version', async () => {

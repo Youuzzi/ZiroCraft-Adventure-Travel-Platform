@@ -72,6 +72,29 @@ describe('LocalFilesystemStorageAdapter', () => {
       .rejects.toMatchObject({ response: { code: 'MEDIA_LOCAL_UPLOAD_VERIFICATION_FAILED' } });
   });
 
+  it('streams the exact pinned quarantine object for local malware scanning', async () => {
+    const target = await targetFor();
+    await adapter.upload(target.headers['x-media-upload-capability']!, Readable.from([png]), 'image/png', String(png.length));
+    const version = createHash('sha256').update(png).digest('hex');
+    const result = await adapter.streamQuarantinedObject({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      objectVersion: version, maxSizeBytes: 1024,
+    });
+    const chunks: Buffer[] = [];
+    for await (const chunk of result.body) chunks.push(Buffer.from(chunk));
+    expect(result).toMatchObject({ mimeType: 'image/png', sizeBytes: png.length, checksumSha256: version });
+    expect(Buffer.concat(chunks)).toEqual(png);
+  });
+
+  it('rejects a quarantine stream when the requested object version does not match', async () => {
+    const target = await targetFor();
+    await adapter.upload(target.headers['x-media-upload-capability']!, Readable.from([png]), 'image/png', String(png.length));
+    await expect(adapter.streamQuarantinedObject({
+      storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
+      objectVersion: 'not-the-pinned-version', maxSizeBytes: 1024,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH' } });
+  });
+
   it('serves a short-lived read capability only for the pinned version and deletes only that version', async () => {
     const target = await targetFor();
     const uploadToken = target.headers['x-media-upload-capability']!;

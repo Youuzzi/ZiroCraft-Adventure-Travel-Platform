@@ -292,7 +292,6 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_SCANNER_INVALID_RESPONSE',
       'MEDIA_SCANNER_RESULT_MISMATCH',
       'MEDIA_SCANNER_NOT_CONFIGURED',
-      'MEDIA_SCANNER_UNAVAILABLE',
     ]);
     const scannerHttpStatus = code.startsWith('MEDIA_SCANNER_HTTP_')
       ? code.slice('MEDIA_SCANNER_HTTP_'.length) : undefined;
