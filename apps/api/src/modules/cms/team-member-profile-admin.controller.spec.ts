@@ -11,16 +11,16 @@ import { TeamMemberProfileAdminController } from './team-member-profile-admin.co
 import { TeamMemberProfilePublicController } from './team-member-profile-public.controller.js';
 
 const routes = [
-  ['list', 'GET', 'cms.team_member.read'],
-  ['get', 'GET', 'cms.team_member.read'],
-  ['create', 'POST', 'cms.team_member.create'],
-  ['preview', 'POST', 'cms.team_member.preview'],
-  ['previewMedia', 'GET', 'cms.team_member.preview'],
-  ['updateDraft', 'PUT', 'cms.team_member.update'],
-  ['publish', 'POST', 'cms.team_member.publish'],
-  ['unpublish', 'POST', 'cms.team_member.publish'],
-  ['archive', 'POST', 'cms.team_member.archive'],
-  ['reorder', 'PUT', 'cms.team_member.reorder'],
+  ['list', 'cms.team_member.read'],
+  ['get', 'cms.team_member.read'],
+  ['create', 'cms.team_member.create'],
+  ['preview', 'cms.team_member.preview'],
+  ['previewMedia', 'cms.team_member.preview'],
+  ['updateDraft', 'cms.team_member.update'],
+  ['publish', 'cms.team_member.publish'],
+  ['unpublish', 'cms.team_member.publish'],
+  ['archive', 'cms.team_member.archive'],
+  ['reorder', 'cms.team_member.reorder'],
 ] as const;
 
 function executionContext(handlerName: string, permissions?: string[]) {
@@ -41,7 +41,7 @@ describe('TeamMemberProfileAdminController authorization contract', () => {
     expect(Reflect.getMetadata(PATH_METADATA, TeamMemberProfileAdminController)).toBe('admin/team-members');
   });
 
-  it.each(routes)('%s requires only its declared permission', (method, _httpMethod, permission) => {
+  it.each(routes)('%s requires only its declared permission', (method, permission) => {
     const handler = TeamMemberProfileAdminController.prototype[method];
     expect(Reflect.getMetadata(REQUIRED_PERMISSIONS, handler)).toEqual([permission]);
   });
