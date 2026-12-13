@@ -107,6 +107,7 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_URL', 'https://scanner.example.invalid/');
     vi.stubEnv('MEDIA_SCANNER_GATEWAY_API_KEY', 'postgres-integration-scanner-key');
     vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', variantUrl);
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
 
     const scanner = new MediaScanWorker(scannerDatabase, new MediaScannerGateway(), audit);
     await scanner.onModuleInit();
