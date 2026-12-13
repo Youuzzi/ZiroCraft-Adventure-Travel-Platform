@@ -9,6 +9,7 @@ import { CmsPageAdminController } from './cms-page-admin.controller.js';
 
 const routes = [
   ['list', 'cms.page.read'],
+  ['get', 'cms.page.read'],
   ['create', 'cms.page.create'],
   ['preview', 'cms.page.preview'],
   ['updateDraft', 'cms.page.update'],
