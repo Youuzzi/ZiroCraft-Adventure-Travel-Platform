@@ -12,7 +12,7 @@ import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateCmsPageDto, PublishCmsPageDto, UnpublishCmsPageDto, UpdateCmsPageDraftDto } from './dto/cms-page.dto.js';
 import { CmsPageService } from './cms-page.service.js';
 
-@Controller('admin/pages')
+@Controller('admin/cms/pages')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class CmsPageAdminController {
   constructor(private readonly pages: CmsPageService) {}
