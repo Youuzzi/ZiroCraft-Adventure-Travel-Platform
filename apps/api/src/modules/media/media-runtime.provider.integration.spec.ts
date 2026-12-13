@@ -38,7 +38,7 @@ describe('Media Runtime provider contract integration', () => {
 
         if (path === '/v1/upload-targets') {
           response.end(JSON.stringify({
-            url: 'https://storage.example.test/upload/opaque-capability',
+            method: 'PUT', url: 'https://storage.example.test/upload/opaque-capability',
             headers: { 'content-type': 'image/png' },
             expiresAt: body.expiresAt,
           }));
@@ -141,6 +141,7 @@ describe('Media Runtime provider contract integration', () => {
       storageKey, mimeType: 'image/png', sizeBytes: 128,
       checksumSha256: sourceChecksum, expiresAt,
     });
+    expect(upload.method).toBe('PUT');
     expect(upload.url).toBe('https://storage.example.test/upload/opaque-capability');
 
     const verified = await storage.verifyUploadedObject({
