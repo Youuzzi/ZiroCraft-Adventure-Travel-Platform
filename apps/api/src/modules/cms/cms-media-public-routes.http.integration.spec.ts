@@ -174,6 +174,13 @@ describe('CMS media and public routes HTTP contract', () => {
     expect(pages.getPublicPage).toHaveBeenCalledWith('about');
   });
 
+  it('returns permanent redirects for renamed public CMS page slugs', async () => {
+    pages.getPublicPage.mockResolvedValueOnce({ redirectTo: '/public/pages/new-about' });
+    const response = await fetch(`${baseUrl}/public/pages/old-about`, { redirect: 'manual' });
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe('/public/pages/new-about');
+  });
+
   it('serves public Team Directory list and detail without an admin session', async () => {
     const list = await fetch(`${baseUrl}/public/team-members?page=1&pageSize=20`);
     expect(list.status).toBe(200);
