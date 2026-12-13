@@ -161,6 +161,72 @@ describe('CMS and Team Directory HTTP authorization', () => {
     expect(pages.updateDraft).toHaveBeenCalledOnce();
   });
 
+  it('accepts valid revision-bound media associations through the HTTP DTO boundary', async () => {
+    currentUser.permissions = ['cms.page.update'];
+    const response = await fetch(`${baseUrl}/admin/cms/pages/00000000-0000-4000-8000-000000000001/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        expectedRevisionId: '00000000-0000-4000-8000-000000000002',
+        contentSnapshot: {
+          schemaVersion: 1,
+          templateVersion: 1,
+          content: { title: 'Updated team page' },
+          mediaSlots: {},
+        },
+        mediaAssociations: [{
+          mediaAssetId: '00000000-0000-4000-8000-000000000003',
+          usageRole: 'HERO',
+          sortOrder: 0,
+          altText: 'Tim NUN ADVENTURE',
+          caption: 'Tim pemandu',
+        }],
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(pages.updateDraft).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000002',
+      expect.objectContaining({ content: { title: 'Updated team page' } }),
+      [{
+        mediaAssetId: '00000000-0000-4000-8000-000000000003',
+        usageRole: 'HERO',
+        sortOrder: 0,
+        altText: 'Tim NUN ADVENTURE',
+        caption: 'Tim pemandu',
+      }],
+      'user-1',
+      expect.objectContaining({ requestId: expect.any(String) }),
+    );
+  });
+
+  it('rejects invalid media association roles and storage fields at the HTTP boundary', async () => {
+    currentUser.permissions = ['cms.page.update'];
+    const response = await fetch(`${baseUrl}/admin/cms/pages/00000000-0000-4000-8000-000000000001/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        expectedRevisionId: '00000000-0000-4000-8000-000000000002',
+        contentSnapshot: {
+          schemaVersion: 1,
+          templateVersion: 1,
+          content: { title: 'Updated team page' },
+          mediaSlots: {},
+        },
+        mediaAssociations: [{
+          mediaAssetId: '00000000-0000-4000-8000-000000000003',
+          usageRole: 'PRIVATE_STORAGE',
+          sortOrder: 0,
+          storageKey: 'private/customer-file.jpg',
+        }],
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(pages.updateDraft).not.toHaveBeenCalled();
+  });
+
   it('requires recent MFA step-up for CMS publication', async () => {
     const request = () => fetch(`${baseUrl}/admin/cms/pages/00000000-0000-4000-8000-000000000001/publish`, {
       method: 'POST',
