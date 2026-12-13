@@ -31,6 +31,7 @@ describe('CMS and Team Directory HTTP authorization', () => {
     listAdmin: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 }),
     getAdmin: vi.fn().mockResolvedValue({ id: 'profile-1' }),
     preview: vi.fn().mockResolvedValue({ revisionId: 'revision-1' }),
+    updateDraft: vi.fn().mockResolvedValue({ revisionId: 'revision-2' }),
   };
 
   beforeEach(async () => {
@@ -244,6 +245,67 @@ describe('CMS and Team Directory HTTP authorization', () => {
     const accepted = await request();
     expect(accepted.status).toBe(201);
     expect(pages.publish).toHaveBeenCalledOnce();
+  });
+
+  it('accepts valid Team Directory media associations through the HTTP DTO boundary', async () => {
+    currentUser.permissions = ['cms.team_member.update'];
+    const body = {
+      contentSnapshot: {
+        displayName: 'Ayu Pratama',
+        roleLabel: 'Mountain Guide',
+        specialties: ['Hiking'],
+        credentials: [{ name: 'First Aid', issuer: 'Training Provider', year: 2025 }],
+      },
+      mediaAssociations: [{
+        mediaAssetId: '00000000-0000-4000-8000-000000000003',
+        usageRole: 'PORTRAIT',
+        sortOrder: 0,
+        altText: 'Ayu Pratama',
+        caption: 'Pemandu NUN ADVENTURE',
+      }],
+    };
+    const response = await fetch(`${baseUrl}/admin/team-members/00000000-0000-4000-8000-000000000001/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    expect(response.status).toBe(200);
+    expect(profiles.updateDraft).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000001',
+      expect.objectContaining({
+        contentSnapshot: expect.objectContaining({ displayName: 'Ayu Pratama' }),
+        mediaAssociations: [{
+          mediaAssetId: '00000000-0000-4000-8000-000000000003',
+          usageRole: 'PORTRAIT',
+          sortOrder: 0,
+          altText: 'Ayu Pratama',
+          caption: 'Pemandu NUN ADVENTURE',
+        }],
+      }),
+      'user-1',
+      expect.any(Object),
+    );
+  });
+
+  it('rejects invalid Team Directory media roles and client-supplied storage locators', async () => {
+    currentUser.permissions = ['cms.team_member.update'];
+    const response = await fetch(`${baseUrl}/admin/team-members/00000000-0000-4000-8000-000000000001/draft`, {
+      method: 'PUT',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contentSnapshot: { displayName: 'Ayu Pratama', specialties: [], credentials: [] },
+        mediaAssociations: [{
+          mediaAssetId: '00000000-0000-4000-8000-000000000003',
+          usageRole: 'PRIVATE_STORAGE',
+          sortOrder: 0,
+          storageKey: 'private/customer-file.jpg',
+        }],
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(profiles.updateDraft).not.toHaveBeenCalled();
   });
 
   it('keeps Team Directory admin reads protected and does not let ordinary read permission preview drafts', async () => {
