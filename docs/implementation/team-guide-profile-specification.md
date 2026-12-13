@@ -105,11 +105,11 @@ Foto utama dan galeri **tidak** disimpan sebagai field/ID dalam JSON snapshot. S
 
 Seluruh revision bersifat immutable. Penyimpanan draft berikutnya membuat revision baru dan menandai draft sebelumnya `DISCARDED`; tidak mengubah snapshot revision lama. Satu profil maksimal memiliki satu revision `DRAFT`. Publish draft mengubah draft terpilih menjadi `PUBLISHED`, revision published sebelumnya menjadi `SUPERSEDED`, dan memperbarui pointer secara atomik. Jika profil `INACTIVE` masih memiliki published pointer dan tidak ada draft baru, publish dengan `expectedRevisionId` yang sama dengan published pointer mengaktifkan kembali revision tersebut tanpa membuat revision baru. Unpublish hanya mengubah status aggregate ke `INACTIVE`; published revision dan histori tetap tersimpan. Profil `ARCHIVED` tidak dapat diaktifkan kembali pada V1. Endpoint publik wajib memeriksa status aggregate `ACTIVE` serta published pointer, bukan publication_state saja.
 
-Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma model sudah ditetapkan secara additive pada PR #137. Implementasi belum masuk `main`; seluruh route API dan runtime masih harus dibangun dan diverifikasi.
+Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma model sudah ditetapkan secara additive pada PR #137. Pada branch PR #137, service TeamMemberProfile dan route Admin/Public telah diimplementasikan, termasuk preview metadata dan streaming media draft. Perubahan belum masuk `main`. Yang masih belum tersedia adalah CMS Page runtime untuk template `TEAM_DIRECTORY`, UI Admin/website, verifikasi adapter storage pada staging, dan E2E lintas upload–scan–variant–association–publish–public delivery.
 
 ## 5. Kontrak API target
 
-Path berikut merupakan target kontrak dan harus diselaraskan dengan convention API V1/OpenAPI. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan, atau ID published pointer yang sama untuk mengaktifkan kembali profil INACTIVE; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
+Path berikut telah diimplementasikan pada branch PR #137 dan menjadi kontrak runtime yang harus direkonsiliasi dengan OpenAPI/API contract. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan, atau ID published pointer yang sama untuk mengaktifkan kembali profil INACTIVE; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
 - `GET /public/pages/{teamDirectorySlug}`: snapshot Page published dengan `templateKey=TEAM_DIRECTORY`, heading, intro, dan teamSummary editorial.
 - `GET /public/team-members`: kartu profil ACTIVE/published saja, filter kategori, pagination, dan urutan tampilan; tidak mengembalikan header/intro/teamSummary.
 
@@ -137,7 +137,7 @@ Permission target:
 - `cms.team_member.archive`
 - `cms.team_member.reorder`
 
-Permission katalog adalah rancangan, belum dianggap terdaftar pada runtime. Preview dipisahkan dari read: permission read tidak otomatis memberi akses preview draft. Mutasi dan publikasi dicatat dalam AuditEvent dengan actor, resource, revision, waktu, dan hasil. Akses media mengikuti permission/media scope CMS; tidak ada akses binary hanya karena pengguna dapat membaca profil.
+Permission `cms.team_member.*` telah didaftarkan melalui migration permission catalog pada branch PR #137. Migration tersebut tidak otomatis memberikan permission kepada role apa pun. Pemetaan ke Owner/Admin harus dilakukan melalui role seed deployment yang dikelola terpisah dan diverifikasi sebelum akses produksi diberikan. Preview dipisahkan dari read: permission read tidak otomatis memberi akses preview draft. Mutasi dan publikasi dicatat dalam AuditEvent dengan actor, resource, revision, waktu, dan hasil. Akses media mengikuti permission/media scope CMS; tidak ada akses binary hanya karena pengguna dapat membaca profil.
 
 ## 7. Keamanan, privasi, dan konten
 
@@ -184,4 +184,4 @@ Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Applicatio
 - Jangan menyimpan profil publik langsung ke CrewProfile hanya demi menghindari migration.
 - Jangan membuat asumsi bahwa Page CMS generic otomatis memenuhi kebutuhan profil terstruktur, filter, urutan, dan revision lifecycle.
 - Migration additive dan Prisma model berada di PR #137; CI harus membuktikan schema, FK, trigger, dan SQL behavior pada exact HEAD.
-- Implementasi runtime tetap harus menyelesaikan seluruh endpoint Admin/Public, preview, media delivery, cache behavior, permission, audit, dan E2E sebelum PR dinyatakan selesai.
+- Runtime Admin/Public, revision lifecycle, preview, asosiasi media, public delivery gate, cache invalidation event, permission catalog, dan audit telah tersedia pada branch PR #137. Sisa acceptance mencakup role mapping deployment yang diverifikasi, CMS Page `TEAM_DIRECTORY`, UI Admin/website, route-level integration/E2E upload-to-public-delivery, serta bukti provider/staging. PR tidak boleh dinyatakan selesai hanya berdasarkan unit test dan SQL behavior assertions.
