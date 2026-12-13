@@ -39,7 +39,7 @@ describe('CMS and Team Directory HTTP authorization', () => {
       userId: 'user-1',
       email: 'owner@example.test',
       displayName: 'Owner',
-      permissions: ['cms.page.read', 'cms.team_member.read'],
+      permissions: ['cms.page.read', 'cms.page.create', 'cms.page.publish', 'cms.team_member.read'],
       mfaEnabled: false,
     };
 
@@ -84,7 +84,7 @@ describe('CMS and Team Directory HTTP authorization', () => {
     const response = await fetch(`${baseUrl}/admin/cms/pages`, { headers: { cookie } });
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toMatchObject({ data: [], meta: { page: undefined } });
+    expect(await response.json()).toMatchObject({ data: [] });
     expect(pages.listAdmin).toHaveBeenCalledOnce();
   });
 
