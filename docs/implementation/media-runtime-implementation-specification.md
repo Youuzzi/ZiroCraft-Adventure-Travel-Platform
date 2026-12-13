@@ -1,6 +1,6 @@
 # Spesifikasi Implementasi Runtime Media SG-008 V1
 
-> Status: **baseline dokumentasi — penegakan database telah digabung; runtime belum diimplementasikan.** Dokumen ini menerjemahkan desain SG-008 dan baseline database yang sudah digabung menjadi kebutuhan runtime, storage, scanner, delivery, dan integrasi yang netral terhadap vendor. Dokumen ini tidak menggantikan atau mengubah sumber yang telah ditetapkan.
+> Status: **runtime telah diimplementasikan sebagian pada PR #137; belum dinyatakan siap produksi.** Branch ini sudah memiliki adapter filesystem lokal, upload capability dan exact-version storage, scanner ClamAV, pemrosesan JPEG/PNG menjadi dua safe variant PNG, public delivery backend dengan pemeriksaan PostgreSQL per request, serta cleanup worker. CI pada commit terakhir telah memvalidasi build, typecheck, migration/schema, dan test suite; pengujian local delivery juga mencakup pencabutan publikasi dan penghapusan versi. Pengujian E2E gabungan, provisioning VPS, backup/restore, preflight database berisi data, dan keputusan retensi/legal tetap menjadi gerbang. Dokumen ini menjelaskan baseline dan status aktual tanpa menyatakan runtime siap produksi.
 
 ## 1. Otoritas dan sumber kebenaran
 
@@ -72,26 +72,29 @@ Pemanggilan storage dan scanner eksternal harus dilakukan di luar transaksi Post
 
 ## 5. Arah engineering netral vendor yang telah diterima
 
-Berikut baseline engineering ZiroCraft yang telah diterima. Vendor aktual belum dipilih sampai perbandingan kemampuan dan bukti staging selesai.
+Baseline deployment NUN V1 menggunakan satu VPS/deployment dengan persistent local filesystem. Adapter provider-neutral dipertahankan sebagai batas teknis, tetapi provider eksternal bukan prasyarat V1.
 
-1. **Object storage:** private-by-default dan versioned object storage (API S3-compatible diutamakan untuk portabilitas), mendukung read/scan/delete berdasarkan versi/generation immutable yang tepat, capability upload write-only satu objek berumur pendek, quarantine terpisah dari delivery publik, dan enkripsi saat tersimpan. Lifecycle rule hanya lapisan pengaman, bukan otoritas penghapusan domain.
-2. **Malware scanning:** worker asinkron terautentikasi memindai versi objek tepat yang sudah dipin setelah verifikasi byte/MIME/checksum oleh server. Hanya identitas scanner tepercaya yang dapat menghasilkan CLEAN/REJECTED. Timeout, outage, response rusak, atau hasil tidak pasti tetap diblokir/retryable (fail closed); simpan provenance engine/version/result.
-3. **CDN/delivery:** CDN hanya menyajikan safe variant CMS/Catalog publik yang sudah disetujui dan CLEAN. Origin tetap privat dan akses dibatasi ke delivery layer. Bukti/lampiran keuangan serta Restricted Evidence tidak pernah memakai CDN publik. Dukung purge/invalidation saat unpublish, penggantian, revoke, dan penghapusan.
-4. **Enkripsi/KMS:** managed KMS dengan envelope encryption untuk Restricted Evidence dan data privat sensitif sesuai kebutuhan. Key dibungkus, berversi, dibatasi scope, dan dapat dirotasi; master key tidak boleh masuk source, DB, log, atau browser. Tetapkan prosedur recovery/restore dan kehilangan key.
-5. **Monitoring:** metrik/log/trace terstruktur dan alert untuk error API/DB, latency/availability storage, kegagalan upload, umur/antrian scan, kegagalan worker/retry/dead letter, anomali CDN origin/cache, backlog retensi/penghapusan, drift rekonsiliasi, error KMS, dan backup/restore. Redaksi PII, byte evidence, secret, signed URL, dan raw storage key.
-6. **Retensi:** policy configurable berbasis kategori/purpose, bukan satu TTL global. Setiap policy mencatat kategori/purpose, trigger, durasi, dasar hukum/pemilik, tindakan penghapusan, perilaku expiry backup, dan pengecualian. Legal Hold memblokir penghapusan pada storage utama dan cleanup downstream; pelepasan harus diotorisasi dan diaudit. Penghapusan dipropagasikan ke metadata DB, versi objek tepat, derived variant, cache, dan lifecycle backup. Durasi tetap menjadi keputusan NUN/pemilik legal.
+1. **Penyimpanan:** V1 menggunakan filesystem lokal pada persistent directory di luar release aplikasi. File quarantine dan derived tetap privat; tidak ada static directory atau public bucket. Upload bersifat create-only, object version dipatok dari SHA-256, dan read/delete memeriksa versi tepat.
+2. **Pemindaian:** MediaScanWorker mendukung ClamAV daemon lokal melalui INSTREAM. Hanya identitas scanner khusus yang dapat menetapkan CLEAN/REJECTED/QUARANTINED dan provenance. Timeout, outage, response rusak, atau hasil tidak pasti tetap fail-closed.
+3. **Pemrosesan gambar:** MediaVariantWorker menggunakan `jpeg-js` dan `pngjs` untuk JPEG/PNG. Sumber diverifikasi berdasarkan object version/checksum; dimensi dan pixel dibatasi; EXIF dihapus dan orientasi dinormalisasi. Output `PUBLIC_THUMBNAIL` dan `PUBLIC_DISPLAY` berupa PNG, tetapi tetap disimpan di prefix privat.
+4. **Public delivery:** V1 tidak membutuhkan CDN eksternal. Backend menyajikan safe variant melalui `GET /public/media/:mediaAssetId/:profile/:objectVersion`. Setiap request memeriksa ulang publication pointer, asosiasi owner, purpose, visibility, scan state, latch, dan exact variant version melalui PostgreSQL. Respons `no-store`; invalidasi gateway eksternal menjadi no-op pada mode lokal. Bukti/lampiran keuangan dan Restricted Evidence tidak pernah memakai route publik.
+5. **Keamanan penyimpanan:** signing key capability disimpan sebagai secret environment; filesystem tidak menjadi document root. Enkripsi disk/backup dan rotasi secret menjadi tanggung jawab deployment VPS yang harus diverifikasi sebelum go-live. KMS eksternal bukan prasyarat Media Runtime V1.
+6. **Monitoring dan pemulihan:** siapkan pemantauan disk, filesystem, API/DB, scan backlog, retry/dead-letter, cleanup, dan backup/restore. Jangan mencatat PII, byte evidence, secret, capability, signed URL, atau raw storage key.
+7. **Retensi:** policy configurable per kategori/purpose. Legal Hold memblokir penghapusan; durasi, dasar hukum, approver, dan approval reference harus berasal dari keputusan NUN/pemilik legal, bukan asumsi engineering.
 
 ## 6. Gerbang preflight provider dan target
 
-Sebelum runtime diaktifkan:
+Sebelum aktivasi pada VPS NUN:
 
-1. Jalankan `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang sudah berisi data. Eksekusi CI terhadap database kosong hanya memvalidasi sintaks/perilaku SQL; bukan preflight data target.
-2. Inventarisasi object storage aktual: object, key, version/generation, metadata, MIME, ukuran, checksum, referensi, penggunaan duplikat/lintas purpose, dan orphan object.
-3. Pilih/provision private quarantine storage provider yang mendukung read/delete versi/generation immutable tepat, capability upload write-only satu objek, akses private-by-default, dan lifecycle control.
-4. Pilih/provision malware scanner yang mendukung scan versi objek tepat, hasil terautentikasi, provenance engine/version/result, timeout handling, dan fail-closed.
-5. Tetapkan arsitektur public delivery/CDN, cache invalidation, strategi private signed read, dan origin access control.
-6. Provision identity least-privilege untuk aplikasi, scanner, dan cleanup; secret management/rotation; monitoring; backup; incident response; serta retry penghapusan.
-7. Buat provider capability manifest berversi dan catat konfigurasi yang diuji tanpa menyimpan secret.
+1. Jalankan preflight read-only pada database target berisi data; CI database kosong bukan pengganti preflight target.
+2. Tetapkan persistent directory di luar release aplikasi, ownership/permission minimum, kapasitas disk, dan larangan static exposure.
+3. Provision login PostgreSQL khusus scanner, variant, delivery manager, public read, dan cleanup sesuai hak masing-masing; jangan memakai login API umum untuk worker.
+4. Konfigurasikan `MEDIA_STORAGE_ADAPTER=local`, `MEDIA_STORAGE_ROOT`, `MEDIA_STORAGE_SIGNING_KEY`, `MEDIA_STORAGE_PUBLIC_BASE_URL`, ClamAV, dan seluruh database URL worker yang diperlukan.
+5. Verifikasi HTTPS, reverse-proxy upload limit, timeout/streaming, serta larangan cache pada route public media.
+6. Uji restart worker/API, backup/restore filesystem bersama database, disk penuh, permission salah, ClamAV tidak tersedia, dan retry cleanup.
+7. Jalankan alur upload → scan → variants → publish → public read → unpublish → cleanup pada environment staging/VPS dengan data uji. Catat bukti tanpa menyimpan secret atau raw storage key.
+
+Provider storage/scanner/CDN hanya perlu dipilih jika NUN kelak memutuskan berpindah dari baseline lokal; keputusan tersebut harus melalui perubahan arsitektur dan uji staging tersendiri.
 
 Jangan menyimpulkan provider hanya dari SDK yang sudah ada di repository. Pemilihan vendor merupakan keputusan infrastruktur terpisah dan tidak membuka kembali desain purpose/schema/API yang telah ditetapkan.
 
@@ -140,7 +143,7 @@ Kemudian dalam satu transaksi, lock intent lalu asset, ubah `AUTHORIZED -> UPLOA
 
 ### 8.3 Pemindaian
 
-Authenticated scanner worker membaca versi objek immutable tepat yang telah dipin. Worker dapat mengubah scan state menjadi CLEAN, REJECTED, atau QUARANTINED, dengan timestamp scan dari server, engine, version, dan result code. Error/timeout scanner tetap diblokir dan dapat dicoba ulang; tidak pernah menjadi CLEAN. Hanya dedicated scanner identity yang dapat mengubah scan status dan menetapkan `public_delivery_blocked_at` pada downgrade CLEAN → REJECTED/QUARANTINED jika visibility asset PUBLIC atau terdapat published revision association; role DB aplikasi biasa tidak dapat melakukan perubahan scanner tersebut. Perubahan scan state, delivery-revocation latch, `updated_at`, provenance, AuditEvent, dan OutboxMessage `media.asset.scan_state_changed.v1` harus disimpan atomik. Event membawa hanya asset ID, state transition, dan reference IDs minimum yang diperlukan untuk invalidasi; tidak memuat storage key, byte file, atau PII. Jika asset yang sudah dipublikasikan menjadi REJECTED/QUARANTINED, MediaDeliveryService menolak akses secara langsung dan consumer mem-purge cache/derived variants. Re-scan CLEAN tidak menghapus `public_delivery_blocked_at`; delivery hanya dapat dibuka kembali melalui MakeMediaPublic yang memerlukan otorisasi pemilik domain, fresh step-up, reason, expected version, idempotency, AuditEvent, dan OutboxMessage `media.asset.public_delivery_approved.v1` dalam transaksi yang sama; consumer menginvalidasi cache/derived variants secara idempoten.
+Authenticated scanner worker membaca versi objek immutable tepat yang telah dipin. Worker dapat mengubah scan state menjadi CLEAN, REJECTED, atau QUARANTINED, dengan timestamp scan dari server, engine, version, dan result code. Error/timeout scanner tetap diblokir dan dapat dicoba ulang; tidak pernah menjadi CLEAN. Hanya dedicated scanner identity yang dapat mengubah scan status dan menetapkan `public_delivery_blocked_at` pada downgrade CLEAN → REJECTED/QUARANTINED jika visibility asset PUBLIC atau terdapat published revision association; role DB aplikasi biasa tidak dapat melakukan perubahan scanner tersebut. Perubahan scan state, delivery-revocation latch, `updated_at`, provenance, AuditEvent, dan OutboxMessage `media.asset.scan_state_changed.v1` harus disimpan atomik. Event membawa hanya asset ID, state transition, dan reference IDs minimum yang diperlukan untuk invalidasi; tidak memuat storage key, byte file, atau PII. Jika asset yang sudah dipublikasikan menjadi REJECTED/QUARANTINED, MediaDeliveryService menolak akses pada pemeriksaan PostgreSQL request berikutnya. Pada mode lokal tidak ada cache publik yang perlu dipurge; `no-store` mencegah penyimpanan respons oleh browser/proxy yang mematuhi header. Re-scan CLEAN tidak menghapus `public_delivery_blocked_at`; delivery hanya dapat dibuka kembali melalui MakeMediaPublic yang memerlukan otorisasi pemilik domain, fresh step-up, reason, expected version, idempotency, AuditEvent, dan OutboxMessage `media.asset.public_delivery_approved.v1`. Worker invalidation tetap digunakan pada mode provider.
 
 ### 8.4 Attach/claim
 
@@ -208,21 +211,21 @@ Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan 
 
 Fondasi cleanup runtime pada branch ini telah mencakup:
 
-- MediaCleanupWorker berjalan dengan MEDIA_CLEANUP_DATABASE_URL dan database identity khusus; provider I/O tetap menggunakan gateway storage dan public-delivery yang dikonfigurasi terpisah.
+- MediaCleanupWorker berjalan dengan `MEDIA_CLEANUP_DATABASE_URL` dan database identity khusus. Pada mode lokal, `MEDIA_STORAGE_ADAPTER=local` dan konfigurasi filesystem yang sama dengan API digunakan untuk exact-version delete; kredensial gateway storage eksternal tidak diperlukan.
 - Worker hanya mengambil Outbox media.asset.cleanup_candidate.requested.v1, memvalidasi payload, dan memakai FOR UPDATE SKIP LOCKED dengan lease serta retry/dead-letter terbatas.
 - Urutan lock adalah RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAssetUploadIntent → MediaAsset. Pemeriksaan Legal Hold diulang setelah MediaAsset terkunci untuk menutup perlombaan penyisipan hold.
 - Penghapusan hanya dapat dimulai untuk intent EXPIRED/REVOKED yang belum diklaim, memiliki RetentionAssignment MEDIA_ASSET dengan tindakan DELETE yang telah melewati retained_until, tidak memiliki asosiasi CMS/Catalog/Finance, dan tidak memiliki Legal Hold aktif atau mapping hold yang ambigu.
 - Reservation intent dan asset bersifat durable. Sebelum destructive provider call, worker mengulang pemeriksaan dan mengisi storage_delete_started_at. Claim/association/delivery harus tetap menolak asset setelah reservation.
-- Cache invalidation dilakukan sebelum penghapusan. Safe variants dan source dihapus berdasarkan storage key serta object version tepat; hasil provider yang ambigu tidak dianggap sukses. Tombstone intent dan asset ditulis hanya setelah seluruh penghapusan terkonfirmasi.
+- Pada mode lokal, invalidasi gateway adalah no-op karena public GET memeriksa PostgreSQL setiap request dan respons `no-store`. Pada mode provider, cache invalidation tetap harus diterima sebelum penghapusan. Safe variants dan source dihapus berdasarkan storage key serta object version tepat; hasil operasi yang ambigu tidak dianggap sukses. Tombstone intent dan asset ditulis hanya setelah seluruh penghapusan terkonfirmasi.
 - Untuk intent REVOKED yang belum pernah mencapai UPLOADED dan tidak memiliki pinned version, gateway harus membuktikan bahwa quarantine key benar-benar tidak memiliki versi objek. Jika provider menemukan versi atau tidak dapat memastikan ketiadaan objek, cleanup berhenti tanpa menghapus apa pun.
 - Migration menambahkan state intent DELETING/DELETED, reservation/tombstone timestamp, least-privilege grants, guard immutable, serta guard agar Legal Hold atau RetentionAssignment baru tidak dapat disisipkan setelah reservation.
 
 Batas yang masih harus diselesaikan sebelum SG-008 dapat dinyatakan selesai:
 
 1. Jalur operasional untuk membuat RetentionSubject/RetentionAssignment dari keputusan policy legal yang telah disetujui, termasuk audit approval; worker tidak boleh mengarang durasi atau dasar hukum.
-2. Lifecycle revoke untuk upload yang sudah UPLOADED, grace period berbasis uploaded_at, dan integrasi semua owner/domain yang dapat menghasilkan cleanup candidate.
-3. Provider capability manifest dan E2E staging untuk membuktikan inspect-absence, exact-version delete, cache purge, retry setelah partial delete, serta restore/rekonsiliasi.
-4. Audit race/concurrency terhadap claim, association, Legal Hold, dan assignment retensi menggunakan PostgreSQL integration tests, bukan hanya unit test.
+2. Penyelesaian dan pengujian integrasi lifecycle revoke untuk upload UPLOADED, grace period berbasis `uploaded_at`, serta seluruh owner/domain yang dapat menghasilkan cleanup candidate.
+3. E2E staging pada VPS untuk membuktikan filesystem persistent, ClamAV, pemrosesan gambar, public delivery, unpublish/revoke, exact-version cleanup, retry setelah partial delete, dan restore/rekonsiliasi.
+4. Audit race/concurrency terhadap claim, association, Legal Hold, dan assignment retensi menggunakan PostgreSQL integration tests; unit test saja tidak cukup.
 
 ## 12. Persyaratan keamanan dan privasi
 
@@ -238,19 +241,15 @@ Batas yang masih harus diselesaikan sebelum SG-008 dapat dinyatakan selesai:
 - Jangan mengekspos storage key, nama bucket, detail internal scanner, byte bukti, atau detail response provider sensitif pada DTO/error publik.
 - Tetapkan prosedur rotasi key/secret, incident response, backup/restore, cache invalidation, dan provider outage sebelum go-live.
 
-## 13. Urutan runtime
+## 13. Urutan penyelesaian yang tersisa
 
-1. Selesaikan preflight database target berisi data dan inventaris object storage.
-2. Provision dan verifikasi kemampuan storage/scanner/delivery netral vendor.
-3. Implementasikan port dan adapter contract test.
-4. Implementasikan lifecycle pembuatan intent dan verifikasi objek.
-5. Implementasikan authenticated scan worker, Outbox retry, dan transisi state.
-6. Implementasikan cleanup reservation, exact-version delete, retensi, dan rekonsiliasi.
-7. Implementasikan list/read/attach CMS/Catalog yang dibatasi domain serta integrasi publikasi.
-8. Implementasikan integrasi bukti/lampiran terbatas Payment/Refund/Finance.
-9. Implementasikan public delivery dan cache invalidation.
-10. Selesaikan test keamanan, konkurensi, PostgreSQL, API, frontend, dan E2E.
-11. Aktifkan runtime secara bertahap hanya setelah release gate dan persetujuan operasional.
+1. Selesaikan preflight read-only database target berisi data.
+2. Selesaikan pengujian gabungan lokal upload, scan, variant, publication, public delivery, unpublish, dan cleanup.
+3. Lengkapi uji race PostgreSQL untuk publication versus scan downgrade, claim versus cleanup, serta Legal Hold versus reservation.
+4. Tutup policy retensi dan approval reference dari pemilik legal; jangan menebak durasi.
+5. Lengkapi acceptance HTTP/API dan integrasi frontend CMS/Catalog.
+6. Uji deployment VPS, persistent storage, backup/restore, monitoring, disk capacity, dan recovery.
+7. Lakukan final audit, pastikan CI lulus pada HEAD final, lalu baru evaluasi merge/aktivasi.
 
 ## 14. Bukti penerimaan wajib sebelum aktivasi
 
@@ -269,14 +268,14 @@ Batas yang masih harus diselesaikan sebelum SG-008 dapat dinyatakan selesai:
 
 | Keputusan | Status saat ini | Penutupan yang diperlukan |
 |---|---|---|
-| Provider object storage | Vendor belum dipilih; arah engineering diterima | Bandingkan storage private/versioned dan buktikan operasi exact-version, upload terbatas, restore, deletion |
-| Provider malware scanner | Vendor belum dipilih; arah engineering diterima | Buktikan authenticated exact-version scan, provenance, fail-closed timeout/retry |
-| Public delivery/CDN | Vendor belum dipilih; arah engineering diterima | Buktikan private origin, approved public variant, purge/invalidation, tanpa paparan file privat |
-| Enkripsi/KMS | Vendor belum dipilih; arah managed KMS/envelope diterima | Buktikan isolasi key, versioning, rotation, recovery, restore |
+| Penyimpanan media V1 | Baseline diputuskan: persistent local filesystem | Verifikasi permission, kapasitas, backup/restore, dan pemulihan pada VPS NUN |
+| Scanner V1 | Implementasi ClamAV lokal tersedia | Uji daemon, pembaruan signature, timeout/outage, dan restart worker pada VPS |
+| Pemrosesan gambar V1 | Implementasi `jpeg-js`/`pngjs` lokal tersedia | Uji file nyata, orientasi EXIF, batas ukuran/pixel, dan output pada staging |
+| Public delivery V1 | Route backend lokal + PostgreSQL per-request + `no-store` tersedia | Uji HTTP melalui reverse proxy dan pastikan tidak ada cache di browser/proxy |
 | Preflight DB target berisi data | Belum dijalankan | Read-only credential dan inventaris target |
-| Inventaris object yang ada | Belum dijalankan | Manifest berversi dan rekonsiliasi object-to-row/association |
-| Retensi/Legal Hold | Mekanisme diterima; durasi/kewenangan legal menunggu | Policy kategori yang dapat dikonfigurasi, Legal Hold, penghapusan teraudit, propagasi expiry backup; jadwal disetujui sebelum aktivasi |
-| Monitoring operasional | Arah engineering diterima; environment belum disediakan | Tetapkan SLO, alert, pemilik worker, dashboard, cakupan insiden/runbook, dan verifikasi pada staging |
+| Inventaris object yang ada | Belum dijalankan | Manifest versi dan rekonsiliasi object-to-row/association jika ada data legacy |
+| Retensi/Legal Hold | Mekanisme tersedia; durasi/kewenangan legal menunggu | Policy kategori, approver, approval reference, dan `retained_until` disetujui sebelum cleanup aktif |
+| Monitoring operasional | Environment belum disediakan | Tetapkan alert disk, API/DB, worker backlog, retry/dead-letter, cleanup, backup/restore, dan pemilik insiden |
 
 Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengubah schema atau kontrak API SG-008 yang telah ditetapkan.
 
