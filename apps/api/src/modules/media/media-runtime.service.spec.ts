@@ -14,9 +14,9 @@ const verified = {
 };
 
 function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: string | null = null,
-  deletionReserved = false, visibility = 'PRIVATE', exceptionId: string | null = null) {
+  deletionReserved = false, visibility = 'PRIVATE', exceptionId: string | null = null, createdBy = actor) {
   const intent = { id: '33333333-3333-4333-8333-333333333333', status,
-    expires_at: new Date(Date.now() + 60_000), is_expired: false, refund_payout_exception_id: exceptionId };
+    expires_at: new Date(Date.now() + 60_000), is_expired: false, refund_payout_exception_id: exceptionId, created_by_user_id: createdBy };
   const asset = {
     id: mediaAssetId, storage_key: 'private/quarantine/asset-1', original_filename: 'photo.png',
     mime_type: 'image/png', size_bytes: 128n, checksum: 'a'.repeat(64),
@@ -197,7 +197,7 @@ describe('MediaRuntimeService.issueRefundPayoutExceptionProofUploadTarget', () =
   });
 });
 
-describe('MediaRuntimeService.completeCmsCatalogUpload', () => {
+describe('MediaRuntimeService.completeCmsUpload', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('verifies outside the transaction, pins the exact version, and queues scanning', async () => {
@@ -227,6 +227,29 @@ describe('MediaRuntimeService.completeCmsCatalogUpload', () => {
     expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('rejects a Catalog asset on the CMS completion route', async () => {
+    const { service, storage } = setup('AUTHORIZED', 'CATALOG_CONTENT');
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' } });
+    expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
+  });
+
+  it('rejects completion by an actor other than the upload-intent creator', async () => {
+    const otherActor = '99999999-9999-4999-8999-999999999999';
+    const { service, storage } = setup('AUTHORIZED', 'CMS_CONTENT', null, false, 'PRIVATE', null, otherActor);
+    await expect(service.completeCmsUpload(mediaAssetId, actor, ctx))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' } });
+    expect(storage.verifyUploadedObject).not.toHaveBeenCalled();
+  });
+
+  it('completes a Catalog upload only through the Catalog-specific method', async () => {
+    const { service, storage } = setup('AUTHORIZED', 'CATALOG_CONTENT');
+    await expect(service.completeCatalogUpload(mediaAssetId, actor, ctx)).resolves.toMatchObject({
+      uploadStatus: 'UPLOADED', replayed: false,
+    });
+    expect(storage.verifyUploadedObject).toHaveBeenCalledOnce();
   });
 
   it('rejects financial-purpose assets from the CMS/Catalog completion path', async () => {
