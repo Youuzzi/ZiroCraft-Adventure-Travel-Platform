@@ -83,7 +83,7 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
           await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='TEAM_MEMBER_PROFILE' AND entity_id=${profileId}::uuid`;
           await tx.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type='TEAM_MEMBER_PROFILE' AND aggregate_id=${profileId}::uuid`;
           await tx.$executeRaw`DELETE FROM team_member_profile_revision_media WHERE team_member_profile_id=${profileId}::uuid`;
-          await tx.$executeRaw`UPDATE team_member_profiles SET current_draft_revision_id=NULL,published_revision_id=NULL WHERE id=${profileId}::uuid`;
+          await tx.$executeRaw`UPDATE team_member_profiles SET status='INACTIVE',current_draft_revision_id=NULL,published_revision_id=NULL WHERE id=${profileId}::uuid`;
           await tx.$executeRaw`DELETE FROM team_member_profile_revisions WHERE team_member_profile_id=${profileId}::uuid`;
           await tx.$executeRaw`DELETE FROM team_member_profiles WHERE id=${profileId}::uuid`;
           await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'cms.team_member.create:' + userId} AND idempotency_key=${idempotencyKey}`;
