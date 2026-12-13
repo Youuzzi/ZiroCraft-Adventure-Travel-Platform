@@ -31,7 +31,7 @@ describe('CmsPageService public projection', () => {
   });
 
   it('does not return drafts or unpublished pages', async () => {
-    prisma.$queryRaw.mockResolvedValueOnce([]);
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(NotFoundException);
   });
 
