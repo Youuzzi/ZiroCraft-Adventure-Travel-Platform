@@ -49,7 +49,7 @@ describe('MediaLibraryService', () => {
 
   it('scopes Catalog detail reads to CATALOG_CONTENT', async () => {
     const query = vi.fn(async (sql: string, ...values: unknown[]) => { void sql; void values; return []; });
-    const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService);
+    const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService, { record: vi.fn() } as unknown as AuditService);
 
     await expect(service.getCatalogMedia(row.id)).rejects.toMatchObject({
       response: { code: 'MEDIA_ASSET_NOT_FOUND' },
@@ -95,7 +95,7 @@ describe('MediaLibraryService', () => {
 
   it('rejects unsupported scan-status and visibility filters', async () => {
     const query = vi.fn();
-    const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService);
+    const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService, { record: vi.fn() } as unknown as AuditService);
 
     await expect(service.listCmsMedia({ scanStatus: 'UNKNOWN' })).rejects.toMatchObject({
       response: { code: 'MEDIA_SCAN_STATUS_FILTER_INVALID' },
