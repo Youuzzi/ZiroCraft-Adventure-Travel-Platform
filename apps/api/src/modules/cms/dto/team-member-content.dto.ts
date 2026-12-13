@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsNumber, IsObject, IsOptional, IsString,
+  ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsNumber, IsOptional, IsString,
   Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 
