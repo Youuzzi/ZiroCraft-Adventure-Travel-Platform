@@ -78,6 +78,18 @@ export class MediaStorageGateway {
     return result;
   }
 
+  async verifyObjectAbsent(input: { storageKey: string }): Promise<void> {
+    if (!input.storageKey.startsWith('private/quarantine/')
+      || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_LOOKUP_REQUEST' });
+    }
+    const result = await this.request<{ storageKey: string; objectVersions: unknown }>('/v1/objects/inspect', input);
+    if (result.storageKey !== input.storageKey || !Array.isArray(result.objectVersions)
+      || result.objectVersions.length !== 0) {
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED' });
+    }
+  }
+
   async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<MediaReadTarget> {
     const result = await this.request<MediaReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
