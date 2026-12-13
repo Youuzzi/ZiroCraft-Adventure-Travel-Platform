@@ -603,8 +603,10 @@ export class TeamMemberProfileService {
       FROM site_configurations configuration
       INNER JOIN site_configuration_revisions revision
         ON revision.id = configuration.published_revision_id
-      WHERE configuration.status = 'PUBLISHED' AND revision.status = 'PUBLISHED'
-      ORDER BY configuration.updated_at DESC LIMIT 1
+      WHERE configuration.code = 'PRIMARY'
+        AND configuration.status IN ('PUBLISHED', 'ACTIVE')
+        AND revision.status = 'PUBLISHED'
+      LIMIT 1
     `;
     const value = rows[0]?.whatsapp_number?.trim() ?? '';
     return /^\+[1-9][0-9]{7,14}$/.test(value) ? value : null;
