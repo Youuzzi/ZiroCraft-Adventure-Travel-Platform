@@ -56,7 +56,7 @@
 
 ## 5. Lifecycle media dan paparan publik
 
-> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/sg-008-cms-media-purpose-isolation-design.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
+> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/cms-media-purpose-isolation-design.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
 
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
