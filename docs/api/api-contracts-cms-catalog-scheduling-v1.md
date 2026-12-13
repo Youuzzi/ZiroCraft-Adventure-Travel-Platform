@@ -229,7 +229,7 @@ Bagian ini mencatat bentuk HTTP yang benar-benar dihasilkan controller/service p
 **Konvensi akses**
 - Semua route Admin di bawah memerlukan session autentikasi dan permission yang disebutkan pada tabel. Mutasi memakai CSRF guard.
 - Respons Admin memakai `Cache-Control: no-store`; preview media binary memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`.
-- Header `Idempotency-Key` wajib pada create upload intent, rescan, make-public, create TeamMemberProfile, reorder TeamMemberProfile, dan create CMS Page. Header dikirim sebagai `Idempotency-Key` (HTTP header case-insensitive). Key maksimum 200 karakter pada Media Runtime dan masa simpan idempotency record 24 jam.
+- Header `Idempotency-Key` wajib pada create upload intent, rescan, make-public, create TeamMemberProfile, reorder TeamMemberProfile, dan create CMS Page. Header dikirim sebagai `Idempotency-Key` (HTTP header case-insensitive). Batas 200 karakter dan masa simpan record 24 jam adalah aturan yang diverifikasi untuk Media Runtime; jangan mengasumsikan durasi penyimpanan yang sama pada command domain lain tanpa memeriksa implementasinya.
 - Publish/unpublish TeamMemberProfile dan CMS Page serta archive TeamMemberProfile memerlukan fresh TOTP step-up dalam jendela 300 detik. Make-public juga memerlukan fresh TOTP step-up 300 detik.
 - Timestamp dikirim sebagai ISO 8601; UUID memakai format UUID. Frontend harus menangani HTTP error berdasarkan status dan membaca domain `code` bila disediakan; jangan mengandalkan teks pesan untuk branching.
 
