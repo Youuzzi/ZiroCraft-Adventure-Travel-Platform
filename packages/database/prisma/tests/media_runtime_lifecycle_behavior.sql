@@ -274,7 +274,8 @@ BEGIN
      OR NOT has_table_privilege('media_cleanup_worker', 'outbox_messages', 'SELECT')
      OR NOT has_column_privilege('media_cleanup_worker', 'outbox_messages', 'lease_owner', 'UPDATE')
      OR NOT has_table_privilege('media_cleanup_worker', 'audit_events', 'INSERT')
-     OR has_table_privilege('media_cleanup_worker', 'outbox_messages', 'INSERT')
+     OR NOT has_column_privilege('media_cleanup_worker', 'outbox_messages', 'deduplication_key', 'INSERT')
+     OR has_column_privilege('media_cleanup_worker', 'outbox_messages', 'created_at', 'INSERT')
      OR has_table_privilege('media_cleanup_worker', 'restricted_evidence_records', 'SELECT') THEN
     RAISE EXCEPTION 'Media cleanup worker grants do not match the least-privilege contract';
   END IF;
