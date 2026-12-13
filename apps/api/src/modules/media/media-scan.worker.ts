@@ -48,6 +48,10 @@ function errorCode(error: unknown): string {
       return response.code;
     }
   }
+  if (error && typeof error === 'object' && 'code' in error
+    && typeof error.code === 'string' && /^[A-Z][0-9]{4}$/.test(error.code)) {
+    return error.code;
+  }
   return error instanceof Error && /^[A-Z0-9_]{1,120}$/.test(error.message)
     ? error.message
     : 'MEDIA_SCAN_ATTEMPT_FAILED';
