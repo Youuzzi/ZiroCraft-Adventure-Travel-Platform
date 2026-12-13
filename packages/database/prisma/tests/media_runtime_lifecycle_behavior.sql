@@ -177,6 +177,7 @@ INSERT INTO media_assets (
   'quarantined-test.png', 'image/png', 128, repeat('d',64),
   'CMS_CONTENT', 'PUBLIC', 'PENDING_SCAN'
 );
+SELECT set_config('sg008.quarantined_asset_id', :'quarantined_asset_id', false);
 SET SESSION AUTHORIZATION media_runtime_app_test;
 UPDATE media_assets SET storage_object_version = 'provider-generation-quarantined-0001'
 WHERE id = :'quarantined_asset_id'::uuid;
@@ -195,7 +196,7 @@ DO $quarantine_latch$
 DECLARE blocked_at TIMESTAMPTZ; caught BOOLEAN := false;
 BEGIN
   SELECT public_delivery_blocked_at INTO blocked_at
-  FROM media_assets WHERE id = :'quarantined_asset_id'::uuid;
+  FROM media_assets WHERE id = current_setting('sg008.quarantined_asset_id')::uuid;
   IF blocked_at IS NULL THEN RAISE EXCEPTION 'Quarantined public media did not latch public delivery'; END IF;
 
   BEGIN
