@@ -42,25 +42,50 @@ describe('MediaStorageGateway immutable object operations', () => {
 
   it('requests a create-only upload capability to prevent overwriting the quarantine object', async () => {
     const fetchMock = mockGatewayResponse({
-      url: 'https://storage.example.invalid/upload/one',
-      headers: { 'content-type': 'image/png' },
-      expiresAt,
+      method: 'PUT', url: 'https://storage.example.invalid/upload/one',
+      headers: { 'content-type': 'image/png' }, expiresAt,
     });
     const gateway = new MediaStorageGateway();
 
-    await gateway.createUploadTarget({
+    await expect(gateway.createUploadTarget({
       storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
       checksumSha256: 'a'.repeat(64), expiresAt,
-    });
+    })).resolves.toMatchObject({ method: 'PUT' });
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(requestBody.createOnly).toBe(true);
   });
 
+  it('accepts provider-issued POST upload capabilities and preserves the method', async () => {
+    mockGatewayResponse({
+      method: 'POST', url: 'https://storage.example.invalid/upload/one',
+      headers: { 'content-type': 'image/png' }, expiresAt,
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.createUploadTarget({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
+      checksumSha256: 'a'.repeat(64), expiresAt,
+    })).resolves.toMatchObject({ method: 'POST' });
+  });
+
+  it.each([undefined, 'PATCH', 'GET', 'DELETE'])('rejects unsupported or missing upload methods: %s', async method => {
+    mockGatewayResponse({
+      ...(method === undefined ? {} : { method }),
+      url: 'https://storage.example.invalid/upload/one',
+      headers: { 'content-type': 'image/png' }, expiresAt,
+    });
+    const gateway = new MediaStorageGateway();
+
+    await expect(gateway.createUploadTarget({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png', sizeBytes: 128,
+      checksumSha256: 'a'.repeat(64), expiresAt,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' } });
+  });
+
   it('rejects upload capability URLs containing credentials or fragments', async () => {
     mockGatewayResponse({
-      url: 'https://user:secret@storage.example.invalid/upload#fragment',
-      headers: { 'content-type': 'image/png' },
-      expiresAt,
+      method: 'PUT', url: 'https://user:secret@storage.example.invalid/upload#fragment',
+      headers: { 'content-type': 'image/png' }, expiresAt,
     });
     const gateway = new MediaStorageGateway();
 
@@ -72,9 +97,8 @@ describe('MediaStorageGateway immutable object operations', () => {
 
   it('rejects control characters in provider capability headers', async () => {
     mockGatewayResponse({
-      url: 'https://storage.example.invalid/upload/one',
-      headers: { 'x-storage-capability': 'token\r\nInjected: true' },
-      expiresAt,
+      method: 'PUT', url: 'https://storage.example.invalid/upload/one',
+      headers: { 'x-storage-capability': 'token\r\nInjected: true' }, expiresAt,
     });
     const gateway = new MediaStorageGateway();
 
