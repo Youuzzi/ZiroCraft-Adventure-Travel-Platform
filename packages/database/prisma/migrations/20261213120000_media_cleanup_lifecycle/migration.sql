@@ -43,6 +43,8 @@ GRANT SELECT ON media_asset_upload_intents, media_asset_variants,
   payment_submissions, refund_payouts, expenses,
   payment_exception_resolutions, refund_payout_exceptions
   TO media_cleanup_worker;
+GRANT UPDATE (id) ON retention_subjects, retention_assignments,
+  legal_hold_subjects, legal_hold_cases TO media_cleanup_worker;
 GRANT SELECT ON outbox_messages TO media_cleanup_worker;
 GRANT INSERT (deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status)
   ON outbox_messages TO media_cleanup_worker;
@@ -84,6 +86,19 @@ CREATE TRIGGER media_asset_upload_intents_cleanup_guard
   BEFORE UPDATE ON media_asset_upload_intents
   FOR EACH ROW EXECUTE FUNCTION guard_media_upload_intent_cleanup();
 
+
+CREATE OR REPLACE FUNCTION prevent_legal_hold_subject_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  RAISE EXCEPTION 'Legal Hold subject mappings are append-only';
+END;
+$func$;
+
+CREATE TRIGGER legal_hold_subjects_immutable
+  BEFORE UPDATE OR DELETE ON legal_hold_subjects
+  FOR EACH ROW EXECUTE FUNCTION prevent_legal_hold_subject_mutation();
 
 -- Serialize new holds and retention assignments with an in-flight asset cleanup reservation.
 CREATE OR REPLACE FUNCTION guard_media_hold_during_cleanup()
