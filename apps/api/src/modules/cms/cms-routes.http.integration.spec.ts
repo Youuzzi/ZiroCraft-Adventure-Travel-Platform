@@ -32,6 +32,10 @@ describe('CMS and Team Directory HTTP authorization', () => {
     getAdmin: vi.fn().mockResolvedValue({ id: 'profile-1' }),
     preview: vi.fn().mockResolvedValue({ revisionId: 'revision-1' }),
     updateDraft: vi.fn().mockResolvedValue({ revisionId: 'revision-2' }),
+    publish: vi.fn().mockResolvedValue({ status: 'ACTIVE', revisionId: 'revision-2' }),
+    unpublish: vi.fn().mockResolvedValue({ status: 'INACTIVE', revisionId: 'revision-2' }),
+    archive: vi.fn().mockResolvedValue({ status: 'ARCHIVED', version: 3 }),
+    reorder: vi.fn().mockResolvedValue({ orderedProfileIds: ['00000000-0000-4000-8000-000000000001'], replayed: false }),
   };
 
   beforeEach(async () => {
@@ -306,6 +310,93 @@ describe('CMS and Team Directory HTTP authorization', () => {
 
     expect(response.status).toBe(400);
     expect(profiles.updateDraft).not.toHaveBeenCalled();
+  });
+
+  it('requires permission, CSRF, and recent MFA before publishing or archiving Team Directory profiles', async () => {
+    const profileId = '00000000-0000-4000-8000-000000000001';
+    const revisionId = '00000000-0000-4000-8000-000000000002';
+    currentUser.permissions = ['cms.team_member.publish', 'cms.team_member.archive'];
+
+    const publish = () => fetch(`${baseUrl}/admin/team-members/${profileId}/publish`, {
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedRevisionId: revisionId }),
+    });
+    const publishWithoutStepUp = await publish();
+    expect(publishWithoutStepUp.status).toBe(403);
+    expect(profiles.publish).not.toHaveBeenCalled();
+
+    currentUser.mfaEnabled = true;
+    currentUser.mfaMethod = 'TOTP';
+    currentUser.mfaVerifiedAt = new Date().toISOString();
+    const published = await publish();
+    expect(published.status).toBe(201);
+    expect(profiles.publish).toHaveBeenCalledWith(profileId, revisionId, 'user-1', expect.any(Object));
+
+    const archive = () => fetch(`${baseUrl}/admin/team-members/${profileId}/archive`, {
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedVersion: 2, reason: 'Profil tidak lagi digunakan.' }),
+    });
+    const archived = await archive();
+    expect(archived.status).toBe(201);
+    expect(profiles.archive).toHaveBeenCalledWith(
+      profileId, 2, 'Profil tidak lagi digunakan.', 'user-1', expect.any(Object),
+    );
+  });
+
+  it('requires the publish permission, CSRF, and recent MFA before unpublishing Team Directory profiles', async () => {
+    const profileId = '00000000-0000-4000-8000-000000000001';
+    const revisionId = '00000000-0000-4000-8000-000000000002';
+    currentUser.permissions = ['cms.team_member.read', 'cms.team_member.publish'];
+    currentUser.mfaEnabled = true;
+    currentUser.mfaMethod = 'TOTP';
+    currentUser.mfaVerifiedAt = new Date().toISOString();
+
+    const withoutCsrf = await fetch(`${baseUrl}/admin/team-members/${profileId}/unpublish`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedPublishedRevisionId: revisionId }),
+    });
+    expect(withoutCsrf.status).toBe(403);
+    expect(profiles.unpublish).not.toHaveBeenCalled();
+
+    const accepted = await fetch(`${baseUrl}/admin/team-members/${profileId}/unpublish`, {
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedPublishedRevisionId: revisionId }),
+    });
+    expect(accepted.status).toBe(201);
+    expect(profiles.unpublish).toHaveBeenCalledWith(profileId, revisionId, 'user-1', expect.any(Object));
+  });
+
+  it('requires reorder permission and CSRF before changing Team Directory order', async () => {
+    const profileId = '00000000-0000-4000-8000-000000000001';
+    currentUser.permissions = ['cms.team_member.read', 'cms.team_member.reorder'];
+    const body = {
+      orderedProfileIds: [profileId],
+      expectedVersions: { [profileId]: 2 },
+    };
+    const withoutCsrf = await fetch(`${baseUrl}/admin/team-members/order`, {
+      method: 'PUT',
+      headers: { cookie, 'content-type': 'application/json', 'idempotency-key': 'team-order-1' },
+      body: JSON.stringify(body),
+    });
+    expect(withoutCsrf.status).toBe(403);
+    expect(profiles.reorder).not.toHaveBeenCalled();
+
+    const accepted = await fetch(`${baseUrl}/admin/team-members/order`, {
+      method: 'PUT',
+      headers: {
+        cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json',
+        'idempotency-key': 'team-order-1',
+      },
+      body: JSON.stringify(body),
+    });
+    expect(accepted.status).toBe(200);
+    expect(profiles.reorder).toHaveBeenCalledWith(
+      [profileId], { [profileId]: 2 }, 'user-1', 'team-order-1', expect.any(Object),
+    );
   });
 
   it('keeps Team Directory admin reads protected and does not let ordinary read permission preview drafts', async () => {
