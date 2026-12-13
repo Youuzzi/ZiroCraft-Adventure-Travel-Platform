@@ -53,8 +53,8 @@ Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade
 Migration membuat role grup media_cleanup_worker sebagai NOLOGIN. Provision login khusus dan jangan gunakan DATABASE_URL API, scanner, atau variant worker:
 
 ~~~sql
-CREATE ROLE media_cleanup_worker LOGIN;
-GRANT media_cleanup_worker TO media_cleanup_worker;
+CREATE ROLE media_cleanup_worker_login LOGIN;
+GRANT media_cleanup_worker TO media_cleanup_worker_login;
 ~~~
 
 Set MEDIA_CLEANUP_DATABASE_URL ke koneksi login cleanup tersebut. Role membutuhkan SELECT terbatas untuk MediaAsset, UploadIntent, MediaAssetVariant, RetentionSubject/Assignment, LegalHoldSubject/Case, seluruh asosiasi CMS/Catalog/Finance, dan Outbox; UPDATE hanya untuk lease/status Outbox, state cleanup UploadIntent, serta deletion latch MediaAsset. Privilege UPDATE(id) pada tabel retensi/Legal Hold hanya untuk row locking; trigger immutable mencegah perubahan isi subject/assignment. INSERT Outbox dibatasi ke kolom yang diperlukan untuk membuat cleanup candidate. Role tidak dapat membaca RestrictedEvidence atau mengubah scan state/visibility.
