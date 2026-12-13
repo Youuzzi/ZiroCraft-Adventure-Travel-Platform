@@ -41,8 +41,8 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
       await db.$executeRaw`DELETE FROM audit_events WHERE entity_type='PAGE' AND entity_id=${pageId}::uuid`;
       await db.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type='PAGE' AND aggregate_id=${pageId}::uuid`;
       await db.$executeRaw`UPDATE pages SET current_draft_revision_id=NULL,published_revision_id=NULL WHERE id=${pageId}::uuid`;
-      await db.$executeRaw`DELETE FROM pages WHERE id=${pageId}::uuid`;
       await db.$executeRaw`DELETE FROM page_revisions WHERE page_id=${pageId}::uuid`;
+      await db.$executeRaw`DELETE FROM pages WHERE id=${pageId}::uuid`;
       await db.$executeRaw`DELETE FROM slug_redirects WHERE entity_type='PAGE' AND old_slug IN (${originalSlug},${renamedSlug})`;
       await db.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'cms.page.create:' + userId} AND idempotency_key=${key}`;
     }
