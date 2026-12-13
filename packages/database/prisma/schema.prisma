@@ -302,7 +302,9 @@ model TeamMemberProfile {
   rel_current_draft_revision_id TeamMemberProfileRevision? @relation("R_team_member_profiles_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, team_member_profile_id], onDelete: Restrict, onUpdate: Restrict)
   rel_published_revision_id TeamMemberProfileRevision? @relation("R_team_member_profiles_published_revision_id", fields: [published_revision_id, id], references: [id, team_member_profile_id], onDelete: Restrict, onUpdate: Restrict)
   rel_team_member_profile_revisions_team_member_profile_id TeamMemberProfileRevision[] @relation("R_team_member_profile_revisions_team_member_profile_id")
-  @@unique([slug])
+  @@unique([slug], map: "team_member_profiles_slug_uq")
+  @@index([status, sort_order, id], map: "team_member_profiles_public_directory_idx")
+  @@index([category_code, status, sort_order, id], map: "team_member_profiles_admin_filter_idx")
   @@map("team_member_profiles")
 }
 
@@ -321,8 +323,9 @@ model TeamMemberProfileRevision {
   rel_team_member_profiles_current_draft_revision_id TeamMemberProfile[] @relation("R_team_member_profiles_current_draft_revision_id")
   rel_team_member_profiles_published_revision_id TeamMemberProfile[] @relation("R_team_member_profiles_published_revision_id")
   rel_team_member_profile_revision_media_team_member_profile_revision_id TeamMemberProfileRevisionMedia[] @relation("R_team_member_profile_revision_media_team_member_profile_revision_id")
-  @@unique([team_member_profile_id, revision_number])
-  @@unique([id, team_member_profile_id])
+  @@unique([team_member_profile_id, revision_number], map: "team_member_profile_revisions_owner_number_uq")
+  @@unique([id, team_member_profile_id], map: "team_member_profile_revisions_id_owner_uq")
+  @@index([team_member_profile_id, status, revision_number(sort: Desc)], map: "team_member_profile_revisions_owner_status_idx")
   @@map("team_member_profile_revisions")
 }
 
@@ -339,7 +342,8 @@ model TeamMemberProfileRevisionMedia {
 
   rel_team_member_profile_revision_id TeamMemberProfileRevision @relation("R_team_member_profile_revision_media_team_member_profile_revision_id", fields: [team_member_profile_revision_id, team_member_profile_id], references: [id, team_member_profile_id], onDelete: Restrict, onUpdate: Restrict)
   rel_media_asset_id MediaAsset @relation("R_team_member_profile_revision_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  @@unique([team_member_profile_revision_id, media_asset_id, usage_role])
+  @@unique([team_member_profile_revision_id, media_asset_id, usage_role], map: "team_member_profile_revision_media_unique_uq")
+  @@index([media_asset_id, team_member_profile_revision_id], map: "team_member_profile_revision_media_asset_idx")
   @@map("team_member_profile_revision_media")
 }
 
