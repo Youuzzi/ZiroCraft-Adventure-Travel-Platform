@@ -101,7 +101,9 @@ CREATE TABLE team_member_profile_revisions (
        AND trunc((content_snapshot->>'reviewCount')::numeric) = (content_snapshot->>'reviewCount')::numeric)
     )
     AND jsonb_typeof(content_snapshot->'specialties') = 'array'
+    AND jsonb_array_length(content_snapshot->'specialties') <= 20
     AND jsonb_typeof(content_snapshot->'credentials') = 'array'
+    AND jsonb_array_length(content_snapshot->'credentials') <= 30
   ),
   CONSTRAINT team_member_profile_revisions_owner_number_uq
     UNIQUE (team_member_profile_id, revision_number),
@@ -172,7 +174,7 @@ DECLARE
 BEGIN
   IF NEW.content_snapshot ? 'experienceStartYear'
      AND NEW.content_snapshot->'experienceStartYear' <> 'null'::jsonb
-     AND (NEW.content_snapshot->>'experienceStartYear')::INTEGER > current_year THEN
+     AND (NEW.content_snapshot->>'experienceStartYear')::NUMERIC > current_year THEN
     RAISE EXCEPTION 'Team member experience start year cannot be in the future';
   END IF;
 
@@ -201,7 +203,7 @@ BEGIN
         RAISE EXCEPTION 'Team member credential year is invalid';
       END IF;
       IF trunc((item->>'year')::numeric) <> (item->>'year')::numeric
-         OR (item->>'year')::integer NOT BETWEEN 1900 AND current_year THEN
+         OR (item->>'year')::numeric NOT BETWEEN 1900 AND current_year THEN
         RAISE EXCEPTION 'Team member credential year is invalid';
       END IF;
     END IF;
