@@ -166,6 +166,49 @@ END;
 $scanner_latch$;
 RESET SESSION AUTHORIZATION;
 
+-- QUARANTINED results must close public delivery just like REJECTED results.
+SELECT gen_random_uuid() AS quarantined_asset_id \\gset
+INSERT INTO media_assets (
+  id, storage_key, original_filename, mime_type, size_bytes, checksum,
+  purpose, visibility, scan_status
+) VALUES (
+  :'quarantined_asset_id'::uuid,
+  'private/quarantine/sg008-quarantined-test-' || :'quarantined_asset_id',
+  'quarantined-test.png', 'image/png', 128, repeat('d',64),
+  'CMS_CONTENT', 'PUBLIC', 'PENDING_SCAN'
+);
+SET SESSION AUTHORIZATION media_runtime_app_test;
+UPDATE media_assets SET storage_object_version = 'provider-generation-quarantined-0001'
+WHERE id = :'quarantined_asset_id'::uuid;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION media_scanner;
+UPDATE media_assets
+SET scan_status = 'CLEAN', scanned_at = clock_timestamp(),
+    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.0', scan_result_code = 'NO_THREATS'
+WHERE id = :'quarantined_asset_id'::uuid;
+UPDATE media_assets
+SET scan_status = 'QUARANTINED', scanned_at = clock_timestamp(),
+    scan_engine = 'ci-test-engine', scan_engine_version = '1.0.1', scan_result_code = 'MANUAL_REVIEW_REQUIRED'
+WHERE id = :'quarantined_asset_id'::uuid;
+DO $quarantine_latch$
+DECLARE blocked_at TIMESTAMPTZ; caught BOOLEAN := false;
+BEGIN
+  SELECT public_delivery_blocked_at INTO blocked_at
+  FROM media_assets WHERE id = :'quarantined_asset_id'::uuid;
+  IF blocked_at IS NULL THEN RAISE EXCEPTION 'Quarantined public media did not latch public delivery'; END IF;
+
+  BEGIN
+    UPDATE media_assets SET scan_status = 'CLEAN', scan_result_code = 'NO_THREATS'
+    WHERE id = current_setting('sg008.quarantined_asset_id')::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Quarantined scanner result was mutable'; END IF;
+END;
+$quarantine_latch$;
+RESET SESSION AUTHORIZATION;
+
 -- A separate asset proves the CLEAN transition requires complete provenance and is terminal.
 SELECT gen_random_uuid() AS clean_asset_id \gset
 INSERT INTO media_assets (
