@@ -1,6 +1,6 @@
 # Spesifikasi Modul Profil Tim dan Pemandu — V1
 
-> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Pada PR #137 sudah tersedia schema/migration additive, TeamMemberProfile service dan endpoint Admin/Public, validasi revision, asosiasi media, publish lifecycle, public safe-media delivery, serta cache invalidation event. Perubahan belum di-merge. Preview saat ini baru mengembalikan metadata media; jalur penyajian binary draft yang tetap terikat session Admin belum selesai. UI dan E2E upload-to-public-delivery juga masih harus dituntaskan. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
+> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Pada PR #137 sudah tersedia schema/migration additive, TeamMemberProfile service dan endpoint Admin/Public, validasi revision, asosiasi media, publish lifecycle, public safe-media delivery, serta cache invalidation event. Perubahan belum di-merge. Preview metadata dan endpoint streaming binary safe variant yang tetap terikat session/permission Admin sudah ditambahkan. Kontrak adapter storage untuk streaming exact derived object version sudah ditetapkan, tetapi bukti provider/staging belum tersedia. UI dan E2E upload-to-public-delivery masih harus dituntaskan. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
 
 ## 1. Tujuan
 
