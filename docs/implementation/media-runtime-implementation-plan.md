@@ -8,15 +8,15 @@
 
 Spesifikasi kanonis yang mengatur implementasi:
 
-- [Desain Isolasi Purpose Media CMS SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
+- [Desain Isolasi Purpose Media CMS SG-008 V1](./cms-media-purpose-isolation-design.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
 - [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md) — perilaku publikasi CMS, revision, media, dan delivery publik.
 - [Kontrak API CMS/Catalog/Scheduling V1](../api/api-contracts-cms-catalog-scheduling-v1.md) — route, DTO, response, permission, dan error kanonis.
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md) — penegakan permission dan resource scope.
 - [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md) — kepemilikan modul, port, transaction context, Outbox, dan penanganan kegagalan.
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
-- [Spesifikasi Implementasi Runtime Media SG-008](./sg-008-media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
-- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./sg-001-sg-008-frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./sg-001-sg-008-documentation-and-test-traceability.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
+- [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
+- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./documentation-and-test-traceability.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
 
 Selama tahap Docs-First, dokumen kanonis boleh direvisi melalui PR dokumentasi yang ditinjau untuk memperbaiki konflik, keputusan baru, atau bukti yang terverifikasi. Setelah kontrak disetujui sebagai baseline implementasi, PR runtime tidak boleh mengubahnya secara diam-diam. Jika kode menunjukkan kontradiksi/kebutuhan baru, hentikan pekerjaan terkait dan ajukan perubahan terpisah dengan bukti, dampak, dan persetujuan.
 
@@ -49,7 +49,7 @@ Kontrak API sudah menetapkan endpoint yang dibatasi per domain. Jangan membuat e
 
 ## 3. Gerbang wajib sebelum aktivasi runtime
 
-1. **Preflight data target:** jalankan `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang berisi data. CI hanya memvalidasi script pada database bersih; CI tidak memeriksa database developer, staging, atau production.
+1. **Preflight data target:** jalankan `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang berisi data. CI hanya memvalidasi script pada database bersih; CI tidak memeriksa database developer, staging, atau production.
 2. **Preflight storage:** verifikasi setiap objek yang direferensikan tersedia, semantik versi immutable/write-once didukung, dan byte aktual cocok dengan size/checksum/MIME yang tersimpan. Catat manifest berversi. Hentikan proses jika ada objek hilang, checksum mismatch, provenance tidak diketahui, penggunaan lintas purpose, atau penggunaan ulang asset keuangan dalam purpose yang sama.
 3. **Keputusan provider:** pilih dan verifikasi adapter object storage private quarantine, scanner, serta strategi delivery/CDN sebelum mengaktifkan upload atau delivery media publik. Pilihan vendor tidak membuka kembali baseline schema/API yang telah ditetapkan.
 4. **Provisioning keamanan:** sediakan credential least-privilege aplikasi/scanner, rotasi secret, worker identity, private bucket policy, cache invalidation, monitoring, dan retry penghapusan.
