@@ -227,9 +227,13 @@ export class TeamMemberProfileService {
         return { teamMemberProfileId: existing[0].response_reference, replayed: true };
       }
 
+      const nextOrder = await tx.$queryRaw<Array<{ sort_order: number }>>`
+        SELECT COALESCE(MAX(sort_order), -1) + 1 AS sort_order
+        FROM team_member_profiles WHERE status <> 'ARCHIVED'
+      `;
       await tx.$executeRaw`
-        INSERT INTO team_member_profiles (id, slug, category_code)
-        VALUES (${profileId}::uuid, ${input.slug}, ${input.categoryCode})
+        INSERT INTO team_member_profiles (id, slug, category_code, sort_order)
+        VALUES (${profileId}::uuid, ${input.slug}, ${input.categoryCode}, ${nextOrder[0]?.sort_order ?? 0})
       `;
       await tx.$executeRaw`
         INSERT INTO team_member_profile_revisions (
@@ -256,6 +260,9 @@ export class TeamMemberProfileService {
   async updateDraft(
     profileId: string, input: UpdateTeamMemberProfileDraftDto, actor: string, ctx: AuditRequestContext,
   ) {
+    if (!Object.prototype.hasOwnProperty.call(input, 'expectedRevisionId')) {
+      throw new BadRequestException({ code: 'TEAM_MEMBER_EXPECTED_REVISION_REQUIRED' });
+    }
     const content = this.toSnapshot(input.content);
     const associations = this.normalizeAssociations(input.mediaAssociations);
     return this.prisma.$transaction(async tx => {
@@ -469,10 +476,16 @@ export class TeamMemberProfileService {
       }
       const profiles = await tx.$queryRaw<ProfileRow[]>`
         SELECT * FROM team_member_profiles
-        WHERE id = ANY(${orderedProfileIds}::uuid[])
+        WHERE status <> 'ARCHIVED'
         ORDER BY id FOR UPDATE
       `;
-      if (profiles.length !== orderedProfileIds.length) throw new NotFoundException({ code: 'TEAM_MEMBER_REORDER_PROFILE_NOT_FOUND' });
+      if (profiles.length !== orderedProfileIds.length
+        || profiles.some(profile => !orderedProfileIds.includes(profile.id))) {
+        throw new ConflictException({ code: 'TEAM_MEMBER_REORDER_SET_STALE' });
+      }
+      if (Object.keys(expectedVersions).length !== profiles.length) {
+        throw new BadRequestException({ code: 'TEAM_MEMBER_REORDER_VERSIONS_INVALID' });
+      }
       for (const profile of profiles) {
         if (profile.status === 'ARCHIVED') throw new ConflictException({ code: 'TEAM_MEMBER_REORDER_ARCHIVED_PROFILE' });
         if (expectedVersions[profile.id] !== profile.version) {
@@ -541,6 +554,10 @@ export class TeamMemberProfileService {
       displayName: row.content_snapshot.displayName,
       roleLabel: row.content_snapshot.roleLabel,
       experienceLabel: row.content_snapshot.experienceLabel,
+      experienceStartYear: row.content_snapshot.experienceStartYear,
+      tripCount: row.content_snapshot.tripCount,
+      ratingValue: row.content_snapshot.ratingValue,
+      reviewCount: row.content_snapshot.reviewCount,
       specialties: row.content_snapshot.specialties,
       portrait: row.portrait_media_asset_id ? await this.mediaDelivery.resolveTeamMemberProfileMedia({
         teamMemberProfileRevisionId: row.revision_id, mediaAssetId: row.portrait_media_asset_id, usageRole: 'PORTRAIT',
