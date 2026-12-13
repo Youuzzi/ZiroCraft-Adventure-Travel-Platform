@@ -44,6 +44,8 @@ GRANT SELECT ON media_asset_upload_intents, media_asset_variants,
   payment_exception_resolutions, refund_payout_exceptions
   TO media_cleanup_worker;
 GRANT SELECT ON outbox_messages TO media_cleanup_worker;
+GRANT INSERT (deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status)
+  ON outbox_messages TO media_cleanup_worker;
 GRANT UPDATE (status, available_at, lease_owner, lease_until, attempt_count, last_error, processed_at, dead_lettered_at)
   ON outbox_messages TO media_cleanup_worker;
 GRANT UPDATE (status, delete_reserved_at, deleted_at, updated_at)
