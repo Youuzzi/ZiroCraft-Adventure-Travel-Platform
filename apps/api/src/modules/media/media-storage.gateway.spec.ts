@@ -180,7 +180,8 @@ describe('MediaStorageGateway immutable object operations', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       storageKey: 'private/derived/asset-1/display', objectVersion: version,
     });
-    expect(String(fetchMock.mock.calls[0]?.[1]?.headers)).not.toContain('storage.example');
+    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>).authorization)
+      .toBe('Bearer test-only-gateway-key');
   });
 
   it('rejects unsafe media types from the private object read gateway', async () => {
