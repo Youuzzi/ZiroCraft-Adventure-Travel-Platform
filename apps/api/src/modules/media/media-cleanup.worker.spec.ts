@@ -67,7 +67,7 @@ describe('MediaCleanupWorker', () => {
       storage_delete_reserved_at: null, storage_delete_started_at: null, storage_deleted_at: null,
     };
     const intent = {
-      id: intentId, status: 'REVOKED', claimed_at: null, delete_reserved_at: null, deleted_at: null,
+      id: intentId, status: 'REVOKED', uploaded_at: oldDate, claimed_at: null, delete_reserved_at: null, deleted_at: null,
     };
     const tx = {
       $queryRaw: vi.fn()
