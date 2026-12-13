@@ -25,6 +25,7 @@ function setup(options: {
   pageAssets?: Array<{ media_asset_id: string }>;
   siteAssets?: Array<{ media_asset_id: string }>;
   catalogAssets?: Array<{ media_asset_id: string }>;
+  teamAssets?: Array<{ media_asset_id: string }>;
   variantVersions?: typeof versions;
 } = {}) {
   const messages = options.messages ?? [approvedMessage];
@@ -35,6 +36,7 @@ function setup(options: {
     if (sql.includes('FROM page_revision_media')) return options.pageAssets ?? [{ media_asset_id: assetId }, { media_asset_id: assetId2 }];
     if (sql.includes('FROM site_configuration_revision_media')) return options.siteAssets ?? [];
     if (sql.includes('FROM travel_product_revision_media')) return options.catalogAssets ?? [{ media_asset_id: assetId }];
+    if (sql.includes('FROM team_member_profile_revision_media')) return options.teamAssets ?? [{ media_asset_id: assetId2 }];
     if (sql.includes('FROM outbox_messages')) return [{ id: approvedMessage.id }];
     return [];
   });
@@ -116,6 +118,24 @@ describe('MediaCacheInvalidationWorker', () => {
 
     expect(query.mock.calls.some(call => call[0].join(' ').includes('travel_product_revision_media'))).toBe(true);
     expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId }));
+    await worker.onModuleDestroy();
+  });
+
+  it('resolves Team Directory revision assets for publish lifecycle and reorder events', async () => {
+    configure();
+    const message: TestMessage = {
+      ...approvedMessage,
+      aggregate_type: 'TEAM_MEMBER_PROFILE',
+      aggregate_id: '77777777-7777-4777-8777-777777777777',
+      event_type: 'cms.team_member.reordered.v1',
+      payload: { profileId: '77777777-7777-4777-8777-777777777777' },
+    };
+    const { worker, gateway, query } = setup({ messages: [message], teamAssets: [{ media_asset_id: assetId2 }] });
+
+    await worker.onModuleInit();
+
+    expect(query.mock.calls.some(call => call[0].join(' ').includes('team_member_profile_revision_media'))).toBe(true);
+    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId2 }));
     await worker.onModuleDestroy();
   });
 
