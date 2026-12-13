@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException,
+  BadRequestException, ConflictException, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
@@ -12,6 +12,7 @@ import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import type { TeamMemberMediaAssociationDto } from './dto/team-member-media-association.dto.js';
 import type { UpdateTeamMemberProfileDraftDto } from './dto/update-team-member-profile-draft.dto.js';
 
+type TransactionExecutor = Pick<PrismaService, '$queryRaw' | '$queryRawUnsafe' | '$executeRaw'>;
 type CategoryCode = 'GUIDE' | 'ASSISTANT' | 'PORTER' | 'DOCUMENTER' | 'ADMIN';
 type ProfileStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 type ContentSnapshot = {
@@ -173,6 +174,7 @@ export class TeamMemberProfileService {
         AND asset.storage_object_version IS NOT NULL
         AND asset.storage_delete_reserved_at IS NULL
         AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
+        AND asset.public_delivery_blocked_at IS NULL AND asset.visibility IN ('PRIVATE', 'PUBLIC')
       ORDER BY association.usage_role, association.sort_order, association.media_asset_id
     `;
     const media = await Promise.all(associations.map(async association => {
@@ -321,7 +323,10 @@ export class TeamMemberProfileService {
       if (!profile) throw new NotFoundException({ code: 'TEAM_MEMBER_PROFILE_NOT_FOUND' });
       if (profile.status === 'ARCHIVED') throw new ConflictException({ code: 'TEAM_MEMBER_PROFILE_ARCHIVED' });
 
-      if (!profile.current_draft_revision_id && profile.published_revision_id === expectedRevisionId) {
+      if (!profile.current_draft_revision_id && profile.published_revision_id === expectedRevisionId && profile.status === 'ACTIVE') {
+        return { teamMemberProfileId: profileId, revisionId: expectedRevisionId, status: 'ACTIVE', reactivated: false };
+      }
+      if (!profile.current_draft_revision_id && profile.published_revision_id === expectedRevisionId && profile.status === 'INACTIVE') {
         await this.lockPublishMedia(tx, profileId, expectedRevisionId);
         await tx.$executeRaw`
           UPDATE team_member_profiles SET status = 'ACTIVE', version = version + 1
@@ -611,7 +616,7 @@ export class TeamMemberProfileService {
   }
 
   private async lockMediaAssets(
-    tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
+    tx: TransactionExecutor,
     mediaAssetIds: string[],
   ) {
     const ids = [...new Set(mediaAssetIds)].sort();
