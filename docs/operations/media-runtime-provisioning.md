@@ -61,7 +61,7 @@ Set MEDIA_CLEANUP_DATABASE_URL ke koneksi login cleanup tersebut. Role membutuhk
 
 Konfigurasi worker:
 - `MEDIA_CLEANUP_DATABASE_URL` untuk koneksi database khusus.
-- `MEDIA_STORAGE_ADAPTER=local` untuk V1; `MEDIA_STORAGE_ROOT` dan `MEDIA_STORAGE_SIGNING_KEY` harus sama dengan konfigurasi API agar worker menghapus exact object version pada persistent filesystem yang sama.
+- `MEDIA_STORAGE_ADAPTER=local` untuk V1; `MEDIA_STORAGE_ROOT`, `MEDIA_STORAGE_SIGNING_KEY`, dan `MEDIA_STORAGE_PUBLIC_BASE_URL` harus sama dengan konfigurasi API agar worker memakai persistent filesystem dan konfigurasi adapter yang sama.
 - `MEDIA_STORAGE_GATEWAY_URL` dan `MEDIA_STORAGE_GATEWAY_API_KEY` hanya diperlukan pada mode provider.
 - `MEDIA_PUBLIC_DELIVERY_GATEWAY_URL` dan `MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY` hanya diperlukan pada mode provider; mode lokal melakukan no-op invalidation karena public GET selalu memeriksa database dan no-store.
 
@@ -128,13 +128,11 @@ GRANT media_public_delivery TO media_public_delivery_worker;
 
 Set `MEDIA_PUBLIC_READ_DATABASE_URL` ke login tersebut. Role hanya mendapat SELECT atas MediaAsset, MediaAssetVariant, association CMS/Catalog, owner, dan published revision. Role ini tidak dapat mengubah visibility/latch, scan status, object version, Outbox, atau AuditEvent.
 
-## Scanner gateway
+## Pemindaian virus
 
-Konfigurasikan kedua secret berikut bersama-sama:
-- MEDIA_SCANNER_GATEWAY_URL: root HTTPS endpoint milik adapter scanner deployment.
-- MEDIA_SCANNER_GATEWAY_API_KEY: credential bearer yang disimpan di secret manager.
+Untuk V1 lokal, gunakan `MEDIA_SCANNER_ADAPTER=clamav`, `MEDIA_STORAGE_ADAPTER=local`, `MEDIA_SCANNER_DATABASE_URL`, dan daemon ClamAV pada jaringan privat/loopback. Mode ini membaca object quarantine exact-version melalui filesystem lokal dan tidak memerlukan gateway scanner eksternal.
 
-Worker memanggil POST /v1/scans dengan storageKey, objectVersion, MIME, ukuran, dan SHA-256. Adapter wajib membaca objek privat berdasarkan exact objectVersion, bukan key terbaru. Response wajib mengembalikan object version yang sama, status CLEAN, REJECTED, atau QUARANTINED, nama engine, versi engine, dan result code. Worker menolak mismatch versi atau response yang tidak valid.
+Mode provider dapat menggunakan pasangan `MEDIA_SCANNER_GATEWAY_URL` (root HTTPS) dan `MEDIA_SCANNER_GATEWAY_API_KEY` (bearer secret dari secret manager). Worker memanggil POST /v1/scans dengan storageKey, objectVersion, MIME, ukuran, dan SHA-256. Adapter wajib membaca objek privat berdasarkan exact objectVersion, bukan key terbaru. Response wajib mengembalikan object version yang sama, status CLEAN, REJECTED, atau QUARANTINED, nama engine, versi engine, dan result code. Worker menolak mismatch versi atau response yang tidak valid.
 
 Scanner gateway tidak boleh membuat objek publik, mengembalikan URL baca publik, atau mengubah object version. Semua perubahan status dan provenance ditulis worker melalui role database khusus.
 
@@ -149,13 +147,11 @@ GRANT media_variant_processor TO media_variant_worker;
 
 Simpan credential hanya di secret manager dan set `MEDIA_VARIANT_DATABASE_URL` ke koneksi khusus login tersebut. Hak role grup dibatasi untuk membaca metadata MediaAsset, mengambil row lock dengan privilege UPDATE hanya pada kolom identity yang tidak dapat diubah, mengklaim/menyelesaikan Outbox, membaca/menulis MediaAssetVariant, dan menulis AuditEvent. Role ini tidak mendapat UPDATE pada scan state, object version, visibility, atau deletion latch.
 
-## Byte inspection dan safe image variants
+## Pemeriksaan byte dan safe image variants
 
-Konfigurasikan pasangan secret berikut hanya pada runtime yang mengaktifkan pemrosesan media:
-- MEDIA_IMAGE_PROCESSING_GATEWAY_URL: root HTTPS endpoint adapter pemrosesan byte/gambar.
-- MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY: bearer credential dari secret manager.
+Untuk V1 lokal, `MEDIA_STORAGE_ADAPTER=local` mengaktifkan pemrosesan JPEG/PNG melalui decoder `jpeg-js` dan `pngjs` di dalam `MediaVariantWorker`; konfigurasi `MEDIA_VARIANT_DATABASE_URL` dan filesystem lokal yang sama wajib tersedia. Jalur ini tidak memerlukan layanan pemrosesan gambar eksternal.
 
-Kontrak adapter adalah POST /v1/image-inspections. Input menunjuk storageKey privat dan objectVersion yang sudah dipin, beserta metadata ekspektasi dari MediaAsset. Adapter wajib membaca byte versi tersebut (bukan key terbaru), mendeteksi format dari byte aktual, memverifikasi checksum/ukuran, menolak file rusak dan decompression bomb, membatasi dimensi maksimal 12.000 px per sisi dan total 40 MP, menghapus EXIF/lokasi, menormalisasi orientasi, lalu menghasilkan dua turunan immutable: PUBLIC_THUMBNAIL dan PUBLIC_DISPLAY.
+Mode provider dapat memakai pasangan `MEDIA_IMAGE_PROCESSING_GATEWAY_URL` (root HTTPS) dan `MEDIA_IMAGE_PROCESSING_GATEWAY_API_KEY` (bearer secret dari secret manager). Kontrak adapter adalah POST /v1/image-inspections. Input menunjuk storageKey privat dan objectVersion yang sudah dipin, beserta metadata ekspektasi dari MediaAsset. Adapter wajib membaca byte versi tersebut (bukan key terbaru), mendeteksi format dari byte aktual, memverifikasi checksum/ukuran, menolak file rusak dan decompression bomb, membatasi dimensi maksimal 12.000 px per sisi dan total 40 MP, menghapus EXIF/lokasi, menormalisasi orientasi, lalu menghasilkan dua turunan immutable: PUBLIC_THUMBNAIL dan PUBLIC_DISPLAY.
 
 Turunan tetap ditulis ke prefix privat `private/derived/`; nama profil tidak memberi izin publik. Response harus mengikat source object version dan checksum yang sama, mengonfirmasi EXIF removal/orientation normalization, menyertakan dimensi aktual, serta metadata exact-version dan SHA-256 untuk kedua varian. Runtime menolak response yang tidak lengkap, versi sumber berbeda, dimensi di luar batas, profil ganda/hilang, atau key varian di luar prefix privat. Gateway ini belum menjadi jalur delivery dan tidak dengan sendirinya mengubah visibility MediaAsset.
 
@@ -175,7 +171,7 @@ Kegagalan transient dijadwalkan ulang dengan exponential backoff; setelah delapa
 
 ## Operasional fail-closed
 
-Pada mode lokal, scanner ClamAV memerlukan `MEDIA_SCANNER_DATABASE_URL`, `MEDIA_STORAGE_ADAPTER=local`, dan daemon ClamAV yang tersedia; variant worker memerlukan `MEDIA_VARIANT_DATABASE_URL` serta filesystem yang sama. Public read memerlukan `MEDIA_PUBLIC_READ_DATABASE_URL`; kegagalan koneksi atau ketidakcocokan publikasi/versi harus gagal tertutup. Cache invalidation eksternal tidak diperlukan pada mode lokal karena setiap request memeriksa PostgreSQL dan tidak di-cache.
+Pada mode lokal, scanner ClamAV memerlukan `MEDIA_SCANNER_ADAPTER=clamav`, `MEDIA_SCANNER_DATABASE_URL`, `MEDIA_STORAGE_ADAPTER=local`, konfigurasi filesystem (`MEDIA_STORAGE_ROOT`, `MEDIA_STORAGE_SIGNING_KEY`, `MEDIA_STORAGE_PUBLIC_BASE_URL`), dan daemon ClamAV yang tersedia. Variant worker memerlukan `MEDIA_VARIANT_DATABASE_URL` serta filesystem yang sama. Cleanup worker juga memakai konfigurasi filesystem yang sama. Public read memerlukan `MEDIA_PUBLIC_READ_DATABASE_URL`; kegagalan koneksi atau ketidakcocokan publikasi/versi harus gagal tertutup. Cache invalidation eksternal tidak diperlukan pada mode lokal karena setiap request memeriksa PostgreSQL dan tidak di-cache.
 
 Pada mode provider, pasangan database URL/gateway URL/API key scanner, variant, storage, dan public delivery harus lengkap sesuai worker yang diaktifkan. Public read gagal tertutup jika read database atau public delivery adapter tidak tersedia. Asset tetap PENDING_SCAN dan tidak boleh dipublikasikan atau diklaim sebagai CLEAN.
 
