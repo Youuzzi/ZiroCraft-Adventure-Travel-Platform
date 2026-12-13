@@ -18,7 +18,7 @@ export interface MediaUploadIntentInput {
 }
 type NormalizedMediaUploadInput = MediaUploadIntentInput;
 
-interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; }
+interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; }
 interface MediaAssetRow {
   id: string; storage_key: string; original_filename: string; mime_type: string;
   size_bytes: bigint; checksum: string; purpose: string; visibility: string;
@@ -273,8 +273,27 @@ export class MediaRuntimeService {
     actor: string,
     ctx: AuditRequestContext,
   ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
+    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'CMS_CATALOG');
+  }
+
+  async completeRefundPayoutExceptionProofUpload(
+    mediaAssetId: string,
+    exceptionId: string,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
+    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'REFUND_PROOF', exceptionId);
+  }
+
+  private async completeVerifiedUpload(
+    mediaAssetId: string,
+    actor: string,
+    ctx: AuditRequestContext,
+    domain: 'CMS_CATALOG' | 'REFUND_PROOF',
+    exceptionId?: string,
+  ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
     const initial = await this.prisma.$transaction(tx => this.loadLockedUpload(tx, mediaAssetId));
-    this.assertCompletable(initial);
+    if (domain === 'CMS_CATALOG') this.assertCompletable(initial);\n    else this.assertRefundProofCompletable(initial, exceptionId);
 
     if (initial.intent.status === 'UPLOADED') {
       return {
@@ -300,7 +319,7 @@ export class MediaRuntimeService {
 
     return this.prisma.$transaction(async tx => {
       const current = await this.loadLockedUpload(tx, mediaAssetId);
-      this.assertCompletable(current);
+      if (domain === 'CMS_CATALOG') this.assertCompletable(current);\n      else this.assertRefundProofCompletable(current, exceptionId);
 
       if (current.intent.status === 'UPLOADED') {
         if (current.asset.storage_object_version !== verified.objectVersion) {
@@ -376,7 +395,8 @@ export class MediaRuntimeService {
   private async loadLockedUpload(tx: Executor, mediaAssetId: string): Promise<LockedUpload> {
     // Canonical lock order: UploadIntent, then MediaAsset. No network I/O occurs while locked.
     const intents = await tx.$queryRawUnsafe<UploadIntentRow[]>(
-      `SELECT id, status, expires_at, expires_at <= clock_timestamp() AS is_expired
+      `SELECT id, status, expires_at, expires_at <= clock_timestamp() AS is_expired,
+              refund_payout_exception_id
        FROM media_asset_upload_intents
        WHERE media_asset_id = $1::uuid
        FOR UPDATE`,
@@ -395,6 +415,40 @@ export class MediaRuntimeService {
     );
     if (!assets[0]) throw new NotFoundException({ code: 'MEDIA_ASSET_NOT_FOUND' });
     return { intent: intents[0], asset: assets[0] };
+  }
+
+  private assertRefundProofCompletable(upload: LockedUpload, exceptionId?: string): void {
+    if (!exceptionId || upload.asset.purpose !== 'REFUND_PROOF'
+      || upload.asset.visibility !== 'RESTRICTED'
+      || upload.intent.refund_payout_exception_id !== exceptionId) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.intent.is_expired) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_EXPIRED' });
+    }
+    if (upload.intent.status !== 'AUTHORIZED' && upload.intent.status !== 'UPLOADED') {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_NOT_COMPLETABLE' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.storage_object_version !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_OBJECT_VERSION_ALREADY_PINNED' });
+    }
+    if (upload.asset.storage_delete_reserved_at !== null
+      || upload.asset.storage_delete_started_at !== null
+      || upload.asset.storage_deleted_at !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_STORAGE_DELETION_RESERVED' });
+    }
+    const sizeBytes = Number(upload.asset.size_bytes);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024
+      || !['image/jpeg', 'image/png', 'application/pdf'].includes(upload.asset.mime_type)
+      || !/^[a-f0-9]{64}$/i.test(upload.asset.checksum)) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_METADATA_INVALID' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.scan_status !== 'PENDING_SCAN') {
+      throw new ConflictException({ code: 'MEDIA_ASSET_SCAN_STATE_INVALID' });
+    }
+    if (upload.intent.status === 'UPLOADED' && upload.asset.storage_object_version === null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_PINNED_VERSION_MISSING' });
+    }
   }
 
   private assertCompletable(upload: LockedUpload): void {
