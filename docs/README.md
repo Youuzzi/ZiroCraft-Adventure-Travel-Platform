@@ -52,15 +52,15 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
 - [Rencana Kerja Implementasi V1 — Schema dan Runtime](implementation/v1-implementation-workplan.md)
-- [SG-001 — Booking dan Public Checkout Design V1](implementation/sg-001-booking-public-checkout-design.md)
-- [SG-001 — Spesifikasi Implementasi Runtime](implementation/sg-001-runtime-implementation-specification.md)
-- [SG-008 — CMS Media Purpose and Domain Isolation Design V1](implementation/sg-008-cms-media-purpose-isolation-design.md)
-- [SG-008 — Spesifikasi Implementasi Runtime Media](implementation/sg-008-media-runtime-implementation-specification.md)
-- [SG-008 — Rencana Implementasi Runtime](implementation/sg-008-runtime-implementation-plan.md)
-- [SG-001 / SG-008 — Spesifikasi Integrasi Frontend](implementation/sg-001-sg-008-frontend-integration-specification.md)
-- [SG-001 / SG-008 — Traceability Dokumentasi dan Pengujian](implementation/sg-001-sg-008-documentation-and-test-traceability.md)
+- [SG-001 — Booking dan Public Checkout Design V1](implementation/booking-public-checkout-design.md)
+- [SG-001 — Spesifikasi Implementasi Runtime](implementation/booking-runtime-implementation-specification.md)
+- [SG-008 — CMS Media Purpose and Domain Isolation Design V1](implementation/cms-media-purpose-isolation-design.md)
+- [SG-008 — Spesifikasi Implementasi Runtime Media](implementation/media-runtime-implementation-specification.md)
+- [SG-008 — Rencana Implementasi Runtime](implementation/media-runtime-implementation-plan.md)
+- [SG-001 / SG-008 — Spesifikasi Integrasi Frontend](implementation/frontend-integration-specification.md)
+- [SG-001 / SG-008 — Traceability Dokumentasi dan Pengujian](implementation/documentation-and-test-traceability.md)
 - [Model Operasional V1](implementation/operational-model-v1.md) — model operasional V1 untuk panduan peserta dan koordinasi kru.
-- [SG-004 Roster Kru Departure Sederhana](implementation/sg-004-minimal-departure-crew-roster-specification.md) — kontrak persistence/API/UI roster V1.
+- [SG-004 Roster Kru Departure Sederhana](implementation/departure-crew-roster-specification.md) — kontrak persistence/API/UI roster V1.
 - [Matriks Kesiapan Implementasi V1](implementation/implementation-readiness-matrix.md)
 - [Blueprint implementasi backend](implementation/README.md)
 - [Katalog use case backend V1](implementation/backend-use-case-catalog.md)
