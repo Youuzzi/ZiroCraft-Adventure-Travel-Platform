@@ -204,6 +204,77 @@ export class MediaDeliveryService implements OnModuleDestroy {
     return this.toPublicReference(rows[0], profile);
   }
 
+  async resolvePublishedMediaObject(input: {
+    mediaAssetId: string; profile: PublicMediaVariantProfile; objectVersion: string;
+  }): Promise<{ storageKey: string; objectVersion: string }> {
+    await this.ensureDatabase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.mediaAssetId)
+      || !['PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY'].includes(input.profile)
+      || !/^[a-f0-9]{64}$/.test(input.objectVersion)) {
+      throw new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' });
+    }
+    const rows = await this.database.client.$queryRaw<Array<{ storage_key: string; storage_object_version: string }>>`
+      SELECT variant.storage_key, variant.storage_object_version
+      FROM media_assets asset
+      INNER JOIN media_asset_variants variant ON variant.media_asset_id = asset.id
+        AND variant.profile = ${input.profile}
+        AND variant.source_object_version = asset.storage_object_version
+        AND variant.source_checksum = asset.checksum
+        AND variant.storage_object_version = ${input.objectVersion}
+      WHERE asset.id = ${input.mediaAssetId}::uuid
+        AND asset.visibility = 'PUBLIC' AND asset.scan_status = 'CLEAN'
+        AND asset.public_delivery_blocked_at IS NULL
+        AND asset.storage_delete_reserved_at IS NULL
+        AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
+        AND asset.storage_object_version IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants thumbnail
+          WHERE thumbnail.media_asset_id = asset.id AND thumbnail.profile = 'PUBLIC_THUMBNAIL'
+            AND thumbnail.source_object_version = asset.storage_object_version
+            AND thumbnail.source_checksum = asset.checksum
+        )
+        AND EXISTS (
+          SELECT 1 FROM media_asset_variants display
+          WHERE display.media_asset_id = asset.id AND display.profile = 'PUBLIC_DISPLAY'
+            AND display.source_object_version = asset.storage_object_version
+            AND display.source_checksum = asset.checksum
+        )
+        AND (
+          EXISTS (
+            SELECT 1 FROM page_revision_media association
+            JOIN page_revisions revision ON revision.id = association.page_revision_id
+            JOIN pages owner ON owner.id = revision.page_id AND owner.published_revision_id = revision.id
+              AND owner.status = 'PUBLISHED'
+            WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+          ) OR EXISTS (
+            SELECT 1 FROM site_configuration_revision_media association
+            JOIN site_configuration_revisions revision ON revision.id = association.site_configuration_revision_id
+            JOIN site_configurations owner ON owner.id = revision.site_configuration_id
+              AND owner.published_revision_id = revision.id AND owner.status IN ('PUBLISHED', 'ACTIVE')
+              AND owner.code = 'PRIMARY'
+            WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+          ) OR EXISTS (
+            SELECT 1 FROM travel_product_revision_media association
+            JOIN travel_product_revisions revision ON revision.id = association.travel_product_revision_id
+            JOIN travel_products owner ON owner.id = revision.travel_product_id
+              AND owner.published_revision_id = revision.id AND owner.status IN ('PUBLISHED', 'ACTIVE')
+            WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+          ) OR EXISTS (
+            SELECT 1 FROM team_member_profile_revision_media association
+            JOIN team_member_profile_revisions revision ON revision.id = association.team_member_profile_revision_id
+            JOIN team_member_profiles owner ON owner.id = revision.team_member_profile_id
+              AND owner.published_revision_id = revision.id AND owner.status = 'ACTIVE'
+            WHERE association.media_asset_id = asset.id AND revision.status = 'PUBLISHED'
+          )
+        )
+      LIMIT 1
+    `;
+    const row = rows[0];
+    if (!row || !row.storage_key.startsWith('private/derived/')) {
+      throw new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' });
+    }
+    return { storageKey: row.storage_key, objectVersion: row.storage_object_version };
+  }
   private async ensureDatabase(): Promise<void> {
     const url = process.env.MEDIA_PUBLIC_READ_DATABASE_URL?.trim();
     if (!url) throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_READ_DATABASE_NOT_CONFIGURED' });
