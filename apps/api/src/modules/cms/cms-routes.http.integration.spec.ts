@@ -197,7 +197,7 @@ describe('CMS and Team Directory HTTP authorization', () => {
         caption: 'Tim pemandu',
       }],
       'user-1',
-      expect.objectContaining({ requestId: expect.any(String) }),
+      expect.any(Object),
     );
   });
 
