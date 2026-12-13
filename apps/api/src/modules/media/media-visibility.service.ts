@@ -174,6 +174,7 @@ export class MediaVisibilityService implements OnModuleDestroy {
               EXISTS (SELECT 1 FROM page_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
               OR EXISTS (SELECT 1 FROM site_configuration_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
               OR EXISTS (SELECT 1 FROM gallery_items WHERE media_asset_id = ${mediaAssetId}::uuid)
+              OR EXISTS (SELECT 1 FROM team_member_profile_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
             ) AS has_owner
           `
         : await tx.$queryRaw<Array<{ has_owner: boolean }>>`
