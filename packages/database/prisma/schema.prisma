@@ -317,7 +317,7 @@ model TeamMemberProfileRevision {
   published_at DateTime? @db.Timestamptz(6)
 
   rel_team_member_profile_id TeamMemberProfile @relation("R_team_member_profile_revisions_team_member_profile_id", fields: [team_member_profile_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_edited_by_user_id User? @relation("R_team_member_profile_revisions_edited_by_user_id", fields: [edited_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  rel_edited_by_user_id User? @relation("R_team_member_profile_revisions_edited_by_user_id", fields: [edited_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_team_member_profiles_current_draft_revision_id TeamMemberProfile[] @relation("R_team_member_profiles_current_draft_revision_id")
   rel_team_member_profiles_published_revision_id TeamMemberProfile[] @relation("R_team_member_profiles_published_revision_id")
   rel_team_member_profile_revision_media_team_member_profile_revision_id TeamMemberProfileRevisionMedia[] @relation("R_team_member_profile_revision_media_team_member_profile_revision_id")
