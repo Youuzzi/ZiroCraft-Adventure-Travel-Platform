@@ -47,7 +47,7 @@ describe('MediaLibraryService', () => {
   });
 
   it('scopes Catalog detail reads to CATALOG_CONTENT', async () => {
-    const query = vi.fn(async () => []);
+    const query = vi.fn(async (sql: string, ...values: unknown[]) => { void sql; void values; return []; });
     const service = new MediaLibraryService({ $queryRawUnsafe: query } as unknown as PrismaService);
 
     await expect(service.getCatalogMedia(row.id)).rejects.toMatchObject({
