@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { NotFoundException } from '@nestjs/common';
+import { MediaPublicDeliveryController } from './media-public-delivery.controller.js';
+import { MediaStorageGateway } from './media-storage.gateway.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
 
@@ -170,5 +173,42 @@ describe('LocalFilesystemStorageAdapter', () => {
     await expect(adapter.readWithToken(readToken)).rejects.toMatchObject({
       response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' },
     });
+  });
+
+  it('serves the pinned local public variant, revokes the old URL after unpublish, and deletes only that version', async () => {
+    const assetId = '11111111-1111-4111-8111-111111111111';
+    const storageKey = 'private/derived/' + assetId + '/display.png';
+    const derived = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
+    const stored = await adapter.writeDerivedObject({ storageKey, body: derived });
+    const reference = await adapter.createPublicReference({
+      mediaAssetId: assetId, profile: 'PUBLIC_DISPLAY', storageKey, objectVersion: stored.objectVersion,
+    });
+    const route = new URL(reference.url).pathname.split('/');
+    let published = true;
+    const delivery = {
+      resolvePublishedMediaObject: vi.fn(async () => {
+        if (!published) throw new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' });
+        return { storageKey, objectVersion: stored.objectVersion };
+      }),
+    };
+    const controller = new MediaPublicDeliveryController(
+      delivery as never,
+      new MediaStorageGateway(adapter),
+    );
+
+    const response = await controller.read(assetId, route.at(-2)!, route.at(-1)!);
+    const chunks: Buffer[] = [];
+    for await (const chunk of response.getStream()) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks)).toEqual(derived);
+
+    published = false;
+    await expect(controller.read(assetId, route.at(-2)!, route.at(-1)!))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(delivery.resolvePublishedMediaObject).toHaveBeenCalledTimes(2);
+
+    await adapter.deleteObjectVersion({ storageKey, objectVersion: stored.objectVersion });
+    await expect(adapter.streamVersionedObject({
+      storageKey, objectVersion: stored.objectVersion, maxSizeBytes: 1024,
+    })).rejects.toMatchObject({ response: { code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' } });
   });
 });
