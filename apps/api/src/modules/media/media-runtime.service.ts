@@ -18,7 +18,7 @@ export interface MediaUploadIntentInput {
 }
 type NormalizedMediaUploadInput = MediaUploadIntentInput;
 
-interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; }
+interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; created_by_user_id: string; }
 interface MediaAssetRow {
   id: string; storage_key: string; original_filename: string; mime_type: string;
   size_bytes: bigint; checksum: string; purpose: string; visibility: string;
@@ -315,12 +315,20 @@ export class MediaRuntimeService {
     });
   }
 
-  async completeCmsCatalogUpload(
+  async completeCmsUpload(
     mediaAssetId: string,
     actor: string,
     ctx: AuditRequestContext,
   ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
-    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'CMS_CATALOG');
+    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'CMS_CONTENT');
+  }
+
+  async completeCatalogUpload(
+    mediaAssetId: string,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
+    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'CATALOG_CONTENT');
   }
 
   async completeRefundPayoutExceptionProofUpload(
@@ -336,11 +344,11 @@ export class MediaRuntimeService {
     mediaAssetId: string,
     actor: string,
     ctx: AuditRequestContext,
-    domain: 'CMS_CATALOG' | 'REFUND_PROOF',
+    domain: 'CMS_CONTENT' | 'CATALOG_CONTENT' | 'REFUND_PROOF',
     exceptionId?: string,
   ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
     const initial = await this.prisma.$transaction(tx => this.loadLockedUpload(tx, mediaAssetId));
-    if (domain === 'CMS_CATALOG') this.assertCompletable(initial);
+    if (domain !== 'REFUND_PROOF') this.assertCompletable(initial, domain, actor);
     else this.assertRefundProofCompletable(initial, exceptionId);
 
     if (initial.intent.status === 'UPLOADED') {
@@ -367,7 +375,7 @@ export class MediaRuntimeService {
 
     return this.prisma.$transaction(async tx => {
       const current = await this.loadLockedUpload(tx, mediaAssetId);
-      if (domain === 'CMS_CATALOG') this.assertCompletable(current);
+      if (domain !== 'REFUND_PROOF') this.assertCompletable(current, domain, actor);
       else this.assertRefundProofCompletable(current, exceptionId);
 
       if (current.intent.status === 'UPLOADED') {
