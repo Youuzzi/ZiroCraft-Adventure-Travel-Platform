@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import type { PrismaService } from '@zirocraft/database';
+import type { AuditService } from '../identity-access/audit/audit.service.js';
+import type { MediaDeliveryService } from '../media/media-delivery.service.js';
+import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
+import { TeamMemberProfileService } from './team-member-profile.service.js';
+
+function createService() {
+  return new TeamMemberProfileService(
+    {} as PrismaService,
+    {} as AuditService,
+    {} as MediaDeliveryService,
+  );
+}
+
+describe('TeamMemberProfileService', () => {
+  it('normalizes an allowed Team Directory content snapshot and keeps zero trip count', () => {
+    const service = createService();
+    const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
+    const result = toSnapshot({
+      displayName: '  NUN Guide  ',
+      roleLabel: 'Mountain Guide',
+      biography: 'Experienced outdoor guide.',
+      experienceLabel: '18 years',
+      experienceStartYear: 2008,
+      tripCount: 0,
+      ratingValue: null,
+      reviewCount: null,
+      specialties: ['Mountain trekking'],
+      credentials: [{ name: 'Outdoor First Aid', issuer: 'Training Provider', year: 2024 }],
+    });
+
+    expect(result).toMatchObject({
+      displayName: 'NUN Guide',
+      roleLabel: 'Mountain Guide',
+      experienceStartYear: 2008,
+      tripCount: 0,
+      ratingValue: null,
+      reviewCount: null,
+      specialties: ['Mountain trekking'],
+    });
+  });
+
+  it('rejects HTML in biography instead of storing executable markup', () => {
+    const service = createService();
+    const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
+
+    expect(() => toSnapshot({
+      displayName: 'NUN Guide',
+      biography: '<script>alert(1)</script>',
+      specialties: [],
+      credentials: [],
+    })).toThrowError(expect.objectContaining({
+      response: { code: 'TEAM_MEMBER_BIOGRAPHY_MUST_BE_PLAIN_TEXT' },
+    }));
+  });
+
+  it('requires rating value and review count to be supplied together', () => {
+    const service = createService();
+    const toSnapshot = Reflect.get(service, 'toSnapshot') as (input: TeamMemberContentDto) => Record<string, unknown>;
+
+    expect(() => toSnapshot({
+      displayName: 'NUN Guide',
+      ratingValue: 4.8,
+      specialties: [],
+      credentials: [],
+    })).toThrowError(expect.objectContaining({
+      response: { code: 'TEAM_MEMBER_RATING_PAIR_INVALID' },
+    }));
+  });
+
+  it('creates the official NUN Private Trip WhatsApp CTA using only the selected member name', () => {
+    const service = createService();
+    const buildUrl = Reflect.get(service, 'privateTripWhatsAppUrl') as (number: string, memberName: string) => string;
+    const url = new URL(buildUrl('+6281234567890', 'Sinta'));
+
+    expect(url.origin + url.pathname).toBe('https://wa.me/6281234567890');
+    const message = url.searchParams.get('text') ?? '';
+    expect(message).toContain('NUN ADVENTURE');
+    expect(message).toContain('Sinta');
+    expect(message).not.toContain('Mountain Guide');
+    expect(message).toContain('Private Trip');
+  });
+});
