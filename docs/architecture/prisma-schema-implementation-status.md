@@ -12,9 +12,9 @@ Main memiliki 100 model/tabel dan 876 scalar columns. Persistence checkout SG-00
   3. `20261205100000_mfa_replay_and_challenge_expiry`
   4. `20261206100000_durable_rate_limit_buckets`
   5. `20261206110000_recovery_code_rotation`
-  6. `20261207100000_sg001_booking_public_checkout`
-  7. `20261207150000_sg008_media_asset_purpose_isolation`
-  8. `20261208100000_sg003_execution_checklist_scopes`
+  6. `20261207100000_booking_public_checkout`
+  7. `20261207150000_media_asset_purpose_isolation`
+  8. `20261208100000_execution_checklist_scopes`
 
 - Migration SG-003 membatasi scope checklist ke ON_TRIP/POST_TRIP dan fail-closed bila menemukan scope legacy/tidak dikenal.
 - SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
@@ -67,7 +67,7 @@ Keputusan berikut tidak boleh disimpulkan dari schema:
 
 Keputusan yang sudah dikonfirmasi — DP tepat 50%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, NIK 16 digit diketik tanpa unggah foto/scan KTP dan dilindungi sebagai PII, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
 
-**Perubahan schema SG-001 pada main, 7 Desember 2026 (PR #40):** migration `20261207100000_sg001_booking_public_checkout` mempertahankan guard database legacy minimal 50% dan di bawah 100%; kontrak application/API V1 hanya mengizinkan DP tepat 50% dan migration additive berikutnya wajib memperketat CHECK database menjadi tepat 50%; serta menambahkan field peserta berversi, attestation Booker tingkat Booking, tabel checkout/slot peserta, dan TemporaryRestrictedUpload legacy beserta guard KTP yang harus dibersihkan melalui migration additive; migration juga menambahkan FK bertipe/komposit, indeks, conditional check, dan deferred completeness trigger. Perubahan ini sudah digabung ke main tetapi belum diterapkan ke production. Kalkulasi Payment service dan runtime checkout merupakan pekerjaan implementasi terpisah.
+**Perubahan schema SG-001 pada main, 7 Desember 2026 (PR #40):** migration `20261207100000_booking_public_checkout` mempertahankan guard database legacy minimal 50% dan di bawah 100%; kontrak application/API V1 hanya mengizinkan DP tepat 50% dan migration additive berikutnya wajib memperketat CHECK database menjadi tepat 50%; serta menambahkan field peserta berversi, attestation Booker tingkat Booking, tabel checkout/slot peserta, dan TemporaryRestrictedUpload legacy beserta guard KTP yang harus dibersihkan melalui migration additive; migration juga menambahkan FK bertipe/komposit, indeks, conditional check, dan deferred completeness trigger. Perubahan ini sudah digabung ke main tetapi belum diterapkan ke production. Kalkulasi Payment service dan runtime checkout merupakan pekerjaan implementasi terpisah.
 
 ## 6. Gerbang kesiapan production
 
