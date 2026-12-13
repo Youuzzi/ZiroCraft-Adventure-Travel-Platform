@@ -82,6 +82,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     if (!this.enabled || this.running) return;
     this.running = true;
     try {
+      await this.expireAuthorizedIntents();
       const messages = await this.database.client.$queryRaw<Message[]>        `WITH candidates AS (
           SELECT id FROM outbox_messages
           WHERE event_type = 'media.asset.cleanup_candidate.requested.v1'
@@ -99,6 +100,44 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
         catch { this.logger.error('Media cleanup message finalization failed; message=' + message.id); }
       }));
     } finally { this.running = false; }
+  }
+
+  private async expireAuthorizedIntents(): Promise<void> {
+    await this.database.client.$transaction(async tx => {
+      const expired = await tx.$queryRaw<Array<{ aggregate_id: string; payload: unknown }>>        `WITH candidates AS (
+          SELECT id, media_asset_id FROM media_asset_upload_intents
+          WHERE status = 'AUTHORIZED' AND expires_at <= clock_timestamp()
+          ORDER BY expires_at, created_at FOR UPDATE SKIP LOCKED LIMIT 20
+        ), transitioned AS (
+          UPDATE media_asset_upload_intents intent
+          SET status = 'EXPIRED', updated_at = clock_timestamp()
+          FROM candidates
+          WHERE intent.id = candidates.id AND intent.status = 'AUTHORIZED'
+          RETURNING intent.id, intent.media_asset_id
+        )
+        INSERT INTO outbox_messages (
+          deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
+        )
+        SELECT
+          'media.asset.cleanup_candidate:' || transitioned.id::text,
+          'media.asset.cleanup_candidate.requested.v1', 1, 'MEDIA_ASSET', transitioned.media_asset_id,
+          jsonb_build_object('mediaAssetId', transitioned.media_asset_id::text,
+            'uploadIntentId', transitioned.id::text), 'PENDING'
+        FROM transitioned
+        ON CONFLICT (deduplication_key) DO NOTHING
+        RETURNING aggregate_id, payload`;
+      for (const row of expired) {
+        const payload = row.payload as Record<string, unknown>;
+        await this.audit.record(tx, {
+          actorType: 'SYSTEM_WORKER', actorReference: this.workerId,
+          requestId: 'media-cleanup-expire:' + String(payload.uploadIntentId),
+          action: 'MEDIA_ASSET_UPLOAD_INTENT_EXPIRED',
+          entityType: 'MEDIA_ASSET', entityId: row.aggregate_id, outcome: 'SUCCESS',
+          reason: 'Upload authorization expired without a verified completion; cleanup candidate was queued',
+          metadata: { uploadIntentId: payload.uploadIntentId },
+        });
+      }
+    });
   }
 
   private async processMessage(message: Message): Promise<void> {
