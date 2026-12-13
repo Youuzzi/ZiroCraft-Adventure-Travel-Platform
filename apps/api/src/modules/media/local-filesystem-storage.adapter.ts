@@ -63,7 +63,7 @@ export class LocalFilesystemStorageAdapter {
     catch { return fail('MEDIA_LOCAL_STORAGE_NOT_CONFIGURED'); }
     if ((publicBaseUrl.protocol !== 'https:'
       && !(process.env.NODE_ENV === 'test' && ['127.0.0.1', 'localhost'].includes(publicBaseUrl.hostname)))
-      || publicBaseUrl.username || publicBaseUrl.password || publicBaseUrl.hash) {
+      || publicBaseUrl.username || publicBaseUrl.password || publicBaseUrl.hash || publicBaseUrl.search) {
       fail('MEDIA_LOCAL_STORAGE_PUBLIC_URL_INVALID');
     }
     const root = resolve(rawRoot);
@@ -94,9 +94,9 @@ export class LocalFilesystemStorageAdapter {
     };
     const token = this.sign(capability, config.signingKey);
     const base = new URL(config.publicBaseUrl.toString());
-    base.pathname = base.pathname.replace(/\/$/, '') + '/internal/media-storage/uploads/' + token;
+    base.pathname = base.pathname.replace(/\/$/, '') + '/internal/media-storage/uploads';
     return {
-      method: 'PUT', url: base.toString(), headers: { 'content-type': capability.mimeType },
+      method: 'PUT', url: base.toString(), headers: { 'content-type': capability.mimeType, 'x-media-upload-capability': token },
       expiresAt: new Date(expiresAt).toISOString(),
     };
   }

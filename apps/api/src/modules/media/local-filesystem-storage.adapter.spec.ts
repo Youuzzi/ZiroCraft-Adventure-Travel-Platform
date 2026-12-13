@@ -40,8 +40,8 @@ describe('LocalFilesystemStorageAdapter', () => {
   it('stores a signed upload capability as a create-only immutable object and verifies its exact version', async () => {
     const target = await targetFor();
     expect(target.method).toBe('PUT');
-    expect(target.url).toContain('/api/v1/internal/media-storage/uploads/');
-    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    expect(target.url).toContain('/api/v1/internal/media-storage/uploads');
+    const token = target.headers['x-media-upload-capability']!;
 
     await adapter.upload(token, Readable.from([png]), 'image/png', String(png.length));
     const verified = await adapter.verifyUploadedObject({
@@ -58,7 +58,7 @@ describe('LocalFilesystemStorageAdapter', () => {
 
   it('rejects a replayed create-only upload capability', async () => {
     const target = await targetFor();
-    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    const token = target.headers['x-media-upload-capability']!;
     await adapter.upload(token, Readable.from([png]), 'image/png', String(png.length));
 
     await expect(adapter.upload(token, Readable.from([png]), 'image/png', String(png.length)))
@@ -67,14 +67,14 @@ describe('LocalFilesystemStorageAdapter', () => {
 
   it('rejects content whose bytes do not match the signed size and checksum', async () => {
     const target = await targetFor();
-    const token = new URL(target.url).pathname.split('/').at(-1)!;
+    const token = target.headers['x-media-upload-capability']!;
     await expect(adapter.upload(token, Readable.from([Buffer.from('not an image')]), 'image/png', '12'))
       .rejects.toMatchObject({ response: { code: 'MEDIA_LOCAL_UPLOAD_VERIFICATION_FAILED' } });
   });
 
   it('serves a short-lived read capability only for the pinned version and deletes only that version', async () => {
     const target = await targetFor();
-    const uploadToken = new URL(target.url).pathname.split('/').at(-1)!;
+    const uploadToken = target.headers['x-media-upload-capability']!;
     await adapter.upload(uploadToken, Readable.from([png]), 'image/png', String(png.length));
     const version = (await adapter.verifyUploadedObject({
       storageKey: 'private/quarantine/cms_content/11111111-1111-4111-8111-111111111111',
