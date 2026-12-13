@@ -37,6 +37,6 @@ export class CatalogMediaController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.media.completeCmsCatalogUpload(mediaAssetId, user.userId, auditRequestContext(request));
+    return this.media.completeCatalogUpload(mediaAssetId, user.userId, auditRequestContext(request));
   }
 }
