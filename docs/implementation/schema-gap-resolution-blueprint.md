@@ -251,7 +251,7 @@ Blueprint ini memetakan persistence yang sudah tersedia dan schema gap yang masi
 
 ### 11.1 Baseline and rules
 
-This is a target dependency graph, not a list of migrations already present. `main` setelah PR #129 memiliki 17 migrations / 110 models. No migration ID/timestamp is assigned here. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
+This is a dependency history and remaining-target graph, not a list of all migrations currently present. **Snapshot historis setelah PR #129:** `main` memiliki 17 migrations / 110 models. Baseline terkini `main` pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memiliki 28 migration directories / 114 Prisma models/tables. No new migration ID/timestamp is assigned here unless a remaining schema gap is approved. One work package may require multiple migrations; keep bounded-context ownership and do not combine unrelated modules merely to reduce migration count.
 
 All work packages require M0 read-only inventory, clean-deploy and populated-upgrade tests, catalog assertions, and feature flags OFF until application compatibility is proven. Independent branches may proceed in parallel after M0, but hard FK/trigger dependencies below must be respected.
 
