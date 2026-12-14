@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
@@ -163,10 +163,12 @@ async function createBackup(): Promise<void> {
     throw new Error('BACKUP_AND_MEDIA_ROOT_MUST_BE_SEPARATE');
   }
 
-  const backupId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomBytes(4).toString('hex');
-  const setDirectory = join(backupRoot, config.installation, backupId);
-  await mkdir(setDirectory, { recursive: true, mode: 0o700 });
-  const workDirectory = await mkdtemp(join(setDirectory, '.working-'));
+  const backupId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomBytes(16).toString('hex');
+  const installationDirectory = join(backupRoot, config.installation);
+  await mkdir(installationDirectory, { recursive: true, mode: 0o700 });
+  await chmod(installationDirectory, 0o700);
+  const setDirectory = join(installationDirectory, backupId);
+  const workDirectory = await mkdtemp(join(installationDirectory, '.backup-work-'));
   await chmod(workDirectory, 0o700);
   try {
     const databaseDump = join(workDirectory, 'database.dump');
@@ -174,8 +176,8 @@ async function createBackup(): Promise<void> {
     const dbEnv = databaseEnvironment(config.database);
     await run('pg_dump', ['--format=custom', '--no-owner', '--no-acl', '--file', databaseDump], dbEnv);
     await run('tar', ['-czf', mediaArchive, '-C', mediaRoot, '.'], process.env);
-    const databaseArtifact = await encryptFile(databaseDump, join(setDirectory, 'database.dump.enc'), config.encryptionKey);
-    const mediaArtifact = await encryptFile(mediaArchive, join(setDirectory, 'media.tar.gz.enc'), config.encryptionKey);
+    const databaseArtifact = await encryptFile(databaseDump, join(workDirectory, 'database.dump.enc'), config.encryptionKey);
+    const mediaArtifact = await encryptFile(mediaArchive, join(workDirectory, 'media.tar.gz.enc'), config.encryptionKey);
     const unsigned: Omit<BackupManifest, 'manifestHmac'> = {
       format: 'zirocraft-backup-v1', installation: config.installation, backupId,
       createdAt: new Date().toISOString(),
@@ -183,16 +185,13 @@ async function createBackup(): Promise<void> {
       media: { artifact: mediaArtifact, rootLabel: 'MEDIA_STORAGE_ROOT' },
     };
     const manifest: BackupManifest = { ...unsigned, manifestHmac: signManifest(unsigned, config.encryptionKey) };
-    const manifestPath = join(setDirectory, 'manifest.json');
-    await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-    const entries = await readdir(setDirectory);
+    await writeFile(join(workDirectory, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    const entries = await readdir(workDirectory);
     if (!entries.includes('manifest.json') || !entries.includes('database.dump.enc') || !entries.includes('media.tar.gz.enc')) {
       throw new Error('BACKUP_RECOVERY_SET_INCOMPLETE');
     }
+    await rename(workDirectory, setDirectory);
     process.stdout.write(JSON.stringify({ backupId, status: 'CREATED', directory: setDirectory }) + '\n');
-  } catch (error) {
-    await rm(setDirectory, { recursive: true, force: true });
-    throw error;
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }
