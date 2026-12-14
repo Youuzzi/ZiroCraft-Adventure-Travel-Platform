@@ -269,7 +269,7 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - [ ] Encryption at rest untuk database, object storage, dan backup diverifikasi; TLS in transit, field-level encryption NIK/alamat, key access/rotation, serta restore compatibility telah diuji.
 - [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy (`TRUST_PROXY`), host allowlist, dan kebijakan cookie telah diverifikasi dari jalur internet hingga aplikasi.
 - [ ] Jalur langsung ke backend diblokir; edge proxy menghapus dan menulis ulang forwarded headers; uji spoofed `Forwarded`/`X-Forwarded-*` tidak dapat mengubah client IP, scheme, host, atau Origin decision.
-- [ ] Workload principal per kelas job dan per instalasi telah diprovisioning, di-allowlist, dibatasi capability-nya, dirotasi, dan diuji untuk wrong-audience/expired/revoked/unknown identity.
+- [ ] Principal worker in-process dibuat hanya oleh trusted bootstrap per instalasi dan setiap handler/job type dibatasi capability/resource scope; tidak ada principal dari caller-controlled input. Jika workload dipisah ke proses/service independen, principal dan credential per batas proses telah diprovisioning serta diuji untuk wrong-audience/expired/revoked/unknown identity.
 - [ ] Provider callback terikat pada merchant/environment/secret instalasi; payload tenant/resource selector tidak dipercaya; signature, durable inbox, duplicate, collision, dan cross-installation mismatch telah diuji.
 - [ ] Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
 - [ ] Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
