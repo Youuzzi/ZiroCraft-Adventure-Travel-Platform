@@ -479,8 +479,8 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 Audit langsung terhadap `main` pada 10 Desember 2026 menghasilkan baseline berikut:
 
-- `packages/database/prisma/schema.prisma` berisi 100 model; belum ada model `TeamMemberProfile`, `TeamMemberProfileRevision`, atau `TeamMemberProfileRevisionMedia`. Ketiganya tetap target additive dan tidak boleh dianggap sudah tersedia hanya karena Data Dictionary/DDL mendefinisikannya.
-- Direktori migration berisi delapan migration berurutan: initial schema, integrity constraints, MFA replay/challenge, durable rate limit, recovery-code rotation, SG-001 checkout, SG-008 media purpose, dan SG-003 execution checklist scope.
+- **Snapshot historis sebelum PR #128–#136:** `packages/database/prisma/schema.prisma` berisi 100 model; belum ada model `TeamMemberProfile`, `TeamMemberProfileRevision`, atau `TeamMemberProfileRevisionMedia`. Ketiganya tetap belum tersedia pada `main` terkini dan berada sebagai target additive pada PR #137.
+- **Snapshot historis sebelum PR #128–#136:** direktori migration berisi delapan migration awal. `main` terkini memiliki 28 migration directories; gunakan daftar migration aktual untuk dependency order terbaru.
 - Migration SG-001 pada `main` masih membuat `temporary_restricted_uploads`, guard `KTP_FRONT`, dan catalog assertion terkait. Ini adalah artefak desain lama, bukan kebutuhan NUN V1. Migration cleanup harus additive/forward-only, mempertahankan data historis yang wajib disimpan, dan tidak boleh mengaktifkan kembali upload KTP.
 - SG-008 bergantung pada tabel/kolom dari initial schema dan SG-001; jangan memindahkan atau menjalankannya sebelum dependensi tersebut tersedia. SG-003 merupakan perubahan scope checklist yang berdiri setelah fondasi sebelumnya.
 - Migration SG-008 mendefinisikan tiga deferred constraint trigger untuk konsistensi payout/attempt dan claimed upload intent. Deferred trigger dievaluasi pada commit; pengujian harus mencakup urutan insert/update yang sah dalam satu transaksi serta rollback saat validasi commit gagal.
