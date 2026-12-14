@@ -77,7 +77,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | ID | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Acceptance test minimum |
 |---|---|---|---|---|---|
 | CAT-001 | Create/edit destination | Admin; catalog destination permission | Kelola destination draft dan revision | Slug unik; public hanya published | Duplicate slug, draft isolation |
-| CAT-002 | Create/edit travel product | Admin; product create/update | Kelola product, format/category, requirements, facilities, safety notices, media | One Day Trip/Tektok satu format dengan label; Open/Private adalah participation model | Invalid relation, duplicate slug, scope validation |
+| CAT-002 | Create/edit travel product | Admin; product create/update | Kelola product, format/category, requirements, facilities, safety notices, media | One Day Trip adalah satu-satunya nama resmi format perjalanan satu hari; Open/Private adalah model partisipasi | Invalid relation, duplicate slug, scope validation |
 | CAT-003 | Publish catalog revision | Admin; product publish | Publikasikan snapshot katalog | Expected revision, media CLEAN/PUBLIC + latch NULL + published association, immutable transaction snapshots, audit | Concurrent publish, old booking unchanged |
 | CAT-004 | Manage package slots | Admin; pricing package permission | Kelola slot A/B/C per product | Maksimum tiga; A/B/C tidak menyiratkan tier/harga; inactive tidak dapat dipesan | Unique slot, max-three, inactive rejection |
 | CAT-005 | Manage package inclusions | Admin; package permission | Kelola inclusion package-specific | Inclusion bukan add-on; snapshot saat Booking | Inclusion snapshot, package edit isolation |
