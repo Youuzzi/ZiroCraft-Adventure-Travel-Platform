@@ -1,6 +1,6 @@
 # Status Implementasi Prisma Schema dan Migration
 
-  > Status baseline terbaru: `main` memuat **114 Prisma models/tables dan 28 migration directories** pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Bagian historis di bawah masih memuat snapshot 100 tabel/876 kolom/delapan migration dan status sebelum PR #112–#136; seluruh klaim tersebut harus dibaca sebagai histori pada tanggal yang disebut, bukan baseline terkini. Dokumen ini sedang direkonsiliasi agar status migration M1A–M1D, M2B, M3B, M3B2, dan M3C serta gap yang tersisa tidak saling bertentangan.
+  > Status baseline `main`: **114 Prisma models/tables dan 28 migration directories** pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Status branch PR #137 yang sedang diaudit: **120 Prisma models dan 37 migration directories**. Angka branch PR tidak boleh ditulis sebagai kondisi `main` sebelum merge. Bagian historis di bawah masih memuat snapshot 100 tabel/876 kolom/delapan migration dan status sebelum PR #112–#138; seluruh klaim tersebut harus dibaca sebagai histori pada tanggal yang disebut, bukan baseline terkini.
 
 ## 1. Baseline schema terkini — 15 Desember 2026
 
