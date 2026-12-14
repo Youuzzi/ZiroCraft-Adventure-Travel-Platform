@@ -16,7 +16,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | CMS | Halaman terstruktur, FAQ, galeri, navigasi, header/footer, media, profil tim/pemandu | V1 | Draf/terbit, fixed template, snapshot publikasi; profil terstruktur dengan halaman daftar/detail dan CTA WhatsApp |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan |
 | Produk perjalanan | Katalog, detail, Open Trip, Private Trip | V1 | Tipe partisipasi terpisah dari kategori pengalaman |
-| Format/pengalaman perjalanan | Camping, One Day Trip/Tektok, kategori lain | V1 | One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
+| Format/pengalaman perjalanan | Camping, One Day Trip, kategori lain | V1 | Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk |
 | Harga | Paket, titik kumpul, biaya tambahan | V1 | Snapshot harga pada transaksi |
 | Jadwal | Keberangkatan, status, kapasitas | V1 | Alokasi kuota aman dan atomik |
 | Pemesanan | Pemesan tamu, peserta, referensi, status | V1 | Tidak mewajibkan akun pelanggan |
