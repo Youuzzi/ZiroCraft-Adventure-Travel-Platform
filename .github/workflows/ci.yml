@@ -169,6 +169,24 @@ jobs:
           cd ../..
           psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_reconciliation_import_assert.sql
 
+      - name: Exercise encrypted PostgreSQL and media backup runtime
+        run: |
+          BACKUP_ROOT="$RUNNER_TEMP/zirocraft-backup-test"
+          MEDIA_ROOT="$RUNNER_TEMP/zirocraft-media-test"
+          mkdir -p "$BACKUP_ROOT" "$MEDIA_ROOT/private/quarantine/fixture"
+          printf 'synthetic-media-fixture' > "$MEDIA_ROOT/private/quarantine/fixture/sample.bin"
+          trap 'rm -rf "$BACKUP_ROOT" "$MEDIA_ROOT"' EXIT
+          export BACKUP_STORAGE_ROOT="$BACKUP_ROOT"
+          export MEDIA_STORAGE_ROOT="$MEDIA_ROOT"
+          export BACKUP_INSTALLATION_ID="ci-backup-test"
+          export BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          export BACKUP_MAINTENANCE_CONFIRMED="true"
+          cd apps/api
+          BACKUP_OUTPUT="$(rushx backup:runtime create)"
+          echo "$BACKUP_OUTPUT"
+          BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
+          rushx backup:runtime verify "$BACKUP_SET"
+
       - name: Typecheck all Rush projects
         run: rush typecheck
 
