@@ -14,7 +14,7 @@
 | CHECK constraint | 198 (197 baseline main + 1 constraint scope eksekusi SG-003) |
 | Trigger buatan pengguna | 53 |
 | Scope template PRE_TRIP SG-003 | Ditolak oleh CHECK; hanya ON_TRIP/POST_TRIP |
-| Tabel roster Departure SG-004 | Belum dimigrasikan; kontrak roster sederhana sudah ditetapkan, migration persistence masih menunggu implementasi |
+| Tabel roster Departure SG-004 | **Snapshot historis sebelum M2E:** belum dimigrasikan. M2E kini menyediakan `DepartureCrewRosterEntry` dan `CrewProfile` pada `main`; runtime CRUD/history/concurrency harus dinilai terpisah |
 
 Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain merupakan kumpulan sumber untuk audit ini. [Rekonsiliasi Desain Schema](../implementation/schema-design-reconciliation-identity-and-roster.md) mencatat discrepancy yang diketahui dan migration target; dokumen tersebut tidak mengubah schema fisik saat ini. CI migration/catalog membuktikan database PostgreSQL 18.7 yang kosong dapat dimigrasikan dan constraint/index/trigger yang diperiksa tersedia. CI tidak membuktikan keamanan data production yang sudah terisi atau perilaku runtime.
 
