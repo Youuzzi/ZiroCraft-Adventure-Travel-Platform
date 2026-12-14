@@ -35,7 +35,7 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
 | Booking | Booking, participants, Private Trip Request/Offer, cancellation request | Belum ada runtime module |
-| Payment | Obligation, submission, verification, recognized transaction, refund/payout | Belum ada runtime module |
+| Payment | PaymentObligation, instruksi Midtrans, callback/Get Status, PaymentTransaction, PaymentException, refund/payout; PaymentSubmission/PaymentVerification hanya generic manual-payment extension | Belum ada runtime module lengkap pada `main`; adapter Midtrans dan orchestration runtime tetap gerbang terpisah |
 | Operations | Participant manifest, TripExecution, checklist, Departure History | Belum ada runtime module |
 | Crew | Crew profile, assignment, operational relationship | Belum ada runtime module |
 | Finance | Expense, adjustment, reconciliation matches/reversals, reports | Belum ada runtime module |
@@ -190,20 +190,20 @@ Kebijakan pembatalan/refund peserta telah dikonfirmasi: H-14 atau lebih awal 100
 
 ### Ownership dan use case
 
-Payment memiliki obligations, instructions, submissions/evidence, verification decisions, recognized PaymentTransactions, Refund lifecycle, RefundPayout, dan payout attempts. Finance mengonsumsi fakta Payment; tidak mengubahnya.
+Payment memiliki PaymentObligation, instruksi Midtrans, callback/Get Status, PaymentTransaction yang diakui, PaymentException/receipt resolution, Refund lifecycle, RefundPayout, dan payout attempts. PaymentSubmission/PaymentVerification hanya ekstensi generik pembayaran manual untuk instalasi lain dan tidak digunakan pada NUN V1 Midtrans. Finance mengonsumsi fakta Payment; tidak mengubahnya.
 
-Use case: membuat obligation, menghitung due amount, menerbitkan instruction, mengirim evidence, memverifikasi/menolak, mencatat recognized transaction, menerima webhook provider yang telah diverifikasi bila digunakan, mencatat/menyetujui/menolak Refund, mencatat payout manual, melampirkan proof/reference, dan menyediakan kontrak baca rekonsiliasi.
+Use case: membuat obligation, menghitung due amount, menerbitkan instruksi Midtrans, menerima callback provider tervalidasi, memeriksa status melalui Get Status, mencatat PaymentException untuk dana yang belum dapat diakui, melakukan rekonsiliasi Admin atas dana nyata, mencatat/menyetujui/menolak Refund, mencatat payout dan proof/reference, serta menyediakan kontrak baca rekonsiliasi. Tidak ada upload bukti pembayaran pelanggan pada NUN V1.
 
 ### Invariants
 
 - FULL = satu tahap 100%.
 - Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat untuk total tagihan. Setiap transaksi yang diakui memiliki ledger alokasi immutable per peserta; ledger bukan transaksi provider atau status kewajiban individual, tetapi menjadi sumber perhitungan paid-share, saldo, refund, dan forfeiture.
 - DEPOSIT_AND_BALANCE = satu DP agregat tepat 50% dari grand total, lalu satu pelunasan akhir seluruh sisa kewajiban.
-- Backend menghitung grand total dari trusted pricing snapshot. Client hanya mengirim `paymentPlan`; untuk DEPOSIT_AND_BALANCE, backend menghitung `depositAmount` tepat 50% secara otomatis. Client tidak boleh mengirim `depositPercentage` atau `depositAmount`. Database CHECK legacy rentang 50% ≤ DP < 100% wajib diperketat melalui migration additive menjadi tepat 50%. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
+- Backend menghitung grand total dari trusted pricing snapshot. Client hanya mengirim `paymentPlan`; untuk DEPOSIT_AND_BALANCE, backend menghitung `depositAmount` tepat 50% secara otomatis. Client tidak boleh mengirim `depositPercentage` atau `depositAmount`. M1B pada `main` telah mengganti CHECK legacy menjadi invariant DP tepat 50%; tidak diperlukan migration tambahan untuk batas DP. Populated-database preflight tetap wajib mendeteksi nominal historis yang tidak sesuai dan berhenti tanpa mengubah fakta uang. Backend menghitung balance dari nominal DP yang diakui; nilai browser bukan sumber kebenaran.
 - Satu recognized transaction per obligation/stage.
-- Rejected claim dapat diajukan ulang; accepted stage tidak boleh menghasilkan transaksi recognized duplikat.
+- Callback/provider event yang sama diproses idempoten dan tidak dapat menghasilkan transaksi recognized duplikat. Pengajuan ulang hanya berlaku pada ekstensi generic manual-payment untuk instalasi lain; NUN V1 tidak menggunakan PaymentSubmission.
 - Under/overpayment menjadi exception review, bukan auto-PAID.
-- Submission, verification, dan recognized transaction adalah fakta berbeda.
+- Untuk NUN V1, callback Midtrans tervalidasi atau rekonsiliasi Admin atas dana nyata menghasilkan fakta pembayaran; tidak ada customer submission/verifikasi bukti. PaymentSubmission/PaymentVerification hanya fakta terpisah pada ekstensi generic manual-payment untuk instalasi lain.
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim. Hanya payout sukses yang dihitung sebagai uang keluar.
 - Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh target UNIQUE (refund_id).
 - Batas maksimum Refund diperiksa secara atomik dengan mengunci sumber pembayaran kanonis.
@@ -212,7 +212,7 @@ Use case: membuat obligation, menghitung due amount, menerbitkan instruction, me
 
 ### Acceptance tests
 
-Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`, alokasi ledger internal per peserta yang jumlahnya sama dengan transaksi agregat tanpa membuat transaksi provider atau status pembayaran publik individual, batch adjustment zero-sum, submission duplikat, verifikasi bersamaan, keunikan transaksi, under/overpayment, signature/replay Midtrans, race batas refund, retry payout gagal, bukti payout, agregat PAID, dan isolasi pembacaan Finance.
+Nominal tahap Payment, derivasi nominal/status agregat (`UNPAID`/`PARTIALLY_PAID`/`PAID`), Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`, alokasi ledger internal per peserta yang jumlahnya sama dengan transaksi agregat tanpa membuat transaksi provider atau status pembayaran publik individual, batch adjustment zero-sum, callback/provider event duplikat atau bersamaan, keunikan transaksi, exception receipt under/overpayment, signature/replay Midtrans, race batas refund, retry payout gagal, bukti payout, agregat PAID, dan isolasi pembacaan Finance. Tidak ada customer PaymentSubmission test pada NUN V1.
 
 ## 11. Operations dan Kru
 
