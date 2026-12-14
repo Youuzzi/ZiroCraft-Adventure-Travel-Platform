@@ -31,13 +31,13 @@ Logical Schema, Data Dictionary, DDL Design, Prisma Schema, dan migration chain 
 
 - BookingParticipant bukan akun User.
 - Record context/slot checkout SG-001 saat ini merupakan state intake sementara. NUN V1 hanya mengirim NIK sebagai teks; tidak ada upload KTP, KTP_FRONT, claim RestrictedEvidenceRecord, atau prasyarat scanner pada checkout.
-- Baseline Prisma/main masih memiliki guard legacy NIK/KTP_FRONT/ktp_address dari desain sebelumnya. Ini bukan kontrak NUN V1 setelah keputusan 9 Desember: NUN hanya mengetik NIK dan alamat terdaftar, tanpa foto KTP. Guard KTP_FRONT harus dihapus dan field alamat diubah ke abstraksi generik melalui migration additive sebelum runtime checkout serta sebelum Core digunakan ulang.
+- **Snapshot historis main 10 Desember 2026, sebelum PR #128–#136:** schema masih memiliki guard legacy NIK/KTP_FRONT/ktp_address. M1A pada PR #128 kemudian menghapus artefak KTP-specific dan mengganti field alamat menjadi `registered_address_ciphertext`; kondisi tersebut tidak menggambarkan `main` terkini.
 - Desain target Core menggunakan jenis dokumen identitas generik, konteks penerbit bila diwajibkan, referensi identitas terenkripsi, alamat terdaftar generik, serta kebutuhan Restricted Evidence yang ditentukan policy.
 - Restricted Evidence tetap terenkripsi/privat dan tidak pernah menjadi MediaAsset.
 
 ### CMS, Catalog, dan media keuangan
 
-- Baseline `main` tetap memiliki 100 tabel/model dan 876 scalar columns; tiga tabel `team_member_profiles`, `team_member_profile_revisions`, dan `team_member_profile_revision_media` adalah target additive PR implementasi berikutnya dan tidak termasuk angka baseline tersebut.
+- **Snapshot historis main 10 Desember 2026:** baseline berisi 100 tabel/model dan 876 scalar columns. Tiga tabel Team Directory belum tersedia pada snapshot tersebut; status terkini harus dibaca dari schema `main` exact commit `0845c0eb` dan PR #137 untuk implementasi Team Directory.
 - Team Directory tidak mengganti `CrewProfile`/`CrewAssignment`; profil publik CMS adalah aggregate terpisah. DDL target mensyaratkan composite owner/revision pointer, satu draft per owner, lifecycle status terpisah, revision immutable, media association revision-bound, dan gate CMS_CONTENT + CLEAN + PUBLIC.
 - Migration Team Directory harus menambahkan unique slug/category/status/sort-order constraints, deferred owner/revision pointer validation, revision transition/immutability trigger, portrait partial unique index, owner/revision + purpose guard untuk asosiasi media, publication gate Team, dan coverage inventory/orphan cleanup asosiasi kesepuluh. Preflight tidak boleh mengklasifikasi ulang atau menghapus asset yang sudah ada.
 - Migration Team Directory tidak memerlukan backfill profil karena tabel target baru; tetap jalankan preflight read-only terhadap integritas purpose/asosiasi MediaAsset baseline, cek konflik nama tabel/index/trigger, dan pastikan sembilan baseline association/reference paths tersedia dan seluruh 13 trigger enforcement SG-008 baseline aktif: lima purpose-association, tiga asset/upload-intent lifecycle/immutability/visibility, tiga financial-claim, dan dua deferred integrity/claimed-source; lalu tambahkan association path kesepuluh dan purpose-association trigger keenam untuk Team Directory.
@@ -75,7 +75,7 @@ Schema pada `main` telah melewati validasi migration/catalog CI untuk baseline y
 
 ## 6. Audit langsung migration dan catalog assertion (10 Desember 2026)
 
-Pemeriksaan terhadap `main` pada 10 Desember 2026 mengonfirmasi 100 model Prisma, 100 tabel baseline, dan delapan direktori migration. Tiga model Team Directory belum ada pada Prisma maupun migration `main`; ketiganya adalah target additive. Model PaymentException, ledger alokasi transaksi-peserta, dan batch adjustment yang tercantum dalam desain juga belum tersedia pada Prisma `main` dan tetap membutuhkan migration tersendiri.
+Pemeriksaan ini adalah **snapshot historis 10 Desember 2026 sebelum PR #128–#136**: 100 model/tabel dan delapan migration. Pada `main` terkini, M1A–M1D, M2A, M2D, M3A, M3B, M3B2, dan M3C telah tersedia; lihat status terkini di awal dokumen dan matriks readiness.
 
 ### 6.1 Urutan dan dependensi yang benar-benar ada
 
@@ -103,7 +103,7 @@ Angka catalog tersebut adalah baseline `main`, bukan target final setelah migrat
 - Migration SG-008 sendiri melakukan update purpose MediaAsset, backfill MediaAssetUploadIntent untuk bukti finansial legacy, dan menulis AuditEvent. Ini bukan migration DDL-only dan tidak boleh diperlakukan seperti perubahan tanpa data.
 - Delapan file migration `main` tidak memiliki wrapper transaksi eksplisit. Atomicity/partial-apply behavior harus dibuktikan terhadap versi Prisma Migrate yang dipakai, termasuk uji kegagalan di tengah file dan prosedur recovery; jangan menyimpulkannya hanya dari PostgreSQL DDL yang umumnya transaksional.
 - Migration rollback untuk data/purpose/storage harus forward-fix atau restore terverifikasi. Tidak boleh menghapus object sumber atau data historis sebagai upaya rollback otomatis.
-- SG-001 masih mempertahankan struktur upload KTP legacy. Penghapusan `temporary_restricted_uploads`, guard/constraint KTP_FRONT, dan ekspektasi catalog terkait merupakan migration cleanup additive tersendiri sebelum checkout runtime NUN; jangan menghapusnya langsung dari `main` atau menganggapnya sudah dibersihkan.
+- **Snapshot historis sebelum M1A:** SG-001 masih mempertahankan struktur upload KTP legacy. M1A pada PR #128 telah menghapus `temporary_restricted_uploads`, guard/constraint KTP_FRONT, dan dependency deferred checkout terkait dari `main`.
 
 ### 6.4 Gate Team Directory
 
@@ -133,7 +133,7 @@ Setelah implementasi, schema catalog assertion harus tidak lagi mengharapkan tab
 - API menerima NIK sebagai string 16 digit; Prisma tidak memiliki kolom NIK plaintext dan menyimpan ciphertext pada identity_reference_ciphertext BYTEA. SQL SG-001 hanya memeriksa ciphertext tidak kosong. Format NIK dan enkripsi adalah tanggung jawab runtime; belum ada validasi format pada CHECK database.
 - DOB diwajibkan pada intake versi 1, tetapi batas usia 17 tahun tidak ditegakkan oleh SQL CHECK. Server harus menghitung usia pada waktu checkout. Gender MALE/FEMALE sudah memiliki CHECK. ktp_address_ciphertext adalah alamat yang diketik, bukan file KTP; emergency contact wajib dan health notes opsional.
 - Status peserta di main hanya ACTIVE. ACTIVE/CANCELLED/FORFEITED merupakan target migration additive, bukan status yang telah tersedia.
-- SQL efektif DP pada main tidak tepat 50%: integrity migration awal menetapkan equality, lalu SG-001 menggantinya menjadi >=50% dan <100%. Catalog assertion dan probe DP juga menerima 50.01%/99.99%. Target migration dan assertion harus diperketat bersama menjadi equality 50%; preflight fail-closed untuk kewajiban legacy di luar 50%, tanpa mengubah riwayat pembayaran.
+- **Temuan historis sebelum M1B:** guard DP pada main masih mengizinkan rentang >=50% dan <100%. M1B pada PR #128 telah mengganti guard menjadi equality tepat 50%; tidak ada pilihan DP 60%, 70%, atau persentase lain.
 - Katalog baseline 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger tetap merupakan hasil clean deploy main saat ini. Koreksi ekspresi CHECK DP tidak dengan sendirinya mengubah jumlah CHECK; jumlah final sesudah cleanup KTP harus dihitung ulang dari clean deploy, bukan ditebak.
 
 #### 6.6.1 Audit kekuatan assertion catalog dan probe DP
@@ -171,9 +171,9 @@ Urutan implementasi cleanup yang aman: (1) preflight + disposition manifest hist
 Inspeksi langsung `packages/database/prisma/schema.prisma` dan migration SG-001 pada `main` menemukan:
 - `PaymentObligation.amount_due` dan `deposit_amount` memakai Decimal(14,2). SQL efektif SG-001 tetap menerima deposit `>= 50%` dan `< 100%`; ini tidak memenuhi keputusan produk fixed 50%.
 - Model `Refund` masih memiliki `payment_transaction_id` NOT NULL dan belum memiliki `booking_participant_id` maupun `RefundPaymentTransactionSource`/join table. Model Refund saat ini belum merepresentasikan refund peserta multi-sumber.
-- `PaymentTransactionParticipantAllocation` dan `PaymentAllocationAdjustment` belum ada pada Prisma/migration `main`; seluruh ledger per peserta dan adjustment merupakan target additive.
-- Status `BookingParticipant` pada main masih ACTIVE saja; lifecycle CANCELLED/FORFEITED dan scope cancellation participant tetap target migration additive.
-- Migration SG-001 masih membangun TemporaryRestrictedUpload/KTP_FRONT dan deferred completion guard berbasis evidence. Cleanup checkout tanpa upload KTP tetap menjadi migration gate terpisah yang sudah dicatat pada audit SG-001.
+- **Snapshot historis sebelum M3A:** `PaymentTransactionParticipantAllocation` dan `PaymentAllocationAdjustment` belum ada pada Prisma/migration `main`. Keduanya kini tersedia melalui M3A.
+- **Snapshot historis sebelum M2D:** `BookingParticipant` masih ACTIVE saja. M2D kini menyediakan lifecycle CANCELLED/FORFEITED serta scope cancellation BOOKING/PARTICIPANT pada schema `main`.
+- **Snapshot historis sebelum M1A:** migration SG-001 membangun TemporaryRestrictedUpload/KTP_FRONT dan deferred completion guard berbasis evidence. M1A telah membersihkan artefak KTP-specific dari `main`; checkout context/slot tetap dipertahankan.
 
 ### Temuan dan koreksi kontrak
 
@@ -211,7 +211,7 @@ Initial migration `20261205080000_initial_schema` membuat `bookings_id_departure
 
 
 
-**Subsequent implementation branch update:** PR #112 now applies M1A–M1D as four additive migrations. On that branch only, the SG-001 upload table/KTP-only guards are removed, `ktp_address_ciphertext` is renamed to `registered_address_ciphertext`, the exact 50% DP and Booker full_name checks are enforced, the invalid CapacityAllocation composite FK/supporting index are removed, and one successful RefundPayout per Refund is enforced. Main remains the eight-migration/100-table baseline until PR #112 is merged.
+**Riwayat implementasi:** PR #112 mengembangkan M1A–M1D sebagai empat migration additive; PR #128 kemudian menggabungkan hasilnya ke `main`. Perubahan mencakup pembersihan artefak KTP, rename `ktp_address_ciphertext` menjadi `registered_address_ciphertext`, DP tepat 50%, Booker full_name, koreksi CapacityAllocation, dan satu payout sukses per Refund. Status `main` saat ini tidak lagi sama dengan snapshot delapan migration/100 tabel.
 
 ## 9. MediaAsset lifecycle schema / Data Dictionary / DDL cross-audit — 11 Desember 2026
 
@@ -326,7 +326,7 @@ The target branch schema has **99 Prisma models/tables and 852 scalar fields**. 
 
 M1A is fail-closed on any remaining TemporaryRestrictedUpload or KTP_FRONT RestrictedEvidence rows. M1B is fail-closed on any non-50% PaymentObligation or blank Booker full_name. M1C checks ACTIVE allocation consistency and all FK dependencies on the supporting Booking unique index. M1D is fail-closed on duplicate successful RefundPayout facts. No historical financial/evidence rows are silently rewritten or deleted.
 
-This proves a clean-database migration path only. Populated-database preflight and provider-side object inventory remain deployment gates; no production database has been migrated. PR #112 remains Draft/Open/Unmerged. Main baseline remains eight migrations, 100 models/tables, 876 scalar fields, and its prior catalog counts until merge.
+Ini membuktikan jalur migration pada database kosong. Populated-database preflight dan inventory object provider tetap menjadi gerbang deployment; tidak ada klaim bahwa database production telah dimigrasikan. Catatan status PR #112 dan baseline delapan migration/100 tabel pada bagian ini adalah histori sebelum PR #128 digabung.
 
 
 
@@ -336,4 +336,4 @@ Inspeksi langsung Prisma schema pada `integration/m2e-m3e-m3f-complete` menemuka
 
 Paket M2E juga menambahkan DepartureCrewRosterEntry dan safeguards CrewProfile/roster. M3E menambahkan metadata/provenance void, trigger transisi/immutability, dan audit atomik. M3F menambahkan reversal self-reference, idempotency relation, serta batas satu reversal penuh per adjustment. Pemeriksaan CI #48966882470 lulus pada exact head PR #128 `c2cc1a0c978fcce5e17966440c5c099a9a43d465` untuk clean PostgreSQL migrations, schema catalog, behavior tests, Prisma validate/generate, dan seluruh task Rush.
 
-**Batas bukti:** `main` tetap 100 model / 8 migration sampai PR #128 di-merge. Tidak ada populated production database atau provider object store yang diuji; clean migration CI tidak menggantikan preflight upgrade. PR #128 masih Draft/Open/Unmerged.
+**Batas bukti pada tanggal catatan:** `main` saat itu masih 100 model / 8 migration. PR #128 kemudian digabung; populated production database atau provider object store tetap tidak dianggap telah diuji hanya karena clean migration CI lulus.
