@@ -3,7 +3,7 @@
 > **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru](./departure-crew-roster-specification.md).
 
 
-> Status per 15 Desember 2026: `main` berada pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` setelah PR #138; CI post-merge #2659 SUCCESS. `main` memuat 114 Prisma models/tables dan 28 migration directories. M2E, M3E, M3F, M2B, M3B PaymentException, dan M3C typed reconciliation telah tersedia pada scope backend masing-masing. PR #137 masih membawa migration additive dan Media Runtime lokal; belum di-merge. Populated DB, staging, dan deployment preflight tetap wajib.
+> Status per 15 Desember 2026: `main` berada pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` setelah PR #138; CI post-merge #2659 SUCCESS. `main` memuat 114 Prisma models/tables dan 28 migration directories. M1A–M1D, M2A, M2B, M2D, M2E, M2G, M3A, M3B, M3B2, M3C, M3E, dan M3F telah tersedia pada scope backend masing-masing. PR #137 masih membawa migration additive dan Media Runtime lokal; belum di-merge. Populated DB, staging, dan deployment preflight tetap wajib.
 
 ## 1. Ringkasan kesenjangan schema
 
