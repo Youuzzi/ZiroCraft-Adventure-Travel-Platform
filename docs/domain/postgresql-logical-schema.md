@@ -215,7 +215,7 @@ Pembatalan Departure oleh operator dicatat terpisah dari permintaan pembatalan p
 - `FULL`: satu pembayaran yang diakui melunasi seluruh kewajiban.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran DP dan satu pembayaran pelunasan. Tidak ada tahap cicilan tambahan.
 - DP `DEPOSIT_AND_BALANCE` selalu tepat 50% dari grand total; client hanya mengirim payment plan dan backend menghitung nominal DP. Satu pelunasan membayar seluruh sisa kewajiban. Tidak ada nominal bebas atau cicilan tahap ketiga.
-- Untuk rencana DP, target invariant database adalah `deposit_amount = ROUND(amount_due * 0.50, 2)` dan `< amount_due`; `balance_amount = amount_due - deposit_amount`. CHECK legacy pada `main` masih berupa rentang >=50% dan <100%, sehingga migration additive wajib memperketatnya. Backend menetapkan nominal tepat 50%; client tidak mengirim `depositPercentage`.
+- Untuk rencana DP, invariant database aktif pada `main` melalui M1B adalah `deposit_amount = ROUND(amount_due * 0.50, 2)`; `balance_amount = amount_due - deposit_amount`. Catatan bahwa CHECK legacy menerima rentang >=50% dan <100% merupakan snapshot historis sebelum M1B dan sudah disupersede. Backend menetapkan nominal tepat 50%; client tidak mengirim `depositPercentage`.
 - Pembayaran yang diterima untuk tahap DEPOSIT harus sesuai nominal DP yang diwajibkan; pembayaran BALANCE harus sesuai sisa kewajiban. Nominal kurang/lebih masuk proses review dan tidak otomatis dianggap sebagai tahap selesai.
 - Submission yang ditolak tidak menghasilkan PaymentTransaction. Pemesan dapat mengirim submission baru sesuai aturan.
 - Pembayaran penuh dapat dicatat sebagai satu tahap FULL. DP dan pelunasan dicatat sebagai dua tahap terpisah.
