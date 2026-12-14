@@ -32,7 +32,7 @@ Telah digabung ke main:
 - PR #46 — field purpose Prisma, MediaAssetUploadIntent, pemeriksaan purpose/visibility, typed target FK baseline, financial claim terikat sumber, lima purpose-association triggers, tiga asset/upload-intent lifecycle/immutability/visibility triggers, tiga financial-claim triggers, dan dua deferred integrity/claimed-source constraint triggers. Total ada 13 trigger SG-008 yang diperiksa catalog assertion. Team Directory menambahkan purpose-association trigger keenam; trigger lifecycle/pointer/publication khusus Team merupakan tambahan terpisah. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS belum ada di main dan memerlukan migration additive untuk typed FK/CHECK serta perluasan financial-claim validation terhadap payout attempt; ini bukan purpose-association trigger baru.
 - CI PR #46 #47846784125 lulus; CI push main #47847232577 lulus.
 
-Baseline `main` setelah PR #131 dan PR #136: 18 migrations dan 112 Prisma models/tables pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Angka 100 tabel/model, 876 scalar columns, dan delapan migration merupakan snapshot historis sebelum M1–M3.
+Baseline `main` setelah PR #131 dan PR #136: 28 migration directories dan 114 Prisma models/tables pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Angka 100 tabel/model, 876 scalar columns, dan delapan migration merupakan snapshot historis sebelum M1–M3.
 
 - 100 tabel/model dan 876 scalar columns.
 - 187 foreign key (33 composite).
