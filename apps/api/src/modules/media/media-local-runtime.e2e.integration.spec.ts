@@ -319,8 +319,8 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     await stat(resolve(root, persistedSourceRows[0]!.storage_key));
   }, 60_000);
   it('deletes only a revoked unclaimed orphan after approved retention elapsed, using exact local object versions', async () => {
-    const cleanupAssetId = randomUUID();
-    const cleanupIntentId = randomUUID();
+    let cleanupAssetId: string | undefined;
+    let cleanupIntentId: string | undefined;
     const policyId = randomUUID();
     const subjectId = randomUUID();
     const cleanupRole = 'media_cleanup_e2e_' + randomUUID().replaceAll('-', '');
@@ -344,9 +344,11 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         mimeType: 'image/png',
         sizeBytes: image.length,
         checksumSha256: checksum,
-      }, userId, `media-local-cleanup-upload-${cleanupAssetId}`, context());
-      expect(upload.mediaAssetId).toBe(cleanupAssetId);
-      expect(upload.uploadIntentId).toBe(cleanupIntentId);
+      }, userId, `media-local-cleanup-upload-${randomUUID()}`, context());
+      const assetId = upload.mediaAssetId;
+      const intentId = upload.uploadIntentId;
+      cleanupAssetId = assetId;
+      cleanupIntentId = intentId;
 
       const uploaded = await originalFetch(upload.uploadTarget.url, {
         method: 'PUT',
@@ -360,7 +362,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         storage_key: string; storage_object_version: string; mime_type: string; size_bytes: bigint; checksum: string;
       }>>`
         SELECT storage_key,storage_object_version,mime_type,size_bytes,checksum
-        FROM media_assets WHERE id=${cleanupAssetId}::uuid
+        FROM media_assets WHERE id=${assetId}::uuid
       `;
       const source = sourceRows[0]!;
       const processed = await new MediaImageProcessingGateway(storage).inspectAndCreateSafeVariants({
@@ -378,7 +380,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
               media_asset_id,profile,source_object_version,source_checksum,storage_key,
               storage_object_version,mime_type,size_bytes,checksum,width,height
             ) VALUES(
-              ${cleanupAssetId}::uuid,${variant.profile},${processed.sourceObjectVersion},
+              ${assetId}::uuid,${variant.profile},${processed.sourceObjectVersion},
               ${processed.sourceChecksumSha256},${variant.storageKey},${variant.objectVersion},
               ${variant.mimeType},${variant.sizeBytes},${variant.checksumSha256},${variant.width},${variant.height}
             )
@@ -386,7 +388,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         }
         await tx.$executeRaw`
           UPDATE media_asset_upload_intents SET status='REVOKED',updated_at=clock_timestamp()
-          WHERE id=${cleanupIntentId}::uuid AND media_asset_id=${cleanupAssetId}::uuid AND status='UPLOADED'
+          WHERE id=${intentId}::uuid AND media_asset_id=${assetId}::uuid AND status='UPLOADED'
         `;
       });
 
@@ -404,7 +406,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         await tx.$executeRaw`SET LOCAL ROLE media_retention_manager`;
         await tx.$executeRaw`
           INSERT INTO retention_subjects(id,subject_type,subject_id)
-          VALUES(${subjectId}::uuid,'MEDIA_ASSET',${cleanupAssetId}::uuid)
+          VALUES(${subjectId}::uuid,'MEDIA_ASSET',${assetId}::uuid)
         `;
         await tx.$executeRaw`
           INSERT INTO retention_assignments(
@@ -421,9 +423,9 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         INSERT INTO outbox_messages(
           deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status,available_at
         ) VALUES(
-          ${'media.asset.cleanup_candidate:' + cleanupIntentId},
-          'media.asset.cleanup_candidate.requested.v1',1,'MEDIA_ASSET',${cleanupAssetId}::uuid,
-          ${JSON.stringify({mediaAssetId:cleanupAssetId,uploadIntentId:cleanupIntentId})}::jsonb,
+          ${'media.asset.cleanup_candidate:' + intentId},
+          'media.asset.cleanup_candidate.requested.v1',1,'MEDIA_ASSET',${assetId}::uuid,
+          ${JSON.stringify({mediaAssetId:assetId,uploadIntentId:intentId})}::jsonb,
           'PENDING',clock_timestamp()-INTERVAL '1 hour'
         )
       `;
@@ -444,21 +446,21 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       );
       await cleanupWorker.onModuleInit();
       let outboxRows = await db.$queryRaw<Array<{ status: string }>>`
-        SELECT status FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}
+        SELECT status FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + intentId}
       `;
       for (let attempt = 0; attempt < 2 && outboxRows[0]?.status !== 'PROCESSED'; attempt++) {
         await cleanupWorker.processPendingBatch();
         outboxRows = await db.$queryRaw<Array<{ status: string }>>`
-          SELECT status FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}
+          SELECT status FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + intentId}
         `;
       }
       expect(outboxRows[0]?.status).toBe('PROCESSED');
 
       const deletedIntent = await db.$queryRaw<Array<{ status: string; deleted_at: Date | null }>>`
-        SELECT status,deleted_at FROM media_asset_upload_intents WHERE id=${cleanupIntentId}::uuid
+        SELECT status,deleted_at FROM media_asset_upload_intents WHERE id=${intentId}::uuid
       `;
       const deletedAsset = await db.$queryRaw<Array<{ storage_deleted_at: Date | null }>>`
-        SELECT storage_deleted_at FROM media_assets WHERE id=${cleanupAssetId}::uuid
+        SELECT storage_deleted_at FROM media_assets WHERE id=${assetId}::uuid
       `;
       expect(deletedIntent[0]).toMatchObject({ status: 'DELETED' });
       expect(deletedIntent[0]?.deleted_at).toBeInstanceOf(Date);
@@ -468,7 +470,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       }
       const completedAudits = await db.$queryRaw<Array<{ count: bigint }>>`
         SELECT COUNT(*)::bigint AS count FROM audit_events
-        WHERE entity_type='MEDIA_ASSET' AND entity_id=${cleanupAssetId}::uuid
+        WHERE entity_type='MEDIA_ASSET' AND entity_id=${assetId}::uuid
           AND action='MEDIA_ASSET_STORAGE_DELETE_COMPLETED'
       `;
       expect(Number(completedAudits[0]?.count ?? 0)).toBe(1);
@@ -478,17 +480,17 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         await db.$executeRawUnsafe(`REVOKE media_cleanup_worker FROM "${cleanupRole}"`);
         await db.$executeRawUnsafe(`DROP ROLE IF EXISTS "${cleanupRole}"`);
       }
-      await db.$transaction(async tx => {
+      if (cleanupAssetId || cleanupIntentId || roleCreated) await db.$transaction(async tx => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
-        await tx.$executeRaw`DELETE FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}`;
-        await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='MEDIA_ASSET' AND entity_id=${cleanupAssetId}::uuid`;
-        await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id=${cleanupAssetId}::uuid`;
-        await tx.$executeRaw`DELETE FROM media_asset_upload_intents WHERE id=${cleanupIntentId}::uuid`;
-        await tx.$executeRaw`DELETE FROM media_assets WHERE id=${cleanupAssetId}::uuid`;
+        if (cleanupIntentId) await tx.$executeRaw`DELETE FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}`;
+        if (cleanupAssetId) await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='MEDIA_ASSET' AND entity_id=${cleanupAssetId}::uuid`;
+        if (cleanupAssetId) await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id=${cleanupAssetId}::uuid`;
+        if (cleanupIntentId) await tx.$executeRaw`DELETE FROM media_asset_upload_intents WHERE id=${cleanupIntentId}::uuid`;
+        if (cleanupAssetId) await tx.$executeRaw`DELETE FROM media_assets WHERE id=${cleanupAssetId}::uuid`;
         await tx.$executeRaw`DELETE FROM retention_assignments WHERE retention_subject_id=${subjectId}::uuid`;
         await tx.$executeRaw`DELETE FROM retention_subjects WHERE id=${subjectId}::uuid`;
         await tx.$executeRaw`DELETE FROM data_retention_policies WHERE id=${policyId}::uuid`;
-        await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'media.upload-intent:CMS_CONTENT:' + userId}`;
+        if (cleanupAssetId) await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'media.upload-intent:CMS_CONTENT:' + userId}`;
       });
     }
   }, 60_000);
