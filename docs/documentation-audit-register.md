@@ -1845,8 +1845,8 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Dokumen desain SG-008, rencana runtime, frontend integration, dan workplan telah diselaraskan pada batas pembayaran manual generik vs NUN Midtrans. Inventaris audit telah diperluas menjadi 66 dokumen isi; lima dokumen tambahan telah masuk inventaris dan menjalani cross-audit parsial; statusnya belum menjadi audit penuh.
 - Pemeriksaan status ini tidak menaikkan audit penuh seluruh kontrak CMS/Catalog/Media dan tidak mengubah Docs-First global sign-off.
 
-### Konfirmasi keputusan bisnis yang masih diperlukan — DP NUN V1
+### Konfirmasi DP NUN V1 — keputusan sudah CLOSED
 
-- Riwayat keputusan menunjukkan Owner menerima konsep DP stepper/preset (contoh 50%, 60%, dan seterusnya), lalu menanyakan apakah batasnya 50–70% saja tanpa 80%+ atau hanya 50%. Tidak ditemukan jawaban eksplisit setelah pertanyaan batas tersebut.
-- Kontrak bisnis/API/product saat ini dan constraint M1B pada `main` menyatakan DP tepat 50% atau FULL 100%. Itu bertentangan dengan konsep preset bertingkat yang telah diterima sebelumnya.
-- Jangan mengubah constraint/schema atau menulis 50–70%/50–90% sebagai keputusan final sampai Owner mengonfirmasi batas preset. Ini satu-satunya klarifikasi bisnis DP yang masih diperlukan; bukan alasan untuk membuka kembali keputusan payment aggregate, participant allocation, atau H-3.
+- Sumber keputusan bisnis kanonis: `docs/business/client-decisions-and-open-items.md` §2.7 dan §3.1, serta `docs/product/v1-feature-scope.md` §6.8. Owner menetapkan hanya FULL 100% atau DEPOSIT_AND_BALANCE tepat 50%; tidak ada preset 60%/70% atau nominal bebas.
+- Constraint M1B pada `main` yang menetapkan DP tepat 50% konsisten dengan keputusan tersebut. Catatan sebelumnya yang menyebut batas DP belum terkonfirmasi dicabut sebagai salah baca riwayat.
+- Tidak diperlukan pertanyaan atau perubahan schema terkait batas DP. Audit selanjutnya harus memperlakukan 50%/100% sebagai keputusan final.
