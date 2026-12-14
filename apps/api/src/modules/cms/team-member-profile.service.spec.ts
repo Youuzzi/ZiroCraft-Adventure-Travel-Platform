@@ -167,7 +167,7 @@ describe('TeamMemberProfileService', () => {
       .mockResolvedValueOnce([{ total: 0n }])
       .mockResolvedValueOnce([]);
     const service = new TeamMemberProfileService(
-      { $queryRawUnsafe } as never, {} as AuditService, {} as MediaDeliveryService, {} as MediaStorageGateway,
+      { $queryRawUnsafe: queryRawUnsafe } as never, {} as AuditService, {} as MediaDeliveryService, {} as MediaStorageGateway,
     );
 
     await expect(service.publicList({})).resolves.toMatchObject({ total: 0, items: [] });
