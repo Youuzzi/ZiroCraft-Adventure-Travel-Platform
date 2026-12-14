@@ -1,7 +1,7 @@
 # Data Dictionary PostgreSQL V1
 
 
- > Status: kontrak tipe data dan nullability pada `main` setelah PR #131 dan PR #136 merged per 12 Desember 2026: **112 Prisma models/tables, 18 migrations**. Baseline exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. M2E/M3E/M3F, M2B, M3B, dan M3C schema/runtime yang telah digabung harus dibedakan dari target migration yang memang belum tersedia. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap direkonsiliasi sebagai artefak terpisah.
+ > Status: kontrak tipe data dan nullability pada `main` setelah PR #131 dan PR #136 merged per 12 Desember 2026: **114 Prisma models/tables, 28 migration directories**. Baseline exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. M2E/M3E/M3F, M2B, M3B, dan M3C schema/runtime yang telah digabung harus dibedakan dari target migration yang memang belum tersedia. Data Dictionary, Logical Schema, Prisma, dan migration chain tetap direkonsiliasi sebagai artefak terpisah.
 
 **Policy/schema terkini:** kebijakan NUN menetapkan **minimal DP 50%**; pilihan sistem hanya DP 50% atau FULL 100%, tanpa pilihan persentase DP lain. Untuk `DEPOSIT_AND_BALANCE`, backend menghitung nominal DP tepat 50% dari total Booking dan constraint M1B `20261212110000_payment_plan_booker_integrity` pada `main` menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)`. Preflight historis fail-closed; nominal uang historis tidak diubah otomatis.
 
