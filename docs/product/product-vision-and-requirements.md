@@ -81,7 +81,7 @@ Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjala
 ## 6. Prinsip domain yang wajib dijaga
 
 - Open Trip dan Private Trip adalah model partisipasi/penjualan.
-- Camping dan One Day Trip/Tektok merupakan klasifikasi format/pengalaman yang berbeda dari model partisipasi Open Trip/Private Trip. One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori bisnis terpisah.
+- Camping dan One Day Trip merupakan klasifikasi format/pengalaman yang berbeda dari model partisipasi Open Trip/Private Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; tidak ada label atau kategori produk Tektok.
 - Status pemesanan dan status pembayaran tidak boleh digabung.
 - Domain harga memiliki aturan harga dan menyimpan snapshot harga saat transaksi dibuat.
 - Domain jadwal memiliki kapasitas keberangkatan. Alokasi kapasitas oleh pemesanan harus atomik agar tidak terjadi kelebihan kuota.
