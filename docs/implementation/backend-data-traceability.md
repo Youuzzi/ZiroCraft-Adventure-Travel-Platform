@@ -182,7 +182,7 @@ Persyaratan data dan batas policy yang telah dikonfirmasi klien diindeks pada [R
 - Preflight harus membuktikan row upload, claimed evidence, object storage/version/checksum, retention, dan Legal Hold telah memiliki disposition; data historis tidak dihapus otomatis.
 - Tambahkan PostgreSQL behavior probes untuk sukses tanpa evidence/upload dan kegagalan pada peserta/slot/context yang tidak cocok, serta upgrade fixtures untuk bukti historis.
 
-Sebelum migration cleanup dan Prisma/SQL/catalog/test sinkron, checkout runtime SG-001 tetap diblokir. Perubahan ini belum tersedia di `main` dan belum diimplementasikan oleh PR dokumentasi.
+M1A pada PR #128 telah menyelesaikan cleanup schema/migration KTP-specific pada `main`. Catatan historis di atas bukan blocker migration saat ini. Runtime checkout tetap harus dinilai terpisah dari ketersediaan persistence.
 
 ## Audit persistence dan invariant SG-001 — 10 Desember 2026
 
