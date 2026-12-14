@@ -1,6 +1,6 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: verifikasi source `main` setelah PR #131 dan PR #136 menunjukkan 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Seluruh perubahan setelah baseline PR #98 yang tercakup pada perbandingan source hanya dokumentasi; tidak mengubah Prisma/schema/migration. PostgreSQL 18.7 clean migration/catalog assertion, SG-008/SG-003 behavior probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
+> Status: verifikasi source `main` setelah PR #138 menunjukkan 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Seluruh perubahan setelah baseline PR #98 yang tercakup pada perbandingan source hanya dokumentasi; tidak mengubah Prisma/schema/migration. PostgreSQL 18.7 clean migration/catalog assertion, SG-008/SG-003 behavior probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
