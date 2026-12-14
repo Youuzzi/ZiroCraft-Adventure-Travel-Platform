@@ -176,13 +176,13 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 ## 8. Batas konfirmasi pembayaran dan Booking
 
-- Pengiriman bukti pembayaran bukan transaksi yang diakui dan tidak mengonfirmasi Booking.
-- Hanya verifikasi yang diterima dan fakta pembayaran yang diakui yang dapat memanggil use case konfirmasi Booking.
+- Screenshot/receipt atau klaim pembayaran dari pelanggan bukan transaksi yang diakui dan tidak mengonfirmasi Booking. NUN V1 tidak menerima upload bukti pembayaran pelanggan.
+- Hanya callback Midtrans yang signature/authenticity dan binding transaksinya tervalidasi, atau rekonsiliasi Admin atas dana nyata melalui dashboard/API provider yang diaudit, yang dapat menghasilkan fakta pembayaran untuk use case konfirmasi Booking.
 - Pembayaran DP agregat tingkat Booking yang terverifikasi sebesar 50% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
 - Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil Operations attendance port.
 - Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure. Tidak ada attendance row dan Booking tidak menulis tabel Operations.
 - Jika persistence Booking/pembayaran gagal, transaksi konfirmasi harus rollback. Tidak ada registrasi attendance Operations terpisah dalam transaksi ini.
-- Verifikasi/konfirmasi duplikat bersifat idempoten. Submission terlambat, duplikat, kurang bayar, lebih bayar, atau tahap yang salah mengikuti jalur exception terdokumentasi dan tidak boleh diam-diam mengonfirmasi Booking.
+- Verifikasi/konfirmasi provider bersifat idempoten. Callback terlambat/duplikat, underpayment, overpayment, amount/currency/stage mismatch, dan transaksi yang benar-benar terjadi setelah expiry mengikuti rekonsiliasi atau PaymentException; tidak boleh diam-diam mengonfirmasi Booking. `PaymentSubmission` hanya ekstensi generik pembayaran manual dan tidak digunakan pada NUN V1.
 
 ## 9. Perlindungan data, otorisasi, dan audit
 
@@ -200,7 +200,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 |---|---|
 | Peserta atau usia tidak valid | Tolak sebelum transaksi Booking; tidak ada record parsial |
 | Context/slot/target binding salah | Tolak; tidak ada Booking atau participant write parsial. Checkout NUN V1 tidak membuat evidence claim |
-| Bukti pembayaran pending/rejected/error/expired setelah Booking dibuat | Tidak mengubah Booking menjadi CONFIRMED atau PaymentObligation menjadi PAID; retry submission mengikuti kontrak Payment/Media |
+| Status transaksi Midtrans pending/deny/cancel/expire/unknown setelah Booking dibuat | Tidak mengubah Booking menjadi CONFIRMED atau PaymentObligation menjadi PAID; status diperiksa melalui callback/Get Status dan rekonsiliasi provider, bukan retry upload bukti pelanggan |
 | Tenggat pembayaran Booking tercapai tanpa pembayaran terverifikasi | Expire percobaan, lepaskan kapasitas yang ditahan satu kali, dan tolak retry checkout yang sudah usang |
 | Callback provider tiba setelah deadline Booking | Verifikasi timestamp provider terautentikasi; pembayaran tepat waktu dapat diterima secara idempoten, pembayaran yang benar-benar terlambat/ambigu masuk rekonsiliasi dan tidak mengaktifkan Booking otomatis |
 | Idempotency key duplikat, payload sama | Kembalikan hasil logis pertama |
@@ -212,13 +212,13 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 | Perlombaan cleanup dengan claim | Protokol reservasi row memilih satu pemenang; objek yang sudah di-claim/Legal Hold tidak dihapus |
 | Worker crash | Retry Outbox dan rekonsiliasi; operasi idempoten |
 
-Proses terjadwal/rekonsiliasi SG-001: expire checkout context yang ditinggalkan, bersihkan context/slot teknis yang kedaluwarsa sesuai retensi, deteksi row yatim, dan rekonsiliasi delivery Outbox. Cleanup upload object, upload capability, dan scanner job untuk bukti pembayaran/media mengikuti worker SG-008; bukan lifecycle upload identitas checkout. Setiap worker harus idempoten, dapat diamati, memiliki batas retry, dan dapat diaudit.
+Proses terjadwal/rekonsiliasi SG-001: expire checkout context yang ditinggalkan, bersihkan context/slot teknis yang kedaluwarsa sesuai retensi, deteksi row yatim, dan rekonsiliasi delivery Outbox. Cleanup upload object, upload capability, dan scanner job untuk bukti payout Refund (`REFUND_PROOF`) serta lampiran Finance (`EXPENSE_ATTACHMENT`) mengikuti worker SG-008; tidak ada lifecycle upload bukti pembayaran pelanggan pada NUN V1. Setiap worker harus idempoten, dapat diamati, memiliki batas retry, dan dapat diaudit.
 
 ## 11. Observability dan runbook operasional
 
 Catat correlation ID, referensi context/Booking, transisi state aman, jumlah retry, dan kode error provider-neutral. Jangan mencatat PII peserta atau identifier evidence mentah pada telemetry umum.
 
-Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak tersedia/rotasi, Outbox backlog, konflik kapasitas, retry verifikasi pembayaran, serta kegagalan query/read manifest dan rollback transaksi Booking/Payment. Gangguan storage/scanner, upload macet, dan penghapusan asset ditangani melalui runbook media SG-008; Restricted Evidence generik bukan prasyarat checkout NUN V1. Threshold alert dan kepemilikan on-call harus ditetapkan sebelum production.
+Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak tersedia/rotasi, Outbox backlog, konflik kapasitas, webhook Midtrans tertunda/invalid, Get Status reconciliation, PaymentException, serta kegagalan query/read manifest dan rollback transaksi Booking/Payment. Gangguan storage/scanner, upload macet, dan penghapusan asset ditangani melalui runbook media SG-008; Restricted Evidence generik bukan prasyarat checkout NUN V1. Threshold alert dan kepemilikan on-call harus ditetapkan sebelum production.
 
 ## 12. Urutan implementasi dan Kriteria Kesiapan
 
@@ -228,10 +228,10 @@ Urutan berikut hanya boleh dimulai setelah audit Docs-First seluruh modul dan sp
 2. Verifikasi kontrak schema/API/permission yang telah ditetapkan terhadap `main`; jangan mengubahnya secara diam-diam.
 3. Provisioning dan verifikasi enkripsi/key management untuk NIK/PII serta secret/cookie checkout. Restricted Evidence storage/scanner bukan prasyarat SG-001 NUN V1.
 4. Implementasikan checkout context dan participant-slot application service untuk pengumpulan data peserta langsung dalam satu sesi; tidak ada participant-intake token, invitation link, atau upload identitas.
-5. Tidak ada adapter/worker Restricted Evidence pada checkout SG-001. Upload bukti pembayaran dan lifecycle MediaAsset/MediaAssetUploadIntent mengikuti implementasi SG-008.
+5. Tidak ada adapter/worker Restricted Evidence pada checkout SG-001. NUN V1 tidak memiliki upload bukti pembayaran pelanggan; MediaAsset SG-008 digunakan untuk proof payout Refund dan lampiran Finance melalui alur Admin yang terpisah.
 6. Implementasikan transaksi checkout Open Trip.
 7. Implementasikan penerimaan Private Trip Offer dengan invariant yang sama.
-8. Implementasikan submission/verifikasi pembayaran dan read model manifest Booking terkonfirmasi.
+8. Implementasikan integrasi Midtrans (payment instruction, callback terautentikasi, Get Status reconciliation, PaymentException) dan read model manifest Booking terkonfirmasi. `PaymentSubmission` hanya ekstensi generik pembayaran manual di luar NUN V1.
 9. Implementasikan observability, worker rekonsiliasi, dan runbook operasional.
 10. Selesaikan unit test, PostgreSQL, adapter, API, security, concurrency, browser, dan E2E sebelum aktivasi.
 
