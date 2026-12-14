@@ -1115,6 +1115,7 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 - **BKG-PAX-CHECKOUT-008 — Checkout tidak menerima upload KTP, file identity, media intent, scanner result, atau RestrictedEvidence identity.:** Checkout tidak menerima upload KTP, file identity, media intent, scanner result, atau RestrictedEvidence identity.
 - **BKG-PAX-CHECKOUT-009 — Attestation Booker tunggal berlaku untuk semua peserta dan versi teks disimpan immutable.:** Attestation Booker tunggal berlaku untuk semua peserta dan versi teks disimpan immutable.
 - **BKG-PAX-CHECKOUT-010 — Semua participant rows, checkout slot claims, snapshots, obligation, allocation, idempotency, history, audit, dan outbox commit atomik.:** Semua participant rows, checkout slot claims, snapshots, obligation, allocation, idempotency, history, audit, dan outbox commit atomik.
+- **BKG-PAX-CHECKOUT-011 — Batas usia minimum 17 tahun dihitung server-side pada waktu checkout:** Usia di bawah 17 tahun ditolak; usia 17 tahun atau lebih diterima berdasarkan tanggal lahir dan waktu server yang tepercaya, bukan usia/pernyataan dari client.
 
 ### Booker access grant
 - **BKG-ACCESS-001 — Grant hanya diterbitkan setelah Booking berhasil dan terkait tepat satu Booking serta installation.:** Grant hanya diterbitkan setelah Booking berhasil dan terkait tepat satu Booking serta installation.
