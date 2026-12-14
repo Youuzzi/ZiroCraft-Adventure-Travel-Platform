@@ -192,7 +192,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 1. **Open Trip Booking**: Booking application service memvalidasi Catalog/Pricing yang telah dipublikasikan dan ketersediaan Departure, lalu mengoordinasikan alokasi Capacity, pembuatan Booking/peserta/snapshot, Payment obligation, AuditEvent, dan Outbox sesuai batas transaksi pada Spesifikasi Transaksi.
 2. **Penerimaan Private Trip**: satu transaksi terorkestrasi mengubah Offer yang diterima menjadi Departure, Booking, allocation GROUP, snapshot, dan Payment obligation. Tidak boleh ada keberhasilan parsial.
-3. **Verifikasi Payment**: Payment memiliki submission, verification, dan transaksi yang diakui. Status Booking hanya berubah melalui application contract yang disepakati; Finance membaca fakta hasilnya secara read-only.
+3. **Pengakuan pembayaran**: pembayaran pelanggan NUN V1 diakui dari callback Midtrans yang tervalidasi atau rekonsiliasi Admin atas dana nyata. Tidak ada PaymentSubmission, verifikasi bukti pelanggan, atau upload PAYMENT_PROOF pada NUN V1. Status Booking hanya berubah melalui application contract yang disepakati; Finance membaca fakta hasilnya secara read-only.
 4. **Pembatalan/refund**: cancellation request, keputusan, pelepasan kapasitas, dan payout refund merupakan use case terpisah serta diaudit secara independen.
 5. **Reschedule Booking**: Admin memindahkan seluruh Booking ke Departure kompatibel yang tersedia, maksimal satu kali, dengan batas H-7 untuk permintaan pelanggan; kapasitas tujuan dialokasikan sebelum alokasi asal dilepas, tanpa biaya atau perubahan snapshot harga/payment. Status peserta CANCELLED/FORFEITED tidak direaktivasi.
 6. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
@@ -205,7 +205,7 @@ Tidak ada keputusan bisnis yang saat ini menunggu konfirmasi untuk desain Core V
 
 ### 13.2 Pekerjaan engineering ZiroCraft
 
-- Implementasi persistence/runtime PaymentException, aplikasi receipt, resolusi underpayment/overpayment, proof RETURN_FUNDS, dan alur Admin yang dapat diaudit; kontrak desainnya telah ditetapkan.
+- Persistence dan lifecycle `PaymentException`, `PaymentExceptionApplication`, `PaymentExceptionResolution`, `PaymentExceptionReturnPayoutAttempt`, serta typed proof target tersedia pada `main` melalui M3B/M3B2. Runtime yang masih harus dibuktikan/diintegrasikan mencakup adapter Midtrans, alur Admin aplikasi receipt dan resolusi underpayment/overpayment serta RETURN_FUNDS, E2E/deployment; upload completion dan scanning proof bergantung pada Media Runtime SG-008 di PR #137.
 - Mekanisme pelepasan CapacityAllocation setelah hasil pembatalan yang sah, termasuk locking, idempotency, dan rekonsiliasi.
 - Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
 - Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
