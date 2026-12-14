@@ -21,6 +21,8 @@ import { MediaPublicDeliveryController } from './media-public-delivery.controlle
 import { MediaScannerGateway } from './media-scanner.gateway.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import { MediaVisibilityService } from './media-visibility.service.js';
+import { MediaCleanupDatabase } from './media-cleanup.database.js';
+import { MediaCleanupWorker } from './media-cleanup.worker.js';
 import { CmsPageService } from '../cms/cms-page.service.js';
 import { CmsTemplateRegistry } from '../cms/cms-template.registry.js';
 
@@ -316,4 +318,179 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     const persistedSourceRows = await db.$queryRaw<Array<{ storage_key: string }>>`SELECT storage_key FROM media_assets WHERE id=${assetId}::uuid`;
     await stat(resolve(root, persistedSourceRows[0]!.storage_key));
   }, 60_000);
+  it('deletes only a revoked unclaimed orphan after approved retention elapsed, using exact local object versions', async () => {
+    const cleanupAssetId = randomUUID();
+    const cleanupIntentId = randomUUID();
+    const policyId = randomUUID();
+    const subjectId = randomUUID();
+    const cleanupRole = 'media_cleanup_e2e_' + randomUUID().replaceAll('-', '');
+    const cleanupPassword = randomUUID().replaceAll('-', '');
+    let cleanupWorker: MediaCleanupWorker | undefined;
+    let roleCreated = false;
+    let cleanupStorageKeys: string[] = [];
+
+    try {
+      const image = PNG.sync.write({
+        width: 4, height: 3,
+        data: Buffer.from([
+          220, 40, 30, 255, 30, 180, 80, 255, 30, 80, 210, 255, 240, 220, 40, 255,
+          40, 160, 190, 255, 200, 60, 170, 255, 90, 190, 50, 255, 180, 120, 30, 255,
+          20, 30, 40, 255, 80, 90, 100, 255, 140, 150, 160, 255, 210, 220, 230, 255,
+        ]),
+      });
+      const checksum = createHash('sha256').update(image).digest('hex');
+      const upload = await runtime.createCmsUploadIntent({
+        originalFilename: 'nun-adventure-orphan.png',
+        mimeType: 'image/png',
+        sizeBytes: image.length,
+        checksumSha256: checksum,
+      }, userId, `media-local-cleanup-upload-${cleanupAssetId}`, context());
+      expect(upload.mediaAssetId).toBe(cleanupAssetId);
+      expect(upload.uploadIntentId).toBe(cleanupIntentId);
+
+      const uploaded = await originalFetch(upload.uploadTarget.url, {
+        method: 'PUT',
+        headers: upload.uploadTarget.headers,
+        body: Uint8Array.from(image),
+      });
+      expect(uploaded.status).toBe(204);
+      await runtime.completeCmsUpload(cleanupAssetId, userId, context());
+
+      const sourceRows = await db.$queryRaw<Array<{
+        storage_key: string; storage_object_version: string; mime_type: string; size_bytes: bigint; checksum: string;
+      }>>`
+        SELECT storage_key,storage_object_version,mime_type,size_bytes,checksum
+        FROM media_assets WHERE id=${cleanupAssetId}::uuid
+      `;
+      const source = sourceRows[0]!;
+      const processed = await new MediaImageProcessingGateway(storage).inspectAndCreateSafeVariants({
+        storageKey: source.storage_key,
+        objectVersion: source.storage_object_version,
+        expectedMimeType: source.mime_type,
+        expectedSizeBytes: Number(source.size_bytes),
+        expectedChecksumSha256: source.checksum,
+      });
+      cleanupStorageKeys = [source.storage_key, ...processed.variants.map(variant => variant.storageKey)];
+      await db.$transaction(async tx => {
+        for (const variant of processed.variants) {
+          await tx.$executeRaw`
+            INSERT INTO media_asset_variants(
+              media_asset_id,profile,source_object_version,source_checksum,storage_key,
+              storage_object_version,mime_type,size_bytes,checksum,width,height
+            ) VALUES(
+              ${cleanupAssetId}::uuid,${variant.profile},${processed.sourceObjectVersion},
+              ${processed.sourceChecksumSha256},${variant.storageKey},${variant.objectVersion},
+              ${variant.mimeType},${variant.sizeBytes},${variant.checksumSha256},${variant.width},${variant.height}
+            )
+          `;
+        }
+        await tx.$executeRaw`
+          UPDATE media_asset_upload_intents SET status='REVOKED',updated_at=clock_timestamp()
+          WHERE id=${cleanupIntentId}::uuid AND media_asset_id=${cleanupAssetId}::uuid AND status='UPLOADED'
+        `;
+      });
+
+      await db.$executeRaw`
+        INSERT INTO data_retention_policies(
+          id,data_category,policy_version,retention_basis,retention_days,retention_action,
+          effective_from,status,approved_by_user_id
+        ) VALUES(
+          ${policyId}::uuid,'MEDIA_ASSET',999999,
+          'TEST FIXTURE ONLY; not a production retention or legal-basis decision.',
+          1,'DELETE',clock_timestamp()-INTERVAL '4 days','ACTIVE',${userId}::uuid
+        )
+      `;
+      await db.$transaction(async tx => {
+        await tx.$executeRaw`SET LOCAL ROLE media_retention_manager`;
+        await tx.$executeRaw`
+          INSERT INTO retention_subjects(id,subject_type,subject_id)
+          VALUES(${subjectId}::uuid,'MEDIA_ASSET',${cleanupAssetId}::uuid)
+        `;
+        await tx.$executeRaw`
+          INSERT INTO retention_assignments(
+            id,retention_subject_id,retention_policy_id,assigned_at,retained_until,approved_by_user_id,approval_reference
+          ) VALUES(
+            ${randomUUID()}::uuid,${subjectId}::uuid,${policyId}::uuid,
+            clock_timestamp()-INTERVAL '3 days',clock_timestamp()-INTERVAL '2 days',
+            ${userId}::uuid,${'TEST-ONLY-' + policyId}
+          )
+        `;
+      });
+
+      await db.$executeRaw`
+        INSERT INTO outbox_messages(
+          deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status,available_at
+        ) VALUES(
+          ${'media.asset.cleanup_candidate:' + cleanupIntentId},
+          'media.asset.cleanup_candidate.requested.v1',1,'MEDIA_ASSET',${cleanupAssetId}::uuid,
+          ${JSON.stringify({mediaAssetId:cleanupAssetId,uploadIntentId:cleanupIntentId})}::jsonb,
+          'PENDING',clock_timestamp()-INTERVAL '1 hour'
+        )
+      `;
+
+      await db.$executeRawUnsafe(`CREATE ROLE "${cleanupRole}" LOGIN PASSWORD '${cleanupPassword}'`);
+      roleCreated = true;
+      await db.$executeRawUnsafe(`GRANT media_cleanup_worker TO "${cleanupRole}"`);
+      const databaseUrl = new URL(process.env.DATABASE_URL!);
+      const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\\//, ''));
+      await db.$executeRawUnsafe(`GRANT CONNECT ON DATABASE "${databaseName.replaceAll('"', '""')}" TO "${cleanupRole}"`);
+      await db.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO "${cleanupRole}"`);
+      databaseUrl.username = cleanupRole;
+      databaseUrl.password = cleanupPassword;
+      vi.stubEnv('MEDIA_CLEANUP_DATABASE_URL', databaseUrl.toString());
+
+      cleanupWorker = new MediaCleanupWorker(
+        new MediaCleanupDatabase(), storage, new MediaPublicDeliveryGateway(adapter), audit,
+      );
+      await cleanupWorker.onModuleInit();
+      let outboxRows = await db.$queryRaw<Array<{ status: string }>>`
+        SELECT status FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}
+      `;
+      for (let attempt = 0; attempt < 2 && outboxRows[0]?.status !== 'PROCESSED'; attempt++) {
+        await cleanupWorker.processPendingBatch();
+        outboxRows = await db.$queryRaw<Array<{ status: string }>>`
+          SELECT status FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}
+        `;
+      }
+      expect(outboxRows[0]?.status).toBe('PROCESSED');
+
+      const deletedIntent = await db.$queryRaw<Array<{ status: string; deleted_at: Date | null }>>`
+        SELECT status,deleted_at FROM media_asset_upload_intents WHERE id=${cleanupIntentId}::uuid
+      `;
+      const deletedAsset = await db.$queryRaw<Array<{ storage_deleted_at: Date | null }>>`
+        SELECT storage_deleted_at FROM media_assets WHERE id=${cleanupAssetId}::uuid
+      `;
+      expect(deletedIntent[0]).toMatchObject({ status: 'DELETED' });
+      expect(deletedIntent[0]?.deleted_at).toBeInstanceOf(Date);
+      expect(deletedAsset[0]?.storage_deleted_at).toBeInstanceOf(Date);
+      for (const key of cleanupStorageKeys) {
+        await expect(stat(resolve(root, key))).rejects.toMatchObject({ code: 'ENOENT' });
+      }
+      const completedAudits = await db.$queryRaw<Array<{ count: bigint }>>`
+        SELECT COUNT(*)::bigint AS count FROM audit_events
+        WHERE entity_type='MEDIA_ASSET' AND entity_id=${cleanupAssetId}::uuid
+          AND action='MEDIA_ASSET_STORAGE_DELETE_COMPLETED'
+      `;
+      expect(Number(completedAudits[0]?.count ?? 0)).toBe(1);
+    } finally {
+      await cleanupWorker?.onModuleDestroy();
+      if (roleCreated) {
+        await db.$executeRawUnsafe(`REVOKE media_cleanup_worker FROM "${cleanupRole}"`);
+        await db.$executeRawUnsafe(`DROP ROLE IF EXISTS "${cleanupRole}"`);
+      }
+      await db.$transaction(async tx => {
+        await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+        await tx.$executeRaw`DELETE FROM outbox_messages WHERE deduplication_key=${'media.asset.cleanup_candidate:' + cleanupIntentId}`;
+        await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='MEDIA_ASSET' AND entity_id=${cleanupAssetId}::uuid`;
+        await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id=${cleanupAssetId}::uuid`;
+        await tx.$executeRaw`DELETE FROM media_asset_upload_intents WHERE id=${cleanupIntentId}::uuid`;
+        await tx.$executeRaw`DELETE FROM media_assets WHERE id=${cleanupAssetId}::uuid`;
+        await tx.$executeRaw`DELETE FROM retention_assignments WHERE retention_subject_id=${subjectId}::uuid`;
+        await tx.$executeRaw`DELETE FROM retention_subjects WHERE id=${subjectId}::uuid`;
+        await tx.$executeRaw`DELETE FROM data_retention_policies WHERE id=${policyId}::uuid`;
+        await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${'media.upload-intent:CMS_CONTENT:' + userId}`;
+      });
+    }
+  }, 60_000);
+
 });
