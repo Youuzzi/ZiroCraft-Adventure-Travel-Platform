@@ -493,8 +493,8 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 | Idempotency key dan payload sama | Hasil awal dikembalikan tanpa duplikasi |
 | Idempotency key sama, payload berbeda | Konflik; tidak ada perubahan |
 | Dua penerimaan offer bersamaan | Satu Booking saja |
-| Dua verifikasi submission bersamaan | Satu keputusan dan satu PaymentTransaction saja |
-| Submission ditolak | Tidak ada PaymentTransaction; riwayat tetap ada |
+| Dua callback/provider event pembayaran yang sama diterima bersamaan | Satu pengakuan dan satu PaymentTransaction saja |
+| PaymentException receipt ditolak/tidak dapat diterapkan | Tidak ada PaymentTransaction; receipt dan resolusinya tetap tercatat |
 | Pembatalan diulang | Counter tidak berkurang dua kali |
 | Refund approval bersamaan | Total komitmen tidak melebihi batas pembayaran |
 | Reschedule tujuan penuh | Booking dan alokasi asal tidak berubah |
@@ -509,7 +509,7 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 1. Dua Open Trip booking memperebutkan satu slot tersisa; hanya satu berhasil.
 2. Dua Private Trip acceptance memproses offer sama; satu Booking tercipta.
-3. Dua submission berbeda mencoba membayar tahap sama; hanya satu transaksi tahap diakui.
+3. Dua callback/provider event berbeda mencoba memenuhi tahap pembayaran yang sama; hanya satu transaksi tahap yang dapat diakui.
 4. FULL dan DEPOSIT bersamaan untuk obligation yang sama; kombinasi ditolak.
 5. Dua refund disetujui bersamaan; ceiling tetap terjaga.
 6. Dua cancellation/expiry mencoba melepas alokasi sama; counter hanya berkurang sekali.
