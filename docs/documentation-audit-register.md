@@ -301,7 +301,7 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 - `api-contracts-v1.md` sekarang secara eksplisit menjadi ringkasan lintas domain; kontrak detail tiap domain menjadi sumber kebenaran untuk request/response, validasi, error, transaksi, dan keamanan.
 - Nama parameter path pada route ringkasan dan detail diselaraskan. Pemeriksaan ulang tidak menemukan perbedaan nama placeholder untuk route yang sama.
 - Seluruh tabel endpoint diperiksa jumlah kolomnya; ketidaksesuaian kolom pada tabel Restricted Evidence dan Refund payout proof diperbaiki.
-- Definisi endpoint upload KTP dihapus dari kontrak NUN V1; checkout hanya mengirim NIK sebagai teks. Artefak schema/migration upload KTP lama di main harus dihapus melalui migration additive sebelum runtime checkout.
+- Definisi endpoint upload KTP dihapus dari kontrak NUN V1; checkout hanya mengirim NIK sebagai teks. M1A pada PR #128 telah menghapus artefak schema/migration upload KTP dan guard KTP-specific dari `main`.
 - Konflik ringkasan API Expense attachment, Crew creation, step-up void, dan Outbox replay diselaraskan dengan kontrak detail.
 
 
@@ -315,9 +315,9 @@ Dokumen yang belum diubah tetap masuk antrean audit. Dokumen yang sudah diubah j
 
 
 
-1. `PublicBookingAccessGrant` telah tercantum pada Domain, Logical Schema, Data Dictionary, API, dan Transaction Specification, tetapi semula terlewat dari tabel target dan urutan pembuatan pada DDL. Baris tabel dan urutan DDL kini telah ditambahkan; migration additive tetap belum ada di `main`.
-2. `RefundPayout` pada Prisma `main` hanya memiliki UNIQUE (`refund_id`, `payout_sequence`), sehingga belum menegakkan keputusan satu payout sukses per Refund. Gap `REFUND-PAYOUT-001` ditambahkan; target Data Dictionary/DDL kini menegakkan UNIQUE (`refund_id`), sedangkan percobaan gagal tetap berada pada `RefundPayoutAttempt`. Migration additive dan uji konkurensi masih diperlukan.
-3. Target `media_asset_upload_intents.payment_exception_return_payout_attempt_id` sudah dipetakan di Data Dictionary/DDL dan tetap berstatus migration additive yang belum ada di `main`; urutan migration harus membuat PaymentException dan PaymentExceptionReturnPayoutAttempt lebih dahulu sebelum menambah FK/CHECK serta validasi financial-claim.
+1. `PublicBookingAccessGrant` telah tersedia pada schema/migration `main` melalui M2A. DDL dan kontrak kini harus dibaca sebagai persistence yang tersedia; route/cookie runtime, security, dan E2E tetap merupakan gerbang terpisah.
+2. M1D pada PR #128 telah menegakkan satu payout sukses per Refund melalui unique guard pada `main`; percobaan gagal tetap dicatat pada `RefundPayoutAttempt`. Runtime payout end-to-end dan populated-database preflight tetap dinilai terpisah.
+3. M3B2 telah menambahkan `media_asset_upload_intents.payment_exception_return_payout_attempt_id` dan typed proof binding ke schema/migration `main`. Upload completion/scanning tetap bergantung pada Media Runtime yang berada di PR #137 dan belum merge.
 4. Inventaris head PR #81 adalah 63 berkas Markdown (61 dokumen isi + 1 register audit + 1 indeks); angka baseline `main` sebelum PR #81 tetap 60 berkas (59 dokumen isi + 1 indeks).
 
 ### Temuan lintas domain baru yang sudah dicatat
@@ -412,8 +412,8 @@ Audit ini masih bersifat audit silang terarah, bukan sign-off penuh untuk seluru
 
 - Pemindaian terarah dilakukan pada kontrak API, business decisions, Domain/Logical Schema/Data Dictionary/DDL, transaction specs, implementation blueprint, use-case catalog, authorization/data traceability, testing, readiness, frontend, SG-001 runtime/design, SG-008 media design/runtime, product scope, dan website IA.
 - Tidak ditemukan requirement API/UI/readiness baru yang meminta KTP_FRONT, foto KTP, upload intent, scanner, atau RestrictedEvidence sebagai prasyarat checkout NUN V1. API Booking/Payment dan kontrak integrasi konsisten dengan NIK teks 16 digit yang dienkripsi.
-- Temuan legacy yang masih nyata pada schema `main` sudah terpetakan: TemporaryRestrictedUpload, KTP_FRONT checks/index, dan deferred checkout dependency. Semuanya tetap blocker migration additive; tidak ada dokumen yang boleh menyatakan cleanup sudah terjadi.
-- `ktp_address_ciphertext` tetap menyimpan alamat sesuai KTP yang diketik dan dienkripsi, bukan file KTP. Tidak termasuk scope drop upload KTP. Rename field generik adalah perubahan schema terpisah.
+- **Temuan historis sebelum M1A:** schema lama memiliki TemporaryRestrictedUpload, KTP_FRONT checks/index, dan deferred checkout dependency. M1A pada PR #128 telah membersihkannya dari schema/migration `main`; jangan menyajikannya sebagai kondisi aktif.
+- `ktp_address_ciphertext` adalah nama field historis untuk alamat terdaftar yang diketik dan dienkripsi, bukan file KTP. M1A pada PR #128 telah menggantinya menjadi `registered_address_ciphertext` dengan mempertahankan ciphertext.
 - RestrictedEvidence tetap capability generik opsional, terpisah dari MediaAsset; bukan checkout NUN V1. Bukti pembayaran/refund/Finance tetap melalui private MediaAsset dengan purpose khusus.
 - Beberapa frasa pada dokumen SG-008 diperjelas agar tidak menyiratkan subsystem KTP aktif; tabel audit diperbarui hanya untuk menandai sub-audit identitas/checkout selesai, bukan audit dokumen penuh.
 - Scope perubahan tetap docs-only; Prisma, migration, runtime, dan database tidak diubah.
@@ -1413,7 +1413,7 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Traceability Private Trip Offer dilengkapi satu baris per skenario acceptance BKG-PRIVATE-OFFER-017..024: race acceptance/expiry dan atomic conversion, dua Offer revision dalam satu Request, GROUP capacity race, immutable commercial snapshot, Request closure race, Offer mutation race, dan Admin withdraw race. ID SG001-PRI-002..008 kini unik pada matriks SG-001.
 - Pemeriksaan permission token pada seluruh kontrak API Booking/Payment, CMS/Catalog/Scheduling, dan Operations/Finance/Outbox tidak menemukan permission code yang hilang dari matriks otorisasi; hasil token non-permission (field `error.code`, URL, field uang, dan event names) dikecualikan.
 
-- Rekonsiliasi schema terhadap `main` dilakukan langsung pada `packages/database/prisma/schema.prisma` dan direktori migration. Main masih berisi tepat delapan migration hingga `20261208100000_execution_checklist_scopes`; status schema mendokumentasikan artefak legacy KTP/TemporaryRestrictedUpload, DP CHECK legacy, serta target additions (API access grants, PaymentException, typed Retention, Finance archive, Team Directory, dan Crew roster) sebagai belum tersedia. Tidak ditemukan drift pada jumlah/nama migration atau klaim target-versus-main yang diperiksa.
+- **Snapshot historis sebelum PR #128–#138:** schema `main` berisi delapan migration awal hingga `20261208100000_execution_checklist_scopes`. Baseline terkini pada `main` adalah 114 Prisma models/tables dan 28 migration directories pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; status migration setelah snapshot tersebut direkonsiliasi pada bagian baseline terkini.k legacy KTP/TemporaryRestrictedUpload, DP CHECK legacy, serta target additions (API access grants, PaymentException, typed Retention, Finance archive, Team Directory, dan Crew roster) sebagai belum tersedia. Tidak ditemukan drift pada jumlah/nama migration atau klaim target-versus-main yang diperiksa.
 - Schema audit bersifat read-only; tidak ada Prisma schema, SQL migration, data, runtime, atau test executable yang diubah.
 
 ### Identity, Privacy, Retention, Legal Hold cross-audit — 11 Desember 2026
