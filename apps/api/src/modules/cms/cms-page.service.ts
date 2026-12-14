@@ -65,7 +65,7 @@ export class CmsPageService {
   }
 
   private async resolvePublicPageMedia(input: {
-    pageRevisionId: string; mediaAssetId: string; usageRole: never;
+    pageRevisionId: string; mediaAssetId: string; usageRole: string;
   }) {
     try {
       return await this.mediaDelivery!.resolveCmsPageMedia(input);
