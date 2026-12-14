@@ -670,23 +670,14 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **IAM-BOOT-011 — recovery audit/post-review:** recovery tooling menulis immutable BOOTSTRAP AuditEvent, revokes all sessions, forces MFA re-enrollment, dan menyimpan post-event review reference tanpa secret.
 - **IAM-BOOT-012 — no direct credential mutation:** direct SQL password/MFA credential edits, dummy account, shared password, atau reopen bootstrap marker tidak menjadi supported recovery path.
 
-### 9.9 Pengujian restore Identity security state
+### 9.9 Pengujian restore Identity security state tanpa RCJ
 
-- **IAM-RESTORE-001 — session invalidation:** setelah restore snapshot apa pun, seluruh session termasuk MFA_PENDING ditolak; cookie lama tidak pernah valid kembali.
-- **IAM-RESTORE-002 — credential anti-rollback:** password/MFA credential generation, highest accepted TOTP counter, dan recovery-code consumption yang tercatat setelah restore point tetap berlaku; password lama, TOTP counter replay, dan recovery code yang telah dikonsumsi tidak dapat hidup kembali.
-- **IAM-RESTORE-003 — User/RBAC state:** User SUSPENDED/DISABLED dan role revoke yang tercatat setelah restore point tidak kembali aktif; grant/reactivation hanya diterapkan bila ada commit marker yang valid. Ambiguous intent fail-closed.
-- **IAM-RESTORE-004 — journal integrity/write-ahead:** missing journal, sequence gap, invalid signature/checkpoint, ambiguous commit, atau key loss menahan auth dan worker dalam quarantine; intent revoke/disable/consume menang konservatif, intent grant/reactivate/enroll/close tidak memberi privilege.
-- **IAM-RESTORE-005 — key recovery:** MFA envelope V1/V2 dapat didekripsi hanya dengan key version yang sah; restore memastikan key availability dan journal signing-key continuity. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback.
+- **IAM-RESTORE-001 — session invalidation:** setelah restore, seluruh session hasil snapshot termasuk MFA_PENDING dianggap tidak tepercaya dan ditolak. Uji mekanisme invalidasi global/session-key rotation yang tersedia; cookie lama tidak boleh valid kembali setelah layanan dibuka.
+- **IAM-RESTORE-002 — privileged credential recovery:** autentikasi privileged tetap ditutup sampai Owner dan akun privileged diverifikasi melalui sumber operasional tepercaya. Password reset dan MFA re-enrollment terkontrol dilakukan bila credential state tidak dapat dipastikan; tidak ada default password atau MFA bypass.
+- **IAM-RESTORE-003 — User/RBAC reconciliation:** operator memverifikasi status User dan role assignment dari sumber tepercaya yang tersedia. Jika status SUSPENDED/DISABLED atau role revoke setelah restore point tidak dapat dipastikan, akses privileged tetap ditolak; snapshot lama tidak dianggap sebagai bukti state terkini.
+- **IAM-RESTORE-004 — quarantine and operator sign-off:** API/authentication dan worker sensitif tidak dibuka sebelum checklist restore, bukti verifikasi, pengecualian, dan persetujuan operator tercatat. Missing/ambiguous evidence mempertahankan quarantine; tidak ada automatic journal replay.
+- **IAM-RESTORE-005 — key recovery:** backup encryption key dan MFA envelope V1/V2 hanya digunakan dengan key version yang sah. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback. V1 tidak memiliki journal signing key.
 
-## 10. Rangkaian pengujian Operations, Kru, Finance, dan Outbox
-
-- Manifest mengagregasi seluruh Booking pada Departure.
-- Manifest hanya menampilkan peserta terdaftar dari Booking CONFIRMED dan CapacityAllocation eligible; konfirmasi kehadiran tetap SOP NUN.
-- Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port; manifest hanya membaca Booking dan CapacityAllocation.
-- Memulai TripExecution tidak bergantung pada readiness PRE_TRIP. Scope template checklist hanya ON_TRIP/POST_TRIP; database menolak template PRE_TRIP. CRUD roster kru Departure dibatasi scope dan diaudit. `CrewAssignment` yang terikat pada eksekusi hanya schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada actual/planned assignment lifecycle, confirmation, source link, handoff otomatis, multi-role, overlap, atau mesin buffer.
-- CrewProfile tidak otomatis menjadi staff account.
-- Departure History immutable dan tidak menyalin full NIK/evidence.
-- Finance read-only atas Booking/Payment source facts.
 
 ### INT-OUTBOX — Outbox and Notification acceptance tests
 
