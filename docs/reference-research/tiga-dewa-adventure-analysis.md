@@ -97,7 +97,7 @@ Tautan publik tersedia untuk /terms, /privacy, dan /refund. Pada peninjauan, hal
 
 ## 9. Rekomendasi yang diterapkan pada rancangan NUN ADVENTURE
 1. Prioritaskan katalog trip, detail trip kaya informasi, paket, meeting point, itinerary, persyaratan, add-on, jadwal, dan pemesanan.
-2. Pisahkan model Open Trip/Private Trip dari kategori pengalaman seperti Camping/Tektok.
+2. Pisahkan model Open Trip/Private Trip dari kategori pengalaman seperti Camping dan format perjalanan satu hari.
 3. Jadikan harga, jadwal, kapasitas, pemesanan, dan pembayaran domain yang berbeda dengan kontrak jelas.
 4. Sediakan halaman cek pemesanan yang aman dan tidak mengungkap data pribadi.
 5. Sediakan CMS untuk FAQ, galeri, profil tim, kebijakan, dan konten kepercayaan; artikel/blog publik tetap di luar scope V1 NUN meskipun tersedia pada situs referensi.
