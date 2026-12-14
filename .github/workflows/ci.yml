@@ -180,12 +180,22 @@ jobs:
           export MEDIA_STORAGE_ROOT="$MEDIA_ROOT"
           export BACKUP_INSTALLATION_ID="ci-backup-test"
           export BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
-          export BACKUP_MAINTENANCE_CONFIRMED="true"
+          unset BACKUP_MAINTENANCE_CONFIRMED
           cd apps/api
+          if node dist/commands/backup-runtime.js create; then
+            echo "Backup creation must reject a missing maintenance confirmation." >&2
+            exit 1
+          fi
+          export BACKUP_MAINTENANCE_CONFIRMED="true"
           BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
           echo "$BACKUP_OUTPUT"
           BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
           node dist/commands/backup-runtime.js verify "$BACKUP_SET"
+          printf 'tamper' >> "$BACKUP_SET/database.dump.enc"
+          if node dist/commands/backup-runtime.js verify "$BACKUP_SET"; then
+            echo "Backup verification must reject a modified encrypted artifact." >&2
+            exit 1
+          fi
 
       - name: Typecheck all Rush projects
         run: rush typecheck
