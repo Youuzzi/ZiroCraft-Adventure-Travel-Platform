@@ -105,7 +105,7 @@ Pemisahan subdomain Finance tidak diperlukan untuk mendapatkan isolasi permissio
 
 ## 8. Komponen transportasi dan penginapan
 
-Transportasi dapat menjadi fasilitas atau komponen layanan dalam paket maupun Private Trip Offer untuk format perjalanan apa pun bila sesuai itinerary. Penginapan dapat menjadi komponen Private Trip Offer untuk Camping bila memang diperlukan itinerary. One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama; tidak ada aturan berbeda hanya karena penamaannya.
+Transportasi dapat menjadi fasilitas atau komponen layanan dalam paket maupun Private Trip Offer untuk format perjalanan apa pun bila sesuai itinerary. Penginapan dapat menjadi komponen Private Trip Offer untuk Camping bila memang diperlukan itinerary. One Day Trip adalah satu-satunya nama resmi untuk format perjalanan satu hari; tidak ada label produk alternatif.
 
 Komponen tersebut dicatat sebagai rincian paket/quotation dan snapshot transaksi. Batas ini tidak membuka lini usaha rental mandiri: sistem V1 tidak mengelola armada, kendaraan, pengemudi, inventaris penginapan, atau transaksi sewa tersendiri.
 
