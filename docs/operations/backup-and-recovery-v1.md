@@ -136,7 +136,20 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 | Controlled restore | Operator menjalankan runbook | Tidak ada tombol restore bebas |
 | Post-Restore Verification | Menjalankan pemeriksaan + operator sign-off | Menampilkan status bila tersedia |
 
-## 11. Keputusan deployment yang masih diperlukan
+## 11. Runtime lokal tahap pertama
+
+Command backend awal tersedia melalui `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`.
+
+- `create` menjalankan `pg_dump` format custom untuk database instalasi dan `tar` untuk direktori `MEDIA_STORAGE_ROOT`.
+- Kedua artifact dienkripsi menggunakan AES-256-GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`; manifest memuat installation ID, backup ID, waktu, ukuran, SHA-256 plaintext/ciphertext, nonce, authentication tag, dan HMAC manifest.
+- Direktori backup wajib persisten, terpisah dari application release dan media root. Temporary plaintext berada pada direktori kerja mode 0700 dan dibersihkan setelah command selesai.
+- `verify` memeriksa HMAC manifest, checksum artifact, autentikasi AES-GCM, kemampuan membaca PostgreSQL dump melalui `pg_restore --list`, dan struktur arsip media melalui `tar -tzf`. Command tidak menjalankan restore ke database production.
+- Konfigurasi wajib: `DATABASE_URL`, `MEDIA_STORAGE_ROOT`, `BACKUP_STORAGE_ROOT`, `BACKUP_INSTALLATION_ID`, dan `BACKUP_ENCRYPTION_KEY` (base64 dari tepat 32 byte acak). `pg_dump`, `pg_restore`, dan `tar` harus tersedia pada host.
+- Credential database tidak dimasukkan ke argumen command atau output; koneksi memakai environment libpq. Jangan mengaktifkan command sebelum secret dan direktori persistent disiapkan.
+
+Batas tahap pertama: command ini adalah kemampuan backup lokal yang dijalankan manual. Scheduler, off-site replication, backup history terpusat untuk CMS, alerting, restore orchestrator, dan restore drill belum tersedia. Backup database dan media juga belum membentuk snapshot atomik lintas PostgreSQL/filesystem; manifest mencatat satu recovery set tetapi tidak menjanjikan titik waktu identik. Karena itu tahap ini belum boleh dianggap sebagai backup production lengkap atau pengganti prosedur restore/quarantine.
+
+## 12. Keputusan deployment yang masih diperlukan
 
 Sebelum production launch, Owner/deployment operator menetapkan dan menguji:
 
