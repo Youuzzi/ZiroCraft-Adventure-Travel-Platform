@@ -521,9 +521,9 @@ SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan me
 Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 28 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
 
 
-### 12.5 SG-001: cleanup upload KTP harus menghapus invariant checkout lama
+### 12.5 Riwayat cleanup SG-001 — upload KTP (M1A sudah diterapkan)
 
-Migration `20261207100000_booking_public_checkout` pada `main` masih membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan dua deferred completion function yang mengharuskan KTP_FRONT per peserta. Cleanup additive harus menangani semuanya sebagai satu perubahan konsisten:
+**Snapshot historis sebelum M1A / PR #128:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A pada PR #128 telah menghapus artefak KTP-specific tersebut dari schema/migration `main`. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
 
 Rincian dependency runtime SQL yang harus dipertahankan/diganti:
 - `enforce_v1_booking_checkout_completeness()`: tetap terhubung ke deferred trigger `bookings_v1_checkout_complete_at_commit` dan `booking_participants_v1_checkout_complete_at_commit`; lepaskan hanya `restricted_evidence_v1_checkout_complete_at_commit`. Replace function agar tidak lagi query `restricted_evidence_records` atau `temporary_restricted_uploads`.
@@ -541,7 +541,7 @@ Rincian dependency runtime SQL yang harus dipertahankan/diganti:
 - Catalog assertion harus menghapus ekspektasi object legacy yang dibuang dan menghitung ulang seluruh jumlah tabel, PK, FK, composite FK, unique/partial/operational index, CHECK, serta trigger dari hasil clean deploy. Jangan mengurangi angka secara perkiraan.
 - Behavior probe wajib membuktikan checkout sukses tanpa upload/evidence, dan tetap menolak peserta tidak lengkap, jumlah salah, slot lintas context, atau Booking/context target mismatch. Upgrade fixture membuktikan data historis tidak hilang.
 
-Jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Implementasi hanya melalui migration baru forward-only; PR dokumentasi ini belum mengubah Prisma maupun SQL.
+M1A telah diterapkan melalui migration forward-only pada PR #128; jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Sebelum deployment ke database klien, jalankan populated-database preflight dan verifikasi hasilnya. Tidak ada migration cleanup KTP tambahan yang perlu dibuat pada `main`.
 
 ## Audit invariant SG-001: field peserta, lifecycle, dan DP — 10 Desember 2026
 
