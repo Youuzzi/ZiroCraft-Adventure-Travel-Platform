@@ -38,7 +38,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 - Field purpose Prisma, MediaAssetUploadIntent, penegakan database, typed target binding, klaim sumber keuangan, association guards, publication checks, fail-closed backfill, preflight SQL, dan behavior probes digabung melalui PR #46.
 - Pelacak status/traceability, preflight CI, dan rencana runtime ditambahkan melalui PR #47–#49.
 - Preflight CI hanya memvalidasi SQL terhadap database CI yang bersih; bukan database target berisi data atau inventaris object storage.
-- Adapter storage/scanner/delivery, API runtime media, worker, frontend, dan E2E belum diimplementasikan.
+- `main` belum memiliki adapter storage/scanner/delivery, API runtime media, worker, frontend, atau E2E SG-008. Branch PR #137 telah menambahkan Media Runtime lokal (filesystem persisten, ClamAV, lifecycle/cleanup, API media, dan delivery); PR masih belum digabung dan staging/VPS, UI, serta E2E belum dibuktikan.
 
 Pelacak ini tidak menyatakan bahwa migration database production, provisioning provider, preflight target berisi data, atau aktivasi production telah dilakukan.
 
@@ -230,23 +230,21 @@ PR runtime di masa depan wajib:
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
 
 
-## 12. SG-001 cleanup test gate — tanpa KTP upload
+## 12. SG-001 migration evidence dan runtime acceptance gate
 
-Audit terhadap `packages/database/prisma/tests` pada `main` menemukan `schema_catalog_assertions.sql` dan `sg008_media_purpose_behavior.sql`, tetapi belum ada dedicated PostgreSQL behavior probe untuk SG-001. Setelah migration cleanup, tambahkan probe SG-001 yang menguji:
+Migration M1A–M1D telah tersedia pada `main`. `schema_catalog_assertions.sql` dan `m1_schema_integrity_behavior.sql` memverifikasi cleanup artefak KTP, rename field alamat, DP tepat 50%, koreksi CapacityAllocation, serta satu payout sukses per Refund. Tidak ada migration cleanup KTP atau migration DP tambahan yang tersisa.
 
-| Test ID | Skenario | Hasil wajib |
-|---|---|---|
-| SG001-NO-EVIDENCE-001 | Booking V1 lengkap dengan Booker attestation, seluruh peserta, dan slot valid tanpa RestrictedEvidence/upload | Commit berhasil; tidak ada record/file identitas yang dibuat. |
-| SG001-BOOKING-002 | Jumlah peserta kurang/lebih dari participant_count atau field wajib tidak lengkap | Commit ditolak oleh guard yang tetap aktif. |
-| SG001-SLOT-003 | Slot tidak ada, duplikat, atau berasal dari checkout context lain | Commit ditolak; tidak ada cross-context binding. |
-| SG001-CONTEXT-004 | Completion context dengan Booking target/count yang tidak cocok atau slot count tidak tepat | Commit ditolak. |
-| SG001-LEGACY-005 | Upgrade fixture dengan TemporaryRestrictedUpload/KTP_FRONT historis | Migration berhenti bila disposition belum disetujui; data/objek historis yang wajib dipertahankan tidak hilang. |
-| SG001-CATALOG-006 | Catalog sesudah cleanup | Tidak ada TemporaryRestrictedUpload, relation-dependent object, KTP pair CHECK/index, atau deferred evidence checkout trigger; semua jumlah catalog sesuai clean deploy. |
+Pengujian migration tersebut tidak membuktikan runtime checkout siap. Runtime Booking belum tersedia secara lengkap; karena itu, transaksi penuh yang membuat Booking, peserta, context, allocation, PaymentObligation, grant, history, audit/Outbox, dan idempotency lalu memicu deferred guard saat COMMIT masih menjadi acceptance gate sebelum rilis.
 
-Catalog assertion saja tidak membuktikan fungsi deferred trigger. Probe harus menjalankan transaksi nyata dan memeriksa hasil saat COMMIT, termasuk rollback saat guard gagal. Tambahkan clean deploy dari nol dan upgrade fixture dari schema setelah SG-001/SG-008, bukan hanya menjalankan SQL fragment terisolasi.
+Runtime acceptance yang tetap wajib mengikuti matriks SG-001 pada §4:
 
-Status saat ini: `m1_schema_integrity_behavior.sql` pada `main` sudah menguji invariant M1A–M1D, termasuk absennya artefak KTP, field rename, exact-50% DP, koreksi CapacityAllocation, dan unique payout. Namun probe transaksi penuh yang benar-benar membuat Booking/participant/context, memicu deferred guard saat COMMIT, dan membuktikan rollback masih belum tersedia karena runtime Booking belum ada. Ini acceptance gap runtime, bukan migration cleanup gap.
+- Context Open Trip/Private Trip, cookie authority, Origin/CSRF, expiry/revocation, dan binding slot yang tepat.
+- Kelengkapan Booker/participant, NIK 16 digit terenkripsi, usia minimal 17 tahun, dan perlindungan PII pada response/log.
+- Commit atomik Booking dan seluruh resource terkait; idempotency untuk retry/duplikasi; rollback penuh ketika salah satu guard gagal.
+- Penerimaan Private Trip Offer yang terikat pada grant Request dan checkout context Offer; satu konversi atomik tanpa kapasitas hold sebelum acceptance.
+- Tidak ada upload KTP, `KTP_FRONT`, RestrictedEvidence identitas, scanner job, customer PaymentSubmission, atau `PAYMENT_PROOF` pada NUN V1.
 
+Preflight database klien yang telah berisi data dan inventaris object historis tetap wajib sebelum deployment. Hasil clean migration CI tidak boleh dipakai sebagai bukti bahwa data production sudah dimigrasikan.
 
 ## 13. Audit gap DP fixed 50% — snapshot historis 10 Desember 2026 (diselesaikan M1B / PR #128)
 
