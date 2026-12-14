@@ -482,10 +482,10 @@ Gerbang deployment yang masih harus dibuktikan:
 
 NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalog, dan menentukan konten yang dipublikasikan. ZiroCraft memiliki template schema, revision engine, validasi, keamanan media, abstraksi storage, dan konsistensi publikasi.
 
-## 11. Definition of Ready for CMS implementation
+## 11. Gerbang lanjutan sebelum CMS dinyatakan siap
 
-CMS runtime coding may start only when:
-1. Audit Docs-First seluruh modul telah ditutup dan seluruh spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling terkait telah disetujui serta digabung ke `main`; spesifikasi CMS dan kontrak API terkait termasuk di dalamnya.
+Bagian ini awalnya ditulis sebagai Definition of Ready sebelum runtime PR pertama. PR #137 kini sudah membawa sebagian backend CMS/Media runtime pada branch, tetapi keberadaan implementasi tersebut tidak berarti Docs-First global telah ditandatangani atau CMS V1 siap digunakan. Daftar berikut menjadi gerbang untuk perluasan implementasi berikutnya, merge, staging, dan aktivasi deployment:
+1. Sebelum membuka scope implementasi bisnis/CMS berikutnya, audit Docs-First seluruh modul yang relevan harus ditutup dan spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance terkait telah disetujui. PR #137 yang sudah berjalan tidak boleh dianggap sebagai pengganti sign-off dokumentasi.
 2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
 4. Migration MediaAsset.purpose SG-008 dan guard purpose-mismatch sudah digabung melalui PR #46. PR #137 menambahkan migration additive dan backend runtime lokal. Sebelum aktivasi pada deployment, jalankan preflight database/storage pada target berisi data dan verifikasi filesystem, ClamAV, reverse proxy, serta public delivery. **Jangan membuat ulang migration; branch implementation belum berarti staging/production siap.**
