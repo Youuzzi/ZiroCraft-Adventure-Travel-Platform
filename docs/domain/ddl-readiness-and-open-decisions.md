@@ -1,11 +1,11 @@
 # Kesiapan DDL dan Keputusan Terbuka
 
-> Status: verifikasi source `main` per 12 Desember 2026 menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration; Main CI #2242 SUCCESS pada exact commit `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`. Seluruh perubahan setelah baseline PR #98 yang tercakup pada perbandingan source hanya dokumentasi; tidak mengubah Prisma/schema/migration. PostgreSQL 18.7 clean migration/catalog assertion, SG-008/SG-003 behavior probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
+> Status: verifikasi source `main` setelah PR #131 dan PR #136 menunjukkan 112 Prisma models/tables dan 18 migrations pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Seluruh perubahan setelah baseline PR #98 yang tercakup pada perbandingan source hanya dokumentasi; tidak mengubah Prisma/schema/migration. PostgreSQL 18.7 clean migration/catalog assertion, SG-008/SG-003 behavior probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
 ## 1. Kondisi desain saat ini
 
-- Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **100 tabel dan 876 scalar columns** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
-- DDL Design memetakan seluruh 100 tabel yang telah diterapkan pada main. Main memiliki delapan migration; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
+- Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **112 Prisma models/tables pada baseline main terbaru** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
+- DDL Design memetakan seluruh 100 tabel yang telah diterapkan pada main. Main memiliki 18 migrations pada baseline main terbaru; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
 - Baseline katalog main memiliki 187 foreign key (33 komposit), 122 unique index non-primary (25 partial/expression), 48 indeks operasional, 198 CHECK constraint, dan 53 trigger. Jumlah ini diverifikasi oleh catalog assertion PostgreSQL 18.7 pada CI main.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
@@ -76,9 +76,9 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [x] Migration SG-001 pada main (PR #40) mengganti CHECK DP tepat 50% menjadi batas minimal 50% dan di bawah 100% sesuai pilihan lama 50/60/70. CHECK tersebut kini merupakan guard legacy yang lebih longgar daripada policy terbaru; migration additive wajib mengembalikannya menjadi tepat 50%.
+- [x] M1B pada main sudah menegakkan CHECK DP tepat 50%. Guard legacy rentang 50% sampai kurang dari 100% telah disupersede; tidak diperlukan migration tambahan untuk batas DP. wajib mengembalikannya menjadi tepat 50%.
 - [x] Nominal tahap divalidasi server-side; DP tepat 50%, balance adalah seluruh sisa kewajiban.
-- [x] Policy bisnis hanya DP tepat 50%; CHECK database legacy yang mengizinkan rentang 50% sampai di bawah 100% harus diperketat melalui migration additive. Migration wajib preflight kewajiban lama dan berhenti bila menemukan DP bukan 50%; jangan mengubah riwayat nominal secara otomatis. Client hanya memilih payment plan dan application service menghitung DP otomatis.
+- [x] Policy bisnis hanya DP tepat 50%; CHECK M1B pada main sudah membatasi DP tepat 50%; tidak ada migration tambahan untuk memperketat batas DP. Migration wajib preflight kewajiban lama dan berhenti bila menemukan DP bukan 50%; jangan mengubah riwayat nominal secara otomatis. Client hanya memilih payment plan dan application service menghitung DP otomatis.
 - [x] Desain ledger alokasi immutable per peserta, adjustment append-only, `Refund.booking_participant_id`, nullable legacy `payment_transaction_id`, dan `refund_payment_transaction_sources` untuk menghubungkan DP/BALANCE telah ditetapkan. Seluruhnya masih memerlukan migration additive, locking, runtime, dan integration test; belum tersedia pada Prisma main.
 - [x] Desain PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution telah ditetapkan untuk under/overpayment, receipt terlambat, dan dana yang belum dapat diakui. Migration additive, runtime, serta PostgreSQL integration test masih menjadi pekerjaan engineering.
 - [x] Setiap payout sukses wajib memiliki payout_reference dan proof_media_asset_id; satu Refund hanya boleh memiliki satu payout sukses dengan amount tepat sama dengan approved_amount.
@@ -142,7 +142,7 @@ DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit,
 
 - [x] Scope merchandise, rental alat, dan transportasi mandiri dikeluarkan.
 - [x] Topologi Public Website, Admin Dashboard, API, dan posisi Finance didokumentasikan.
-- [x] Baseline Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada snapshot audit: 100 tabel / 876 kolom dan delapan migration, termasuk CHECK scope SG-003. Angka ini hanya baseline main; target design baru (termasuk RetentionSubject/RetentionAssignment) belum termasuk hitungan dan belum diimplementasikan.
+- [x] Baseline Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada snapshot audit: 100 tabel / 876 kolom dan 18 migrations pada baseline main terbaru, termasuk CHECK scope SG-003. Angka ini hanya baseline main; target design baru (termasuk RetentionSubject/RetentionAssignment) belum termasuk hitungan dan belum diimplementasikan.
 - [x] Seluruh 100 tabel baseline Data Dictionary yang diimplementasikan pada main tercakup dalam DDL Design dan Prisma Schema baseline; target design tambahan yang kini terdokumentasi pada main (termasuk RetentionSubject/RetentionAssignment dan TeamMemberProfile) tidak boleh dihitung sebagai persistence Prisma yang sudah diimplementasikan. Persistence roster SG-004 tetap menjadi kemampuan implementasi terpisah; pelacakan kehadiran fisik bukan bagian V1.
 - [x] Baseline tipe data, FK, delete policy, composite FK, CHECK, partial index, dan locking konseptual terdokumentasi.
 - [x] Keputusan bisnis yang belum final dipisahkan sebagai konfigurasi/policy dan tidak dipaksakan menjadi default schema.
