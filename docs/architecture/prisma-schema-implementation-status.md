@@ -1,10 +1,10 @@
 # Status Implementasi Prisma Schema dan Migration
 
-  > Status baseline terbaru: `main` memuat **112 Prisma models/tables dan 18 migrations** pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Bagian historis di bawah masih memuat snapshot 100 tabel/876 kolom/delapan migration dan status sebelum PR #112–#136; seluruh klaim tersebut harus dibaca sebagai histori pada tanggal yang disebut, bukan baseline terkini. Dokumen ini sedang direkonsiliasi agar status migration M1A–M1D, M2B, M3B, M3B2, dan M3C serta gap yang tersisa tidak saling bertentangan.
+  > Status baseline terbaru: `main` memuat **114 Prisma models/tables dan 28 migration directories** pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Bagian historis di bawah masih memuat snapshot 100 tabel/876 kolom/delapan migration dan status sebelum PR #112–#136; seluruh klaim tersebut harus dibaca sebagai histori pada tanggal yang disebut, bukan baseline terkini. Dokumen ini sedang direkonsiliasi agar status migration M1A–M1D, M2B, M3B, M3B2, dan M3C serta gap yang tersisa tidak saling bertentangan.
 
 ## 1. Baseline schema terkini — 15 Desember 2026
 
-`main` pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memiliki **112 Prisma models/tables dan 18 migrations**. CI post-merge #2659 SUCCESS. Hitungan rinci FK/index/CHECK/trigger dari snapshot 100 model sebelumnya tidak dipakai sebagai katalog terkini sampai audit katalog ulang dilakukan.
+`main` pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memiliki **114 Prisma models/tables dan 28 migration directories**. CI post-merge #2659 SUCCESS. Hitungan rinci FK/index/CHECK/trigger dari snapshot 100 model sebelumnya tidak dipakai sebagai katalog terkini sampai audit katalog ulang dilakukan.
 
 Paket schema/backend yang telah tersedia pada `main` sesuai scope masing-masing:
 
@@ -73,7 +73,7 @@ Keputusan yang sudah dikonfirmasi — DP tepat 50%, FULL 100%, DP terverifikasi 
 
 Masih diperlukan provisioning/invitation/password reset Owner, DB runtime grants, peninjauan enkripsi dan authorization untuk seluruh PII/Restricted Evidence, peninjauan redaction audit dan sensitive read, integration/concurrency/security tests, object storage dan scanning, backup/restore, deployment/monitoring, serta latihan rollback.
 
-**Kesimpulan:** Prisma schema dan delapan migration pada main merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
+**Kesimpulan:** Prisma schema dan 28 direktori migration pada main merupakan persistence baseline, bukan bukti bahwa Adventure Travel Platform V1 runtime telah selesai atau siap production.
 
 
 | RETENTION-MEDIA-ARCHIVE-001 MediaAsset archive/source-map lifecycle | Not present on Prisma/migration main; target only in Data Dictionary/DDL/docs-first contracts | Additive migration must create typed RetentionSubject/Assignment linkage, FinanceEvidenceArchive generations, FinanceEvidenceArchiveSource typed map + composite MediaAsset identity, LegalHoldSubject direct RetentionSubject FK, Outbox payload/state support, and exact source-version constraints. Must preflight every live Finance FK consumer and legacy Legal Hold; unknown/unresolved rows quarantine and block worker activation. |
@@ -97,7 +97,7 @@ This is target dependency audit only. No migration IDs, Prisma schema, SQL migra
 
 ## 8. Exact migration dependency verification — 11 Desember 2026
 
-The eight migration directories listed in §1 and the full Prisma schema on `main` were inspected directly. Exact verified edges and names:
+The 28 migration directories listed in §1 and the full Prisma schema on `main` were inspected directly. Exact verified edges and names:
 
 - CapacityAllocation correction removes `capacity_allocations_booking_departure_fkey` before its supporting `bookings_id_departure_id_key`, after catalog dependency preflight; independent Booking and Departure FKs remain.
 - SG-001 KTP cleanup targets `temporary_restricted_uploads`, `restricted_evidence_records_ktp_front_pair_ck`, `restricted_evidence_records_one_ktp_front_per_participant_uq`, and the KTP-dependent portions of `enforce_v1_booking_checkout_completeness()` / `enforce_public_checkout_context_completion()`. Checkout contexts/slots, identity/version guards, encrypted typed address, and generic RestrictedEvidence remain.
@@ -120,6 +120,6 @@ These are contract-complete design targets, not existing Prisma models or deploy
 
 ## 10. Final sweep baseline confirmation — 12 Desember 2026
 
-PR #82, #83, #84, #85, #87, #88, #91, #92, #93, #94, #95, #96, dan #97 hanya menyentuh dokumentasi dan telah merged. Verifikasi source `main` setelah final sweep tetap menunjukkan 100 Prisma models/tables, 876 scalar columns, dan delapan migration directories. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`; run tersebut memvalidasi clean PostgreSQL 18.7 migration/catalog, Prisma, lint, typecheck, tests, dan build. Tidak ada populated-client preflight, production deployment, runtime workflow, provider integration, atau restore evidence yang disimpulkan dari CI ini. Tidak ada Prisma schema atau migration yang diubah oleh final sweep.
+PR #82, #83, #84, #85, #87, #88, #91, #92, #93, #94, #95, #96, dan #97 hanya menyentuh dokumentasi dan telah merged. Verifikasi source `main` pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` menunjukkan 114 Prisma models/tables dan 28 migration directories; angka 100/876/delapan adalah snapshot historis sebelum PR #128–#136. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4`; run tersebut memvalidasi clean PostgreSQL 18.7 migration/catalog, Prisma, lint, typecheck, tests, dan build. Tidak ada populated-client preflight, production deployment, runtime workflow, provider integration, atau restore evidence yang disimpulkan dari CI ini. Tidak ada Prisma schema atau migration yang diubah oleh final sweep.
 
-- PR #98 merupakan docs-only; Main CI #2201 SUCCESS pada exact main commit `d675549aaffba592c9bc03fd79923d2fa11698a4`. Baseline schema tetap 100 model/tabel, 876 scalar columns, dan delapan migration.
+- PR #98 merupakan docs-only; Main CI #2201 SUCCESS pada exact main commit `d675549aaffba592c9bc03fd79923d2fa11698a4`. Baseline schema terkini adalah 114 model/tabel dan 28 migration directories; angka 100/876/delapan merupakan snapshot historis.
