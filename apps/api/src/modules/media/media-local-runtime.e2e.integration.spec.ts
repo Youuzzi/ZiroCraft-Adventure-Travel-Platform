@@ -216,14 +216,14 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       if (updated !== 1) throw new Error('MEDIA_LOCAL_E2E_SCAN_STATE_TRANSITION_FAILED');
       await tx.$executeRaw`
         INSERT INTO outbox_messages(deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status)
-        VALUES(${'media-local-e2e-scan-state:' + mediaAssetId},'media.asset.scan_state_changed.v1',1,'MEDIA_ASSET',
-          ${assetId}::uuid,${JSON.stringify({mediaAssetId,fromStatus:'PENDING_SCAN',toStatus:scanResult.status})}::jsonb,'PENDING')
+        VALUES(${'media-local-e2e-scan-state:' + assetId},'media.asset.scan_state_changed.v1',1,'MEDIA_ASSET',
+          ${assetId}::uuid,${JSON.stringify({mediaAssetId:assetId,fromStatus:'PENDING_SCAN',toStatus:scanResult.status})}::jsonb,'PENDING')
         ON CONFLICT(deduplication_key) DO NOTHING
       `;
       await audit.record(tx,{
         actorType:'SYSTEM_WORKER',actorReference:'media-local-e2e-scanner',
         action:'MEDIA_ASSET_SCAN_COMPLETED',entityType:'MEDIA_ASSET',entityId:assetId,outcome:'SUCCESS',
-        requestId:'media-local-e2e-scan:'+mediaAssetId,
+        requestId:'media-local-e2e-scan:'+assetId,
         reason:'Deterministic scanner boundary accepted the exact uploaded object version.',
         metadata:{engine:scanResult.engine,engineVersion:scanResult.engineVersion,resultCode:scanResult.resultCode},
       });
@@ -253,7 +253,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       await audit.record(tx,{
         actorType:'SYSTEM_WORKER',actorReference:'media-local-e2e-image-processor',
         action:'MEDIA_ASSET_SAFE_VARIANTS_READY',entityType:'MEDIA_ASSET',entityId:assetId,outcome:'SUCCESS',
-        requestId:'media-local-e2e-variants:'+mediaAssetId,
+        requestId:'media-local-e2e-variants:'+assetId,
         reason:'Real local image processor wrote immutable PNG variants to the test filesystem.',
         metadata:{profiles:inspected.variants.map(variant=>variant.profile),exifStripped:inspected.exifStripped,
           orientationNormalized:inspected.orientationNormalized},
