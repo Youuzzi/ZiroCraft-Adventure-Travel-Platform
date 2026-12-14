@@ -277,7 +277,7 @@ Pada head PR #81 saat ini, perubahan mencakup 59 berkas Markdown: 57 dokumen isi
 4. Memindahkan mekanisme pelepasan kapasitas, under/overpayment exception, partial/multiple payout default, provider, dan permission separation dari daftar pertanyaan NUN ke tanggung jawab engineering atau baseline V1.
 5. Memisahkan pembatalan yang diminta peserta dari pembatalan oleh NUN; kebijakan refund/reschedule/forfeiture peserta telah dikonfirmasi Owner pada 9 Desember 2026.
 6. Memisahkan expiry instruksi awal 15 menit dari tenggat BALANCE H-3; keputusan H-3 kini final: peserta yang tidak melunasi, slot, dan dana yang sudah dibayar hangus tanpa refund.
-7. Memperbarui payment plan terbaru: kebijakan NUN adalah minimal DP 50%; pilihan sistem hanya DP 50% atau FULL 100%; client tidak memilih persentase/nominal DP dan backend menghitung DP 50% otomatis.
+7. Memperbarui payment plan terbaru: kebijakan NUN adalah DP tepat 50%; pilihan sistem hanya DP 50% atau FULL 100%; client tidak memilih persentase/nominal DP dan backend menghitung DP 50% otomatis.
 8. Menghapus upload foto/scan KTP dari NUN V1. Peserta hanya mengetik NIK; NIK tetap dienkripsi, dimasking, dan dibatasi sebagai PII. Restricted Evidence generik hanya dipertahankan bila policy instalasi lain benar-benar memerlukannya.
 9. Menegaskan bahwa PRE_TRIP readiness, attendance/check-in, dan koordinasi kru/peserta tetap di luar Core V1.
 10. Menambahkan gerbang Docs-First: tidak ada implementasi runtime modul bisnis sampai audit seluruh dokumentasi dan kontrak lintas modul ditutup.
@@ -1847,6 +1847,6 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 
 ### Konfirmasi DP NUN V1 — keputusan sudah CLOSED
 
-- Sumber keputusan bisnis kanonis: `docs/business/client-decisions-and-open-items.md` §2.5 dan §3.1, serta `docs/product/v1-feature-scope.md` §6.8. Kebijakan NUN menetapkan **minimal DP 50%**; pilihan sistem hanya DP 50% atau FULL 100%. Tidak boleh DP di bawah 50%, dan tidak disediakan pilihan 60%, 70%, persentase lain, atau nominal bebas. Untuk `DEPOSIT_AND_BALANCE`, backend menghitung nominal tepat 50% dan constraint M1B pada `main` menegakkan equality tersebut.
+- Sumber keputusan bisnis kanonis: `docs/business/client-decisions-and-open-items.md` §2.5 dan §3.1, serta `docs/product/v1-feature-scope.md` §6.8. Kebijakan NUN menetapkan **DP tepat 50%**; pilihan sistem hanya DP 50% atau FULL 100%. Tidak tersedia DP di bawah/di atas 50%, persentase lain, atau nominal bebas. Untuk `DEPOSIT_AND_BALANCE`, backend menghitung nominal tepat 50% dan constraint M1B pada `main` menegakkan equality tersebut.
 - Constraint M1B pada `main` yang menetapkan DP tepat 50% konsisten dengan keputusan tersebut. Catatan sebelumnya yang menyebut batas DP belum terkonfirmasi dicabut sebagai salah baca riwayat.
 - Tidak diperlukan pertanyaan atau perubahan schema terkait batas DP. Audit selanjutnya harus memperlakukan 50%/100% sebagai keputusan final.
