@@ -47,7 +47,7 @@ Jika ada konflik, jangan memilih asumsi secara diam-diam. Rekonsiliasi keputusan
 
 ## Kriteria Kesiapan Implementasi
 
-Modul belum siap diimplementasikan sebelum seluruh dokumentasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance matang serta konsisten. Ownership tabel/invariant, use case, actor/permission, kontrak API, transaksi/locking/idempotency, lifecycle, dependensi antarmodul, dan acceptance tests harus terdefinisi. Keputusan bisnis NUN yang masih terbuka tidak boleh di-hardcode. Tidak ada implementasi runtime modul bisnis sebelum gerbang Docs-First ditutup.
+Modul bisnis baru belum siap diimplementasikan sebelum seluruh dokumentasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance matang serta konsisten. Ownership tabel/invariant, use case, actor/permission, kontrak API, transaksi/locking/idempotency, lifecycle, dependensi antarmodul, dan acceptance tests harus terdefinisi. Keputusan bisnis NUN yang masih terbuka tidak boleh di-hardcode. PR #137 merupakan jalur fondasi terbatas yang telah diotorisasi (CMS, Media, Backup, dan Identity) dan tetap Draft/tidak merge; jalur ini bukan persetujuan untuk memulai modul bisnis Booking, Payment, atau Operations yang lebih luas sebelum gerbang Docs-First ditutup.
 
 ## Kriteria Penyelesaian
 
