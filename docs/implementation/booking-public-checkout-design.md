@@ -74,7 +74,7 @@ Server membuat satu opaque slot per peserta. Slot menjaga konsistensi urutan/for
 
 ### 3.3 `PublicBookingAccessGrant`
 
-Akses setelah checkout harus terpisah dari checkout context. Simpan hash token akses acak yang terikat pada satu Booking. Cookie host-only, Secure, HttpOnly, SameSite=Lax, tidak diletakkan di URL/localStorage/log. Grant hanya memberi akses ke ringkasan Booking yang aman, instruksi pembayaran, dan pengiriman bukti pembayaran; tidak membuka seluruh PII peserta.
+Akses setelah checkout harus terpisah dari checkout context. Simpan hash token akses acak yang terikat pada satu Booking. Cookie host-only, Secure, HttpOnly, SameSite=Lax, tidak diletakkan di URL/localStorage/log. Grant hanya memberi akses ke ringkasan Booking yang aman dan instruksi/status pembayaran Midtrans; tidak membuka seluruh PII peserta dan tidak menyediakan upload bukti pembayaran pelanggan pada NUN V1.
 
 Kehilangan cookie ditangani melalui kanal resmi NUN dan bantuan Admin. Tidak ada password, OTP, magic link, atau akun pelanggan.
 
@@ -207,7 +207,7 @@ Audit SQL aktual pada `main` menunjukkan bahwa cleanup tidak cukup dengan mengha
 3. Hapus deferred trigger `restricted_evidence_v1_checkout_complete_at_commit`; tidak ada lagi trigger RestrictedEvidence yang memengaruhi keberhasilan checkout.
 4. Hapus `temporary_restricted_uploads`, seluruh FK/index/CHECK/trigger/fungsi yang khusus untuk tabel tersebut, serta model Prisma dan seluruh relasi baliknya.
 5. Hapus constraint KTP pair dan partial unique KTP_FRONT pada `restricted_evidence_records`. Pertahankan composite FK umum `(participant_id, booking_id)` ke `booking_participants(id, booking_id)`, karena ini mencegah evidence generik mengarah lintas Booking dan tidak mensyaratkan dokumen KTP.
-6. Jangan menghapus tabel `restricted_evidence_records` generik, field NIK ciphertext pada BookingParticipant, alamat terenkripsi, MediaAsset SG-008, atau upload bukti pembayaran/refund/Finance.
+6. Jangan menghapus tabel `restricted_evidence_records` generik, field NIK ciphertext pada BookingParticipant, alamat terenkripsi, atau MediaAsset SG-008. `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` tetap digunakan untuk bukti Finance privat; `PAYMENT_PROOF` hanya ekstensi pembayaran manual generik dan tidak aktif pada NUN V1.
 
 ### 12.2 Data preflight dan preservasi historis
 
