@@ -52,15 +52,29 @@ export class CmsPageService {
       WHERE association.page_revision_id = ${page.revision_id}::uuid
       ORDER BY association.usage_role, association.sort_order, association.media_asset_id
     `;
-    const media = await Promise.all(associations.map(async item => {
+    const mediaResults = await Promise.all(associations.map(async item => {
       if (!this.mediaDelivery) throw new InternalServerErrorException({ code: 'CMS_PAGE_MEDIA_DELIVERY_UNAVAILABLE' });
-      const resolved = await this.mediaDelivery.resolveCmsPageMedia({
+      const resolved = await this.resolvePublicPageMedia({
         pageRevisionId: page.revision_id, mediaAssetId: item.media_asset_id, usageRole: item.usage_role as never,
       });
-      return { ...resolved, sortOrder: item.sort_order };
+      return resolved ? { ...resolved, sortOrder: item.sort_order } : null;
     }));
+    const media = mediaResults.filter((item): item is NonNullable<typeof item> => item !== null);
     return { slug: page.slug, templateKey: page.template_key, templateVersion: snapshot.templateVersion,
       schemaVersion: snapshot.schemaVersion, revisionId: page.revision_id, content: snapshot.content, media, seo: snapshot.seo ?? null };
+  }
+
+  private async resolvePublicPageMedia(input: {
+    pageRevisionId: string; mediaAssetId: string; usageRole: never;
+  }) {
+    try {
+      return await this.mediaDelivery!.resolveCmsPageMedia(input);
+    } catch (error) {
+      // A revoked or unsafe image must disappear without taking down the published page.
+      // Database and delivery infrastructure failures still propagate.
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 
   async listAdmin() {
