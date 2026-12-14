@@ -72,7 +72,7 @@ Pertahankan infrastruktur media netral vendor dan kepemilikan domain yang ekspli
 2. Satu transaksi DB membuat MediaAsset (PENDING_SCAN), MediaAssetUploadIntent (AUTHORIZED), audit, dan Outbox job.
 3. Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine.
 4. CMS/Catalog menggunakan endpoint complete khusus domain yang sudah ada. Server memverifikasi byte aktual, checksum, MIME, ukuran, dan versi objek immutable, lalu mengubah intent menjadi UPLOADED dan mengantrekan scan.
-5. Payment/Refund/Finance mempertahankan endpoint claim/finalization domain yang sudah ada. Endpoint memverifikasi objek terunggah dan mengantrekan scan bila diperlukan; selama scan status belum CLEAN, endpoint mengembalikan MEDIA_SCAN_PENDING yang dapat dicoba ulang tanpa membuat asosiasi sumber atau mengklaim intent.
+5. Refund/Finance mempertahankan endpoint claim/finalization domain yang sudah ada. Endpoint PaymentSubmission hanya berlaku pada ekstensi pembayaran manual generik dan tidak digunakan NUN V1. Endpoint memverifikasi objek terunggah dan mengantrekan scan bila diperlukan; selama scan status belum CLEAN, endpoint mengembalikan MEDIA_SCAN_PENDING yang dapat dicoba ulang tanpa membuat asosiasi sumber atau mengklaim intent.
 6. Authenticated scanner worker membaca versi objek immutable yang tepat dan menetapkan CLEAN, REJECTED, atau QUARANTINED.
 7. CMS/Catalog hanya dapat attach asset CLEAN dalam purpose masing-masing. Claim bukti/lampiran keuangan hanya satu kali dan atomik dengan asosiasi Booking, RefundPayoutAttempt, atau Expense yang tepat.
 8. Delivery publik hanya untuk CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi aktif + usage role yang diizinkan. Purpose keuangan dan RestrictedEvidence tidak pernah masuk daftar CMS/Catalog atau delivery publik.
@@ -83,7 +83,7 @@ Gunakan path dan permission yang sudah ada pada kontrak API:
 
 - CMS: POST /admin/cms/media/upload-intents, POST /admin/cms/media/{mediaAssetId}/complete, GET /admin/cms/media, GET /admin/cms/media/{mediaAssetId}, POST /admin/cms/media/{mediaAssetId}/make-public, POST /admin/cms/media/{mediaAssetId}/rescan. Rescan hanya mengantrekan ulang PENDING_SCAN yang belum memiliki job aktif; asosiasi domain masih belum diimplementasikan.
 - Catalog: POST /admin/catalog/media/upload-intents, POST /admin/catalog/media/{mediaAssetId}/complete, GET /admin/catalog/media, GET /admin/catalog/media/{mediaAssetId}, POST /admin/catalog/media/{mediaAssetId}/make-public, POST /admin/catalog/media/{mediaAssetId}/rescan. Rescan hanya mengantrekan ulang PENDING_SCAN yang belum memiliki job aktif; asosiasi domain masih belum diimplementasikan.
-- Payment: POST /public/bookings/{bookingReference}/payment-proof-upload-intents, lalu POST /public/bookings/{bookingReference}/payment-submissions.
+- Payment (ekstensi generik untuk instalasi pembayaran manual; tidak aktif pada NUN V1): POST /public/bookings/{bookingReference}/payment-proof-upload-intents, lalu POST /public/bookings/{bookingReference}/payment-submissions. NUN V1 menggunakan Midtrans tanpa upload bukti pelanggan atau PaymentSubmission.
 - RefundPayoutException: POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents, lalu POST .../{uploadIntentId}/complete; keputusan verify/reject dan pembacaan proof tetap memakai route exception yang sama.
 - Finance: POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, lalu PUT /admin/finance/expenses/{expenseId}/attachment.
 
