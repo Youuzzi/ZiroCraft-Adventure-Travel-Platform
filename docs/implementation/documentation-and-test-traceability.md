@@ -44,6 +44,25 @@ Pelacak ini tidak menyatakan bahwa migration database production, provisioning p
 
 ## 4. Matriks traceability pengujian SG-001
 
+ID `SG001-*` dan `SG008-*` pada matriks ini adalah ID kebutuhan/acceptance tingkat SG, bukan ID kasus rinci yang harus muncul identik pada spesifikasi pengujian backend. Kasus rinci yang menjadi rujukan pelaksanaan berada pada [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md). Crosswalk keluarga utama:
+
+| Kebutuhan traceability | Rujukan kasus rinci |
+|---|---|
+| Context, cookie, Origin/CSRF, slot, dan Booker attestation | `BKG-OPEN-001..014`, `BKG-PAX-CHECKOUT-001..002`, `BKG-PAX-CHECKOUT-009`, `BKG-ACCESS-001..004` |
+| Field peserta, NIK, usia, enkripsi, dan privasi | `BKG-PAX-CHECKOUT-003..011`, `IDENTITY-NIK-CHECKOUT-001..008` |
+| Checkout Open Trip, atomicity, dan idempotency | `BKG-OPEN-009..013`, `BKG-PAX-CHECKOUT-010`, `SCH-CAPACITY`, `BKG-CHECKOUT-IDEMPOTENCY` |
+| Private Trip Request, access grant, Offer, expiry, dan acceptance race | `BKG-PRIVATE-REQUEST-001..010`, `BKG-PRIVATE-ACCESS-001..010`, `BKG-PRIVATE-OFFER-001..024` |
+| DP/FULL, satu kewajiban agregat, allocation per peserta, dan Midtrans | `PAY-OBLIGATION-001..008`, `PAY-DP-FIXED`, `PAY-ALLOCATION-001..006`, `PAY-ALLOC-007..012`, `PAY-MIDTRANS-001..026` |
+| Expiry instruksi awal, pembayaran terlambat, dan forfeiture H-3 | `BKG-LIFECYCLE-001..007` |
+| Pembatalan peserta/Booking, refund, dan reschedule | `BKG-CANCEL-001..018`, `PAY-REFUND-001..026`, `BKG-RESCHEDULE-001..006`, `SCH-RESCHEDULE-001..010` |
+| Manifest, eksekusi perjalanan, dan Departure History | `OPS-MANIFEST-001..017`, `OPS-EXEC-001..006`, `OPS-HISTORY-001..017` |
+| Purpose, upload, scanning, variant, delivery, dan cleanup media | `CMS-MEDIA-001..008`, `CAT-MEDIA-001..008`, `MEDIA-PUBLIC-001..006`, `MEDIA-CLEANUP-001..007` |
+| Team Directory dan publication/media isolation | `CMS-TEAM-001..026` |
+| Legal Hold, retention, restore, dan privacy erasure | `RETENTION-POLICY-001..005`, `RETENTION-MEDIA-001..009`, `RETENTION-WORKER-001..015`, `RETENTION-HOLD-*`, `RETENTION-BACKUP-001..010`, `RETENTION-PII-001..002` |
+| Bukti keuangan privat dan otorisasi Restricted Evidence | `EVD-ACCESS-001..012`, `PAY-EXCEPTION-001..019`, `PAY-REFUND-020..026` |
+
+Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-database preflight, atau restore drill tetap merupakan gerbang bukti tersendiri; pencantuman ID pada crosswalk tidak berarti pengujian tersebut sudah dijalankan.
+
 | ID Pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|---|
 | SG001-CTX-001 | Pembuatan context dengan tepat satu target bertipe | API + PostgreSQL | Satu context, jumlah slot tepat, target/jumlah immutable |
