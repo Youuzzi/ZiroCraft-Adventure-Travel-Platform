@@ -187,6 +187,13 @@ jobs:
             exit 1
           fi
           export BACKUP_MAINTENANCE_CONFIRMED="true"
+          TEMP_UPLOAD_SYMLINK="$MEDIA_ROOT/private/quarantine/fixture/.upload-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tmp"
+          ln -s /etc/hosts "$TEMP_UPLOAD_SYMLINK"
+          if node dist/commands/backup-runtime.js create; then
+            echo "Backup preflight must reject a symlink disguised as a temporary upload." >&2
+            exit 1
+          fi
+          rm "$TEMP_UPLOAD_SYMLINK"
           BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
           echo "$BACKUP_OUTPUT"
           BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"

@@ -156,10 +156,16 @@ async function assertDirectory(path: string): Promise<string> {
 async function assertMediaTree(path: string): Promise<void> {
   const entries = await readdir(path, { withFileTypes: true });
   for (const entry of entries) {
-    if (entry.name.startsWith('.upload-') || entry.name.startsWith('.derived-')) continue;
     const child = join(path, entry.name);
     const info = await lstat(child);
     if (info.isSymbolicLink()) throw new Error('BACKUP_MEDIA_SYMLINK_NOT_ALLOWED');
+    if (entry.name.startsWith('.upload-') || entry.name.startsWith('.derived-')) {
+      const expectedTemporaryName = /^\\.(?:upload|derived)-[a-f0-9]{32}\\.tmp$/.test(entry.name);
+      if (!info.isFile() || !expectedTemporaryName) {
+        throw new Error('BACKUP_MEDIA_TEMP_ENTRY_INVALID');
+      }
+      continue;
+    }
     if (info.isDirectory()) await assertMediaTree(child);
     else if (!info.isFile()) throw new Error('BACKUP_MEDIA_SPECIAL_FILE_NOT_ALLOWED');
   }
