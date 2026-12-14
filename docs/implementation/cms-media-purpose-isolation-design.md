@@ -106,11 +106,11 @@ Asset bukti/lampiran keuangan tidak boleh digunakan ulang pada record sumber yan
 
 ### 4.3 Persistensi intent upload yang terikat pada domain
 
-`MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe dasar beserta penegakan target-binding telah diimplementasikan pada `main` melalui PR #46. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS belum ada di `main` dan memerlukan migration additive untuk typed FK/CHECK serta claim/source-binding ke `PaymentExceptionReturnPayoutAttempt` yang terikat pada PaymentException dan resolution RETURN_FUNDS yang tepat. Perluasan financial target ini terpisah dari lima purpose-association triggers dan keluarga enforcement SG-008 lainnya. Migration SG-008 baseline membuat 13 trigger yang diperiksa catalog assertion: lima purpose-association, tiga asset/upload-intent lifecycle/immutability/visibility, tiga financial-claim, dan dua deferred integrity/claimed-source. Team Directory menambahkan purpose-association trigger keenam; trigger lifecycle/pointer/publication khusus Team dihitung terpisah.
+`MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe dasar beserta penegakan target-binding telah diimplementasikan pada `main` melalui PR #46. M3B2 telah menambahkan `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS beserta typed FK/CHECK dan claim/source-binding ke `PaymentExceptionReturnPayoutAttempt` yang terikat pada PaymentException. Penyelesaian upload/scanning untuk proof ini tetap memerlukan Media Runtime PR #137 yang belum merge. Perluasan financial target ini terpisah dari lima purpose-association triggers dan keluarga enforcement SG-008 lainnya. Migration SG-008 baseline membuat 13 trigger yang diperiksa catalog assertion: lima purpose-association, tiga asset/upload-intent lifecycle/immutability/visibility, tiga financial-claim, dan dua deferred integrity/claimed-source. Team Directory menambahkan purpose-association trigger keenam; trigger lifecycle/pointer/publication khusus Team dihitung terpisah.
 
 Field yang diusulkan:
 - `id uuid PK`, `media_asset_id uuid UNIQUE NOT NULL`, `purpose varchar(32) NOT NULL`
-- `booking_id uuid NULL`, `refund_payout_attempt_id uuid NULL`, `payment_exception_return_payout_attempt_id uuid NULL` (target additive, belum ada di `main`), `expense_id uuid NULL`
+- `booking_id uuid NULL`, `refund_payout_attempt_id uuid NULL`, `payment_exception_return_payout_attempt_id uuid NULL` (tersedia melalui M3B2 di `main`), `expense_id uuid NULL`
 - `status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`
 - `expires_at timestamptz NOT NULL` (upload authorization expiry), `uploaded_at timestamptz NULL`, `claimed_at timestamptz NULL`, timestamps, optional creator identity.
 - `expires_at` hanya berlaku selama status `AUTHORIZED`. Jika object diverifikasi sebelum waktu kedaluwarsa, intent berubah menjadi `UPLOADED`; kedaluwarsa tidak membatalkan object yang sudah diverifikasi dan bukan batas waktu claim.
@@ -407,7 +407,7 @@ MediaAssetUploadIntent:
 - purpose VARCHAR(32) NOT NULL
 - booking_id UUID NULL
 - refund_payout_attempt_id UUID NULL
-- payment_exception_return_payout_attempt_id UUID NULL (target additive; belum ada di main)
+- payment_exception_return_payout_attempt_id UUID NULL (tersedia melalui M3B2 di `main`)
 - expense_id UUID NULL
 - status VARCHAR(24) NOT NULL
 - expires_at TIMESTAMPTZ NOT NULL
