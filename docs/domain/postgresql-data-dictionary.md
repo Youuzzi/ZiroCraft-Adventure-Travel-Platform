@@ -438,4 +438,4 @@ Definisi berikut telah menjadi schema pada `main` melalui PR #128. Bagian invent
 
 M3E menggunakan endpoint `POST /admin/finance/expenses/{expenseId}/void`, permission `finance.expense.void`, step-up 300 detik, dan `Idempotency-Key`. M3F menggunakan `POST /admin/finance/adjustments`, permission `finance.adjustment.create`, step-up 300 detik, dan `Idempotency-Key`; nominal reversal diturunkan server dari adjustment sumber. Semua audit HUMAN yang relevan ditulis atomik dalam transaksi bisnis.
 
-`main` memiliki 110 Prisma models dan 17 migrations setelah PR #129 merged; CI exact-head #48974477328 SUCCESS.
+**Snapshot historis setelah PR #129 dan sebelum PR #128–#138 selesai direkonsiliasi:** `main` memiliki 110 Prisma models dan 17 migrations; CI exact-head #48974477328 SUCCESS. Baseline terkini `main` adalah 114 Prisma models/tables dan 28 migration directories pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`.
