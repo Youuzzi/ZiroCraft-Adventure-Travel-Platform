@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PNG } from 'pngjs';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
+import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { MediaDeliveryDatabase } from './media-delivery.database.js';
 import { MediaDeliveryService } from './media-delivery.service.js';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
