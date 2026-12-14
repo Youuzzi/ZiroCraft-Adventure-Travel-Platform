@@ -365,6 +365,22 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         FROM media_assets WHERE id=${assetId}::uuid
       `;
       const source = sourceRows[0]!;
+      await db.$transaction(async tx => {
+        const updated = await tx.$executeRaw`
+          UPDATE media_assets SET scan_status='CLEAN',scanned_at=clock_timestamp(),
+            scan_engine='media-local-cleanup-fixture',scan_engine_version='1.0.0',scan_result_code='NO_THREATS'
+          WHERE id=${assetId}::uuid AND scan_status='PENDING_SCAN'
+            AND storage_object_version=${source.storage_object_version}
+        `;
+        if (updated !== 1) throw new Error('MEDIA_CLEANUP_FIXTURE_SCAN_STATE_FAILED');
+        await audit.record(tx,{
+          actorType:'SYSTEM_WORKER',actorReference:'media-local-cleanup-fixture',
+          action:'MEDIA_ASSET_SCAN_COMPLETED',entityType:'MEDIA_ASSET',entityId:assetId,outcome:'SUCCESS',
+          requestId:'media-cleanup-fixture-scan:'+assetId,
+          reason:'Test-only clean scan fixture to exercise immutable variant provenance before orphan cleanup.',
+          metadata:{engine:'media-local-cleanup-fixture',engineVersion:'1.0.0',resultCode:'NO_THREATS'},
+        });
+      });
       const processed = await new MediaImageProcessingGateway(storage).inspectAndCreateSafeVariants({
         storageKey: source.storage_key,
         objectVersion: source.storage_object_version,
