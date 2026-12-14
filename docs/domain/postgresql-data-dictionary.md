@@ -246,14 +246,14 @@ Keputusan DP tepat 50%, FULL 100%, refund Tigadewa, reschedule, forfeiture H-3/H
 | `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Versi legacy 0 tetap nullable; versi V1 1 mewajibkan slot, NIK/alamat terenkripsi, DOB, gender MALE/FEMALE, hiking code, dan emergency contact. Tidak ada attestation peserta atau field nationality |
 | `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; constraint KTP_FRONT harus dihapus dari migration checkout NUN; tidak ada evidence foto KTP per peserta | Mencegah asosiasi evidence lintas Booking; tidak ada evidence KTP_FRONT untuk peserta NUN V1 |
 
-### Tabel checkout/unggahan baru
+### Tabel checkout dan peserta
 
 | Tabel | Tujuan dan field utama | Constraint wajib |
 |---|---|---|
 | `public_checkout_contexts` | `id uuid`, `context_token_hash bytea`, `checkout_kind varchar(32)`, `departure_id uuid`, `private_trip_offer_id uuid`, `booking_id uuid`, `participant_count integer`, `status varchar(24)`, `expires_at timestamptz`, `absolute_expires_at timestamptz`, `last_activity_at timestamptz`, `completed_at timestamptz`, `created_at timestamptz`, `updated_at timestamptz` | departure/offer/booking/completed_at nullable sesuai lifecycle; tepat satu typed target; UNIQUE token hash dan Booking; tepat satu target; target/count/token/absolute expiry immutable; status completed/Booking binding/completed_at immutable; completion guard memvalidasi Booking V1 yang sesuai dan jumlah slot peserta; tidak mensyaratkan upload atau evidence claim |
 | `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at timestamptz` | NOT NULL; UNIQUE(context,slot), UNIQUE(id,context); tanpa PII; immutable setelah diterbitkan; satu BookingParticipant dapat merujuk setiap slot |
 
-The SG-001 migration also adds conditional V1 completeness CHECKs, deferred Booking/participant/evidence/context guards, typed FKs, partial unique indexes, and the broad DP range CHECK. Prisma models represent ordinary fields/relations; SQL migration owns partial indexes and cross-row/immutability triggers.
+**Catatan historis SG-001 sebelum M1A/M1B:** migration awal pernah menambahkan deferred evidence/context guards dan CHECK rentang DP yang luas. M1A telah menghapus dependency evidence/KTP dari checkout; M1B telah mengganti rentang DP dengan CHECK equality tepat 50%. Kondisi aktif `main` tidak mensyaratkan upload/evidence dan hanya menerima DP 50% atau FULL 100%.
 
 ## 11. Baseline purpose MediaAsset SG-008 yang sudah diimplementasikan — digabung ke main
 
