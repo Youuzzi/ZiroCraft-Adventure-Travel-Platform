@@ -20,7 +20,7 @@ Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yan
 |---|---|---|---|
 | SG-001 Booking / Public Checkout | Checkout context, participant slots, dan data peserta tersedia pada schema; foto/scan KTP serta binding Restricted Evidence bukan kebutuhan checkout NUN V1; DP tepat 50% atau FULL 100% | Belum lengkap | Implementasi checkout, verifikasi pembayaran, enkripsi NIK/validasi usia, dan integrasi Midtrans. Media SG-008 pada NUN V1 hanya digunakan untuk bukti payout refund (`REFUND_PROOF`) dan lampiran biaya (`EXPENSE_ATTACHMENT`); tidak ada customer payment receipt upload atau `PAYMENT_PROOF` pada alur pembayaran Midtrans. |
 | SG-003 PRE_TRIP | Tidak ada persistence PRE_TRIP; panduan peserta merupakan konten CMS/Catalog | Tidak ada PRE_TRIP workflow | Gunakan CMS untuk panduan; koordinasi peserta tetap proses NUN |
-| SG-004 Departure crew roster | Kontrak roster sederhana per Departure telah ditetapkan; migration belum tersedia pada `main` | Belum diimplementasikan | Review field/FK/unique/index, migration, API, Admin UI, audit, dan history snapshot |
+| SG-004 Departure crew roster | Persistence `CrewProfile` dan `DepartureCrewRosterEntry` serta migration telah tersedia pada `main` melalui M2E | Status runtime/API/test harus mengikuti bukti M2E terbaru; jangan mengulang pekerjaan schema/migration yang sudah masuk `main` | Tutup hanya gap runtime, UI, deployment, atau acceptance yang masih tercatat pada Readiness Matrix; pertahankan pemisahan TeamMemberProfile CMS dari CrewProfile operasional |
 | SG-005 Durable rate limiting | Fondasi durable rate-limit berbasis PostgreSQL tersedia | Fondasi tersedia | Pertahankan pengujian multi-instance, observability, dan threshold konfigurasi |
 | SG-006 MFA challenge expiry | Challenge expiry menggunakan row lookup dan TTL; unused index tidak diperlukan | Fondasi tersedia | Pertahankan pengujian expiry dan security regression |
 | SG-008 Media purpose isolation | Purpose classification, upload intents, dan association guards tersedia pada schema | Runtime lokal tersedia pada branch PR #137: persistent filesystem, ClamAV, local image variants, backend public delivery, dan cleanup worker; belum masuk main dan belum diverifikasi di staging | Selesaikan review kode/kontrak, jalankan CI pada head final, lalu verifikasi deployment preflight, filesystem, scanner, reverse proxy/no-store, upload-to-public-delivery E2E, cleanup, monitoring, dan bukti rilis di VPS. Provider/CDN eksternal bukan prasyarat NUN V1 |
@@ -50,25 +50,24 @@ Core V1 tidak menyediakan attendance/check-in, status hadir/tidak hadir, actual-
 - Departure crew roster adalah satu-satunya fakta penugasan kru yang dikelola sistem pada NUN V1. `CrewAssignment` execution-bound yang sudah ada pada schema `main` tetap deferred; tidak dibuat/dibaca melalui runtime/API V1 dan tidak ada actual/planned assignment lifecycle atau handoff.
 - Tidak ada klaim kesiapan production tanpa bukti integrasi, keamanan, operasi, backup/restore, dan deployment.
 
-## 6. Urutan implementasi yang disepakati
+## 6. Urutan implementasi dan rekonsiliasi status
 
-Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime mendapat otorisasi**. Perubahan urutan hanya boleh dilakukan jika ada dependensi teknis nyata yang dijelaskan dan disetujui; jangan mengubah urutan hanya karena suatu modul lebih mudah dikerjakan.
+Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berada pada PR #137, dan bukti deployment yang belum tersedia. Jangan mengulang migration atau schema work yang sudah selesai. Perubahan urutan berikutnya hanya dibenarkan oleh dependensi teknis nyata yang didokumentasikan.
 
-1. **Schema Completion**
-   - Abstraksi dokumen identitas yang netral terhadap jenis dokumen dan policy instalasi.
-   - Persistence DepartureCrewRosterEntry.
-   - Booker full-name integrity guard.
-   - Persistence `PublicBookingAccessGrant` untuk akses Booker setelah checkout.
-   - Request-scoped context/access grant Private Trip untuk pembacaan dan keputusan Offer melalui website.
-   - Persistence exception/unapplied receipt untuk dana yang diterima tetapi belum dapat diakui sebagai PaymentTransaction.
-   - Preflight data legacy, migration, katalog schema, dan pengujian PostgreSQL.
+1. **Baseline schema M1A–M3C dan M2E — tersedia pada `main`**
+   - M1A menghapus artefak upload KTP dan guard `KTP_FRONT`; NUN V1 tetap input NIK teks.
+   - M1B menegakkan DP tepat 50%; M1C/M1D menutup guard integritas Booker dan one-successful-payout sesuai kontrak.
+   - M2A menyediakan persistence access grant Booker dan Private Trip; M2D menyediakan lifecycle peserta dan cancellation scope; M2E menyediakan persistence roster kru Departure.
+   - M3A menyediakan participant allocation ledger; M3B/M3B2 menyediakan PaymentException dan RefundPayoutException; M3C menyediakan typed reconciliation.
+   - Tidak ada pekerjaan migration/persistence untuk item di atas yang boleh dimasukkan kembali sebagai gap `main`. Generic identity-document policy lintas instalasi tetap gap terpisah dan bukan blocker NUN V1.
+   - Populated-database preflight dan bukti upgrade pada database target tetap merupakan gerbang deployment, bukan alasan menyatakan migration belum tersedia.
 2. **Core Foundation**
-   - Identity/Access dan provisioning.
+   - Identity/Access dan provisioning sesuai gap aktual pada Readiness Matrix.
    - Konfigurasi instalasi, audit, security foundation, dan shared infrastructure.
-   - Media runtime/storage/scanner untuk purpose SG-008 yang digunakan V1. Restricted Evidence adalah capability generik opsional yang ditunda dan tidak menjadi dependensi Core Foundation maupun checkout NUN V1; aktifkan hanya pada instalasi yang memiliki kebutuhan sah dan policy terpisah.
+   - Review Media Runtime SG-008 pada PR #137 dan tutup bukti staging/VPS; jangan membuat ulang storage/scanner worker yang sudah ada di branch.
 3. **Content & Catalog**
-   - CMS structured content, revision, preview, publication.
-   - Direktori profil tim/pemandu: TeamMemberProfile + revision/media persistence, Admin management, public directory/detail, filter/order, dan CTA WhatsApp tanpa booking side effect.
+   - CMS structured content, revision, preview, publication; backend CMS Page `TEAM_DIRECTORY` dan TeamMemberProfile Admin/Public tersedia pada PR #137, belum masuk `main`.
+   - Direktori profil tim/pemandu menggunakan TeamMemberProfile + revision/media association yang sudah ditambahkan pada PR #137; Admin UI dan website publik tetap pekerjaan repository frontend terpisah.
    - TravelProduct, destination, package, media association, dan public catalog.
 4. **Commercial Engine**
    - Pricing, package inclusion, tier/price rules, Meeting Point adjustment, dan add-on.
@@ -79,7 +78,7 @@ Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime men
 7. **Operations**
    - Private Trip request/quotation, TripExecution, checklist ON_TRIP/POST_TRIP, manifest read model, Departure History, dan roster kru sederhana.
 8. **Finance & Supporting Services**
-   - Finance operational recordkeeping/reconciliation, Outbox, notification worker, dan integrasi pendukung.
+   - Finance operational recordkeeping/reconciliation dan integrasi pendukung sesuai gap runtime aktual. Typed reconciliation persistence M3C sudah tersedia di `main`; Outbox/notification worker dinilai terpisah berdasarkan bukti implementasi.
 9. **Security Hardening & Release Readiness**
    - Security hardening, integration/concurrency/E2E tests, observability, backup/restore, deployment, incident response, dan release readiness.
 
