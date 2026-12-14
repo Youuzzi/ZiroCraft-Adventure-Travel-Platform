@@ -162,7 +162,8 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       sizeBytes: image.length,
       checksumSha256: checksum,
     }, userId, `media-local-e2e-upload-${userId}`, context());
-    mediaAssetId = upload.mediaAssetId;
+    const assetId = upload.mediaAssetId;
+    mediaAssetId = assetId;
     uploadIntentId = upload.uploadIntentId;
 
     const uploaded = await originalFetch(upload.uploadTarget.url, {
@@ -172,7 +173,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     });
     expect(uploaded.status).toBe(204);
 
-    const completed = await runtime.completeCmsUpload(mediaAssetId, userId, context());
+    const completed = await runtime.completeCmsUpload(assetId, userId, context());
     expect(completed).toMatchObject({ uploadStatus: 'UPLOADED', scanStatus: 'PENDING_SCAN' });
 
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -194,7 +195,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       storage_key: string; storage_object_version: string; mime_type: string; size_bytes: bigint; checksum: string;
     }>>`
       SELECT storage_key,storage_object_version,mime_type,size_bytes,checksum
-      FROM media_assets WHERE id=${mediaAssetId}::uuid
+      FROM media_assets WHERE id=${assetId}::uuid
     `;
     const source = sourceRows[0]!;
     const scanResult = await new MediaScannerGateway().scanObject({
@@ -209,19 +210,19 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         UPDATE media_assets SET scan_status=${scanResult.status},scanned_at=clock_timestamp(),
           scan_engine=${scanResult.engine},scan_engine_version=${scanResult.engineVersion},
           scan_result_code=${scanResult.resultCode}
-        WHERE id=${mediaAssetId}::uuid AND scan_status='PENDING_SCAN'
+        WHERE id=${assetId}::uuid AND scan_status='PENDING_SCAN'
           AND storage_object_version=${source.storage_object_version}
       `;
       if (updated !== 1) throw new Error('MEDIA_LOCAL_E2E_SCAN_STATE_TRANSITION_FAILED');
       await tx.$executeRaw`
         INSERT INTO outbox_messages(deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status)
         VALUES(${'media-local-e2e-scan-state:' + mediaAssetId},'media.asset.scan_state_changed.v1',1,'MEDIA_ASSET',
-          ${mediaAssetId}::uuid,${JSON.stringify({mediaAssetId,fromStatus:'PENDING_SCAN',toStatus:scanResult.status})}::jsonb,'PENDING')
+          ${assetId}::uuid,${JSON.stringify({mediaAssetId,fromStatus:'PENDING_SCAN',toStatus:scanResult.status})}::jsonb,'PENDING')
         ON CONFLICT(deduplication_key) DO NOTHING
       `;
       await audit.record(tx,{
         actorType:'SYSTEM_WORKER',actorReference:'media-local-e2e-scanner',
-        action:'MEDIA_ASSET_SCAN_COMPLETED',entityType:'MEDIA_ASSET',entityId:mediaAssetId,outcome:'SUCCESS',
+        action:'MEDIA_ASSET_SCAN_COMPLETED',entityType:'MEDIA_ASSET',entityId:assetId,outcome:'SUCCESS',
         requestId:'media-local-e2e-scan:'+mediaAssetId,
         reason:'Deterministic scanner boundary accepted the exact uploaded object version.',
         metadata:{engine:scanResult.engine,engineVersion:scanResult.engineVersion,resultCode:scanResult.resultCode},
@@ -243,7 +244,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
             media_asset_id,profile,source_object_version,source_checksum,storage_key,
             storage_object_version,mime_type,size_bytes,checksum,width,height
           ) VALUES(
-            ${mediaAssetId}::uuid,${variant.profile},${inspected.sourceObjectVersion},
+            ${assetId}::uuid,${variant.profile},${inspected.sourceObjectVersion},
             ${inspected.sourceChecksumSha256},${variant.storageKey},${variant.objectVersion},
             ${variant.mimeType},${variant.sizeBytes},${variant.checksumSha256},${variant.width},${variant.height}
           )
@@ -251,7 +252,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       }
       await audit.record(tx,{
         actorType:'SYSTEM_WORKER',actorReference:'media-local-e2e-image-processor',
-        action:'MEDIA_ASSET_SAFE_VARIANTS_READY',entityType:'MEDIA_ASSET',entityId:mediaAssetId,outcome:'SUCCESS',
+        action:'MEDIA_ASSET_SAFE_VARIANTS_READY',entityType:'MEDIA_ASSET',entityId:assetId,outcome:'SUCCESS',
         requestId:'media-local-e2e-variants:'+mediaAssetId,
         reason:'Real local image processor wrote immutable PNG variants to the test filesystem.',
         metadata:{profiles:inspected.variants.map(variant=>variant.profile),exifStripped:inspected.exifStripped,
@@ -261,7 +262,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
 
     const variants = await db.$queryRaw<Array<{ profile: string; storage_key: string; storage_object_version: string; width: number; height: number }>>`
       SELECT profile,storage_key,storage_object_version,width,height FROM media_asset_variants
-      WHERE media_asset_id=${mediaAssetId}::uuid ORDER BY profile
+      WHERE media_asset_id=${assetId}::uuid ORDER BY profile
     `;
     expect(variants.map(row => row.profile)).toEqual(['PUBLIC_DISPLAY', 'PUBLIC_THUMBNAIL']);
     expect(variants.every(row => /^[a-f0-9]{64}$/.test(row.storage_object_version))).toBe(true);
@@ -269,28 +270,29 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
 
     const created = await pages.create({ slug, templateKey: 'ABOUT', contentSnapshot: pageSnapshot() },
       userId, `media-local-e2e-page-${userId}`, context());
-    pageId = created.pageId;
-    const draft = await pages.updateDraft(pageId, created.revisionId!, pageSnapshot(), [{
-      mediaAssetId, usageRole: 'HERO', sortOrder: 0,
+    const createdPageId = created.pageId;
+    pageId = createdPageId;
+    const draft = await pages.updateDraft(createdPageId, created.revisionId!, pageSnapshot(), [{
+      mediaAssetId: assetId, usageRole: 'HERO', sortOrder: 0,
       altText: 'Pemandangan petualangan NUN ADVENTURE',
       caption: 'Perjalanan bersama NUN ADVENTURE',
     }], userId, context());
 
     const assetRows = await db.$queryRaw<Array<{ updated_at: Date }>>`
-      SELECT updated_at FROM media_assets WHERE id=${mediaAssetId}::uuid
+      SELECT updated_at FROM media_assets WHERE id=${assetId}::uuid
     `;
     const owner: AuthenticatedUser = {
       sessionId: randomUUID(), userId, email, displayName: 'Media Local E2E Owner',
       permissions: ['cms.media.manage'], mfaEnabled: true, mfaMethod: 'TOTP',
       mfaVerifiedAt: new Date().toISOString(),
     };
-    await visibility.makeCmsMediaPublic(mediaAssetId, owner, {
+    await visibility.makeCmsMediaPublic(assetId, owner, {
       reason: 'Menyetujui media CMS setelah scan dan varian aman selesai.',
       expectedUpdatedAt: assetRows[0]!.updated_at.toISOString(),
-      idempotencyKey: `media-local-e2e-public-${mediaAssetId}`,
+      idempotencyKey: `media-local-e2e-public-${assetId}`,
     }, context());
 
-    const published = await pages.publish(pageId, draft.revisionId, userId, context());
+    const published = await pages.publish(createdPageId, draft.revisionId, userId, context());
     const publicPage = await pages.getPublicPage(slug);
     expect(publicPage).toMatchObject({ revisionId: published.revisionId, media: [{ usageRole: 'HERO' }] });
     if (!('media' in publicPage) || publicPage.media.length === 0) throw new Error('CMS_PAGE_PUBLIC_MEDIA_MISSING');
@@ -304,14 +306,14 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     const delivered = Buffer.from(await publicResponse.arrayBuffer());
     expect(delivered.length).toBeGreaterThan(20);
 
-    await pages.unpublish(pageId, published.revisionId, userId, context());
+    await pages.unpublish(createdPageId, published.revisionId, userId, context());
     const denied = await originalFetch(publicUrl);
     expect(denied.status).toBe(404);
 
     // Unpublish blocks delivery immediately; immutable historical revision associations
     // remain, so cleanup must not delete these objects as if they were unreferenced orphans.
     for (const variant of variants) await stat(resolve(root, variant.storage_key));
-    const sourceRows = await db.$queryRaw<Array<{ storage_key: string }>>`SELECT storage_key FROM media_assets WHERE id=${mediaAssetId}::uuid`;
-    await stat(resolve(root, sourceRows[0]!.storage_key));
+    const persistedSourceRows = await db.$queryRaw<Array<{ storage_key: string }>>`SELECT storage_key FROM media_assets WHERE id=${assetId}::uuid`;
+    await stat(resolve(root, persistedSourceRows[0]!.storage_key));
   }, 60_000);
 });
