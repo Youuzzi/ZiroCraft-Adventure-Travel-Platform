@@ -493,6 +493,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     } finally {
       await cleanupWorker?.onModuleDestroy();
       if (roleCreated) {
+        await db.$executeRawUnsafe(`DROP OWNED BY "${cleanupRole}"`);
         await db.$executeRawUnsafe(`REVOKE media_cleanup_worker FROM "${cleanupRole}"`);
         await db.$executeRawUnsafe(`DROP ROLE IF EXISTS "${cleanupRole}"`);
       }
