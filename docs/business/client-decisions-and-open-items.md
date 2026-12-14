@@ -1,6 +1,6 @@
 # Register Keputusan Bisnis NUN ADVENTURE V1
 
-> Status: register keputusan aktif per 12 Desember 2026. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir yang belum final tidak otomatis menjadi pertanyaan meeting. **ENGINEERING** adalah tanggung jawab ZiroCraft.
+> Status: register keputusan aktif per 14 Desember 2026. Nama resmi format perjalanan satu hari adalah One Day Trip dan pilihan DP hanya DP 50% atau FULL 100%. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir yang belum final tidak otomatis menjadi pertanyaan meeting. **ENGINEERING** adalah tanggung jawab ZiroCraft.
 
 ## 1. Tujuan dan otoritas
 
