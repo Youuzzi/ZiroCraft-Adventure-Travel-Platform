@@ -1,6 +1,6 @@
 # Spesifikasi Runtime M3B2 — RefundPayoutException
 
-> Status: implementasi backend pada PR #133. Dokumen ini menjabarkan perilaku runtime yang sudah ditambahkan; tidak mengubah ownership Payment PAY-014 / PAY-REFUND-020..022 atau kontrak Finance read-only.
+> Status: persistence dan lifecycle backend M3B2 tersedia pada `main`. Integrasi proof upload/completion/scanning memakai shared Media Runtime yang baru tersedia pada branch PR #137 (belum merge dan belum diverifikasi di staging/VPS). Dokumen ini tidak mengubah ownership Payment PAY-014 / PAY-REFUND-020..022 atau kontrak Finance read-only.
 
 ## 1. Batas domain
 
