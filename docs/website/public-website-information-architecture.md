@@ -26,7 +26,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /trip/:slug | Detail perjalanan | Produk, paket, harga, jadwal, fasilitas |
 | /trip/open-trip | Penjelasan Open Trip | CMS dan katalog |
 | /trip/private-trip | Penjelasan Private Trip | CMS dan katalog |
-| /experience/:slug | Kategori pengalaman seperti Camping/Tektok | Taksonomi pengalaman |
+| /experience/:slug | Kategori pengalaman seperti Camping/One Day Trip | Taksonomi pengalaman |
 | /about | Tentang perusahaan | CMS |
 | /team | Direktori Tim dan Pemandu | TeamMemberProfile published; filter kategori dan urutan CMS |
 | /team/:slug | Detail profil anggota tim/pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
