@@ -50,6 +50,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi Implementasi Identity dan Security V1](implementation/identity-security-implementation-specification.md)
 - [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](implementation/admin-identity-frontend-integration-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
+- [Spesifikasi Backup dan Recovery V1](operations/backup-and-recovery-v1.md) — automatic PostgreSQL/media backup, off-site copy, verification, manual export CMS, controlled restore, dan post-restore quarantine.
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
 - [Rencana Kerja Implementasi V1 — Schema dan Runtime](implementation/v1-implementation-workplan.md)
 - [SG-001 — Booking dan Public Checkout Design V1](implementation/booking-public-checkout-design.md)
