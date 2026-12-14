@@ -2,7 +2,7 @@
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](./operational-model-v1.md).
 
-> Status: penilaian ulang 13 Desember 2026 setelah PR #138 merged ke `main` pada commit `0845c0e`; CI post-merge #2659 SUCCESS. `main` memuat 112 Prisma models/tables dan 18 migrations. M2E, M3E, M3F, M2B, dan M3C telah selesai dalam scope backend masing-masing. PR #137 masih berjalan pada branch terpisah dan belum di-merge. Global documentation sign-off dan production-readiness tetap merupakan gerbang terpisah.
+> Status: penilaian ulang 13 Desember 2026 setelah PR #138 merged ke `main` pada commit `0845c0e`; CI post-merge #2659 SUCCESS. `main` memuat 114 Prisma models/tables dan 28 migration directories. M2E, M3E, M3F, M2B, dan M3C telah selesai dalam scope backend masing-masing. PR #137 masih berjalan pada branch terpisah dan belum di-merge. Global documentation sign-off dan production-readiness tetap merupakan gerbang terpisah.
 
 ## 1. Baseline repository
 
@@ -11,7 +11,7 @@
 | Fondasi API NestJS | Tersedia |
 | Health | Runtime tersedia |
 | Identity & Access | Fondasi runtime tersedia sebagian, termasuk autentikasi sesi, MFA/TOTP, permission guard, step-up, audit, dan kontrol keamanan terkait; belum boleh dianggap seluruh alur identitas produksi selesai |
-| Prisma/PostgreSQL | 112 Prisma models/tables dan 18 migration directories pada `main` setelah PR #138; angka constraint/index harus mengikuti hasil audit katalog terbaru |
+| Prisma/PostgreSQL | 114 Prisma models/tables dan 28 migration directories pada `main` setelah PR #138; angka constraint/index harus mengikuti hasil audit katalog terbaru |
 | CMS runtime | Belum tersedia pada `main`; backend Page `TEAM_DIRECTORY`, TeamMemberProfile, CMS/Catalog media API, dan lifecycle Media tersedia pada PR #137 (belum merge) |
 | Catalog/Product/Pricing runtime | Belum tersedia |
 | Departure/Scheduling/Capacity runtime | Belum tersedia |
@@ -152,7 +152,7 @@ Snapshot historis sebelum PR #128: main belum memuat cleanup SG-001; M1A kemudia
 
 ### Gerbang verifikasi catalog setelah cleanup SG-001
 
-- Baseline main terbaru adalah 112 Prisma models/tables dan 18 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`. Hitungan rinci PK/FK/index/CHECK/trigger yang tercatat di snapshot 100 tabel adalah data historis; jangan gunakan sebagai katalog terkini tanpa pemeriksaan ulang.
+- Baseline main terbaru adalah 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`. Hitungan rinci PK/FK/index/CHECK/trigger yang tercatat di snapshot 100 tabel adalah data historis; jangan gunakan sebagai katalog terkini tanpa pemeriksaan ulang.
 - Proyeksi jika hanya object upload/KTP yang diaudit di blueprint dihapus adalah 99 tabel, 99 PK, 184 FK, 32 FK komposit, 117 non-PK unique indexes, 22 partial/expression unique indexes, 46 operational indexes, 188 CHECK, dan 51 user triggers. Angka ini **provisional**, bukan target assertion yang boleh disalin tanpa bukti.
 - `unique_index_count` mencakup partial unique indexes; penurunan lima index terdiri dari dua unique-constraint indexes pada tabel upload dan tiga partial unique indexes upload/KTP. CHECK berkurang sepuluh dan trigger berkurang dua hanya jika tidak ada object lain berubah.
 - Migration final wajib menjalankan clean deploy dan upgrade fixture, menghitung ulang seluruh kategori katalog dari PostgreSQL aktual, lalu memperbarui exact-count serta name assertions secara atomik. Jangan mengendurkan assertion atau menganggap proyeksi sebagai bukti.
@@ -265,7 +265,7 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 - PR #82 Identity, #83 Booking/Payment/Scheduling, #84 CMS/Catalog, #85 Operations/Evidence, #87 Finance/Outbox, dan #88 Finance blueprint/schema target alignment telah merged ke `main`; seluruh exact-head CI berhasil. Main CI #2183 sukses pada commit `fa6d4bf7b17603141cfbddb54191ed79e6a767ba` setelah merge PR #88. Ini adalah baseline historis batch 1–5.
 - Repository-wide Data Traceability check memperluas seluruh rentang pada 88 table rows menjadi 760 individual test references; seluruh ID ditemukan pada Backend Testing Specification. Central specification memiliki 657 explicit acceptance IDs tanpa duplikasi. Ini pemeriksaan identifier/struktur, bukan bukti test runtime telah dieksekusi atau cakupan semantik penuh.
 - Permission cross-check tiga kontrak API detail menghasilkan 116 identifier; semuanya ditemukan pada Backend Authorization Matrix. Ini tidak menggantikan endpoint-by-endpoint negative authorization execution.
-- Snapshot historis 12 Desember sebelum PR #128–#136 mencatat 100 Prisma models/tables, 876 scalar columns, dan 8 migration directories. Baseline terbaru setelah PR #131 dan PR #136 adalah 112 Prisma models/tables dan 18 migrations; lihat status di bagian awal dokumen.
+- Snapshot historis 12 Desember sebelum PR #128–#136 mencatat 100 Prisma models/tables, 876 scalar columns, dan 8 migration directories. Baseline terbaru setelah PR #131 dan PR #136 adalah 114 Prisma models/tables dan 28 migration directories; lihat status di bagian awal dokumen.
 - Deployment readiness tetap OPEN: populated database preflight, production hosting/network/proxy topology, per-installation secrets/KMS and key recovery, object storage/scanner/CDN/provider object-version proof, Midtrans merchant/webhook verification, workload credentials, backup/PITR/RPO/RTO, split-point restore drills, browser E2E, and operational monitoring are not evidenced by CI.
 - Audit inventory tetap 61 dokumen isi: 24 audit penuh, 37 cross-audit parsial, 0 belum diperiksa; Backend System Architecture dan detailed Operations/Finance API telah dipromosikan ke audit penuh setelah pemeriksaan konten dan link. Cross-audit terarah tidak otomatis mempromosikan dokumen ke audit penuh. Docs-First global sign-off belum diberikan.
 - Perubahan dokumentasi ini tidak mengizinkan runtime/migration implementation. Setelah seluruh cross-audit parsial ditutup atau diklasifikasikan dengan evidence, sign-off eksplisit diperlukan sebelum Implementation Planning backend + frontend.
