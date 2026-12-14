@@ -132,11 +132,11 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 
 | Dokumen | Fokus audit | Status |
 |---|---|---|
-| `implementation/refund-payout-exception-runtime-specification.md` | Runtime Payment untuk RefundPayoutException, typed proof, API, dan bukti test | Belum diaudit penuh; perlu cross-audit dengan Payment API, SG-008 Media Runtime, Finance reconciliation, serta ownership dan payout exception policy |
-| `operations/backup-and-recovery-v1.md` | Kontrak backup PostgreSQL/media, off-site, export, restore, dan quarantine | Belum diaudit penuh; kontrak target harus dibedakan dari backup runtime lokal yang baru tersedia dan belum membuktikan backup production atau restore drill |
-| `operations/finance-reconciliation-importer.md` | Workload identity, typed source, import batch, idempotency, dan audit | Belum diaudit penuh; perlu dicocokkan dengan Finance API, reconciliation transaction, database grants, dan implementasi command |
-| `operations/local-filesystem-media-storage.md` | Storage lokal, upload, private read, ClamAV, variants, cleanup, dan public delivery | Belum diaudit penuh; perlu dicocokkan dengan implementasi adapter/worker, konfigurasi runtime, batas filesystem, dan deployment reverse proxy |
-| `operations/media-runtime-provisioning.md` | Provisioning role database, scanner, delivery, cleanup, dan provider boundary | Belum diaudit penuh; perlu verifikasi least privilege, konfigurasi V1 lokal, role/grant migration, serta pemisahan kebutuhan provider |
+| `implementation/refund-payout-exception-runtime-specification.md` | Runtime Payment untuk RefundPayoutException, typed proof, API, dan bukti test | Cross-audit parsial; ownership Payment, typed proof, API/service, dan adapter Media Runtime telah diperiksa. Lock/transaction behavior, seluruh negative cases, migration/preflight, dan bukti deployment masih perlu audit penuh |
+| `operations/backup-and-recovery-v1.md` | Kontrak backup PostgreSQL/media, off-site, export, restore, dan quarantine | Cross-audit parsial; kontrak target telah dibandingkan dengan local encrypted create/verify command dan maintenance gate. Scheduler, off-site, CMS history/export, restore/PITR, key recovery, dan restore drill tetap belum tersedia |
+| `operations/finance-reconciliation-importer.md` | Workload identity, typed source, import batch, idempotency, dan audit | Cross-audit parsial; command, package script, typed source allowlist, database trigger/session_user, least-privilege grants, idempotency, dan AuditEvent telah diperiksa. Full negative/concurrency tests dan production workload provisioning masih perlu audit |
+| `operations/local-filesystem-media-storage.md` | Storage lokal, upload, private read, ClamAV, variants, cleanup, dan public delivery | Cross-audit parsial; local adapter, capability upload/read, ClamAV, image variants, public delivery, dan cleanup contract telah diperiksa. Filesystem hardening, resource envelope/lease, reverse proxy, backup/restore, dan VPS verification tetap perlu audit |
+| `operations/media-runtime-provisioning.md` | Provisioning role database, scanner, delivery, cleanup, dan provider boundary | Cross-audit parsial; konfigurasi local V1, worker identities, dan provider-only cache invalidation boundary telah diperiksa. Seluruh grant/catalog privileges, credential provisioning, dan staging/VPS role mapping masih perlu audit |
 
 ## Kriteria penutupan audit per dokumen
 
@@ -153,7 +153,7 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 
 ## Status program Docs-First — 12 Desember 2026
 
-- **Inventaris:** 66 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 24 audit penuh, 37 cross-audit parsial, 5 belum diaudit penuh. Cross-audit parsial bukan sign-off kematangan dokumen.
+- **Inventaris:** 66 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 24 audit penuh, 42 cross-audit parsial, 0 belum diperiksa. Cross-audit parsial bukan sign-off kematangan dokumen.
 - **Perapihan bahasa dan editorial:** belum ditutup secara global; masih perlu final sweep istilah, status, tanggal, contoh, dan klaim implementasi.
 - **Product/Business/Domain/Database:** keputusan bisnis V1 dan banyak invariant/domain/DDL target telah direkonsiliasi. Audit source `main` mencakup baseline delapan migration serta gap schema yang tercatat. Ini bukan bukti populated production DB atau target deployment sudah dipreflight; catalog/data preflight tetap wajib sebelum migration.
 - **API contract:** kontrak endpoint, DTO, permission, error, ownership, dan integrasi telah banyak dicross-check. Machine-readable OpenAPI generation/validation serta final route-to-use-case-to-permission traceability masih perlu ditutup pada tahap implementasi/integration readiness; jangan menganggap draft contract sebagai runtime.
@@ -1842,5 +1842,5 @@ Audit lanjutan menemukan dua acceptance row lama (SG001-PAY-002/003) dan katalog
 - Backend Media Runtime lokal pada branch PR #137 mencakup persistent filesystem, ClamAV, pemrosesan varian JPEG/PNG, public delivery backend, dan cleanup worker. Mode lokal tidak memerlukan storage/scanner/CDN provider eksternal atau cache invalidation worker; public GET membaca status PostgreSQL dan memakai no-store.
 - Status tersebut adalah bukti implementasi pada branch PR, bukan status `main`, staging, atau production. Provisioning VPS, reverse proxy, persistent volume, secrets, backup/restore, deployment preflight, dan E2E pada environment klien tetap merupakan gerbang operasional.
 - `PAYMENT_PROOF` dan `PaymentSubmission` hanya ekstensi pembayaran manual generik. NUN V1 menggunakan Midtrans dan tidak memiliki customer proof upload; media privat NUN yang aktif adalah `REFUND_PROOF` dan `EXPENSE_ATTACHMENT`.
-- Dokumen desain SG-008, rencana runtime, frontend integration, dan workplan telah diselaraskan pada batas pembayaran manual generik vs NUN Midtrans. Inventaris audit telah diperluas menjadi 66 dokumen isi; lima dokumen tambahan masih berstatus belum diaudit penuh.
+- Dokumen desain SG-008, rencana runtime, frontend integration, dan workplan telah diselaraskan pada batas pembayaran manual generik vs NUN Midtrans. Inventaris audit telah diperluas menjadi 66 dokumen isi; lima dokumen tambahan telah masuk inventaris dan menjalani cross-audit parsial; statusnya belum menjadi audit penuh.
 - Pemeriksaan status ini tidak menaikkan audit penuh seluruh kontrak CMS/Catalog/Media dan tidak mengubah Docs-First global sign-off.
