@@ -2,23 +2,23 @@
 
   > Status baseline terbaru: `main` memuat **112 Prisma models/tables dan 18 migrations** pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Bagian historis di bawah masih memuat snapshot 100 tabel/876 kolom/delapan migration dan status sebelum PR #112–#136; seluruh klaim tersebut harus dibaca sebagai histori pada tanggal yang disebut, bukan baseline terkini. Dokumen ini sedang direkonsiliasi agar status migration M1A–M1D, M2B, M3B, M3B2, dan M3C serta gap yang tersisa tidak saling bertentangan.
 
-## 1. Baseline schema
+## 1. Baseline schema terkini — 15 Desember 2026
 
-Main pada baseline terbaru memiliki 112 Prisma models/tables dan 18 migrations. Persistence SG-001, SG-008, SG-003, M1A–M1D, M2B, M3B, M3B2, dan M3C telah berkembang setelah snapshot historis 100 model/8 migration. Rincian jumlah FK, unique index, CHECK, dan trigger pada snapshot 100-model tidak boleh diperlakukan sebagai hitungan katalog terbaru tanpa verifikasi ulang pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah final-sweep docs-only merges; CI tersebut memvalidasi Prisma, clean PostgreSQL migration/catalog, lint, typecheck, tests, dan build, tetapi tidak membuktikan populated production upgrade atau restore. PR #82, #83, #84, #85, #87, #88, #91, #92, #93, #94, #95, #96, dan #97 tidak mengubah Prisma schema atau migration. Belum ada deployment production. Manifest peserta V1 diturunkan dari peserta Booking yang terkonfirmasi dan CapacityAllocation yang eligible; tidak diperlukan tabel attendance.
-- Logical Schema dan Data Dictionary dipelihara sebagai dokumen desain kanonis dan direkonsiliasi terhadap Prisma schema main yang berisi 100 tabel/model dan 876 kolom, termasuk SG-001, penutupan scope SG-003, dan SG-008.
-- Delapan migration berada pada main setelah SG-003 scope closure:
-  1. `20261205080000_initial_schema`
-  2. `20261205090000_integrity_constraints`
-  3. `20261205100000_mfa_replay_and_challenge_expiry`
-  4. `20261206100000_durable_rate_limit_buckets`
-  5. `20261206110000_recovery_code_rotation`
-  6. `20261207100000_booking_public_checkout`
-  7. `20261207150000_media_asset_purpose_isolation`
-  8. `20261208100000_execution_checklist_scopes`
+`main` pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memiliki **112 Prisma models/tables dan 18 migrations**. CI post-merge #2659 SUCCESS. Hitungan rinci FK/index/CHECK/trigger dari snapshot 100 model sebelumnya tidak dipakai sebagai katalog terkini sampai audit katalog ulang dilakukan.
 
-- Migration SG-003 membatasi scope checklist ke ON_TRIP/POST_TRIP dan fail-closed bila menemukan scope legacy/tidak dikenal.
-- SG-005 durable rate limit dan SG-006 MFA challenge expiry telah direkonsiliasi pada main. SG-008 MediaAsset purpose classification and MediaAssetUploadIntent are now implemented in Prisma/migration via PR #46; media runtime remains unimplemented.
-- Delapan migration menjadi baseline CI pada main. Main CI #47932644722 berhasil pada baseline schema; PR #62–#68 kemudian kembali menjalankan clean PostgreSQL migration/catalog assertions, Prisma validation, lint, typecheck, tests, dan build dengan hasil sukses; CI PR #66 #48249622594, PR #67 #48251404074, dan PR #68 #48252201934 juga lulus. Clean migration/catalog checks tidak membuktikan runtime domain atau production readiness.
+Paket schema/backend yang telah tersedia pada `main` sesuai scope masing-masing:
+
+- **M1A–M1D:** cleanup artefak upload KTP legacy, guard DP tepat 50% + Booker name, koreksi relasi historis CapacityAllocation, dan satu payout sukses per Refund.
+- **M2B:** invitation/password-reset lifecycle dan session revocation.
+- **M2E:** CrewProfile, DepartureCrewRosterEntry, dan Departure History roster snapshot.
+- **M3A:** participant payment allocation ledger dan sumber pembayaran DP/BALANCE.
+- **M3B:** PaymentException, applications, return payout attempts, dan resolutions.
+- **M3B2:** RefundPayoutException dengan verified-only exceptional cash-out.
+- **M3C:** typed Finance reconciliation, SYSTEM_IMPORT provenance, idempotency, dan reversal.
+
+Paket yang tetap menjadi gap terpisah pada baseline ini antara lain `PublicBookingAccessGrant` dan `PublicPrivateTripRequestAccessGrant`, participant cancellation lifecycle/scope, TeamMemberProfile/CMS Team Directory additive schema, SG-008 Media Runtime pada PR #137 (belum merge ke `main`), RetentionSubject/Assignment dan typed Legal Hold linkage, M3D export, serta M4 archive/worker. Status tiap paket harus mengikuti Schema Gap Resolution Blueprint dan Implementation Readiness Matrix, bukan asumsi bahwa semua target design telah dimigrasikan.
+
+**Catatan histori:** bagian 2–10 di bawah mempertahankan catatan audit bertanggal dan snapshot sebelum PR #128–#136. Pernyataan 100 model/876 kolom/delapan migration atau gap yang saat itu belum tersedia adalah fakta historis pada tanggal tersebut, bukan status terkini. Gunakan bagian 1 ini dan Schema Gap Resolution Blueprint untuk status `main` terbaru.
 
 ## 2. Cakupan migration dan CI
 
