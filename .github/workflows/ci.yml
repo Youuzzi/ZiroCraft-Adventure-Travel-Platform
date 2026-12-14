@@ -190,6 +190,15 @@ jobs:
           BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
           echo "$BACKUP_OUTPUT"
           BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
+          if [ -e "$BACKUP_SET/database.dump" ] || [ -e "$BACKUP_SET/media.tar.gz" ]; then
+            echo "Backup recovery set must not retain plaintext database or media artifacts." >&2
+            exit 1
+          fi
+          BACKUP_FILE_COUNT="$(find "$BACKUP_SET" -maxdepth 1 -type f | wc -l)"
+          if [ "$BACKUP_FILE_COUNT" -ne 3 ]; then
+            echo "Backup recovery set must contain exactly three files; found $BACKUP_FILE_COUNT." >&2
+            exit 1
+          fi
           node dist/commands/backup-runtime.js verify "$BACKUP_SET"
           printf 'tamper' >> "$BACKUP_SET/database.dump.enc"
           if node dist/commands/backup-runtime.js verify "$BACKUP_SET"; then
