@@ -594,7 +594,7 @@ export class TeamMemberProfileService {
     const totals = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(
       `SELECT COUNT(*)::bigint AS total FROM team_member_profiles profile
        INNER JOIN team_member_profile_revisions revision ON revision.id = profile.published_revision_id
-       WHERE profile.status = 'ACTIVE' AND revision.publication_state = 'PUBLISHED' ${categoryFilter}`, ...values,
+       WHERE profile.status = 'ACTIVE' AND revision.status = 'PUBLISHED' ${categoryFilter}`, ...values,
     );
     const total = Number(totals[0]?.total ?? 0n);
     const rows = await this.prisma.$queryRawUnsafe<Array<{
