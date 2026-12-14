@@ -24,7 +24,7 @@ Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan p
 - Input NIK sebagai teks yang terikat pada BookingParticipant; tidak ada unggahan foto KTP.
 - Validasi server, kelayakan usia, enkripsi, masking, audit, idempotency, dan kontrol penyalahgunaan.
 - Pembuatan Booking awal, PaymentObligation, dan `PublicBookingAccessGrant` secara atomik.
-- Batas instruksi/submission pembayaran dan konfirmasi setelah pembayaran terverifikasi.
+- Batas instruksi pembayaran Midtrans, callback/Get Status, penerimaan exception receipt, dan konfirmasi Booking setelah pembayaran diakui.
 - Kelayakan peserta untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada attendance registration port.
 - Penerbitan/rotasi cookie akses Booker pasca-checkout, expiry/revocation grant, cleanup, retry, dan rekonsiliasi.
 
@@ -45,7 +45,7 @@ Gunakan arsitektur NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipi
 | Booking | Pembuatan Open Trip, konversi Private Trip Offer, snapshot Booking, persistence peserta, lifecycle Booking, `PublicBookingAccessGrant` | Detail internal provider pembayaran, tabel Operations |
 | ParticipantIntake | Validasi field, normalisasi, kelayakan usia, versi intake | Perubahan policy dokumen identitas |
 | Data identitas peserta | Validasi NIK 16 digit, enkripsi, masking, dan pembacaan terbatas sesuai permission PII | CMS MediaAsset |
-| Payment | Obligation, instruksi, submission, verifikasi, transaksi yang diakui | Mutasi langsung status Booking melalui API publik |
+| Payment | PaymentObligation, instruksi Midtrans, callback/Get Status, PaymentTransaction dan PaymentException; `PaymentSubmission`/`PaymentVerification` hanya ekstensi generik yang tidak digunakan NUN V1 | Mutasi langsung status Booking melalui API publik |
 | Operations manifest read | Pembacaan manifest dari Booking dan CapacityAllocation | Penulisan attendance atau registrasi peserta saat konfirmasi |
 | Audit/Outbox | Fakta audit append-only dan pekerjaan asinkron durable | Keputusan otorisasi bisnis |
 
@@ -260,7 +260,7 @@ Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membu
 - Bukti enkripsi/dekripsi, masking, pemisahan permission, reason/step-up, redaksi audit, rotasi dan pemulihan kunci.
 - Pengujian PostgreSQL untuk rollback transaksi, race kapasitas, idempotency, request duplikat, race claim/cleanup evidence, dan urutan lock.
 - Pengujian end-to-end penerimaan Open Trip dan Private Trip Offer.
-- Pengujian batas tahap/nominal pembayaran, verifikasi, submission duplikat/terlambat, serta rollback atomik konfirmasi Booking/pembayaran.
+- Pengujian batas tahap/nominal pembayaran, callback Midtrans duplikat/terlambat, exception receipt under/overpayment, serta rollback atomik konfirmasi Booking/pembayaran; tidak ada pengujian customer PaymentSubmission pada NUN V1.
 - Latihan Outbox/worker retry, rekonsiliasi, retensi/Legal Hold, dan runbook operasional.
 - Tidak ada klaim kesiapan production sampai bukti provider aktual, database target, keamanan, dan operasi tersedia.
 
