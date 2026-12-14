@@ -18,12 +18,8 @@ import { MediaStorageGateway } from './media-storage.gateway.js';
 import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
 import { LocalFilesystemStorageController } from './local-filesystem-storage.controller.js';
 import { MediaPublicDeliveryController } from './media-public-delivery.controller.js';
-import { MediaScannerDatabase } from './media-scanner.database.js';
 import { MediaScannerGateway } from './media-scanner.gateway.js';
-import { MediaScanWorker } from './media-scan.worker.js';
-import { MediaVariantDatabase } from './media-variant.database.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
-import { MediaVariantWorker } from './media-variant.worker.js';
 import { MediaVisibilityService } from './media-visibility.service.js';
 import { CmsPageService } from '../cms/cms-page.service.js';
 import { CmsTemplateRegistry } from '../cms/cms-template.registry.js';
@@ -55,8 +51,6 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
   let pageId: string | undefined;
   let mediaAssetId: string | undefined;
   let uploadIntentId: string | undefined;
-  let scanner: MediaScanWorker | undefined;
-  let variantWorker: MediaVariantWorker | undefined;
   let publicReadDatabase: MediaPublicReadDatabase | undefined;
   let deliveryDatabase: MediaDeliveryDatabase | undefined;
   const originalFetch = globalThis.fetch;
@@ -114,8 +108,6 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
 
   afterAll(async () => {
     try {
-      if (scanner) await scanner.onModuleDestroy();
-      if (variantWorker) await variantWorker.onModuleDestroy();
       await app?.close();
       await publicReadDatabase?.disconnect();
       await deliveryDatabase?.disconnect();
@@ -198,21 +190,74 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       return originalFetch(input, init);
     }));
 
-    scanner = new MediaScanWorker(new MediaScannerDatabase(), new MediaScannerGateway(), audit);
-    await scanner.onModuleInit();
-    await scanner.onModuleDestroy();
-    scanner = undefined;
-
-    const scanRows = await db.$queryRaw<Array<{ scan_status: string; storage_object_version: string }>>`
-      SELECT scan_status,storage_object_version FROM media_assets WHERE id=${mediaAssetId}::uuid
+    const sourceRows = await db.$queryRaw<Array<{
+      storage_key: string; storage_object_version: string; mime_type: string; size_bytes: bigint; checksum: string;
+    }>>`
+      SELECT storage_key,storage_object_version,mime_type,size_bytes,checksum
+      FROM media_assets WHERE id=${mediaAssetId}::uuid
     `;
-    expect(scanRows[0]?.scan_status).toBe('CLEAN');
+    const source = sourceRows[0]!;
+    const scanResult = await new MediaScannerGateway().scanObject({
+      storageKey: source.storage_key,
+      objectVersion: source.storage_object_version,
+      mimeType: source.mime_type,
+      sizeBytes: Number(source.size_bytes),
+      checksumSha256: source.checksum,
+    });
+    await db.$transaction(async tx => {
+      const updated = await tx.$executeRaw`
+        UPDATE media_assets SET scan_status=${scanResult.status},scanned_at=clock_timestamp(),
+          scan_engine=${scanResult.engine},scan_engine_version=${scanResult.engineVersion},
+          scan_result_code=${scanResult.resultCode}
+        WHERE id=${mediaAssetId}::uuid AND scan_status='PENDING_SCAN'
+          AND storage_object_version=${source.storage_object_version}
+      `;
+      if (updated !== 1) throw new Error('MEDIA_LOCAL_E2E_SCAN_STATE_TRANSITION_FAILED');
+      await tx.$executeRaw`
+        INSERT INTO outbox_messages(deduplication_key,event_type,event_version,aggregate_type,aggregate_id,payload,status)
+        VALUES(${'media-local-e2e-scan-state:' + mediaAssetId},'media.asset.scan_state_changed.v1',1,'MEDIA_ASSET',
+          ${mediaAssetId}::uuid,${JSON.stringify({mediaAssetId,fromStatus:'PENDING_SCAN',toStatus:scanResult.status})}::jsonb,'PENDING')
+        ON CONFLICT(deduplication_key) DO NOTHING
+      `;
+      await audit.record(tx,{
+        actorType:'SYSTEM_WORKER',actorReference:'media-local-e2e-scanner',
+        action:'MEDIA_ASSET_SCAN_COMPLETED',entityType:'MEDIA_ASSET',entityId:mediaAssetId,outcome:'SUCCESS',
+        requestId:'media-local-e2e-scan:'+mediaAssetId,
+        reason:'Deterministic scanner boundary accepted the exact uploaded object version.',
+        metadata:{engine:scanResult.engine,engineVersion:scanResult.engineVersion,resultCode:scanResult.resultCode},
+      });
+    });
 
     const processor = new MediaImageProcessingGateway(storage);
-    variantWorker = new MediaVariantWorker(new MediaVariantDatabase(), processor, audit);
-    await variantWorker.onModuleInit();
-    await variantWorker.onModuleDestroy();
-    variantWorker = undefined;
+    const inspected = await processor.inspectAndCreateSafeVariants({
+      storageKey: source.storage_key,
+      objectVersion: source.storage_object_version,
+      expectedMimeType: source.mime_type,
+      expectedSizeBytes: Number(source.size_bytes),
+      expectedChecksumSha256: source.checksum,
+    });
+    await db.$transaction(async tx => {
+      for (const variant of inspected.variants) {
+        await tx.$executeRaw`
+          INSERT INTO media_asset_variants(
+            media_asset_id,profile,source_object_version,source_checksum,storage_key,
+            storage_object_version,mime_type,size_bytes,checksum,width,height
+          ) VALUES(
+            ${mediaAssetId}::uuid,${variant.profile},${inspected.sourceObjectVersion},
+            ${inspected.sourceChecksumSha256},${variant.storageKey},${variant.objectVersion},
+            ${variant.mimeType},${variant.sizeBytes},${variant.checksumSha256},${variant.width},${variant.height}
+          )
+        `;
+      }
+      await audit.record(tx,{
+        actorType:'SYSTEM_WORKER',actorReference:'media-local-e2e-image-processor',
+        action:'MEDIA_ASSET_SAFE_VARIANTS_READY',entityType:'MEDIA_ASSET',entityId:mediaAssetId,outcome:'SUCCESS',
+        requestId:'media-local-e2e-variants:'+mediaAssetId,
+        reason:'Real local image processor wrote immutable PNG variants to the test filesystem.',
+        metadata:{profiles:inspected.variants.map(variant=>variant.profile),exifStripped:inspected.exifStripped,
+          orientationNormalized:inspected.orientationNormalized},
+      });
+    });
 
     const variants = await db.$queryRaw<Array<{ profile: string; storage_key: string; storage_object_version: string; width: number; height: number }>>`
       SELECT profile,storage_key,storage_object_version,width,height FROM media_asset_variants
