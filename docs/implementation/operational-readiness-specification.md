@@ -118,7 +118,7 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 Worker workload identity terpisah dari Admin user session. Job minimum:
 - Outbox dispatcher dan Notification delivery.
 - Media malware scan/quarantine/re-scan.
-- Terapkan expiry 15 menit yang telah dikonfirmasi untuk instruksi pembayaran awal `FULL`/`DEPOSIT` dan rekonsiliasi dana terlambat tanpa aktivasi ulang otomatis. Jangan menyimpulkan masa berlaku untuk instruksi `BALANCE`; kebijakan expiry/resubmission BALANCE tambahan memerlukan persetujuan eksplisit. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
+- Terapkan expiry 15 menit yang telah dikonfirmasi untuk instruksi pembayaran awal `FULL`/`DEPOSIT` dan rekonsiliasi dana terlambat tanpa aktivasi ulang otomatis. Jangan menyimpulkan masa berlaku untuk instruksi `BALANCE` dari aturan 15 menit atau deadline H-3; masa berlaku/resubmission `BALANCE` merupakan detail engineering yang ditetapkan ZiroCraft berdasarkan kemampuan provider sebelum diaktifkan, bukan keputusan bisnis tambahan yang perlu diminta kepada NUN. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
 - Data retention/deletion/anonymization.
 - Backup verification/maintenance bila provider mendukung.
