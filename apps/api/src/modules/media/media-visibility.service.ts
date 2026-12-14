@@ -101,7 +101,7 @@ export class MediaVisibilityService implements OnModuleDestroy {
     })).digest('hex');
 
     return this.database.client.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
+      await tx.$queryRaw`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))) AS lock_acquired`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
         VALUES (${scope}, ${idempotencyKey}, ${requestHash}, ${mediaAssetId}::uuid, clock_timestamp() + INTERVAL '24 hours')
