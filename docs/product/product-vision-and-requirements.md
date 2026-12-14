@@ -60,7 +60,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 | Finance | Memeriksa transaksi, pencatatan keuangan, dan laporan sesuai izin |
 | Operations | Menangani jadwal, manifest peserta terdaftar, roster kru sederhana, checklist ON_TRIP/POST_TRIP, dan catatan perjalanan; koordinasi peserta PRE_TRIP dan konfirmasi kehadiran tetap offline |
 | Kru lapangan | Menjalankan tugas perjalanan sesuai penugasan; bukan otomatis pengguna aplikasi |
-| Petugas verifikasi pembayaran | Memeriksa bukti dan mencatat keputusan sesuai izin yang diberikan |
+| Petugas rekonsiliasi pembayaran | Memeriksa transaksi aktual melalui dashboard/API provider, menangani exception, dan mencatat rekonsiliasi Admin atas dana nyata; bukan memverifikasi bukti pembayaran pelanggan |
 
 Peran aplikasi, izin tindakan, jabatan organisasi, dan peran operasional perjalanan adalah konsep berbeda. Contoh: Guide atau Porter adalah penugasan operasional, bukan otomatis peran keamanan aplikasi.
 
