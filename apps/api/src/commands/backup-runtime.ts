@@ -166,6 +166,9 @@ async function assertMediaTree(path: string): Promise<void> {
 }
 
 async function createBackup(): Promise<void> {
+  if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') {
+    throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
+  }
   const config = configuration();
   await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
   await chmod(config.backupRoot, 0o700);
