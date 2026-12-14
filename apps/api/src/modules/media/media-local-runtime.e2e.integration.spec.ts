@@ -168,7 +168,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     const uploaded = await originalFetch(upload.uploadTarget.url, {
       method: 'PUT',
       headers: upload.uploadTarget.headers,
-      body: image,
+      body: Uint8Array.from(image),
     });
     expect(uploaded.status).toBe(204);
 
