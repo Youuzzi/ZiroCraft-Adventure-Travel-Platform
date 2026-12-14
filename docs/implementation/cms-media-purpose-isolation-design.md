@@ -1,6 +1,6 @@
 # SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1
 
-> Status: **DESAIN ENGINEERING DITETAPKAN — baseline teknis V1.** Dokumen ini merupakan kontrak desain SG-008 yang telah dibekukan. Bagian schema dan SQL ditulis sebelum implementasi untuk mempertahankan alasan desain awal; bagian database telah diterapkan pada `main` melalui PR #46 (`MediaAsset.purpose`, `MediaAssetUploadIntent`, migration/backfill, immutability, dan association guard). Jangan membaca pernyataan pra-PR #46 sebagai status schema saat ini; gunakan Prisma schema, PostgreSQL Data Dictionary, dan [Spesifikasi Runtime SG-008](./media-runtime-implementation-specification.md) untuk status implementasi. Runtime object storage/scanner/CDN dan aktivasi production belum tersedia.
+> Status: **DESAIN ENGINEERING DITETAPKAN — baseline teknis V1.** Dokumen ini merupakan kontrak desain SG-008 yang dibekukan. Bagian schema dan SQL mempertahankan alasan desain awal; database purpose dan association guard telah diterapkan pada `main` melalui PR #46. Runtime lokal (filesystem persisten, ClamAV, pemrosesan varian, public delivery backend, dan cleanup) kini diimplementasikan pada branch PR #137, tetapi belum masuk `main` dan belum membuktikan kesiapan production. NUN V1 menggunakan Midtrans: `PAYMENT_PROOF`, `PaymentSubmission`, dan upload bukti pembayaran pelanggan **tidak aktif**. Referensi alur tersebut di bawah adalah ekstensi generik untuk instalasi yang secara eksplisit memilih pembayaran manual; bukan alur website NUN. Gunakan [Spesifikasi Runtime SG-008](./media-runtime-implementation-specification.md) dan [Provisioning Media Runtime](../operations/media-runtime-provisioning.md) untuk status runtime aktual.
 
 ## 1. Tujuan dan keputusan desain
 
@@ -14,7 +14,7 @@ Purpose V1 yang direkomendasikan:
 |---|---|---|
 | `CMS_CONTENT` | CMS | Konten halaman, site configuration, dan gallery |
 | `CATALOG_CONTENT` | Catalog | Gambar produk dan revision product |
-| `PAYMENT_PROOF` | Payment | Bukti transfer/payment submission |
+| `PAYMENT_PROOF` | Payment | Bukti pembayaran manual; ekstensi generik non-NUN V1 |
 | `REFUND_PROOF` | Refund/Payment | Bukti payout refund |
 | `EXPENSE_ATTACHMENT` | Finance | Lampiran expense |
 
@@ -161,7 +161,7 @@ Trigger juga harus memvalidasi UPDATE yang mengganti `media_asset_id`, bukan han
 |---|---|---|
 | CMS Media upload | CMS_CONTENT | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia, TeamMemberProfileRevisionMedia |
 | Catalog media upload | CATALOG_CONTENT | ProductMedia, TravelProductRevisionMedia |
-| Public payment proof upload | PAYMENT_PROOF | PaymentSubmission |
+| Generic manual-payment proof upload (non-NUN V1) | PAYMENT_PROOF | PaymentSubmission |
 | Refund payout proof upload | REFUND_PROOF | RefundPayout |
 | PaymentException return-funds proof upload | REFUND_PROOF | PaymentExceptionResolution |
 | Finance expense attachment upload | EXPENSE_ATTACHMENT | Expense |
@@ -176,12 +176,12 @@ Setiap upload intent dibuat melalui API/use case yang dibatasi pada domain terte
 |---|---|---|
 | CMS | `POST /admin/cms/media/upload-intents` | CMS_CONTENT |
 | Catalog | `POST /admin/catalog/media/upload-intents` | CATALOG_CONTENT |
-| Payment | Booking-bound payment proof upload intent on the NUN website | PAYMENT_PROOF |
+| Payment (ekstensi manual generik; tidak aktif pada NUN V1) | Booking-bound payment proof upload intent | PAYMENT_PROOF |
 | Refund | Refund payout-attempt-bound proof upload intent | REFUND_PROOF |
 | Payment | `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents` | REFUND_PROOF bound to exact PaymentException; claim by RETURN_FUNDS resolution |
 | Finance | Expense attachment upload intent | EXPENSE_ATTACHMENT |
 
-Setiap alur membuat MediaAsset dalam quarantine, memverifikasi object/checksum/ukuran/MIME, dan menunggu status scanner terautentikasi sebelum domain pemilik dapat memasang/menggunakannya. Expiry upload intent/orphan cleanup ditangani subsistem media/storage; pemasangan asset ke domain merupakan operasi terpisah yang diotorisasi owner. Upload bukti pembayaran publik tetap berada dalam alur Booking/pembayaran website NUN yang sama, bukan payment link atau hosted checkout.
+Setiap alur membuat MediaAsset dalam quarantine, memverifikasi object/checksum/ukuran/MIME, dan menunggu status scanner terautentikasi sebelum domain pemilik dapat memasang/menggunakannya. Expiry upload intent/orphan cleanup ditangani subsistem media/storage; pemasangan asset ke domain merupakan operasi terpisah yang diotorisasi owner. Alur upload bukti pembayaran ini hanya berlaku pada instalasi yang memilih pembayaran manual. NUN V1 menggunakan Midtrans dan tidak menyediakan upload bukti pembayaran pelanggan, `PaymentSubmission`, atau `PAYMENT_PROOF`.
 
 ### 5.3 Batas pembacaan dan otorisasi
 
@@ -533,7 +533,7 @@ Application/security:
 - Uji permission untuk setiap route CMS/Catalog/Payment/PaymentException/Refund/Finance beserta scope resource-nya.
 - Purpose/visibility dan scan status yang dikirim client ditolak/diabaikan; callback scanner tanpa identitas worker terautentikasi ditolak.
 - CMS tidak dapat membuat daftar/membaca/memasang asset Catalog atau keuangan; Catalog tidak dapat membuat daftar/membaca/memasang asset CMS atau keuangan. TeamMemberProfile hanya dapat memasang CMS_CONTENT yang CLEAN ke revision miliknya pada database instalasi yang sama; attach pending/rejected/quarantined ditolak dan publish memerlukan PUBLIC.
-- Bukti Payment hanya dapat di-claim oleh PaymentSubmission dengan PaymentObligation yang mengarah ke Booking yang sama dengan target intent.
+- Pada ekstensi pembayaran manual generik, bukti Payment hanya dapat di-claim oleh PaymentSubmission dengan PaymentObligation yang mengarah ke Booking yang sama dengan target intent. Aturan ini tidak mengaktifkan PaymentSubmission atau upload bukti pembayaran pada NUN V1.
 - Bukti Refund hanya dapat di-claim oleh RefundPayoutAttempt yang tepat dan terhubung ke RefundPayout hasil serta Refund yang sama.
 - Lampiran Finance hanya dapat di-claim oleh Expense yang tepat.
 - Delivery publik mensyaratkan CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi terkini + role yang diizinkan. Untuk TeamMemberProfile, owner harus ACTIVE dan pointer harus menunjuk revision pemilik media. Storage key/UUID/URL lama tidak boleh melewati MediaDeliveryService.
