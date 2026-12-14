@@ -55,7 +55,7 @@ export class CmsPageService {
     const mediaResults = await Promise.all(associations.map(async item => {
       if (!this.mediaDelivery) throw new InternalServerErrorException({ code: 'CMS_PAGE_MEDIA_DELIVERY_UNAVAILABLE' });
       const resolved = await this.resolvePublicPageMedia({
-        pageRevisionId: page.revision_id, mediaAssetId: item.media_asset_id, usageRole: item.usage_role as never,
+        pageRevisionId: page.revision_id, mediaAssetId: item.media_asset_id, usageRole: item.usage_role,
       });
       return resolved ? { ...resolved, sortOrder: item.sort_order } : null;
     }));
