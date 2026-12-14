@@ -373,7 +373,7 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 | POST `/admin/catalog/experience-categories` | `catalog.experience_category.manage` | `slug`, `name`, `description?` | Category | Slug unique |
 | PUT `/admin/catalog/experience-categories/{categoryId}` | `catalog.experience_category.manage` | Mutable fields | Category | Archive/deactivate if referenced |
 
-One Day Trip dan Tektok merupakan dua label untuk satu format pengalaman, bukan dua aturan bisnis terpisah. Open Trip/Private Trip merupakan model partisipasi dan tidak boleh dikodekan sebagai kategori pengalaman.
+One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan satu hari. Open Trip/Private Trip merupakan model partisipasi dan tidak boleh dikodekan sebagai kategori pengalaman.
 
 ### 4.2 Endpoint revisi TravelProduct
 
