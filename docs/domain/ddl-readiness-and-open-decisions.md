@@ -5,7 +5,7 @@
 ## 1. Kondisi desain saat ini
 
 - Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **114 Prisma models/tables pada baseline main terbaru** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
-- DDL Design memetakan seluruh 100 tabel yang telah diterapkan pada main. Main memiliki 28 migration directories pada baseline main terbaru; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
+- DDL Design masih membawa pemetaan historis 100 tabel; cakupan terhadap 114 Prisma models/tables pada `main` terkini harus direkonsiliasi ulang sebelum dianggap lengkap. Main memiliki 28 migration directories; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
 - Angka katalog 187 foreign key, 122 unique index non-primary, 48 indeks operasional, 198 CHECK, dan 53 trigger berasal dari snapshot historis 100 tabel. Setelah migration M1–M3 pada `main`, hitungan katalog rinci belum diverifikasi ulang; jangan gunakan angka historis tersebut sebagai baseline saat ini.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik.
 - Tidak ada production deployment. Lulus CI membuktikan migration dapat diterapkan pada database kosong dan katalog yang diharapkan tersedia, bukan bahwa seluruh perilaku runtime/concurrency atau kesiapan produksi sudah tervalidasi.
@@ -114,7 +114,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 |---|---|---|
 | PostgreSQL | PostgreSQL 18.7 dipakai pada CI | Pastikan provider produksi mendukung major 18 dan tetapkan patch upgrade |
 | Migration | 28 migration directories pada `main` berhasil divalidasi melalui clean PostgreSQL migration/catalog CI | Uji upgrade path dari versi schema sebelumnya dan populated-target preflight sebelum deployment klien |
-| Schema catalog | Main CI catalog assertions memverifikasi 100 tables, PK/FK, 187 FK (33 composite), 122 non-primary unique indexes (25 partial/expression), 48 operational indexes, 198 CHECK constraints, dan 53 triggers | Selaraskan assertion dengan setiap migration baru |
+| Schema catalog | Main CI catalog assertions menegakkan minimum pasca-M3B2: 113 application tables/PK, 232 FK (49 composite), 151 non-primary unique indexes (29 partial/expression), 66 operational indexes, 234 CHECK constraints, dan 84 user triggers | Audit ulang hitungan katalog aktual setelah migration tambahan; jangan gunakan snapshot historis 100 tabel sebagai angka terkini |
 | Prisma | Validate dan generate lulus di CI | Pertahankan schema/client sinkron pada setiap perubahan |
 | Locking kapasitas | Desain memakai conditional update/row-level lock pada Departure | Tambahkan integration/concurrency tests pada kuota terakhir dan reconciliation counter |
 | Locking pembayaran/refund | Urutan lock kanonis terdokumentasi | Tambahkan parallel submission, verification, refund-ceiling, satu payout sukses per Refund (UNIQUE refund_id), dan payout-attempt retry tests |
