@@ -50,7 +50,7 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi Implementasi Identity dan Security V1](implementation/identity-security-implementation-specification.md)
 - [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](implementation/admin-identity-frontend-integration-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
-- [Spesifikasi Backup dan Recovery V1](operations/backup-and-recovery-v1.md) — automatic PostgreSQL/media backup, off-site copy, verification, manual export CMS, controlled restore, dan post-restore quarantine.
+- [Spesifikasi Backup dan Recovery V1](operations/backup-and-recovery-v1.md) — target production untuk backup otomatis PostgreSQL/media, salinan off-site, verifikasi, export CMS, controlled restore, dan post-restore quarantine; PR #137 saat ini baru menyediakan backup lokal manual terenkripsi dan verify.
 - [Provisioning Media Runtime](operations/media-runtime-provisioning.md) — identitas database worker, konfigurasi scanner, delivery, cleanup, dan batas adapter provider.
 - [Penyimpanan Media Lokal](operations/local-filesystem-media-storage.md) — filesystem persisten V1, upload capability, private read, ClamAV, variants, dan public delivery backend.
 - [Importer Rekonsiliasi Finance](operations/finance-reconciliation-importer.md) — import statement ternormalisasi dengan workload identity, typed source, idempotency, dan AuditEvent.
