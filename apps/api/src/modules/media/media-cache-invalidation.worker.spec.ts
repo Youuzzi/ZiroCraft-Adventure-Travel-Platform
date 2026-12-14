@@ -154,6 +154,17 @@ describe('MediaCacheInvalidationWorker', () => {
     await worker.onModuleDestroy();
   });
 
+  it('does not start for local no-store public delivery because there is no external cache to invalidate', async () => {
+    vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
+    const { worker, database, gateway } = setup();
+
+    await worker.onModuleInit();
+
+    expect(database.connect).not.toHaveBeenCalled();
+    expect(gateway.invalidateMediaAsset).not.toHaveBeenCalled();
+    await worker.onModuleDestroy();
+  });
+
   it('does not connect when the dedicated worker identity and gateway are not configured', async () => {
     const { worker, database, gateway } = setup();
 

@@ -62,12 +62,16 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
     const gatewayUrl = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_URL?.trim();
     const gatewayKey = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY?.trim();
     const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
-    if (!databaseUrl && !gatewayUrl && !gatewayKey && !localStorage) {
+    if (localStorage) {
+      this.logger.log('Media cache invalidation worker is disabled for local no-store public delivery');
+      return;
+    }
+    if (!databaseUrl && !gatewayUrl && !gatewayKey) {
       this.logger.warn('Media cache invalidation worker is paused; dedicated database identity and gateway are not configured');
       return;
     }
-    if (!databaseUrl || (!localStorage && (!gatewayUrl || !gatewayKey))) {
-      throw new Error('MEDIA_CACHE_INVALIDATION_DATABASE_URL and provider gateway credentials must be configured when using a provider adapter');
+    if (!databaseUrl || !gatewayUrl || !gatewayKey) {
+      throw new Error('MEDIA_CACHE_INVALIDATION_DATABASE_URL and provider gateway credentials must be configured together');
     }
     await this.database.connect(databaseUrl);
     this.enabled = true;
