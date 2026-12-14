@@ -1,6 +1,6 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
-> Otoritas saat ini: migration schema SG-001 dan SG-008 telah digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi; CrewAssignment adalah schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../implementation/operational-model-v1.md).
+> Otoritas saat ini: schema SG-001 dan baseline purpose isolation SG-008 telah tersedia pada `main`. Penambahan Media Runtime dan Team Directory pada PR #137 masih berada di branch PR dan belum digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi; CrewAssignment adalah schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../implementation/operational-model-v1.md).
 
 ## Cakupan
 
@@ -95,9 +95,9 @@ Audit membedakan operator cancellation sebelum mulai (`Departure.CANCELLED`, den
 
 ### Verifikasi baseline Prisma dan migration `main`
 
-Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` menunjukkan `CapacityAllocation` sudah memiliki dua relasi FK independen: `booking_id → Booking.id` dan `departure_id → Departure.id`. Namun migration SQL `20261205090000_integrity_constraints` menambahkan FK komposit ekstra bernama `capacity_allocations_booking_departure_fkey` pada `(booking_id, departure_id) → bookings(id, departure_id)`. Ini adalah ketidaksinkronan antara Prisma model dan SQL migration yang menjadi penyebab reschedule historis tidak mungkin.
+Pemeriksaan terkini terhadap Prisma dan migration `main` menunjukkan `CapacityAllocation` memakai dua FK independen: `booking_id → Booking.id` dan `departure_id → Departure.id`. FK komposit historis `capacity_allocations_booking_departure_fkey` telah dihapus secara forward-only melalui M1C pada PR #128; mismatch tersebut tidak lagi menjadi blocker reschedule pada `main`.
 
-Target migration additive: preflight memastikan setiap allocation memiliki Booking dan Departure valid serta allocation ACTIVE cocok dengan `Booking.departure_id`; lalu drop hanya `capacity_allocations_booking_departure_fkey`, pertahankan FK independen yang sudah ada, dan uji reschedule sequence 1 RELEASED + sequence 2 ACTIVE. Jangan mengubah data atau menghapus allocation historis.
+Tidak diperlukan migration tambahan untuk menghapus FK komposit tersebut. Invariant yang tetap wajib ditegakkan runtime adalah allocation ACTIVE harus menunjuk `Booking.departure_id`, sedangkan allocation RELEASED boleh menunjuk Departure historis. Reschedule harus mempertahankan sequence 1 RELEASED dan membuat sequence 2 ACTIVE secara atomik, tanpa menghapus allocation historis.
 
 ### Klarifikasi pemisahan execution close dan History finalization
 
