@@ -625,7 +625,7 @@ export class TeamMemberProfileService {
       ratingValue: row.content_snapshot.ratingValue,
       reviewCount: row.content_snapshot.reviewCount,
       specialties: row.content_snapshot.specialties,
-      portrait: row.portrait_media_asset_id ? await this.mediaDelivery.resolveTeamMemberProfileMedia({
+      portrait: row.portrait_media_asset_id ? await this.resolvePublicTeamMemberMedia({
         teamMemberProfileRevisionId: row.revision_id, mediaAssetId: row.portrait_media_asset_id, usageRole: 'PORTRAIT',
       }) : null,
     })));
