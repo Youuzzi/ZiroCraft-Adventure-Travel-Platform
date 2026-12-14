@@ -1,6 +1,6 @@
 # Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
-> Status: audit statis dan PostgreSQL migration/catalog CI terhadap `main` per 12 Desember 2026. Main memiliki 100 Prisma model/tabel, 876 scalar columns, delapan migration, dan CHECK scope SG-003. Main CI #2201 SUCCESS pada exact commit `d675549aaffba592c9bc03fd79923d2fa11698a4` setelah PR #98; migration SG-003 menambahkan satu CHECK constraint tanpa menambah tabel atau kolom. Tidak ada klaim database production telah dimigrasikan.
+> Status: audit statis dan PostgreSQL migration/catalog CI terhadap snapshot `main` per 12 Desember 2026 sebelum PR #128–#136. Baseline terbaru setelah PR #131 dan PR #136 adalah 112 Prisma models/tables dan 18 migrations pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Hitungan FK/index/CHECK/trigger pada tabel di bawah adalah snapshot historis 100 model dan tidak boleh dipakai sebagai katalog terbaru tanpa audit ulang. Tidak ada klaim database production telah dimigrasikan.
 
 ## 1. Hasil cakupan
 
