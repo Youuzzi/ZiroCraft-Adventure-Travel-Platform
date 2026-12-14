@@ -48,7 +48,7 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 - Scheduling menjadi pemilik kapasitas keberangkatan.
 - Booking meminta alokasi dan pelepasan kapasitas melalui operasi resmi Scheduling.
 - Payment menjadi pemilik kewajiban dan fakta pembayaran.
-- PaymentSubmission (bukti/klaim) berbeda dari PaymentTransaction (pembayaran yang diakui).
+- `PaymentSubmission` (bukti/klaim) adalah ekstensi generik pembayaran manual untuk instalasi lain dan tidak digunakan pada NUN V1 Midtrans; ini berbeda dari `PaymentTransaction` yang merepresentasikan pembayaran yang diakui.
 - Booking tidak mengubah fakta pembayaran secara langsung; transisi Booking yang dipicu pembayaran dilakukan melalui use case terorkestrasi.
 - Satu Booking V1 memiliki satu produk perjalanan utama, satu Departure, dan nol atau lebih add-on.
 - Satu Booking memiliki satu PaymentObligation agregat untuk total tagihan dengan skema FULL atau DEPOSIT_AND_BALANCE; DP agregat tepat 50%, diikuti satu kali pelunasan seluruh sisa; client hanya memilih payment plan dan backend menghitung nominal otomatis dari total Booking. Tidak ada nominal DP bebas atau cicilan tahap ketiga. Setiap transaksi agregat terverifikasi dialokasikan secara internal melalui ledger immutable per peserta untuk menghitung paid-share, saldo, refund, dan forfeiture; ledger bukan transaksi provider atau status kewajiban individual.
