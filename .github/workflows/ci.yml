@@ -182,10 +182,10 @@ jobs:
           export BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           export BACKUP_MAINTENANCE_CONFIRMED="true"
           cd apps/api
-          BACKUP_OUTPUT="$(rushx backup:runtime create)"
+          BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
           echo "$BACKUP_OUTPUT"
           BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
-          rushx backup:runtime verify "$BACKUP_SET"
+          node dist/commands/backup-runtime.js verify "$BACKUP_SET"
 
       - name: Typecheck all Rush projects
         run: rush typecheck
