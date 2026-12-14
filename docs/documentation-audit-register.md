@@ -1,6 +1,6 @@
 # Register Audit dan Kematangan Dokumentasi
 
-> Status: baseline audit Docs-First per 9 Desember 2026. Register ini adalah alat kendali audit, bukan pernyataan bahwa seluruh dokumen telah selesai atau siap implementasi.
+> Status: register diperbarui 15 Desember 2026; baseline audit Docs-First dimulai 9 Desember 2026. Register ini adalah alat kendali audit, bukan pernyataan bahwa seluruh dokumen telah selesai atau siap implementasi.
 
 ## Tujuan
 
