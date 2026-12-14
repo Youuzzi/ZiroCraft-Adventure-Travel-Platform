@@ -14,7 +14,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 ### 2.1 Produk dan ruang lingkup
 - Produk adalah Adventure Tour Operator Platform; ZiroCraft memiliki dan memelihara Core yang reusable dan brand-neutral. NUN ADVENTURE adalah klien/reference implementation pertama.
-- Open Trip dan Private Trip adalah dua model partisipasi. One Day Trip dan Tektok adalah dua label untuk format yang sama, bukan dua produk dengan aturan berbeda. Camping adalah format/pengalaman lain.
+- Open Trip dan Private Trip adalah dua model partisipasi. Camping dan One Day Trip adalah format/pengalaman perjalanan. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan dalam produk, CMS, website, maupun dokumentasi NUN.
 - V1 tidak mencakup merchandise, penyewaan alat mandiri, transportasi/armada mandiri, rental kendaraan, atau inventaris/reservasi penginapan mandiri.
 - Transportasi boleh menjadi fasilitas/add-on/komponen paket atau quotation trip bila relevan; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada sistem rental/fleet mandiri.
 - Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan add-on yang melekat pada perjalanan; tidak ada multi-trip cart V1.
@@ -102,7 +102,7 @@ Kontak privasi menggunakan email resmi `nalurinegriadventureindonesia@gmail.com`
 - Finance V1 adalah operational recordkeeping/reconciliation, bukan ERP/general ledger/full accounting.
 
 ### 2.9 Kedaluwarsa Booking dan pelunasan H-3
-- **Payment instruction expiry:** instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah transaksi Booking commit. Berlaku untuk Open Trip dan Private Trip yang ditawarkan/dipilih melalui website publik; tidak dibedakan berdasarkan format camping, One Day Trip/Tektok, atau trip lainnya.
+- **Payment instruction expiry:** instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak instruksi berhasil diterbitkan setelah transaksi Booking commit. Berlaku untuk Open Trip dan Private Trip yang ditawarkan/dipilih melalui website publik; tidak dibedakan berdasarkan format Camping, One Day Trip, atau format perjalanan lainnya.
 - Timer berlaku setelah Booker menyelesaikan seluruh data checkout dan sistem menerbitkan instruksi pembayaran QRIS, Virtual Account, atau e-Wallet. Jika belum ada pembayaran yang terverifikasi sampai batas waktu, Booking menjadi `EXPIRED` dan kapasitas yang ditahan dilepas.
 - **Late payment:** pembayaran yang benar-benar terjadi setelah deadline tidak mengaktifkan kembali Booking secara otomatis. Sistem menandainya untuk rekonsiliasi; Admin memeriksa status transaksi dan ketersediaan kapasitas. Jika tidak dapat dipenuhi, dana ditangani melalui prosedur refund yang berlaku. Callback terlambat yang membuktikan transaksi provider berhasil sebelum deadline harus dibedakan dari pembayaran yang benar-benar dilakukan setelah deadline.
 - **Pelunasan H-3 — keputusan Owner 9 Desember 2026:** jika peserta tidak melunasi sisa kewajiban teralokasinya sampai tenggat H-3, peserta terkait dinyatakan hangus, slot peserta tersebut hangus, seluruh paid-share peserta tersebut hangus tanpa refund, dan unpaid remainingAmount tidak lagi ditagih. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin. Aturan ini berbeda dari expiry 15 menit yang hanya berlaku untuk instruksi pembayaran awal FULL/DEPOSIT.
