@@ -76,7 +76,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
 
 - [x] FULL = 100%; DEPOSIT_AND_BALANCE = DP tepat 50% (nominal dihitung server-side dan dibulatkan ke dua desimal) dan balance adalah seluruh sisa kewajiban.
-- [x] M1B pada main sudah menegakkan CHECK DP tepat 50%. Guard legacy rentang 50% sampai kurang dari 100% telah disupersede; tidak diperlukan migration tambahan untuk batas DP. wajib mengembalikannya menjadi tepat 50%.
+- [x] M1B pada main sudah menegakkan CHECK DP tepat 50%. Guard legacy rentang 50% sampai kurang dari 100% telah disupersede; tidak diperlukan migration tambahan untuk batas DP.
 - [x] Nominal tahap divalidasi server-side; DP tepat 50%, balance adalah seluruh sisa kewajiban.
 - [x] Policy bisnis hanya DP tepat 50%; CHECK M1B pada main sudah membatasi DP tepat 50%; tidak ada migration tambahan untuk memperketat batas DP. Migration wajib preflight kewajiban lama dan berhenti bila menemukan DP bukan 50%; jangan mengubah riwayat nominal secara otomatis. Client hanya memilih payment plan dan application service menghitung DP otomatis.
 - [x] Ledger alokasi immutable per peserta, adjustment append-only, relasi Refund ke peserta, dan sumber multi-transaksi DP/BALANCE telah tersedia pada schema/migration `main` melalui M3A. Runtime orchestration, adjustment operations, locking, dan acceptance evidence tetap harus dinilai terpisah.
