@@ -43,12 +43,14 @@ Alur checkout anonim dan akses Booking menggunakan cookie host-only Secure/HttpO
 
 ## Backup dan pemulihan
 
-- Backup dilakukan per instalasi.
-- Uji restore dilakukan berkala dan hasilnya dicatat.
-- Restore satu klien tidak boleh memengaruhi instalasi klien lain.
-- Retensi backup mengikuti kebutuhan kontrak dan kewajiban hukum.
-- Backup dienkripsi dan aksesnya dibatasi.
-- Prosedur pemulihan harus mendokumentasikan target kehilangan data dan waktu pemulihan yang disepakati.
+Kontrak target V1 dirinci dalam [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md).
+
+- Automatic backup PostgreSQL dan Media Storage dilakukan per instalasi, terenkripsi, diverifikasi, dan memiliki salinan off-site di luar failure domain VPS utama.
+- Owner dapat meminta manual database export melalui Admin CMS; export bukan pengganti backup otomatis.
+- Restore dijalankan operator melalui prosedur terkendali, bukan tombol restore bebas di CMS.
+- Setelah restore, API/authentication/worker tetap quarantine sampai pemeriksaan Identity/RBAC/MFA, AuditEvent/Outbox, media, Legal Hold/retention, dan provider side effect selesai.
+- RCJ independen tidak dibangun pada V1. Tanpa RCJ, sistem tidak menjanjikan automatic reconstruction perubahan keamanan setelah backup point; ketidakpastian harus ditahan dan direkonsiliasi secara manual.
+- Jadwal, retensi, RPO/RTO, off-site provider, key custody, dan restore drill ditetapkan sebelum production launch.
 
 ## Migrasi dan rilis
 
@@ -81,5 +83,5 @@ Prinsip deployment dan isolasi per klien pada dokumen ini diperinci melalui [Spe
 - Cookie-authenticated mutation wajib memakai synchronizer CSRF token yang terikat session atau public capability, ditambah Origin/Referer exact allowlist. SameSite dan Fetch Metadata hanya defense-in-depth. Server-to-server worker/provider endpoint tidak memakai cookie session.
 - Setiap worker memiliki workload identity unik per service/environment, audience-bound, short-lived, rotatable/revocable, dan least-privilege. Outbox payload bukan credential. Worker tidak memakai Admin account atau shared static identity; database/secret grants dibatasi sesuai fungsi.
 - Provider callback memakai HTTPS dan signature/authentication spesifik provider + merchant/environment, constant-time verification, idempotency/replay protection, serta rotasi secret. IP allowlist bukan pengganti signature.
-- Installation context ditentukan oleh deployment binding tepercaya. V1 tidak menyediakan shared-database multi-tenant partitioning: setiap klien memiliki backend, DB, secrets, provider credentials, storage namespace, backup, dan Recovery Control Journal terpisah. Dalam satu instalasi, resource ownership checks tetap wajib; client-supplied tenant/install identifiers tidak pernah mengubah scope.
+- Installation context ditentukan oleh deployment binding tepercaya. V1 tidak menyediakan shared-database multi-tenant partitioning: setiap klien memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup/recovery domain terpisah. RCJ independen bukan komponen V1. Dalam satu instalasi, resource ownership checks tetap wajib; client-supplied tenant/install identifiers tidak pernah mengubah scope.
 - Sebelum go-live, jalankan negative tests pada proxy spoofing, CSRF browser flows, workload credential boundaries, provider callback replay/rotation, resource-scope isolation, dan restore antar instalasi.
