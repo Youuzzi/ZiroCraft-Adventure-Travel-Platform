@@ -216,7 +216,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 Peta SG-008 baseline memiliki sembilan association/reference paths dan 13 trigger dengan keluarga enforcement yang terpisah; hanya lima dari trigger tersebut merupakan purpose-association trigger. Target Team Directory menambah association path kesepuluh dan purpose-association trigger keenam. Typed claim untuk bukti RETURN_FUNDS PaymentException merupakan perluasan financial-claim validation, bukan purpose-association trigger. Rincian migration/backfill dan permission ada pada [Desain SG-008 V1](./cms-media-purpose-isolation-design.md). Upload CMS hanya menetapkan `CMS_CONTENT`; aset Catalog menggunakan `CATALOG_CONTENT` dan tidak boleh muncul pada Media Library CMS.
 
-MediaAsset menyimpan metadata saja. Binary berada pada object storage; storage_key opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46; media listing/upload runtime tetap menunggu target preflight serta adapter storage/scanner yang terverifikasi.
+MediaAsset menyimpan metadata saja; binary berada pada storage privat yang dikelola MediaModule. `storage_key` opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 sudah merged via PR #46. Backend runtime lokal (filesystem persisten, ClamAV, variants, public delivery backend, dan cleanup) tersedia pada PR #137; target preflight, verifikasi staging/VPS, dan UI frontend tetap menjadi gerbang sebelum aktivasi.
 
 MediaModule memiliki MediaAsset/MediaAssetUploadIntent metadata, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, dan MakeMediaPublic approval. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta CMS revision associations melalui typed Media ports; adapter tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
@@ -467,16 +467,18 @@ Required evidence:
 - Public preview URLs or anonymous draft preview.
 - Cross-client shared content database.
 
-## 10. Open engineering decisions before runtime PR
+## 10. Keputusan baseline runtime dan gerbang deployment tersisa
 
-These are ZiroCraft implementation/deployment choices, not unresolved NUN business policies:
-1. Pilih penyedia object storage dan tetapkan kredensial, pemisahan bucket (quarantine/private/public delivery), serta lifecycle policy.
-2. Select malware scanner and authenticated callback/worker topology.
-3. Tetapkan allowlist MIME/ukuran/dimensi gambar dan varian transformasi (thumbnail/card/hero/OG); jangan mengunci URL khusus provider pada API.
-4. Select CDN/delivery URL strategy and expiry/cache behavior.
-5. Decide restricted rich-text representation and sanitizer; raw HTML/JS remains forbidden.
-6. Define orphan-media cleanup schedule and retention window; never delete referenced historical/financial/evidence assets.
-7. Konfirmasi template key/version final yang tetap bersama implementasi frontend sebelum PR runtime pertama.
+Baseline NUN V1 telah ditetapkan dan diimplementasikan pada mode lokal melalui PR #137: persistent filesystem privat, ClamAV, JPEG/PNG dengan batas upload 10 MiB dan safe variants, public delivery backend dengan pemeriksaan PostgreSQL per request serta no-store, dan cleanup worker. Provider object storage, scanner gateway, serta CDN hanya diperlukan bila deployment lain secara eksplisit memilih mode provider; bukan prasyarat NUN V1.
+
+Gerbang deployment yang masih harus dibuktikan:
+1. Persistent volume filesystem, ownership/permission, kapasitas disk, restart behavior, dan backup/restore bersama PostgreSQL.
+2. ClamAV daemon pada jaringan privat, update signature, timeout, dan fail-closed behavior.
+3. Reverse proxy/body-size/timeout serta larangan cache pada public media route.
+4. Deployment secrets dan database workload identity sesuai provisioning guide.
+5. UI frontend dan E2E Admin upload → completion → scan → variants → association → publish → public delivery.
+6. Jadwal cleanup, grace period, dan retention/legal basis hanya setelah policy Owner yang sah ditetapkan; jangan mengarang durasi.
+7. Provider/CDN mode, bila kelak dipilih, memerlukan adapter dan verifikasi staging tersendiri.
 
 NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalog, dan menentukan konten yang dipublikasikan. ZiroCraft memiliki template schema, revision engine, validasi, keamanan media, abstraksi storage, dan konsistensi publikasi.
 
@@ -486,7 +488,7 @@ CMS runtime coding may start only when:
 1. Audit Docs-First seluruh modul telah ditutup dan seluruh spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling terkait telah disetujui serta digabung ke `main`; spesifikasi CMS dan kontrak API terkait termasuk di dalamnya.
 2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
-4. Migration MediaAsset.purpose SG-008 dan guard purpose-mismatch sudah digabung melalui PR #46. Sebelum runtime list/read/attach media CMS, jalankan preflight DB/storage pada target berisi data dan verifikasi adapter provider/scanner. **Jangan membuat ulang migration; runtime tetap diblokir sampai gerbang lingkungan terpenuhi.**
+4. Migration MediaAsset.purpose SG-008 dan guard purpose-mismatch sudah digabung melalui PR #46. PR #137 menambahkan migration additive dan backend runtime lokal. Sebelum aktivasi pada deployment, jalankan preflight database/storage pada target berisi data dan verifikasi filesystem, ClamAV, reverse proxy, serta public delivery. **Jangan membuat ulang migration; branch implementation belum berarti staging/production siap.**
 5. Kontrak storage adapter, alur quarantine/scan, dan kebijakan public delivery ditetapkan pada tingkat interface yang netral terhadap provider.
 6. Matriks permission dan data traceability memetakan setiap use case CMS ke owner model, service, endpoint/worker, permission, dan test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
