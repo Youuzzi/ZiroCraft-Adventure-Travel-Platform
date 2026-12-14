@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { basename, isAbsolute, join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
 
@@ -148,10 +148,9 @@ function verifyManifestSignature(manifest: BackupManifest, key: Buffer): void {
 }
 
 async function assertDirectory(path: string): Promise<string> {
-  const resolved = await realpath(path);
-  const info = await lstat(resolved);
-  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('BACKUP_ROOT_NOT_DIRECTORY');
-  return resolved;
+  const original = await lstat(path);
+  if (!original.isDirectory() || original.isSymbolicLink()) throw new Error('BACKUP_ROOT_NOT_DIRECTORY');
+  return realpath(path);
 }
 
 async function createBackup(): Promise<void> {
