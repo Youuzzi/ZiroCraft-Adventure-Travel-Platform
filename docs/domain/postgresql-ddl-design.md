@@ -455,7 +455,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
 - [x] Snapshot/published content, audit, payment facts, payout/notification attempts, dan Outbox memiliki proteksi immutability sesuai lifecycle.
 - [x] FULL 100% dan DP tepat 50% + satu kali pelunasan seluruh sisa dimodelkan tanpa cicilan tahap ketiga.
-- [ ] Migration additive memperketat CHECK legacy menjadi tepat 50%; preflight kewajiban legacy, catalog assertion, dan boundary probe fixed-50% belum diterapkan pada `main`.
+- [x] M1B pada PR #128 telah memperketat CHECK DP menjadi tepat 50%; catalog assertion dan boundary probe fixed-50% telah lulus CI. Populated-database preflight kewajiban legacy tetap wajib sebelum deployment.
 - [x] Operator cancellation: refund 100% atau reschedule tanpa biaya tambahan.
 - [x] PostgreSQL 18.7 clean migration deploy dan schema catalog assertions lulus di CI.
 - [ ] Integration/concurrency tests lintas domain dan worker.
