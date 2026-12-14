@@ -356,7 +356,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
         body: Uint8Array.from(image),
       });
       expect(uploaded.status).toBe(204);
-      await runtime.completeCmsUpload(cleanupAssetId, userId, context());
+      await runtime.completeCmsUpload(assetId, userId, context());
 
       const sourceRows = await db.$queryRaw<Array<{
         storage_key: string; storage_object_version: string; mime_type: string; size_bytes: bigint; checksum: string;
@@ -434,7 +434,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
       roleCreated = true;
       await db.$executeRawUnsafe(`GRANT media_cleanup_worker TO "${cleanupRole}"`);
       const databaseUrl = new URL(process.env.DATABASE_URL!);
-      const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\\//, ''));
+      const databaseName = decodeURIComponent(databaseUrl.pathname.slice(1));
       await db.$executeRawUnsafe(`GRANT CONNECT ON DATABASE "${databaseName.replaceAll('"', '""')}" TO "${cleanupRole}"`);
       await db.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO "${cleanupRole}"`);
       databaseUrl.username = cleanupRole;
