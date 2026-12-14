@@ -235,31 +235,19 @@ Acceptance ini menguji target design saja; migration, worker runtime, provider p
 
 ## Rangkaian pengujian penerimaan terperinci SG-001
 
-Daftar skenario kanonis dan hasil yang diharapkan dipelihara pada [Desain SG-001 V1](./booking-public-checkout-design.md). Tambahkan setidaknya pengujian PostgreSQL/API/keamanan berikut sebelum implementasi SG-001 dirilis: 
+Checkout runtime belum dinyatakan siap hanya karena persistence M1A–M1D tersedia pada `main`. Sebelum rilis runtime Booking, jalankan pengujian PostgreSQL/API/keamanan berikut. Pengujian ini tidak mencakup upload KTP atau bukti pembayaran pelanggan; pengujian Media Runtime dan proof finansial berada pada suite SG-008/Payment terpisah.
 
-- Ketidakcocokan target context (Open Trip Departure vs Private Trip Offer), perubahan jumlah peserta, context expired/revoked/completed, cookie tidak valid, Origin/CSRF salah, dan akses slot lintas context.
-- Slot peserta duplikat/hilang, urutan kartu UI berubah tetapi binding slot tetap stabil, upload intent tertukar, jumlah peserta duplikat, dan field peserta wajib tidak lengkap.
-- Satu attestation tingkat Booker wajib mencakup seluruh array peserta; tidak ada attestation tingkat peserta, metadata wali, OTP, atau alur konfirmasi mandiri. Server membuat timestamp attestation dan versi teks tetap; timestamp dari browser ditolak/diabaikan.
-- Hasil terminal scanner wajib menggunakan `scan_completed_at`, `scanner_engine`, `scanner_version`, dan `scan_result_code` yang dibuat server; callback browser tidak dapat mengisi atau menimpanya.
-- NIK harus tepat 16 digit sebelum enkripsi; NIK plaintext tidak boleh muncul pada DB/log/audit/APM/error response; nomor telepon dinormalisasi dan tanggal disimpan sebagai date-only.
-- Satu object version/checksum CLEAN terikat pada satu slot; MIME spoofing, HEIC yang tidak didukung, file terlalu besar, decompression bomb, gambar tidak valid, checksum mismatch, object overwrite, timeout/error/rejection scanner harus memblokir claim.
-- Dua upload attempt bersamaan untuk satu slot; partial unique index hanya mengizinkan satu intent aktif.
-- Race claim-vs-cleanup diuji dengan kedua urutan pengambilan lock; row DELETING/DELETED tidak dapat di-claim, sedangkan object CLAIMED/Legal Hold tidak dapat dihapus cleanup.
-- Dua submission Booking bersamaan untuk context/key yang sama; hanya satu Booking, satu peserta per slot, satu capacity allocation yang dibuat; tidak ada upload atau evidence claim identitas; retry mengembalikan response yang sama.
-- Idempotency key yang sama dengan payload normalisasi berbeda mengembalikan conflict; key berbeda tidak dapat memfinalisasi context yang sudah selesai.
-- Penerimaan Private Trip Offer menggunakan context yang terikat pada Offer yang tepat dan cookie context yang sesuai; seluruh data peserta dikirim langsung dalam checkout dan satu attestation Booker mencakup seluruh peserta. Tidak ada upload KTP, upload CLEAN per peserta, atau evidence claim identitas. Dua penerimaan bersamaan hanya membuat satu Booking dan satu allocation GROUP.
-- Rollback SQL checkout setelah penulisan BookingParticipant, allocation, payment obligation, BookingStatusHistory, audit/Outbox, atau idempotency tidak meninggalkan state DB parsial dan tidak membuat data attendance maupun row evidence/upload identitas. Retry checkout tidak bergantung pada object KTP atau file peserta.
-- Rollback transaksi konfirmasi Booking tidak boleh meninggalkan Booking terkonfirmasi atau state Payment/Booking parsial.
-- Cleanup worker berkompetisi dengan claim melalui reservation DELETING yang dimediasi DB: jika claim menang, object tidak dihapus; jika reservation menang, claim ditolak. Retry penghapusan versi tepat, rekonsiliasi object yang sudah hilang, dan pemeriksaan Legal Hold harus idempoten.
-- Row Booking/BookingParticipant legacy tetap menggunakan intake version 0, dapat dibaca, dan tidak boleh diisi/backfill dengan PII rekaan. Commit Booking V1 mewajibkan satu attestation Booker dan record lengkap sebanyak `participant_count`; tidak ada evidence foto KTP.
-
-
-- Kegagalan pembacaan manifest tidak membatalkan konfirmasi Booking; konfirmasi duplikat tetap idempoten.
-- Composite FKs reject participant/Booking/Departure mismatches.
-- Booking berstatus CANCELLED/EXPIRED atau CapacityAllocation RELEASED tidak masuk manifest aktif; snapshot historis tetap tersedia pada Departure History/audit.
-- Duplicate same-state requests are idempotent; conflicting transitions require correction permission/reason.
-- Legacy history backfill preserves unknown nullable values and uses history schema version rather than fabricating statuses.
-
+- Context harus terikat pada target yang benar: Open Trip ke Departure, Private Trip ke Offer yang diterima; context expired/revoked/completed, cookie salah, Origin/CSRF salah, dan slot lintas context ditolak.
+- Slot peserta duplikat/hilang, urutan kartu UI berubah, jumlah slot tidak sama dengan `participantCount`, atau peserta wajib tidak lengkap harus ditolak sebelum commit.
+- Satu Booker-level attestation wajib mencakup seluruh array peserta; tidak ada attestation individual, guardian flow, OTP, participant self-confirmation, atau intake link.
+- NIK harus berupa string 16 digit sebelum enkripsi; NIK plaintext tidak boleh muncul pada database, log, audit, APM, atau error response. Nomor telepon dinormalisasi dan tanggal lahir disimpan sebagai date-only.
+- Usia minimal 17 tahun dihitung oleh backend pada waktu checkout; gender menggunakan controlled code `MALE`/`FEMALE`; alamat terdaftar diketik dan dienkripsi. Validasi otoritatif tetap berada di backend.
+- Checkout NUN V1 tidak membuat upload intent, temporary upload, `KTP_FRONT`, `RestrictedEvidenceRecord` identitas, scanner job, atau `PAYMENT_PROOF`. Endpoint/payload yang mencoba mengaitkan bukti identitas atau bukti pembayaran pelanggan harus ditolak atau tidak tersedia.
+- Booking, Booker, peserta, snapshot harga/terms/refund policy, CapacityAllocation, PaymentObligation, checkout context completion, PublicBookingAccessGrant, history, audit, Outbox, dan idempotency harus commit atomik.
+- Dua request checkout bersamaan dengan idempotency key/payload yang sama hanya membuat satu Booking dan satu alokasi kapasitas; key sama dengan payload berbeda menghasilkan conflict. Retry setelah response hilang mengembalikan hasil pertama.
+- Penerimaan Private Trip Offer memakai grant Request dan checkout context yang terikat pada Offer yang tepat; dua acceptance bersamaan hanya menghasilkan satu konversi Offer, Booking, dan GROUP allocation.
+- Rollback setelah penulisan peserta, allocation, PaymentObligation, BookingStatusHistory, grant, audit/Outbox, atau idempotency tidak boleh meninggalkan state parsial, attendance row, atau evidence/upload identitas.
+- Baris legacy intake version 0 tetap dapat dibaca tanpa backfill PII rekaan; Booking V1 baru wajib menggunakan intake version 1 dan seluruh field peserta wajib yang telah disepakati.
 ## SG-003 — cakupan PRE_TRIP yang disederhanakan
 
 Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
