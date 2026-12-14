@@ -1,6 +1,6 @@
 # Model Domain dan Kepemilikan Data
 
-> Status: Model domain kanonis V1 yang direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema `main` terbaru (112 Prisma models/tables dan 18 migrations pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS; mencakup paket M1–M3 yang telah digabung). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
+> Status: Model domain kanonis V1 yang direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema `main` terbaru (114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS; mencakup paket M1–M3 yang telah digabung). Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
 
 ## Tujuan dan batas model
 
@@ -100,7 +100,7 @@ Batas kepemilikan lintas modul: MediaModule adalah owner MediaAsset dan MediaAss
 | ProductRequirement | Persyaratan dan perlengkapan yang harus diketahui peserta |
 | ProductSafetyNotice | Informasi keselamatan dan peringatan yang relevan |
 
-Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping dan One Day Trip adalah dimensi terpisah dari model partisipasi Open Trip/Private Trip. Gunakan hanya nama One Day Trip untuk format perjalanan satu hari. terpisah hanya karena perbedaan nama. Jangan membuat satu enum gabungan yang mencampur model partisipasi dan kategori pengalaman.
+Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping dan One Day Trip adalah dimensi terpisah dari model partisipasi Open Trip/Private Trip. Gunakan hanya nama One Day Trip untuk format perjalanan satu hari. Jangan membuat satu enum gabungan yang mencampur model partisipasi dan kategori pengalaman.
 
 ### Pricing
 
