@@ -248,6 +248,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     const published = await pages.publish(pageId, draft.revisionId, userId, context());
     const publicPage = await pages.getPublicPage(slug);
     expect(publicPage).toMatchObject({ revisionId: published.revisionId, media: [{ usageRole: 'HERO' }] });
+    if (!('media' in publicPage) || publicPage.media.length === 0) throw new Error('CMS_PAGE_PUBLIC_MEDIA_MISSING');
     const publicUrl = publicPage.media[0]!.url;
     expect(publicUrl).toContain('/public/media/');
 
@@ -265,5 +266,7 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
     // Unpublish blocks delivery immediately; immutable historical revision associations
     // remain, so cleanup must not delete these objects as if they were unreferenced orphans.
     for (const variant of variants) await stat(resolve(root, variant.storage_key));
+    const sourceRows = await db.$queryRaw<Array<{ storage_key: string }>>`SELECT storage_key FROM media_assets WHERE id=${mediaAssetId}::uuid`;
+    await stat(resolve(root, sourceRows[0]!.storage_key));
   }, 60_000);
 });
