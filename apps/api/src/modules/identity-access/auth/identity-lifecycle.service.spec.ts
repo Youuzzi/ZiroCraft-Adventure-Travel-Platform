@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { IdentityLifecycleService } from './identity-lifecycle.service.js';
@@ -7,6 +8,15 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
   const prisma = { $transaction: vi.fn() };
   const audit = { record: vi.fn() };
   let service: IdentityLifecycleService;
+
+  const input = {
+    email: 'owner@example.test',
+    displayName: 'NUN Owner',
+    reason: 'Bootstrap pemilik instalasi NUN ADVENTURE.',
+    operationReference: 'nun-owner-bootstrap-2026-01',
+    installationReference: 'nun-adventure-prod',
+    actorReference: 'zirocraft-deployment-2026-12',
+  };
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -21,8 +31,10 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('creates exactly one invited Owner, fixed role grant, invitation and BOOTSTRAP audit atomically', async () => {
+  it('creates one invited Owner, fixed role grant, invitation and BOOTSTRAP audit atomically', async () => {
     tx.$queryRaw
+      .mockResolvedValueOnce([{ locked: 1 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ locked: 1 }])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: 'owner-role-id' }])
@@ -30,25 +42,21 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{
         id: 'owner-user-id',
-        email: 'owner@example.test',
-        normalized_email: 'owner@example.test',
-        display_name: 'NUN Owner',
+        email: input.email,
+        normalized_email: input.email,
+        display_name: input.displayName,
         status: 'INVITED',
       }])
       .mockResolvedValueOnce([{ id: 'invitation-id' }]);
 
-    const result = await service.bootstrapFirstOwner({
-      email: 'owner@example.test',
-      displayName: 'NUN Owner',
-      reason: 'Bootstrap pemilik instalasi NUN ADVENTURE.',
-    });
+    const result = await service.bootstrapFirstOwner(input);
 
     expect(result).toMatchObject({ id: 'owner-user-id', status: 'INVITED' });
     expect(prisma.$transaction).toHaveBeenCalledOnce();
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(3);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(4);
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       actorType: 'BOOTSTRAP',
-      actorReference: 'identity.first-owner-bootstrap',
+      actorReference: input.actorReference,
       action: 'IDENTITY_FIRST_OWNER_BOOTSTRAPPED',
       entityType: 'USER',
       entityId: 'owner-user-id',
@@ -56,15 +64,42 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
     }));
   });
 
-  it('refuses a second bootstrap after the immutable bootstrap audit marker exists', async () => {
+  it('replays the same operation reference and payload without creating another Owner', async () => {
+    const requestHash = createHash('sha256').update(JSON.stringify({
+      normalizedEmail: input.email,
+      displayName: input.displayName,
+      reason: input.reason,
+      installationReference: input.installationReference,
+    })).digest('hex');
     tx.$queryRaw
+      .mockResolvedValueOnce([{ locked: 1 }])
+      .mockResolvedValueOnce([{ request_hash: requestHash, response_reference: 'invitation-id' }])
+      .mockResolvedValueOnce([{
+        id: 'owner-user-id',
+        email: input.email,
+        normalized_email: input.email,
+        display_name: input.displayName,
+        status: 'INVITED',
+        expires_at: new Date('2026-12-17T00:00:00.000Z'),
+      }]);
+
+    const result = await service.bootstrapFirstOwner(input);
+
+    expect(result).toMatchObject({ id: 'owner-user-id', status: 'INVITED' });
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('refuses a different operation after an Owner bootstrap has completed', async () => {
+    tx.$queryRaw
+      .mockResolvedValueOnce([{ locked: 1 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ locked: 1 }])
       .mockResolvedValueOnce([{ id: 'previous-bootstrap-event' }]);
 
     await expect(service.bootstrapFirstOwner({
-      email: 'another@example.test',
-      displayName: 'Another Owner',
-      reason: 'Percobaan bootstrap kedua.',
+      ...input,
+      operationReference: 'nun-owner-bootstrap-2026-02',
     })).rejects.toBeInstanceOf(ConflictException);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
@@ -74,14 +109,12 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
     tx.$queryRaw
       .mockResolvedValueOnce([{ locked: 1 }])
       .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ locked: 1 }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: 'owner-role-id' }])
       .mockResolvedValueOnce([{ user_id: 'existing-owner-id' }]);
 
-    await expect(service.bootstrapFirstOwner({
-      email: 'another@example.test',
-      displayName: 'Another Owner',
-      reason: 'Owner sudah tersedia.',
-    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.bootstrapFirstOwner(input)).rejects.toBeInstanceOf(ConflictException);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });

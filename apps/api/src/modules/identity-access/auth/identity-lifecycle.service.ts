@@ -72,77 +72,102 @@ export class IdentityLifecycleService {
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
-  async bootstrapFirstOwner(input: { email: string; displayName: string; reason: string }) {
+  async bootstrapFirstOwner(input: {
+    email: string;
+    displayName: string;
+    reason: string;
+    operationReference: string;
+    installationReference: string;
+    actorReference: string;
+  }) {
     const email = input.email.trim();
     const normalizedEmail = email.toLowerCase();
     const displayName = input.displayName.trim();
     const reason = input.reason.trim();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 320
-      || !displayName || displayName.length > 160 || !reason || reason.length > 240) {
+    const operationReference = input.operationReference.trim();
+    const installationReference = input.installationReference.trim();
+    const actorReference = input.actorReference.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320
+      || !displayName || displayName.length > 160 || !reason || reason.length > 240
+      || !/^[A-Za-z0-9._:-]{8,160}$/.test(operationReference)
+      || !/^[A-Za-z0-9._:-]{2,120}$/.test(installationReference)
+      || !/^[A-Za-z0-9._:-]{2,160}$/.test(actorReference)) {
       throw new BadRequestException({ code: 'FIRST_OWNER_BOOTSTRAP_INPUT_INVALID' });
     }
     this.assertEmailDeliveryConfigured();
 
+    const scope = 'identity.first_owner.bootstrap';
+    const requestHash = digest({ normalizedEmail, displayName, reason, installationReference });
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw<Array<{ locked: number }>>`
+      await this.lockIdempotency(tx, scope, operationReference);
+      const replay = await this.findIdempotency(tx, scope, operationReference, requestHash);
+      if (replay) return this.readInvitation(tx, replay.response_reference);
+
+      await tx.$queryRaw<Array<{ locked: number }>>\`
         SELECT pg_advisory_xact_lock(hashtextextended('zirocraft:first-owner-bootstrap:v1', 0)) AS locked
-      `;
-      const previousBootstrap = await tx.$queryRaw<Array<{ id: string }>>`
+      \`;
+      const previousBootstrap = await tx.$queryRaw<Array<{ id: string }>>\`
         SELECT id FROM audit_events
         WHERE actor_type = 'BOOTSTRAP'
-          AND actor_reference = 'identity.first-owner-bootstrap'
           AND action = 'IDENTITY_FIRST_OWNER_BOOTSTRAPPED'
         LIMIT 1
-      `;
+      \`;
       if (previousBootstrap[0]) {
         throw new ConflictException({ code: 'FIRST_OWNER_ALREADY_BOOTSTRAPPED' });
       }
 
-      const ownerRoles = await tx.$queryRaw<Array<{ id: string }>>`
+      const ownerRoles = await tx.$queryRaw<Array<{ id: string }>>\`
         SELECT id FROM roles WHERE code = 'OWNER' AND is_system = true FOR UPDATE
-      `;
+      \`;
       const ownerRole = ownerRoles[0];
       if (!ownerRole) throw new ConflictException({ code: 'OWNER_SYSTEM_ROLE_NOT_PROVISIONED' });
 
-      const existingOwners = await tx.$queryRaw<Array<{ user_id: string }>>`
+      const existingOwners = await tx.$queryRaw<Array<{ user_id: string }>>\`
         SELECT ur.user_id
         FROM user_roles ur INNER JOIN roles r ON r.id = ur.role_id
         WHERE r.code = 'OWNER' AND r.is_system = true
         LIMIT 1
-      `;
+      \`;
       if (existingOwners[0]) {
         throw new ConflictException({ code: 'FIRST_OWNER_ALREADY_ASSIGNED' });
       }
 
-      const existingUsers = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM users WHERE normalized_email = ${normalizedEmail} LIMIT 1
-      `;
+      const existingUsers = await tx.$queryRaw<Array<{ id: string }>>\`
+        SELECT id FROM users WHERE normalized_email = \${normalizedEmail} LIMIT 1
+      \`;
       if (existingUsers[0]) throw new ConflictException({ code: 'IDENTITY_EMAIL_ALREADY_REGISTERED' });
 
-      const users = await tx.$queryRaw<IdentityUserRow[]>`
+      const users = await tx.$queryRaw<IdentityUserRow[]>\`
         INSERT INTO users (email, normalized_email, display_name, password_hash, status, created_at, updated_at)
-        VALUES (${email}, ${normalizedEmail}, ${displayName}, '!', 'INVITED', NOW(), NOW())
+        VALUES (\${email}, \${normalizedEmail}, \${displayName}, '!', 'INVITED', NOW(), NOW())
         RETURNING id, email, normalized_email, display_name, status
-      `;
+      \`;
       const user = users[0];
       if (!user) throw new ConflictException({ code: 'FIRST_OWNER_CREATE_FAILED' });
 
-      await tx.$executeRaw`
+      await tx.$executeRaw\`
         INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
-        VALUES (${user.id}::uuid, ${ownerRole.id}::uuid, NULL, NOW())
-      `;
+        VALUES (\${user.id}::uuid, \${ownerRole.id}::uuid, NULL, NOW())
+      \`;
       const invitation = await this.issueInvitation(tx, user, null);
       await this.audit.record(tx, {
         actorType: 'BOOTSTRAP',
-        actorReference: 'identity.first-owner-bootstrap',
+        actorReference,
         action: 'IDENTITY_FIRST_OWNER_BOOTSTRAPPED',
         entityType: 'USER',
         entityId: user.id,
         outcome: 'SUCCESS',
         requestId: randomUUID(),
         reason,
-        metadata: { roleCode: 'OWNER', invitationId: invitation.id, expiresAt: invitation.expiresAt.toISOString() },
+        metadata: {
+          roleCode: 'OWNER',
+          invitationId: invitation.id,
+          expiresAt: invitation.expiresAt.toISOString(),
+          operationRef: operationReference,
+          installationReference,
+        },
       });
+      await this.saveIdempotency(tx, scope, operationReference, requestHash, invitation.id);
       return {
         id: user.id,
         email: user.email,
