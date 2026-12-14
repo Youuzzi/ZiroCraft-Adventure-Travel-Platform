@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` terbaru setelah PR #131 dan PR #136 memiliki 112 Prisma models/tables dan 18 migrations pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Snapshot 100 model/876 kolom/delapan migration adalah baseline historis sebelum M1–M3 terbaru. Gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` terbaru setelah PR #131 dan PR #136 memiliki 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Snapshot 100 model/876 kolom/delapan migration adalah baseline historis sebelum M1–M3 terbaru. Gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
@@ -107,7 +107,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (112 Prisma models/tables dan 18 migrations pada baseline main terbaru; detail field-level tetap harus dibaca bersama Data Dictionary). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (114 Prisma models/tables dan 28 migration directories pada baseline main terbaru; detail field-level tetap harus dibaca bersama Data Dictionary). Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -449,7 +449,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 ## 10. Kriteria implementasi dan verifikasi
 
-- [x] Snapshot baseline historis main berisi 100 tabel dan 876 scalar columns. Baseline main terbaru adalah 112 Prisma models/tables dan 18 migrations; hitungan katalog rinci perlu audit ulang sebelum dijadikan acceptance assertion.
+- [x] Snapshot baseline historis main berisi 100 tabel dan 876 scalar columns. Baseline main terbaru adalah 114 Prisma models/tables dan 28 migration directories; hitungan katalog rinci perlu audit ulang sebelum dijadikan acceptance assertion.
 - [x] Booking/Participant/Payment Transaction/Departure Reference terpisah.
 - [x] Departure history, restricted evidence, retention, dan Legal Hold memiliki struktur.
 - [x] FK, composite FK, UNIQUE, CHECK, partial/functional index, dan operational index dibuat pada migration.
@@ -518,7 +518,7 @@ Migration pada database berisi data diperlakukan forward-only. Jangan membuat do
 
 SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
 
-Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 18 migrations tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
+Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 28 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
 
 
 ### 12.5 SG-001: cleanup upload KTP harus menghapus invariant checkout lama
