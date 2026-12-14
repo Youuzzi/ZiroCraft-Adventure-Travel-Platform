@@ -178,8 +178,8 @@ Persyaratan data dan batas policy yang telah dikonfirmasi klien diindeks pada [R
 - Booking V1 commit tanpa RestrictedEvidence atau upload; Booker attestation, field wajib, participant count, dan slot/context binding tetap diwajibkan.
 - PublicCheckoutContext completion memeriksa Booking target/count dan tepat satu slot per peserta, bukan upload CLAIMED.
 - RestrictedEvidence generik tetap opsional dan terpisah; composite FK participant/Booking dipertahankan, sedangkan KTP pair CHECK, partial unique KTP index, dan evidence deferred checkout trigger dihapus.
-- TemporaryRestrictedUpload beserta model/relations, upload lifecycle, storage references, scanner metadata, dan claim KTP dilepas melalui migration additive.
-- Preflight harus membuktikan row upload, claimed evidence, object storage/version/checksum, retention, dan Legal Hold telah memiliki disposition; data historis tidak dihapus otomatis.
+- M1A telah menghapus TemporaryRestrictedUpload beserta model/relations dan lifecycle upload KTP dari schema/migration `main`; tidak ada migration cleanup KTP tambahan yang perlu dibuat.
+- Populated-database preflight M1A tetap wajib sebelum deployment ke database klien untuk memastikan tidak ada row/object historis tanpa disposition yang sah; data historis tidak dihapus otomatis.
 - Tambahkan PostgreSQL behavior probes untuk sukses tanpa evidence/upload dan kegagalan pada peserta/slot/context yang tidak cocok, serta upgrade fixtures untuk bukti historis.
 
 M1A pada PR #128 telah menyelesaikan cleanup schema/migration KTP-specific pada `main`. Catatan historis di atas bukan blocker migration saat ini. Runtime checkout tetap harus dinilai terpisah dari ketersediaan persistence.
