@@ -168,7 +168,7 @@ Persyaratan:
 - Deletion/anonymization/archive harus dipropagasikan per target melalui Outbox idempoten; Legal Hold direcheck sebelum tiap target eksternal; assignment tidak COMPLETED sebelum seluruh target terkonfirmasi.
 - Backup storage mengikuti backup retention; bukan arsip PII permanen.
 
-Penyedia object storage dan pemindai malware belum dipilih.
+Baseline NUN V1 telah dipilih dan tersedia pada branch PR #137: persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend public delivery tanpa CDN eksternal. Baseline ini belum masuk `main` dan belum diverifikasi pada staging/VPS. Provider object storage, scanner gateway, atau CDN hanya perlu dipilih jika deployment secara eksplisit menggunakan mode provider; pilihan tersebut bukan prasyarat NUN V1.
 
 ## 8. Observability dan logging
 
