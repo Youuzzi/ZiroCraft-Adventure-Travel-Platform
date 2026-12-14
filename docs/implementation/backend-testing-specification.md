@@ -1092,7 +1092,7 @@ CI integration suite `identity-security.postgres.integration.spec.ts` menggunaka
 - TENANT-ISOLATION-003 — In-installation ownership: UUID/resource IDs dari Booking/Departure/Finance/CMS scope lain ditolak tanpa enumeration atau side effect.
 - TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
 - TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
-- TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, object storage, Recovery Control Journal, signing/encryption keys, atau sessions installation lain.
+- TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, Media Storage, off-site backup, backup encryption keys, atau sessions installation lain; proses restore tidak boleh memakai backup artifact/credential lintas instalasi.
 
 
 ## 16. Final sweep batch 2 — Booking, Private Trip, Scheduling, dan Payment traceability
