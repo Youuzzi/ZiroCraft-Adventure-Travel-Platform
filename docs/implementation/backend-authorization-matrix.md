@@ -60,7 +60,7 @@
 - `offerCode` dan `offerReference` hanya locator; keduanya tidak memberi otorisasi tanpa cookie grant yang valid.
 - Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
-- Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. Persistence migration dan runtime grant/read/accept/decline belum tersedia; jangan menyatakan endpoint siap sebelum implementasi dan pengujian.
+- Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. Persistence `PublicPrivateTripRequestAccessGrant` telah tersedia pada schema/migration `main` melalui M2A. Runtime cookie issuance, public read/accept/decline, revocation, dan E2E tetap harus diverifikasi; jangan menyatakan endpoint siap hanya berdasarkan persistence.
 ## 3. Permission catalog dan resource scope
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
