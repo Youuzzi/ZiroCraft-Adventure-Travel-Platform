@@ -51,6 +51,10 @@ Dokumentasi proyek dikelompokkan berdasarkan bidang tanggung jawab agar mudah di
 - [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](implementation/admin-identity-frontend-integration-specification.md)
 - [Spesifikasi Operational Readiness dan Deployment V1](implementation/operational-readiness-specification.md)
 - [Spesifikasi Backup dan Recovery V1](operations/backup-and-recovery-v1.md) — automatic PostgreSQL/media backup, off-site copy, verification, manual export CMS, controlled restore, dan post-restore quarantine.
+- [Provisioning Media Runtime](operations/media-runtime-provisioning.md) — identitas database worker, konfigurasi scanner, delivery, cleanup, dan batas adapter provider.
+- [Penyimpanan Media Lokal](operations/local-filesystem-media-storage.md) — filesystem persisten V1, upload capability, private read, ClamAV, variants, dan public delivery backend.
+- [Importer Rekonsiliasi Finance](operations/finance-reconciliation-importer.md) — import statement ternormalisasi dengan workload identity, typed source, idempotency, dan AuditEvent.
+- [Spesifikasi Runtime RefundPayoutException](implementation/refund-payout-exception-runtime-specification.md) — alur exception payout, proof privat, verifikasi/reject, dan integrasi Media Runtime.
 - [Blueprint Resolusi Schema Gaps V1](implementation/schema-gap-resolution-blueprint.md)
 - [Rencana Kerja Implementasi V1 — Schema dan Runtime](implementation/v1-implementation-workplan.md)
 - [SG-001 — Booking dan Public Checkout Design V1](implementation/booking-public-checkout-design.md)
