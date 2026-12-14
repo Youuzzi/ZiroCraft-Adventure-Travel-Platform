@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Baseline arsitektur backend V1 telah direkonsiliasi penuh terhadap Domain Ownership, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API/Module Blueprint, Operational Model, Deployment and Data Isolation, serta Implementation Readiness Matrix. Verifikasi source `main` terbaru setelah PR #131 dan PR #136 menunjukkan 112 Prisma models/tables dan 18 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Daftar PR dokumentasi-only yang lebih lama adalah histori dan tidak lagi menjadi dasar hitungan schema terkini. Runtime tetap terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya belum tersedia sebagai runtime lengkap. Production/provider/restore readiness tetap mengikuti gerbang operasional tersendiri.
+> Status: Baseline arsitektur backend V1 telah direkonsiliasi penuh terhadap Domain Ownership, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API/Module Blueprint, Operational Model, Deployment and Data Isolation, serta Implementation Readiness Matrix. Verifikasi source `main` terbaru setelah PR #131 dan PR #136 menunjukkan 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Daftar PR dokumentasi-only yang lebih lama adalah histori dan tidak lagi menjadi dasar hitungan schema terkini. Runtime tetap terbatas pada bootstrap API, Health, database package, shared request context, serta fondasi Identity/Access; modul bisnis lainnya belum tersedia sebagai runtime lengkap. Production/provider/restore readiness tetap mengikuti gerbang operasional tersendiri.
 
 ## Gaya arsitektur
 
@@ -42,7 +42,7 @@ Daftar ini adalah batas tanggung jawab logis, bukan kewajiban membuat satu packa
 
 ## Aturan lintas domain
 
-- Open Trip/Private Trip merupakan model partisipasi; Camping/Tektok merupakan klasifikasi pengalaman.
+- Open Trip/Private Trip merupakan model partisipasi; Camping dan One Day Trip merupakan klasifikasi pengalaman. Gunakan hanya nama One Day Trip untuk format perjalanan satu hari.
 - Open Trip mengalokasikan kapasitas per peserta; Private Trip dapat memakai unit kapasitas rombongan yang dikonfigurasi pada Departure.
 - Pricing memiliki harga standar dan jalur penawaran khusus Private Trip serta menyimpan snapshot transaksi.
 - Scheduling menjadi pemilik kapasitas keberangkatan.
