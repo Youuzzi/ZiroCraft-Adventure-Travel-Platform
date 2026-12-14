@@ -228,7 +228,7 @@ Unit UI logis yang disarankan:
 - ParticipantNikField
 - BookerAttestation
 - CheckoutReview
-- PaymentStagePanel / PaymentProofUpload
+- PaymentStagePanel (status dan instruksi Midtrans dari server; tanpa PaymentProofUpload)
 - CmsMediaLibrary / CmsMediaUploader
 - CatalogMediaLibrary / CatalogMediaUploader
 - AttachmentPanel khusus domain yang memang memiliki kontrak lampiran privat; tidak ada panel Restricted Evidence pada checkout NUN V1
