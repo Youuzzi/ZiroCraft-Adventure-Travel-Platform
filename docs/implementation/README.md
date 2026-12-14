@@ -24,6 +24,7 @@
 - [Spesifikasi Implementasi Identity dan Security V1](./identity-security-implementation-specification.md)
 - [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](./admin-identity-frontend-integration-specification.md) — alur login/MFA, password recovery, invitation, lifecycle staf, RBAC, dan batas bootstrap/recovery.
 - [Spesifikasi Operational Readiness dan Deployment V1](./operational-readiness-specification.md) — topology, configuration/secrets, database roles, migrations, workers, storage, observability, backup/restore, incident response dan production gates.
+- [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) — automatic backup PostgreSQL/media, off-site copy, verification, CMS manual export/history, controlled restore, dan post-restore quarantine tanpa RCJ independen.
 - [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) — ringkasan gap schema dan keputusan desain aktif untuk checkout persistence, minimal Departure crew roster, media-purpose isolation, durable rate limit, dan MFA challenge-index.
 - [Restricted Evidence dan Checkout Upload Contract V1](./restricted-evidence-and-checkout-upload-contract.md) — keputusan NIK-only tanpa unggah KTP, penghapusan artefak upload KTP legacy, batas Restricted Evidence generik, kontrol PII, audit, dan pengujian keamanan.
 - [Matriks Kesiapan Implementasi V1](./implementation-readiness-matrix.md) — baseline runtime, kesiapan tiap modul, penghambat, urutan implementasi, kriteria kesiapan, dan pengecualian V1.
