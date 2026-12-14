@@ -162,4 +162,17 @@ describe('TeamMemberProfileService', () => {
     expect(validateSync(dto).map(error => error.property)).toContain('mediaAssociations');
   });
 
+  it('uses the Team Directory revision status column when counting public profiles', async () => {
+    const queryRawUnsafe = vi.fn()
+      .mockResolvedValueOnce([{ total: 0n }])
+      .mockResolvedValueOnce([]);
+    const service = new TeamMemberProfileService(
+      { $queryRawUnsafe } as never, {} as AuditService, {} as MediaDeliveryService, {} as MediaStorageGateway,
+    );
+
+    await expect(service.publicList({})).resolves.toMatchObject({ total: 0, items: [] });
+    expect(queryRawUnsafe.mock.calls[0]?.[0]).toContain("revision.status = 'PUBLISHED'");
+    expect(queryRawUnsafe.mock.calls[0]?.[0]).not.toContain('revision.publication_state');
+  });
+
 });
