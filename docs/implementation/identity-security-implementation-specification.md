@@ -333,6 +333,7 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 
 - `roles`, `permissions`, dan `role_permissions` adalah katalog/capability map yang dikelola ZiroCraft melalui versioned seed/migration. Admin NUN tidak dapat membuat/mengubah/menghapus role, permission code, atau role-permission mapping.
 - `user_roles` adalah current-state assignment relation. Grant membuat relasi unik; revoke menghapus relasi aktif. Histori grant/revoke tidak disimpan dengan soft-delete pada `user_roles`, tetapi wajib dipertahankan sebagai AuditEvent append-only.
+- Allowlist delegasi V1 hanya mencakup role `ADMIN`; role `OWNER` tidak dapat diberikan atau dicabut melalui Admin API. Permission `identity.role.manage` hanya diberikan kepada system role `OWNER`; `identity.role.read` tersedia bagi `OWNER` dan `ADMIN` melalui versioned migration.
 - Grant hanya dapat memilih role yang sudah ada dan secara eksplisit dapat didelegasikan kepada actor. Seluruh permission yang dibawa role target harus berada dalam delegation ceiling actor; role yang membawa permission di luar ceiling ditolak, meskipun actor memiliki `identity.role.manage`.
 - Self-grant dan perubahan grant pada akun actor sendiri ditolak. Actor tidak dapat memberi role yang lebih tinggi atau mengubah permission dirinya melalui user lain.
 - Target user harus ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak menerima effective permission. User lifecycle tetap melalui use case terpisah.

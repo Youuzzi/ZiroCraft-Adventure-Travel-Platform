@@ -17,6 +17,13 @@ export class CreateIdentityInvitationDto {
   reason!: string;
 }
 
+export class IdentityRoleAssignmentDto {
+  @IsString()
+  @MinLength(8)
+  @MaxLength(240)
+  reason!: string;
+}
+
 export class IdentityLifecycleReasonDto {
   @IsString()
   @MinLength(8)
