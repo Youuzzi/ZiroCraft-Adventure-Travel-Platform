@@ -115,7 +115,7 @@ Reschedule memindahkan Booking secara keseluruhan tetapi tidak mengubah status B
 
 ### Unique index pendukung composite FK
 
-Prisma `main` juga mendeklarasikan `Booking @@unique([id, departure_id])`; initial migration membuat unique index `bookings_id_departure_id_key`, dan integrity migration memakai index tersebut sebagai target `capacity_allocations_booking_departure_fkey`. Karena tidak ada relasi lain yang membutuhkan pasangan itu pada target schema, migration forward-only harus menghapus FK komposit terlebih dahulu lalu unique index pendukung, serta menghapus deklarasi `@@unique([id, departure_id])` dari Prisma schema. Jangan menghapus unique index sebelum semua FK dependennya dilepas.
+**Snapshot historis sebelum M1C / PR #128:** Prisma `main` saat itu mendeklarasikan `Booking @@unique([id, departure_id])`; initial migration membuat unique index `bookings_id_departure_id_key`, dan integrity migration memakainya sebagai target `capacity_allocations_booking_departure_fkey`. M1C melalui PR #128 telah menghapus FK komposit dan unique index pendukung serta deklarasi `@@unique([id, departure_id])` secara forward-only; dua FK independen Booking dan Departure tetap dipertahankan.
 
 ### Refund payout fan-in untuk operator cancellation
 
