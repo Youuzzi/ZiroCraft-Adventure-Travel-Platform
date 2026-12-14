@@ -11,9 +11,6 @@ function required(name: string, maxLength: number): string {
 }
 
 async function main(): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('First Owner bootstrap is blocked until independent Recovery Control Journal integration is available');
-  }
   const email = required('FIRST_OWNER_EMAIL', 320);
   const displayName = required('FIRST_OWNER_DISPLAY_NAME', 160);
   const reason = required('FIRST_OWNER_BOOTSTRAP_REASON', 240);
