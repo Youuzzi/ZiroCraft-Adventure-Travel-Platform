@@ -53,29 +53,26 @@ Domain Payment tidak memilih vendor storage. Proof RefundPayoutException menggun
 
 ### Membuat target upload
 
-`POST {MEDIA_STORAGE_GATEWAY_URL}/v1/upload-targets`
+`MediaStorageGateway.createUploadTarget(...)` melalui adapter aktif. Pada NUN V1 (`MEDIA_STORAGE_ADAPTER=local`), `LocalFilesystemStorageAdapter` menerbitkan capability HMAC berumur pendek dan URL backend `/internal/media-storage/uploads`; `MEDIA_STORAGE_GATEWAY_URL` tidak diperlukan. Pada mode provider, gateway eksternal menerima `POST /v1/upload-targets`.
 
 Request JSON:
 - `storageKey`: key opaque yang dibuat server.
 - `mimeType`, `sizeBytes`, `checksumSha256`: metadata file.
 - `expiresAt`: batas waktu intent (15 menit).
 
-Response JSON:
-- `url`: signed upload URL HTTPS berumur pendek.
-- `headers`: allowlist header upload non-credential.
-- `expiresAt`: waktu kedaluwarsa target.
+Target upload mengembalikan `method` (`PUT` atau `POST`), `url`, `headers`, dan `expiresAt`. Mode lokal menggunakan `PUT` dengan header `content-type` serta `x-media-upload-capability`; mode provider mengembalikan method/header capability yang tervalidasi oleh MediaStorageGateway. Browser mengirim raw bytes, tanpa cookie/session/CSRF aplikasi.
 
 ### Membuat target baca
 
-`POST {MEDIA_STORAGE_GATEWAY_URL}/v1/read-targets`
+`MediaStorageGateway.createReadTarget(...)` melalui adapter aktif. Mode lokal menandatangani capability read dan mengarahkannya ke backend; mode provider memanggil `POST /v1/read-targets`.
 
 Request JSON memuat `storageKey` dan `expiresAt` (maksimum 60 detik). Response memuat URL HTTPS dan waktu kedaluwarsa. URL tidak disimpan atau dicatat pada AuditEvent/log. Storage key tidak pernah dikembalikan ke caller.
 
-Kedua request memakai `Authorization: Bearer {MEDIA_STORAGE_GATEWAY_API_KEY}`, menolak redirect, mewajibkan HTTPS (HTTP loopback hanya untuk test), dan gagal tertutup jika gateway tidak tersedia atau response/expiry tidak valid.
+Pada mode provider, request gateway memakai `Authorization: Bearer {MEDIA_STORAGE_GATEWAY_API_KEY}`, menolak redirect, mewajibkan HTTPS (HTTP loopback hanya untuk test), dan gagal tertutup jika gateway tidak tersedia atau response/expiry tidak valid. Pada mode lokal, capability ditandatangani server menggunakan `MEDIA_STORAGE_SIGNING_KEY`; tidak ada credential gateway eksternal. Kedua mode gagal tertutup jika target/expiry tidak valid.
 
 ### Batas SG-008
 
-M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Generic SG-008 Media runtime tetap bertanggung jawab atas completion upload, verifikasi versi object/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Sebelum kondisi tersebut terpenuhi, verify/reject ditolak. M3B2 tidak mengklaim file upload/scanning sudah operasional hanya karena target URL berhasil dibuat.
+M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Shared SG-008 Media Runtime bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV telah diimplementasikan pada PR #137; belum masuk main dan belum diverifikasi di staging/VPS. Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
 
 ## 5. Acceptance dan test evidence
 
