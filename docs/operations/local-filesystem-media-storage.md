@@ -50,6 +50,7 @@ Pembacaan menggunakan capability bertanda tangan yang singkat masa berlakunya da
 - Backup/restore direktori media harus diuji bersama database.
 - Jangan menghapus file secara manual ketika masih direferensikan oleh database atau dilindungi Legal Hold.
 - Uji restart proses, batas upload reverse proxy, kapasitas disk, dan pemulihan backup sebelum menerima upload produksi.
+- Uji beban pemrosesan gambar hingga batas 40 MP dengan batch worker aktual (maksimal lima pesan paralel) pada kapasitas VPS yang dipilih. Pastikan konsumsi memori aman dan setiap pemrosesan selesai sebelum lease 90 detik berakhir; jika tidak, turunkan batch/concurrency atau tambahkan mekanisme lease renewal sebelum aktivasi. Jangan mengklaim kapasitas aman hanya dari unit test.
 
 ## Pemindaian antivirus lokal (ClamAV)
 
