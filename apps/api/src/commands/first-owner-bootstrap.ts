@@ -18,14 +18,15 @@ async function main(): Promise<void> {
   const installationReference = required('FIRST_OWNER_BOOTSTRAP_INSTALLATION_REFERENCE', 120);
   const actorReference = required('FIRST_OWNER_BOOTSTRAP_ACTOR_REFERENCE', 160);
   const expectedDatabase = required('FIRST_OWNER_BOOTSTRAP_EXPECTED_DATABASE', 120);
+  const expectedDatabaseUser = required('FIRST_OWNER_BOOTSTRAP_EXPECTED_DATABASE_USER', 120);
   const prisma = new PrismaService();
   await prisma.$connect();
   try {
-    const target = await prisma.$queryRaw<Array<{ database_name: string }>>`
-      SELECT current_database() AS database_name
+    const target = await prisma.$queryRaw<Array<{ database_name: string; database_user: string }>>`
+      SELECT current_database() AS database_name, session_user::text AS database_user
     `;
-    if (target[0]?.database_name !== expectedDatabase) {
-      throw new Error('Connected database does not match FIRST_OWNER_BOOTSTRAP_EXPECTED_DATABASE');
+    if (target[0]?.database_name !== expectedDatabase || target[0]?.database_user !== expectedDatabaseUser) {
+      throw new Error('Connected database target or deployment database identity does not match the expected values');
     }
     const lifecycle = new IdentityLifecycleService(prisma, new AuditService(), new PasswordHasher());
     const owner = await lifecycle.bootstrapFirstOwner({
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
       operationReference,
       installationReference,
       database: expectedDatabase,
+      databaseUser: expectedDatabaseUser,
     }) + '\n');
   } finally {
     await prisma.$disconnect();

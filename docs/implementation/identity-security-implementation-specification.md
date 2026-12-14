@@ -380,7 +380,7 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 
 ### 11.5 First Owner bootstrap dan privileged-access recovery
 
-- Bootstrap tersedia sebagai command satu kali `pnpm --filter @zirocraft/travel-api identity:bootstrap:first-owner`. Command memverifikasi nama database target, installation reference, operation reference, dan deployment actor reference sebelum membuat Owner INVITED, grant OWNER tetap dari katalog sistem, invitation terenkripsi di Outbox, dan BOOTSTRAP AuditEvent dalam satu transaksi. Output tidak memuat email, token, atau password.
+- Bootstrap tersedia sebagai command satu kali `pnpm --filter @zirocraft/travel-api identity:bootstrap:first-owner`. Command memverifikasi nama database dan session user target, installation reference, operation reference, dan deployment actor reference sebelum membuat Owner INVITED, grant OWNER tetap dari katalog sistem, invitation terenkripsi di Outbox, dan BOOTSTRAP AuditEvent dalam satu transaksi. Output tidak memuat email, token, atau password.
 - Operation reference dicatat melalui idempotency record: payload sama mengembalikan hasil yang sama, payload berbeda ditolak. Advisory transaction lock dan pemeriksaan bootstrap marker mencegah bootstrap Owner kedua.
 - First Owner tidak dibuat melalui public signup, generic Admin invitation endpoint, SQL manual tanpa audit, default credential, atau password yang dibagikan.
 - Provisioning pertama dilakukan melalui one-time ZiroCraft deployment/bootstrap command yang berjalan dengan deployment identity terotorisasi; tidak ada HTTP endpoint bootstrap pada V1.

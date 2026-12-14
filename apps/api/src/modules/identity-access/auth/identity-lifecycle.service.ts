@@ -87,7 +87,10 @@ export class IdentityLifecycleService {
     const operationReference = input.operationReference.trim();
     const installationReference = input.installationReference.trim();
     const actorReference = input.actorReference.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320
+    const emailParts = email.split('@');
+    const emailDomain = emailParts[1] ?? '';
+    if (emailParts.length !== 2 || !emailParts[0] || !emailDomain.includes('.')
+      || emailDomain.startsWith('.') || emailDomain.endsWith('.') || email.length > 320
       || !displayName || displayName.length > 160 || !reason || reason.length > 240
       || !/^[A-Za-z0-9._:-]{8,160}$/.test(operationReference)
       || !/^[A-Za-z0-9._:-]{2,120}$/.test(installationReference)
