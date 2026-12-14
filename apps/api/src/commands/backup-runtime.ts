@@ -174,6 +174,7 @@ async function createBackup(): Promise<void> {
   if (backupRoot === mediaRoot || backupRoot.startsWith(mediaRoot + sep) || mediaRoot.startsWith(backupRoot + sep)) {
     throw new Error('BACKUP_AND_MEDIA_ROOT_MUST_BE_SEPARATE');
   }
+  await assertMediaTree(mediaRoot);
 
   const backupId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomBytes(16).toString('hex');
   const installationDirectory = join(backupRoot, config.installation);
