@@ -95,7 +95,7 @@ Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pa
 | Tabel | Kolom penting | Relasi dan aturan |
 |---|---|---|
 | `destinations` | `id`, `slug`, `name`, `description`, `region`, `status` | `slug` unik |
-| `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua kategori/aturan bisnis berbeda; `slug` unik |
+| `experience_categories` | `id`, `slug`, `name`, `description`, `status` | Contoh Camping dan One Day Trip; `slug` unik |
 | `travel_products` | `id`, `slug`, `participation_type`, `status`, `current_draft_revision_id`, `published_revision_id` | Stable identity/catalog ownership only; public product fields and related CMS content live in TravelProductRevision snapshot; status DRAFT/PUBLISHED/UNPUBLISHED |
 | `travel_product_revisions` | `id`, `travel_product_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | UNIQUE (`travel_product_id`, `revision_number`), UNIQUE (`id`, `travel_product_id`); DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; snapshot mencakup seluruh field dan relasi CMS terstruktur; public API/Booking membaca published_revision_id saja |
 | `product_destinations` | `travel_product_id`, `destination_id` | PK gabungan |
