@@ -1,4 +1,4 @@
-import { BadRequestException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CmsPageService } from './cms-page.service.js';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
@@ -47,4 +47,40 @@ describe('CmsPageService public projection', () => {
     }]);
     await expect(service.getPublicPage('our-team')).rejects.toBeInstanceOf(InternalServerErrorException);
   });
+  it('omits unavailable media without failing the published page projection', async () => {
+    const mediaDelivery = {
+      resolveCmsPageMedia: vi.fn().mockRejectedValue(new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' })),
+    };
+    const instance = new CmsPageService(
+      prisma as never, new CmsTemplateRegistry(), { record: vi.fn() } as never, mediaDelivery as never,
+    );
+    const resolve = Reflect.get(instance, 'resolvePublicPageMedia') as (input: {
+      pageRevisionId: string; mediaAssetId: string; usageRole: string;
+    }) => Promise<unknown | null>;
+
+    await expect(resolve.call(instance, {
+      pageRevisionId: '00000000-0000-4000-8000-000000000001',
+      mediaAssetId: '00000000-0000-4000-8000-000000000002',
+      usageRole: 'HERO',
+    })).resolves.toBeNull();
+  });
+
+  it('does not hide public media database or delivery outages', async () => {
+    const mediaDelivery = {
+      resolveCmsPageMedia: vi.fn().mockRejectedValue(new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_READ_DATABASE_NOT_CONFIGURED' })),
+    };
+    const instance = new CmsPageService(
+      prisma as never, new CmsTemplateRegistry(), { record: vi.fn() } as never, mediaDelivery as never,
+    );
+    const resolve = Reflect.get(instance, 'resolvePublicPageMedia') as (input: {
+      pageRevisionId: string; mediaAssetId: string; usageRole: string;
+    }) => Promise<unknown | null>;
+
+    await expect(resolve.call(instance, {
+      pageRevisionId: '00000000-0000-4000-8000-000000000001',
+      mediaAssetId: '00000000-0000-4000-8000-000000000002',
+      usageRole: 'HERO',
+    })).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
 });
