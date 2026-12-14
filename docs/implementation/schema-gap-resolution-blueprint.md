@@ -89,7 +89,7 @@ Audit silang menemukan bahwa `PublicCheckoutContext` memiliki idle timeout 30 me
 Target additive:
 - Tambahkan `PublicBookingAccessGrant` satu record per Booking, dengan `access_token_hash`, `expires_at`, `revoked_at`, `last_used_at`, dan timestamp.
 - Token 256-bit hanya diterbitkan melalui cookie host-only Secure/HttpOnly; tidak ada token di JSON, URL, log, atau browser storage.
-- Grant hanya memberi akses ringkasan aman Booking, instruksi pembayaran, upload bukti, dan PaymentSubmission untuk Booking yang sama.
+- Grant hanya memberi akses ringkasan aman Booking serta instruksi/status pembayaran Midtrans untuk Booking yang sama. Tidak ada upload bukti pelanggan atau PaymentSubmission pada NUN V1.
 - Retry idempotent identik dengan context cookie yang masih valid boleh merotasi token dan mengirim ulang cookie tanpa membuat Booking kedua. Context COMPLETED tetap tidak boleh membuat Booking/upload intent baru.
 - Masa berlaku default 30 hari setelah akhir Departure atau Booking terminal (mana yang lebih akhir), melalui konfigurasi engineering. Reschedule memperbarui expiry.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
@@ -108,7 +108,7 @@ Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak
 - Checkout gagal atomik bila field wajib salah/tidak lengkap atau kapasitas tidak tersedia.
 - Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta; grant akses dirotasi dan cookie diterbitkan ulang bila context cookie masih valid.
 - NIK lengkap tidak muncul pada log/audit umum; NIK dimasking pada tampilan biasa dan evidence privat dari domain lain tidak dapat diakses publik.
-- Upload authorization satu-object/write-only diuji pada SG-008 untuk bukti pembayaran, refund, dan lampiran Finance; bukan sebagai bagian checkout identitas SG-001.
+- Upload authorization satu-object/write-only diuji pada SG-008 untuk bukti payout refund (`REFUND_PROOF`) dan lampiran Finance (`EXPENSE_ATTACHMENT`); `PAYMENT_PROOF` hanya ekstensi manual generik di luar NUN V1. Ini bukan bagian checkout identitas SG-001.
 - Checkout tidak bergantung pada scanner atau claim evidence. Kegagalan scanner diuji pada SG-008 dan tidak boleh membuat asset yang belum CLEAN dapat dipublikasikan/dipakai.
 - Retry/rollback/idempotency checkout mengikuti kontrak SG-001; expiry/cleanup upload privat mengikuti kontrak SG-008 untuk purpose yang memang menggunakannya.
 
@@ -120,7 +120,7 @@ Migration SG-001 PR #40 menambahkan `PublicCheckoutContext`, `CheckoutParticipan
 - `TemporaryRestrictedUpload`, field/relasi upload KTP, `KTP_FRONT`, deferred guard yang mewajibkan KTP evidence, dan claim RestrictedEvidence KTP tidak boleh digunakan pada checkout NUN V1.
 - Migration additive sebelum runtime checkout harus menghapus tabel/kolom/constraint/index/trigger yang hanya ada untuk upload KTP. Jangan menghapus data legacy tanpa preflight; pastikan belum ada row aktif/claimed dan dokumentasikan strategi jika ditemukan data.
 - BookingParticipant tetap menerima NIK sebagai string 16 digit, divalidasi dan dienkripsi server-side. NIK tidak menjadi primary key; tampilan biasa masked dan akses penuh memerlukan permission PII.
-- Bukti pembayaran, refund, dan lampiran Finance tetap memakai MediaAsset purpose masing-masing; ini bukan upload KTP dan tidak dihapus oleh keputusan ini.
+- Bukti payout refund dan lampiran Finance tetap memakai MediaAsset purpose masing-masing; ini bukan upload KTP dan tidak dihapus oleh keputusan ini. Bukti pembayaran pelanggan Midtrans tidak diunggah; `PAYMENT_PROOF` hanya ekstensi manual generik di luar NUN V1.
 - Checkout attestation Booker tetap berada pada tingkat Booking/checkout; tidak ada attestation peserta individual atau alur wali.
 
 Migration cleanup, Prisma update, catalog assertion, dan pengujian PostgreSQL wajib selesai sebelum runtime checkout diimplementasikan. PR dokumentasi ini tidak mengubah schema/migration.
