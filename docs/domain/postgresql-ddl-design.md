@@ -561,9 +561,9 @@ DP catalog probe mengambil definisi CHECK produksi lalu menyalinnya ke temporary
 **Proyeksi katalog cleanup SG-001 (sementara):** dengan asumsi hanya object KTP/upload yang tercantum di atas dihapus dan tidak ada object tambahan berubah, query katalog saat ini menghasilkan kandidat 99 tabel, 99 PK, 184 FK, 32 FK komposit, 117 unique index non-PK, 22 partial/expression unique index, 46 operational index, 188 CHECK, dan 51 trigger. Total unique index turun lima karena `unique_index_count` menghitung semua non-PK unique indexes termasuk tiga partial unique indexes yang dihapus, ditambah dua unique constraint indexes milik upload table. Nilai ini harus dikonfirmasi oleh clean deploy dan query CI sesudah migration final; jangan menyalin proyeksi menjadi assertion final tanpa bukti.
 
 
-## Addendum — target DDL staff invitation dan session revocation
+## Addendum — DDL staff invitation dan session revocation (diimplementasikan melalui M2B)
 
-Bagian ini adalah target migration additive; bukan klaim bahwa tabel/constraint telah tersedia pada `main`.
+M2B telah mengimplementasikan tabel/constraint dan lifecycle invitation/session pada `main`; rincian berikut dipertahankan sebagai kontrak DDL dan perilaku kanonis, bukan migration yang masih harus dibuat.
 
 - Tambahkan `user_invitations` dengan PK UUID, FK `user_id → users(id)` dan nullable `created_by_user_id → users(id)` memakai ON DELETE RESTRICT (NULL hanya untuk BOOTSTRAP actor), `token_hash NOT NULL UNIQUE`, `expires_at > created_at`, serta nullable `consumed_at` dan `revoked_at`.
 - CHECK mencegah invitation sekaligus consumed dan revoked. Partial UNIQUE index memastikan maksimal satu invitation outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`). Expiry tetap divalidasi terhadap waktu server pada setiap acceptance; expiry tidak mengandalkan job cleanup.
@@ -574,13 +574,13 @@ Bagian ini adalah target migration additive; bukan klaim bahwa tabel/constraint 
 - Tidak diperlukan auth_epoch pada baseline ini; sessions.revoked_at dan pemeriksaan status User adalah mekanisme invalidasi kanonis. Jangan menambahkan epoch/version invalidation kedua tanpa bukti kebutuhan.
 
 
-## Addendum — target DDL password reset dan first Owner bootstrap
+## Addendum — DDL password reset dan first Owner bootstrap (PasswordResetToken tersedia melalui M2B)
 
-Bagian ini additive target design; belum ada migration/Prisma/runtime pada main.
+`PasswordResetToken` dan lifecycle reset telah tersedia pada schema/migration/backend M2B di `main`. First Owner bootstrap command merupakan capability terpisah yang berada pada PR #137 dan belum merge ke `main`.
 
 ### PasswordResetToken
 
-- Buat tabel `password_reset_tokens`: UUID PK, `user_id` FK ke `users(id)` ON DELETE RESTRICT, `token_hash` NOT NULL UNIQUE (SHA-256 digest dari token random 32-byte), `expires_at` NOT NULL, nullable `consumed_at`/`revoked_at`, dan `created_at`.
+- M2B telah membuat tabel `password_reset_tokens`: UUID PK, `user_id` FK ke `users(id)` ON DELETE RESTRICT, `token_hash` NOT NULL UNIQUE (SHA-256 digest dari token random 32-byte), `expires_at` NOT NULL, nullable `consumed_at`/`revoked_at`, dan `created_at`.
 - CHECK: `expires_at > created_at`; token tidak boleh sekaligus consumed dan revoked. Partial UNIQUE index untuk satu token outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`); index tambahan pada `user_id` dan `expires_at`.
 - Token plaintext tidak pernah disimpan. Expiry selalu diperiksa terhadap waktu server pada request, bukan bergantung cleanup job.
 - Reset confirmation mengunci User lalu token (lock order konsisten), memeriksa status ACTIVE, email_verified_at, hash, expiry, unused/revoked; update password_hash + consumed_at + revoke semua Session (termasuk MFA_PENDING) + AuditEvent dalam satu transaksi. Audit failure rollback semua perubahan.
