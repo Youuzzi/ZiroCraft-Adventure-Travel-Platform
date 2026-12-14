@@ -543,14 +543,14 @@ Rincian dependency runtime SQL yang harus dipertahankan/diganti:
 
 M1A telah diterapkan melalui migration forward-only pada PR #128; jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Sebelum deployment ke database klien, jalankan populated-database preflight dan verifikasi hasilnya. Tidak ada migration cleanup KTP tambahan yang perlu dibuat pada `main`.
 
-## Audit invariant SG-001: field peserta, lifecycle, dan DP — 10 Desember 2026
+## Snapshot historis invariant SG-001 sebelum M1A–M1D dan M2D — 10 Desember 2026
 
-Audit source SQL/Prisma pada main membedakan invariant berikut:
+**Snapshot historis sebelum rangkaian migration M1A–M1D dan M2D:** audit source SQL/Prisma pada `main` saat itu menemukan kondisi berikut. Status aktif telah berubah melalui migration setelah snapshot tersebut:
 1. NIK API adalah string 16 digit, sedangkan kolom persistence adalah booking_participants.identity_reference_ciphertext BYTEA, bukan plaintext NIK. SQL hanya memeriksa ciphertext tersedia/nonkosong pada intake versi 1; validasi format dan enkripsi merupakan tanggung jawab aplikasi.
 2. date_of_birth DATE diwajibkan untuk intake versi 1, tetapi SQL belum memiliki CHECK usia minimal 17 tahun. Runtime menghitung usia pada waktu checkout. Gender memiliki CHECK MALE/FEMALE; alamat KTP disimpan sebagai ciphertext teks alamat, bukan foto; emergency contact wajib dan health notes opsional.
-3. Constraint participant status pada main hanya menerima ACTIVE. Lifecycle target ACTIVE/CANCELLED/FORFEITED dan scope pembatalan peserta harus ditambahkan secara additive sebelum runtime lifecycle diaktifkan.
-4. DP: migration integrity awal memakai equality 50%, tetapi SG-001 secara eksplisit mengganti constraint menjadi deposit_amount >= ROUND(amount_due * 0.50, 2) AND deposit_amount < amount_due. Efektifnya clean deploy saat ini menerima DP lebih dari 50%. Target migration additive wajib mengganti CHECK dengan equality tepat 50%, FULL tetap NULL, dan preflight fail-closed untuk data kewajiban legacy yang tidak sesuai.
-5. Catatan historis sebelum M1B: catalog assertion/probe masih mengunci perilaku rentang dan menerima 50.01% serta 99.99%. M1B pada `main` telah mengganti guard menjadi equality 50%; catalog assertion dan boundary probe fixed-50% telah lulus CI. Preflight populated database tetap menjadi gerbang deployment.
+3. **Snapshot historis sebelum M2D:** constraint participant status hanya menerima ACTIVE. M2D kini menyediakan lifecycle ACTIVE/CANCELLED/FORFEITED dan scope pembatalan BOOKING/PARTICIPANT pada schema/migration `main`; runtime tetap dinilai terpisah.
+4. **Snapshot historis sebelum M1B:** SG-001 pernah mengganti constraint equality menjadi rentang `deposit_amount >= ROUND(amount_due * 0.50, 2) AND deposit_amount < amount_due`. M1B telah mengganti guard menjadi equality tepat 50% pada `main`; FULL tetap NULL. Tidak diperlukan migration tambahan untuk batas DP.
+5. M1B pada `main` telah mengganti guard menjadi equality 50%; catalog assertion dan boundary probe fixed-50% telah lulus CI. Preflight populated database tetap menjadi gerbang deployment.
 
 ## Catatan presisi catalog assertion SG-001 — 10 Desember 2026
 
