@@ -23,7 +23,7 @@ Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yan
 | SG-004 Departure crew roster | Kontrak roster sederhana per Departure telah ditetapkan; migration belum tersedia pada `main` | Belum diimplementasikan | Review field/FK/unique/index, migration, API, Admin UI, audit, dan history snapshot |
 | SG-005 Durable rate limiting | Fondasi durable rate-limit berbasis PostgreSQL tersedia | Fondasi tersedia | Pertahankan pengujian multi-instance, observability, dan threshold konfigurasi |
 | SG-006 MFA challenge expiry | Challenge expiry menggunakan row lookup dan TTL; unused index tidak diperlukan | Fondasi tersedia | Pertahankan pengujian expiry dan security regression |
-| SG-008 Media purpose isolation | Purpose classification, upload intents, dan association guards tersedia pada schema | Runtime provider/storage/scanner/CDN belum lengkap | Implementasi adapter, preflight, upload/claim/delivery, cleanup, monitoring, dan release evidence |
+| SG-008 Media purpose isolation | Purpose classification, upload intents, dan association guards tersedia pada schema | Runtime lokal tersedia pada branch PR #137: persistent filesystem, ClamAV, local image variants, backend public delivery, dan cleanup worker; belum masuk main dan belum diverifikasi di staging | Selesaikan review kode/kontrak, jalankan CI pada head final, lalu verifikasi deployment preflight, filesystem, scanner, reverse proxy/no-store, upload-to-public-delivery E2E, cleanup, monitoring, dan bukti rilis di VPS. Provider/CDN eksternal bukan prasyarat NUN V1 |
 
 ## 3. Panduan peserta dan koordinasi NUN
 
@@ -75,7 +75,7 @@ Urutan berikut berlaku **setelah Docs-First selesai dan implementasi runtime men
 5. **Scheduling**
    - Departure, availability, CapacityAllocation, locking, dan expiry/reconciliation yang terkait.
 6. **Transaction**
-   - Booking, public checkout, akses Booker/Private Trip Request/Offer, PaymentObligation, payment submission/verification, exception/unapplied receipt, provider webhook, refund, dan idempotency.
+   - Booking, public checkout, akses Booker/Private Trip Request/Offer, PaymentObligation, integrasi checkout dan webhook Midtrans, pencatatan fakta pembayaran, exception/unapplied receipt, refund, dan idempotency. `PaymentSubmission`/verifikasi bukti manual hanya ekstensi generik untuk instalasi lain dan tidak digunakan pada NUN V1.
 7. **Operations**
    - Private Trip request/quotation, TripExecution, checklist ON_TRIP/POST_TRIP, manifest read model, Departure History, dan roster kru sederhana.
 8. **Finance & Supporting Services**
