@@ -149,7 +149,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Baseline main sebelumnya belum memiliki beberapa field peserta dan persistence checkout yang diwajibkan. PR #40 menggabungkan migration Prisma/SQL SG-001 ke `main`, menambahkan field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Migration tersebut juga meninggalkan tabel upload KTP legacy yang tidak boleh dipakai NUN V1 dan harus dihapus melalui migration additive sebelum runtime checkout diaktifkan. Controller/service runtime belum diimplementasikan. Tidak ada tabel token participant-intake.
+- Fondasi SG-001 dari PR #40 menyediakan field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. M1A pada PR #128 telah menghapus artefak upload KTP legacy dan guard KTP-specific dari schema/migration `main`; M1B–M1D juga telah tersedia. Ini adalah status persistence, bukan bukti bahwa controller/service checkout atau seluruh runtime Booking telah selesai. Tidak ada tabel token participant-intake.
 - Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../implementation/restricted-evidence-and-checkout-upload-contract.md).
 
 ## 3. Private Trip Request dan Offer
