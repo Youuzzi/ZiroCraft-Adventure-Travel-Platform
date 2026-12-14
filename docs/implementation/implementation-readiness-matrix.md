@@ -233,7 +233,7 @@ Catatan ini adalah status historis sebelum PR #128/PR #112 terintegrasi. M1A–M
 | M1C CapacityAllocation | Composite FK/supporting unique removed; independent Booking/Departure FKs retained; catalog passes on clean CI database | Run populated dependency preflight; preserve RELEASED history |
 | M1D one payout per Refund | Unique `refund_id` index merged to `main` and passes catalog/behavior probes | Run duplicate-successful-payout preflight; manual reconciliation if duplicates exist |
 
-CI run #2269 (`48892320412`) is SUCCESS on exact head `6f7639444d986bf68ad7c3cc4503aca195ade359`. This is schema foundation only; Booking/Payment/Refund runtime is still absent and will be implemented after the next dependency packages.
+**Snapshot historis sebelum PR #128–#138:** CI run #2269 (`48892320412`) SUCCESS pada exact head `6f7639444d986bf68ad7c3cc4503aca195ade359`. Snapshot tersebut hanya membuktikan fondasi schema pada saat itu; paket M1A–M3C berikutnya kemudian digabung ke `main`. Status runtime dan deployment harus mengikuti matriks terkini di atas, bukan kesimpulan snapshot lama.
 
 ### 10.3 API security dan deployment boundary readiness — 12 Desember 2026
 
@@ -299,11 +299,11 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 
 
 
-## Pembaruan implementasi pada `main` — PR #129 merged, 12 Desember 2026
+## Pembaruan implementasi pada `main` — PR #128–#138, 15 Desember 2026
 
-Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #129 merged. Pernyataan lama yang menyebut paket berikut belum memiliki migration/API/runtime adalah status historis sebelum merge dan tidak lagi menggambarkan `main`.
+Bagian ini merangkum status implementasi pada `main` setelah PR #128–#138. Pernyataan lama yang menyebut paket berikut belum memiliki migration/API/runtime adalah status historis sebelum merge dan tidak lagi menggambarkan `main`.
 
-| Paket | Status pada `main` setelah PR #129 | Batas yang masih berlaku |
+| Paket | Status pada `main` setelah PR #128–#138 | Batas yang masih berlaku |
 |---|---|---|
 | M1A–M1D | Empat migration integritas telah diterapkan pada main: cleanup upload KTP, DP tepat 50% + Booker name, koreksi riwayat CapacityAllocation, dan satu payout sukses per Refund. | Preflight populated database dan inventory object provider tetap wajib sebelum deployment. |
 | M2G | AuditEvent actor provenance telah dimigrasikan dan diuji. | Tidak mengarang provenance historis yang tidak dapat dibuktikan. |
