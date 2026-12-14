@@ -6,7 +6,7 @@ import { PasswordHasher } from '../modules/identity-access/security/password-has
 
 function required(name: string, maxLength: number): string {
   const value = process.env[name]?.trim();
-  if (!value || value.length > maxLength) throw new Error(\`\${name} is required\`);
+  if (!value || value.length > maxLength) throw new Error(`${name} is required`);
   return value;
 }
 
@@ -21,9 +21,9 @@ async function main(): Promise<void> {
   const prisma = new PrismaService();
   await prisma.$connect();
   try {
-    const target = await prisma.$queryRaw<Array<{ database_name: string }>>\`
+    const target = await prisma.$queryRaw<Array<{ database_name: string }>>`
       SELECT current_database() AS database_name
-    \`;
+    `;
     if (target[0]?.database_name !== expectedDatabase) {
       throw new Error('Connected database does not match FIRST_OWNER_BOOTSTRAP_EXPECTED_DATABASE');
     }
