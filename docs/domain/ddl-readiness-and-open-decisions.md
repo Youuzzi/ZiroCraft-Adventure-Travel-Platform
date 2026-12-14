@@ -4,7 +4,7 @@
 
 ## 1. Kondisi desain saat ini
 
-- Logical Schema, Data Dictionary, DDL, dan Prisma pada main selaras pada **114 Prisma models/tables pada baseline main terbaru** setelah SG-001 (tiga tabel checkout) dan SG-008 (MediaAssetUploadIntent).
+- Prisma `main` memiliki **114 models dan 28 migration directories** pada baseline terbaru. Logical Schema dan Data Dictionary telah direkonsiliasi terhadap banyak perubahan M1–M3; pemetaan DDL 100 tabel adalah snapshot historis dan cakupan seluruh 114 model belum boleh dinyatakan lengkap sebelum cross-audit DDL selesai.
 - DDL Design masih membawa pemetaan historis 100 tabel; cakupan terhadap 114 Prisma models/tables pada `main` terkini harus direkonsiliasi ulang sebelum dianggap lengkap. Main memiliki 28 migration directories; migration penutupan scope SG-003 tidak menambah tabel/kolom dan hanya menambahkan CHECK scope ON_TRIP/POST_TRIP yang fail-closed.
 - Angka katalog 187 foreign key, 122 unique index non-primary, 48 indeks operasional, 198 CHECK, dan 53 trigger berasal dari snapshot historis 100 tabel. Setelah migration M1–M3 pada `main`, hitungan katalog rinci belum diverifikasi ulang; jangan gunakan angka historis tersebut sebagai baseline saat ini.
 - Workflow CI menjalankan Prisma validation/client generation, migration deploy, PostgreSQL catalog assertions, lint, typecheck, tests, dan build. Status setiap perubahan harus mengacu pada run CI yang spesifik.
