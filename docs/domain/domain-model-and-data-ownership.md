@@ -90,7 +90,7 @@ Batas kepemilikan lintas modul: MediaModule adalah owner MediaAsset dan MediaAss
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | Destination | Destinasi yang dapat dihubungkan dengan satu atau lebih produk |
-| ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip/Tektok; One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan kategori bisnis terpisah |
+| ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
 | TravelProduct | Produk perjalanan yang dipublikasikan atau dikelola |
 | ProductDestination | Relasi produk dan destinasi |
 | ProductExperience | Relasi produk dan kategori pengalaman |
@@ -100,7 +100,7 @@ Batas kepemilikan lintas modul: MediaModule adalah owner MediaAsset dan MediaAss
 | ProductRequirement | Persyaratan dan perlengkapan yang harus diketahui peserta |
 | ProductSafetyNotice | Informasi keselamatan dan peringatan yang relevan |
 
-Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping dan One Day Trip/Tektok adalah dimensi terpisah. One Day Trip dan Tektok merupakan sinonim/label alternatif untuk format perjalanan yang sama; jangan membuat dua kategori bisnis atau aturan terpisah hanya karena perbedaan nama. Jangan membuat satu enum gabungan yang mencampur model partisipasi dan kategori pengalaman.
+Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping dan One Day Trip adalah dimensi terpisah dari model partisipasi Open Trip/Private Trip. Gunakan hanya nama One Day Trip untuk format perjalanan satu hari. terpisah hanya karena perbedaan nama. Jangan membuat satu enum gabungan yang mencampur model partisipasi dan kategori pengalaman.
 
 ### Pricing
 
