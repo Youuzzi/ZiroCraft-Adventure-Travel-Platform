@@ -4,7 +4,7 @@
 
 ## Tujuan
 
-Register ini melacak 61 dokumen isi substantif di bawah `docs/`. Angka tersebut tidak menghitung `docs/README.md` sebagai indeks maupun berkas register ini sendiri sebagai alat kendali audit. Dengan demikian, inventaris saat ini terdiri dari 61 dokumen yang dinilai, 1 register audit, dan 1 indeks utama. Setiap dokumen substantif harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
+Register ini melacak 66 dokumen isi substantif di bawah `docs/`. Angka tersebut tidak menghitung `docs/README.md` sebagai indeks maupun berkas register ini sendiri sebagai alat kendali audit. Dengan demikian, inventaris saat ini terdiri dari 66 dokumen isi, 1 register audit, dan 1 indeks utama. Lima dokumen isi yang sebelumnya belum tercantum kini dimasukkan ke inventaris dan berstatus belum diaudit penuh. Setiap dokumen substantif harus dinilai dari ketepatan bahasa, otoritas sumber, kelengkapan, konsistensi lintas dokumen, keputusan terbuka, dan bukti penerimaan.
 
 ## Standar bahasa
 
@@ -128,6 +128,16 @@ Status awal seluruh baris adalah **Belum diaudit penuh**. Perubahan bahasa atau 
 | `reference-research/tiga-dewa-adventure-analysis.md` | Referensi eksternal, fakta vs asumsi, relevansi | Audit penuh selesai; fakta referensi dipisahkan dari scope NUN; rekomendasi artikel/blog ditegaskan di luar V1 |
 | `website/public-website-information-architecture.md` | Sitemap, page ownership, route, public content | Audit penuh selesai; public/admin routes, Team Directory, private access grants, Finance origin, dan out-of-scope selaras |
 
+### Dokumen operasional dan runtime yang sebelumnya belum tercantum
+
+| Dokumen | Fokus audit | Status |
+|---|---|---|
+| `implementation/refund-payout-exception-runtime-specification.md` | Runtime Payment untuk RefundPayoutException, typed proof, API, dan bukti test | Belum diaudit penuh; perlu cross-audit dengan Payment API, SG-008 Media Runtime, Finance reconciliation, serta ownership dan payout exception policy |
+| `operations/backup-and-recovery-v1.md` | Kontrak backup PostgreSQL/media, off-site, export, restore, dan quarantine | Belum diaudit penuh; kontrak target harus dibedakan dari backup runtime lokal yang baru tersedia dan belum membuktikan backup production atau restore drill |
+| `operations/finance-reconciliation-importer.md` | Workload identity, typed source, import batch, idempotency, dan audit | Belum diaudit penuh; perlu dicocokkan dengan Finance API, reconciliation transaction, database grants, dan implementasi command |
+| `operations/local-filesystem-media-storage.md` | Storage lokal, upload, private read, ClamAV, variants, cleanup, dan public delivery | Belum diaudit penuh; perlu dicocokkan dengan implementasi adapter/worker, konfigurasi runtime, batas filesystem, dan deployment reverse proxy |
+| `operations/media-runtime-provisioning.md` | Provisioning role database, scanner, delivery, cleanup, dan provider boundary | Belum diaudit penuh; perlu verifikasi least privilege, konfigurasi V1 lokal, role/grant migration, serta pemisahan kebutuhan provider |
+
 ## Kriteria penutupan audit per dokumen
 
 Sebuah dokumen baru dapat dinyatakan matang bila:
@@ -143,12 +153,12 @@ Sebuah dokumen baru dapat dinyatakan matang bila:
 
 ## Status program Docs-First — 12 Desember 2026
 
-- **Inventaris:** 61 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 24 audit penuh, 37 cross-audit parsial, 0 belum diperiksa. Cross-audit parsial bukan sign-off kematangan dokumen.
+- **Inventaris:** 66 dokumen isi substantif, 1 register audit, dan 1 indeks utama. Status register per dokumen: 24 audit penuh, 37 cross-audit parsial, 5 belum diaudit penuh. Cross-audit parsial bukan sign-off kematangan dokumen.
 - **Perapihan bahasa dan editorial:** belum ditutup secara global; masih perlu final sweep istilah, status, tanggal, contoh, dan klaim implementasi.
 - **Product/Business/Domain/Database:** keputusan bisnis V1 dan banyak invariant/domain/DDL target telah direkonsiliasi. Audit source `main` mencakup baseline delapan migration serta gap schema yang tercatat. Ini bukan bukti populated production DB atau target deployment sudah dipreflight; catalog/data preflight tetap wajib sebelum migration.
 - **API contract:** kontrak endpoint, DTO, permission, error, ownership, dan integrasi telah banyak dicross-check. Machine-readable OpenAPI generation/validation serta final route-to-use-case-to-permission traceability masih perlu ditutup pada tahap implementasi/integration readiness; jangan menganggap draft contract sebagai runtime.
 - **Application/Integration/Security/Testing:** kontrak target dan acceptance ID tersedia untuk banyak domain, termasuk proxy/CSRF/workload/provider/tenant/RBAC, Finance/Retention/Media. Namun beberapa dokumen masih berstatus cross-audit parsial, acceptance masih specification-only, dan runtime/security/E2E/provider/deployment evidence belum tersedia.
-- **Audit silang dan readiness sign-off:** belum selesai. Final sweep harus menutup seluruh 38 status parsial atau mengklasifikasikan secara eksplisit sisa temuan sebagai non-blocking documentation note vs implementation/deployment gate, tanpa menaikkan status implementasi.
+- **Audit silang dan readiness sign-off:** belum selesai. Final sweep harus menutup seluruh 37 status parsial atau mengklasifikasikan secara eksplisit sisa temuan sebagai non-blocking documentation note vs implementation/deployment gate, tanpa menaikkan status implementasi.
 - **CI:** Main CI #2168 pada exact commit `b6b52df97ed6502106a9766969ddf891066bbaf0` berstatus SUCCESS. Setiap perubahan dokumen setelah commit tersebut tetap memerlukan CI exact-head baru sebelum PR dianggap tervalidasi.
 
 Jangan memulai implementasi modul bisnis hanya karena satu kelompok dokumen atau CI sudah hijau. Perubahan implementasi nantinya harus merujuk versi kontrak yang sudah disetujui.
