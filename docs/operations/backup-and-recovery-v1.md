@@ -1,6 +1,6 @@
 # Spesifikasi Backup dan Recovery V1
 
-> Status: kontrak target V1. Provider hosting, penyimpanan off-site, jadwal final, retensi backup, RPO, dan RTO belum dipilih. Dokumen ini tidak menyatakan backup production sudah berjalan.
+> Status: kontrak target V1. PR #137 menambahkan perintah backup lokal manual `backup:runtime create` dan `verify` untuk recovery set PostgreSQL + Media Storage terenkripsi, dengan maintenance confirmation dan pemeriksaan integritas artifact. Ini belum merupakan backup production lengkap: scheduler, off-site replication, CMS backup history/manual export, controlled restore automation, PITR, dan restore drill belum tersedia. Provider hosting, penyimpanan off-site, jadwal final, retensi backup, RPO, dan RTO belum dipilih.
 
 ## 1. Tujuan dan batas
 
