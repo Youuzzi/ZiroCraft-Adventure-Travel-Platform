@@ -153,6 +153,18 @@ async function assertDirectory(path: string): Promise<string> {
   return realpath(path);
 }
 
+async function assertMediaTree(path: string): Promise<void> {
+  const entries = await readdir(path, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith('.upload-') || entry.name.startsWith('.derived-')) continue;
+    const child = join(path, entry.name);
+    const info = await lstat(child);
+    if (info.isSymbolicLink()) throw new Error('BACKUP_MEDIA_SYMLINK_NOT_ALLOWED');
+    if (info.isDirectory()) await assertMediaTree(child);
+    else if (!info.isFile()) throw new Error('BACKUP_MEDIA_SPECIAL_FILE_NOT_ALLOWED');
+  }
+}
+
 async function createBackup(): Promise<void> {
   const config = configuration();
   await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
@@ -175,7 +187,7 @@ async function createBackup(): Promise<void> {
     const mediaArchive = join(workDirectory, 'media.tar.gz');
     const dbEnv = databaseEnvironment(config.database);
     await run('pg_dump', ['--format=custom', '--no-owner', '--no-acl', '--file', databaseDump], dbEnv);
-    await run('tar', ['-czf', mediaArchive, '-C', mediaRoot, '.'], process.env);
+    await run('tar', ['--exclude=.upload-*.tmp', '--exclude=.derived-*.tmp', '-czf', mediaArchive, '-C', mediaRoot, '.'], process.env);
     const databaseArtifact = await encryptFile(databaseDump, join(workDirectory, 'database.dump.enc'), config.encryptionKey);
     const mediaArtifact = await encryptFile(mediaArchive, join(workDirectory, 'media.tar.gz.enc'), config.encryptionKey);
     const unsigned: Omit<BackupManifest, 'manifestHmac'> = {
@@ -219,7 +231,7 @@ async function verifyBackup(directoryArgument: string): Promise<void> {
     await decryptFile(join(directory, manifest.media.artifact.file), mediaArchive, config.encryptionKey, manifest.media.artifact);
     await run('pg_restore', ['--list', databaseDump], process.env);
     await run('tar', ['-tzf', mediaArchive], process.env);
-    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'VERIFIED', installation: manifest.installation }) + '\n');
+    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation }) + '\n');
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }
