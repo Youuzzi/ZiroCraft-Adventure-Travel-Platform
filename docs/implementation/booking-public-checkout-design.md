@@ -192,7 +192,7 @@ Jangan menyamakan ketersediaan schema/migration dengan kesiapan runtime checkout
 
 ## 12. Rencana migration cleanup artefak KTP legacy — catatan historis 10 Desember 2026 (diselesaikan M1A / PR #128)
 
-Audit SQL aktual pada `main` menunjukkan bahwa cleanup tidak cukup dengan menghapus tabel `temporary_restricted_uploads`. Migration SG-001 lama juga menanamkan KTP_FRONT ke dalam invariant transaksi checkout:
+**Snapshot historis sebelum M1A / PR #128:** audit SQL pada baseline lama menunjukkan cleanup tidak cukup dengan menghapus tabel `temporary_restricted_uploads`; migration SG-001 lama juga menanamkan KTP_FRONT ke dalam invariant transaksi checkout. M1A kemudian menghapus artefak tersebut dari schema/migration `main`. Rincian berikut dipertahankan sebagai jejak alasan perubahan, bukan instruksi migration yang masih harus dijalankan:
 
 - `enforce_v1_booking_checkout_completeness()` menghitung satu `KTP_FRONT` per peserta, memvalidasi upload berstatus CLAIMED, dan mengikat upload ke slot serta Booking.
 - `enforce_public_checkout_context_completion()` mensyaratkan jumlah upload CLAIMED sama dengan jumlah peserta dan memvalidasi pasangan upload/evidence/participant.
@@ -200,7 +200,7 @@ Audit SQL aktual pada `main` menunjukkan bahwa cleanup tidak cukup dengan mengha
 - Constraint `restricted_evidence_records_ktp_front_pair_ck` dan partial unique index `restricted_evidence_records_one_ktp_front_per_participant_uq` merupakan aturan KTP spesifik, bukan kebutuhan relasi RestrictedEvidence generik.
 - Prisma masih memiliki model `TemporaryRestrictedUpload` dan tiga sisi relasi dari `PublicCheckoutContext`, `CheckoutParticipantSlot`, serta `RestrictedEvidenceRecord`.
 
-### 12.1 Bentuk target setelah cleanup
+### 12.1 Bentuk hasil M1A yang kini berlaku pada `main`
 
 1. Pertahankan `PublicCheckoutContext`, `CheckoutParticipantSlot`, slot immutable, token hash, expiry, typed target, dan completion guard. Penyelesaian context hanya mensyaratkan Booking V1 yang cocok serta tepat satu slot per peserta; tidak ada upload/evidence count.
 2. Pertahankan deferred Booking/participant completeness guard untuk Booker, jumlah peserta, field peserta, versi intake, dan binding slot ke context yang sama. Hapus seluruh query/join/count ke `restricted_evidence_records`, `temporary_restricted_uploads`, dan KTP_FRONT dari fungsi tersebut.
@@ -209,7 +209,7 @@ Audit SQL aktual pada `main` menunjukkan bahwa cleanup tidak cukup dengan mengha
 5. Hapus constraint KTP pair dan partial unique KTP_FRONT pada `restricted_evidence_records`. Pertahankan composite FK umum `(participant_id, booking_id)` ke `booking_participants(id, booking_id)`, karena ini mencegah evidence generik mengarah lintas Booking dan tidak mensyaratkan dokumen KTP.
 6. Jangan menghapus tabel `restricted_evidence_records` generik, field NIK ciphertext pada BookingParticipant, alamat terenkripsi, atau MediaAsset SG-008. `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` tetap digunakan untuk bukti Finance privat; `PAYMENT_PROOF` hanya ekstensi pembayaran manual generik dan tidak aktif pada NUN V1.
 
-### 12.2 Data preflight dan preservasi historis
+### 12.2 Catatan preflight historis M1A — bukan pekerjaan migration yang belum dilakukan
 
 Migration cleanup wajib fail-closed dan tidak boleh menghapus object storage atau bukti historis secara implisit:
 
@@ -220,7 +220,7 @@ Migration cleanup wajib fail-closed dan tidak boleh menghapus object storage ata
 - Upload sementara yang tidak diklaim hanya boleh dihapus setelah status, expiry, retensi, Legal Hold, dan penghapusan object immutable dibuktikan melalui proses cleanup terpisah. Catat manifest dan hasilnya.
 - Jangan mengubah atau mengenkripsi ulang NIK melalui migration ini. Field NIK ciphertext dan perlindungan PII tetap menjadi kontrak checkout.
 
-### 12.3 Urutan DDL cleanup
+### 12.3 Urutan DDL historis M1A — sudah diterapkan melalui PR #128
 
 1. Jalankan preflight read-only untuk jumlah row, status, foreign-key references, KTP_FRONT records, retention/Legal Hold, dan manifest storage.
 2. Hentikan deployment bila ditemukan row/object yang belum memiliki keputusan preservasi atau penghapusan terverifikasi.
