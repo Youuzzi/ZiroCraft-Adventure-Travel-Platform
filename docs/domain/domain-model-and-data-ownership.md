@@ -74,7 +74,7 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | GalleryAlbum | Kumpulan media galeri |
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches |
-| MediaAssetUploadIntent (target lifecycle refinement) | One-time upload authorization/claim untuk typed resource target; target additive REFUND_PROOF ke PaymentExceptionReturnPayoutAttempt dan RefundPayoutException; intent CLAIMED bukan orphan cleanup candidate |
+| MediaAssetUploadIntent | One-time upload authorization/claim untuk typed resource target; M3B2 telah menambahkan target REFUND_PROOF bertipe ke PaymentExceptionReturnPayoutAttempt dan RefundPayoutException; intent CLAIMED bukan orphan cleanup candidate |
 | SlugRedirect | Pemetaan slug lama ke tujuan baru untuk menjaga tautan yang sudah dibagikan |
 | TeamMemberProfile | Identitas stabil, slug, kategori, status, urutan, pointer draft/published revision profil publik |
 
@@ -137,10 +137,10 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
 | PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
-| PublicPrivateTripRequestAccessGrant | Target additive milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
+| PublicPrivateTripRequestAccessGrant | Persistence M2A milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
-| PublicBookingAccessGrant | Target additive milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
+| PublicBookingAccessGrant | Persistence M2A milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
 | BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
 | BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
@@ -163,14 +163,14 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 | PaymentAllocationAdjustment | Batch koreksi append-only zero-sum yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber |
 | PaymentException | Receipt aktual yang belum dapat diakui sebagai PaymentTransaction karena underpayment, overpayment, late payment, duplikasi, atau mismatch |
 | PaymentExceptionApplication | Catatan immutable yang menghubungkan satu atau beberapa receipt exception ke PaymentTransaction tahap yang nominalnya tepat |
-| PaymentExceptionReturnPayoutAttempt (target additive) | Percobaan transfer RETURN_FUNDS yang dimiliki PaymentException; status PENDING/UNKNOWN/SUCCEEDED/FAILED, UNKNOWN menahan retry, dan SUCCEEDED harus terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; bukti REFUND_PROOF terikat ke attempt yang sama; attempt bukan cash-out source |
-| PaymentExceptionResolution (target additive refinement) | Catatan append-only untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; RETURN_FUNDS hanya setelah attempt sukses dan terhubung satu-ke-satu melalui FK; proof_media_asset_id menunjuk REFUND_PROOF yang terikat ke PaymentExceptionReturnPayoutAttempt yang sama, bukan hanya ke PaymentException |
+| PaymentExceptionReturnPayoutAttempt | Percobaan transfer RETURN_FUNDS yang dimiliki PaymentException; status PENDING/UNKNOWN/SUCCEEDED/FAILED, UNKNOWN menahan retry, dan SUCCEEDED harus terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; bukti REFUND_PROOF terikat ke attempt yang sama; attempt bukan cash-out source |
+| PaymentExceptionResolution | Catatan append-only untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; RETURN_FUNDS hanya setelah attempt sukses dan terhubung satu-ke-satu melalui FK; proof_media_asset_id menunjuk REFUND_PROOF yang terikat ke PaymentExceptionReturnPayoutAttempt yang sama, bukan hanya ke PaymentException |
 | PaymentVerification | Keputusan verifikasi oleh aktor berizin beserta alasan dan waktu |
 | Refund | Satu permintaan/keputusan refund untuk peserta terkait; menghitung eligible amount dari paid-share peserta dan policy snapshot |
 | RefundPaymentTransactionSource | Join immutable yang menghubungkan Refund peserta ke satu atau beberapa transaksi sumber; setiap sumber harus memiliki alokasi untuk peserta yang sama |
 | RefundPayout | Fakta dana refund yang benar-benar berhasil dikirim; satu payout sukses per Refund |
 | RefundPayoutAttempt | Riwayat percobaan payout PENDING/UNKNOWN/SUCCEEDED/FAILED/EXTERNAL_DUPLICATE; UNKNOWN menahan retry sampai verifikasi eksternal, retry baru hanya setelah FAILED; EXTERNAL_DUPLICATE wajib menunjuk satu RefundPayoutException VERIFIED dan bukan payout canonical; attempt gagal/ambigu bukan fakta payout | 
-| RefundPayoutException (target additive; Payment-owned) | Catatan append-only Payment-owned atas transfer eksternal tambahan setelah satu RefundPayout canonical; terikat satu-ke-satu ke exact RefundPayoutAttempt untuk Refund yang sama; PENDING_REVIEW→VERIFIED/REJECTED satu kali; VERIFIED wajib memiliki REFUND_PROOF, external reference, transferred_at, verifier, dan reason; hanya VERIFIED menjadi exceptional refund cash-out source; bukan RefundPayout kedua dan tidak mengubah Refund PAID |
+| RefundPayoutException (Payment-owned) | Catatan append-only Payment-owned atas transfer eksternal tambahan setelah satu RefundPayout canonical; terikat satu-ke-satu ke exact RefundPayoutAttempt untuk Refund yang sama; PENDING_REVIEW→VERIFIED/REJECTED satu kali; VERIFIED wajib memiliki REFUND_PROOF, external reference, transferred_at, verifier, dan reason; hanya VERIFIED menjadi exceptional refund cash-out source; bukan RefundPayout kedua dan tidak mengubah Refund PAID |
 | RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
 | RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
@@ -200,7 +200,7 @@ Manifest operasional merupakan query/view dari BookingParticipant yang dialokasi
 | FinanceReportExportJob (target additive) | Job ekspor report dengan snapshot requester/scope/filter/metric immutable, idempotency, DB-time lease/fencing, artifact privat terenkripsi, requester-only access, dan expiry; lifecycle terpisah dari MediaAsset/FinanceEvidenceArchive |
 | FinanceEvidenceArchive (target additive) | Generasi arsip privat terenkripsi dan version-pinned untuk MediaAsset; checksum/byte length/MIME diverifikasi; hanya VERIFIED exact source version yang boleh mendukung proof read/original cleanup; tidak ada public URL |
 | FinanceEvidenceArchiveSource (target additive) | Mapping immutable dengan tepat satu typed Finance source FK (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense); composite identity membuktikan source menunjuk MediaAsset yang sama; ON DELETE RESTRICT |
-| ReconciliationRecord (target additive refinement; baseline main saat ini mengikat PaymentTransaction saja) | Snapshot/match append-only dengan tepat satu typed canonical source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line identity unik, cumulative source ceiling, dan full reversal append-only |
+| ReconciliationRecord (M3C typed-source refinement tersedia pada `main`) | Snapshot/match append-only dengan tepat satu typed canonical source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line identity unik, cumulative source ceiling, dan full reversal append-only |
 
 Finance membaca fakta pembayaran melalui kontrak Payment. ReconciliationRecord mengikat tepat satu dari empat typed canonical source: PaymentTransaction untuk inflow, RefundPayout sukses untuk refund outflow normal, RefundPayoutException VERIFIED untuk exceptional refund cash-out, atau PaymentExceptionResolution RETURN_FUNDS finalized untuk exception-return outflow. PaymentException receipt/queue dan payout attempt PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE bukan cash fact. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Pada NUN V1, Midtrans callback/Get Status tervalidasi adalah sumber pengakuan transaksi; tidak ada PaymentSubmission atau PAYMENT_PROOF MediaAsset untuk pelanggan. Refund payout evidence dan Expense attachment tetap merupakan media privat terpisah. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
