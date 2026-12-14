@@ -84,10 +84,10 @@ Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operas
 
 #### 2.4.1 API-ACCESS-001 — akses Booker setelah checkout
 
-Audit silang menemukan bahwa `PublicCheckoutContext` memiliki idle timeout 30 menit dan absolute lifetime 2 jam serta menjadi COMPLETED setelah Booking dibuat. Context tersebut tidak dapat menjadi credential untuk membaca instruksi pembayaran sampai H-3. Kontrak API sebelumnya menyebut verified Booker access context tetapi belum memiliki tabel/token persistence yang mendukungnya.
+Audit silang menemukan bahwa `PublicCheckoutContext` memiliki idle timeout 30 menit dan absolute lifetime 2 jam serta menjadi COMPLETED setelah Booking dibuat. Context tersebut tidak dapat menjadi credential untuk membaca instruksi pembayaran sampai H-3. M2A telah menambahkan `PublicBookingAccessGrant` terpisah untuk akses Booker pasca-checkout.
 
 Persistence grant sudah tersedia melalui M2A; kontrak dan gerbang runtime yang harus dipenuhi:
-- Tambahkan `PublicBookingAccessGrant` satu record per Booking, dengan `access_token_hash`, `expires_at`, `revoked_at`, `last_used_at`, dan timestamp.
+- Gunakan persistence `PublicBookingAccessGrant` satu record per Booking yang sudah tersedia pada `main`, dengan `access_token_hash`, `expires_at`, `revoked_at`, `last_used_at`, dan timestamp.
 - Token 256-bit hanya diterbitkan melalui cookie host-only Secure/HttpOnly; tidak ada token di JSON, URL, log, atau browser storage.
 - Grant hanya memberi akses ringkasan aman Booking serta instruksi/status pembayaran Midtrans untuk Booking yang sama. Tidak ada upload bukti pelanggan atau PaymentSubmission pada NUN V1.
 - Retry idempotent identik dengan context cookie yang masih valid boleh merotasi token dan mengirim ulang cookie tanpa membuat Booking kedua. Context COMPLETED tetap tidak boleh membuat Booking/upload intent baru.
