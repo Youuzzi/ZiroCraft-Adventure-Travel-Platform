@@ -40,7 +40,7 @@ Database menegakkan:
 | `GET /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Metadata rekening/reference termasking dan AuditEvent |
 | `POST /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, reason, AuditEvent |
 | `POST .../{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, metadata file, intent REFUND_PROOF + RESTRICTED di private quarantine; kegagalan target merevoke intent dan mengantrekan cleanup |
-| `POST .../{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up; MediaRuntimeService memverifikasi byte/metadata provider, mem-pin object version, mengubah intent menjadi UPLOADED, dan mengantrekan scan |
+| `POST .../{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up; MediaRuntimeService memverifikasi byte/metadata melalui adapter storage yang aktif, mem-pin object version, mengubah intent menjadi UPLOADED, dan mengantrekan scan |
 | `POST .../{exceptionId}/verify` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, verification reference, reason |
 | `POST .../{exceptionId}/reject` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, reason |
 | `GET .../{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` | Fresh MFA step-up, reason, source-scope check, AuditEvent, no-store, signed read target terikat ke exact object version |
