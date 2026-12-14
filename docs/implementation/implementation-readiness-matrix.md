@@ -102,7 +102,7 @@ Hal-hal berikut merupakan tanggung jawab engineering dan **bukan pertanyaan untu
 - Page builder atau layout halaman bebas.
 - Runtime/API publik Article CMS.
 - General Ledger/ERP penuh, pengakuan pendapatan formal, pelaporan pajak, dan proses tutup buku akuntansi.
-- Keranjang multi-trip dan cicilan lebih dari dua tahap. Pilihan pembayaran hanya FULL 100% atau satu pembayaran DP tepat 50% diikuti satu pelunasan seluruh sisa.
+- Keranjang multi-trip dan cicilan lebih dari dua tahap. Kebijakan pembayaran awal adalah minimal DP 50%; pilihan sistem hanya DP 50% atau FULL 100%, diikuti satu pelunasan seluruh sisa.
 - Formulir refund publik.
 - Eksekusi payout refund otomatis tanpa verifikasi hasil provider atau pencatatan transfer sukses; policy refund peserta sendiri telah disetujui dan disimpan sebagai snapshot.
 - Attendance/check-in, konfirmasi hadir/tidak hadir, pelacakan keberangkatan aktual, PRE_TRIP readiness, evidence center, approval, dan READY gate.
@@ -139,7 +139,7 @@ Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-
 
 ### Catatan blocker SG-001 legacy KTP
 
-Main baseline masih belum memuat cleanup SG-001; implementasi forward-only kini tersedia pada PR #112 branch. M1A mengganti deferred Booking/context functions, menghapus TemporaryRestrictedUpload dan hanya trigger/index/CHECK KTP-specific, serta mempertahankan checkout contexts/slots dan generic RestrictedEvidence. Kolom `ktp_address_ciphertext` telah di-rename menjadi `registered_address_ciphertext` tanpa mengubah ciphertext bytes. Clean PostgreSQL 18.7 migration, catalog assertions, dan behavior probes CI telah SUCCESS pada exact head PR #112. Checkout runtime tetap belum boleh diaktifkan sampai PR digabung dan populated-database/provider-side object preflight selesai; setiap row/objek legacy yang ditemukan memerlukan disposition eksplisit.
+Snapshot historis sebelum PR #128: main belum memuat cleanup SG-001; M1A kemudian digabung melalui PR #128 bersama M1B–M1D. M1A menghapus TemporaryRestrictedUpload dan guard KTP-specific, mempertahankan checkout contexts/slots dan generic RestrictedEvidence, serta me-rename `ktp_address_ciphertext` menjadi `registered_address_ciphertext` tanpa mengubah ciphertext bytes. Populated-database/provider-side object preflight tetap wajib sebelum deployment.
 
 ## Audit detail SG-001: persistence dan batas implementasi — 10 Desember 2026
 
@@ -255,7 +255,7 @@ CI success does not satisfy these deployment gates. No proxy topology, global CS
 A follow-up cross-document audit against the branch's DDL Design, Logical Schema, Data Dictionary, Identity Security Specification, Finance/Outbox Audit, Operations/Finance API, Transaction Specification, and Backend Data Traceability resolves three previously overstated open findings:
 
 - **Identity M2B is implemented in PR #131.** `user_invitations` and `password_reset_tokens` use hash-only, single-use 32-byte random tokens; one outstanding token per User; invitation only for INVITED; reset only for ACTIVE + verified email; reset atomically revokes all sessions and never auto-logs in. Delivery tokens remain encrypted in Outbox and are decrypted only by the configured HTTPS delivery worker. PostgreSQL tests cover concurrent acceptance/reset and audit-failure rollback. Provider endpoint/credentials remain deployment configuration; Owner bootstrap is a separate IAM-011 implementation.
-- **Finance M3B2 implementation is in PR #133.** `refund_payout_exceptions` remains Payment-owned (PAY-014 / PAY-REFUND-020..022), separate from PAY-EXCEPTION-001; one-to-one payout-attempt binding, Refund/currency identity, unique external transfer identity, REFUND_PROOF, verifier/reason, and VERIFIED-only exceptional cash-out are implemented on the branch. SG-008 upload completion/scanning remains a separate provider/runtime gate.
+- **Finance M3B2 telah tersedia pada `main` melalui PR #133.** `refund_payout_exceptions` tetap Payment-owned (PAY-014 / PAY-REFUND-020..022), terpisah dari PAY-EXCEPTION-001; one-to-one payout-attempt binding, Refund/currency identity, unique external transfer identity, REFUND_PROOF, verifier/reason, dan VERIFIED-only exceptional cash-out telah diimplementasikan. SG-008 upload completion/scanning tetap merupakan gerbang runtime terpisah. SG-008 upload completion/scanning remains a separate provider/runtime gate.
 - **Finance M3C/M3D designs exist.** M3C specifies four typed reconciliation sources, stable statement-line identity, ADMIN/SYSTEM_IMPORT provenance, idempotency, source ceiling and locking, and one full append-only reversal. M3D is the separate `finance_report_export_jobs` lifecycle with immutable snapshots, requester-only authorization, REPEATABLE READ `data_as_of`, database-time lease/fencing, private encrypted artifact, expiry and idempotent cleanup. M3D follows M3C but is independent of MediaAsset proof archive M4C.
 
 These are not remaining DDL-design questions. They remain unimplemented Prisma/migration/runtime and executable acceptance work. The canonical DAG is updated in Schema Gap Resolution Blueprint §11.
