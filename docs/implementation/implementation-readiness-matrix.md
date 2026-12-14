@@ -305,7 +305,7 @@ Bagian ini menjadi status implementasi terbaru pada `main` setelah PR #129 merge
 
 | Paket | Status pada `main` setelah PR #129 | Batas yang masih berlaku |
 |---|---|---|
-| M1A–M1D | Empat migration integritas telah diterapkan pada branch: cleanup upload KTP, DP tepat 50% + Booker name, koreksi riwayat CapacityAllocation, dan satu payout sukses per Refund. | Preflight populated database dan inventory object provider tetap wajib sebelum deployment. |
+| M1A–M1D | Empat migration integritas telah diterapkan pada main: cleanup upload KTP, DP tepat 50% + Booker name, koreksi riwayat CapacityAllocation, dan satu payout sukses per Refund. | Preflight populated database dan inventory object provider tetap wajib sebelum deployment. |
 | M2G | AuditEvent actor provenance telah dimigrasikan dan diuji. | Tidak mengarang provenance historis yang tidak dapat dibuktikan. |
 | M2A / M2D | Public access grants dan participant lifecycle/cancellation scope telah dimigrasikan dan diuji. | Runtime Booking/Private Trip penuh dan integrasi frontend belum selesai hanya karena fondasi ini tersedia. |
 | M2E | CrewProfile Admin, private-contact audit, DepartureCrewRosterEntry, exact Departure binding, dan privacy-safe Departure History snapshot 100% selesai pada PR #129. | Tidak menambah attendance/check-in; koordinasi kru tetap SOP NUN. |
