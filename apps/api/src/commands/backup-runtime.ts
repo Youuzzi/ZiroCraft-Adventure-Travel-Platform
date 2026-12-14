@@ -194,6 +194,8 @@ async function createBackup(): Promise<void> {
     await run('tar', ['--exclude=.upload-*.tmp', '--exclude=.derived-*.tmp', '-czf', mediaArchive, '-C', mediaRoot, '.'], process.env);
     const databaseArtifact = await encryptFile(databaseDump, join(workDirectory, 'database.dump.enc'), config.encryptionKey);
     const mediaArtifact = await encryptFile(mediaArchive, join(workDirectory, 'media.tar.gz.enc'), config.encryptionKey);
+    await rm(databaseDump);
+    await rm(mediaArchive);
     const unsigned: Omit<BackupManifest, 'manifestHmac'> = {
       format: 'zirocraft-backup-v1', installation: config.installation, backupId,
       createdAt: new Date().toISOString(),
@@ -203,7 +205,8 @@ async function createBackup(): Promise<void> {
     const manifest: BackupManifest = { ...unsigned, manifestHmac: signManifest(unsigned, config.encryptionKey) };
     await writeFile(join(workDirectory, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
     const entries = await readdir(workDirectory);
-    if (!entries.includes('manifest.json') || !entries.includes('database.dump.enc') || !entries.includes('media.tar.gz.enc')) {
+    if (entries.length !== 3 || !entries.includes('manifest.json')
+      || !entries.includes('database.dump.enc') || !entries.includes('media.tar.gz.enc')) {
       throw new Error('BACKUP_RECOVERY_SET_INCOMPLETE');
     }
     await rename(workDirectory, setDirectory);
