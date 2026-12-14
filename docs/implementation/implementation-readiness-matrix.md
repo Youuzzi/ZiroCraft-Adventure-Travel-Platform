@@ -48,7 +48,7 @@ Status dokumentasi pada tabel ini membedakan kontrak yang sudah diaudit dari kes
 
 **OPEN — ENGINEERING / implementation blocker:** schema migration, safe historical backfill, lifecycle assignment creation, worker locking/retry, Legal Hold race handling, external propagation, and acceptance evidence remain unimplemented. Historical records without reliable start date/policy provenance must be quarantined, never assigned guessed deadlines. NUN/legal owner still must approve category-specific duration and legal basis before policy activation.
 
-| Operasi production | Dokumen deployment, secret, backup, observability, dan runbook tersedia; production-readiness review terpisah tetap diperlukan | Tidak berlaku | Belum dideploy | Belum siap. Pilihan provider, RPO/RTO/SLO, latihan backup/restore, secret, monitoring, kepemilikan insiden, dan bukti staging harus ditutup. |
+| Operasi production | Dokumen deployment, secret, backup, observability, dan runbook tersedia; production-readiness review terpisah tetap diperlukan | Command backup lokal terenkripsi untuk PostgreSQL + Media Storage tersedia pada PR #137; verifikasi artifact memakai pg_restore --list dan tar -tzf | Belum dideploy | Belum siap. Command masih manual dan belum memiliki scheduler, off-site copy, CMS history/export, alerting, restore orchestrator/drill, RPO/RTO, provider, secret/key custody production, monitoring, kepemilikan insiden, dan bukti staging. Backup command bukan bukti pemulihan penuh atau snapshot atomik DB/media. |
 
 ## 3. Batas desain dan urutan kerja
 
@@ -277,7 +277,7 @@ These are not remaining DDL-design questions. They remain unimplemented Prisma/m
 - 49 method/path unik; 0 duplicate route; 24 permission identifiers semuanya terdaftar di Authorization Matrix; seluruh route tercantum di Data Traceability.
 - Idempotency-Key untuk mutasi Admin yang berstatus Wajib di API summary telah disamakan dengan kontrak detail. BKG-CANCEL-001..018, PAY-OBLIGATION, PAY-BALANCE, PAY-MIDTRANS, PAY-EXCEPTION, dan PAY-REFUND acceptance families diperiksa terhadap spesifikasi test.
 - Lima relative links pada kontrak detail valid. Dokumen dipromosikan ke full audit; inventaris menjadi 61 dokumen isi: 24 full, 37 partial, 0 unchecked. Docs-First global sign-off tetap pending.
-- Tidak ada perubahan runtime/schema/migration/database/frontend/provider/worker. Production deployment, merchant onboarding, provider credentials, populated DB preflight, and restore evidence tetap open.
+- Runtime PR #137 kini mencakup IAM-014, local media upload/publication/cleanup integration, guarded First Owner bootstrap command, dan command backup lokal terenkripsi PostgreSQL + Media Storage. Tidak ada perubahan schema/migration/database/frontend/provider/worker untuk backup command ini. Automatic scheduling, off-site replication, CMS history/export, restore orchestration/drill, production deployment, merchant onboarding, provider credentials, populated DB preflight, dan restore evidence tetap open.
 
 - Subsequent docs-only PR #94–#96 menyelaraskan Finance proof-read/idempotency, struktur heading/lock-order, dan DDL readiness status. Main CI #2196 SUCCESS pada exact commit `29e147fc8b8df010d06971f85ad6b7c1fbe56090`; tidak ada perubahan Prisma/schema/migration.
 
