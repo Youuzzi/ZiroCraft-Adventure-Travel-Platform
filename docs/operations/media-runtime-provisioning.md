@@ -93,7 +93,7 @@ Media Storage Gateway menyediakan `POST /v1/upload-targets`. Request JSON berisi
 - API menolak response yang tidak memiliki method, method selain PUT/POST, URL tidak aman, expiry tidak valid, atau headers tidak sesuai allowlist. Response capability tidak boleh dicatat ke log atau disimpan setelah expiry.
 - Setelah transfer berhasil, browser memanggil endpoint API `complete`; endpoint tersebut tetap memverifikasi ukuran, MIME, checksum, dan object version di sisi server. Keberhasilan transfer browser bukan bukti upload sudah tervalidasi atau aman.
 
-Vendor object storage tetap belum dipilih. Adapter provider deployment wajib mengimplementasikan kontrak netral ini dan menjalani uji upload/complete pada staging sebelum integrasi dinyatakan siap produksi.
+Jika deployment memilih object storage eksternal, vendor belum dipilih. Adapter provider wajib mengimplementasikan kontrak netral ini dan menjalani uji upload/complete pada staging sebelum integrasi eksternal dinyatakan siap produksi. Pilihan tersebut bukan prasyarat NUN V1 yang menggunakan filesystem lokal.
 
 ## Private Admin preview stream adapter
 
