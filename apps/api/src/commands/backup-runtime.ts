@@ -220,7 +220,7 @@ async function verifyBackup(directoryArgument: string): Promise<void> {
   const manifestPath = join(directory, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as BackupManifest;
   if (manifest.format !== 'zirocraft-backup-v1' || manifest.installation !== config.installation
-    || !/^[0-9T:.-]+Z-[a-f0-9]{8}$/.test(manifest.backupId)
+    || !/^[0-9T:.-]+Z-[a-f0-9]{32}$/.test(manifest.backupId)
     || manifest.database.artifact.file !== 'database.dump.enc'
     || manifest.media.artifact.file !== 'media.tar.gz.enc') {
     throw new Error('BACKUP_MANIFEST_INVALID');
