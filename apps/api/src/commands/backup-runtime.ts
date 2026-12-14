@@ -226,6 +226,15 @@ async function verifyBackup(directoryArgument: string): Promise<void> {
   const config = configuration();
   if (!isAbsolute(directoryArgument)) throw new Error('BACKUP_SET_PATH_MUST_BE_ABSOLUTE');
   const directory = await assertDirectory(directoryArgument);
+  const entries = await readdir(directory);
+  const expectedEntries = ['database.dump.enc', 'manifest.json', 'media.tar.gz.enc'];
+  if (entries.length !== expectedEntries.length || expectedEntries.some(name => !entries.includes(name))) {
+    throw new Error('BACKUP_RECOVERY_SET_INVALID');
+  }
+  for (const name of expectedEntries) {
+    const info = await lstat(join(directory, name));
+    if (info.isSymbolicLink() || !info.isFile()) throw new Error('BACKUP_RECOVERY_SET_INVALID');
+  }
   const manifestPath = join(directory, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as BackupManifest;
   if (manifest.format !== 'zirocraft-backup-v1' || manifest.installation !== config.installation

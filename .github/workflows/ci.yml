@@ -207,6 +207,13 @@ jobs:
             exit 1
           fi
           node dist/commands/backup-runtime.js verify "$BACKUP_SET"
+          printf 'plaintext' > "$BACKUP_SET/database.dump"
+          if node dist/commands/backup-runtime.js verify "$BACKUP_SET"; then
+            echo "Backup verification must reject extra plaintext files in a recovery set." >&2
+            exit 1
+          fi
+          rm "$BACKUP_SET/database.dump"
+          node dist/commands/backup-runtime.js verify "$BACKUP_SET"
           printf 'tamper' >> "$BACKUP_SET/database.dump.enc"
           if node dist/commands/backup-runtime.js verify "$BACKUP_SET"; then
             echo "Backup verification must reject a modified encrypted artifact." >&2
