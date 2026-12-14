@@ -47,8 +47,8 @@ const pageSnapshot = () => ({
 });
 
 integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integration', () => {
-  let db: PrismaService;
-  let audit: AuditService;
+  let db!: PrismaService;
+  let audit!: AuditService;
   let root = '';
   let app: INestApplication | undefined;
   let baseUrl = '';
@@ -60,12 +60,12 @@ integrationDescribe('Media Runtime local filesystem HTTP + PostgreSQL integratio
   let publicReadDatabase: MediaPublicReadDatabase | undefined;
   let deliveryDatabase: MediaDeliveryDatabase | undefined;
   const originalFetch = globalThis.fetch;
-  let adapter: LocalFilesystemStorageAdapter;
-  let storage: MediaStorageGateway;
-  let delivery: MediaDeliveryService;
-  let runtime: MediaRuntimeService;
-  let visibility: MediaVisibilityService;
-  let pages: CmsPageService;
+  let adapter!: LocalFilesystemStorageAdapter;
+  let storage!: MediaStorageGateway;
+  let delivery!: MediaDeliveryService;
+  let runtime!: MediaRuntimeService;
+  let visibility!: MediaVisibilityService;
+  let pages!: CmsPageService;
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'zirocraft-media-local-e2e-'));
