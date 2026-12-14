@@ -156,16 +156,16 @@ Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal d
 
 ## 9. Kondisi schema dan migration
 
-Schema/migration di `main` saat ini masih memiliki artefak desain lama: `TemporaryRestrictedUpload`, upload KTP, dan guard/deferred trigger yang mensyaratkan KTP_FRONT. Artefak tersebut tidak boleh dipakai oleh runtime NUN V1.
+M1A pada PR #128 telah menghapus `TemporaryRestrictedUpload`, upload KTP, dan guard/deferred trigger KTP_FRONT dari schema/migration `main`. `PublicCheckoutContext` dan `CheckoutParticipantSlot` tetap dipertahankan; tidak ada upload KTP pada NUN V1.
 
-Sebelum implementasi runtime checkout:
-1. Audit migration dan constraint yang terkait `TemporaryRestrictedUpload`, `KTP_FRONT`, serta claim `RestrictedEvidenceRecord`.
-2. Buat migration additive untuk menghapus tabel/kolom/constraint/trigger KTP upload yang tidak lagi diperlukan, tanpa mengubah sejarah migration yang sudah diterapkan.
+Sebelum implementasi runtime checkout, status schema tidak lagi menjadi blocker KTP. Gerbang yang tersisa adalah:
+1. Verifikasi populated-database preflight dan disposition data/object historis sesuai prosedur M1A.
+2. Jangan mengubah migration historis; M1A sudah menjadi migration additive forward-only pada `main`.
 3. Pertahankan field NIK terenkripsi dan validasi checkout NUN sesuai policy.
-4. Pertahankan `PublicCheckoutContext` dan `CheckoutParticipantSlot` hanya jika masih dibutuhkan untuk konteks anonim/slot; keduanya tidak boleh mensyaratkan upload.
-5. Lengkapi `PublicBookingAccessGrant` dan tes migrasi bersih/upgrade sebelum kontrak API dinyatakan final.
+4. `PublicCheckoutContext` dan `CheckoutParticipantSlot` tetap digunakan untuk konteks anonim/slot dan tidak mensyaratkan upload.
+5. Persistence `PublicBookingAccessGrant` telah tersedia melalui M2A; route/cookie runtime, security, dan E2E harus diverifikasi sebelum checkout publik dinyatakan siap.
 
-Jangan mengklaim schema sudah direvisi atau migration sudah diterapkan sebelum perubahan tersebut benar-benar ada dan CI memvalidasinya.
+Jangan menyamakan ketersediaan schema/migration dengan kesiapan runtime checkout, provider, browser E2E, atau deployment.
 
 ## 10. Kriteria penerimaan
 
@@ -190,7 +190,7 @@ Jangan mengklaim schema sudah direvisi atau migration sudah diterapkan sebelum p
 - [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
 
 
-## 12. Rencana migration cleanup artefak KTP legacy (10 Desember 2026)
+## 12. Rencana migration cleanup artefak KTP legacy — catatan historis 10 Desember 2026 (diselesaikan M1A / PR #128)
 
 Audit SQL aktual pada `main` menunjukkan bahwa cleanup tidak cukup dengan menghapus tabel `temporary_restricted_uploads`. Migration SG-001 lama juga menanamkan KTP_FRONT ke dalam invariant transaksi checkout:
 
@@ -234,7 +234,7 @@ Migration cleanup wajib fail-closed dan tidak boleh menghapus object storage ata
 
 Behavior probe PostgreSQL harus membuktikan checkout V1 dapat commit tanpa row RestrictedEvidence atau upload apa pun; jumlah peserta harus tepat; Booker attestation dan seluruh field wajib tetap enforced; slot harus berasal dari context yang sama dan context hanya COMPLETED untuk Booking yang cocok. Tambahkan negative probes untuk slot lintas context, jumlah peserta kurang/lebih, field wajib kosong, context target mismatch, dan manipulasi status/identity context. Tambahkan fixture legacy KTP/upload untuk memastikan migration berhenti atau mempertahankan data sesuai manifest, bukan menghapusnya.
 
-Perubahan ini merupakan migration additive/forward-only terhadap database yang sudah pernah menerapkan SG-001. Jangan mengedit migration historis yang sudah diterapkan, jangan menghapus evidence historis, dan jangan menyebut cleanup selesai sebelum Prisma schema, SQL migration, catalog assertion, behavior probes, serta upgrade fixture lulus. PR dokumentasi ini hanya menetapkan target; tidak mengubah schema/migration `main`.
+Rencana ini telah diwujudkan sebagai M1A pada PR #128 dan tersedia pada schema/migration `main`. Catatan ini dipertahankan sebagai bukti alasan, urutan preflight, dan batas preservasi historis; jangan memperlakukannya sebagai migration yang masih harus dibuat.
 
 
 ## Catatan rekonsiliasi database DP
