@@ -25,7 +25,7 @@ Audit alur Private Trip Request → revisi Offer → pembacaan dan keputusan pel
 - Konversi Offer membuat/menetapkan Departure, Booking, PaymentObligation, dan GROUP capacity allocation dalam satu transaksi. Request tidak menahan kapasitas dan tidak membuat PaymentObligation.
 - `accepted_at` wajib ada tepat ketika status Offer ACCEPTED. Namun CHECK status/accepted_at tidak membuktikan bahwa Booking dan alokasi kapasitas berhasil dibuat; runtime harus mengisi ACCEPTED dan accepted_at hanya dalam transaksi konversi yang sama.
 - Snapshot Offer SENT/ACCEPTED immutable. Perubahan material membuat revisi baru; Offer yang sudah diterima tidak diedit setelah konversi.
-- Akses publik Request/Offer menggunakan `PublicPrivateTripRequestAccessGrant`: token acak minimal 256-bit, hash-only, cookie Secure/HttpOnly/SameSite=Lax, scope satu Request, maksimal 180 hari, dicabut saat Request ditutup atau dikonversi. `offerReference` hanya locator, bukan credential. Grant ini masih merupakan target schema/API; migration dan runtime belum tersedia di main. Tidak ada akun pelanggan, OTP, magic link, atau pemindahan grant otomatis lintas perangkat.
+- Akses publik Request/Offer menggunakan `PublicPrivateTripRequestAccessGrant`: token acak minimal 256-bit, hash-only, cookie Secure/HttpOnly/SameSite=Lax, scope satu Request, maksimal 180 hari, dicabut saat Request ditutup atau dikonversi. `offerReference` hanya locator, bukan credential. Persistence grant telah tersedia pada schema/migration `main` melalui M2A; runtime cookie/public read dan E2E tetap harus diverifikasi. Tidak ada akun pelanggan, OTP, magic link, atau pemindahan grant otomatis lintas perangkat.
 
 ## Kontrak lifecycle
 
