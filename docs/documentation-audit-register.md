@@ -663,9 +663,9 @@ Audit empat dokumen skema ini merupakan rekonsiliasi terarah; belum menjadi sign
 
 ## Audit Domain ↔ Database ↔ Transaction Consistency — 10 Desember 2026
 
-- Baseline diverifikasi langsung pada `main`: Prisma `PaymentObligation` menggunakan Decimal(14,2), sedangkan CHECK efektif SG-001 masih menerima DP >=50% dan <100%; target harus tepat 50%.
-- Prisma `Refund` pada main masih memiliki `payment_transaction_id` NOT NULL, belum memiliki `booking_participant_id`, dan belum memiliki tabel canonical `refund_payment_transaction_sources`. Desain target Refund peserta multi-sumber belum tersedia pada runtime/schema main.
-- PaymentTransactionParticipantAllocation dan PaymentAllocationAdjustment belum ada pada Prisma/migration main. Status peserta main masih ACTIVE; CANCELLED/FORFEITED dan cancellation scope peserta tetap migration additive.
+- **Snapshot historis 10 Desember 2026 sebelum M1B:** Prisma `PaymentObligation` menggunakan Decimal(14,2), sedangkan CHECK efektif SG-001 masih menerima DP >=50% dan <100%. M1B kemudian mengganti guard menjadi equality tepat 50% pada `main`.
+- **Snapshot historis sebelum M3A:** Prisma `Refund` masih memiliki `payment_transaction_id` NOT NULL, belum memiliki `booking_participant_id`, dan belum memiliki tabel canonical `refund_payment_transaction_sources`. M3A kemudian menambahkan relasi Refund per peserta dan sumber multi-transaksi pada schema/migration `main`.
+- **Snapshot historis sebelum M2D/M3A:** PaymentTransactionParticipantAllocation dan PaymentAllocationAdjustment belum ada pada Prisma/migration; status peserta hanya ACTIVE. M2D dan M3A kini menyediakan lifecycle peserta/cancellation scope serta ledger alokasi/adjustment pada `main`.
 - Diperbaiki kontradiksi frasa DP “minimal 50%” menjadi tepat 50%, DDL pointer refund legacy, serta ketentuan migration fail-closed untuk participant/source mapping historis. Tidak ada atribusi peserta atau nominal sumber yang boleh direka.
 - Adjustment allocation kini wajib mempertahankan backing source Refund aktif; net allocation tidak boleh turun di bawah source_amount yang sudah dikomitmenkan. Ditambahkan acceptance coverage untuk race adjustment-vs-refund.
 - Precision numeric(14,2) dibatasi pada currency exponent 0–2; NUN V1 menggunakan IDR tanpa FX. Currency exponent 3 membutuhkan peningkatan precision sebelum diaktifkan.
