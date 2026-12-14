@@ -34,7 +34,7 @@ Telah digabung ke main:
 
 Baseline `main` setelah PR #131 dan PR #136: 28 migration directories dan 114 Prisma models/tables pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Angka 100 tabel/model, 876 scalar columns, dan delapan migration merupakan snapshot historis sebelum M1–M3.
 
-- 100 tabel/model dan 876 scalar columns.
+- Snapshot historis sebelum M1–M3: 100 tabel/model dan 876 scalar columns.
 - 187 foreign key (33 composite).
 - 122 unique index non-primary (25 partial/expression).
 - 48 operational index, 198 CHECK constraint, dan 53 trigger setelah constraint scope checklist eksekusi SG-003.
