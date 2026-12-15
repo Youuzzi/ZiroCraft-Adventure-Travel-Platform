@@ -9,7 +9,7 @@ Menyediakan satu tempat bagi Admin untuk mencatat CrewProfile yang ditugaskan pa
 ## 2. Perjalanan pengguna V1
 
 1. Admin membuka halaman detail Departure.
-2. Admin membuka bagian **Crew Assignment**.
+2. Admin membuka bagian **Crew Roster**.
 3. Admin memilih CrewProfile aktif yang sudah tersedia.
 4. Admin mengisi label peran berupa teks bebas yang dapat diedit.
 5. Admin dapat menambahkan catatan operasional singkat.
@@ -20,7 +20,7 @@ Tidak ada status konfirmasi kru terpisah. Penyimpanan baris hanya berarti Admin 
 
 ## 3. Record logis minimal
 
-Usulan `DepartureCrewRosterEntry`:
+Model kanonis `DepartureCrewRosterEntry` yang telah tersedia pada `main` melalui M2E:
 - `id` uuid PK
 - `departure_id` uuid NOT NULL
 - `crew_profile_id` uuid NOT NULL
@@ -42,7 +42,7 @@ Constraint:
 
 Nama tabel/model kanonis adalah `DepartureCrewRosterEntry` / `departure_crew_roster_entries`. Wajibkan foreign key creator/updater User dan timestamp dari server. Periksa status CrewProfile ACTIVE dalam transaksi application sambil mengunci profil terpilih; aturan lintas tabel ini tidak dapat ditegakkan oleh CHECK lokal pada row. Deaktivasi CrewProfile juga mengunci profil yang sama dan ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada entri roster aktif yang mereferensikannya; Admin harus menghapus entri roster terlebih dahulu. Tidak ada cascade delete atau mutasi roster otomatis. Dengan lock CrewProfile yang sama, race antara add/change roster dan deactivate menjadi serial dan tidak dapat meninggalkan referensi roster aktif ke CrewProfile nonaktif. `CrewAssignment` yang sudah ada pada schema `main` bukan bagian NUN V1 dan tidak boleh digunakan/dibuat/diekspose melalui API; jangan menambahkan actual/planned assignment lifecycle, source link planned-to-actual, atau handoff.
 
-## 4. Usulan bentuk API
+## 4. Kontrak API yang tersedia pada `main` melalui M2E
 
 - GET `/admin/operations/departures/{departureId}/crew-roster` — membaca roster saat ini.
 - POST `/admin/operations/departures/{departureId}/crew-roster` — menambahkan `{ crewProfileId, roleLabel, notes? }`; wajib `Idempotency-Key`.
