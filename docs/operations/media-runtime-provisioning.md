@@ -2,7 +2,7 @@
 
 ## Status
 
-Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment.
+Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime yang implementasinya berada pada branch PR #137 dan belum tersedia pada `main` sebelum merge. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment.
 
 ## Identitas database scanner
 
