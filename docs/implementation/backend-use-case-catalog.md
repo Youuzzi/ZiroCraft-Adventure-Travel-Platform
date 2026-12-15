@@ -1,6 +1,6 @@
 # Katalog Use Case Backend V1
 
-> Status: spesifikasi use case rancangan untuk implementasi. ID pada dokumen ini menjadi referensi stabil lintas API, authorization, traceability, dan test. Nama application service adalah tanggung jawab target, bukan klaim bahwa class/runtime tersebut sudah ada. Keputusan bisnis NUN yang belum final tetap ditandai terbuka.
+> Status: spesifikasi use case rancangan untuk implementasi. ID pada dokumen ini menjadi referensi stabil lintas API, authorization, traceability, dan test. Nama application service adalah tanggung jawab target, bukan klaim bahwa class/runtime tersebut sudah ada. Keputusan bisnis NUN yang telah dikonfirmasi mengikuti Register Keputusan Bisnis; tidak ada keputusan bisnis Core V1 yang masih menghambat desain. Item onboarding, legal-basis, atau deployment dicatat sebagai gerbang terpisah dan tidak dibuka kembali sebagai keputusan produk.
 
 ## 1. Cara membaca
 
@@ -12,7 +12,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 - **Provider**: sistem eksternal, hanya bila integrasi provider benar-benar diaktifkan.
 - Permission selalu diperiksa server-side. Role adalah konfigurasi pemetaan permission, bukan aturan domain.
 - Nama service di kolom tanggung jawab adalah nama konseptual yang boleh disesuaikan saat implementasi; kontrak ownership dan perilaku tidak boleh hilang.
-- IAM-012 (self-service password reset) serta invitation lifecycle terkait kini memiliki migration/runtime, encrypted outbox delivery, CSRF/session binding untuk mutasi Admin, dan PostgreSQL concurrency/rollback tests melalui PR #131. IAM-011 First Owner bootstrap tetap deployment command terpisah dan belum diimplementasikan.
+- IAM-012 (self-service password reset) serta invitation lifecycle terkait kini memiliki migration/runtime, encrypted outbox delivery, CSRF/session binding untuk mutasi Admin, dan PostgreSQL concurrency/rollback tests melalui PR #131. IAM-011 First Owner bootstrap tetap deployment command terpisah; command telah diimplementasikan pada branch PR #137 dan belum tersedia pada `main` sebelum PR di-merge. Eksekusi production tetap prosedur deployment satu kali.
 
 ## 2. API bootstrap, Health, dan Database
 
