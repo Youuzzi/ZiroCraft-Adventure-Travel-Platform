@@ -118,8 +118,10 @@ Setiap transaksi sumber yang membutuhkan side effect pasca-commit memasukkan Out
 
 ## 9. Invariant locking dan konkurensi
 
-Urutan lock kanonis untuk transaksi Booking/Payment/Refund tetap:
-Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentSubmission → PaymentTransaction → Refund.
+Urutan lock kanonis NUN V1 untuk transaksi Booking/Payment/Refund:
+Departure → Booking → BookingCancellationRequest (bila relevan) → PaymentObligation → PaymentTransaction → Refund.
+
+`PaymentSubmission` bukan bagian dari alur Midtrans NUN V1; model/lock tersebut hanya relevan bagi instalasi lain yang secara eksplisit mengaktifkan ekstensi pembayaran manual.
 
 Jalur khusus PaymentException RETURN_FUNDS:
 PaymentException → PaymentExceptionReturnPayoutAttempt → MediaAssetUploadIntent → MediaAsset → PaymentExceptionResolution.
