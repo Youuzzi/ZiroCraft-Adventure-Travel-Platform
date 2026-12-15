@@ -1,6 +1,6 @@
 # Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile merupakan target additive yang belum tersedia pada Prisma/migration/runtime main; aturan targetnya dirinci terpisah di bawah. Persyaratan runtime dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
+> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile schema/migration serta Admin/Public backend lifecycle tersedia pada branch PR #137, belum pada `main` sebelum merge; aturan dan batasnya dirinci terpisah di bawah. Persyaratan UI, staging, dan E2E dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
 
 ## 1. Model dan ownership yang berlaku
 
