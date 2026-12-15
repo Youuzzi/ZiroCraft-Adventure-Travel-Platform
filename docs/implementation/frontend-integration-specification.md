@@ -1,6 +1,6 @@
 # SG-001 / SG-008 — Spesifikasi Integrasi Frontend V1
 
-> Status: **kontrak integrasi; kerangka aplikasi frontend tersedia pada repository terpisah, tetapi workflow CMS/Media belum diimplementasikan.** Dokumen ini menetapkan perilaku pengguna dan interaksi API yang diwajibkan; keberadaan shell/rute placeholder frontend bukan bukti bahwa fitur CMS/Media sudah terintegrasi.
+> Status: **kontrak integrasi frontend; kerangka aplikasi tersedia pada repository terpisah dan workflow CMS/Media/Team Directory di frontend belum diimplementasikan.** Backend CMS Page/Media dan Team Directory runtime berada pada branch PR #137 (belum tersedia pada `main` sebelum merge), sedangkan implementasi UI dan integrasi end-to-end di repository frontend tetap pekerjaan terpisah. Dokumen ini menetapkan perilaku pengguna dan interaksi API yang diwajibkan; keberadaan shell/rute placeholder frontend bukan bukti bahwa fitur tersebut sudah terintegrasi.
 >
 > ZiroCraft bertanggung jawab merancang UI/UX. Referensi visual dan pengalaman pengguna menggunakan TigaDewa Adventure sebagai acuan; NUN tidak diminta merancang sitemap, struktur halaman, atau sistem visual. Konten bisnis seperti profil, foto, paket, itinerary, dan galeri dikelola NUN melalui CMS.
 
