@@ -120,7 +120,7 @@ Worker workload identity terpisah dari Admin user session. Job minimum:
 - Media malware scan/quarantine/re-scan.
 - Terapkan expiry 15 menit yang telah dikonfirmasi untuk instruksi pembayaran awal `FULL`/`DEPOSIT` dan rekonsiliasi dana terlambat tanpa aktivasi ulang otomatis. Jangan menyimpulkan masa berlaku untuk instruksi `BALANCE` dari aturan 15 menit atau deadline H-3; masa berlaku/resubmission `BALANCE` merupakan detail engineering yang ditetapkan ZiroCraft berdasarkan kemampuan provider sebelum diaktifkan, bukan keputusan bisnis tambahan yang perlu diminta kepada NUN. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
-- Data retention/deletion/anonymization.
+- MediaAsset retention/cleanup worker pada PR #137; generic Booking/Participant deletion/anonymization belum diimplementasikan atau diaktifkan dan memerlukan typed retention design, policy/legal basis, populated-data preflight, serta approval terpisah.
 - Backup verification/maintenance bila provider mendukung.
 
 Setiap worker memiliki:
