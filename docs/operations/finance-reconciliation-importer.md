@@ -26,7 +26,7 @@ Ketentuan:
 - Jangan berikan hak `UPDATE`, `DELETE`, `TRUNCATE`, `CREATE`, atau akses tulis ke tabel sumber canonical.
 - Jangan gunakan `DATABASE_URL` aplikasi untuk proses import.
 - Simpan kredensial pada secret manager deployment, bukan file repository.
-- Workload ID maksimal 160 karakter dan harus stabil untuk identitas worker tersebut.
+- Workload ID maksimal 120 karakter sesuai `ReconciliationRecord.created_by_workload_id varchar(120)` dan harus stabil untuk identitas worker tersebut.
 
 Trigger `guard_reconciliation_record_insert` berjalan sebagai `SECURITY DEFINER` dengan `search_path` tetap agar dapat mengunci sumber canonical tanpa memberi importer hak update ke tabel sumber. Identitas login tetap diperiksa melalui `session_user`.
 
