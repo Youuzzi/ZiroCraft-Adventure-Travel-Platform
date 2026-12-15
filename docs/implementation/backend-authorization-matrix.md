@@ -215,7 +215,7 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 - Actor hanya boleh memberikan role yang tercantum dalam delegation allowlist dan seluruh permission efektif role target harus berada di dalam delegation ceiling actor. Permission `identity.role.manage` sendiri tidak berarti boleh mendelegasikan semua role.
 - Grant/revoke ke akun sendiri ditolak. Target harus user yang ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak memperoleh effective permissions.
 - Invitation create/resend/revoke memakai `identity.user.invite`, reason, Idempotency-Key, expiry, single-use token hash, dan audit. Role grant bukan bagian invitation payload.
-- Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING), AuditEvent, dan invalidasi permission cache. Login/MFA/session guard selalu memeriksa status User terkini.
+- Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING) dan AuditEvent. Authenticated request membaca ulang status User dan effective permission dari database; runtime V1 tidak memakai permission cache lintas-request yang memerlukan invalidasi.
 - Reactivate hanya menerima SUSPENDED; session lama tidak pernah dipulihkan. DISABLED terminal.
 - `identity.session.revoke` hanya untuk target user lain dan tidak menggantikan logout self-session. Self-suspend/self-disable ditolak.
 - MFA enrollment, login challenge, step-up, dan recovery-code rotation adalah current-user self-service yang diotorisasi melalui kepemilikan session aktif; tidak memerlukan staff RBAC grant. Recovery rotation tetap memerlukan full session, same-session fresh TOTP step-up, rate limit, dan AuditEvent.
@@ -305,7 +305,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - User mencoba mengubah permission dirinya melewati delegation boundary → deny.
 - Actor mencoba grant role yang tidak dapat didelegasikan atau yang permission set-nya melampaui delegation ceiling → deny.
 - Admin mencoba mengubah role/permission catalog atau role_permissions melalui runtime API → deny.
-- Role revoke harus menghilangkan effective permission pada request berikutnya; stale permission cache tidak boleh mempertahankan akses.
+- Role revoke harus menghilangkan effective permission pada request berikutnya karena assignment dibaca ulang dari database; runtime V1 tidak memakai permission cache lintas-request.
 - Public client mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
 - Worker identity mencoba endpoint Admin manusia atau operasi di luar job scope → deny.
 - Missing/stale step-up pada aksi sensitif → deny.
