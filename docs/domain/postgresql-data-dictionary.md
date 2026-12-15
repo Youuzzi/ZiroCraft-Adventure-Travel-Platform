@@ -331,9 +331,9 @@ M1A juga telah mengganti deferred guard Booking dan checkout context agar tetap 
 
 ### Rekonsiliasi Refund legacy terhadap Prisma `main` — 10 Desember 2026
 
-Inspeksi langsung `packages/database/prisma/schema.prisma` menunjukkan model Refund pada `main` masih memiliki `payment_transaction_id` NOT NULL, belum memiliki `booking_participant_id`, dan belum memiliki model/tabel RefundPaymentTransactionSource. Dengan demikian, kolom `payment_transaction_id` nullable dan `booking_participant_id` wajib pada tabel di atas adalah target schema setelah migration additive, bukan representasi schema `main`.
+M3A pada `main` telah menambahkan `Refund.booking_participant_id`, tabel canonical `refund_payment_transaction_sources`, dan mengubah `Refund.payment_transaction_id` menjadi nullable compatibility reference. Karena itu, kolom tersebut bukan lagi target migration.
 
-Migration harus mempertahankan referensi sumber lama, lalu menjadikannya nullable compatibility pointer setelah join table canonical tersedia. Mapping Refund historis ke peserta dan nominal sumber tidak dapat diinferensikan dari schema saat ini. Preflight harus meminta mapping/provenance terverifikasi untuk setiap row; jika tidak tersedia, migration berhenti dan row legacy dipertahankan tanpa dipaksa masuk alur refund peserta. Source join baru hanya boleh dibuat setelah participant, Booking, PaymentTransaction, currency, dan source_amount terverifikasi. Tidak boleh mengarang attribution atau nominal.
+Preflight populated-database sebelum deployment tetap harus mempertahankan referensi sumber lama dan meminta mapping/provenance terverifikasi untuk setiap Refund historis. Jika tidak tersedia, migration/aktivasi alur terkait harus berhenti dan row legacy dipertahankan tanpa dipaksa masuk alur refund peserta. Source join baru/backfill hanya boleh dibuat setelah participant, Booking, PaymentTransaction, currency, dan source_amount terverifikasi. Tidak boleh mengarang attribution atau nominal.
 
 PaymentTransactionParticipantAllocation dan PaymentAllocationAdjustment tersedia pada Prisma/migration `main` melalui M3A. Precision `numeric(14,2)` membatasi currency yang didukung pada exponent 0–2. NUN V1 menggunakan IDR (0 digit pecahan), tanpa FX; currency exponent 3 memerlukan peningkatan precision sebelum diaktifkan.
 
