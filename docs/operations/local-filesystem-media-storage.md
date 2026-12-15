@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-Adapter filesystem menjadi pilihan penyimpanan media V1 untuk satu deployment NUN ADVENTURE. File disimpan pada direktori persisten VPS, bukan di direktori source code atau hasil build aplikasi.
+Adapter filesystem menjadi pilihan penyimpanan media V1 untuk satu deployment NUN ADVENTURE. Implementasi adapter dan integrasi Media Runtime berada pada branch PR #137 dan belum tersedia pada `main` sebelum merge; deployment VPS/backup/restore belum dibuktikan. File disimpan pada direktori persisten VPS, bukan di direktori source code atau hasil build aplikasi.
 
 ## Konfigurasi
 
