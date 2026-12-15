@@ -205,7 +205,7 @@ Use case: membuat obligation, menghitung due amount, menerbitkan instruksi Midtr
 - Under/overpayment menjadi exception review, bukan auto-PAID.
 - Untuk NUN V1, callback Midtrans tervalidasi atau rekonsiliasi Admin atas dana nyata menghasilkan fakta pembayaran; tidak ada customer submission/verifikasi bukti. PaymentSubmission/PaymentVerification hanya fakta terpisah pada ekstensi generic manual-payment untuk instalasi lain.
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim. Hanya payout sukses yang dihitung sebagai uang keluar.
-- Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh target UNIQUE (refund_id).
+- Refund PAID hanya setelah tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount serta bukti/reference tersedia; payout kedua untuk Refund yang sama ditolak oleh UNIQUE `refund_payouts_one_success_per_refund_uq` yang tersedia pada `main` melalui M1D.
 - Batas maksimum Refund diperiksa secara atomik dengan mengunci sumber pembayaran kanonis.
 - Refund peserta mengikuti immutable policy calculation snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-6 sampai H-0 0% dari paid-share peserta terkait; backend menghitung nominal eligible dan Admin hanya approve nominal itu secara penuh atau reject. Satu Refund yang disetujui memiliki satu payout sukses; payout sukses lebih dari satu untuk Refund yang sama tidak diaktifkan.
 - Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya. Pembatalan peserta: H-14+ 100%, H-13 sampai H-7 50%, di bawah H-7 0% dari nominal yang dibayar; reschedule satu kali minimal H-7, gratis, harga sama.
