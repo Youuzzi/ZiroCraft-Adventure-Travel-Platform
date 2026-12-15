@@ -84,9 +84,9 @@ Akun pemesan tamu dan peserta perjalanan tidak menjadi baris `users`. Jika akun 
 | `gallery_albums` | `id`, `slug`, `title`, `description`, `status` | Sumber draft; media galeri publik disalin ke revision media Page/TravelProduct; `slug` unik |
 | `gallery_items` | `id`, `album_id`, `media_asset_id`, `caption`, `sort_order` | Draft source; public gallery media is copied into revision media; FK ke album dan media |
 | `slug_redirects` | `id`, `entity_type`, `old_slug`, `target_path`, `created_at` | UNIQUE (`entity_type`, `old_slug`) |
-| `team_member_profiles` (target additive) | `id`, `slug`, `category_code`, `status`, `sort_order`, `current_draft_revision_id`, `published_revision_id`, timestamps | Aggregate CMS-owned; category GUIDE/ASSISTANT/PORTER/DOCUMENTER/ADMIN; status ACTIVE/INACTIVE/ARCHIVED; ACTIVE wajib published pointer; initial INACTIVE wajib draft pointer; composite owner/revision pointer; UNIQUE lower(slug); belum ada pada Prisma/main |
-| `team_member_profile_revisions` (target additive) | `id`, `team_member_profile_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | Snapshot JSON immutable; state DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; satu DRAFT per owner; UNIQUE owner/revision; deferred pointer-state validation; belum ada pada Prisma/main |
-| `team_member_profile_revision_media` (target additive) | `id`, `team_member_profile_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | Asosiasi immutable revision-bound; role PORTRAIT/GALLERY_IMAGE; satu PORTRAIT per revision; CMS_CONTENT purpose guard; publish memerlukan CLEAN + PUBLIC, owner ACTIVE, dan pointer cocok; belum ada pada Prisma/main |
+| `team_member_profiles` (schema/migration PR #137 branch; not in main) | `id`, `slug`, `category_code`, `status`, `sort_order`, `current_draft_revision_id`, `published_revision_id`, timestamps | Aggregate CMS-owned; category GUIDE/ASSISTANT/PORTER/DOCUMENTER/ADMIN; status ACTIVE/INACTIVE/ARCHIVED; ACTIVE wajib published pointer; initial INACTIVE wajib draft pointer; composite owner/revision pointer; UNIQUE lower(slug); ditambahkan pada Prisma/migration branch PR #137; belum ada pada `main` sebelum merge |
+| `team_member_profile_revisions` (schema/migration PR #137 branch; not in main) | `id`, `team_member_profile_id`, `revision_number`, `content_snapshot`, `publication_state`, `edited_by_user_id`, `created_at`, `published_at` | Snapshot JSON immutable; state DRAFT/PUBLISHED/SUPERSEDED/DISCARDED; satu DRAFT per owner; UNIQUE owner/revision; deferred pointer-state validation; belum ada pada Prisma/main |
+| `team_member_profile_revision_media` (schema/migration PR #137 branch; not in main) | `id`, `team_member_profile_revision_id`, `media_asset_id`, `usage_role`, `sort_order`, `alt_text`, `caption` | Asosiasi immutable revision-bound; role PORTRAIT/GALLERY_IMAGE; satu PORTRAIT per revision; CMS_CONTENT purpose guard; publish memerlukan CLEAN + PUBLIC, owner ACTIVE, dan pointer cocok; belum ada pada Prisma/main |
 
 Bukti pembayaran disimpan sebagai media privat dengan otorisasi khusus, bukan pada jalur media publik.
 
@@ -330,7 +330,7 @@ Indeks query utama:
 - `payment_transaction_participant_allocations(booking_participant_id, created_at)`.
 - `refunds(status, requested_at)`.
 - Target additive `public_private_trip_request_access_grants(expires_at, revoked_at)` untuk pencarian grant kedaluwarsa/dicabut.
-- Target additive Team Directory `team_member_profiles(category_code, status, sort_order, id)` untuk filter dan urutan direktori.
+- Branch PR #137 menambahkan `team_member_profiles(category_code, status, sort_order, id)` untuk filter dan urutan direktori; belum tersedia pada `main` sebelum merge.
 - `outbox_messages(status, available_at)`.
 - Indeks unik slug dan kode yang telah disebutkan.
 
