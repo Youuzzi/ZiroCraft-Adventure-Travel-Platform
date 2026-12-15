@@ -1,6 +1,6 @@
 # Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas
 
- > Status: **rekonsiliasi desain dan status implementasi.** M1A KTP cleanup dan M2E Departure Crew Roster telah tersedia pada `main`; bagian roster mendokumentasikan model/kontrak yang sudah diterapkan, bukan migration target baru. Generic identity-document policy lintas instalasi dan Booker non-blank CHECK tetap dipisahkan sebagai target engineering jika belum tersedia pada baseline. Dokumen ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production.
+> Status: **rekonsiliasi desain dan status implementasi.** M1A KTP cleanup dan M2E Departure Crew Roster telah tersedia pada `main`; bagian roster mendokumentasikan model/kontrak yang sudah diterapkan, bukan migration target baru. Generic identity-document policy lintas instalasi dan Booker non-blank CHECK tetap dipisahkan sebagai target engineering jika belum tersedia pada baseline. Dokumen ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production.
 
 ## 1. Temuan dan keputusan desain
 
