@@ -1,6 +1,6 @@
 # Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1
 
-> Status: kontrak integrasi frontend target; Admin frontend belum dianggap tersedia pada baseline `main`. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
+> Status: kontrak integrasi frontend target; Admin frontend belum dianggap tersedia pada baseline `main`. Invitation/password-reset backend tersedia pada `main` melalui PR #131; IAM-014 role catalog/assignment read dan grant/revoke ADMIN serta First Owner bootstrap command berada pada branch PR #137 dan belum merge. UI Admin, provisioning deployment, serta E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
 ## 1. Otoritas dan batas
 
