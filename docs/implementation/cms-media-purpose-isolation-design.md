@@ -108,7 +108,7 @@ Asset bukti/lampiran keuangan tidak boleh digunakan ulang pada record sumber yan
 
 `MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe dasar beserta penegakan target-binding telah diimplementasikan pada `main` melalui PR #46. M3B2 telah menambahkan `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS dan `refund_payout_exception_id` untuk bukti RefundPayoutException, masing-masing dengan typed FK/CHECK dan claim/source-binding ke target Payment-owned yang tepat. Penyelesaian upload/scanning untuk proof ini tetap memerlukan Media Runtime PR #137 yang belum merge. Perluasan financial target ini terpisah dari lima purpose-association triggers dan keluarga enforcement SG-008 lainnya. Migration SG-008 baseline membuat 13 trigger yang diperiksa catalog assertion: lima purpose-association, tiga asset/upload-intent lifecycle/immutability/visibility, tiga financial-claim, dan dua deferred integrity/claimed-source. Team Directory menambahkan purpose-association trigger keenam; trigger lifecycle/pointer/publication khusus Team dihitung terpisah.
 
-Field yang diusulkan:
+Field canonical MediaAssetUploadIntent (baseline SG-008 + typed extensions M3B/M3B2):
 - `id uuid PK`, `media_asset_id uuid UNIQUE NOT NULL`, `purpose varchar(32) NOT NULL`
 - `booking_id uuid NULL`, `refund_payout_attempt_id uuid NULL`, `payment_exception_return_payout_attempt_id uuid NULL` (M3B), `refund_payout_exception_id uuid NULL` (M3B2), `expense_id uuid NULL`
 - `status varchar(24) NOT NULL`: `AUTHORIZED`, `UPLOADED`, `CLAIMED`, `EXPIRED`, `REVOKED`
@@ -116,7 +116,7 @@ Field yang diusulkan:
 - `expires_at` hanya berlaku selama status `AUTHORIZED`. Jika object diverifikasi sebelum waktu kedaluwarsa, intent berubah menjadi `UPLOADED`; kedaluwarsa tidak membatalkan object yang sudah diverifikasi dan bukan batas waktu claim.
 
 Invarian wajib:
-- Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; add UNIQUE `(id, purpose)` on MediaAsset.
+- Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; UNIQUE `(id, purpose)` pada MediaAsset telah tersedia di `main` melalui baseline SG-008/PR #46.
 - Kolom target terikat pada purpose: PAYMENT_PROOF wajib memiliki tepat satu `booking_id`; REFUND_PROOF wajib memiliki tepat satu dari `refund_payout_attempt_id` (RefundPayout), `payment_exception_return_payout_attempt_id` (PaymentExceptionReturnPayoutAttempt dengan resolution RETURN_FUNDS), atau `refund_payout_exception_id` (RefundPayoutException); EXPENSE_ATTACHMENT wajib memiliki tepat satu `expense_id`; CMS_CONTENT/CATALOG_CONTENT tidak memiliki kolom target keuangan. Typed FK/CHECK dan claim/source-binding untuk target PaymentException RETURN_FUNDS tersedia melalui M3B dan RefundPayoutException melalui M3B2 pada `main`; jangan membuat migration duplikat.
 - CHECK memastikan kombinasi target eksklusif dan target wajib sesuai purpose. Jangan gunakan pointer polymorphic generik `resource_type/resource_id`.
 - Upload intent keuangan hanya dapat di-claim satu kali. Status claim dan asosiasi sumber diubah dalam transaksi DB yang sama; asosiasi sumber juga memiliki indeks unik untuk proof/attachment.
