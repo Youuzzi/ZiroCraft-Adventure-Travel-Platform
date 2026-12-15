@@ -603,7 +603,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **IAM-SESSION-001 — revoke-all coverage:** semua session target dicabut, termasuk MFA_PENDING.
 - **IAM-SESSION-002 — atomic status/revocation:** suspend/disable, revoke sessions, AuditEvent berada dalam transaction boundary yang sama.
 - **IAM-SESSION-003 — old cookie denied:** cookie/token dari session revoked ditolak pada request berikutnya, lintas API instance.
-- **IAM-SESSION-004 — stale permission cache:** status dan permission cache invalidation/version check tidak mempertahankan akses setelah suspend/disable/revoke role.
+- **IAM-SESSION-004 — current authorization state:** setelah suspend/disable/revoke role commit, request berikutnya membaca ulang status User dan assignment permission dari database; tidak ada permission cache lintas-request pada runtime V1.
 - **IAM-SESSION-005 — MFA challenge denied:** MFA_PENDING yang dicabut atau milik User non-ACTIVE tidak dapat menyelesaikan TOTP/recovery.
 - **IAM-SESSION-006 — reactivation does not restore:** SUSPENDED→ACTIVE tidak mengaktifkan session/cookie/challenge lama.
 - **IAM-SESSION-007 — idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
