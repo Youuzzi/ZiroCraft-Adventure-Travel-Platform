@@ -36,7 +36,7 @@ Jangan menyimpan pernyataan kewarganegaraan yang disimpulkan dari NIK/KTP. Jika 
 
 ### 2.3 Target evidence dan unggahan checkout
 
-- Untuk NUN V1, hapus kewajiban `KTP_FRONT` dan seluruh temporary upload KTP. Core boleh mempertahankan abstraksi dokumen identitas generik untuk instalasi lain, tetapi tidak boleh memaksakan upload bila policy instalasi tidak memerlukannya.
+- M1A pada `main` telah menghapus kewajiban `KTP_FRONT` dan seluruh temporary upload KTP dari checkout NUN V1. Core boleh mempertahankan abstraksi dokumen identitas generik untuk instalasi lain, tetapi tidak boleh memaksakan upload bila policy instalasi tidak memerlukannya.
 - Subsystem Restricted Evidence harus dapat menyimpan kode evidence yang didukung tanpa mengunci seluruh Core pada KTP. Setiap record evidence tetap terikat tepat pada satu peserta dan satu Booking.
 - Tidak ada temporary upload subsystem atau upload-intent yang menjadi bagian dari kontrak identity Core/NUN V1. Jika instalasi lain kelak membutuhkan pengumpulan file identitas, itu memerlukan desain capability upload terpisah dengan lifecycle, scanner, storage, retention, dan kontrol aksesnya sendiri; kebutuhan itu tidak boleh menghidupkan kembali `TemporaryRestrictedUpload` atau menjadi dependency checkout NUN.
 - Policy NUN V1 mewajibkan Booker mengetik NIK 16 digit dan alamat terdaftar yang dibutuhkan untuk SIMAKSI. Tidak ada foto/scan KTP, `KTP_FRONT`, upload intent, scanner, atau RestrictedEvidenceRecord KTP. Persyaratan NIK/alamat ditegakkan melalui validasi checkout dan policy NUN yang berversi.
