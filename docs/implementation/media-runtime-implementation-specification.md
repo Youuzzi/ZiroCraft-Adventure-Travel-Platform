@@ -151,7 +151,7 @@ Authenticated scanner worker membaca versi objek immutable tepat yang telah dipi
 - Payment/Refund/Finance hanya dapat claim purpose dan target domain tepat; claim satu kali harus atomik dengan asosiasi sumber.
 - Claim bukti/lampiran keuangan tetap diblokir dengan retryable `MEDIA_SCAN_PENDING` sampai CLEAN. Jangan membuat asosiasi sumber atau menandai intent CLAIMED sebelum scan tepercaya.
 - Purpose tidak dapat diubah agar asset cocok dengan domain lain. Unggah asset baru dengan purpose yang benar.
-- Integritas asosiasi dan target baseline ditegakkan oleh database constraint/trigger yang sudah digabung; target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS memerlukan migration additive sebelum runtime diaktifkan. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
+- Integritas asosiasi dan target baseline ditegakkan oleh database constraint/trigger yang sudah digabung; typed target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS tersedia pada `main` melalui M3B. Typed binding `RefundPayoutException` juga tersedia melalui M3B2. Upload completion/scanning dan private delivery proof tetap bergantung pada shared Media Runtime PR #137. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
 
 ## 9. Integrasi API domain
 
