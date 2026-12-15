@@ -79,19 +79,19 @@ Tidak ada purpose yang otomatis berarti public.
 
 ### 4.1 Perluasan MediaAsset
 
-Usulan:
-- Tambahkan `purpose varchar(32)` ke `MediaAsset`.
-- Final CHECK allowlist V1: `CMS_CONTENT`, `CATALOG_CONTENT`, `PAYMENT_PROOF`, `REFUND_PROOF`, `EXPENSE_ATTACHMENT`.
+Struktur yang telah diterapkan pada `main` melalui PR #46:
+- `purpose varchar(32)` pada `MediaAsset`.
+- CHECK allowlist V1: `CMS_CONTENT`, `CATALOG_CONTENT`, `PAYMENT_PROOF`, `REFUND_PROOF`, `EXPENSE_ATTACHMENT`.
 - Kolom final harus NOT NULL setelah backfill selesai. Jangan memakai default `CMS_CONTENT`, `CATALOG_CONTENT`, atau purpose lain.
 - Purpose ditentukan oleh alur upload domain yang dijalankan server; client tidak mengirim atau mengubah purpose.
 - Purpose bersifat immutable setelah dibuat. Backfill dilakukan sebelum immutable trigger dipasang. Perubahan purpose saat runtime ditolak, termasuk melalui SQL langsung dari role database aplikasi.
-- Rekomendasi tambahan: `storage_key` immutable setelah asset dibuat agar objek yang telah dipindai tidak dapat diganti di bawah metadata yang sama.
+- `storage_key` immutable setelah asset dibuat; database menolak perubahan agar objek yang telah dipindai tidak dapat diganti di bawah metadata yang sama.
 
 ### 4.2 Pemetaan asosiasi ke purpose
 
 Database harus menegakkan pemetaan di §2.2 untuk semua INSERT dan UPDATE FK media. Association tidak boleh berpindah ke asset dengan purpose lain. `team_member_profile_revision_media` adalah asosiasi target additive yang belum ada di main; migration Team Directory wajib menambahkan purpose guard CMS_CONTENT pada INSERT/UPDATE serta owner/revision guard yang memastikan revision milik aggregate yang sama. Publication gate juga harus memastikan aggregate ACTIVE dan `published_revision_id` menunjuk revision pemilik media. Jangan menghitung guard target ini sebagai bagian dari sembilan guard baseline yang sudah ada di main sebelum migration tersebut digabung.
 
-**Rekomendasi penegakan V1:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan dipasang pada lima tabel asosiasi CMS/Catalog baseline; migration Team Directory menambahkan purpose-association trigger keenam untuk `team_member_profile_revision_media`. Jalur finansial memakai claimed-source/typed-target validation terpisah. Trigger:
+**Penegakan baseline `main` dan perluasan PR #137:** fungsi trigger PL/pgSQL generik menerima expected purpose melalui `TG_ARGV` dan telah dipasang pada lima tabel asosiasi CMS/Catalog baseline di `main`; migration Team Directory pada PR #137 menambahkan purpose-association trigger keenam untuk `team_member_profile_revision_media`. Jalur finansial memakai claimed-source/typed-target validation terpisah. Trigger:
 1. berjalan sebelum INSERT atau UPDATE kolom `media_asset_id`;
 2. jika media ID NULL dan relasi memang nullable, lanjutkan;
 3. membaca `media_assets.purpose` dari parent row;
@@ -117,7 +117,7 @@ Field yang diusulkan:
 
 Invarian wajib:
 - Composite FK `(media_asset_id, purpose)` → `MediaAsset(id, purpose)`; add UNIQUE `(id, purpose)` on MediaAsset.
-- Kolom target terikat pada purpose: PAYMENT_PROOF wajib memiliki tepat satu `booking_id`; REFUND_PROOF wajib memiliki tepat satu target, yaitu `refund_payout_attempt_id` untuk RefundPayout atau `payment_exception_return_payout_attempt_id` untuk PaymentExceptionReturnPayoutAttempt RETURN_FUNDS; EXPENSE_ATTACHMENT wajib memiliki tepat satu `expense_id`; CMS_CONTENT/CATALOG_CONTENT tidak memiliki kolom target keuangan. Target `payment_exception_return_payout_attempt_id` memerlukan migration additive.
+- Kolom target terikat pada purpose: PAYMENT_PROOF wajib memiliki tepat satu `booking_id`; REFUND_PROOF wajib memiliki tepat satu target, yaitu `refund_payout_attempt_id` untuk RefundPayout atau `payment_exception_return_payout_attempt_id` untuk PaymentExceptionReturnPayoutAttempt RETURN_FUNDS; EXPENSE_ATTACHMENT wajib memiliki tepat satu `expense_id`; CMS_CONTENT/CATALOG_CONTENT tidak memiliki kolom target keuangan. Typed FK/CHECK dan claim/source-binding untuk `payment_exception_return_payout_attempt_id` telah tersedia pada `main` melalui M3B2; jangan membuat migration duplikat.
 - CHECK memastikan kombinasi target eksklusif dan target wajib sesuai purpose. Jangan gunakan pointer polymorphic generik `resource_type/resource_id`.
 - Upload intent keuangan hanya dapat di-claim satu kali. Status claim dan asosiasi sumber diubah dalam transaksi DB yang sama; asosiasi sumber juga memiliki indeks unik untuk proof/attachment.
 - `MediaAsset.scan_status = CLEAN` wajib sebelum claim; status upload intent saja tidak berarti scanner telah menyetujui asset.
@@ -416,7 +416,7 @@ MediaAssetUploadIntent:
 - `delete_reserved_at TIMESTAMPTZ NULL`, `deleted_at TIMESTAMPTZ NULL` sebagai metadata cleanup; `created_at`, `updated_at`, dan `created_by_user_id` opsional (nullable untuk bukti pembayaran Booking publik).
 - Composite FK (media_asset_id, purpose) → media_assets(id, purpose).
 - Typed FK ke `bookings(id)`, `refund_payout_attempts(id)`, `payment_exceptions(id)` (target additive), dan `expenses(id)`, seluruhnya ON DELETE RESTRICT.
-- CHECK bentuk target: CMS_CONTENT/CATALOG_CONTENT mewajibkan semua kolom target bernilai NULL; PAYMENT_PROOF hanya memerlukan `booking_id`; REFUND_PROOF hanya memerlukan salah satu dari `refund_payout_attempt_id` atau `payment_exception_return_payout_attempt_id`; EXPENSE_ATTACHMENT hanya memerlukan `expense_id`. Target exception hanya valid untuk payout attempt RETURN_FUNDS dan memerlukan migration additive.
+- CHECK bentuk target: CMS_CONTENT/CATALOG_CONTENT mewajibkan semua kolom target bernilai NULL; PAYMENT_PROOF hanya memerlukan `booking_id`; REFUND_PROOF hanya memerlukan salah satu dari `refund_payout_attempt_id` atau `payment_exception_return_payout_attempt_id`; EXPENSE_ATTACHMENT hanya memerlukan `expense_id`. Target exception hanya valid untuk payout attempt RETURN_FUNDS; typed FK/CHECK tersebut sudah tersedia pada `main` melalui M3B2.
 - CHECK bentuk status/timestamp: AUTHORIZED tidak memiliki `uploaded_at`/`claimed_at`; UPLOADED memiliki `uploaded_at` tanpa `claimed_at`; CLAIMED memiliki kedua timestamp dan hanya berlaku untuk alur keuangan; EXPIRED tidak memiliki `uploaded_at`/`claimed_at`; REVOKED tidak memiliki `claimed_at` dan boleh mempertahankan `uploaded_at` jika object yang telah diunggah dicabut; DELETING/DELETED hanya boleh berasal dari EXPIRED/REVOKED, mewajibkan `delete_reserved_at`, dan DELETED juga mewajibkan `deleted_at`. Status DELETING/DELETED tidak dapat di-claim. DB trigger menegakkan transisi yang sah serta sifat immutable kolom asset/purpose/target.
 - Tambahkan indeks untuk `(status, expires_at)`, `(purpose, status, uploaded_at)`, dan setiap pencarian target bertipe yang tidak null. Jangan menambahkan `resource_type/resource_id` generik.
 
