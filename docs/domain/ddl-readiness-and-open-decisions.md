@@ -70,7 +70,7 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] Setiap peserta memiliki record individual; Data Pemesan terpisah dari data peserta. Satu Booker dapat mengisi seluruh form peserta dalam satu sesi checkout website; tidak ada konfirmasi individual, participant intake link, delivery channel, atau OTP.
 - [x] Participant Reference stabil terpisah dari Booking/Payment/Departure Reference; identitas sensitif terenkripsi dan tidak menjadi primary key.
 - [x] Akses participant PII dibatasi melalui backend permission; manifest/history tidak menyalin NIK penuh atau dokumen.
-- [x] Baseline DataRetentionPolicy versioned dan LegalHoldCase/subject sudah dimodelkan pada main. Generic RetentionSubject + RetentionAssignment, typed FK, policy-version provenance, per-target propagation, dan Legal Hold race contract kini terdokumentasi sebagai target desain pada `main`; model Prisma, migration, dan runtime target tersebut belum tersedia pada main. Durasi dan dasar hukum per kategori tetap menunggu NUN/legal owner.
+- [x] Baseline DataRetentionPolicy versioned dan LegalHoldCase/subject sudah dimodelkan pada main. Generic RetentionSubject + RetentionAssignment, typed FK, policy-version provenance, per-target propagation, dan Legal Hold race contract merupakan target desain yang terdokumentasi pada branch dokumentasi; schema `main` belum memiliki model generik tersebut. PR #137 hanya menambah RetentionSubject/Assignment polymorphic untuk MediaAsset cleanup, bukan generic Booking/Participant retention. Durasi dan dasar hukum per kategori tetap menunggu NUN/legal owner.
 - [x] Field peserta baseline telah ditetapkan berdasarkan referensi Tiga Dewa Adventure dan keputusan user; kebutuhan dokumen tambahan spesifik gunung/izin tetap hanya ditambahkan bila ada persyaratan resmi baru.
 
 ### 4.5 Pembayaran, pembatalan kapasitas, dan refund
@@ -103,9 +103,9 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 - [x] Bentuk aggregate konseptual ditetapkan: `TeamMemberProfile`, `TeamMemberProfileRevision`, dan `TeamMemberProfileRevisionMedia`; terpisah dari `CrewProfile` dan `DepartureCrewRosterEntry`.
 - [x] Field editorial, kategori, slug, status aktif/arsip, draft/published pointer, revision immutable, dan asosiasi media `CMS_CONTENT` terdokumentasi pada Logical Schema, Data Dictionary, dan DDL Design.
 - [x] Kontrak target Admin/public API, permission, audit, WhatsApp CTA, dan acceptance test tersedia pada dokumen terkait.
-- [ ] Persistence tersebut belum tersedia pada Prisma/schema `main`; jangan menyebut jumlah tabel main bertambah atau mengklaim modul telah diimplementasikan.
-- [ ] Lengkapi rekonsiliasi nama/tipe field, FK komposit owner-revision, status dan constraint publikasi, indeks slug/kategori/urutan, relasi media, migration additive, serta preflight terhadap database NUN sebelum implementasi runtime.
-- [ ] Tambahkan Prisma model, SQL migration, catalog assertions, repository/application services, API/OpenAPI, Admin UI, public directory/detail UI, dan PostgreSQL integration/security tests setelah gerbang Docs-First.
+- [x] Schema/migration, FK komposit owner-revision, status/constraint publikasi, indeks, relasi media, serta TeamMemberProfile Admin/Public backend tersedia pada branch PR #137; belum tersedia pada `main` sebelum merge.
+- [ ] Sebelum merge/deployment, lakukan diff review, populated-database/storage preflight, verifikasi role mapping, dan bukti staging.
+- [ ] Integrasi Admin UI dan public directory/detail UI pada repository frontend, serta browser E2E lintas backend/frontend, tetap pekerjaan terpisah.
 - [ ] CTA hanya membuka WhatsApp dengan nomor resmi SiteConfiguration dan template NUN; tidak membuat Booking, PrivateTripRequest, Offer, kapasitas, pembayaran, atau assignment.
 
 ## 5. Verifikasi teknis setelah baseline migration
