@@ -138,7 +138,7 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - APPROVED → PROCESSING atau CANCELLED.
 - PROCESSING → PAID atau CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
-- PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (refund_id) pada target schema.
+- PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (`refund_payouts_one_success_per_refund_uq`) yang tersedia pada `main` melalui M1D.
 - Failed payout attempt tidak mengubah Refund dari PROCESSING.
 - V1 mendukung refund peserta sesuai policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
@@ -197,7 +197,7 @@ Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycl
 
 #### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
 
-Target additive; belum tersedia pada Prisma/migration/runtime main. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
+Schema/migration dan Admin/Public backend lifecycle TeamMemberProfile tersedia pada branch PR #137, tetapi belum tersedia pada `main` sebelum merge. UI Admin/website dan staging E2E tetap terpisah. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
 
 - Aggregate status: ACTIVE, INACTIVE, ARCHIVED.
 - Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
@@ -267,7 +267,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 ### 2.28 PublicBookingAccessGrant
 
-Target additive API-ACCESS-001; kontrak model sudah didokumentasikan, tetapi migration dan runtime belum tersedia pada `main`. Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
+Persistence/migration API-ACCESS-001 telah tersedia pada `main` melalui M2A. Runtime cookie, public read/payment routes, expiry/revocation, security, dan E2E masih belum tersedia lengkap. Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
 - Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
 - Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
 - Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
@@ -288,7 +288,7 @@ Target additive API-ACCESS-001; kontrak model sudah didokumentasikan, tetapi mig
 
 ### 2.30 PublicPrivateTripRequestAccessGrant
 
-Target additive API-ACCESS-002; kontrak sudah didokumentasikan, tetapi migration dan runtime belum tersedia pada `main`. Grant merupakan capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan.
+Persistence/migration API-ACCESS-002 telah tersedia pada `main` melalui M2A. Runtime cookie, public read/accept/decline routes, expiry/revocation, security, dan E2E masih belum tersedia lengkap. Grant merupakan capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan.
 - Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
 - Dicabut saat Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking memakai `PublicBookingAccessGrant` terpisah.
 - Expiry diturunkan dari timestamp; tidak memerlukan kolom status.
