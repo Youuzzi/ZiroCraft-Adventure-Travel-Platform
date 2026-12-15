@@ -602,16 +602,11 @@ M2B telah mengimplementasikan tabel/constraint dan lifecycle invitation/session 
 
 ### Addendum — kompatibilitas Refund legacy dan ledger alokasi peserta
 
-Audit langsung terhadap `packages/database/prisma/schema.prisma` pada `main` menemukan bahwa model Refund saat ini masih memiliki `payment_transaction_id` NOT NULL dan belum memiliki `booking_participant_id` maupun tabel `refund_payment_transaction_sources`. Karena itu, pernyataan target di atas bukan kondisi schema `main`.
+### Status M3A pada `main` — Refund participant/source compatibility
 
-Migration additive sebelum refund peserta diaktifkan wajib:
-1. Menambahkan relasi peserta ke Refund dan tabel canonical `refund_payment_transaction_sources`; target V1 mewajibkan setiap Refund baru menunjuk tepat satu BookingParticipant pada Booking yang sama.
-2. Mempertahankan pointer `payment_transaction_id` lama sebagai nullable compatibility reference setelah migrasi; transaksi sumber baru dicatat pada join table.
-3. M3A telah menambahkan ledger alokasi peserta dan source join pada schema/migration `main`. Sebelum deployment, jalankan populated-database preflight untuk Refund historis; jangan menebak peserta dari urutan, nama, NIK, atau pembagian nominal. Setiap mapping/backfill harus berasal dari bukti operasional yang dapat diverifikasi.
-4. Backfill source join row M3A hanya bila participant, PaymentTransaction, currency, dan source_amount dapat dibuktikan dari bukti historis. Jangan menyalin `requested_amount` atau `approved_amount` sebagai source_amount otomatis tanpa rekonsiliasi terhadap transaksi dan alokasi.
-5. Gagal tertutup bila ada Refund historis yang belum memiliki disposition/mapping terverifikasi; pertahankan row dan FK legacy. Jangan menghapus atau mengubah fakta historis demi memenuhi model baru.
+M3A telah menambahkan `Refund.booking_participant_id`, tabel canonical `refund_payment_transaction_sources`, dan mengubah `Refund.payment_transaction_id` menjadi nullable compatibility reference pada schema/migration `main`. `PaymentTransactionParticipantAllocation` dan `PaymentAllocationAdjustment` juga tersedia pada M3A. Relasi tersebut bukan lagi target migration baru.
 
-PaymentTransactionParticipantAllocation, RefundPaymentTransactionSource, dan PaymentAllocationAdjustment tersedia pada Prisma/migration `main` melalui M3A; runtime allocation/refund orchestration, locking, dan populated-database preflight tetap harus diverifikasi.
+Sebelum deployment, jalankan populated-database preflight untuk Refund historis; jangan menebak peserta dari urutan, nama, NIK, atau pembagian nominal. Backfill source join hanya bila participant, PaymentTransaction, currency, dan `source_amount` dapat dibuktikan dari bukti historis. Jangan menyalin `requested_amount` atau `approved_amount` sebagai `source_amount` otomatis tanpa rekonsiliasi terhadap transaksi dan alokasi. Gagal tertutup bila ada Refund historis yang belum memiliki disposition/mapping terverifikasi; pertahankan row dan FK legacy. Runtime allocation/refund orchestration, locking, dan populated-database preflight tetap harus diverifikasi.
 
 
 ## Addendum — target DDL identity-policy abstraction (future, not present on main)
