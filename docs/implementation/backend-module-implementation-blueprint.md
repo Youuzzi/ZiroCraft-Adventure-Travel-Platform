@@ -27,18 +27,18 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 |---|---|---|
 | API bootstrap | Composition root, request pipeline, config, error mapping | Fondasi tersedia |
 | Health | Liveness dan readiness | Module tersedia |
-| Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA security merged via PR #29; invitation/provisioning dan lifecycle lanjutan masih partial |
+| Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA dan invitation/password-reset tersedia pada `main`; IAM-014 role catalog/assignment + grant/revoke ADMIN dan First Owner bootstrap command berada pada branch PR #137; staff lifecycle/session revoke-all dan production provisioning tetap terpisah |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
-| CMS | Structured content, revisions, publication, navigation/FAQ/gallery, dan direktori profil publik Tim/Pemandu | Belum ada runtime module; TeamMemberProfile adalah schema target additive yang belum ada pada main |
-| Media | MediaAsset/MediaAssetUploadIntent, object storage/version lifecycle, scanner, delivery, public-delivery approval, cleanup | Belum ada runtime module; schema purpose/intent SG-008 tersedia tetapi target latch/provider/runtime gates masih open |
+| CMS | Structured content, revisions, publication, navigation/FAQ/gallery, dan direktori profil publik Tim/Pemandu | `main`: runtime CMS belum tersedia. Branch PR #137: CMS Page templates, TeamMemberProfile Admin/Public, dan integrasi Media backend telah tersedia; UI Admin/website serta staging/E2E deployment masih terpisah |
+| Media | MediaAsset/MediaAssetUploadIntent, object storage/version lifecycle, scanner, delivery, public-delivery approval, cleanup | `main`: baseline purpose/intent tersedia, runtime belum ada. Branch PR #137: local filesystem, ClamAV, variants, public delivery, MakeMediaPublic, cleanup dan MediaAsset retention tersedia pada backend; belum merge dan belum dibuktikan di staging/VPS |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
 | Booking | Booking, participants, Private Trip Request/Offer, cancellation request | Belum ada runtime module |
 | Payment | PaymentObligation, instruksi Midtrans, callback/Get Status, PaymentTransaction, PaymentException, refund/payout; PaymentSubmission/PaymentVerification hanya generic manual-payment extension | Belum ada runtime module lengkap pada `main`; adapter Midtrans dan orchestration runtime tetap gerbang terpisah |
 | Operations | Participant manifest, TripExecution, checklist, Departure History | Belum ada runtime module |
-| Crew | Crew profile, assignment, operational relationship | Belum ada runtime module |
-| Finance | Expense, adjustment, reconciliation matches/reversals, reports | Belum ada runtime module |
+| Crew | CrewProfile dan roster administratif Departure | M2E CrewProfile Admin, private-contact audit, DepartureCrewRosterEntry, history snapshot, dan concurrency tests tersedia pada `main`; CrewAssignment tidak digunakan pada NUN V1; Admin UI tetap terpisah |
+| Finance | Expense, adjustment, reconciliation matches/reversals, reports | M3C reconciliation, M3E Expense Void, dan M3F FinanceAdjustment create/reversal backend tersedia pada `main`; Finance frontend, M3D export/archive, parser provider, dan production importer provisioning tetap terpisah |
 | Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | Belum ada runtime module |
 | Audit | AuditEvent, sensitive-read/disclosure trace, redaction | Fondasi writer awal ada pada Identity; coverage domain belum lengkap |
 
