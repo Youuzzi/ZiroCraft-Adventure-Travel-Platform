@@ -1,6 +1,6 @@
 # Spesifikasi Implementasi Identitas dan Keamanan V1
 
-> Status: kontrak keamanan untuk implementasi Identity & Access. Dokumen ini memisahkan perilaku yang sudah ada pada main, pekerjaan pada replacement security branch, dan persyaratan yang belum dipenuhi. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
+> Status: kontrak keamanan untuk implementasi Identity & Access. Dokumen ini memisahkan perilaku yang sudah ada pada `main`, tambahan IAM-014/First Owner bootstrap pada branch PR #137, dan persyaratan yang belum dipenuhi. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
 
 ## 1. Tujuan dan batas
 
