@@ -22,7 +22,7 @@ Kualitas tidak diukur dari jumlah alat yang dipasang. Setiap pemeriksaan harus m
 - Dua atau lebih request mencoba mengambil sisa kapasitas yang sama.
 - Request booking diulang karena timeout atau retry.
 - Webhook pembayaran diterima lebih dari satu kali.
-- Bukti pembayaran dikirim untuk booking yang sudah tidak valid.
+- Callback provider atau hasil rekonsiliasi melaporkan dana untuk Booking yang sudah tidak valid; event tersebut harus masuk exception/reconciliation dan tidak mengaktifkan ulang Booking secara otomatis.
 - Perubahan harga setelah booking dibuat tidak mengubah snapshot transaksi.
 - Finance tidak dapat mengubah status domain Payment atau Booking tanpa alur resmi.
 - User tanpa permission tidak dapat mengakses endpoint walaupun mengetahui URL.
