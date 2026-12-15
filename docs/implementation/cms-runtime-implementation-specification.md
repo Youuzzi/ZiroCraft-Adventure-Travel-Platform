@@ -127,7 +127,7 @@ CMS juga memiliki aggregate terstruktur TeamMemberProfile untuk direktori publik
 
 ## 3. Revision lifecycle dan transaction boundaries
 
-### 3.0 TeamMemberProfile lifecycle (target additive)
+### 3.0 TeamMemberProfile lifecycle (backend tersedia pada branch PR #137)
 
 TeamMemberProfile tidak memakai enum status Page. Aggregate memakai `ACTIVE`, `INACTIVE`, `ARCHIVED`; revision memakai `DRAFT`, `PUBLISHED`, `SUPERSEDED`, `DISCARDED`. Publish draft memvalidasi expected draft pointer, seluruh field dan media, lalu mengaktifkan aggregate serta mengganti pointer secara atomik. Re-activate INACTIVE dapat menunjuk kembali published revision yang sama dengan expected pointer; unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; ARCHIVED terminal V1. Public query hanya membaca aggregate ACTIVE + pointer published yang konsisten.
 
@@ -167,7 +167,7 @@ Aturan:
 8. Insert AuditEvent dan OutboxMessage `cms.content.published.v1` dalam transaksi yang sama.
 9. Commit. Cache invalidation, search/index refresh, dan public projection berjalan setelah commit melalui Outbox.
 
-#### 3.2.1 PublishTeamMemberProfileRevision transaction (target additive)
+#### 3.2.1 PublishTeamMemberProfileRevision transaction (backend tersedia pada branch PR #137)
 
 1. Lock TeamMemberProfile aggregate (FOR UPDATE); validasi scope instalasi dan expectedRevisionId terhadap current draft pointer.
 2. Lock draft revision dan validasi owner ID, state DRAFT, schema/field allowlist, slug, kategori, statistik editorial, kredensial, serta batas media association.
