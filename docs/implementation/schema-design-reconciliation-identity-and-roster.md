@@ -1,6 +1,6 @@
 # Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas
 
-> Status: **baseline desain engineering; dokumentasi saja.** Dokumen ini merekonsiliasi schema fisik saat ini dengan kontrak Core yang netral merek. Perubahan desain ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production. Urutan migration di bawah adalah target desain untuk tahap implementasi setelah audit dokumentasi dan kontrak lintas modul selesai.
+ > Status: **rekonsiliasi desain dan status implementasi.** M1A KTP cleanup dan M2E Departure Crew Roster telah tersedia pada `main`; bagian roster mendokumentasikan model/kontrak yang sudah diterapkan, bukan migration target baru. Generic identity-document policy lintas instalasi dan Booker non-blank CHECK tetap dipisahkan sebagai target engineering jika belum tersedia pada baseline. Dokumen ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production.
 
 ## 1. Temuan dan keputusan desain
 
@@ -68,9 +68,9 @@ Untuk instalasi NUN saat ini, policy mewajibkan NIK 16 digit dan alamat terdafta
 
 Rollback harus berorientasi aditif/forward-fix: jangan membuang metadata baru atau menulis ulang evidence terenkripsi. Migration tidak boleh dijalankan pada database target berisi data sebelum preflight data nyata dan rencana backup/restore lulus.
 
-## 3. Persistence roster kru Departure
+## 3. Persistence roster kru Departure — M2E tersedia pada `main`
 
-### 3.1 Target tabel
+### 3.1 Model kanonis yang telah diterapkan
 
 Tambahkan `departure_crew_roster_entries` sebagai catatan roster administratif yang terpisah.
 
@@ -119,13 +119,13 @@ Sebelum menambahkannya, jalankan preflight read-only untuk `full_name IS NULL OR
 
 Workflow CI sudah menggunakan `pnpm install --frozen-lockfile` dan `pnpm-lock.yaml` yang telah dikomit. Komentar bootstrap lama sudah tidak sesuai dan perlu dihapus. Perubahan ini hanya pada komentar; tidak mengubah perilaku instalasi atau keputusan PNPM workspace.
 
-## 6. Urutan implementasi dan penerimaan
+## 6. Status implementasi dan penerimaan
 
-Urutan berikut adalah target pekerjaan engineering **setelah Docs-First ditutup dan implementasi diotorisasi**. Jangan memulai implementasi modul bisnis sebelum seluruh spesifikasi modul matang dan konsisten.
+Status berikut membedakan pekerjaan yang sudah diterapkan pada `main` dari target identity abstraction yang masih terpisah. Jangan membuat ulang migration M1A/M2E atau menganggap desain identity generik sudah diimplementasikan.
 
 1. Migration additive M1A pada PR #128 telah menghapus dependency KTP_FRONT/TemporaryRestrictedUpload, mempertahankan alamat terenkripsi dan RestrictedEvidence generik, serta menyediakan migration/catalog behavior probes. Populated-database preflight tetap wajib sebelum deployment; runtime checkout commit tanpa evidence tetap acceptance gate terpisah.
 2. Setelah kontrak identity policy generik disetujui, implementasikan field/policy kompatibilitas secara terpisah; jangan menganggap generic identity policy sebagai alasan mempertahankan temporary upload atau menunda cleanup NUN.
-3. Implementasikan Prisma model roster Departure, SQL migration, catalog assertions, dan behavior tests.
+3. **M2E roster Departure telah tersedia pada `main`** melalui Prisma model, SQL migration, catalog assertions, backend CRUD/private-contact/history snapshot, dan behavior tests. Tidak diperlukan migration roster tambahan; sisa UI Admin tetap di repository frontend.
 4. Tambahkan CHECK nama Booker non-blank dengan preflight dan validation test.
 5. Rekonsiliasi spesifikasi SG-001/SG-004, logical schema, data dictionary, register keputusan, dan matriks kesiapan.
 6. Jalankan Prisma validate/generate, migration pada PostgreSQL bersih, catalog/behavior assertions, lint, typecheck, unit/integration tests, dan build.
