@@ -30,7 +30,7 @@ Finance boleh:
 
 Finance tidak boleh:
 - Mengonfirmasi/mengakhiri/membatalkan Booking.
-- Memverifikasi PaymentSubmission atau membuat PaymentTransaction.
+- Memverifikasi customer PaymentSubmission (ekstensi manual yang tidak aktif pada NUN V1) atau membuat PaymentTransaction.
 - Mengubah nominal PaymentObligation, payment stage, atau PaymentTransaction yang telah diakui.
 - Menyetujui refund atau menandai refund PAID hanya karena Finance mencatat expense/adjustment.
 - Membuat/mengubah PaymentExceptionResolution atau memfinalisasi payout attempt; mutasi tersebut tetap dimiliki use case Payment/PaymentException dengan permission, step-up, proof, idempotency, dan audit.
