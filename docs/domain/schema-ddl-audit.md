@@ -73,7 +73,7 @@ Jika ada perbedaan, status schema harus ditentukan dari Prisma dan migration `ma
 - Rekonsiliasi final schema/migration Media Runtime dan Team Directory pada branch PR #137; jalankan clean migration/catalog assertion dan populated-database preflight sebelum deployment.
 - Runtime Booking/checkout dan Private Trip belum dapat dinyatakan siap hanya karena persistence M1/M2 tersedia. Perlu validasi NIK/usia, grant cookie, transaksi kapasitas, PaymentObligation, dan E2E.
 - Integrasi Midtrans, callback/Get Status, exception handling, refund orchestration, dan rekonsiliasi provider tetap merupakan gerbang runtime/provider terpisah.
-- Finance export M3D, RetentionSubject/Assignment, typed Legal Hold linkage, Finance evidence archive/source map, serta worker/archive/delete lifecycle memerlukan paket schema/runtime terpisah dan preflight yang sesuai.
+- Finance export M3D, generic typed RetentionSubject/Assignment untuk Booking/Participant, direct typed Legal Hold linkage, Finance evidence archive/source map, serta generic Booking/Participant worker/archive/delete lifecycle memerlukan paket schema/runtime terpisah dan preflight yang sesuai. PR #137 hanya menambahkan RetentionSubject/Assignment polymorphic serta cleanup worker untuk `MEDIA_ASSET`.
 - Populated database, storage provider, KMS/key recovery, staging, production deployment, backup/restore drill, dan monitoring belum dibuktikan oleh clean CI migration.
 
 ## 7. Batas bukti
