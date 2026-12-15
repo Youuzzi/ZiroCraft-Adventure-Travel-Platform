@@ -548,7 +548,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **IAM-RBAC-003 — delegation ceiling:** tolak grant bila actor tidak memiliki delegation allowlist atau role target membawa permission di luar delegation ceiling actor, termasuk privilege tidak langsung.
 - **IAM-RBAC-004 — self-target denial:** actor tidak dapat grant/revoke role pada akunnya sendiri atau memakai user lain untuk menaikkan permission dirinya.
 - **IAM-RBAC-005 — catalog protection:** Admin runtime tidak dapat create/update/delete Role, Permission, atau RolePermission; system role tidak dapat diubah/dihapus melalui API.
-- **IAM-RBAC-006 — revoke effectiveness:** setelah revoke commit, effective permission hilang pada request berikutnya; stale cache/session tidak mempertahankan akses.
+- **IAM-RBAC-006 — revoke effectiveness:** setelah revoke commit, effective permission hilang pada request berikutnya karena assignment dibaca ulang dari database; tidak ada permission cache lintas-request pada runtime V1.
 - **IAM-RBAC-007 — inactive target:** SUSPENDED/DISABLED/unknown user tidak dapat menerima grant atau memakai permission; tidak ada resource enumeration.
 - **IAM-RBAC-008 — concurrent grant:** grant identik paralel menghasilkan satu current assignment dan satu logical USER_ROLE_GRANTED AuditEvent; replay key sama mengembalikan hasil aman.
 - **IAM-RBAC-009 — grant idempotency conflict:** key sama dengan target/role/reason payload berbeda menghasilkan conflict; tidak membuat grant kedua.
