@@ -190,52 +190,22 @@ Jangan menyamakan ketersediaan schema/migration dengan kesiapan runtime checkout
 - [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
 
 
-## 12. Rencana migration cleanup artefak KTP legacy — catatan historis 10 Desember 2026 (diselesaikan M1A / PR #128)
+## 12. Status final cleanup artefak KTP — M1A / PR #128
 
-**Snapshot historis sebelum M1A / PR #128:** audit SQL pada baseline lama menunjukkan cleanup tidak cukup dengan menghapus tabel `temporary_restricted_uploads`; migration SG-001 lama juga menanamkan KTP_FRONT ke dalam invariant transaksi checkout. M1A kemudian menghapus artefak tersebut dari schema/migration `main`. Rincian berikut dipertahankan sebagai jejak alasan perubahan, bukan instruksi migration yang masih harus dijalankan:
+M1A telah diterapkan pada `main` dan menghapus dependency upload KTP dari checkout NUN V1. Tidak ada migration cleanup KTP tambahan yang perlu dibuat atau dijalankan.
 
-- `enforce_v1_booking_checkout_completeness()` menghitung satu `KTP_FRONT` per peserta, memvalidasi upload berstatus CLAIMED, dan mengikat upload ke slot serta Booking.
-- `enforce_public_checkout_context_completion()` mensyaratkan jumlah upload CLAIMED sama dengan jumlah peserta dan memvalidasi pasangan upload/evidence/participant.
-- Deferred trigger `restricted_evidence_v1_checkout_complete_at_commit` ikut memanggil guard checkout ketika tabel RestrictedEvidence berubah.
-- Constraint `restricted_evidence_records_ktp_front_pair_ck` dan partial unique index `restricted_evidence_records_one_ktp_front_per_participant_uq` merupakan aturan KTP spesifik, bukan kebutuhan relasi RestrictedEvidence generik.
-- Prisma masih memiliki model `TemporaryRestrictedUpload` dan tiga sisi relasi dari `PublicCheckoutContext`, `CheckoutParticipantSlot`, serta `RestrictedEvidenceRecord`.
+Hasil schema/runtime contract yang berlaku:
 
-### 12.1 Bentuk hasil M1A yang kini berlaku pada `main`
+- Model/tabel `TemporaryRestrictedUpload`, relasi upload sementara, FK/index/CHECK/trigger khusus upload sementara, dan fungsi PL/pgSQL yang hanya mendukung upload KTP telah dihapus.
+- Deferred checkout completeness/context guard tidak lagi membaca `restricted_evidence_records`, `temporary_restricted_uploads`, atau `KTP_FRONT`. Checkout hanya memeriksa Booker, peserta, field wajib, intake version, dan binding slot/context yang benar.
+- Deferred trigger RestrictedEvidence khusus penyelesaian checkout, constraint pasangan KTP_FRONT, dan partial unique index KTP_FRONT telah dihapus.
+- `PublicCheckoutContext`, `CheckoutParticipantSlot`, token hash, expiry, typed target, dan guard kelengkapan peserta tetap dipertahankan.
+- `restricted_evidence_records` generik serta composite FK participant/Booking tetap tersedia untuk instalasi yang memang memiliki use case Restricted Evidence. Ini bukan alur intake identitas NUN V1.
+- NIK dan alamat terdaftar tetap berupa data teks yang dienkripsi pada application layer; field alamat kanonis adalah `registered_address_ciphertext`. Tidak ada foto/scan KTP.
 
-1. Pertahankan `PublicCheckoutContext`, `CheckoutParticipantSlot`, slot immutable, token hash, expiry, typed target, dan completion guard. Penyelesaian context hanya mensyaratkan Booking V1 yang cocok serta tepat satu slot per peserta; tidak ada upload/evidence count.
-2. Pertahankan deferred Booking/participant completeness guard untuk Booker, jumlah peserta, field peserta, versi intake, dan binding slot ke context yang sama. Hapus seluruh query/join/count ke `restricted_evidence_records`, `temporary_restricted_uploads`, dan KTP_FRONT dari fungsi tersebut.
-3. Hapus deferred trigger `restricted_evidence_v1_checkout_complete_at_commit`; tidak ada lagi trigger RestrictedEvidence yang memengaruhi keberhasilan checkout.
-4. Hapus `temporary_restricted_uploads`, seluruh FK/index/CHECK/trigger/fungsi yang khusus untuk tabel tersebut, serta model Prisma dan seluruh relasi baliknya.
-5. Hapus constraint KTP pair dan partial unique KTP_FRONT pada `restricted_evidence_records`. Pertahankan composite FK umum `(participant_id, booking_id)` ke `booking_participants(id, booking_id)`, karena ini mencegah evidence generik mengarah lintas Booking dan tidak mensyaratkan dokumen KTP.
-6. Jangan menghapus tabel `restricted_evidence_records` generik, field NIK ciphertext pada BookingParticipant, alamat terenkripsi, atau MediaAsset SG-008. `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` tetap digunakan untuk bukti Finance privat; `PAYMENT_PROOF` hanya ekstensi pembayaran manual generik dan tidak aktif pada NUN V1.
+**Gerbang deployment yang masih berlaku:** populated-database preflight dan inventory provider object harus dilakukan terhadap target instalasi sebelum deployment. Jika ditemukan object historis yang masih ada, tentukan disposition berdasarkan provenance, retention, Legal Hold, object version, dan bukti yang tersedia. Jangan menghapus object secara implisit karena perubahan schema, jangan mengarang metadata, dan jangan membuat ulang migration M1A. Pembersihan object historis merupakan operasi terpisah yang memerlukan bukti dan otorisasi.
 
-### 12.2 Catatan preflight historis M1A — bukan pekerjaan migration yang belum dilakukan
-
-Migration cleanup wajib fail-closed dan tidak boleh menghapus object storage atau bukti historis secara implisit:
-
-- Hitung seluruh row `temporary_restricted_uploads` menurut status, termasuk AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, dan DELETED; inventaris storage key/object version serta relasi `claimed_evidence_record_id`.
-- Inventaris `restricted_evidence_records` dengan `evidence_type = 'KTP_FRONT'`, relasi peserta/Booking, retention policy, Legal Hold, dan keberadaan object/version/checksum melalui storage adapter.
-- Jika masih ada row upload legacy atau object yang belum memiliki disposition terverifikasi, hentikan migration. Jangan mengandalkan `DROP TABLE` untuk menjadi mekanisme cleanup object.
-- Bukti KTP historis yang memiliki kewajiban retensi tidak dihapus atau dipindahkan ke MediaAsset. Pertahankan record, storage object, retention basis, dan Legal Hold sesuai policy; nonaktifkan akses/intake NUN V1. Jika metadata upload diperlukan untuk provenance, arsipkan secara immutable sebelum tabel upload dilepas.
-- Upload sementara yang tidak diklaim hanya boleh dihapus setelah status, expiry, retensi, Legal Hold, dan penghapusan object immutable dibuktikan melalui proses cleanup terpisah. Catat manifest dan hasilnya.
-- Jangan mengubah atau mengenkripsi ulang NIK melalui migration ini. Field NIK ciphertext dan perlindungan PII tetap menjadi kontrak checkout.
-
-### 12.3 Urutan DDL historis M1A — sudah diterapkan melalui PR #128
-
-1. Jalankan preflight read-only untuk jumlah row, status, foreign-key references, KTP_FRONT records, retention/Legal Hold, dan manifest storage.
-2. Hentikan deployment bila ditemukan row/object yang belum memiliki keputusan preservasi atau penghapusan terverifikasi.
-3. Ubah Prisma schema: hapus model `TemporaryRestrictedUpload` serta relation fields pada `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `RestrictedEvidenceRecord`; pertahankan relasi slot Booking.
-4. Dalam SQL migration, drop deferred evidence trigger dan trigger immutability temporary upload; replace fungsi deferred Booking/context agar hanya memeriksa data Booking/participant/slot; hilangkan referensi ke tabel upload/evidence/KTP.
-5. Drop constraint dan partial unique index KTP spesifik pada RestrictedEvidence; pertahankan composite FK participant/Booking yang generik.
-6. Drop tabel upload legacy dan fungsi PL/pgSQL yang tidak lagi direferensikan. Jangan gunakan CASCADE tanpa daftar dependency yang telah diaudit.
-7. Perbarui schema catalog assertions berdasarkan object yang benar-benar dihapus; jalankan Prisma validate/generate, clean migration, upgrade fixture, dan behavior probes.
-
-### 12.4 Bukti wajib dan batas perubahan
-
-Behavior probe PostgreSQL harus membuktikan checkout V1 dapat commit tanpa row RestrictedEvidence atau upload apa pun; jumlah peserta harus tepat; Booker attestation dan seluruh field wajib tetap enforced; slot harus berasal dari context yang sama dan context hanya COMPLETED untuk Booking yang cocok. Tambahkan negative probes untuk slot lintas context, jumlah peserta kurang/lebih, field wajib kosong, context target mismatch, dan manipulasi status/identity context. Tambahkan fixture legacy KTP/upload untuk memastikan migration berhenti atau mempertahankan data sesuai manifest, bukan menghapusnya.
-
-Rencana ini telah diwujudkan sebagai M1A pada PR #128 dan tersedia pada schema/migration `main`. Catatan ini dipertahankan sebagai bukti alasan, urutan preflight, dan batas preservasi historis; jangan memperlakukannya sebagai migration yang masih harus dibuat.
-
+CI clean migration/catalog/behavior probes pada baseline `main` memverifikasi bahwa checkout dapat selesai tanpa upload/evidence KTP dan bahwa context/slot/participant invariants tetap ditegakkan. Bukti CI tersebut tidak menggantikan preflight populated production database atau provider object.
 
 ## Catatan rekonsiliasi database DP
 
