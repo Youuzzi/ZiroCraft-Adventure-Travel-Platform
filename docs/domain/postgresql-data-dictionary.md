@@ -243,8 +243,8 @@ Keputusan DP tepat 50%, FULL 100%, refund Tigadewa, reschedule, forfeiture H-3/H
 |---|---|---|
 | `bookers` | Field `email` dan `phone` tetap nullable secara fisik untuk kompatibilitas data legacy | Deferred guard checkout V1 mewajibkan keduanya tidak kosong; jangan mengarang data kontak legacy |
 | `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Versi legacy 0; versi V1 1 mewajibkan satu attestation tingkat Booker. Aktor berasal dari `booker_id`; timestamp dan versi teks dibuat server |
-| `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `ktp_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Versi legacy 0 tetap nullable; versi V1 1 mewajibkan slot, NIK/alamat terenkripsi, DOB, gender MALE/FEMALE, hiking code, dan emergency contact. Tidak ada attestation peserta atau field nationality |
-| `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; constraint KTP_FRONT harus dihapus dari migration checkout NUN; tidak ada evidence foto KTP per peserta | Mencegah asosiasi evidence lintas Booking; tidak ada evidence KTP_FRONT untuk peserta NUN V1 |
+| `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `registered_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Versi legacy 0 tetap nullable; versi V1 1 mewajibkan slot, NIK/alamat terenkripsi, DOB, gender MALE/FEMALE, hiking code, dan emergency contact. Tidak ada attestation peserta atau field nationality |
+| `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; constraint pasangan/unique KTP_FRONT telah dihapus melalui M1A; jangan membuat ulang dependency KTP pada checkout NUN; tidak ada evidence foto KTP per peserta | Mencegah asosiasi evidence lintas Booking; tidak ada evidence KTP_FRONT untuk peserta NUN V1 |
 
 ### Tabel checkout dan peserta
 
@@ -346,7 +346,7 @@ Target reusable Core memisahkan jenis dokumen dari policy instalasi. Field berik
 |---|---|---|
 | `identity_document_type` | `varchar(32)` | Required untuk intake baru; controlled code seperti `NATIONAL_ID` atau `PASSPORT`, dipilih oleh identity policy instalasi. Tidak boleh mengunci seluruh Core pada NIK. |
 | `identity_issuing_country_code` | `char(2)` | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
-| `registered_address_ciphertext` | `bytea` | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Menggantikan nama field fisik legacy `ktp_address_ciphertext` melalui migration terpisah. |
+| `registered_address_ciphertext` | `bytea` | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Nama fisik legacy `ktp_address_ciphertext` telah diganti oleh M1A secara forward-only dengan preservasi ciphertext. |
 
 `identity_reference_ciphertext` tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan menganggap field target sudah ada di main.
 
