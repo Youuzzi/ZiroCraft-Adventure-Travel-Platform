@@ -1,6 +1,6 @@
 # Kontrak Autentikasi dan Otorisasi Admin API
 
-> Status: implementasi fondasi awal. Endpoint di bawah tersedia sebagai baseline internal; jangan membuka Admin Dashboard ke pengguna produksi sebelum gerbang keamanan pada bagian akhir ditutup.
+> Status: kontrak ini memisahkan fondasi Identity yang sudah tersedia pada `main`, tambahan runtime Identity yang berada pada PR #137, dan gerbang deployment/production yang belum dibuktikan. Keberadaan endpoint atau test pada branch PR tidak boleh dilaporkan sebagai kemampuan `main` atau production. Admin Dashboard tidak boleh dibuka untuk pengguna produksi sebelum seluruh gerbang yang relevan ditutup.
 
 ## 1. Model autentikasi
 
@@ -16,7 +16,7 @@
 
 | Method | Path | Auth | Perilaku |
 |---|---|---|---|
-| POST | `/api/v1/auth/login` | Public | Validasi email/password, buat session, set HttpOnly cookie; respons tidak memuat token |
+| POST | `/api/v1/auth/login` | Public | Validasi email/password, buat session full atau `MFA_PENDING`, set HttpOnly cookie, dan mengembalikan `csrfToken` terikat pada cookie; token session tidak dimuat dalam JSON |
 | POST | `/api/v1/auth/logout` | Cookie opsional | Revoke session bila valid dan clear cookie; idempotent |
 | GET | `/api/v1/auth/me` | Session | Mengembalikan profil user minimal dan permission codes efektif |
 
@@ -29,7 +29,7 @@ Login request:
 }
 ```
 
-Login response (token hanya berada di Set-Cookie):
+Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah token synchronizer opaque untuk unsafe request berikutnya):
 
 ```json
 {
@@ -38,7 +38,8 @@ Login response (token hanya berada di Set-Cookie):
     "email": "admin@example.com",
     "displayName": "Admin"
   },
-  "expiresAt": "2026-12-05T16:00:00.000Z"
+  "expiresAt": "2026-12-05T16:00:00.000Z",
+  "csrfToken": "opaque-session-bound-token"
 }
 ```
 
@@ -63,7 +64,7 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 - Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
 - Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` deployment-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
-- Revoke harus menghilangkan effective permission pada request berikutnya; permission cache wajib memiliki invalidation/version check. Admin role API tetap target contract sampai endpoint dan test tersedia pada `main`.
+- Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap deployment-managed. Endpoint baca katalog/assignment serta grant/revoke role `ADMIN` dengan `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent telah diimplementasikan pada branch PR #137 melalui IAM-014; kemampuan ini belum tersedia pada `main` sampai PR tersebut di-merge.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
 ## 5. Request security dan audit
@@ -86,8 +87,8 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 ## 6. Gerbang keamanan sebelum production
 
 - TOTP enrollment/verification, MFA_PENDING challenge, recovery-code single-use/rotation, step-up, matched-counter replay prevention, dan durable PostgreSQL rate limiting sudah tersedia pada main melalui PR #29; jangan membuat ulang endpoint/fondasi tersebut.
-- Strict Origin/Referer mutation enforcement juga sudah tersedia. Synchronizer CSRF HMAC/session binding kini diimplementasikan pada Identity auth/logout, MFA, dan Admin invitation mutations melalui PR #131. Cakupan route cookie-authenticated lain (misalnya CMS, Booking, Finance, dan capability flows) tetap harus ditutup sebelum production: synchronizer token terikat session/capability wajib bersama Origin/Referer exact allowlist; SameSite dan Fetch Metadata hanya defense-in-depth. Trusted proxy, workload identity, provider callback, dan installation/resource boundary memiliki acceptance tests tersendiri. Origin validation saja bukan seluruh CSRF defense.
-- Gerbang production yang tersisa: one-time Owner bootstrap command dan fixed Owner grant, password change self-service, staff lifecycle/session revoke-all (termasuk MFA_PENDING dan cache invalidation), break-glass last privileged operator recovery runbook/tooling, Admin-assisted MFA recovery policy gate, konfigurasi trusted-proxy `TRUST_PROXY`/rate-limit deployment dan uji spoofed forwarded headers, workload identity per worker/per instalasi, provider callback installation binding, konfigurasi endpoint/secret delivery email pada deployment, latihan rotasi/pemulihan key, runtime DB grants, cakupan otorisasi/audit untuk pembacaan sensitif, enkripsi PII/Restricted Evidence dan otorisasi storage, pengujian permission negatif/kebocoran, serta browser E2E. M2B invitation/reset migration/runtime/encrypted delivery dan PostgreSQL concurrency/rollback tests tersedia melalui PR #131; provider endpoint tetap konfigurasi deployment.
+- Strict Origin/Referer mutation enforcement tersedia pada `main`. Synchronizer CSRF HMAC/session binding tersedia pada Identity auth/logout, MFA, dan Admin invitation mutations melalui PR #131; PR #137 juga memasang CSRF guard pada route CMS/Media yang ditambahkan atau diubah dalam PR tersebut. Route cookie-authenticated lain yang belum memiliki runtime/guard terverifikasi, termasuk Booking dan Finance, tetap harus ditutup sebelum production. Semua unsafe mutation berbasis cookie wajib memakai token synchronizer yang terikat pada session/capability bersama exact Origin/Referer allowlist; SameSite dan Fetch Metadata hanya defense-in-depth. Trusted proxy, workload identity, provider callback, dan installation/resource boundary memiliki acceptance tests tersendiri. Origin validation saja bukan seluruh CSRF defense.
+- Gerbang yang sudah ditangani pada branch PR #137: First Owner bootstrap command dengan fixed OWNER grant, operation reference/idempotency, database/session-user checks, encrypted invitation delivery, dan AuditEvent atomik; serta IAM-014 role delegation terbatas untuk role `ADMIN`. Keduanya belum menjadi kemampuan `main` sebelum PR #137 di-merge, dan eksekusi bootstrap pada production tetap prosedur deployment satu kali. Gerbang production yang masih perlu dibuktikan/dilengkapi mencakup password change self-service bila diaktifkan sebagai kontrak V1, staff lifecycle/session revoke-all (termasuk MFA_PENDING), break-glass last privileged operator recovery runbook/tooling, Admin-assisted MFA recovery policy gate, konfigurasi trusted-proxy `TRUST_PROXY`/rate-limit deployment dan uji spoofed forwarded headers, provider callback installation binding, konfigurasi endpoint/secret delivery email pada deployment, latihan rotasi/pemulihan key, runtime DB grants, cakupan otorisasi/audit untuk pembacaan sensitif, enkripsi PII/Restricted Evidence dan otorisasi storage, pengujian permission negatif/kebocoran, serta browser E2E. V1 memakai satu principal in-process `SYSTEM_WORKER` per instalasi dengan capability per handler; Media Runtime mempertahankan database capability roles sempit hanya untuk operasi yang ditegakkan SQL grants/triggers (scan, variant, delivery/public-read, cleanup, dan cache invalidation provider-only), bukan service account terpisah untuk setiap job. M2B invitation/reset migration/runtime/encrypted delivery dan PostgreSQL concurrency/rollback tests tersedia melalui PR #131; provider endpoint tetap konfigurasi deployment.
 - Audit redaction baseline tersedia, tetapi allowlist per event, request context, leak tests, dan runtime DB grants harus dibuktikan sebelum production.
 - Enkripsi PII dan Restricted Evidence harus menggunakan key manager/KMS; jangan memakai key material dari repository. Tidak ada plaintext fallback.
 
@@ -103,4 +104,4 @@ Persyaratan implementasi terperinci untuk session, MFA TOTP/replay, recovery cod
 
 ## 9. Status implementasi keamanan
 
-Main (PR #29, commit `61cb3d6`) sudah mencakup pencegahan replay berdasarkan matched counter, expiry challenge MFA_PENDING, rotasi recovery code, durable rate limiting PostgreSQL, penegakan Origin/Referer yang ketat, dan key envelope AES-GCM berversi. Pengujian lifecycle/konkurensi PostgreSQL telah lulus; latihan operasional rotasi/pemulihan key dan browser E2E penuh masih menjadi gerbang production.
+`main` (PR #29, commit `61cb3d6`) sudah mencakup pencegahan replay berdasarkan matched counter, expiry challenge MFA_PENDING, rotasi recovery code, durable rate limiting PostgreSQL, penegakan Origin/Referer yang ketat, dan key envelope AES-GCM berversi. PR #131 menambahkan invitation/password-reset lifecycle dan CSRF synchronizer untuk jalur Identity yang disebutkan di atas. PR #137 menambahkan First Owner bootstrap dan IAM-014 role delegation pada branch PR. Pengujian lifecycle/konkurensi PostgreSQL yang tersedia telah lulus CI terkait; latihan operasional rotasi/pemulihan key, seluruh cakupan route cookie-authenticated, dan browser E2E penuh masih menjadi gerbang production.
