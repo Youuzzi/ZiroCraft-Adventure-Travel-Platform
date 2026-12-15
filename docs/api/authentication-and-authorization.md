@@ -54,7 +54,7 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 | POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
 | POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
 
-MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions diterima hanya oleh dua challenge endpoints; ordinary Admin routes menolaknya.
+MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions diterima hanya oleh dua challenge endpoints; ordinary Admin routes menolaknya. Endpoint self-service `POST /auth/password/change` sudah didefinisikan pada API Contract/IAM-020, tetapi belum memiliki runtime controller/service yang tersedia pada `main` atau scope PR #137; jangan menyatakannya sebagai fitur aktif.
 
 ## 4. Authorization
 
