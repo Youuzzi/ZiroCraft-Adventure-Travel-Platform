@@ -407,7 +407,7 @@ MediaAssetUploadIntent:
 - purpose VARCHAR(32) NOT NULL
 - booking_id UUID NULL
 - refund_payout_attempt_id UUID NULL
-- payment_exception_return_payout_attempt_id UUID NULL (tersedia melalui M3B2 di `main`)
+- payment_exception_return_payout_attempt_id UUID NULL (tersedia melalui M3B di `main`)
 - expense_id UUID NULL
 - status VARCHAR(24) NOT NULL
 - expires_at TIMESTAMPTZ NOT NULL
@@ -498,7 +498,7 @@ Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman
 - Pemasangan CMS/Catalog: kunci aggregate/revision milik domain → asset; verifikasi purpose, CLEAN, visibility, role, dan constraint DRAFT/owner yang berlaku; buat asosiasi dan audit dalam transaksi yang sama. Jangan melakukan claim pada upload intent CMS/Catalog.
 - Claim Payment pada ekstensi pembayaran manual generik: kunci Booking → PaymentObligation → upload intent → MediaAsset; verifikasi target Booking, PAYMENT_PROOF, UPLOADED, CLEAN, RESTRICTED; buat PaymentSubmission dan tandai intent CLAIMED dalam transaksi yang sama. Kedaluwarsa intent tidak diperiksa ulang setelah UPLOADED. NUN V1 tidak menjalankan alur ini karena pembayaran pelanggan memakai Midtrans.
 - Claim Refund: kunci Refund → RefundPayoutAttempt → upload intent → MediaAsset; verifikasi Refund yang sama, attempt yang tepat, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; buat RefundPayout, hubungkan attempt sukses melalui `payout_id`, dan tandai intent CLAIMED dalam transaksi yang sama. Deferred constraint trigger memvalidasi siklus payout/attempt saat commit.
-- Claim bukti RETURN_FUNDS PaymentException: kunci PaymentException → PaymentExceptionReturnPayoutAttempt → upload intent → MediaAsset; verifikasi attempt milik exception yang sama, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; finalisasi attempt SUCCEEDED, buat PaymentExceptionResolution, dan tandai intent CLAIMED dalam transaksi yang sama. Typed target `payment_exception_return_payout_attempt_id` beserta FK/CHECK dan claim/source-binding sudah tersedia pada `main` melalui M3B2; route tetap memerlukan Media Runtime PR #137 untuk upload, scan, dan delivery bukti.
+- Claim bukti RETURN_FUNDS PaymentException: kunci PaymentException → PaymentExceptionReturnPayoutAttempt → upload intent → MediaAsset; verifikasi attempt milik exception yang sama, REFUND_PROOF, UPLOADED, CLEAN, RESTRICTED; finalisasi attempt SUCCEEDED, buat PaymentExceptionResolution, dan tandai intent CLAIMED dalam transaksi yang sama. Typed target `payment_exception_return_payout_attempt_id` beserta FK/CHECK dan claim/source-binding sudah tersedia pada `main` melalui M3B; route tetap memerlukan Media Runtime PR #137 untuk upload, scan, dan delivery bukti.
 - Claim Expense: kunci Expense → upload intent → MediaAsset; verifikasi target Expense yang tepat, EXPENSE_ATTACHMENT, UPLOADED, CLEAN, RESTRICTED; pasang attachment dan ubah status menjadi CLAIMED dalam transaksi yang sama.
 - Claim menggunakan transisi state kondisional `WHERE status = UPLOADED`; hanya satu claimant konkuren yang dapat berhasil. Semua route upload/submission publik yang mengubah state mewajibkan Idempotency-Key; operasi create/complete/attach staf harus idempoten berdasarkan request key berscope atau expected resource version.
 - Penyalinan/penghapusan storage dan pemanggilan scanner tidak boleh berjalan selama lock Booking/Refund/Expense masih dipegang. Efek eksternal dijalankan melalui outbox/retry setelah commit.
