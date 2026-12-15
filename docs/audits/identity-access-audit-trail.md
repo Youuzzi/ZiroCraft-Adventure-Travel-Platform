@@ -1,6 +1,6 @@
 # Audit Identity, Access Control, Audit Trail, dan Perlindungan Data
 
-> Status: audit desain teknis V1; diperiksa kembali 11 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. Minimum retensi operasional data peserta setelah trip telah dikonfirmasi sebagai 12 bulan kalender; basis hukum formal, approver, durasi kategori finansial/khusus, dan lifecycle start untuk Booking tanpa trip tetap memerlukan persetujuan NUN/legal owner sebelum policy terkait ACTIVE. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. Audit ini tidak mengklaim runtime/schema Identity/Security sudah lengkap.
+ > Status: audit desain teknis V1; status implementasi diperiksa kembali 15 Desember 2026. ZiroCraft menetapkan desain role/permission dan penegakannya; NUN memilih staf nyata yang menerima akses. IAM-014 role catalog/assignment read dan grant/revoke role ADMIN serta First Owner bootstrap command tersedia pada branch PR #137, belum pada `main` sebelum merge; staff lifecycle/session revoke-all dan production provisioning tetap terpisah. Minimum retensi operasional data peserta setelah trip telah dikonfirmasi sebagai 12 bulan kalender; basis hukum formal, approver, durasi kategori finansial/khusus, dan lifecycle start untuk Booking tanpa trip tetap memerlukan persetujuan NUN/legal owner sebelum policy terkait ACTIVE. Field identitas peserta wajib sudah CONFIRMED pada Register Keputusan Bisnis. Audit ini tidak mengklaim seluruh runtime/schema Identity/Security atau production readiness sudah lengkap.
 
 ## 1. Ringkasan hasil
 
@@ -21,7 +21,7 @@ Tidak ada perubahan tabel yang wajib untuk menutup audit arsitektur ini. Risiko 
 - `roles`, `permissions`, `user_roles`, dan `role_permissions` adalah sumber RBAC ternormalisasi.
 - Setiap request terlindungi wajib memeriksa User ACTIVE, session valid, permission, dan konteks resource di backend.
 - Tidak ada implicit inheritance: CMS Editor tidak otomatis memiliki akses Finance, Payment Verification, PII peserta, evidence archive, audit, atau disclosure.
-- Finance read tidak otomatis memberikan hak memverifikasi PaymentSubmission atau mengubah Booking/Payment.
+- Finance read tidak otomatis memberikan hak memverifikasi pembayaran atau mengubah Booking/Payment. NUN V1 memakai Midtrans dan tidak memiliki customer PaymentSubmission/payment-proof upload.
 - Permission sensitif harus dipisah secara granular, setidaknya untuk: melihat PII peserta, melihat identity reference lengkap, mengakses restricted evidence, mengungkap data, mengelola user/role/permission, membaca audit, membaca/mengelola Finance, memverifikasi pembayaran, dan mengelola refund.
 - Permission code adalah kontrak teknis milik ZiroCraft. Pemetaan role awal (mis. Owner/Admin/Content Editor/Finance) adalah konfigurasi instalasi NUN; jangan menyamakan nama role dengan permission atau menanam pemeriksaan role langsung di domain.
 - Perubahan role/permission assignment, privilege escalation, suspend/disable user, dan perubahan MFA harus menghasilkan AuditEvent.
@@ -94,7 +94,7 @@ Tiga lapisan data tetap dipisahkan:
 | Pemisahan CMS dan Finance | Siap | Negative tests untuk privilege escalation |
 | Password login/session cookie | Implementasi awal | MFA challenge, rate limit, invitation/provisioning, dan integration tests |
 | Hash/revocation session token | Implementasi awal | Secure cookie/session lifecycle tests dan revoke-all flows |
-| RBAC guard | Fondasi tersedia | Permission catalog/seed, endpoint coverage, authorization tests |
+| RBAC guard | Fondasi tersedia; IAM-014 Admin role catalog/assignment read dan grant/revoke role ADMIN tersedia pada branch PR #137 | Perlu merge, review deployment, dan verifikasi authorization/E2E lintas modul; staff lifecycle/session revoke-all tetap terpisah |
 | TOTP dan recovery code | Implemented on main via PR #29/#30; PostgreSQL replay/recovery/rate-limit tests passed in CI. Remaining production gates include Owner provisioning, broader session lifecycle, key management/restore drills, sensitive-read coverage, and full browser E2E | Operational key rotation/restore, Owner provisioning, session lifecycle, and broader browser/security evidence |
 | Enkripsi identitas peserta | Siap secara desain | KMS envelope encryption dan key rotation |
 | Audit sensitive read/disclosure | Siap secara kontrak | Audit interceptor/use case coverage |
@@ -109,7 +109,7 @@ Tiga lapisan data tetap dipisahkan:
 - Penetapan staf nyata yang memerlukan permission sensitif Restricted Evidence (search metadata, metadata read, atau file read). Ini merupakan konfigurasi onboarding, bukan keputusan desain RBAC.
 - Kewajiban dan kanal penanganan data-subject request atau permintaan data dari otoritas hanya jika diwajibkan oleh kebijakan/hukum yang berlaku; penanganan operasional tidak otomatis menjadi workflow Core V1.
 
-Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, dan PostgreSQL durable rate limiting (PR #29/#30; CI #181/#182 pada baseline sebelumnya). Ini belum siap production: initial Owner provisioning/invitation, password reset, full participant PII/Restricted Evidence encryption and authorization, sensitive-read coverage, runtime DB grants, CSRF/anti-CSRF verification, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
+Main sekarang memiliki login/logout/me berbasis session cookie, scrypt password hashing, hashed session token, permission guard, request ID, strict origin policy, AuditEvent writer, TOTP MFA, replay protection, recovery codes/rotation, step-up, PostgreSQL durable rate limiting, invitation dan password-reset request/confirm (PR #29/#30/#131). IAM-014 role catalog/assignment read, grant/revoke ADMIN, serta First Owner bootstrap command tersedia pada branch PR #137 dan belum ada di `main` sebelum merge. Ini belum siap production: eksekusi bootstrap Owner dan secret/key provisioning, password change, staff lifecycle/session revoke-all, full participant PII/Restricted Evidence encryption and authorization, sensitive-read coverage, runtime DB grants, CSRF/anti-CSRF verification, broader integration/browser E2E, key rotation/restore drills, and operational runbooks masih harus diselesaikan.
 
 
 ## Decision alignment
