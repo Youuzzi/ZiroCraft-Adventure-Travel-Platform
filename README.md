@@ -22,8 +22,7 @@ Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokk
 | Keputusan bisnis NUN V1 | Keputusan final tercatat; DP tepat 50% atau FULL 100%, One Day Trip, refund/reschedule, H-3, privasi, dan batas operasi dipertahankan. Materi onboarding/legal dan konfigurasi deployment tetap gerbang tersendiri. |
 | Konsolidasi dokumentasi | Mengikuti [Target Documentation Architecture](./docs/implementation/target-documentation-architecture.md); sumber dan snapshot historis dipertahankan selama migrasi serta penghapusan tertentu menunggu approval. |
 | Baseline `origin/main` | SHA `0845c0eb2359f99bc289b1cbee798f85748bb57d`. Status implementasi tiap domain mengikuti bukti baseline tersebut; lihat readiness dan schema status, bukan daftar nama model saja. |
-| PR #137 | `feat/sg008-media-runtime-rush-main` pada SHA `1e3beda2e99f022da22f2becea964529cd656029`; **belum dihitung sebagai bagian `origin/main`** dan integrasinya keputusan terpisah. |
-| Working tree lokal | Memuat perubahan dokumentasi lokal yang belum di-commit. Perubahan tersebut bukan bukti bahwa perubahan sudah berada di `main`. |
+| PR #137 | `feat/sg008-media-runtime-rush-main` masih Draft/Open/Unmerged. Implementasinya belum dihitung sebagai bagian `main` sampai PR benar-benar di-merge. |
 | Frontend dan production | Frontend repository/implementasi tetap **NOT VERIFIED**. Production deployment, provider aktif, monitoring, backup/restore, key recovery, dan operational drill belum terbukti lengkap. |
 
 **Batas status:** root README ini hanya dashboard. Keputusan bisnis, kontrak API/schema/architecture, bukti implementasi, dan prosedur operasional tetap dimiliki dokumen canonical terkait. Angka atau hasil CI historis tidak membuktikan status commit/environment saat ini.
@@ -57,7 +56,5 @@ Baseline schema `origin/main` dan batas PR #137 dirinci dalam dokumentasi schema
 API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health/ready`.
 
 Production deployment dan kesiapan restore belum dibuktikan dalam audit ini. Deployment memerlukan populated-database preflight, inventaris object provider bila relevan, konfigurasi dan penguasaan kunci, backup yang dapat diverifikasi, serta release plan yang disetujui.
-
-
 
 Keputusan bisnis NUN yang sudah dikonfirmasi dan yang masih menunggu NUN dipisahkan dalam [Register Keputusan Bisnis NUN ADVENTURE V1](docs/business/client-decisions-and-open-items.md). Dokumen tersebut adalah indeks keputusan klien canonical.
