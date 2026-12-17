@@ -1715,7 +1715,7 @@ Pemeriksaan identifier inline-code pada delapan sumber D9 baseline dibandingkan 
 | POST /admin/catalog/media/{mediaAssetId}/make-public, auth.me, dan CMS route/DTO | Route kanonis dimiliki D5; auth.me dipetakan ke GET /api/v1/auth/me pada Authentication API. Catalog make-public dan Team Directory DTO tetap tercantum pada CMS/Catalog API. |
 | catalog.product.media.manage, cms.team_member.*, evidence.restricted.*, /webhooks/*, MFA_ENCRYPTION_KEY_*, RATE_LIMIT_* | Permission, CSRF/Origin, provider callback, secret, rate-limit dan RestrictedEvidence boundary dimiliki D8; API route/consumer tetap merujuk D5. |
 | MediaStoragePort dan MediaScanPort | Tetap bagian kontrak shared Media Runtime D9; tidak dibuat ulang pada domain CMS, Refund, atau Finance. |
-| packages/database/prisma/preflight/media_asset_purpose_preflight.sql | Dipindahkan ke D4 DatabaseDesign.md §12.4 sebagai preflight SQL read-only; D9 hanya menetapkan kebutuhan preflight database dan object inventory. |
+| packages/database/prisma/preflight/media_asset_purpose_preflight.sql | Dipindahkan ke D4 DatabaseDesign.md §11.4 sebagai preflight SQL read-only; D9 hanya menetapkan kebutuhan preflight database dan object inventory. |
 | fc641e2, origin/main, PR-ONLY, SHA lama dan baseline branch | Provenance audit historis saja; bukan runtime identifier, status aktif, atau keputusan deployment. |
 
 Dengan disposition tersebut, identifier yang berubah nama tidak dipertahankan sebagai alias kontrak kedua. D4/D5/D8 menjadi owner setelah perpindahan; D9 hanya merujuk. Seluruh perbedaan identifier yang relevan dapat dijelaskan sebagai owner transfer, representasi physical/API, atau provenance; tidak ada identifier runtime D9 yang memerlukan definisi paralel baru.
