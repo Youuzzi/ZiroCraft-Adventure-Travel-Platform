@@ -1255,3 +1255,20 @@ Docs README, target architecture D6/D10, dan D10 readiness reference telah diper
 - Docs README, D6 parent, target architecture index, dan D10 readiness references telah diperbarui. Broken crew roster link pada docs README diperbaiki ke `departure-crew-roster-specification.md`.
 
 Tiga appendix D6 yang sudah tidak memiliki konten unik dihapus dari branch. Appendix yang tersisa mempunyai satu owner: technology rationale, use-case catalog, dan application integration contracts.
+
+## 6.30 Konsolidasi struktur D7 dan D10 — 18 Desember 2026
+
+### D7 — Frontend Integration Specification
+- Bagian integrasi Admin Identity/Staff Directory dan Sitemap/URL/SEO sebelumnya ditempatkan setelah bagian `Dokumen terkait`, sehingga indeks referensi muncul sebelum spesifikasi selesai.
+- Bagian referensi dipindahkan ke akhir dokumen dan diberi nomor §15; materi kontrak, sitemap, dan acceptance tidak diubah.
+- Urutan dokumen sekarang berakhir pada §13 Integrasi Admin, §14 Sitemap/URL/SEO, dan §15 Dokumen terkait.
+- Baseline frontend tetap dinyatakan sebagai scaffold/placeholder yang belum terintegrasi; perubahan struktur dokumentasi tidak mengubah klaim status implementasi.
+
+### D10 — Backend Testing Specification
+- Final sweep batch 3 (CMS, Team Directory, Catalog, Media) dipindahkan berdekatan dengan suite CMS/Catalog utama dan ditempatkan sebelum final sweep authorization batch 7.
+- Final sweep batch 4 (Operations, Departure History, Restricted Evidence) dipindahkan ke urutan suite pengujian Operations dan diberi heading §10, sebelum §11 Data dan lingkungan pengujian.
+- Seluruh test ID dipertahankan: pemeriksaan sebelum/sesudah menemukan 674 ID berformat bold test-case dan 895 ID/range unik yang terdeteksi dengan pola inventory yang sama. Tidak ada pengurangan cakupan ID akibat pemindahan.
+- Isi acceptance tidak ditulis ulang; perubahan D10 ini adalah restrukturisasi posisi section dan normalisasi heading. Panjang isi berubah terutama karena normalisasi whitespace, bukan penghapusan test case.
+- D10 tetap menjadi pemilik katalog pengujian, traceability, acceptance, release gates, dependency, residual risks, dan sign-off evidence. Tracker T tetap menjadi pemilik status progres aktual.
+
+Pemeriksaan ini belum menggantikan crosswalk isi setiap test ID terhadap file test executable dan CI evidence. Kehadiran test ID di D10 tetap merupakan spesifikasi/target pengujian, bukan klaim bahwa test sudah dijalankan atau lulus.
