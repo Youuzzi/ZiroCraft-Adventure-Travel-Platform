@@ -1059,3 +1059,22 @@ Perbaikan dilakukan pada:
 - D10 test catalog: BKG-LIFECYCLE-001, BKG-LIFECYCLE-007, SG001-EXP-001, dan traceability checklist diperbarui agar menguji provider-configured expiry dan tidak mengunci TTL 15 menit.
 
 H-3 tetap keputusan bisnis terpisah: peserta yang tidak melunasi hingga H-3 kehilangan slot dan seluruh paid-share tanpa refund; unpaid remaining amount tidak lagi ditagih. Expiry provider tidak mengubah kebijakan H-3, dan H-3 tidak menjadi TTL transaksi provider. Tidak ada customer payment-proof upload, PaymentSubmission, atau PAYMENT_PROOF untuk NUN V1.
+
+## 6.20 Konsolidasi konten D4 — Data Dictionary dan DDL
+
+Data Dictionary D4 telah dibersihkan dari blok SG-001/SG-008 yang mengulang field semantics, participant checkout payload, payment/booking workflow, dan Media purpose vocabulary. Bagian Booker full-name integrity yang unik dipindahkan ke §5.1. DDL appendix tetap dipertahankan untuk SQL-only constraint, trigger, index, migration dependency, preflight, dan rollback detail yang tidak tepat dipadatkan ke Data Dictionary.
+
+| Materi yang dikeluarkan dari blok duplikat D4 | Pemilik kanonis setelah crosswalk |
+|---|---|
+| Booker/participant request payload, field validation, participant count, no customer account, no KTP photo, age/WNI policy | D2 decisions/workflow; D5 Booking API; D8 privacy/security; D7 frontend behavior. |
+| PublicBookingAccessGrant token, expiry, cookie/revocation lifecycle | D3 Domain Model; D5 Booking API; D8 session/security control. |
+| Booking transaction, capacity reserve/release, payment status, late callback/reconciliation | D3 Domain Model + transaction appendix; D2 business policy; D5 provider/API contract; D10 tests. |
+| NIK encryption/masking, identity-document policy, RestrictedEvidence vs MediaAsset | D8 identity/privacy parent; physical target fields remain D4. |
+| Physical Booking/Participant/Booker fields and constraints | D4 main Data Dictionary sections 5 and identity target section; SQL-only objects in DDL appendix. |
+| Media purpose vocabulary, association paths, purpose triggers, visibility and scan guard | D4 MediaAsset dictionary/DDL sections; D8 purpose/authorization appendix; D9 Media Runtime. |
+| Acceptance and test scenarios from SG-001/SG-008 | D10 test catalog and release gate. |
+| Booker full-name nonblank constraint | D4 §5.1; unique check constraint remains linked to the physical model. |
+
+D4 Data Dictionary now has one primary schema dictionary; DDL remains a technical appendix because its migration ordering, deferred trigger, SQL-only index, target DDL, and populated-database preflight details are unique. No migration history was edited. The DDL historical baseline explicitly distinguishes 100-model/eight-migration old snapshots from the current 120-model/37-migration main baseline; those old counts are provenance only, not current state.
+
+Final D4 link audit is still required. In particular, source links to removed checkout/schema-reconciliation artifacts must point to D2/D3/D5/D8, and current/target field status must be checked against Prisma schema and all 37 main migrations.
