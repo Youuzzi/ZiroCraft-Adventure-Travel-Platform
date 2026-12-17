@@ -1,8 +1,8 @@
-# Implementation Module Breakdown & Progress Checklist — NUN ADVENTURE V1
+# Implementation Progress — NUN ADVENTURE V1
 
-> **Status tracker diperbarui terhadap source saat ini:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories), CI #3428 SUCCESS; PR #137 sudah merged. Branch dokumentasi `docs/domain-documentation-reconciliation` adalah branch kerja yang berubah selama rekonsiliasi; verifikasi HEAD dilakukan dari GitHub saat setiap checkpoint, bukan disalin sebagai SHA statis di tracker. Runtime backend sudah tersedia untuk sebagian domain; tracker ini bukan persetujuan memulai scope coding baru atau production release.
+> **Baseline evidence:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories); CI #3428 SUCCESS pada exact SHA tersebut. PR #137 telah merged pada 17 Desember 2026. Branch dokumentasi `docs/domain-documentation-reconciliation` tetap terpisah dan tidak mengubah `main`. Snapshot ini adalah baseline audit yang terikat pada SHA tersebut, bukan klaim bahwa environment staging/production telah diverifikasi.
 
-Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence per modul. Spesifikasi, decision register, schema status, audit, dan blueprint tetap menjadi canonical owner untuk requirement dan keputusan. Jangan menyalin status progres ke dokumen tersebut; perbarui checklist ini ketika evidence baru diterima.
+Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence per modul. Dokumen domain tetap menjadi canonical owner untuk requirement, keputusan, invariant, dan acceptance. Jangan menyalin status progres ke dokumen tersebut; perbarui tracker ini ketika evidence implementasi baru diterima.
 
 ## 1. Cara menggunakan checklist
 
@@ -22,13 +22,6 @@ Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence 
 | PR #137 | Merged ke `main` pada 17 Desember 2026; membawa Media Runtime lokal, CMS Page, Team Directory, IAM-014, First Owner bootstrap, backup runtime manual, dan migration terkait | Runtime yang sudah merged harus dinilai dari source `main`; keberadaannya tidak membuktikan staging, populated DB preflight, UI frontend, restore drill, atau production readiness. |
 | Target design | API, domain, frontend, schema additive, observability, operasi, dan deployment sebagaimana spesifikasi | Target desain bukan bukti kode, migration, test, deployment, atau environment. |
 | Environment | Belum ada evidence environment produksi/staging yang dilampirkan dalam baseline checklist | Populated database preflight, provider, backup/restore, secret, monitoring, recovery, dan release gate tetap harus dibuktikan secara terpisah. |
-
-## 2.1 Baseline source evidence
-
-- Baseline source `main` setelah PR #137 merged: SHA `65e13f52b537bfb7b213f3952837963a36d6e938`, 120 Prisma models/tables, 37 migration directories.
-- CI #3428 SUCCESS pada exact SHA tersebut. Bukti ini hanya mencakup task CI pada SHA itu; bukan populated client database, staging/VPS, production, provider onboarding, restore drill, atau current branch CI.
-- PR #137 merged pada 17 Desember 2026; Media Runtime dan Team Directory source implementation termasuk baseline `main`.
-- Status progres implementasi yang berlaku adalah baris modul pada §4 dan bukti PR/commit/test terbaru yang ditambahkan ke tracker ini. Snapshot audit lama tidak menjadi status kedua.
 
 ## 2.2 Source-document crosswalk
 
@@ -117,25 +110,13 @@ Foundation, database gate, dan identity/security dapat berjalan paralel secara t
 | Testing, traceability, evidence | 15 and each module | [Backend Testing Specification](./backend-testing-specification.md), [Backend Data Traceability](./backend-data-traceability.md), [Readiness Planning](./backend-testing-specification.md) |
 | Deployment, backup, recovery, release | 16 | [Operational Readiness](./operational-readiness-specification.md), [Backup and Recovery](../operations/backup-and-recovery-v1.md), [Arsitektur Backend](../architecture/backend-system-architecture.md) dan [Media Runtime Provisioning](../operations/media-runtime-provisioning.md) |
 
-## 6. Status awal yang dipertahankan
+## 6. Format pencatatan evidence
 
-Daftar status berikut adalah snapshot readiness historis pada 16 Desember 2026, bukan status terkini. Status terkini berada pada tabel modul §4 dan harus diperbarui berdasarkan evidence exact SHA; checklist ini merapikan kelompok assessment 16 workstream untuk pelaksanaan:
-
-- Foundation `PARTIALLY READY`; database `READY WITH CONDITIONS`; identity/security `PARTIALLY READY`.
-- CMS/Media `PARTIALLY READY`; Catalog, Meeting Point/Itinerary, Departure/Capacity, Booking, Payment, Private Trip `NOT READY`.
-- Refund/Finance `PARTIALLY READY`; frontend public dan Admin `NOT VERIFIED`.
-- Integration/Security/E2E `NOT READY`; Deployment/Production `NOT READY`.
-- Crew Operations `READY WITH CONDITIONS` untuk reuse backend M2E yang sudah tersedia di `main`; bukan bukti UI, manifest lengkap, atau kesiapan operasi.
-
-Status readiness tersebut berbeda dari kelengkapan implementasi: setiap kriteria pada tabel modul masih harus ditautkan ke evidence exact commit dan environment yang sesuai. Perubahan evidence dilakukan dengan tanggal dan reviewer pada kolom terakhir, tidak dengan menimpa snapshot baseline di atas.
-
-### 6.1 Registrasi evidence per pembaruan
-
-Gunakan format berikut di kolom `Evidence aktual / blocker` atau tambahkan baris bertanggal untuk modul yang sama:
+Catat setiap perubahan status pada baris modul terkait dengan format:
 
 `YYYY-MM-DD | status | PR/commit dan base..head SHA | tests/checks + hasil | environment | reviewer/approval | blocker/gap tersisa`
 
-Kata “merged” hanya boleh dipakai jika merge benar-benar tercatat pada branch target; keberadaan PR, commit lokal, migration, CI workflow, atau environment berbeda tidak setara dengan merge atau deployment.
+Kata “merged” hanya boleh dipakai jika merge benar-benar tercatat pada branch target. Keberadaan PR, commit lokal, migration, workflow CI, atau environment berbeda tidak setara dengan merge atau deployment.
 
 ## 7. Ketentuan batas dan perubahan
 
@@ -143,8 +124,7 @@ Kata “merged” hanya boleh dipakai jika merge benar-benar tercatat pada branc
 - Pertahankan Modular Monolith dan database per client. Jangan menambah microservice, queue, worker, cloud service, deployment tier, atau generic abstraction tanpa kebutuhan yang disetujui dan tercatat.
 - Reuse implementasi `main` yang terverifikasi, termasuk runtime yang masuk melalui PR #137; jangan membangun ulang modul persistence atau Media/CMS worker yang sudah tersedia. Review source dan bukti aktual pada `main`, bukan branch PR yang sudah merged.
 - Main, PR-only, local working tree, target design, CI, staging dan production evidence dilaporkan pada kelas yang berbeda.
-- Lima sumber migrasi `PARTIAL` tetap dipertahankan beserta snapshot historisnya: `backend-testing-specification.md`, `media-runtime-implementation-plan.md`, `schema-design-reconciliation-identity-and-roster.md`, `schema-gap-resolution-blueprint.md`, dan `implementation-progress-checklist.md`. Checklist ini mengambil kategori progres hanya setelah provenance masing-masing diverifikasi pada tahap Progress Migration & Documentation Cleanup; pembuatan checklist ini tidak menghapus atau mengubah status crosswalk.
-- Empat protected source files yang menunggu approval penghapusan tetap dipertahankan. VERIFIED mapping tidak berarti izin penghapusan.
+- Audit kepemilikan dokumentasi, crosswalk sumber lama, keputusan rename, dan disposition file dikelola dalam artefak rekonsiliasi dokumentasi, bukan tracker implementasi ini.
 - Target V1 tidak menambahkan PRE_TRIP readiness workflow, attendance/check-in, akun/OTP/link peserta, upload KTP, atau CrewAssignment lifecycle. NUN menjalankan koordinasi yang memang offline secara manual.
 - Perubahan keputusan, scope, dependency utama, atau acceptance memerlukan decision record/review owner; status tracking tidak mengubah kontrak.
 
@@ -169,7 +149,7 @@ Kata “merged” hanya boleh dipakai jika merge benar-benar tercatat pada branc
 - [ ] Frontend browser E2E, accessibility, privacy/security dan API compatibility lulus bila frontend masuk scope.
 - [ ] Residual accepted gaps ditulis dan diterima secara eksplisit oleh approver release. Docs-First `PASS WITH ACCEPTED GAPS` bukan production approval.
 
-## 9. Non-claim dan tahap berikut
+## 9. Batas penggunaan tracker
 
-Dokumen ini adalah satu-satunya tracker progres implementasi. Source `main` saat ini sudah memiliki runtime untuk sebagian Identity, CMS Page, Team Directory, Media, RefundPayoutException proof upload, Backup manual, dan beberapa Finance/Operations subset. Frontend memiliki scaffold terpisah. Tidak ada test/build/CI baru yang dijalankan oleh pembaruan checklist ini; CI #3428 SUCCESS adalah evidence yang sudah ada pada exact main SHA. Progress Migration & Documentation Cleanup dan konsolidasi dokumen tetap harus selesai sebelum sign-off Docs-First dan otorisasi scope implementasi berikutnya.
+Dokumen ini adalah satu-satunya tracker progres implementasi. Ia tidak menggantikan spesifikasi domain, tidak mengubah kontrak, tidak memberi izin memperluas scope, dan tidak menjadi persetujuan production release. Evidence harus selalu terikat pada exact commit dan environment; baseline CI atau keberadaan source test tidak boleh diperlakukan sebagai bukti deployment maupun keberhasilan seluruh acceptance scenario.
 \n
