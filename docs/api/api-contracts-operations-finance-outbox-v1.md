@@ -6,7 +6,7 @@
 
 **Batas bukti keamanan `main`:** `Origin` middleware global memeriksa origin mutasi, tetapi bukan pengganti synchronizer-token CSRF. `CrewProfilesController`, `CrewRosterController`, `ExpenseVoidController`, `FinanceAdjustmentController`, dan `PaymentExceptionsController` belum memasang `CsrfGuard`, serta tidak ditemukan global CSRF `APP_GUARD`. Ini adalah gap penerapan terhadap persyaratan cookie-authenticated mutation; guard/service CSRF yang tersedia pada route lain tidak membuktikan proteksi controller tersebut. Test route-level CSRF untuk mutasi ini juga belum ditemukan. Temuan ini tidak membuktikan exploit; remediasi dan validasi security dibawa sebagai gap Backend/Security.
 
-### 1.1 Subset route runtime yang diverifikasi pada `origin/main`
+### 1.1 Subset route runtime yang diverifikasi pada `main`
 
 Daftar berikut adalah subset controller yang source-nya tersedia, bukan pernyataan bahwa keseluruhan kontrak Operations/Finance telah diimplementasikan:
 
@@ -18,7 +18,7 @@ Daftar berikut adalah subset controller yang source-nya tersedia, bukan pernyata
 | FinanceAdjustment M3F | `POST /admin/finance/adjustments` | [finance-adjustment.controller.ts](../../apps/api/src/modules/finance-adjustment/finance-adjustment.controller.ts) | Route create append-only tersedia; list/read route yang tercantum dalam kontrak masih target. CSRF belum terpasang. |
 | Finance reconciliation M3C | `GET/POST /admin/finance/reconciliations`, `POST /admin/finance/reconciliations/:reconciliationId/reverse` | [finance-reconciliation.controller.ts](../../apps/api/src/modules/finance-reconciliation/finance-reconciliation.controller.ts) | Route create/reverse memasang `CsrfGuard`; provider statement import dan E2E operasional tetap belum terbukti. |
 | PaymentException | Route list/detail, create return-payout attempt, mark unknown/fail/succeed attempt, dan resolution di bawah `/admin/payment-exceptions` | [payment-exceptions.controller.ts](../../apps/api/src/modules/payment-exceptions/payment-exceptions.controller.ts) | Controller tersedia pada `main`; CSRF belum terpasang. Ini tidak membuktikan integrasi Midtrans atau payout provider. |
-| RefundPayoutException M3B2 | List/create, proof upload intent, verify/reject, dan proof read di bawah `/admin/refunds/:refundId/payout-exceptions` | [refund-payout-exceptions.controller.ts](../../apps/api/src/modules/refund-payout-exceptions/refund-payout-exceptions.controller.ts) | Controller tersedia pada `main` dan memakai CSRF pada mutasi; completion/scanning Media Runtime tetap PR-ONLY, bukan kemampuan `main`. |
+| RefundPayoutException M3B2 | List/create, proof upload intent, proof upload complete, verify/reject, dan proof read di bawah `/admin/refunds/:refundId/payout-exceptions` | [refund-payout-exceptions.controller.ts](../../apps/api/src/modules/refund-payout-exceptions/refund-payout-exceptions.controller.ts) | Controller dan completion/scanning Media Runtime tersedia pada `main`; seluruh lima mutasi memasang CSRF guard, tetapi route-level token tests khusus controller ini belum ditemukan. |
 
 ## 1. Prinsip
 
