@@ -1417,3 +1417,7 @@ Targeted relative-link validation of schema-implementation-status-and-readiness.
 ## 6.46 D4 schema status — M2F, M3B/M3B2/M3C and dependency crosswalk
 
 Current D4 schema status table kini membedakan M3B exception runtime, M3B2 RefundPayoutException proof flow melalui shared Media Runtime, dan M3C typed reconciliation/importer command yang tersedia pada main; provider payout integration, production statement mapping, dan environment evidence tetap gate. Migration DAG telah memisahkan MediaAsset-only lifecycle yang tersedia pada main dari generic retention/Finance archive target masa depan. Team Directory sixth purpose-association guard juga dinyatakan tersedia pada main setelah PR #137. Snapshot 6–15 Desember yang masih menyebut PR-only/unmerged tetap berada di appendix provenance dengan supersession notice; tidak ada migration/runtime code yang diubah.
+
+## 6.47 Full documentation decision sweep — 49 Markdown files
+
+Search menyeluruh terhadap 49 file Markdown di branch memeriksa expiry Midtrans/TTL 15 menit, `valid_until`, BALANCE expiry, rentang DP 50–70%, DP 60%/70%, dan wording minimum DP. Tidak ditemukan lagi aturan DP 60%/70% atau rentang 50–70% sebagai pilihan pelanggan. Semua referensi aktif expiry Midtrans yang ditemukan menyatakan provider expiry terverifikasi tanpa TTL lokal 15 menit; H-3 tetap deadline bisnis terpisah. Sisa penyebutan TTL 15 menit di assessment merupakan catatan audit historis yang menjelaskan temuan dan koreksinya, bukan kontrak aktif.
