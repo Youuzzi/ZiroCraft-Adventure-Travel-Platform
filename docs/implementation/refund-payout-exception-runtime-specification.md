@@ -1,6 +1,6 @@
 # Spesifikasi Runtime M3B2 — RefundPayoutException
 
-> Status: persistence dan lifecycle backend M3B2 tersedia pada `main`. Integrasi proof upload/completion/scanning memakai shared Media Runtime yang baru tersedia pada branch PR #137 (belum merge dan belum diverifikasi di staging/VPS). Dokumen ini tidak mengubah ownership Payment PAY-014 / PAY-REFUND-020..022 atau kontrak Finance read-only.
+> Status: persistence dan lifecycle backend M3B2 tersedia pada `main`. Integrasi proof upload/completion/scanning memakai shared Media Runtime yang tersedia pada `main` setelah PR #137 di-merge; verifikasi staging/VPS dan UI tetap terpisah. Dokumen ini tidak mengubah ownership Payment PAY-014 / PAY-REFUND-020..022 atau kontrak Finance read-only.
 
 ## 1. Batas domain
 
@@ -40,12 +40,12 @@ Database menegakkan:
 | `GET /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Metadata rekening/reference termasking dan AuditEvent | `MAIN`: route/controller tersedia |
 | `POST /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, reason, AuditEvent | `MAIN`: route/controller dan service tersedia |
 | `POST .../{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, metadata file, intent REFUND_PROOF + RESTRICTED di private quarantine; kegagalan target merevoke intent dan mengantrekan cleanup | `MAIN`: create-intent route tersedia; target upload bukan bukti bahwa byte telah diterima atau dipindai |
-| `POST .../{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up; MediaRuntimeService memverifikasi byte/metadata melalui adapter storage yang aktif, mem-pin object version, mengubah intent menjadi UPLOADED, dan mengantrekan scan | `PR-ONLY`: route ini ada di branch PR #137; tidak ditemukan pada controller `origin/main` |
-| `POST .../{exceptionId}/verify` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, verification reference, reason | `MAIN`: route/controller dan service tersedia; jalur proof CLEAN bergantung pada Media Runtime yang belum ada di main |
-| `POST .../{exceptionId}/reject` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, reason | `MAIN`: route/controller dan service tersedia; jalur proof CLEAN bergantung pada Media Runtime yang belum ada di main |
-| `GET .../{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` | Fresh MFA step-up, reason, source-scope check, AuditEvent, no-store, signed read target terikat ke exact object version | `MAIN`: route/controller tersedia, tetapi akses bukti file end-to-end memerlukan Media Runtime |
+| `POST .../{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up; MediaRuntimeService memverifikasi byte/metadata melalui adapter storage yang aktif, mem-pin object version, mengubah intent menjadi UPLOADED, dan mengantrekan scan | `MAIN`: route/controller tersedia pada `main`; service meneruskan completion ke MediaRuntimeService untuk validasi object/metadata dan enqueue scan |
+| `POST .../{exceptionId}/verify` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, verification reference, reason | `MAIN`: route/controller, service, dan Media Runtime tersedia; keputusan verify/reject tetap mensyaratkan proof berstatus CLEAN |
+| `POST .../{exceptionId}/reject` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, reason | `MAIN`: route/controller, service, dan Media Runtime tersedia; keputusan verify/reject tetap mensyaratkan proof berstatus CLEAN |
+| `GET .../{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` | Fresh MFA step-up, reason, source-scope check, AuditEvent, no-store, signed read target terikat ke exact object version | `MAIN`: route/controller dan Media Runtime tersedia; staging/VPS, UI, dan E2E end-to-end tetap perlu diverifikasi |
 
-Pada `origin/main`, controller M3B2 menyediakan list, create exception, create proof upload intent, verify/reject, dan read-proof. Controller tersebut belum menyediakan route `complete`; jangan menyajikan seluruh tabel ini sebagai API yang seluruhnya tersedia di `main`. Completion dan scanning berada pada Media Runtime PR #137. Keberadaan persistence serta sebagian endpoint tidak membuktikan workflow bukti payout end-to-end.
+Pada `main`, controller M3B2 menyediakan list, create exception, create proof upload intent, complete proof upload, verify/reject, dan read-proof. Completion meneruskan ke MediaRuntimeService untuk memverifikasi upload, mem-pin object version, dan mengantrekan scan. Keberadaan route/runtime backend tidak membuktikan UI, staging/VPS, atau workflow payout end-to-end telah siap.
 
 `Idempotency-Key` wajib pada create, verify, dan reject. Replay dengan request hash sama mengembalikan hasil awal; key yang sama dengan payload berbeda ditolak. Mutasi menggunakan transaction DB yang sama untuk perubahan state dan AuditEvent.
 
@@ -74,7 +74,7 @@ Pada mode provider, request gateway memakai `Authorization: Bearer {MEDIA_STORAG
 
 ### Batas SG-008
 
-M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Shared SG-008 Media Runtime bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV telah diimplementasikan pada PR #137; belum masuk main dan belum diverifikasi di staging/VPS. Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
+M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Shared SG-008 Media Runtime bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV telah tersedia pada `main` setelah PR #137 di-merge; staging/VPS dan E2E end-to-end tetap perlu diverifikasi. Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
 
 ## 5. Acceptance dan test evidence
 
