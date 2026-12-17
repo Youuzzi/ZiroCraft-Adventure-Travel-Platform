@@ -968,3 +968,32 @@ Parent `identity-security-implementation-specification.md` telah direstrukturisa
 - Schema reconciliation identity/roster yang sebelumnya ditempel di D8 telah dipindahkan ke D3/D4. Tidak ada schema field target yang dinyatakan current tanpa bukti Prisma/migration main.
 
 Status D8: parent identity/security telah dikonsolidasikan; authorization matrix dan CMS media purpose design tetap dipertahankan sebagai appendix teknis yang unik. Final review masih perlu memeriksa stale cross-references, permission identifier consistency, dan status runtime/evidence setelah D9/D10 selesai.
+
+## 6.16 Konsolidasi konten D9 — Media Runtime dan CMS Runtime
+
+D9 parent Media Runtime telah direstrukturisasi dari 420 menjadi 340 baris. Tiga blok append yang sebelumnya berada setelah bagian referensi kini dipindahkan ke §11.2–§11.4 dan diberi satu alur lifecycle yang konsisten. Dokumen CMS Runtime juga dikurangi dari 553 menjadi 498 baris dengan menghapus blok TeamMemberProfile yang mengulang kontrak pada §2.5 dan §3.
+
+| Materi sumber | Lokasi kanonis | Hasil |
+|---|---|---|
+| Purpose/visibility, local storage, ClamAV, image processing, public delivery, file policy, upload intent/completion/scan/attach | D9 Media Runtime §§1–10 | Dipertahankan sebagai lifecycle runtime utama. |
+| Orphan cleanup, retention assignment, lock order, grace period, legal hold, exact-version deletion, tombstone, retry | D9 Media Runtime §§11–11.3 | Disatukan dalam satu urutan cleanup. |
+| Asset-wide `storage_delete_reserved_at`, `storage_delete_started_at`, `storage_deleted_at` latches; API/Outbox replay guard | D9 Media Runtime §11.2 | Dipindahkan dari append-only subsection berbahasa Inggris ke struktur utama berbahasa Indonesia. |
+| Finance evidence archive, typed source map, two-phase archive/original-delete, no-action/quarantine | D9 Media Runtime §11.4; schema target di D4; permission di D8; acceptance di D10 | Dipertahankan sebagai target, tidak diklaim sudah implemented pada main. |
+| Exact worker batch/lease/DB role/URL provisioning dan local-vs-provider adapter | `media-runtime-provisioning.md` | Tetap sebagai runbook appendix karena detail konfigurasi/provisioning unik. |
+| TeamMemberProfile CMS ownership, schema field, revision lifecycle, media association, permission, public projection | CMS Runtime §§2.5, 3.0, 3.2.1; D3/D4/D5/D7/D8 untuk masing-masing ownership | Blok TeamMemberProfile appended yang mengulang bagian utama telah dihapus setelah pemetaan; CMS runtime tidak lagi punya definisi kedua. |
+| CMS Page/Team Directory fixed template, revision, slug redirect, PageRevisionMedia, SiteConfiguration contact | CMS Runtime §§2–4 | Tetap menjadi spesifikasi runtime CMS. |
+| RefundPayoutException state/API/proof integration | `refund-payout-exception-runtime-specification.md` | Tetap sebagai appendix kecil karena detail exception runtime unik; domain state D3, route D5, security D8, media runtime D9. |
+| VPS deployment, secret, database identity, health, worker activation, observability, backup/restore, incident runbook | `operational-readiness-specification.md`, `backup-and-recovery-v1.md`, `media-runtime-provisioning.md` | Tetap sebagai runbook/operations appendices; status readiness dan bukti release ke D10/T. |
+| Finance reconciliation importer | `finance-reconciliation-importer.md` | Tetap sebagai CLI-only operational appendix; bukan HTTP API atau worker generik. |
+
+### 6.16.1 Batas implementasi D9
+
+- Runtime lokal V1 menggunakan persistent filesystem, ClamAV, local variants, dan backend public delivery yang memeriksa PostgreSQL setiap request serta no-store.
+- MediaScanWorker, MediaVariantWorker, dan MediaCleanupWorker adalah worker lokal yang disetujui. Cache invalidation provider-only bukan worker lokal aktif.
+- RetentionSubject/RetentionAssignment yang tersedia pada main hanya mengaktifkan kategori MEDIA_ASSET. Generic Booking/Participant retention dan Finance evidence archive tetap target.
+- Finance proof yang masih CLAIMED tidak boleh dihapus oleh MediaCleanupWorker. Tidak ada worker Finance archive sampai schema, policy, permission, dan acceptance benar-benar tersedia.
+- Backup lokal create/verify tidak membuktikan off-site backup, scheduler, PITR, atomic DB/media snapshot, controlled restore, atau restore drill tersedia.
+- Finance importer tetap CLI SYSTEM_IMPORT dengan PostgreSQL login khusus, bukan endpoint HTTP, Admin upload, atau worker.
+- Tidak ada penambahan worker, role, service, database login, adapter, atau infrastructure hanya demi memisahkan modul secara abstrak.
+
+Status D9: Media Runtime parent dan CMS Runtime telah dirapikan; appendix provisioning, backup/recovery, importer, operational readiness, dan RefundPayoutException tetap dipertahankan karena detail operasional/runtime yang unik. Final D9 review masih harus memeriksa stale links, status CURRENT/TARGET, dan consistency test/evidence dengan D10.
