@@ -12,22 +12,22 @@ Platform backend untuk operator wisata petualangan yang dibangun di atas Core ne
 
 ## Dokumentasi
 
-Dokumentasi proyek tersedia pada [direktori docs](./docs/README.md), dikelompokkan berdasarkan bidang produk, bisnis, API, riset referensi, website, dan arsitektur.
+Dokumentasi proyek tersedia pada [indeks dokumentasi](./docs/README.md), yang memetakan dokumen induk, appendix teknis, audit evidence, dan tracker.
 
 ## Status Docs-First
 
 | Area | Status saat ini |
 |---|---|
-| Docs-First sign-off | **PASS WITH ACCEPTED GAPS** per 16 Desember 2026. Ini sign-off dokumentasi, bukan implementation readiness atau production readiness. Inventory historis 66 content documents dan status audit bertanggal tetap tercatat di [Register Audit](./docs/documentation-audit-register.md). |
+| Docs-First sign-off | **Belum final untuk struktur konsolidasi saat ini.** Audit per kelompok dan crosswalk telah dilakukan, tetapi isi dokumen induk, appendix, serta penghapusan sumber belum seluruhnya direkonsiliasi. |
 | Keputusan bisnis NUN V1 | Keputusan final tercatat; DP tepat 50% atau FULL 100%, One Day Trip, refund/reschedule, H-3, privasi, dan batas operasi dipertahankan. Materi onboarding/legal dan konfigurasi deployment tetap gerbang tersendiri. |
-| Konsolidasi dokumentasi | Mengikuti [Target Documentation Architecture](./docs/implementation/target-documentation-architecture.md); sumber dan snapshot historis dipertahankan selama migrasi serta penghapusan tertentu menunggu approval. |
-| Baseline `origin/main` | SHA `0845c0eb2359f99bc289b1cbee798f85748bb57d`. Status implementasi tiap domain mengikuti bukti baseline tersebut; lihat readiness dan schema status, bukan daftar nama model saja. |
-| PR #137 | `feat/sg008-media-runtime-rush-main` masih Draft/Open/Unmerged. Implementasinya belum dihitung sebagai bagian `main` sampai PR benar-benar di-merge. |
-| Frontend dan production | Frontend repository/implementasi tetap **NOT VERIFIED**. Production deployment, provider aktif, monitoring, backup/restore, key recovery, dan operational drill belum terbukti lengkap. |
+| Konsolidasi dokumentasi | Sedang direkonsiliasi pada branch `docs/domain-documentation-reconciliation`; `main` tidak diubah. Crosswalk bukan bukti bahwa konten sumber sudah dipindahkan ke dokumen induk. |
+| Baseline `main` | SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; 120 Prisma models dan 37 migration directories. PR #137 sudah merged. |
+| PR #137 | Sudah merged ke `main`. Runtime yang masuk melalui PR tersebut dinilai dari source `main`; merge tidak membuktikan staging atau production readiness. |
+| Frontend dan production | Repository frontend terpisah telah diverifikasi; implementasinya masih scaffold/placeholder dan belum terintegrasi. Production deployment, provider aktif, monitoring, backup/restore, key recovery, dan operational drill belum terbukti lengkap. |
 
 **Batas status:** root README ini hanya dashboard. Keputusan bisnis, kontrak API/schema/architecture, bukti implementasi, dan prosedur operasional tetap dimiliki dokumen canonical terkait. Angka atau hasil CI historis tidak membuktikan status commit/environment saat ini.
 
-**Gate saat ini:** Docs-First memperoleh sign-off **PASS WITH ACCEPTED GAPS** per 16 Desember 2026. Accepted gaps runtime, frontend, security/privacy, dan operational readiness tetap harus ditangani sesuai matriks kesiapan dan bukti tiap domain; sign-off dokumentasi ini tidak menyatakan implementation readiness atau production readiness. README ini hanya ringkasan; sumber keputusan adalah spesifikasi dan register keputusan bisnis.
+**Gate saat ini:** final Docs-First sign-off belum diberikan untuk hasil konsolidasi branch ini. Audit dan crosswalk sudah tersedia, tetapi seluruh isi parent/appendix masih harus diverifikasi dan dipindahkan sebelum sign-off. Ini terpisah dari implementation readiness dan production readiness.
 
 ## Fondasi teknologi
 
@@ -57,4 +57,4 @@ API liveness: `GET /api/v1/health/live`; database readiness: `GET /api/v1/health
 
 Production deployment dan kesiapan restore belum dibuktikan dalam audit ini. Deployment memerlukan populated-database preflight, inventaris object provider bila relevan, konfigurasi dan penguasaan kunci, backup yang dapat diverifikasi, serta release plan yang disetujui.
 
-Keputusan bisnis NUN yang sudah dikonfirmasi dan yang masih menunggu NUN dipisahkan dalam [Register Keputusan Bisnis NUN ADVENTURE V1](docs/business/client-decisions-and-open-items.md). Dokumen tersebut adalah indeks keputusan klien canonical.
+Keputusan bisnis NUN yang sudah dikonfirmasi dicatat dalam [Register Keputusan Bisnis NUN ADVENTURE V1](docs/business/client-decisions-and-open-items.md).
