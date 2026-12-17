@@ -320,7 +320,7 @@ Payment V1: FULL 100% atau satu DP agregat pada tingkat Booking tepat 50% + satu
 
 ## Katalog Status dan Lifecycle Domain V1
 
-> Status: Katalog allowlist, state machine, dan transisi V1 telah diaudit penuh terhadap Domain Model, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API contracts, serta batas operasional NUN per 12 Desember 2026. Status target additive dibedakan tegas dari schema yang sudah ada di `main`; audit ini tidak menyatakan runtime/migration sudah tersedia dan bukan Docs-First global sign-off.
+> Status: Katalog allowlist, state machine, dan transisi V1 direkonsiliasi terhadap Domain Model, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API contracts, dan batas operasional NUN. Baseline schema terkini adalah 120 Prisma models/37 migration directories pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS. PR #137 telah merged. Status runtime tetap dibedakan dari schema; generic Booking/Participant retention dan Finance archive belum tersedia.
 
 ### 1. Prinsip
 
@@ -515,7 +515,7 @@ Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycl
 
 ##### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
 
-Schema/migration dan Admin/Public backend lifecycle TeamMemberProfile tersedia pada branch PR #137, tetapi belum tersedia pada `main` sebelum merge. UI Admin/website dan staging E2E tetap terpisah. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
+Schema/migration dan Admin/Public backend lifecycle TeamMemberProfile tersedia pada `main` setelah PR #137 di-merge. UI Admin/website dan staging E2E tetap terpisah. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
 
 - Aggregate status: ACTIVE, INACTIVE, ARCHIVED.
 - Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
@@ -580,9 +580,9 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 #### 2.27 Legal Hold dan retensi
 > Batas implementasi saat ini: `RetentionSubject`/`RetentionAssignment` pada `main` mendukung `MEDIA_ASSET` dan digunakan oleh Media Cleanup Worker. Ini belum menjadi retention worker generik Booking/Participant atau Finance evidence archive. `LegalHoldCase`/`LegalHoldSubject` schema tidak otomatis membuktikan workflow Admin create/close atau enforcement lintas domain sudah tersedia.
 
-- LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya RetentionSubject yang tertaut melalui FK LegalHoldSubject; CLOSED melepas hold setelah proses penutupan tercatat. Create/close mengunci seluruh RetentionSubject tertaut dalam urutan UUID menaik sebelum LegalHoldCase. Hold yang commit sebelum destructive DB commit menghentikan tindakan; hold setelah DB commit menghentikan propagation eksternal yang belum berjalan, tetapi tidak memulihkan data yang sudah terhapus.
+- **TARGET state machine, bukan runtime saat ini:** LegalHoldCase OPEN/CLOSED. OPEN menahan RetentionSubject yang tertaut melalui LegalHoldSubject; CLOSED melepas hold setelah proses penutupan tercatat. Create/close target mengunci seluruh RetentionSubject tertaut dalam urutan UUID menaik. Hold yang commit sebelum destructive DB commit menghentikan tindakan; hold setelah DB commit menghentikan propagation eksternal yang belum berjalan, tetapi tidak memulihkan data yang sudah terhapus.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan canonical `retention_duration_value` + `retention_duration_unit` (`DAY`/`MONTH`/`YEAR`); `retention_days` hanya dipertahankan sebagai legacy compatibility/backfill selama migrasi dan bukan field kontrak policy baru. Perhitungan MONTH/YEAR memakai kalender, bukan konversi tetap 30/365 hari. NUN telah menerima minimum operasional peserta `12 MONTH` kalender setelah trip selesai; legal basis/approver formal serta durasi kategori lain tetap menunggu persetujuan NUN/legal owner. Tidak ada default universal.
-- RetentionAssignment: PENDING, PROCESSING, RETRY, ON_HOLD, PROPAGATION_PENDING, COMPLETED, WAIVED. ON_HOLD menahan assignment/propagation; setelah hold ditutup, re-evaluation worker melanjutkan hanya target yang belum selesai. COMPLETED hanya setelah semua target terkonfirmasi; WAIVED memerlukan keputusan beralasan dan audit.
+- **TARGET state machine, bukan runtime saat ini:** RetentionAssignment PENDING, PROCESSING, RETRY, ON_HOLD, PROPAGATION_PENDING, COMPLETED, WAIVED. ON_HOLD menahan assignment/propagation; setelah hold ditutup, re-evaluation target melanjutkan hanya target yang belum selesai. COMPLETED hanya setelah semua target terkonfirmasi; WAIVED memerlukan keputusan beralasan dan audit.
 - AuditEvent outcome: SUCCESS, DENIED, FAILED. Audit append-only dan retensinya terpisah.
 
 #### 2.28 PublicBookingAccessGrant
