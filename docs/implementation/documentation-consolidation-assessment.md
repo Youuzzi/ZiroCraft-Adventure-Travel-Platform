@@ -731,3 +731,27 @@ Pemeriksaan enam dokumen arsitektur/backend menemukan overlap antara arsitektur 
 - Deployment model tetap satu aplikasi Admin internal dengan modul peer termasuk Finance; Finance bukan subdomain/aplikasi terpisah pada V1.
 
 Status D6: audit struktur selesai pada pass ini; belum ada dokumen D6 yang diubah atau dihapus. Konsolidasi parent dan dependency DAG dilakukan setelah D3/D5/D8/D9 ownership selesai dipetakan.
+## 6.9 Audit awal D7 — Frontend Experience dan Integrasi UI
+
+Spesifikasi frontend utama berjumlah 807 baris dan sudah memuat hampir seluruh kebutuhan V1, tetapi beberapa capability ditambahkan sebagai blok kedua/ketiga: Identity/Admin, Sitemap/URL, dan Team Directory. Struktur saat ini menyatukan checkout, CMS/media, auth, public site, Admin, dan acceptance, tetapi belum memiliki satu urutan kanonis.
+
+| Sumber | Temuan | Pemilik akhir | Tindakan konsolidasi |
+|---|---|---|---|
+| frontend-integration-specification.md §§1–12 | Otoritas/status evidence, shared UI, checkout Booker/participant, pembayaran, errors, Team Directory, Media Admin, accessibility/privacy, component state, acceptance, references. | D7 parent | Jadikan parent frontend tunggal; gabungkan Identity, Sitemap/URL, dan Team Directory ke section yang tepat. Pertahankan form field, UI state, error recovery, responsive/accessibility, SEO, and browser acceptance. |
+| frontend-integration-specification.md §§13–14 dan appended Identity block | Login/MFA, reset/change password, staff directory/invitation, lifecycle/session revoke, RBAC, Owner bootstrap/recovery; ada beberapa preamble/heading yang mengulang. | D7 + D8/D5 | UI flow dan acceptance ke D7; API endpoints ke D5; security policy/permission/step-up/CSRF ke D8. Hapus duplicate preamble/section setelah seluruh unique FEA/IAM acceptance dipindahkan. |
+| frontend-integration-specification.md Sitemap/URL sections | Sitemap, public/Admin origins, URL rules, navigation, SEO/share metadata, API mapping, route acceptance ditulis dalam lebih dari satu heading. | D7 | Satukan satu sitemap/URL/route map; pertahankan seluruh route, slug/redirect, canonical metadata, SEO, internal Admin separation, and navigation acceptance. |
+| frontend-integration-specification.md Team Directory appended specification | Public list/detail, filters, editorial statistics, WhatsApp CTA, Admin CMS management, API target, privacy/security, acceptance, out-of-scope and status. | D7/D5/D8 | UI/UX, responsive behavior, states, CTA content and browser acceptance ke D7; API DTO/route ke D5; permission/PII/media purpose ke D8. TeamMemberProfile tetap CMS-owned dan terpisah dari CrewProfile/CrewRoster. |
+| Repository Youuzzi/ZiroCraft-Travel-Frontend README | Next.js/React/TypeScript/Tailwind; public pages `/`, `/destinations`, `/packages`; dashboard UI foundation; authentication/protected data access not implemented; catalogue empty states until backend data; lint/format/typecheck/build commands. | D7 evidence + T/D10 | Gunakan sebagai evidence frontend runtime aktual. Pisahkan route/code yang sudah ada dari target UX; jangan mengklaim CMS, Booking, protected Admin, Finance, atau browser E2E telah tersedia. |
+
+### 6.9.1 Aturan rekonsiliasi D7
+
+- Public website dan Admin adalah dua experience surface; Admin tetap satu aplikasi internal dengan modul peer, termasuk Finance. Tidak ada login button di navigasi publik.
+- Semua konten bisnis NUN—halaman, visi/misi, destinasi, paket, itinerary, FAQ, galeri, Team Directory, kontak, kebijakan—bersumber dari CMS/Catalog, bukan hardcoded sebagai sumber kebenaran.
+- CMS V1 adalah structured content dengan fixed template, bukan page builder; artikel/blog publik tetap di luar V1.
+- Team Directory publik menggunakan TeamMemberProfile CMS aggregate; CrewProfile/CrewRoster adalah data operasi kru. UI tidak boleh menggabungkan keduanya.
+- Checkout Booker mengisi seluruh peserta pada satu sesi; tidak ada customer account, OTP peserta, participant intake link, atau KTP photo upload. NIK hanya teks yang dilindungi sesuai D8.
+- Frontend tidak menjadi security boundary: permission, session, CSRF/Origin, PII read, and privileged actions tetap ditegakkan backend dan didefinisikan D8.
+- Midtrans UI tetap berada pada website NUN sesuai keputusan bisnis; jangan mengasumsikan hosted redirect/payment link eksternal atau menampilkan metode yang belum diaktifkan/diuji.
+- Status repository frontend saat ini harus tetap ditulis sebagai scaffold/UI foundation sesuai bukti README dan source; desain target bukan bukti implementasi.
+
+Status D7: audit struktur dan repository evidence selesai pada pass ini; belum ada dokumen D7 yang diubah atau dihapus. Konsolidasi dilakukan setelah kontrak API D5 dan security D8 stabil agar route/permission/UI acceptance tidak saling bertentangan.
