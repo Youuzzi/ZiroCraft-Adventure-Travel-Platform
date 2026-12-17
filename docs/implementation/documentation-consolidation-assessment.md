@@ -1571,3 +1571,14 @@ Audit workflow `.github/workflows/ci.yml` pada exact `main` SHA menunjukkan step
 - D10 cross-domain evidence row Finance diperbarui agar tidak menyatakan tidak ada eksekusi pada SHA baseline: CI #3428 SUCCESS pada exact main SHA memang menjalankan importer fixture dan database assertions.
 - D10 Media Cleanup kini membedakan MediaAsset orphan cleanup/MediaAsset-only retention aktif dari Finance archive reservation/copy/source-map/archive-backed proof read/original deletion yang merupakan target masa depan. Tidak ada persetujuan membangun Finance archive worker untuk NUN V1.
 - D10 saat ini memiliki **917 unique test identifiers**: 912 ID sebelumnya tetap utuh, ditambah lima `BACKUP-RUNTIME-001..005` yang memetakan executable CI create/verify checks. Tidak ada ID lama yang dihapus.
+
+## 6.56 Media Runtime worker defaults source verification
+
+Operational defaults pada `media-runtime-provisioning.md` diverifikasi langsung terhadap source `main`:
+- Semua worker poll setiap 5 detik.
+- MediaScanWorker: batch 10, lease 45 detik, maksimum 8 attempts.
+- MediaVariantWorker: batch 5, lease 90 detik, maksimum 8 attempts.
+- MediaCleanupWorker: batch 3, lease 120 detik, maksimum 8 attempts.
+- MediaCacheInvalidationWorker (provider/cache mode only): batch 3 event, lease 120 detik, maksimal 100 asset per event dan outbound batch 10 asset, maksimum 8 attempts.
+- Retry memakai exponential backoff dengan cap 3.600 detik; ClamAV default host `127.0.0.1`, port `3310`, socket timeout 30 detik.
+Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment setting yang diasumsikan configurable. D10 diberi batas eksplisit agar generic Outbox retry default 12 attempts tidak disalahartikan berlaku pada worker Media yang memakai 8 attempts. Tidak ada worker/role tambahan yang disarankan.
