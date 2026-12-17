@@ -75,6 +75,8 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 
 ### 2.3 Urutan lock khusus Legal Hold dan Retention
 
+> **Batas NUN V1:** urutan ini digunakan untuk Legal Hold dan cleanup MediaAsset yang memang diaktifkan pada V1. Generic Booking/Participant retention, Finance evidence archive, RetentionAssignment queue/lease worker, serta propagation worker adalah future target dan tidak diaktifkan. Langkah yang menyebut lease/propagation generic menjelaskan target desain, bukan worker V1.
+
 Retention merupakan lock domain tersendiri dan tidak menambahkan Booking/payment lock ke urutan kanonis umum. Semua jalur Legal Hold dan destructive retention wajib mengikuti urutan berikut:
 
 1. **Lease claim adalah transaksi pendek dan terpisah.** Worker memilih satu RetentionAssignment due dengan `FOR UPDATE SKIP LOCKED`, menaikkan `attempt_count` sebagai fencing generation monotonik, menetapkan `lease_owner` unik untuk eksekusi claim dan `lease_until` berdasarkan database time, lalu commit. Row lock assignment dilepas sebelum worker mengunci RetentionSubject atau melakukan I/O; claim transaction tidak pernah memegang lock domain lain.
@@ -584,6 +586,8 @@ Semua writer yang mengasosiasikan Finance evidence harus mengunci row MediaAsset
 
 ### 16.1 Batas upload, claim, cleanup, dan lock order
 
+V1 hanya mengaktifkan MediaAsset upload/scan/public delivery dan orphan cleanup yang disetujui. Finance evidence archive/original deletion serta generic Booking/Participant retention pada bagian berikut adalah future target; tidak ada worker atau migration V1 untuk mengaktifkannya.
+
 Urutan lock kanonis upload intent adalah domain aggregate/attempt → MediaAssetUploadIntent → MediaAsset. Penyelesaian upload mem-pin exact provider version dan mengubah AUTHORIZED → UPLOADED dengan lock intent dan MediaAsset. Claim mengunci owner aggregate → intent → MediaAsset, lalu secara atomik memasang source association dan mengubah UPLOADED → CLAIMED setelah pemeriksaan CLEAN/purpose/resource. Revoke/expiry memakai urutan intent → MediaAsset dan tidak dapat membalikkan CLAIMED. Asosiasi CMS/Catalog tanpa upload intent mengunci owning aggregate/revision → MediaAsset. Semua jalur association/claim menolak asset-wide latch storage_delete_reserved_at, storage_delete_started_at, atau storage_deleted_at.
 
 SG-008 orphan cleanup lebih dulu mengunci hold yang relevan (RetentionSubject → LegalHoldSubject → LegalHoldCase), lalu MediaAssetUploadIntent → MediaAsset. Worker secara atomik mencadangkan intent DELETING/delete_reserved_at, MediaAsset.storage_delete_reserved_at, dan Outbox sebelum external I/O; worker tidak mengunci source aggregate/association row. Finance archive retention memakai RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset dan tidak mengunci Finance source aggregate atau UploadIntent. Pembuatan/penutupan hold memakai urutan RetentionSubject/LegalHoldSubject/LegalHoldCase/MediaAsset yang sama. Legacy hold mapping yang hilang atau ambigu menghasilkan quarantine/no-action.
@@ -636,12 +640,9 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 ## 19. Kepemilikan keputusan dan batas kontrak
 
-- Keputusan bisnis komersial—DP/FULL, refund, reschedule, H-3, expiry instruksi awal, pembatalan operator, dan batas operasi manual—hanya dimiliki oleh [Register Keputusan Bisnis D2](../business/BusinessDecisions.md). Appendix transaksi ini tidak membuka ulang keputusan CONFIRMED.
-- Model aggregate, pemilik status, invariants lintas domain, dan batas transaction context berada pada [Model Domain dan Kepemilikan Data D3](./DomainModel.md). Dokumen ini memegang detail locking, isolation, idempotency, rollback, dan concurrency.
-- Physical schema, FK/unique/check/trigger, dan migration evidence berada pada D4. Route, DTO, error, dan permission contract berada pada D5. Privacy/security controls berada pada D8; worker/storage/deployment runtime berada pada D9.
-- PrivateTripRequest/Offer tidak menahan kapasitas. GROUP allocation dibuat saat Offer diterima dan Booking dikonversi dalam satu transaction context.
-- Expiry transaksi awal dan BALANCE mengikuti expiry Midtrans yang dikonfigurasi/diverifikasi; expiry provider tidak boleh memperpanjang atau mengubah business deadline D2. Detail keputusan expiry dan deadline dimiliki D2 §2.9.
-- Tidak ada panggilan provider, HTTP, email/WhatsApp, scanner, atau object storage saat transaction lock PostgreSQL masih ditahan. Outbox mencatat efek lanjutan yang harus dijalankan setelah commit.
+Keputusan komersial dan batas operasional NUN dimiliki D2; model aggregate, state, dan pemilik data dimiliki [Domain Model D3](./DomainModel.md); dokumen ini menetapkan transaction context, isolation, lock order, idempotency, rollback, dan concurrency. Physical schema/FK/constraint/migration dimiliki D4; route/DTO/error/permission API dimiliki D5; module boundary dan Outbox envelope dimiliki D6; frontend contract D7; privacy/security D8; worker/storage/deployment runtime D9; test ID, acceptance, dan release gate D10. Peta pemilik keputusan lintas domain berada di [D10 §17.2.1](../testing/TestingStrategy.md).
+
+PrivateTripRequest/Offer tidak menahan kapasitas; GROUP allocation dibuat ketika Offer diterima dan Booking dikonversi dalam satu transaction context. Expiry transaksi provider mengikuti konfigurasi/response Midtrans yang diverifikasi, sedangkan business deadline tetap mengikuti D2 §2.9. Tidak ada provider/HTTP/email/WhatsApp/scanner/object-storage call saat PostgreSQL transaction lock masih ditahan; Outbox mencatat efek setelah commit.
 
 ## 20. Acceptance dan bukti
 
