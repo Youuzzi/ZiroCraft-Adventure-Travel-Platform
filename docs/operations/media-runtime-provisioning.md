@@ -34,9 +34,9 @@ ClamAV lokal memakai default host `127.0.0.1`, port `3310`, dan socket timeout 3
 `media_retention_manager` adalah role grup database `NOLOGIN` untuk menjaga bahwa RetentionSubject/RetentionAssignment hanya dibuat melalui otorisasi approval yang eksplisit. Role ini bukan worker dan tidak membutuhkan koneksi runtime tersendiri. Jangan membuat login atau memberikan membership secara default. Membership hanya boleh diberikan kepada identitas operator yang secara nyata ditetapkan untuk menjalankan proses approval retensi yang sah. Tanpa policy aktif, approver, approval reference, dan `retained_until` yang eksplisit, cleanup tetap fail-closed.
 
 
-## Status
+## Tujuan dan batas provisioning
 
-Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime yang sudah tersedia pada `main` setelah PR #137 di-merge. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment. Runtime tersedia tidak berarti sudah diprovisioning atau siap production; populated-database/storage preflight, secret provisioning, dan E2E staging tetap wajib.
+Panduan ini menetapkan identitas database, privilege, konfigurasi storage/scanner/worker, dan batas jaringan untuk Media Runtime. Baseline NUN V1 menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap menjadi batas integrasi opsional dan bukan prasyarat V1. Endpoint produksi tidak boleh diarahkan ke layanan eksternal sebelum ada keputusan deployment yang disetujui. Provisioning harus tetap dipisahkan dari kontrak runtime: konfigurasi, secret, populated-database/storage preflight, reverse proxy, dan E2E environment wajib diverifikasi sebelum aktivasi.
 
 ## Identitas database scanner
 
