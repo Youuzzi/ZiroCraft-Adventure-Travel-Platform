@@ -57,7 +57,7 @@ Contoh: satu pemesan memilih tiga peserta.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
 8. Booker memilih salah satu payment plan yang telah dikonfirmasi pada [Register Keputusan Bisnis](./BusinessDecisions.md) §2.5. Backend menghitung nominal dari plan tersebut untuk satu PaymentObligation agregat Booking; dampak lifecycle peserta terhadap paid-share dan collectibleBalance mengikuti keputusan D2 dan aturan transaksi D3.
 9. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran internal yang terhubung ke Booking, menyelesaikan pembayaran melalui metode Midtrans yang telah diaktifkan, dan memeriksa statusnya. Detail provider, callback, rekonsiliasi, serta pelunasan dijelaskan pada §5. Tidak ada payment link terpisah, upload bukti pelanggan, atau redirect eksternal sebagai alur V1.
-11. Pemesanan terlihat pada modul Booking di Admin Dashboard.
+10. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
 Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebelum commit, permintaan ditolak dan pemesan diminta memilih ulang. Tidak boleh terjadi kelebihan kapasitas.
 
