@@ -12,7 +12,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 - **Provider**: sistem eksternal, hanya bila integrasi provider benar-benar diaktifkan.
 - Permission selalu diperiksa server-side. Role adalah konfigurasi pemetaan permission, bukan aturan domain.
 - Nama service di kolom tanggung jawab adalah nama konseptual yang boleh disesuaikan saat implementasi; kontrak ownership dan perilaku tidak boleh hilang.
-- IAM-012 (self-service password reset) serta invitation lifecycle terkait kini memiliki migration/runtime, encrypted outbox delivery, CSRF/session binding untuk mutasi Admin, dan PostgreSQL concurrency/rollback tests melalui PR #131. IAM-011 First Owner bootstrap tetap deployment command terpisah; command telah diimplementasikan pada branch PR #137 dan belum tersedia pada `main` sebelum PR di-merge. Eksekusi production tetap prosedur deployment satu kali.
+- IAM-012 (self-service password reset) serta invitation lifecycle terkait memiliki migration/runtime, encrypted outbox delivery, CSRF/session binding untuk mutasi Admin, dan PostgreSQL concurrency/rollback tests melalui PR #131. IAM-011 First Owner bootstrap tetap deployment command terpisah dan telah tersedia pada `main` setelah PR #137 di-merge. Eksekusi production tetap prosedur deployment satu kali.
 
 ## 2. API bootstrap, Health, dan Database
 
@@ -205,7 +205,7 @@ Tidak ada keputusan bisnis yang saat ini menunggu konfirmasi untuk desain Core V
 
 ### 13.2 Pekerjaan engineering ZiroCraft
 
-- Persistence dan lifecycle `PaymentException`, `PaymentExceptionApplication`, `PaymentExceptionResolution`, `PaymentExceptionReturnPayoutAttempt`, serta typed proof target tersedia pada `main` melalui M3B/M3B2. Runtime yang masih harus dibuktikan/diintegrasikan mencakup adapter Midtrans, alur Admin aplikasi receipt dan resolusi underpayment/overpayment serta RETURN_FUNDS, E2E/deployment; upload completion dan scanning proof bergantung pada Media Runtime SG-008 di PR #137.
+- Persistence dan lifecycle `PaymentException`, `PaymentExceptionApplication`, `PaymentExceptionResolution`, `PaymentExceptionReturnPayoutAttempt`, serta typed proof target tersedia pada `main` melalui M3B/M3B2. Runtime yang masih harus dibuktikan/diintegrasikan mencakup adapter Midtrans, alur Admin aplikasi receipt dan resolusi underpayment/overpayment serta RETURN_FUNDS, E2E/deployment. Upload completion dan scanning proof kini menggunakan Media Runtime SG-008 yang tersedia pada `main` setelah PR #137 di-merge.
 - Mekanisme pelepasan CapacityAllocation setelah hasil pembatalan yang sah, termasuk locking, idempotency, dan rekonsiliasi.
 - Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
 - Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
