@@ -997,3 +997,24 @@ D9 parent Media Runtime telah direstrukturisasi dari 420 menjadi 340 baris. Tiga
 - Tidak ada penambahan worker, role, service, database login, adapter, atau infrastructure hanya demi memisahkan modul secara abstrak.
 
 Status D9: Media Runtime parent dan CMS Runtime telah dirapikan; appendix provisioning, backup/recovery, importer, operational readiness, dan RefundPayoutException tetap dipertahankan karena detail operasional/runtime yang unik. Final D9 review masih harus memeriksa stale links, status CURRENT/TARGET, dan consistency test/evidence dengan D10.
+
+## 6.17 Konsolidasi struktur D7 — Frontend Integration
+
+Dokumen `frontend-integration-specification.md` dirapikan dari 807 menjadi 788 baris. Wrapper source yang hanya mengulang provenance untuk Identity, Sitemap, dan Team Directory dihapus; konten spesifik tetap dipertahankan dalam satu parent dengan section yang dapat dinavigasi.
+
+| Bagian | Struktur setelah pass |
+|---|---|
+| §6 | Wire integration Team Directory/CMS/Media yang diperlukan frontend. |
+| §13 | Ringkasan UI autentikasi, MFA, dan pemulihan akun staf. |
+| §14 | Detail Admin Staff Directory, lifecycle staf, session, dan RBAC. |
+| §15 | Sitemap, URL, SEO, dan navigasi website. |
+| §16 | Pengalaman publik dan Admin Team Directory. |
+
+Batas ownership yang harus dijaga pada final D7 pass:
+- D7 owns UI/UX, page/route behavior, responsive/accessibility, loading/error/empty state, frontend API integration, SEO, and browser acceptance.
+- D5 owns route/DTO/error/permission binding per endpoint; D8 owns security policy and authorization enforcement; D3/D4 own domain/schema; D9 owns runtime/media delivery.
+- TeamMemberProfile adalah CMS editorial profile; CrewProfile/CrewRoster adalah operasi kru; Identity User adalah akun staf. Ketiganya tidak boleh disatukan.
+- Public content NUN harus CMS-managed; public website tidak menampilkan login button; Admin tetap aplikasi internal tunggal.
+- Checkout Booker mengisi peserta satu sesi; tidak ada customer account, OTP peserta, participant intake link, atau KTP photo upload.
+
+Status D7: struktur dan source provenance telah dirapikan, tetapi isi Team Directory masih memiliki detail API/model yang beririsan dengan D3/D4/D5/D8/D9. D7 memerlukan final ownership trim dan link/acceptance reconciliation setelah appendix teknis stabil; tidak ada keputusan UI atau API yang dihapus pada pass ini.
