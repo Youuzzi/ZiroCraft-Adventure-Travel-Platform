@@ -37,36 +37,34 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 ### 2.4 Booking dan peserta
 - Setiap peserta adalah record individual dengan stable opaque participant reference; peserta tidak digabung berdasarkan nama/NIK. Booker dan peserta adalah peran yang dapat berbeda.
 - Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp (format 08/62/+62 dinormalisasi), dan email.
-- Data per peserta wajib: nama lengkap sesuai KTP, tanggal lahir, NIK 16 digit (untuk kebijakan WNI-only V1), gender, nomor WhatsApp peserta, alamat terdaftar untuk kebutuhan SIMAKSI, kode booking pendakian/SIMAKSI resmi, nama kontak darurat, hubungan, dan nomor kontak darurat. Nomor WhatsApp/email pemesan juga wajib. Foto/scan KTP tidak dikumpulkan atau diunggah.
+- Data per peserta wajib: nama lengkap sesuai KTP, tanggal lahir, NIK 16 digit (untuk kebijakan WNI-only V1), gender, nomor WhatsApp peserta, alamat terdaftar untuk kebutuhan SIMAKSI, kode booking pendakian/SIMAKSI resmi, nama kontak darurat, hubungan, dan nomor kontak darurat. Nomor WhatsApp/email pemesan juga wajib.
 - Catatan kesehatan/alergi bersifat opsional.
 - Satu Booker mengisi seluruh field wajib pada form peserta yang terpisah untuk setiap orang dalam satu checkout, termasuk anggota rombongan yang tidak hadir. Setiap orang memperoleh record individual. Tidak ada akun/login pelanggan, OTP, konfirmasi individual, participant intake link, token undangan, atau integrasi lookup pihak ketiga yang diasumsikan. Prefill/copy dari Data Pemesan boleh disediakan sebagai kemudahan.
 - Peserta wajib membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
-- NIK adalah data identitas sensitif: simpan sebagai string, enkripsi saat tersimpan, tampilkan secara tersamarkan, batasi akses berdasarkan kebutuhan tugas dan scope Booking/peserta/Departure, catat akses, dan redaksi NIK dari log, analytics, serta audit biasa. V1 tidak mengumpulkan foto/scan KTP dan tidak membuat RestrictedEvidenceRecord untuk KTP.
-- Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Tidak ada batas ukuran, MIME, scanner, upload intent, atau penyimpanan file KTP pada V1 karena foto KTP tidak dikumpulkan.
+- Format tanggal untuk UI Indonesia adalah DD/MM/YYYY.
 - Semua field peserta yang berstatus wajib dikumpulkan langsung pada checkout sebelum Booking dibuat. Setiap peserta memiliki bagian form dan record sendiri; satu persetujuan Booker pada checkout mencakup kebenaran dan tujuan penggunaan data seluruh peserta. Checkout juga menampilkan Privacy Notice NUN versi yang berlaku; `attestation_text_version` mengidentifikasi versi immutable gabungan teks attestation + Privacy Notice dan `data_attested_at` mencatat waktu acknowledgment oleh Booker. Ini adalah bukti versi pemberitahuan yang ditampilkan, bukan klaim bahwa consent merupakan satu-satunya dasar pemrosesan.
-- **Kebijakan identitas V1: WNI-only.** Checkout NUN V1 hanya menerima peserta WNI; kebutuhan bisnis V1 menggunakan input NIK 16 digit; foto/scan KTP tidak dikumpulkan. Ini adalah policy/configuration pada level tenant dan alur checkout, bukan constraint permanen pada shared Core atau database yang mengunci semua tenant sebagai WNI. NIK/KTP tidak otomatis membuktikan kewarganegaraan.
-- **Extensibility Core:** model identitas peserta harus tetap nationality-neutral dan tidak menjadikan NIK sebagai satu-satunya identitas yang secara struktural wajib untuk semua instalasi. Jalur identity-document abstraction (misalnya paspor + negara penerbit) adalah extensibility Core untuk instalasi masa depan, bukan scope NUN V1. NUN V1 tetap memakai policy WNI dan input NIK yang telah dikonfirmasi; tidak ada foto/scan KTP.
+- **Kebijakan identitas V1: WNI-only.** Checkout NUN V1 hanya menerima peserta WNI dan menggunakan input NIK 16 digit. Ini adalah policy/configuration pada level tenant dan alur checkout, bukan constraint permanen pada shared Core atau database yang mengunci semua tenant sebagai WNI. NIK/KTP tidak otomatis membuktikan kewarganegaraan.
+- **Extensibility Core:** model identitas peserta harus tetap nationality-neutral dan tidak menjadikan NIK sebagai satu-satunya identitas yang secara struktural wajib untuk semua instalasi. Jalur identity-document abstraction (misalnya paspor + negara penerbit) adalah extensibility Core untuk instalasi masa depan, bukan scope NUN V1. NUN V1 tetap memakai policy WNI dan input NIK yang telah dikonfirmasi.
 - **Usia peserta V1:** peserta harus sudah berusia minimal 17 tahun pada saat checkout. Usia dihitung server-side dari tanggal lahir dan waktu checkout; peserta di bawah 17 tahun dan parent/guardian attestation tidak didukung pada V1.
-- **Foto KTP:** tidak diminta, tidak diunggah, dan tidak disimpan pada V1. Peserta cukup mengetik NIK dan mengisi data identitas yang diwajibkan.
 - **Gender:** controlled code `MALE`/`FEMALE`, label UI `Laki-laki`/`Perempuan`; referensi eRinjani TNGR yang ditinjau menggunakan `Male`/`Female`.
 - **Persetujuan checkout:** satu pernyataan Booker untuk seluruh data peserta yang diserahkan; server mencatat waktu dan versi teks. Tidak ada klaim bahwa peserta mengonfirmasi sendiri.
 
 ### 2.4.1 Kebijakan Privasi dan Hak Customer — acuan NUN ADVENTURE V1
 
 NUN menggunakan kebijakan privasi yang disampaikan Owner sebagai baseline publik V1 dengan rekonsiliasi identitas yang telah diputuskan: **foto/scan KTP tidak dikumpulkan, tidak diunggah, dan tidak disimpan**. Data yang dikumpulkan meliputi:
-- Identitas peserta: nama lengkap, NIK yang diketik sebagai teks, tanggal lahir, gender, nomor WhatsApp peserta, dan alamat terdaftar yang diketik bila diwajibkan untuk SIMAKSI/izin; kode booking pendakian/SIMAKSI resmi bila diwajibkan; nama, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi bersifat opsional. Foto/scan KTP tidak dikumpulkan, diunggah, atau disimpan.
+- Identitas peserta: nama lengkap, NIK yang diketik sebagai teks, tanggal lahir, gender, nomor WhatsApp peserta, dan alamat terdaftar yang diketik bila diwajibkan untuk SIMAKSI/izin; kode booking pendakian/SIMAKSI resmi bila diwajibkan; nama, hubungan, dan nomor kontak darurat. Catatan kesehatan/alergi bersifat opsional.
 - Kontak Booker: nama, email, dan nomor HP/WhatsApp; kontak peserta juga digunakan sesuai kebutuhan komunikasi trip.
 - Pembayaran: metode, jumlah, tanggal, status, dan referensi transaksi yang tervalidasi dari Midtrans. Jangan menyimpan provider secret atau raw webhook payload sebagai customer payment history.
 
 Tujuan penggunaan: memproses Booking/trip; mengirim notifikasi dan reminder melalui email/WhatsApp; serta membantu NUN melakukan verifikasi identitas peserta saat keberangkatan. Verifikasi dan koordinasi keberangkatan adalah tanggung jawab operasional NUN di luar Core; Core tidak menambahkan attendance/check-in workflow.
 
-Penyimpanan menggunakan database internal instalasi NUN dengan enkripsi dan akses terbatas kepada Admin/staf yang memang berwenang. Ini adalah persyaratan keamanan, bukan klaim bahwa deployment telah selesai: sebelum go-live wajib diverifikasi enkripsi field sensitif, enkripsi database/storage/backup at rest, TLS in transit, least-privilege access, masking, dan audit akses. NIK tetap ciphertext, masked by default, dan tidak masuk log/analytics.
+Penyimpanan menggunakan database internal instalasi NUN dengan enkripsi dan akses terbatas kepada Admin/staf yang memang berwenang. NIK disimpan sebagai string terenkripsi, ditampilkan tersamarkan secara default, aksesnya dibatasi menurut kebutuhan tugas dan scope Booking/peserta/Departure, seluruh akses sensitif diaudit, serta plaintext dilarang masuk log/analytics. Sebelum go-live, ZiroCraft harus memverifikasi enkripsi field sensitif, database/storage/backup at rest, TLS in transit, least-privilege access, masking, dan audit akses.
 
 **Retensi operasional peserta:** data peserta trip dipertahankan sekurang-kurangnya **12 bulan kalender setelah trip selesai** untuk arsip operasional. Ini adalah minimum bisnis NUN, bukan instruksi menghapus otomatis tepat pada bulan ke-12. Permintaan penghapusan setelah trip harus ditinjau per kategori, tujuan yang masih sah, Legal Hold, dan kewajiban audit/keuangan; hapus atau anonimisasi data yang memang sudah boleh dilepas, tetapi pertahankan fakta keuangan/audit dan data minimum yang masih wajib disimpan. Retensi finansial tidak mengikuti TTL PII peserta. Booking yang berakhir tanpa trip memerlukan pemetaan retention-start event lifecycle tersendiri sebelum policy terkait diaktifkan.
 
 Customer dapat meminta akses/melihat data pribadi dan meminta penghapusan setelah trip melalui email atau WhatsApp resmi NUN. NUN menerima dan memverifikasi permintaan melalui kanal tersebut; Admin yang berwenang memproses akses/export atau erasure/anonimisasi secara scoped dan tercatat. V1 tidak menambahkan customer account/portal baru. Permintaan tidak otomatis menghapus data sebelum verifikasi identitas, pemeriksaan kewajiban retensi/Legal Hold, dan audit selesai.
 
-Kontak privasi menggunakan email resmi `nalurinegriadventureindonesia@gmail.com` dan WhatsApp `085782002725`, diterima dari Owner pada 10 Desember 2026. Nilai ini menjadi konfigurasi CMS/SiteConfiguration, bukan konstanta backend. Normalisasi WhatsApp ke E.164 dan verifikasi kanal wajib dilakukan sebelum publish produksi. Alamat publik tidak ditampilkan sampai NUN mengonfirmasikannya.
+Kontak privasi menggunakan kanal resmi NUN pada §2.14. Kontak tersebut menjadi konfigurasi CMS/SiteConfiguration, bukan konstanta backend; nomor WhatsApp harus dinormalisasi ke E.164 dan diverifikasi sebelum dipublikasikan.
 
 ### 2.4.2 Persyaratan SIMAKSI per tujuan
 
@@ -80,7 +78,7 @@ Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila
 - Satu Booking memiliki satu PaymentObligation untuk total tagihan dan satu transaksi provider agregat per tahap pembayaran. Walaupun demikian, Core wajib menyimpan atribusi/alokasi nominal internal per peserta agar pembatalan, refund, pelunasan, dan forfeiture dapat dihitung per peserta. Alokasi bukan transaksi provider individual dan tidak menyatakan siapa yang secara pribadi mengirim uang. Rincian algoritme, pembulatan, rekonsiliasi, dan koreksi audit merupakan tanggung jawab engineering ZiroCraft.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
 - **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50% atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi Booking secara atomik. Peserta menjadi eligible untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada registrasi Operations atau attendance write. Sisa DP tetap jatuh tempo H-3.
-- Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Integrasi gateway otomatis termasuk dalam harga pembangunan; biaya transaksi/provider menjadi tanggungan NUN. Akun merchant belum dimiliki NUN; onboarding menggunakan dokumen Owner dan rekening settlement atas nama Owner. Metode tidak boleh diklaim aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
+- Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Integrasi gateway otomatis termasuk dalam harga pembangunan; biaya transaksi/provider menjadi tanggungan NUN. Identitas merchant dan rekening settlement menggunakan identitas Owner serta rekening atas nama Owner. Metode tidak boleh diklaim aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Rekonsiliasi manual tetap didukung sebagai tindakan Admin atas transaksi nyata yang diverifikasi melalui mutasi rekening/dashboard provider. Admin mencatat fakta transaksi, actor, waktu, referensi, alasan, dan audit melalui Dashboard; proses ini bukan upload bukti pembayaran oleh pelanggan.
 - NUN V1 tidak menyediakan customer payment-proof upload, PaymentSubmission, atau purpose `PAYMENT_PROOF`. Status pembayaran berasal dari fakta transaksi Midtrans yang tervalidasi atau rekonsiliasi manual Admin atas dana yang benar-benar diterima. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
 
@@ -88,8 +86,9 @@ Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila
 - Jika NUN membatalkan trip karena cuaca/force majeure/kuota tidak terpenuhi atau alasan pembatalan operator yang tercakup dalam keputusan ini, pelanggan memilih: refund 100% dari dana yang telah diterima tanpa potongan, atau reschedule ke tanggal lain tanpa biaya tambahan.
 - Ini tidak menetapkan kebijakan pembatalan yang diminta peserta sendiri.
 
-### 2.7 Pembatalan yang diminta peserta — keputusan Owner 9 Desember 2026
-- Kebijakan mengikuti acuan Tigadewa Adventure.
+### 2.7 Pembatalan yang diminta peserta
+
+Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti acuan Tigadewa Adventure.
 - Dasar persentase refund adalah nominal yang benar-benar telah dibayarkan peserta yang membatalkan, bukan total harga Booking.
 - H-14 atau lebih awal: refund 100% dari nominal yang telah dibayarkan.
 - H-13 sampai H-7: refund 50% dari nominal yang telah dibayarkan.
@@ -109,14 +108,14 @@ Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila
 - **Late payment:** pembayaran yang benar-benar terjadi setelah deadline tidak mengaktifkan kembali Booking secara otomatis. Sistem menandainya untuk rekonsiliasi; Admin memeriksa status transaksi dan ketersediaan kapasitas. Jika tidak dapat dipenuhi, dana ditangani melalui prosedur refund yang berlaku. Callback terlambat yang membuktikan transaksi provider berhasil sebelum deadline harus dibedakan dari pembayaran yang benar-benar dilakukan setelah deadline.
 - **Pelunasan H-3 — keputusan Owner 9 Desember 2026:** jika peserta tidak melunasi sisa kewajiban teralokasinya sampai tenggat H-3, peserta terkait dinyatakan hangus, slot peserta tersebut hangus, seluruh paid-share peserta tersebut hangus tanpa refund, dan unpaid remainingAmount tidak lagi ditagih. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin. Aturan H-3 berbeda dari expiry transaksi provider pada pembayaran awal FULL/DEPOSIT.
 
-### 2.10 Operasional PRE_TRIP dan roster kru — keputusan scope terkonfirmasi
+### 2.10 Operasional PRE_TRIP dan roster kru
 - SG-003 V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
 - SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
-### 2.11 Direktori Tim dan Pemandu — keputusan Owner 10 Desember 2026
+### 2.11 Direktori Tim dan Pemandu
 
-- Modul direktori publik Tim/Pemandu ditambahkan ke scope V1 dan termasuk dalam nilai proyek Rp7.800.000 sebagai bagian CMS terstruktur.
+Keputusan penambahan direktori publik Tim/Pemandu disetujui Owner pada 10 Desember 2026 dan termasuk dalam nilai proyek Rp7.800.000 sebagai bagian CMS terstruktur.
 - Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
 - Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
 - Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
@@ -126,17 +125,15 @@ Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila
 - Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
 - ZiroCraft bertanggung jawab atas desain Core, schema, API, authorization, dan implementasi; NUN menyediakan serta memverifikasi data/foto/kredensial profil dan kontak resmi.
 
-### 2.12 Unpaid share saat peserta CANCELLED sebelum H-3 — keputusan CLOSED 10 Desember 2026
+### 2.12 Unpaid share saat peserta CANCELLED sebelum H-3
 
-Jika pembatalan satu peserta disetujui sebelum H-3, seluruh unpaid remainingAmount peserta tersebut langsung dikeluarkan dari collectibleBalance/tagihan BALANCE Booking. Tidak ada kewajiban bagi peserta ACTIVE lain untuk menanggung unpaid share tersebut; tidak ada penagihan sisa atas nama peserta CANCELLED. Gross PaymentObligation.amount_due dan transaksi provider historis tetap menjadi snapshot/fakta agregat dan tidak ditulis ulang. Paid-share peserta CANCELLED tetap dihitung secara individual dan refund mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0%. Slot peserta hangus dan tidak dialihkan otomatis. Pada H-3 atau lebih dekat, tidak ada refund; unpaid remainder tetap dihapus dari collectibleBalance dan slot hangus. Status peserta tetap terminal CANCELLED.
-
-Keputusan ini dikonfirmasi Owner pada 10 Desember 2026. Engineering harus memperbarui collectibleBalance dan merevoke/supersede PaymentInstruction BALANCE yang stale secara atomik/idempoten setelah cancellation disetujui.
+Keputusan Owner pada 10 Desember 2026: jika pembatalan peserta disetujui sebelum H-3, unpaid remainingAmount peserta tersebut langsung dikeluarkan dari collectibleBalance dan tidak dialihkan kepada peserta ACTIVE lain. Gross PaymentObligation.amount_due serta transaksi provider historis tetap menjadi snapshot/fakta agregat dan tidak ditulis ulang. Paid-share peserta CANCELLED mengikuti refund policy pada §2.7; slot peserta hangus dan tidak dialihkan otomatis. Engineering merevoke/supersede PaymentInstruction BALANCE yang stale secara atomik/idempoten. Aturan ini melengkapi H-3 unpaid-balance deadline pada §2.9.
 
 ### 2.13 Departure ABORTED — batas operasional internal NUN
 
 Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta, komunikasi, dan remedy komersial melalui SOP/internal mereka. Core V1 tidak menyediakan workflow remedy ABORTED, kalkulasi kompensasi, refund otomatis, reschedule otomatis, atau perubahan Booking/capacity akibat abort. Core hanya mencatat fakta lifecycle TripExecution ABORTED, Departure ABORTED, dan Departure History sesuai kontrak Operations. Penanganan internal NUN tidak menjadi OPEN DECISION atau acceptance scope sistem.
 
-### 2.14 Kontak resmi untuk konfigurasi frontend — diterima 10 Desember 2026
+### 2.14 Kontak resmi NUN untuk konfigurasi instalasi
 
 Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia, WhatsApp 085782002725, dan email nalurinegriadventureindonesia@gmail.com. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia +6285782002725) dan diverifikasi oleh Owner sebelum link wa.me produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
 
@@ -149,15 +146,15 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati. Metode yang dapat digunakan mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN; biaya transaksi/provider ditanggung NUN. Metode tidak boleh ditampilkan sebagai aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Domain dan hosting berada di luar harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN. Domain resmi final dikonfirmasi pada onboarding deployment.
 - Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure hanya menjadi referensi arah UI/UX, bukan sumber konten atau identitas NUN.
-- Konten halaman, foto/video, paket, destinasi, itinerary, inclusions/exclusions, galeri, profil perusahaan, dan informasi bisnis dikelola NUN melalui CMS/Catalog setelah sistem tersedia.
+- Materi konten dan aset brand diserahkan NUN saat onboarding; pembagian tanggung jawab pengelolaan konten setelah handoff mengikuti §2.2.
 - Alamat publik NUN belum dikonfirmasi dan tidak boleh ditampilkan sebagai alamat resmi sebelum Owner menyetujuinya.
 
 ### 3.2 Informasi operasional yang tidak memblokir desain
 - SLA pengembalian dana tidak dijanjikan sebagai komitmen publik sampai NUN menentukan target. Finance V1 tetap mencatat persetujuan dan payout aktual tanpa mengotomatisasi janji SLA.
 - Penyesuaian harga Meeting Point dikonfigurasi ZiroCraft. Jika NUN belum menetapkan biaya khusus, nilai awal adalah nol; konfirmasi nilai dilakukan saat konfigurasi katalog dan tidak menghambat desain.
-- NUN telah menetapkan retensi operasional data peserta sekurang-kurangnya 12 bulan kalender setelah trip selesai. Dasar hukum formal, kategori retensi finansial, dan pengecualian lain perlu diverifikasi oleh NUN/legal owner sebelum policy terkait diaktifkan. Retensi bukan perintah penghapusan otomatis tepat pada bulan ke-12.
-- Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi yang benar-benar berlaku. Tidak ada upload foto KTP pada V1; peserta mengisi NIK sebagai teks.
-- Penanganan peserta dan remedy komersial jika perjalanan yang sudah dimulai dihentikan (Departure ABORTED) merupakan SOP/internal NUN di luar workflow Core V1; bukan keputusan bisnis terbuka atau acceptance scope sistem.
+- Persetujuan dasar hukum formal, kategori retensi finansial, dan pengecualian lain mengikuti kebijakan privasi §2.4.1 dan harus diperoleh sebelum policy terkait diaktifkan.
+- Persyaratan dokumen khusus gunung/izin mengikuti §2.4.2 dan hanya ditambahkan bila ketentuan resmi tujuan telah diverifikasi.
+
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
