@@ -378,7 +378,7 @@ Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 Allowlist: ACTIVE, SUPERSEDED, REVOKED.
 - ACTIVE → SUPERSEDED saat instruksi baru menggantikan instruksi lama untuk obligation/stage yang sama.
 - ACTIVE → REVOKED oleh Admin berwenang.
-- Masa berlaku habis diturunkan dari valid_until; bukan status tersimpan.
+- Masa berlaku tidak menjadi status tersimpan. Untuk generic/legacy instruction, expiry dapat diturunkan dari `valid_until`; pada NUN V1 Midtrans, expiry provider yang otoritatif disimpan pada target additive `provider_expires_at`. Kolom legacy `valid_until` bukan sumber expiry provider dan tidak boleh dipakai untuk mengarang TTL.
 - Instruksi aktif harus sesuai payment plan dan stage.
 
 #### 2.5 PaymentSubmission — generic manual-payment extension only
