@@ -127,7 +127,7 @@ Foundation, database gate, dan identity/security dapat berjalan paralel secara t
 
 | Requirement group | Modul utama | Canonical references |
 |---|---|---|
-| Foundation, package boundaries, delivery | 01, 02 | [Backend Module Blueprint](./backend-module-implementation-blueprint.md), [Engineering Quality Strategy](../architecture/engineering-quality-strategy.md), [Implementation Readiness Planning](./implementation-readiness-planning.md) |
+| Foundation, package boundaries, delivery | 01, 02 | [Backend Module Blueprint](./backend-module-implementation-blueprint.md), [Engineering Quality Strategy](../architecture/engineering-quality-strategy.md), [Implementation Readiness Planning](./backend-testing-specification.md) |
 | Identity, authorization, privacy, security | 03, 08, 12–13, 15–16 | [Authentication and Authorization](../api/authentication-and-authorization.md), [Identity Security Specification](./identity-security-implementation-specification.md), [Backend Authorization Matrix](./backend-authorization-matrix.md) |
 | Schema, migration, database isolation | 02 and each dependent module | [Schema Status](../domain/schema-implementation-status-and-readiness.md), [Logical Schema](../domain/postgresql-logical-schema.md), [Data Dictionary](../domain/postgresql-data-dictionary.md), [DDL Design](../domain/postgresql-ddl-design.md), [Deployment and Data Isolation](../architecture/deployment-and-data-isolation.md) |
 | CMS, Media Runtime, provisioning | 04, 12–13, 16 | [CMS Runtime](./cms-runtime-implementation-specification.md), [Media Runtime](./media-runtime-implementation-specification.md), [Media Provisioning](../operations/media-runtime-provisioning.md) |
@@ -136,7 +136,7 @@ Foundation, database gate, dan identity/security dapat berjalan paralel secara t
 | Booking, identity intake, payment | 08–09, 12 | [Booking Public Checkout Design](./booking-public-checkout-design.md), [Booking Runtime](./booking-runtime-implementation-specification.md), [Booking/Payment API](../api/api-contracts-booking-payment-v1.md) |
 | Midtrans, refund, Finance, exception | 09–10, 13–16 | [Client Decisions](../business/client-decisions-and-open-items.md), [Refund/Payout Exception Runtime](./refund-payout-exception-runtime-specification.md), [Finance Importer](../operations/finance-reconciliation-importer.md), [Operations/Finance API](../api/api-contracts-operations-finance-outbox-v1.md) |
 | Private Trip | 11–12 | [Booking/Payment API](../api/api-contracts-booking-payment-v1.md), [Private Trip Lifecycle Audit](../audits/private-trip-request-offer-lifecycle-audit.md), [Booking Runtime](./booking-runtime-implementation-specification.md) |
-| Testing, traceability, evidence | 15 and each module | [Backend Testing Specification](./backend-testing-specification.md), [Backend Data Traceability](./backend-data-traceability.md), [Readiness Planning](./implementation-readiness-planning.md) |
+| Testing, traceability, evidence | 15 and each module | [Backend Testing Specification](./backend-testing-specification.md), [Backend Data Traceability](./backend-data-traceability.md), [Readiness Planning](./backend-testing-specification.md) |
 | Deployment, backup, recovery, release | 16 | [Operational Readiness](./operational-readiness-specification.md), [Backup and Recovery](../operations/backup-and-recovery-v1.md), [Deployment and Data Isolation](../architecture/deployment-and-data-isolation.md) |
 
 ## 6. Status awal yang dipertahankan
