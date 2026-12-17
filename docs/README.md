@@ -89,7 +89,7 @@ Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appe
 - [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — sumber keputusan bisnis yang sudah dipetakan ke D2.
 - [Backend Data Traceability](implementation/backend-data-traceability.md) — source mapping yang sedang diserap ke D3/D4/D5/D10.
 - [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang sedang diserap ke D2/D5/D7.
-- [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — source runtime roster untuk D3/D5/D6/D7/D8/D10; route-level CSRF coverage masih harus direkonsiliasi.
+- [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — source/provenance roster yang kontennya sudah diserap ke D3/D5/D6/D7/D8/D10; route-level CSRF remediation tetap menjadi blocker yang dilacak di T.
 - [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — provenance implementasi SG-008; kontrak runtime ada pada D9 parent dan progres ada pada T.
 
 - [Matriks Rekonsiliasi Sumber](implementation/documentation-consolidation-assessment.md) — crosswalk section-level D1–D10; bahan sementara yang dihapus setelah konsolidasi dan final verification selesai.
