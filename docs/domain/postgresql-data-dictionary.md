@@ -407,38 +407,8 @@ A hold arriving during archive copy is checked after copy and before the delete-
 For integrity, add UNIQUE (id, media_asset_id) on archive rows and a composite FK from any archive-source row carrying media_asset_id to (finance_evidence_archives.id, finance_evidence_archives.media_asset_id); alternatively the deferred trigger must verify the same identity on every insert and before VERIFIED. Typed source FK identity must also be checked against its source row's MediaAsset pointer. A simple single-FK-per-row CHECK does not establish that archive and source reference the same MediaAsset.
 
 
-## Cross-audit field/constraint Retention dan Finance archive — 12 Desember 2026
+## 16. Provenance baseline schema
 
-- Field-level target RetentionAssignment (policy composite FK, immutable snapshots, `attempt_count`/`lease_owner`/`lease_until` fencing, propagation counters) cocok dengan Logical Schema, DDL Design, dan Transaction Specifications. Legacy `retention_days` baseline tetap dibedakan dari canonical `duration_value + duration_unit` target; hanya nilai legacy positif yang boleh dipetakan ke DAY.
-- Finance archive fields/nullability/status and typed source-map identity are consistent with DDL Design: required version-pinned archive metadata, `verified_at` iff VERIFIED, immutable archive generations, one typed source per row, composite same-MediaAsset FK, and deferred completeness guard. Source FKs are retained; only original binary deletion is eligible after VERIFIED and final Legal Hold/dependency checks.
-- Ini adalah pemeriksaan lintas dokumen yang dibatasi pada target Retention/Finance archive; bukan audit lengkap seluruh 120 Prisma models/tables atau setiap field/constraint. Finance archive dan generic Booking/Participant retention belum tersedia pada `main`.
+Baseline pembacaan schema pada dokumen ini adalah Prisma `main` commit `65e13f52b537bfb7b213f3952837963a36d6e938`, dengan 120 Prisma models dan 37 migration directories. Status implementasi tabel/kolom ditentukan dari schema serta migration pada baseline tersebut, bukan dari snapshot audit yang lebih lama.
 
-
-### Baseline table inventory reconciliation — 12 Desember 2026
-
-- Added the missing baseline `refund_policies` table definition. It exists in Prisma/main as `RefundPolicy` and is referenced by Logical Schema and DDL Design; it is not a target additive table.
-- Catatan inventory di atas adalah snapshot sebelum M2A/M2E/M3A/M3C/M3E/M3F. Status `main` terkini: `PublicBookingAccessGrant` dan `PublicPrivateTripRequestAccessGrant` (M2A), participant refund transaction-source join (M3A), typed Finance reconciliation (M3C), DepartureCrewRosterEntry (M2E), expense void (M3E), dan FinanceAdjustment reversal/idempotency (M3F) sudah tersedia. Finance report export jobs (M3D) tetap target dan belum tersedia di `main`. PaymentException, RefundPayoutException, dan binding proof upload-intent M3B2 tersedia di Prisma/migration `main`.
-- This is a source-inventory correction, not a schema change. All baseline table/field rows still require full cross-audit against SQL types, constraints, indexes, and migration evidence.
-
-### Target column presence reconciliation against Prisma `main` — 12 Desember 2026
-
-- Snapshot inventory bertanggal 12 Desember 2026 pernah menandai kolom target pada `booking_cancellation_requests`, `refunds`, `booking_participants`, `expenses`, `finance_adjustments`, dan `audit_events` sebagai belum tersedia. Pemeriksaan Prisma serta migration `main` mengonfirmasi kolom/relasi M2D, M3A, M2G, M2E, M3E, dan M3F kini tersedia; catatan historis tersebut bukan status terkini.
-- `registered_address_ciphertext` adalah nama field fisik canonical pada `main`, bukan nama legacy. Nama sebelumnya `ktp_address_ciphertext` adalah nama historis untuk alamat teks terenkripsi dan bukan foto/file KTP.
-- M2E/M3E/M3F dan provenance/riwayat terkait berada pada `main`; data dictionary tetap memerlukan pemeriksaan menyeluruh setiap field, nullability, constraint, index, dan migration. Jangan menganggap kolom `refund_policy_snapshot_id` atau Finance export yang tercantum dalam target sebagai bukti implementasi Prisma `main`.
-
-
-
-## Implementasi schema M2E, M3E, dan M3F pada `main` — 12 Desember 2026
-
-Definisi berikut telah menjadi schema pada `main` melalui PR #128. Bagian inventory historis yang menyebut kolom/relasi ini belum tersedia menggambarkan kondisi sebelum merge.
-
-| Tabel | Kolom/relasi utama | Aturan integritas |
-|---|---|---|
-| `crew_profiles` | `id`, `full_name`, `public_bio`, `phone_private`, `status`, `version`, timestamp | Profil kru operasional terpisah dari User/Admin dan aggregate Team Directory CMS. Version wajib positif dan dipakai untuk optimistic concurrency. |
-| `departure_crew_roster_entries` | `id`, `departure_id`, `crew_profile_id`, `role_label`, `notes`, `created_by_user_id`, `updated_by_user_id`, `version`, timestamp | FK ke Departure, CrewProfile, dan dua actor User; role label nonblank; version positif; satu normalized role per Departure; optimistic concurrency. Insert `DepartureHistoryRecord` mengambil snapshot roster (`crewName`, `roleLabel`) melalui trigger; nomor kontak dan notes tidak disalin. |
-| `expenses` | Kolom existing ditambah `void_reason`, `voided_at`, `voided_by_user_id`, `void_provenance_status` | Void hanya dari RECORDED ke VOIDED. VOIDED terminal dan immutable. Provenance untuk void baru wajib lengkap; riwayat VOIDED tanpa provenance tidak diberi actor/reason/waktu rekaan. |
-| `finance_adjustments` | Kolom existing ditambah `reversal_of_adjustment_id`, `idempotency_record_id` | Data append-only. Maksimal satu reversal per adjustment; reversal harus penuh dengan nominal berlawanan serta reference/currency yang sama. Actor, reason, dan idempotency wajib untuk write baru; NULL historis dipertahankan. |
-
-M3E menggunakan endpoint `POST /admin/finance/expenses/{expenseId}/void`, permission `finance.expense.void`, step-up 300 detik, dan `Idempotency-Key`. M3F menggunakan `POST /admin/finance/adjustments`, permission `finance.adjustment.create`, step-up 300 detik, dan `Idempotency-Key`; nominal reversal diturunkan server dari adjustment sumber. Semua audit HUMAN yang relevan ditulis atomik dalam transaksi bisnis.
-
-**Snapshot historis setelah PR #129 dan sebelum PR #128–#138 selesai direkonsiliasi:** `main` memiliki 110 Prisma models dan 17 migrations; CI exact-head #48974477328 SUCCESS. Baseline `main` saat ini adalah 120 Prisma models dan 37 migration directories pada commit `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS.
+Rincian canonical `crew_profiles`, `departure_crew_roster_entries`, `expenses`, dan `finance_adjustments` berada pada tabel domain di §6 dan §8. M2E/M3E/M3F adalah provenance migration, bukan blok schema kedua. Finance report export jobs, generic Booking/Participant retention, identity-policy abstraction, dan Finance evidence archive tetap target additive yang belum tersedia pada baseline.
