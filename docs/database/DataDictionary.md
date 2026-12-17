@@ -300,7 +300,7 @@ Manifest aktif adalah read model dari Booking, BookingParticipant, dan CapacityA
 
 ### 16.1 Provenance SG-001/M1A — cleanup upload KTP
 
-Migration M1A menghapus TemporaryRestrictedUpload, upload state, scanner metadata, storage reference, claim KTP, dan dependency checkout terkait. Pada schema sekarang, RestrictedEvidenceRecord tetap generik dengan composite FK participant+Booking; tidak ada KTP_FRONT-specific CHECK/index atau upload dependency. Rincian SQL function, trigger, index, dan populated-database preflight berada pada [Database Design](./DatabaseDesign.md) §12.5. Bagian ini hanya mencatat batas field dictionary saat ini; jangan membuat migration cleanup kedua atau menghapus record/object historis yang masih terikat retensi/Legal Hold.
+Migration M1A menghapus TemporaryRestrictedUpload, upload state, scanner metadata, storage reference, claim KTP, dan dependency checkout terkait. Pada schema sekarang, RestrictedEvidenceRecord tetap generik dengan composite FK participant+Booking; tidak ada KTP_FRONT-specific CHECK/index atau upload dependency. Rincian SQL function, trigger, index, dan populated-database preflight berada pada [Database Design](./DatabaseDesign.md) §11.5. Bagian ini hanya mencatat batas field dictionary saat ini; jangan membuat migration cleanup kedua atau menghapus record/object historis yang masih terikat retensi/Legal Hold.
 
 Physical schema ditentukan oleh Prisma schema dan migration chain yang menjadi sumber D4. Exact commit, model/migration inventory, CI/test run, dan verifikasi environment dicatat hanya pada tracker T.
 
@@ -335,7 +335,7 @@ D2 memiliki keputusan kebijakan retensi operasional; D8 memiliki privacy/erasure
 
 ### 17.3 Finance evidence archive — target future schema
 
-Finance evidence archive adalah target additive dan bukan bagian dari schema baseline. Data dictionary mencatat makna objek/field; DDL, constraint, index, deferred trigger, dan migration order hanya dimiliki [Database Design](./DatabaseDesign.md) §§14–15.
+Finance evidence archive adalah target additive dan bukan bagian dari schema baseline. Data dictionary mencatat makna objek/field; DDL, constraint, index, deferred trigger, dan migration order hanya dimiliki [Database Design](./DatabaseDesign.md) §§13–14.
 
 | Target object | Makna data |
 |---|---|
