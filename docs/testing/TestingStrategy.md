@@ -1674,7 +1674,7 @@ Critical path Booking berbayar: Foundation/Database → Identity/Security → Ca
 | IRP-04 | CSRF/authorization route coverage tidak merata | Inventory seluruh cookie mutation, guard coverage, valid/invalid token tests, permission-denial and resource-scope tests. |
 | IRP-05 | Owner bootstrap dan credential custody | One-time production procedure, verified approver, secure credential handoff, MFA, audit, recovery path. |
 | IRP-06 | Populated database belum diverifikasi | Client-specific preflight, migration/backfill disposition, catalog assertions, compatibility and rollback evidence. |
-| IRP-07 | Legal basis/duration retention belum lengkap untuk kategori tertentu | Legal/Owner approval, explicit policy duration/unit, typed subject assignment, Legal Hold behavior, restore/recovery test. |
+| IRP-07 | Legal basis/duration belum lengkap untuk kategori retensi opsional yang kelak diaktifkan | Sebelum kategori tersebut diaktifkan, Legal/Owner menyetujui duration/unit, typed subject assignment, Legal Hold, dan restore/recovery test. Ini bukan gate peluncuran umum NUN V1 dan tidak mengaktifkan generic Booking/Participant/Finance retention worker. |
 | IRP-08 | Media local runtime belum membuktikan staging/VPS production | Persistent volume, ClamAV, reverse proxy/no-store, storage preflight, backup/recovery, staging E2E. |
 | IRP-09 | Refund/Finance evidence dan archive boundaries | Complete payout/refund workflow, source reconciliation, private MediaAsset permission, no unsafe deletion, exact evidence. |
 | IRP-10 | CI/test result tidak mewakili seluruh environment | Exact SHA/run evidence plus separate browser, populated DB/storage, provider, staging and production verification. |
