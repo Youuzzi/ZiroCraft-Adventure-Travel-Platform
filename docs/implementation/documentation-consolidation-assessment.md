@@ -1272,3 +1272,22 @@ Tiga appendix D6 yang sudah tidak memiliki konten unik dihapus dari branch. Appe
 - D10 tetap menjadi pemilik katalog pengujian, traceability, acceptance, release gates, dependency, residual risks, dan sign-off evidence. Tracker T tetap menjadi pemilik status progres aktual.
 
 Pemeriksaan ini belum menggantikan crosswalk isi setiap test ID terhadap file test executable dan CI evidence. Kehadiran test ID di D10 tetap merupakan spesifikasi/target pengujian, bukan klaim bahwa test sudah dijalankan atau lulus.
+## 6.31 Konsolidasi struktur D8 dan audit ownership D9 — 18 Desember 2026
+
+### D8 — Identity, Privacy, dan Authorization
+
+- Bagian perlindungan NIK/identitas peserta sebelumnya berada setelah bagian security cross-reference, sehingga dokumen menutup daftar referensi sebelum policy NIK selesai.
+- Bagian perlindungan NIK dipindahkan menjadi §15 sebelum security cross-reference yang kini menjadi §16; subbagian dinomori ulang konsisten menjadi §15.1–§15.6.
+- Matriks authorization memiliki API edge/deployment boundary yang sebelumnya ditempatkan setelah §8 konfigurasi, dengan label §6 yang tidak sesuai urutan. Materi dipindahkan ke posisi setelah actor/context (§2) dan sebelum permission catalog (§3), serta diberi heading eksplisit sebagai batas API edge dan deployment authorization.
+- Isi policy, permission, negative cases, dan kontrak boundary dipertahankan; perubahan ini hanya memperbaiki urutan ownership dan navigasi. D8 tetap pemilik policy identity/privacy/security; matriks authorization tetap appendix untuk permission/resource-scope yang rinci.
+
+### D9 — Runtime dan operational appendices: temuan audit lanjutan
+
+- `media-runtime-implementation-specification.md` memiliki urutan section utama §1–§16 yang konsisten; detail cleanup, retention, Legal Hold, Finance archive boundary, serta activation gates terkonsentrasi pada §11–§15.
+- `media-runtime-provisioning.md` memegang detail provisioning database workload, direct upload capability, private preview, public delivery, ClamAV, safe variants, dan fail-closed operation. Detail ini bersifat runbook dan tidak boleh diringkas menjadi sekadar ringkasan runtime di parent.
+- `backup-and-recovery-v1.md` memegang kontrak backup set, verification, controlled restore, quarantine, dan batas tanpa Recovery Control Journal; jadwal/off-site/RPO/RTO/retensi backup tetap deployment decision, bukan nilai yang boleh diasumsikan.
+- `finance-reconciliation-importer.md` memegang kontrak workload database login khusus, trigger trust boundary, normalized input, per-row transaction, idempotency, dan audit. Ini merupakan operational Finance importer appendix, bukan bagian dari Media Runtime.
+- `operational-readiness-specification.md` masih memiliki materi tambahan setelah §13: environment security variables, restore-time enforcement/Finance archive reconciliation, MediaAsset lifecycle migration gates, dan API edge/workload/deployment boundary. Materi tersebut memiliki beberapa owner berbeda (D8 security/configuration; D9 recovery/media activation; D6/D8 installation/API boundary). Karena isi tersebut masih menyatu pada satu file, crosswalk section-level dan pemindahan ke owner yang tepat belum selesai; jangan menganggap D9 telah final atau menghapus appendix ini.
+- `cms-runtime-implementation-specification.md` tetap menjadi appendix runtime CMS yang memiliki lifecycle revision, Team Directory, publication, API, dan test matrix tersendiri. `refund-payout-exception-runtime-specification.md` tetap menjadi appendix runtime Payment untuk exceptional payout/proof; keduanya hanya dirujuk D9 bila membahas integrasi media, bukan dipindahkan seluruhnya ke D9.
+
+Pemeriksaan ini belum menjalankan CI dan belum menyatakan D8/D9 sign-off. Langkah berikutnya adalah menyelesaikan pemetaan section tambahan Operational Readiness ke owner D6/D8/D9, lalu memeriksa duplikasi teknis antar parent dan appendix terhadap source `main`.
