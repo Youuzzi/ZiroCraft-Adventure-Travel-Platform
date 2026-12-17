@@ -170,3 +170,50 @@ Branch: `docs/domain-documentation-reconciliation`.
 6. Perbarui `docs/README.md` dan root `README.md` setelah parent stabil.
 7. Jalankan link/heading/markdown checks dan final diff review.
 8. CI hanya sekali pada penutupan dokumentasi; merge setelah CI sukses dan diff disetujui.
+
+## 8. Crosswalk section-level — API (D5)
+
+D5 dipertahankan sebagai keluarga API: satu overview/convention parent dan appendix teknis domain hanya untuk kontrak yang memang unik. Ringkasan endpoint tidak boleh menyalin seluruh DTO/permission/error yang sudah menjadi otoritas di appendix.
+
+| Sumber | Heading/section sumber | Konten unik yang wajib dipertahankan | Tujuan D5 | Tindakan rekonsiliasi |
+|---|---|---|---|---|
+| `api-contracts-v1.md` | §1, §1.1, §1.2 | UUID, timestamp, money decimal string, response envelope, pagination, error envelope, domain error format | Konvensi API | Jadikan satu-satunya definisi convention; hapus salinan convention di appendix domain. |
+| `api-contracts-v1.md` | §2, §9.1, §9.2 | Admin session, MFA, invitation, password recovery, Owner bootstrap, user lifecycle boundaries | Authentication overview; detail security ke D8 | Pertahankan ringkasan route; detail session/MFA/security policy di D8. |
+| `api-contracts-v1.md` | §3–§8 | Public website, CMS/Media, Catalog/Pricing/Scheduling, Booking/Payment/Refund, Operations/Crew, Finance | Ringkasan API domain | Pertahankan overview singkat; DTO/route/error detail tetap pada appendix domain yang menjadi otoritas. |
+| `api-contracts-v1.md` | §9–§11 | Identity, Audit, Outbox, Restricted Evidence, idempotency/concurrency, permission catalog | Cross-domain API rules | API semantics di D5; privacy/security policy di D8; Outbox runtime di D9. |
+| `api-contracts-v1.md` | §12, §427–§459, §460–§650 | API boundaries, keputusan peserta/pembayaran, finance proof read, MediaAsset lifecycle gate, Midtrans merchant ownership/onboarding, status/reconciliation/refund, integration acceptance | Integrations dan API acceptance | Hapus heading append-only yang menduplikasi §1–§12; pertahankan detail Midtrans merchant ownership, status mapping, refund, dan acceptance unik. |
+| `api-contracts-booking-payment-v1.md` | §1 | Domain API conventions dan idempotency | Booking/Payment appendix | Gabungkan hanya aturan khusus domain; convention umum tetap di parent. |
+| `api-contracts-booking-payment-v1.md` | §2, §2.0–§2.3 | Checkout anonim, Booker/participant input, create/read Booking, checkout context, public access grant, slot/participant records | Booking routes | Pertahankan route, DTO, error, grant/cookie boundary; tandai runtime Booking/checkout belum tersedia. |
+| `api-contracts-booking-payment-v1.md` | §3 | Private Trip Request/Offer create/read/admin/accept/decline, public access grant, close semantics | Private Trip routes | Pertahankan endpoint dan atomic close/revocation; tandai runtime Request/Offer belum tersedia. |
+| `api-contracts-booking-payment-v1.md` | §4.1–§4.6 | PaymentObligation agregat per Booking, gross vs collectible, participant allocation read, payment instruction, Midtrans, transaction audit, MediaAsset boundaries | Payment routes | Pertahankan DTO/semantics; DP 50% atau FULL 100% saja, satu obligation per Booking, stable largest-remainder ledger. |
+| `api-contracts-booking-payment-v1.md` | §6 | PaymentException, late/under/overpayment, reconciliation, idempotency | PaymentException routes | Bedakan persistence/runtime subset dari Midtrans webhook dan proof upload flow yang belum lengkap. |
+| `api-contracts-booking-payment-v1.md` | §7–§8 | Customer cancellation/reschedule, H-14/H-13..H-7/H-6..H-0 refund policy, payout | Cancellation/Refund routes | Pertahankan policy snapshot dan error; detail business rules di D2. |
+| `api-contracts-booking-payment-v1.md` | §9–§12 | Sensitive data access, domain error, migration dependency, confirmed participant/payment rules | API authorization and acceptance | API access contract di D5; data privacy policy di D8; decision owner di D2. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | §1–§2.2 | CMS Page, SiteConfiguration, fixed templates, revision lifecycle, admin/public routes | CMS API | CMS Page runtime MAIN; SiteConfiguration management route dibedakan dari published configuration read. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | §2.3–§2.4 | Navigation/FAQ source editing dan public projections | CMS target routes | Tandai TARGET; CMS Page runtime bukan bukti Navigation/FAQ management API tersedia. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | §2.5–§2.6 | Team Directory Admin/Public, TeamMemberProfile DTO, public safe projection | Team Directory API | Runtime MAIN; pertahankan DTO, publish rules, public safe response, dan media association. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | §3.1–§3.2 | CMS/Catalog Media upload intent, complete, rescan, make-public, publication gate, MediaAsset lifecycle | Media API | Runtime MAIN untuk CMS/Catalog Media; wire response berbeda antar controller harus dipertahankan; security di D8 dan operations di D9. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | §3.3, §4–§7 | Gallery, Destination/TravelProduct, package/inclusion/MeetingPoint/add-on, itinerary, Scheduling/availability | Catalog/Pricing/Scheduling API | Tandai TARGET; schema saja bukan bukti route runtime. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | §8–§10, §3.1.3 | Permission catalog, error codes, completeness checklist, deletion-reservation/tombstone gate | API rules and acceptance | Permission catalog diselaraskan dengan migration/source; tombstone semantics di D4/D8/D9 dirujuk, tidak diduplikasi. |
+| `api-contracts-operations-finance-outbox-v1.md` | §1, §1.1 | Route subset yang benar-benar ada pada main, source controller, status CSRF | Runtime API inventory | Perbarui origin/main menjadi main; RefundPayoutException proof complete/scanning sudah MAIN. |
+| `api-contracts-operations-finance-outbox-v1.md` | §2 | Departure participant manifest dan roster data | Manifest API | Pertahankan manifest/roster; tidak ada participant public link. |
+| `api-contracts-operations-finance-outbox-v1.md` | §3 | TripExecution dan checklist eksekusi | Non-Core-V1 target | Jangan masukkan PRE_TRIP readiness/checklist/evidence ke Core V1; hapus dari active V1 endpoint list. |
+| `api-contracts-operations-finance-outbox-v1.md` | §4–§5 | CrewProfile, CrewRoster, distinction from TeamMemberProfile, Departure history | Operations API | Pertahankan roster CRUD; tidak membuat CrewAssignment lifecycle, attendance, atau check-in. |
+| `api-contracts-operations-finance-outbox-v1.md` | §6 | Finance summary/expenses, adjustment, reconciliation, report/export | Finance API | Runtime subset vs target harus ditandai; Finance export/report belum tersedia penuh. |
+| `api-contracts-operations-finance-outbox-v1.md` | §7 | Outbox, Notification, worker boundary, Admin monitoring/template | Outbox API | Pertahankan delivery semantics, retry/dead-letter, event contracts; worker policy di D9. |
+| `api-contracts-operations-finance-outbox-v1.md` | §8.1–§8.4 | AuditEvent, optional RestrictedEvidence, privacy erasure, Legal Hold, retention | API/security/operations | API routes di D5; policy/privacy di D8; worker/retention operations di D9. RestrictedEvidence tidak diaktifkan untuk NUN V1. |
+| `api-contracts-operations-finance-outbox-v1.md` | §9–§13 | Permission catalog, errors, blockers, Finance attachment binary read/archive, MediaAsset cleanup and Finance archive Outbox | D5/D8/D9/D10 | Pertahankan typed source and access rules; tandai Finance archive/Expense attachment sebagai TARGET, bukan runtime. |
+| `authentication-and-authorization.md` | §1–§4 | Session, cookie, MFA/TOTP, route availability, permission, step-up | Authentication route appendix; security policy D8 | Pertahankan route, DTO, role catalog, fresh step-up, delegation; policy detail di D8. |
+| `authentication-and-authorization.md` | §5–§5.2 | Origin, CSRF token, route-level matrix, missing CsrfGuard controllers, tests | API/security matrix | Route matrix dan evidence di D5; control design/threat model di D8. Gunakan status controller aktual pada main. |
+| `authentication-and-authorization.md` | §6–§9 | Production gates, business boundaries, security implementation, status | D8/D10 | Security gates di D8; release evidence di D10; hapus status snapshot duplikat setelah diserap. |
+
+### 8.1 Kontrak API dan status runtime yang wajib konsisten
+
+- Backend `main` memiliki CMS Page, Team Directory, Media Runtime, IAM-014, First Owner bootstrap, dan subset Operations/Finance/Exception.
+- CMS Page templates aktif: HOME, ABOUT, CONTACT, POLICY, TEAM_DIRECTORY.
+- Catalog product/Pricing/Scheduling, Booking/checkout, Midtrans, dan Private Trip Request/Offer belum menjadi runtime lengkap.
+- RefundPayoutException proof upload intent/complete/verify/reject/read terhubung ke Media Runtime; Expense attachment dan PaymentException RETURN_FUNDS proof upload/claim/read belum tersedia.
+- RefundPayoutException memiliki lima mutation routes dengan CsrfGuard; route-level CSRF tests khusus controller masih perlu.
+- CMS Page/Team Directory HTTP tests dan CMS Media HTTP tests mencakup sebagian CSRF; Catalog Media belum memiliki HTTP test khusus.
+- CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentException mutation belum memasang CsrfGuard.
+- Tidak ada attendance/check-in atau PRE_TRIP readiness checklist pada Core V1.
