@@ -1436,13 +1436,16 @@ Target Documentation Architecture dan docs/README.md telah diselaraskan terhadap
 - D10 hanya memiliki Backend Testing Specification sebagai parent; readiness matrix/planning/workplan dan audit register yang sudah dihapus tidak lagi dicantumkan sebagai sumber aktif.
 - Docs index mencatat 48 file Markdown di bawah docs/ pada branch ini; root README terpisah.
 
-## 6.50 CrewProfile/CrewRoster route-level CSRF coverage gap
+## 6.50 Admin mutation route-level CSRF coverage gap
 
 Cross-audit atas Departure Crew Roster Specification, controller source, D8, D10, dan T mengonfirmasi:
 - Mutating routes CrewProfile: POST /admin/crew, PUT /admin/crew/{crewProfileId}, POST /admin/crew/{crewProfileId}/deactivate.
 - Mutating routes CrewRoster: POST /admin/operations/departures/{departureId}/crew-roster, PUT /admin/operations/departures/{departureId}/crew-roster/{entryId}, DELETE /admin/operations/departures/{departureId}/crew-roster/{entryId}.
-- Controller mutasi saat ini memasang SessionAuthGuard/PermissionsGuard tetapi tidak CsrfGuard; Origin middleware global memberi mitigasi cross-origin, bukan synchronizer-token. Tidak ditemukan HTTP/browser tests yang membuktikan token valid/invalid untuk route tersebut. Ini control coverage gap, bukan exploit CSRF terkonfirmasi.
-- D8 sudah mencatat gap; D10 SEC-CSRF-001 dan §18.3 kini mencantumkan exact routes, positive/negative token tests, serta gate sebelum Admin Crew UI/runtime diaktifkan. Tracker T workstream 03 mencatat remediation sebagai blocker. Tidak ada perubahan runtime code.
+- Mutating route ExpenseVoid: POST /admin/finance/expenses/{expenseId}/void.
+- Mutating route FinanceAdjustment: POST /admin/finance/adjustments.
+- Mutating routes PaymentExceptions: POST /admin/payment-exceptions/{exceptionId}/return-payout-attempts, POST /admin/payment-exception-return-payout-attempts/{attemptId}/unknown, /fail, /succeed, dan POST /admin/payment-exceptions/{exceptionId}/resolutions.
+- Kelima controller groups memasang SessionAuthGuard/PermissionsGuard/StepUpGuard sesuai domain, tetapi tidak CsrfGuard pada mutation routes tersebut; Origin middleware global memberi mitigasi cross-origin, bukan synchronizer-token. Tidak ditemukan HTTP/browser tests yang membuktikan token valid/invalid untuk seluruh route tersebut. Ini control coverage gap, bukan exploit CSRF terkonfirmasi.
+- D8 mencatat route/controller gap; D10 SEC-CSRF-001 dan §18.3 kini mencantumkan exact routes, positive/negative token tests, key configuration/rotation, serta gate sebelum Admin workflows diaktifkan. Tracker T workstream 03 mencatat remediation sebagai blocker. Tidak ada perubahan runtime code.
 
 ## 6.51 Tracker T cleanup — progress-only ownership
 
