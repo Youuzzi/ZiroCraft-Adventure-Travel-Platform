@@ -851,3 +851,23 @@ Rekonsiliasi konten dilakukan langsung pada parent D3 dan appendix transaksi set
 - Lifecycle Departure mempertahankan perbedaan CANCELLED sebelum trip dan ABORTED setelah TripExecution dimulai; manifest bukan attendance; History adalah snapshot peserta terdaftar; roster operasional tetap terpisah dari TeamMemberProfile. Detail physical FK/index di D4, API di D5, dan acceptance di D10.
 
 **Status D3:** parent domain dan appendix transaksi telah direstrukturisasi dan duplikasi business policy dipangkas. Belum final: crosswalk field-level ke D4 (120 models/37 migrations), route/state consistency ke D5, permission/privacy ke D8, media/Finance archive runtime ke D9, serta seluruh test/acceptance ID ke D10 harus diverifikasi sebelum sumber lama dipindahkan atau dihapus.
+### 6.6.2 Rekonsiliasi field-level Data Dictionary terhadap Prisma `main`
+
+Schema Prisma pada `main` (`packages/database/prisma/schema.prisma`, SHA `a7b6ccb257dfa46f53e6fdcfca9416aaaae83dae`) diperiksa secara terprogram terhadap inventory Data Dictionary. Hasil awal mengonfirmasi 120 model; seluruh tabel memiliki representasi pada Data Dictionary, tetapi delapan ketidaksesuaian field ditemukan dan diperbaiki pada `postgresql-data-dictionary.md`.
+
+| Tabel | Ketidaksesuaian yang diperbaiki |
+|---|---|
+| `team_member_profiles` | Menambahkan `version integer` yang ada pada Prisma. |
+| `team_member_profile_revisions` | Mengganti nama kolom dokumentasi `publication_state` menjadi kolom aktual `status`. |
+| `team_member_profile_revision_media` | Menambahkan `team_member_profile_id uuid` untuk composite ownership FK. |
+| `booking_price_snapshot_lines` | Menambahkan `booking_id`, `participant_id`, dan `allocation_scope` yang ada pada Prisma. |
+| `payment_instructions` | Menuliskan `created_at` dan `updated_at` secara eksplisit; field provider tetap ditandai target additive, bukan main. |
+| `reconciliation_records` | Memperbaiki tipe dan field eksplisit: source_type varchar(40), empat typed source FK, statement provider/account/line, creation_channel varchar(24), import_payload_hash varchar(128), serta nullability aktual. |
+| `legal_hold_subjects` | Mengoreksi baseline main menjadi `subject_type` + `subject_id` polymorphic; `retention_subject_id` tetap target additive yang belum tersedia. |
+| `payment_exception_resolutions` | Menambahkan `idempotency_record_id uuid` yang wajib pada Prisma. |
+
+Setelah koreksi, seluruh 120 model Prisma memiliki semua scalar field yang tercantum dalam Data Dictionary. Field target additive yang tidak ada pada Prisma main tetap ditandai terpisah: PaymentInstruction provider fields, PaymentTransaction provider/instruction fields, `finance_report_export_jobs`, serta `retention_duration_value/unit`. Field tersebut tidak boleh dilaporkan sebagai sudah tersedia.
+
+Catatan: pemeriksaan ini membandingkan nama tabel dan scalar field Prisma terhadap Data Dictionary. Pemeriksaan lanjutan tetap diperlukan untuk tipe/nullability/default setiap kolom, raw SQL trigger/constraint, index, migration ordering, dan perbedaan intentional antara Prisma model dan SQL migration. Ini bukan pengganti DDL/preflight review.
+
+**Status D4:** Data Dictionary telah diperbaiki pada level field inventory dan baseline main. DDL Design, Logical Schema, schema readiness, dan blueprint gap masih perlu direkonsiliasi agar tidak ada definisi physical schema kedua, status CURRENT/TARGET yang salah, atau dependency migration yang hilang.
