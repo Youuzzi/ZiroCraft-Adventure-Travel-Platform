@@ -1564,3 +1564,10 @@ Cross-check terhadap source `main` (exact baseline SHA `65e13f52b537bfb7b213f395
 ## 6.54 Backup Runtime CI checks mapped to D10
 
 Audit workflow `.github/workflows/ci.yml` pada exact `main` SHA menunjukkan step `Exercise encrypted PostgreSQL and media backup runtime`: create tanpa maintenance confirmation harus gagal; symlink preflight harus ditolak; recovery set tidak boleh berisi plaintext DB/media dan harus tepat tiga file; verify memeriksa manifest/checksum/AES-GCM/pg_restore/tar; extra plaintext dan tampered encrypted artifact harus ditolak. Lima skenario tersebut kini dicatat sebagai `BACKUP-RUNTIME-001..005` di D10. Ini adalah CLI artifact checks yang dijalankan CI #3428, bukan restore drill, production backup, off-site, PITR, atau atomic DB/filesystem snapshot. Existing `RETENTION-BACKUP-001..010` tetap khusus restore/quarantine/retention reconciliation.
+
+## 6.55 D10 Finance importer evidence and Media cleanup V1 boundary
+
+- `FIN-RECON-015` kini memetakan CI exact main: dedicated `finance_reconciliation_importer` login, fixture import, exact replay idempotency, altered-amount same-row conflict, dan SQL assertions. Ini tidak mengklaim production credentials atau bank/provider parser.
+- D10 cross-domain evidence row Finance diperbarui agar tidak menyatakan tidak ada eksekusi pada SHA baseline: CI #3428 SUCCESS pada exact main SHA memang menjalankan importer fixture dan database assertions.
+- D10 Media Cleanup kini membedakan MediaAsset orphan cleanup/MediaAsset-only retention aktif dari Finance archive reservation/copy/source-map/archive-backed proof read/original deletion yang merupakan target masa depan. Tidak ada persetujuan membangun Finance archive worker untuk NUN V1.
+- D10 saat ini memiliki **917 unique test identifiers**: 912 ID sebelumnya tetap utuh, ditambah lima `BACKUP-RUNTIME-001..005` yang memetakan executable CI create/verify checks. Tidak ada ID lama yang dihapus.
