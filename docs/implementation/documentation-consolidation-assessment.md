@@ -1461,3 +1461,16 @@ Departure Crew Roster Specification content has been crosswalked to canonical ow
 - T row 07/03/13: active workstream progress and security blocker.
 
 The standalone roster spec is now a transitional source/provenance document rather than a canonical D9 artifact. Canonical D5/T references have been redirected to D3/D5/D6/D7/D8/D10; it remains listed in the temporary source index pending final unique-content review and Owner-approved disposition. No runtime code changed.
+
+## 6.53 Booking Public Checkout Design source absorption
+
+Booking Public Checkout Design telah dibandingkan dengan canonical parents:
+- D2 business workflows/decisions: Booker/participant requirements, DP 50% atau FULL 100%, H-3, refund/reschedule, no customer account/OTP/participant link, no KTP photo, no attendance.
+- D3 domain/transaction: PublicCheckoutContext, CheckoutParticipantSlot, PublicBookingAccessGrant, Booker attestation, participant allocation, transaction/idempotency/concurrency boundaries.
+- D4 Data Dictionary/DDL: physical fields, encryption, NIK, participant, context/slot/grant, migration and checks.
+- D5 Booking/Payment API: routes, DTO, errors, provider expiry, idempotency, callback, aggregate payment.
+- D7 §3–§5 and §11: complete Booker/participant forms, NIK, attestation, Open Trip/Private Trip flow, Midtrans payment UI, error/recovery behavior, accessibility/privacy, and frontend acceptance.
+- D8: NIK/PII, no KTP upload, CSRF/session and privacy controls.
+- D10: SG-001 acceptance and release gates.
+
+The stale 15-minute payment TTL was corrected in the source before crosswalk. The standalone design is now provenance only; docs index/target architecture mark it absorbed, while no file deletion has been performed without final source disposition approval.
