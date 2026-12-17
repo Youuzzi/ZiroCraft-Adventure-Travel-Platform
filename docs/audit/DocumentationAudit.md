@@ -1,6 +1,6 @@
 # Audit Konsolidasi Dokumentasi
 
-> **Status:** baseline audit 17 Desember 2026. Dokumen ini menjadi crosswalk sumber untuk konsolidasi langsung di repository. Ini bukan dokumen spesifikasi produk dan bukan bukti kesiapan implementasi/production.
+> **Audit trail sementara, bukan dokumen canonical.** Bagian 1–2 merekam snapshot sebelum konsolidasi pada 17–18 Desember 2026; angka dan status historis di sana bukan status implementasi terkini. Bagian 3 memetakan 48 file sumber ke pemilik domain. Hasil restrukturisasi aktual dicatat pada bagian 7. Status implementasi terkini hanya ada pada [Implementation Progress](../implementation/ImplementationProgress.md).
 
 ## 1. Baseline yang diverifikasi
 
@@ -11,15 +11,15 @@
 | Schema | 120 Prisma models, 37 migration directories |
 | CI | #3428 SUCCESS pada exact main SHA |
 | PR #137 | Merged ke `main` pada 17 Desember 2026 |
-| Markdown inventory | Snapshot inventory branch pada checkpoint rekonsiliasi 18 Desember 2026: 48 file Markdown di `docs/` (termasuk `docs/README.md`) + root `README.md` = 49 file Markdown. Angka ini adalah inventory file yang benar-benar ada pada branch, bukan jumlah sumber historis pada tabel crosswalk. |
+| Markdown inventory | Snapshot pra-konsolidasi: 48 file Markdown di `docs/` + root `README.md`. Setelah restrukturisasi: 33 file Markdown di `docs/` (30 canonical + 2 audit sementara + `docs/README.md`) + root `README.md`. |
 | Frontend repository | `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `2f1201ed1ccfa298602e6f9f37af457de4df3ae4` |
-| Tracker progres | `docs/implementation/implementation-progress-checklist.md` |
+| Tracker progres | `docs/implementation/ImplementationProgress.md` |
 
 PR #137 membawa Media Runtime lokal, CMS Page, Team Directory, IAM-014, First Owner bootstrap, backup runtime manual, dan migration terkait. Semua penilaian implementasi untuk komponen tersebut harus mengacu ke source `main`, bukan lagi menyebutnya PR-only.
 
 CI SUCCESS hanya membuktikan pipeline pada exact SHA. CI tidak membuktikan populated-client database preflight, staging/production deployment, backup off-site, restore drill, atau seluruh V1 workflow.
 
-## 2. Ringkasan temuan lintas kelompok
+## 2. Ringkasan temuan pra-konsolidasi (historis)
 
 | Kelompok | Temuan utama | Arah rekonsiliasi |
 |---|---|---|
@@ -59,8 +59,8 @@ Tujuan menggunakan kode D1–D10 dan T pada `target-documentation-architecture.m
 
 | No. | Sumber saat ini | Tujuan | Konten unik yang harus dipertahankan | Disposition |
 |---:|---|---|---|---|
-| 1 | `README.md` | Dashboard/index | Ringkasan produk, repository, status dokumen, links, status implementation yang disetujui | Tulis ulang setelah D1–D10 stabil |
-| 2 | `docs/README.md` | Index docs | Navigasi, ownership, canonical links, language policy | Tulis ulang sebagai indeks 10 parent + T |
+| 1 | `README.md` | Root project overview | Ringkasan produk, repository, teknologi, local development, tautan indeks | Diperbarui menjadi pengantar proyek tanpa progress dashboard |
+| 2 | `docs/README.md` | Canonical documentation index | Navigasi D1–D10, ownership, canonical links, dan aturan T | Dibangun ulang sebagai indeks D1–D10 + T |
 | 3 | `docs/audits/README.md` | D10 | Daftar audit, scope, evidence, sign-off yang masih relevan | Dihapus; navigasi audit dipusatkan pada `docs/README.md`. |
 | 4 | `docs/audits/cms-publication-versioning-media-audit.md` | D4/D5/D8/D9/D10 | Revision/publish lifecycle, Team Directory media gate, purpose isolation, tests, deployment boundaries | Pecah ke parent sesuai ownership |
 | 5 | `docs/audits/departure-trip-execution-lifecycle-audit.md` | D2/D3/D4/D5/D10 | Departure/TripExecution/roster lifecycle, H-3, operator cancellation, no attendance/check-in, manifest boundaries | Gabungkan; hapus audit duplikat |
@@ -1585,3 +1585,21 @@ Operational defaults pada `media-runtime-provisioning.md` diverifikasi langsung 
 - MediaCacheInvalidationWorker (provider/cache mode only): batch 3 event, lease 120 detik, maksimal 100 asset per event dan outbound batch 10 asset, maksimum 8 attempts.
 - Retry memakai exponential backoff dengan cap 3.600 detik; ClamAV default host `127.0.0.1`, port `3310`, socket timeout 30 detik.
 Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment setting yang diasumsikan configurable. D10 diberi batas eksplisit agar generic Outbox retry default 12 attempts tidak disalahartikan berlaku pada worker Media yang memakai 8 attempts. Tidak ada worker/role tambahan yang disarankan.
+
+
+## 7. Bukti eksekusi konsolidasi dan restrukturisasi
+
+| Item | Hasil |
+|---|---|
+| Branch kerja | `docs/domain-documentation-reconciliation` |
+| Konsolidasi struktur | Commit `26edd0eca147e29e787a6d7e5a97e4719604ccf1` |
+| File dipindahkan/rename | 32 file: 30 dokumen canonical + 2 artefak audit sementara |
+| Sumber lama dihapus | 15 file setelah crosswalk domain dan pemetaan konten |
+| Nama file | PascalCase untuk seluruh dokumen canonical |
+| Folder domain | product, business, domain, database, api, architecture, frontend, security, runtime, operations, testing, implementation, audit |
+| Root README dan docs index | Diperbarui pada commit `ae63613bef81a31b2469cef23755eb702005ce47` dan `ceec1814d3bb04dbb100e9f90574bbd8fc826094` |
+| Relative Markdown links | 34 file Markdown diperiksa; 0 link file relatif yang rusak |
+| CI | Belum dijalankan; menunggu final diff, heading, content-owner, dan anchor review |
+| Main | Tidak diubah; seluruh pekerjaan berada pada branch dokumentasi |
+
+**Catatan:** audit relative link memeriksa keberadaan file target. Anchor/heading fragments dan kelengkapan isi lintas domain tetap menjadi bagian dari final review sebelum CI penutupan dan Docs-First sign-off.
