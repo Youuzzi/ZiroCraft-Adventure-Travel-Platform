@@ -296,11 +296,11 @@ Manifest aktif adalah read model dari Booking, BookingParticipant, dan CapacityA
 - Seluruh invariant lintas baris mempunyai transaksi atomik dan reconciliation test.
 
 
-### Provenance SG-001/M1A — cleanup upload KTP
+## 16. Provenance baseline schema
+
+### 16.1 Provenance SG-001/M1A — cleanup upload KTP
 
 Migration M1A menghapus TemporaryRestrictedUpload, upload state, scanner metadata, storage reference, claim KTP, dan dependency checkout terkait. Pada schema sekarang, RestrictedEvidenceRecord tetap generik dengan composite FK participant+Booking; tidak ada KTP_FRONT-specific CHECK/index atau upload dependency. Rincian SQL function, trigger, index, dan populated-database preflight berada pada [Database Design](./DatabaseDesign.md) §12.5. Bagian ini hanya mencatat batas field dictionary saat ini; jangan membuat migration cleanup kedua atau menghapus record/object historis yang masih terikat retensi/Legal Hold.
-
-## 16. Provenance baseline schema
 
 Physical schema ditentukan oleh Prisma schema dan migration chain yang menjadi sumber D4. Exact commit, model/migration inventory, CI/test run, dan verifikasi environment dicatat hanya pada tracker T.
 
