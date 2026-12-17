@@ -524,6 +524,24 @@ SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan me
 Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 37 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
 
 
+
+### 12.5 Riwayat cleanup SG-001 — upload KTP (M1A sudah diterapkan)
+
+**Snapshot historis sebelum M1A / PR #128:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A pada PR #128 telah menghapus artefak KTP-specific tersebut dari schema/migration `main`. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
+
+Rincian dependency runtime SQL yang harus dipertahankan/diganti:
+- `enforce_v1_booking_checkout_completeness()`: tetap terhubung ke deferred trigger `bookings_v1_checkout_complete_at_commit` dan `booking_participants_v1_checkout_complete_at_commit`; lepaskan hanya `restricted_evidence_v1_checkout_complete_at_commit`. Replace function agar tidak lagi query `restricted_evidence_records` atau `temporary_restricted_uploads`.
+- `enforce_public_checkout_context_completion()`: pertahankan deferred trigger `public_checkout_contexts_completion_guard`; replace body agar hanya menguji Booking target/count dan jumlah slot tepat. Hapus seluruh claimed-upload count dan join upload→evidence→participant.
+- `prevent_claimed_temporary_upload_mutation()` / `temporary_restricted_uploads_claimed_immutable`: drop karena tabel upload dihapus. Fungsi identity context, slot immutability, dan intake-version monotonic tetap diperlukan dan tidak boleh ikut terhapus.
+- Drop dua KTP-only object RestrictedEvidence: CHECK pair KTP_FRONT dan partial unique KTP_FRONT per peserta. Pertahankan generic storage key uniqueness, seluruh FK generik, dan composite FK participant+Booking.
+- Prisma hanya menghapus model `TemporaryRestrictedUpload` dan tiga relation fields upload pada `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `RestrictedEvidenceRecord`. Model RestrictedEvidenceRecord, PublicCheckoutContext, CheckoutParticipantSlot, serta relasi context-slot dan participant-slot tetap ada.
+- Catalog assertions wajib menghapus ekspektasi upload table/kolom scanner/CHECK, empat index upload, index KTP_FRONT, deferred evidence trigger, dan upload immutable trigger. Pertahankan assertion context expiry index, slot indexes, participant-slot unique, dan tiga completion guards yang masih aktif (Booking, Participant, Context).
+
+
+M1A telah diterapkan melalui migration forward-only pada PR #128; jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Sebelum deployment ke database klien, jalankan populated-database preflight dan verifikasi hasilnya. Tidak ada migration cleanup KTP tambahan yang perlu dibuat pada `main`.
+
+
+
 ### 12.6 Peta dependensi paket migration dan status schema baseline
 
 Baseline source `main` pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` berisi 120 Prisma models dan 37 migration directories. Peta berikut memisahkan paket yang telah direalisasikan dari target additive; status ini adalah baseline desain dan bukan tracker progres harian.
@@ -542,23 +560,6 @@ Baseline source `main` pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` beris
 | M4D archive/delete orchestration | Target workflow di atas Outbox yang tersedia | M4C VERIFIED mendahului original delete; archive-copy dan original-delete adalah command terpisah, dengan Legal Hold recheck, exact-version proof, fencing, retry, dan restore drill. Jangan menambah worker/service tanpa kebutuhan proporsional dan bukti. |
 
 Dependency inti: M2D → M3A; M1D → M3B/M3B2 → M3C → M3D; M3B + M3B2 + M4A + M4B + empat Finance source associations → M4C → M4D. M2E roster dan M2F Team Directory adalah aggregate terpisah. SG-003 PRE_TRIP, attendance/check-in, dan CrewAssignment workflow tidak menjadi migration gap V1.
-
-
-### 12.5 Riwayat cleanup SG-001 — upload KTP (M1A sudah diterapkan)
-
-**Snapshot historis sebelum M1A / PR #128:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A pada PR #128 telah menghapus artefak KTP-specific tersebut dari schema/migration `main`. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
-
-Rincian dependency runtime SQL yang harus dipertahankan/diganti:
-- `enforce_v1_booking_checkout_completeness()`: tetap terhubung ke deferred trigger `bookings_v1_checkout_complete_at_commit` dan `booking_participants_v1_checkout_complete_at_commit`; lepaskan hanya `restricted_evidence_v1_checkout_complete_at_commit`. Replace function agar tidak lagi query `restricted_evidence_records` atau `temporary_restricted_uploads`.
-- `enforce_public_checkout_context_completion()`: pertahankan deferred trigger `public_checkout_contexts_completion_guard`; replace body agar hanya menguji Booking target/count dan jumlah slot tepat. Hapus seluruh claimed-upload count dan join upload→evidence→participant.
-- `prevent_claimed_temporary_upload_mutation()` / `temporary_restricted_uploads_claimed_immutable`: drop karena tabel upload dihapus. Fungsi identity context, slot immutability, dan intake-version monotonic tetap diperlukan dan tidak boleh ikut terhapus.
-- Drop dua KTP-only object RestrictedEvidence: CHECK pair KTP_FRONT dan partial unique KTP_FRONT per peserta. Pertahankan generic storage key uniqueness, seluruh FK generik, dan composite FK participant+Booking.
-- Prisma hanya menghapus model `TemporaryRestrictedUpload` dan tiga relation fields upload pada `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `RestrictedEvidenceRecord`. Model RestrictedEvidenceRecord, PublicCheckoutContext, CheckoutParticipantSlot, serta relasi context-slot dan participant-slot tetap ada.
-- Catalog assertions wajib menghapus ekspektasi upload table/kolom scanner/CHECK, empat index upload, index KTP_FRONT, deferred evidence trigger, dan upload immutable trigger. Pertahankan assertion context expiry index, slot indexes, participant-slot unique, dan tiga completion guards yang masih aktif (Booking, Participant, Context).
-
-
-M1A telah diterapkan melalui migration forward-only pada PR #128; jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Sebelum deployment ke database klien, jalankan populated-database preflight dan verifikasi hasilnya. Tidak ada migration cleanup KTP tambahan yang perlu dibuat pada `main`.
-
 
 
 ### Addendum — kompatibilitas Refund legacy dan ledger alokasi peserta
