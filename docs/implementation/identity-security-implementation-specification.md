@@ -442,6 +442,33 @@ NUN hanya menetapkan staf nyata yang membutuhkan akses dan menjalankan proses op
 Durable PostgreSQL rate limiting dan MFA challenge-expiry behavior sudah menjadi bagian baseline Identity/Security. Pekerjaan tersisa adalah gerbang deployment, E2E, session revocation, secret/key management, dan bukti operasional yang tercantum di atas.
 
 
+
+## 17. Batas keamanan deployment dan provider callback
+
+- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai malformed/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. `main` saat ini membaca TRUST_PROXY tetapi belum memiliki startup schema validation lengkap untuk seluruh nilai. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
+- APP_PUBLIC_HOSTS dan Origin allowlists adalah konfigurasi per instalasi. Host/origin tidak boleh dipilih oleh request header. HTTPS termination, canonical host, cookie domain/path, dan redirect policy harus diuji pada topologi nyata.
+- Admin dan public cookie-capability mutation menggunakan `X-CSRF-Token` HMAC-bound ke session/capability cookie, ditambah exact Origin/Referer validation. Token issuance berasal dari login/MFA promotion/`auth.me`, Open Trip checkout-context bootstrap, dan PrivateTripRequest create/current sesuai API contract; response token no-store, token memory-only, dan per-installation `CSRF_HMAC_KEY_V1` disimpan di secret manager. Token tidak masuk URL/log/analytics; SameSite cookie dan Fetch Metadata hanya defense-in-depth. Browser route E2E wajib membuktikan bootstrap Origin-only, cross-site form/fetch, login-CSRF, missing token, invalid token, cookie rotation/revocation, dan token dari session/capability lain ditolak.
+- Provider callback memiliki provider-specific authentication (signature/secret per merchant + environment), HTTPS-only transport, constant-time comparison, bounded timestamp/replay window bila didukung, stable event identity/idempotency, payload canonicalization, dan secret rotation/revocation. IP allowlist hanya defense-in-depth. Callback tidak boleh mengubah tenant/install context atau status domain dari payload tanpa lookup internal dan invariant validation.
+
+### 14.1 Variabel environment keamanan Identity V1
+
+Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar lapisan container image:
+
+| Variable | Contract | Notes |
+|---|---|---|
+| `MFA_ENCRYPTION_KEY_V1` | Base64 of exactly 32 random bytes | Retain while V1 ciphertext exists |
+| `MFA_ENCRYPTION_KEY_V2` | Base64 of exactly 32 random bytes | Provision before selecting V2 as active writer |
+| `MFA_ENCRYPTION_ACTIVE_KEY_VERSION` | `v1` or `v2`; default `v1` | Reader accepts both versions while keys remain provisioned |
+| `RATE_LIMIT_HMAC_KEY` | Base64 of exactly 32 random bytes | Separate from MFA encryption keys; current implementation has single-key rotation semantics |
+| `RATE_LIMIT_WINDOW_SECONDS` | 60–3600; default 300 | Shared fixed window |
+| `RATE_LIMIT_MAX_ATTEMPTS` | 2–50; default 5 | Counts all requests for each action/account and action/IP bucket |
+| `RATE_LIMIT_BLOCK_SECONDS` | 60–3600; default 300 | Block duration |
+| `TRUST_PROXY` | Exact trusted hop count or trusted proxy CIDRs; default `0` | Never set to `true`; `request.ip` is used for rate-limit IP scope |
+
+Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
+
+Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
+
 ## 15. Perlindungan NIK dan identitas peserta NUN V1
 
 > Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
