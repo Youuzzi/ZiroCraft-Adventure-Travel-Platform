@@ -1291,3 +1291,9 @@ Pemeriksaan ini belum menggantikan crosswalk isi setiap test ID terhadap file te
 - `cms-runtime-implementation-specification.md` tetap menjadi appendix runtime CMS yang memiliki lifecycle revision, Team Directory, publication, API, dan test matrix tersendiri. `refund-payout-exception-runtime-specification.md` tetap menjadi appendix runtime Payment untuk exceptional payout/proof; keduanya hanya dirujuk D9 bila membahas integrasi media, bukan dipindahkan seluruhnya ke D9.
 
 Pemeriksaan ini belum menjalankan CI dan belum menyatakan D8/D9 sign-off. Langkah berikutnya adalah menyelesaikan pemetaan section tambahan Operational Readiness ke owner D6/D8/D9, lalu memeriksa duplikasi teknis antar parent dan appendix terhadap source `main`.
+## 6.32 Normalisasi urutan Operational Readiness — 18 Desember 2026
+
+- Materi tambahan yang sebelumnya berada setelah §13 tanpa nomor konsisten dinormalkan menjadi §14 Konfigurasi environment keamanan Identity, §15 Restore-time enforcement, §15.1 Finance evidence archive restore reconciliation, §16 MediaAsset lifecycle migration/worker activation gates, dan §17 API edge/workload/tenant deployment boundary.
+- Isi teknis tidak dihapus atau dipadatkan. Perubahan ini memperjelas urutan dan membuat heading dapat dirujuk dalam crosswalk berikutnya.
+- Ownership konten tetap perlu dituntaskan: konfigurasi security key/policy berhubungan dengan D8, restore dan Finance archive dengan D9, MediaAsset activation dengan D9/D4/D8, serta API edge/installation boundary dengan D6/D8. Operational Readiness menyimpan prosedur deployment dan bukti go-live, bukan menjadi sumber kebijakan security/domain yang kedua.
+- Link check setelah perubahan struktural D8/D9 pada tujuh dokumen terpilih menemukan nol broken relative links. Pemeriksaan ini belum merupakan validasi seluruh repository atau validasi anchor heading.
