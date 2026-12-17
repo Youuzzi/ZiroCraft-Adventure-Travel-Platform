@@ -131,7 +131,44 @@ Keputusan teknologi berikut menjadi baseline implementasi; versi toolchain dan k
 | Formatting | Prettier | Format check lokal tersedia; jangan menyatakan CI format gate aktif bila workflow exact head belum menjalankannya. |
 | Build cache | Rush project graph/incremental execution | Remote build cache tetap nonaktif sampai provider/kredensial/kebutuhannya disetujui. |
 
-Rationale kandidat, kompatibilitas versi, perintah resmi, dan referensi vendor berada pada [Evaluasi dan Keputusan Teknologi](technology-selection.md). Konfigurasi provisioning, proxy, secrets, database identities, backup/recovery, observability, dan environment berada pada D9.
+Konfigurasi provisioning, proxy, secrets, database identities, backup/recovery, observability, dan environment berada pada D9.
+
+### 7.1 Runtime dan framework
+
+- **Node.js 26 LTS** dengan major version dipatok `>=26.0.0 <27.0.0`; patch dinaikkan terkontrol setelah compatibility/regression checks. Node.js 24 memiliki sisa masa dukungan lebih pendek, sedangkan Node.js 27 bukan jalur produksi V1.
+- **TypeScript + NestJS 12, ESM** menjadi framework/backend standard. NestJS dipilih karena module/provider, dependency injection, testing integration, dan struktur aplikasi yang sesuai modular monolith. Semua package NestJS harus menggunakan major version selaras.
+- Framework HTTP minimal seperti Fastify/Hono tidak dipilih sebagai framework aplikasi utama karena lebih banyak keputusan dan infrastruktur domain harus dirakit sendiri.
+
+### 7.2 Workspace dan package manager
+
+- **Microsoft Rush 5.182.1 + PNPM 10.27.0** adalah toolchain workspace V1.
+- Rush menjadi orchestrator tunggal untuk install, project graph, dependency policy, task execution, lint, typecheck, test, format, dan build. PNPM tetap package manager yang dipin/dikelola Rush.
+- Aktifkan PNPM workspaces melalui `common/config/rush/pnpm-config.json` (`useWorkspaces: true`), lockfile berada pada `common/config/rush/pnpm-lock.yaml`.
+- Gunakan `rush install`, `rush build`, custom bulk commands, `rushx` untuk script package-specific, dan `rush-pnpm` untuk operasi PNPM yang didukung. Jangan menjalankan PNPM langsung untuk workflow yang harus dikelola Rush.
+- Evaluasi awal PNPM Workspace tanpa Rush digantikan keputusan Rush agar project graph, dependency policy, dan build ordering dikelola eksplisit. Remote build cache tetap nonaktif sampai kebutuhan/provider/kredensial disetujui.
+
+### 7.3 ORM dan akses database
+
+- **Prisma ORM 7** versi stabil dengan `pg` dan `@prisma/adapter-pg`; package Prisma harus selaras pada versi mayor yang sama. Prisma ORM 8 Release Candidate tidak dipilih untuk fondasi produksi V1 karena API RC dapat berubah.
+- Prisma ORM 7 menggunakan konfigurasi datasource URL melalui Prisma config dan output generator client yang ditentukan; repository memakai `packages/database/prisma7.config.ts`.
+- SQL PostgreSQL terparameterisasi dapat digunakan untuk locking, atomic update, capacity allocation, dan query khusus bila dibutuhkan. Semua SQL tetap berada di repository/infrastructure boundary, memiliki ownership jelas, dan diuji pada PostgreSQL.
+- Prisma tidak boleh menjadi alasan mengabaikan constraint, FK, unique index, transaction, atau kemampuan PostgreSQL.
+
+### 7.4 PostgreSQL
+
+- **PostgreSQL major 18** adalah baseline V1 untuk development, CI, dan deployment. Patch 18.7 adalah baseline validasi awal; patch minor dapat dinaikkan terkontrol setelah regression checks.
+- Jangan menggunakan tag `latest`. Semua lingkungan menggunakan major yang sama; major upgrade memerlukan compatibility review untuk Prisma adapter, migration, backup/restore, dan provider hosting.
+- PostgreSQL dipilih karena dukungan transaksi, constraint, index, JSONB, serta kebutuhan relasional katalog, scheduling, capacity, booking, payment, operations, dan finance. MySQL dapat dijalankan secara lokal, tetapi PostgreSQL adalah standar proyek.
+- Definisi schema/migration berada pada D4. Database aktual berjalan sebagai service/container atau managed service; data aktual tidak di-commit ke Git.
+
+### 7.5 API, testing, dan quality toolchain
+
+- API menggunakan REST berversi dengan OpenAPI sebagai kontrak machine-readable. Contract changes harus direview agar tidak merusak frontend repository terpisah.
+- **Vitest** menjadi runner unit/integration test awal. Integration/concurrency test wajib memakai PostgreSQL sungguhan dengan major yang sama seperti deployment; SQLite bukan pengganti.
+- **Prettier** digunakan untuk formatting. Lint, typecheck, unit/integration test, migration/catalog assertion, build, dan format check mengikuti workflow repository. Format check hanya disebut required CI gate bila workflow menjalankannya secara eksplisit.
+- Rush project graph/incremental execution dapat digunakan tanpa remote build cache. Remote cache baru diaktifkan setelah kebutuhan, provider, dan kredensialnya disetujui.
+
+Sumber keputusan vendor dan kompatibilitas: [Node.js release schedule](https://nodejs.org/en/about/previous-releases), [NestJS versions](https://docs.nestjs.com/faq/versions), [NestJS migration guide](https://docs.nestjs.com/migration-guide), [Rush package managers](https://rushjs.io/pages/maintainer/package_managers/), [Rush PNPM integration](https://rushjs.io/pages/commands/rush-pnpm/), [PNPM workspaces](https://pnpm.io/workspaces/), [Prisma ORM release status](https://www.prisma.io/docs/orm/release-status), [Prisma ORM 7 system requirements](https://www.prisma.io/docs/orm/v7/reference/system-requirements), [PostgreSQL versioning policy](https://www.postgresql.org/support/versioning/).
 
 ## 8. Struktur kode target
 
@@ -190,4 +227,3 @@ Dokumen arsitektur ini menetapkan target sistem dan batas teknis. Keberadaan mod
 - [Media Runtime](../implementation/media-runtime-implementation-specification.md)
 - [Kontrak Integrasi Antar Modul Backend](../implementation/backend-module-integration-contracts.md)
 - [Katalog Use Case Backend](../implementation/backend-use-case-catalog.md)
-- [Evaluasi dan Keputusan Teknologi](technology-selection.md)
