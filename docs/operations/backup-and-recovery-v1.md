@@ -1,12 +1,12 @@
 # Spesifikasi Backup dan Recovery V1
 
-> Status: kontrak backup/recovery V1. `main` setelah PR #137 di-merge menyediakan perintah backup lokal manual `backup:runtime create` dan `verify` untuk recovery set PostgreSQL + Media Storage terenkripsi, dengan maintenance confirmation dan pemeriksaan integritas artifact. Ini belum merupakan backup production lengkap: scheduler, off-site replication, CMS backup history/manual export, controlled restore automation, PITR, dan restore drill belum tersedia. Provider hosting, penyimpanan off-site, jadwal final, retensi backup, RPO, dan RTO belum dipilih.
+> Cakupan kontrak: Backup/Recovery V1 mencakup recovery set PostgreSQL + Media Storage terenkripsi, verifikasi integritas artifact, prosedur restore/quarantine, serta target pengembangan backup terjadwal, off-site copy, dan controlled restore. Perintah manual `backup:runtime create` dan `backup:runtime verify` didefinisikan pada §11 sebagai kemampuan CLI lokal; keberadaan command tidak menyatakan backup production atau restore drill telah dibuktikan. Provider hosting, penyimpanan off-site, jadwal, retensi backup, RPO, dan RTO harus ditetapkan melalui keputusan deployment.
 
 ## 1. Tujuan dan batas
 
 Backup & Recovery melindungi ketersediaan data dan memungkinkan satu instalasi dipulihkan setelah kehilangan server, kerusakan database, kegagalan media storage, kesalahan operator, atau insiden keamanan.
 
-Target desain V1 mencakup backup terjadwal, salinan off-site, verifikasi backup, manual export melalui Admin CMS, serta restore terkendali dengan pemeriksaan pasca-restore. Kemampuan tersebut belum seluruhnya tersedia pada `main`; status implementasi aktual tetap mengikuti ringkasan status di bagian atas dan readiness deployment. V1 **tidak membangun Recovery Control Journal (RCJ) independen** dan tidak mengklaim dapat merekonstruksi otomatis seluruh perubahan keamanan yang terjadi setelah titik backup.
+Target desain V1 mencakup backup terjadwal, salinan off-site, verifikasi backup, manual export melalui Admin CMS, serta restore terkendali dengan pemeriksaan pasca-restore. Setiap kemampuan harus dibuktikan sesuai acceptance dan deployment gate; status implementasi aktual dicatat hanya pada Implementation Progress. V1 **tidak membangun Recovery Control Journal (RCJ) independen** dan tidak mengklaim dapat merekonstruksi otomatis seluruh perubahan keamanan yang terjadi setelah titik backup.
 
 Backup bukan audit log, bukan arsip permanen untuk data yang telah dihapus, dan bukan pengganti kebijakan retensi/legal hold.
 
@@ -138,7 +138,7 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 
 ## 11. Runtime lokal tahap pertama
 
-Command backend awal tersedia pada `main` melalui `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`. Source `apps/api/src/commands/backup-runtime.ts` dan pemeriksaan CI backup runtime telah berada pada `main` setelah PR #137 di-merge.
+CLI backup lokal menyediakan perintah `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`. Implementasi command berada pada `apps/api/src/commands/backup-runtime.ts`; bagian ini mendefinisikan perilaku command dan bukan catatan status merge atau CI.
 
 - `create` menjalankan `pg_dump` format custom untuk database instalasi dan `tar` untuk direktori `MEDIA_STORAGE_ROOT`.
 - Kedua artifact dienkripsi menggunakan AES-256-GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`; manifest memuat installation ID, backup ID, waktu, ukuran, SHA-256 plaintext/ciphertext, nonce, authentication tag, dan HMAC manifest.
@@ -147,7 +147,7 @@ Command backend awal tersedia pada `main` melalui `pnpm --filter @zirocraft/trav
 - Konfigurasi wajib: `DATABASE_URL`, `MEDIA_STORAGE_ROOT`, `BACKUP_STORAGE_ROOT`, `BACKUP_INSTALLATION_ID`, dan `BACKUP_ENCRYPTION_KEY` (base64 dari tepat 32 byte acak). Perintah `create` juga menolak berjalan kecuali `BACKUP_MAINTENANCE_CONFIRMED=true`; operator wajib lebih dahulu menghentikan ingress/API dan seluruh worker yang dapat mengubah database, media, atau mengirim side effect, lalu memastikan tidak ada proses tulis lain selama backup. `verify` tidak memerlukan maintenance flag. `pg_dump`, `pg_restore`, dan `tar` harus tersedia pada host.
 - Credential database tidak dimasukkan ke argumen command atau output; koneksi memakai environment libpq. Jangan mengaktifkan command sebelum secret dan direktori persistent disiapkan.
 
-Batas tahap pertama: command ini adalah kemampuan backup lokal yang dijalankan manual. Scheduler, off-site replication, backup history terpusat untuk CMS, alerting, restore orchestrator, dan restore drill belum tersedia. Backup database dan media juga belum membentuk snapshot atomik lintas PostgreSQL/filesystem; manifest mencatat satu recovery set tetapi tidak menjanjikan titik waktu identik. Karena itu tahap ini belum boleh dianggap sebagai backup production lengkap atau pengganti prosedur restore/quarantine.
+Batas kontrak tahap pertama: command backup lokal dijalankan secara manual. Scheduler, off-site replication, backup history terpusat untuk CMS, alerting, restore orchestrator, dan restore drill merupakan kemampuan terpisah yang memerlukan desain, implementasi, serta acceptance sendiri. Backup database dan media tidak membentuk snapshot atomik lintas PostgreSQL/filesystem; manifest mencatat satu recovery set tetapi tidak menjanjikan titik waktu identik. Karena itu command ini bukan pengganti prosedur restore/quarantine atau bukti backup production lengkap.
 
 ## 12. Keputusan deployment yang masih diperlukan
 
