@@ -66,6 +66,17 @@ rushx finance:reconciliation:import .\statement-batch.json
 
 `sourceType` menerima `PAYMENT_TRANSACTION`, `REFUND_PAYOUT`, `REFUND_PAYOUT_EXCEPTION`, atau `PAYMENT_EXCEPTION_RETURN`. Nilai `sourceId` harus UUID. Satu batch berisi 1–1000 baris dan `rowReference` harus unik dalam batch.
 
+Validasi dan normalisasi mengikuti command pada `apps/api/src/commands/finance-reconciliation-import.ts`:
+
+- `batchReference` wajib berupa teks nonkosong maksimal 180 karakter; `rowReference` maksimal 180 karakter dan unik dalam batch.
+- `FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID` wajib nonkosong maksimal 160 karakter; koneksi harus menghasilkan `session_user = finance_reconciliation_importer`.
+- `sourceId` wajib UUID; `sourceType` harus salah satu enum yang disebutkan di atas.
+- `statementProvider` di-trim dan di-uppercase, maksimal 80 karakter, lalu harus cocok dengan `[A-Z0-9._-]{2,80}`.
+- `settlementAccountReference` dan `statementLineReference` di-trim, masing-masing 2–180 karakter.
+- `reconciledAmount` harus bernilai positif, maksimal 12 digit integer dan 2 digit pecahan; command mengkanonisasi nominal menjadi dua angka desimal sebelum menghitung payload hash.
+- `currency` di-trim dan di-uppercase, lalu harus tepat tiga huruf kapital.
+- `reconciledAt` harus dapat diparse sebagai timestamp valid dan tidak boleh berada di masa depan; nilai yang disimpan dinormalisasi ke ISO 8601 UTC.
+- Duplikasi `rowReference` dalam satu batch ditolak sebelum koneksi database dibuka.
 ## Transaksi, idempotency, dan audit
 
 - Setiap baris diproses dalam transaksi tersendiri; kegagalan satu baris tidak membatalkan baris lain yang sudah berhasil.
