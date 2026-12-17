@@ -1605,3 +1605,15 @@ Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment
 | Main | Tidak diubah; seluruh pekerjaan berada pada branch dokumentasi |
 
 **Catatan:** audit relative link memeriksa keberadaan file target. Anchor/heading fragments dan kelengkapan isi lintas domain tetap menjadi bagian dari final review sebelum CI penutupan dan Docs-First sign-off.
+
+
+## 7.1 Pemeriksaan pascarestrukturisasi PascalCase — 18 Desember 2026
+
+Snapshot audit sebelum pencatatan hasil ini: `34772a40d36425ef1ffceeec2677bb2769e3ad88`.
+
+- Inventaris aktual: 33 file Markdown di bawah `docs/` (30 dokumen canonical, 2 artefak audit sementara, dan `docs/README.md`), ditambah root `README.md`.
+- Pemeriksaan relative Markdown links pada 33 file dokumentasi menemukan seluruh target file tersedia. Pemeriksaan anchor menemukan satu referensi NIK yang masih memakai anchor lama; link di `security/SecurityRules.md` diperbaiki dari `#15-perlindungan-nik-dan-identitas-peserta-nun-v1` menjadi `#14-perlindungan-nik-dan-identitas-peserta-nun-v1`.
+- Hitungan strict pola `<DOMAIN>-<USECASE>-<NNN>` pada `testing/TestingStrategy.md` menghasilkan **903 unique test IDs**, termasuk 11 ID `FEA-IAM-001..011`. Snapshot 893 pada §6.53 dan §6.55 adalah hitungan sebelum integrasi acceptance frontend; bukan inventory terbaru.
+- Pemeriksaan tidak membuktikan seluruh acceptance sudah diimplementasikan atau lulus CI. Tidak ada CI run/status pada HEAD yang diperiksa.
+- Branch tetap `docs/domain-documentation-reconciliation`; `main` tidak diubah. PR/merge dan Docs-First sign-off belum dilakukan.
+- `DocumentationAudit.md` dan `DocumentationStructure.md` tetap artefak kerja sementara; keduanya bukan dokumen induk dan disposition finalnya dilakukan setelah seluruh crosswalk serta review diff selesai.
