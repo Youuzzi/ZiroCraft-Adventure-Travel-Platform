@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — Booking, Private Trip, Pembayaran, Pembatalan, dan Refund
 
-> Status: kontrak desain Booking, Private Trip, Payment, Cancellation, dan Refund terhadap baseline `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (18 Desember 2026). Sebagian persistence M1A–M3B2/M2A tersedia pada `main`, termasuk runtime terbatas untuk PaymentException dan RefundPayoutException; hal itu tidak berarti alur Booking/checkout atau integrasi Midtrans tersedia. Status setiap bagian mengikuti bukti implementasi yang dinyatakan eksplisit di dokumen ini. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
+> Appendix D5 ini menetapkan kontrak API Booking, Private Trip, Payment, Cancellation, dan Refund. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
 
 ## 1. Aturan umum
 
@@ -149,7 +149,7 @@ Aturan implementasi:
 
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
-- Fondasi SG-001 dari PR #40 menyediakan field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. M1A pada PR #128 telah menghapus artefak upload KTP legacy dan guard KTP-specific dari schema/migration `main`; M1B–M1D juga telah tersedia. Ini adalah status persistence, bukan bukti bahwa controller/service checkout atau seluruh runtime Booking telah selesai. Tidak ada tabel token participant-intake.
+- Kontrak schema SG-001 memuat field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Model tidak menyediakan tabel token participant-intake, artefak upload KTP, atau guard KTP-specific pada NUN V1; detail fisik dan migration berada pada D4.
 - Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../implementation/identity-security-implementation-specification.md).
 
 ## 3. Private Trip Request dan Offer
@@ -323,7 +323,7 @@ PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTra
 | POST `/admin/payment-exception-return-payout-attempts/{attemptId}/fail` | `payment.exception.resolve` + fresh MFA step-up | `failureCode`, `failureReason`, `Idempotency-Key` | Attempt FAILED | Hanya setelah kegagalan transfer terkonfirmasi; tidak membuat resolution RETURN_FUNDS atau cash-out; retry membuat attempt baru. UNKNOWN harus diverifikasi dahulu dan tidak boleh langsung diubah menjadi FAILED tanpa bukti eksternal. |
 
 Aturan:
-- Proof RETURN_FUNDS memakai purpose `REFUND_PROOF` + visibility `RESTRICTED`; field `payment_exception_return_payout_attempt_id` pada MediaAssetUploadIntent telah tersedia melalui migration M3B di `main`. RETURN_FUNDS hanya dicatat sebagai resolution setelah payout attempt sukses; payout attempt PENDING/FAILED bukan cash-out. Endpoint dan permission pada bagian ini adalah kontrak rancangan, bukan runtime aktif.
+- Proof RETURN_FUNDS memakai purpose `REFUND_PROOF` + visibility `RESTRICTED`; field `payment_exception_return_payout_attempt_id` pada MediaAssetUploadIntent mengikat proof ke payout attempt yang tepat sesuai schema D4. RETURN_FUNDS hanya dicatat sebagai resolution setelah payout attempt sukses; payout attempt PENDING/FAILED bukan cash-out.
 - PaymentException tidak membuat PaymentTransaction, tidak mengonfirmasi Booking, tidak mengubah PaymentObligation, dan tidak membuat alokasi peserta secara otomatis.
 - Beberapa receipt exception dapat digabung untuk memenuhi satu tahap. Satu PaymentTransaction tetap unik per obligation/stage dan harus tepat sesuai nominal tahap; setiap receipt dihubungkan melalui PaymentExceptionApplication.
 - Underpayment tetap exception sampai receipt tambahan membuat total tahap tepat. Overpayment hanya menerapkan nominal tahap yang sah; kelebihan dikembalikan atau tetap tercatat sebagai unapplied.
@@ -371,7 +371,7 @@ Aturan:
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim.
 - Backend membuat `RefundPolicyCalculationSnapshot` immutable yang mengikat policy/version, Booking/peserta/Departure, departure timestamp, cancellation effective timestamp, policy timezone, days-before-departure, percentage, paid-share, eligible amount, dan currency. `days_before_departure` dihitung sebagai selisih tanggal kalender lokal `DATE(departure_at AT TIME ZONE policy_timezone) - DATE(cancellation_effective_at AT TIME ZONE policy_timezone)`; H-0 berarti tanggal lokal sama, bukan selisih durasi 24 jam. `eligible_amount = ROUND(paid_share_amount * refund_percentage / 100, 2)` dengan PostgreSQL NUMERIC rounding dua desimal (positive half-cent dibulatkan menjauh dari nol). `requested_amount` dihitung backend dari snapshot ini; paid-share peserta: H-14 atau lebih awal 100%; H-13 sampai H-7 (inklusif) 50%; H-6 sampai H-1 (inklusif) dan H-0 0%. Admin hanya dapat approve seluruh nominal eligible atau reject; request/decision API tidak menerima nominal bebas atau `approvedAmount`. Untuk entitlement 0%, tidak dibuat Refund/payout reservation bernilai nol.
 - Hanya RefundPayout yang berhasil dihitung sebagai refund outflow normal; RefundPayoutException berstatus VERIFIED dihitung pada metrik exceptional refund cash-out terpisah. RefundPayoutAttempt FAILED/UNKNOWN/PENDING tidak dihitung sebagai uang keluar.
-- Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` berhasil dengan nominal yang sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. M1D pada schema `main` menegakkan UNIQUE (`refund_id`); payout sukses kedua ditolak sebagai RefundPayout; transfer tambahan yang benar-benar terkonfirmasi dicatat sebagai RefundPayoutException terpisah. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
+- Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` berhasil dengan nominal yang sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. Constraint UNIQUE (`refund_id`) menegakkan satu payout canonical per Refund; payout sukses kedua ditolak sebagai RefundPayout; transfer tambahan yang benar-benar terkonfirmasi dicatat sebagai RefundPayoutException terpisah. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
 - Refund peserta mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 (inklusif) 50%, dan H-6 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Nilai Refund boleh parsial terhadap paid-share peserta sesuai persentase kebijakan, tetapi payout untuk Refund tersebut harus dibayar sekaligus sebesar approved_amount. Payout parsial terhadap approved_amount dan payout sukses kedua untuk Refund yang sama tidak diaktifkan; payout attempt gagal tetap dicatat terpisah.
 - Batas maksimum Refund divalidasi secara atomik terhadap PaymentTransaction dan PaymentObligation sumber; total pengembalian tidak boleh melebihi dana bersih yang benar-benar diterima. `requested_amount` dan source reservation sama dengan nominal eligible hasil policy; saat APPROVED `approved_amount` harus sama persis, bukan nominal discretionary yang lebih kecil.
 - Keputusan pembatalan operator `FULL_REFUND` berarti pengembalian 100% dari paid-share yang telah diterima untuk setiap peserta terdampak; backend membuat satu Refund per peserta dan menghubungkannya ke seluruh transaksi sumber yang memiliki alokasi untuk peserta yang sama. Request tidak boleh menerima nominal bebas dari client.
@@ -410,6 +410,6 @@ Aturan:
 | `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
 
-## 11. Acceptance dan release evidence
+## 11. Acceptance ownership
 
-Status runtime per operasi tetap dinyatakan pada kontrak endpoint. Test ID, acceptance scenario, dependency, residual risk, dan release gate berada pada D10; status pekerjaan yang berubah dicatat pada tracker T. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki D2 dan tidak dibuka kembali pada appendix API.
+Test ID, acceptance scenario, dependency, residual risk, dan release gate dimiliki D10. Status pekerjaan, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki D2 dan tidak dibuka kembali pada appendix API.
