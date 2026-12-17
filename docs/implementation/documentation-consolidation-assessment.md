@@ -580,3 +580,13 @@ D1 menjadi satu-satunya pemilik product vision, tujuan, persona, value propositi
 - Admin Dashboard adalah aplikasi internal dengan modul peer; Finance berada dalam Admin, bukan subdomain/aplikasi terpisah.
 - Satu deployment/backend dan database terisolasi per client; bukan shared multi-tenant SaaS/control-plane.
 - Tigadewa hanya UX reference; tidak boleh menyalin nama, copy, package, price, destination, policy, logo, photography, atau konten.
+
+## 6.2 Pemeriksaan lanjutan D8–D10
+
+Pemeriksaan heading dan struktur juga menemukan bahwa tiga keluarga terakhir belum siap dinyatakan final:
+
+- **D8 — Identity/Security:** `identity-security-implementation-specification.md` memuat kontrak Identity yang cukup rinci, tetapi materi perlindungan NIK dan rekonsiliasi schema identitas/roster masih ditempel sebagai blok terkonsolidasi di bagian akhir. Materi NIK harus menjadi bagian privacy/data protection yang koheren; materi schema roster harus dipindahkan ke D4/D3 sesuai ownership, bukan dibiarkan menjadi subdokumen schema di D8. Authorization matrix dan CMS media purpose isolation tetap appendix hanya untuk detail unik.
+- **D9 — Runtime/Operations:** `media-runtime-implementation-specification.md` memiliki bagian utama bernomor 1–16, lalu tambahan §11.1 dan bagian “Stable Media runtime architecture and acceptance” dengan penomoran internal yang tidak konsisten. Lifecycle, API/Outbox enforcement, cleanup/retention, storage, provider preflight, dan acceptance harus disatukan menjadi satu struktur tanpa menghilangkan konfigurasi operasional yang sudah diverifikasi dari source. Provisioning, backup/recovery, importer, serta operational readiness dapat menjadi appendix runbook bila detailnya memang unik.
+- **D10 — Testing/Readiness:** `backend-testing-specification.md` saat ini sangat panjang dan mencampur test suites per domain, batch final sweep, audit snapshots historis, requirement-to-test traceability, dan readiness snapshot. Susun ulang berdasarkan lapisan dan domain pengujian; pertahankan seluruh test ID, skenario, assertion, bukti historis yang masih relevan, dan acceptance criteria. Readiness gate/risk/critical path menjadi bagian D10 yang jelas terpisah dari katalog test. `engineering-quality-strategy.md` hanya appendix bila standar CI/quality yang unik belum tercakup.
+
+Kesimpulan: target D1–D10 sudah terdefinisi, tetapi statusnya masih **konsolidasi berlangsung**. Tidak ada dasar untuk menyatakan sepuluh dokumen induk telah final hanya karena crosswalk atau indeksnya sudah dibuat.
