@@ -1018,3 +1018,32 @@ Batas ownership yang harus dijaga pada final D7 pass:
 - Checkout Booker mengisi peserta satu sesi; tidak ada customer account, OTP peserta, participant intake link, atau KTP photo upload.
 
 Status D7: struktur dan source provenance telah dirapikan, tetapi isi Team Directory masih memiliki detail API/model yang beririsan dengan D3/D4/D5/D8/D9. D7 memerlukan final ownership trim dan link/acceptance reconciliation setelah appendix teknis stabil; tidak ada keputusan UI atau API yang dihapus pada pass ini.
+
+## 6.18 Konsolidasi konten D10 — Test Catalog dan Release Readiness
+
+Dokumen D10 telah diubah dari sekadar gabungan test catalog + snapshot readiness menjadi dua bagian yang jelas: §17 requirement-to-test traceability/evidence provenance dan §18 stable release-readiness framework. Snapshot status per workstream, blocker aktual, PR/CI, dan tanggal verifikasi diarahkan ke tracker T.
+
+| Materi sumber | Lokasi kanonis | Hasil |
+|---|---|---|
+| Test strategy, test layers, ID convention, PostgreSQL integration, concurrency, IAM/security, CMS/Media, Booking/Payment, Finance/Outbox, API/deployment security | D10 §§1–16 | Test IDs, scenarios, assertions, negative cases, concurrency requirements, dan source test paths dipertahankan. |
+| Final sweep batches untuk Booking/Private Trip/Payment, CMS/Catalog/Pricing/Scheduling, Operations/History/RestrictedEvidence | D10 §§8–16 | Dipertahankan sebagai supplemental acceptance suites; tidak mengklaim scenario telah dieksekusi hanya karena terdokumentasi. |
+| Requirement → Business Rule → API/Schema Invariant → Test Case → Test File → Execution Evidence | D10 §17 | Traceability matrix dipertahankan; exact main SHA dan keterbatasan source-test inventory dicatat. |
+| Snapshot historis DP sebelum M1B, identity sebelum M1A/M2D, catalog count sebelum M1–M3 | D4 dan D10 test cases terkini | Blok snapshot yang sudah superseded dihapus dari D10; test/catalog assertions terkini tetap menjadi source. |
+| Readiness snapshot per workstream dan current blocker | T | Status dinamis tidak lagi berada pada parent test specification. |
+| Readiness exit criteria, evidence model, risk register, dependency/critical path, parallelism, production gate, V1 exclusions | D10 §18 | Dipertahankan sebagai framework stabil tanpa current status per modul. |
+| Implementation-readiness-matrix.md | D10 §18 untuk criteria/gates; T untuk status; D2/D4/D8/D9 untuk keputusan domain | Baseline/exit criteria/PR gates/exclusions telah dipetakan; snapshot status tidak disalin sebagai current truth. |
+| Implementation-readiness-planning.md | D10 §18 dan D6; T untuk status | Evidence model, A–I readiness, critical path, risk, acceptance, dan 9-step approval gate dipertahankan dalam struktur baru. |
+| v1-implementation-workplan.md | D2 workflow/SOP; D3 invariant; D6/D10 dependency; T progress | PRE_TRIP manual/WhatsApp dan manifest tetap sebagai prosedur/invariant yang disetujui; tidak menghidupkan subsystem PRE_TRIP atau attendance. |
+| documentation-audit-register.md | D1–D9 per ownership; D10 §18.9 untuk sign-off/evidence; assessment untuk crosswalk; T untuk progress | Inventory, confirmed-decision provenance, audit group closure, accepted gaps, dan final sign-off evidence dipetakan. Snapshot historis yang sudah digantikan tidak menjadi current truth. |
+
+### 6.18.1 Batas status dan klaim evidence
+
+- D10 menyimpan acceptance/test requirements dan release criteria yang stabil. Status aktual per modul, PR, commit, CI, blocker, dan tanggal verifikasi hanya berada di T.
+- Test ID yang terdokumentasi tidak membuktikan executable test ada. File test yang ada tidak membuktikan test pernah dijalankan. CI success pada clean DB tidak membuktikan populated-client migration, browser E2E, provider, staging, backup/restore, atau production.
+- Exact main baseline SHA 65e13f52b537bfb7b213f3952837963a36d6e938 dan CI #3428 dicatat sebagai evidence snapshot, bukan status branch terkini atau production release.
+- Historical DP/schema/catalog snapshots yang sudah digantikan oleh M1–M3 current main assertions dihapus dari D10. Keputusan final DP 50%/FULL 100% tetap menjadi source D2 dan test scenarios current.
+- Readiness per-workstream statuses dan current CSRF route gaps tidak dihapus dari program: status pindah ke T, security policy/gap inventory ke D8, dan exit tests ke D10.
+- Crosswalk sumber readiness sudah ditambahkan ke D10 §18.9; file lama yang berstatus removed pada branch belum boleh dianggap aman dihapus sampai final line/decision-level verification memastikan seluruh materi unik sudah masuk ke parent yang tepat.
+- D10 test catalog masih perlu final numbering/heading/link consistency audit; struktur test suites dan test IDs tidak dihapus dalam pass ini.
+
+Status D10: traceability/readiness content telah direstrukturisasi dan source markers dibersihkan. Belum ada final Docs-First sign-off; file lama readiness/audit tetap menunggu crosswalk final sebelum penghapusan dinyatakan selesai.
