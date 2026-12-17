@@ -1139,3 +1139,30 @@ Inventory branch saat checkpoint ini berisi 52 file Markdown di root/ folder doc
 | docs/reference-research/tiga-dewa-adventure-analysis.md | D1/D7 | Only visual/experience reference principles to D1/D7; NUN business content remains NUN/CMS-owned; remove research file after useful visual constraints are captured. |
 
 Tiga folder README files (docs/audits/README.md, docs/domain/README.md, docs/implementation/README.md) and the old readiness/audit sources are currently removed on this branch. Their removal is provisional until this inventory and source-to-owner crosswalk pass is signed off. Do not merge the branch while any unique source content remains unmapped.
+
+## 6.22 Rekonsiliasi fisik D4 — 120 Prisma models, DDL, dan Midtrans provider expiry
+
+Audit dilakukan terhadap `packages/database/prisma/schema.prisma` dan migration SQL pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`. Baseline terverifikasi berisi 120 model Prisma dan 37 direktori migration.
+
+### Hasil coverage
+
+- Seluruh 120 model fisik terpetakan dalam D4 Data Dictionary menggunakan nama tabel aktual/alias `@@map`.
+- DDL appendix sebelumnya belum memiliki entri `media_asset_variants`; entri kini ditambahkan dari model Prisma dan migration `20261213100000_safe_media_variants`, termasuk FK RESTRICT, unique asset/profile, private derived key, MIME/size/checksum/dimension checks, dedicated processor guard, dan immutability.
+- `user_invitations` dan `password_reset_tokens` dimasukkan ke daftar tabel DDL §4.1 dengan constraint/index aktual dari migration M2B. Addendum runtime invitation/reset yang mengulang lifecycle Identity dikeluarkan dari DDL; perilaku tersebut tetap menjadi domain D8/D3.
+- Snapshot katalog 100 tabel dan duplicate historical SG-001 invariant block di DDL dihapus dari bagian aktif. Bukti historis yang masih relevan dipertahankan pada provenance dan migration cleanup M1A; tidak ada klaim exact catalog count terkini tanpa clean deploy assertion.
+- DDL residual list dikoreksi: SG-004 roster schema CLOSED melalui M2E; M2A access-grant persistence dan M3B/M3B2 payment-exception persistence tersedia pada main. Route/cookie/provider/runtime/E2E tetap acceptance D5/D8/D9/D10, bukan migration schema yang belum dibuat.
+- Tautan internal D3, D4, dan DDL lolos pemeriksaan keberadaan target pada branch saat checkpoint ini.
+
+### Rekonsiliasi expiry dan legacy payment columns
+
+Main schema saat ini masih memiliki kolom legacy `payment_instructions.destination_name`, `destination_account`, dan `valid_until`. Ketiganya tidak boleh dianggap sebagai customer display source atau provider expiry Midtrans. `PaymentInstruction.provider_expires_at`, `provider_code`, `provider_order_reference`, `payment_method`, dan `instruction_snapshot` adalah target additive provider integration yang belum ada pada schema main. Demikian pula `payment_transactions.payment_instruction_id` dan `provider_code` masih target additive; `provider_reference` sudah tersedia pada main dan memiliki unique index non-null.
+
+D5 endpoint/response contract kini menggunakan `providerExpiresAt` yang berasal dari target `provider_expires_at`; D3 lifecycle dan Transaction Specifications menyatakan `valid_until` hanya legacy/general expiry, bukan otoritas Midtrans; D4 dan DDL membedakan kolom existing dan target additive. TTL transfer manual 15 menit dihapus dari DDL §1 dan bukan kebijakan NUN V1. Expiry transaksi mengikuti provider configuration/response terverifikasi setelah merchant onboarding; H-3 tetap business deadline terpisah.
+
+### Payment proof purpose
+
+Schema purpose `PAYMENT_PROOF` dan tabel `payment_submissions`/`payment_verifications` tetap tersedia sebagai generic manual-payment extension untuk reusable Core. Tidak ada customer receipt upload, PaymentSubmission, atau PAYMENT_PROOF asset pada NUN V1 Midtrans. Bukti payout Admin menggunakan `REFUND_PROOF` + RESTRICTED sesuai source payout yang tepat. DDL §7.2 dan D2/D3/D5/D9/D10 kini menggunakan batas yang sama.
+
+### Batas status
+
+Perubahan ini adalah dokumentasi/crosswalk. Tidak ada Prisma model, migration, provider integration, runtime route, atau deployment yang dibuat. Provider-specific fields tetap target additive dan tidak boleh dilaporkan sebagai sudah tersedia pada `main`.
