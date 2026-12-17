@@ -1447,3 +1447,17 @@ Cross-audit atas Departure Crew Roster Specification, controller source, D8, D10
 ## 6.51 Tracker T cleanup — progress-only ownership
 
 Tracker T §2.1/§2.2 sebelumnya mengulang tabel histori milestone/source-document crosswalk dan masih merujuk readiness matrix/planning, V1 workplan, documentation audit register, serta backend-module blueprint yang sudah dihapus. Bagian tersebut telah dipadatkan menjadi baseline source evidence (main SHA/CI/PR #137) dan satu referensi ke assessment/docs index untuk crosswalk. Module progress, blockers, dependency, dan evidence aktif tetap berada di §4 dan §6; T tidak lagi memelihara tabel status dokumen kedua. Semua referensi eksplisit ke file lama yang dihapus dibersihkan dari tracker.
+
+## 6.52 Departure Crew Roster source absorption
+
+Departure Crew Roster Specification content has been crosswalked to canonical owners:
+- D3 §2.18/§2.20: CrewProfile, DepartureCrewRosterEntry, CrewAssignment separation, roster aggregate/invariants.
+- D4 Data Dictionary/DDL: columns, FK RESTRICT, unique expression index, role/version checks, optimistic concurrency.
+- D5 Operations API contract §4.1–§4.2: CrewProfile and roster routes, DTOs, permissions, idempotency, expectedVersion, private-contact boundary, and error codes.
+- D6 OPS-007: use-case ownership, scope, race/deactivation invariants, and explicit CrewAssignment deferral.
+- D7 §13A: Admin CrewProfile page and Departure Crew Roster panel, user flow, fields, errors, privacy, CSRF activation gate, and UI acceptance.
+- D8: CrewProfile/CrewRoster mutation CSRF coverage gap and authorization/privacy controls.
+- D10: SG-004 acceptance plus SEC-CSRF-001 exact mutation routes and route-level positive/negative tests.
+- T row 07/03/13: active workstream progress and security blocker.
+
+The standalone roster spec is now a transitional source/provenance document rather than a canonical D9 artifact. Canonical D5/T references have been redirected to D3/D5/D6/D7/D8/D10; it remains listed in the temporary source index pending final unique-content review and Owner-approved disposition. No runtime code changed.
