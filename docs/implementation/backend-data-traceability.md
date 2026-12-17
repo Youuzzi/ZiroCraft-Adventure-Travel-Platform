@@ -1,9 +1,9 @@
-# Traceability Data Backend V1
+# Traceability Data Backend V1 — Appendix D10
 
- > **Otoritas Operasional V1:** baris traceability mengikuti [Model Operasional V1](../business/business-workflows.md) dan [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
+ > **Otoritas Operasional V1:** baris traceability mengikuti [Business Workflows](../business/business-workflows.md), [Domain Model](../domain/domain-model-and-data-ownership.md), [Operations API](../api/api-contracts-operations-finance-outbox-v1.md), dan use case OPS-007. Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
 
 
-> Status: traceability kontrak dan runtime telah direkonsiliasi terhadap `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories). Nama service tetap merupakan target application boundary kecuali dibuktikan oleh source; endpoint dan status runtime dibedakan per use case. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md), sedangkan kontrak endpoint merujuk [Kontrak API V1](../api/api-contracts-v1.md).
+> **Snapshot baseline:** traceability kontrak dan source runtime direkonsiliasi terhadap `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories). Snapshot ini bukan live progress; status implementasi terbaru, blocker, PR/commit, dan test evidence dicatat hanya pada [Implementation Progress Checklist (T)](./implementation-progress-checklist.md). Test execution/release evidence dirinci pada D10. Nama service tetap merupakan target application boundary kecuali dibuktikan oleh source; endpoint dan status runtime dibedakan per use case. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md), sedangkan kontrak endpoint merujuk [Kontrak API V1](../api/api-contracts-v1.md).
 
 ## 1. Tujuan
 
@@ -11,7 +11,7 @@ Traceability menghubungkan kebutuhan ke implementasi dan bukti pengujian. Setiap
 
 **Use case → aggregate/table owner → application service → endpoint/worker → permission/scope → transaction/invariant → test evidence.**
 
-Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancangan tersedia. Kolom status menunjukkan apakah kontrak sudah ada atau masih harus ditetapkan sebelum implementasi.
+Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancangan tersedia. Kolom terakhir adalah snapshot coverage kontrak/source pada baseline `main`, bukan tracker progres hidup. Perubahan implementasi setelah baseline dicatat pada T; keberadaan Test ID bukan bukti eksekusi.
 
 ## 2. Aturan kepemilikan data
 
@@ -25,10 +25,10 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 ## 3. Traceability setiap domain
 
 Design package references:
-- [SG-001 — Booking and Public Checkout](./booking-public-checkout-design.md)
-- [SG-008 — CMS Media Purpose Isolation](./cms-media-purpose-isolation-design.md)
-- [Operational Model V1](../business/business-workflows.md)
-- [SG-004 — Minimal Departure Crew Roster](./departure-crew-roster-specification.md)
+- SG-001 Booking/Checkout: [D2 Business Workflows](../business/business-workflows.md), [D3 Domain Model](../domain/domain-model-and-data-ownership.md), [D5 Booking/Payment API](../api/api-contracts-booking-payment-v1.md), dan [D7 Frontend](./frontend-integration-specification.md).
+- SG-008 Media: [D8 CMS Media Purpose Isolation](./cms-media-purpose-isolation-design.md) dan [D9 Media Runtime](./media-runtime-implementation-specification.md).
+- Operational Model: [D2 Business Workflows](../business/business-workflows.md).
+- SG-004 Crew Roster: [D3 Domain Model](../domain/domain-model-and-data-ownership.md), [D5 Operations API](../api/api-contracts-operations-finance-outbox-v1.md), [D6 Backend Use Cases](./backend-use-case-catalog.md), dan [D7 Frontend](./frontend-integration-specification.md).
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
 |---|---|---|---|---|---|---|
@@ -146,7 +146,7 @@ Jangan mengarang endpoint hanya untuk mengisi matriks; tetapkan bentuk kontrak d
 
 > Desain kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./cms-media-purpose-isolation-design.md). CMS_CONTENT dan CATALOG_CONTENT merupakan purpose terpisah; purpose bukti keuangan diisolasi dan RestrictedEvidence tetap berada pada subsistem tersendiri.
 
-Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi Schema Gaps](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](identity-security-implementation-specification.md).
+Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [D4 PostgreSQL Data Dictionary](../domain/postgresql-data-dictionary.md), [D4 PostgreSQL DDL](../domain/postgresql-ddl-design.md), [D8 Identity/Security](./identity-security-implementation-specification.md), dan [D9 Media Runtime](./media-runtime-implementation-specification.md).
 
 ### Perubahan traceability keamanan identitas
 
@@ -208,16 +208,16 @@ SEC-003 desain target mencakup typed source Booking/Participant dan Finance arch
 
 ### Finance evidence archive traceability addition
 
-RETENTION-MEDIA-003..004 map Finance proof sources (RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense) to target additive FinanceEvidenceArchive and typed FinanceEvidenceArchiveSource rows. Finance source FKs remain attached to MediaAsset tombstone; only original binary may be removed after verified private archive and complete source mapping. Legal Hold race, legacy hold quarantine, restore reconciliation, and no-source-fact-mutation are acceptance gates. OPEN — ENGINEERING; no runtime/migration exists.
+RETENTION-MEDIA-003..004 map Finance proof sources (RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense) to target additive FinanceEvidenceArchive and typed FinanceEvidenceArchiveSource rows. Finance source FKs remain attached to MediaAsset tombstone; only original binary may be removed after verified private archive and complete source mapping. Legal Hold race, legacy hold quarantine, restore reconciliation, and no-source-fact-mutation are acceptance gates. Future target di luar NUN V1; tidak ada Finance archive runtime/migration dalam scope V1.
 
 
 ### Finance archive-backed read and restore traceability
 
-RETENTION-MEDIA-005 covers archive-transparent reads for the four typed Finance evidence sources using existing source-specific permissions; all require exact source scope, fresh MFA, purpose/reason, and AuditEvent. API never exposes archive locator/storage key. RETENTION-MEDIA-004 restore acceptance reconciles FinanceEvidenceArchive object integrity, typed source mappings, MediaAsset tombstones, and Legal Hold across split-point DB/storage restores before traffic. Missing/mismatched archive or unresolved hold keeps reads/destructive work quarantined. OPEN — ENGINEERING; no runtime or migration implemented.
+RETENTION-MEDIA-005 covers archive-transparent reads for the four typed Finance evidence sources using existing source-specific permissions; all require exact source scope, fresh MFA, purpose/reason, and AuditEvent. API never exposes archive locator/storage key. RETENTION-MEDIA-004 restore acceptance reconciles FinanceEvidenceArchive object integrity, typed source mappings, MediaAsset tombstones, and Legal Hold across split-point DB/storage restores before traffic. Missing/mismatched archive or unresolved hold keeps reads/destructive work quarantined. Future target di luar NUN V1; tidak ada Finance archive runtime/migration dalam scope V1.
 
 ### Finance archive integrity and association-race traceability
 
-RETENTION-MEDIA-006 validates immutable archive generations, exact source-version resolution, typed source-to-MediaAsset identity, per-generation immutable mappings, and complete consumer-set guard. RETENTION-MEDIA-007 validates MediaAsset row-lock serialization between all Finance evidence association writers and archive reservation; concurrent references cannot appear after completeness snapshot. OPEN — ENGINEERING; target triggers, constraints, and runtime locking are not implemented.
+RETENTION-MEDIA-006 validates immutable archive generations, exact source-version resolution, typed source-to-MediaAsset identity, per-generation immutable mappings, and complete consumer-set guard. RETENTION-MEDIA-007 validates MediaAsset row-lock serialization between all Finance evidence association writers and archive reservation; concurrent references cannot appear after completeness snapshot. Future target di luar NUN V1; target triggers, constraints, dan runtime locking tidak termasuk release gate V1.
 
 
 ### MediaAsset API gate dan Outbox lifecycle traceability
