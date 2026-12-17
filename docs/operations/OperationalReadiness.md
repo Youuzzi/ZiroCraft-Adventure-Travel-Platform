@@ -299,7 +299,7 @@ Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi d
 - Penyedia email/notifikasi otomatis, identitas pengirim, dan consent policy sesuai kanal yang benar-benar diaktifkan. Koordinasi peserta/kru melalui WhatsApp tetap dilakukan manual oleh NUN pada V1; tidak ada workflow attendance atau koordinasi WhatsApp otomatis.
 - Midtrans telah dipilih sebagai payment gateway V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, settlement, serta pengujian integrasi masih menjadi gerbang aktivasi; metode tidak boleh dinyatakan aktif sebelum berhasil diverifikasi.
 - Platform monitoring/logging/tracing dan kebijakan retensinya.
-- RPO, RTO, SLO, jam dukungan, eskalasi alert, dan anggaran operasional.
+- RPO/RTO backup, jadwal, tujuan off-site, retensi backup, dan key custody dimiliki [Backup dan Recovery](./BackupRecovery.md). Dokumen ini hanya memiliki SLO layanan, jam dukungan, eskalasi alert, dan anggaran operasional.
 
 ## 14. Batas dokumen dan referensi operasional
 
