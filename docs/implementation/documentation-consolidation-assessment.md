@@ -618,3 +618,19 @@ Pemeriksaan penuh terhadap business-workflows.md, client-decisions-and-open-item
 - Keputusan Team Directory, unpaid share saat peserta CANCELLED, dan batas Departure ABORTED tetap dipertahankan sebagai keputusan/konteks D2 dan tidak boleh hilang ketika register ditata ulang.
 
 Status D2 setelah pass ini: business-workflows.md telah dibersihkan dari lampiran duplikat; keputusan tambahan Team Directory, unpaid share, Departure ABORTED, dan kontak resmi telah dipindahkan ke subseksi 2.11–2.14 pada register. Dua dokumen induk D2 masih memerlukan cross-check akhir terhadap sumber checkout dan konsistensi referensi silang. nun-schema-gap-decision-brief.md serta booking-public-checkout-design.md belum dihapus. Tidak ada file sumber yang dihapus pada pass ini.
+
+## 6.4 Konsolidasi lanjutan D1 — Product Vision dan Scope V1
+
+Dokumen product-vision-and-requirements.md telah direstrukturisasi dari 289 menjadi 179 baris. Matriks fitur yang sebelumnya ditempel sebagai blok kedua dipindahkan menjadi satu matriks kanonis pada §5; kriteria rilis produk dipadukan menjadi §10; bagian cakupan V1 yang mengulang tujuan dan definisi scope dihapus setelah pokoknya dipetakan ke struktur utama.
+
+| Materi sumber D1 | Pemilik akhir | Hasil pass |
+|---|---|---|
+| Visi, tujuan, model instalasi per klien, bootstrap Owner, tanggung jawab brand/CMS, aktor, prinsip domain, batas arsitektur, NFR, dan non-goals | D1; detail arsitektur ke D6, keamanan ke D8 | Dipertahankan pada §§1–4 dan §§6–9. |
+| Matriks fitur dan status V1/V1 terbatas/ditunda/di luar V1 | D1 | Disatukan ke satu matriks pada §5; tidak lagi ada matriks kedua di akhir file. |
+| Rincian CMS, katalog, checkout, pembayaran, operasi, kru, Finance | D1 untuk batas produk; alur dan policy ke D2; UI ke D7; kontrak/implementasi ke D3–D9 sesuai ownership | Dirangkum pada matriks §5; rincian operasional tetap dirujuk pada dokumen domain terkait. |
+| Data ownership dan module boundaries | D3/D6 | Peta pemilik data telah tersedia pada D3; batas modul dan Admin/Finance architecture menjadi owner D6. D1 mempertahankan ringkasan prinsip produk saja. |
+| Kriteria rilis V1 | D1 (product acceptance); release/readiness evidence ke D10 | Dipadukan ke §10 sebagai kriteria penerimaan produk, tidak lagi sebagai kriteria penerimaan dokumen. |
+| Keputusan DP, refund, H-3, identitas, roster, dan Team Directory | D2 | Sudah dipetakan ke business workflows dan decision register; D1 hanya menyimpan ringkasan kemampuan/ruang lingkup. |
+| Status implementasi, PR, migration, dan evidence runtime | T/D10 | Tidak dipertahankan sebagai status hidup di D1. Tracker menjadi sumber progres; D10 menjadi pemilik acceptance/readiness evidence. |
+
+Perubahan D1 tercatat pada commit 72118de64097b8cbc10dca74e93b6f3353f21055 dan d7ba617dd90be943ad3b321963c19012b718f233. D1 kini mempunyai satu urutan utama §§1–11, satu matriks scope, dan product acceptance yang jelas. D1 belum dinyatakan final: cross-reference, overlap NFR/security/architecture, dan keselarasan akhir dengan D2/D6/D7/D8/D10 masih harus diperiksa setelah parent terkait selesai direkonsiliasi.
