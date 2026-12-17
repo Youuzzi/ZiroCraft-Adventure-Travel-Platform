@@ -1493,3 +1493,15 @@ media-runtime-implementation-plan.md sebelumnya mengulang runtime architecture, 
 - T memiliki progress/blocker/PR/commit/test status.
 - Implementation plan mempertahankan urutan preflight, local runtime verification, domain integration, Finance/Refund scope, frontend, dan per-environment activation.
 - Scope NUN V1 diperjelas: tidak ada customer payment-proof upload/PaymentSubmission, generic Booking/Participant retention, Finance archive/original-delete worker, atau generic Legal Hold runtime. MediaAsset-only RetentionSubject/Assignment, cleanup, dan Legal Hold tetap berlaku sesuai D9 parent.
+
+## 6.56 NUN Schema Gap Decision Brief absorption
+
+nun-schema-gap-decision-brief.md decisions have been verified against D2 Business Workflows and Client Decisions:
+- WNI-only V1 policy (not schema-locked), NIK typed input only, no KTP photo, age minimum/app validation, Booker group entry and gender choices.
+- Media CMS scope and domain ownership are reflected in D2/D9/D7; no public KTP/evidence upload.
+- Departure manifest remains an operational participant snapshot, no attendance/check-in system.
+- PRE_TRIP remains manual/WhatsApp; no customer portal or participant link.
+- Crew roster is simple Admin-managed CrewProfile + editable free-text role label and notes, with no confirmation/availability/overlap automation.
+- Technical decisions (schema, FK/index/trigger, API, permissions, migration, tests) remain ZiroCraft responsibility and are now held by D3–D10.
+
+No unique business decision remains outside D2; the standalone brief is provenance only and is listed as a transitional source pending final approved cleanup.
