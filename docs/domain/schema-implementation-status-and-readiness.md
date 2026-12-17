@@ -6,7 +6,7 @@
 
 Dokumen ini mempertahankan provenance migration dan batas readiness schema. [Logical Schema](./postgresql-logical-schema.md) memiliki relasi/invariant logis; [Data Dictionary](./postgresql-data-dictionary.md) memiliki semantik field; [DDL Design](./postgresql-ddl-design.md) memiliki physical contract. Status implementasi aktual dicatat pada tracker T; test/release evidence dimiliki D10. Bagian pembuka ini adalah baseline source terkini; snapshot bertanggal di bawah hanya bukti historis dan tidak boleh menggantikan status terkini. Keberadaan source tidak membuktikan migration diterapkan ke database klien/production.
 
-Tracker progres implementasi lintas modul berada pada [Implementation Progress Checklist](../implementation/implementation-progress-checklist.md). Dokumen ini tetap canonical untuk fakta schema/migration; tabel dan checkpoint historis di bawah tidak digantikan dan tidak diubah menjadi klaim progres implementasi terbaru.
+Tracker progres implementasi lintas modul berada pada [Implementation Progress Checklist](../implementation/implementation-progress-checklist.md). D4 Data Dictionary dan DDL tetap menjadi sumber kanonis untuk semantik field dan physical contract; bagian ini hanya mempertahankan migration provenance, dependency crosswalk, dan batas readiness source. T tetap satu-satunya tracker progres implementasi.
 
 | Lapisan | Status yang dapat dinyatakan | Bukti/batas |
 |---|---|---|
@@ -29,7 +29,8 @@ Ringkasan ini mempertahankan cakupan paket dari audit Prisma/schema. Setiap bari
 | M2A | `PublicBookingAccessGrant` dan `PublicPrivateTripRequestAccessGrant` hash-only. | Cookie/route runtime, revoke, security dan E2E. |
 | M2B | Invitation/password reset lifecycle, token hash-only, session revocation. | Provider delivery configuration dan environment proof. |
 | M2D | Participant `ACTIVE/CANCELLED/FORFEITED`, cancellation scope BOOKING/PARTICIPANT dan constraint terkait. | Runtime transaction/locking/idempotency/E2E. |
-| M2E | `CrewProfile`, `DepartureCrewRosterEntry`, version safeguards dan history snapshot. | Frontend Admin UI dan environment acceptance; bukan `CrewAssignment`. |\n| M2F | `TeamMemberProfile`, revision/media associations, CMS Page `TEAM_DIRECTORY`, dan Admin/Public backend routes tersedia pada `main` setelah PR #137. | Admin/public frontend integration, role mapping deployment, populated-data preflight, publication/media E2E dan staging validation. Bukan `CrewProfile` atau `DepartureCrewRosterEntry`. |
+| M2E | `CrewProfile`, `DepartureCrewRosterEntry`, version safeguards dan history snapshot. | Frontend Admin UI dan environment acceptance; bukan `CrewAssignment`. |
+| M2F | `TeamMemberProfile`, revision/media associations, CMS Page `TEAM_DIRECTORY`, dan Admin/Public backend routes tersedia pada `main` setelah PR #137. | Admin/public frontend integration, role mapping deployment, populated-data preflight, publication/media E2E dan staging validation. Bukan `CrewProfile` atau `DepartureCrewRosterEntry`. |
 | M2G | Audit actor provenance HUMAN/SYSTEM_WORKER/PROVIDER/BOOTSTRAP. | Pemakaian konsisten pada use case runtime. |
 | M3A | Immutable participant allocation, append-only zero-sum adjustment, Refund participant/source pointers dan DP/BALANCE sources. | Runtime allocation/refund orchestration, lock dan legacy attribution preflight. |
 | M3B | `PaymentException`, applications, return-payout attempts dan resolution persistence/lifecycle. | Provider, Admin flow, proof runtime dan E2E tetap scope terpisah. |
