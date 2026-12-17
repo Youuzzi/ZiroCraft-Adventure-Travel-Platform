@@ -1426,6 +1426,32 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Traceability lintas domain (use case → model owner → API/permission → test evidence) | [Backend Data Traceability](../architecture/DataTraceability.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/BusinessDecisions.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
+### 17.2.1 Pemilik keputusan dan kontrak lintas domain
+
+Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan atau angka hanya memiliki satu dokumen pemilik. Dokumen lain boleh menjelaskan penerapan, tetapi harus merujuk ke owner dan tidak membuat salinan keputusan yang dapat berubah sendiri.
+
+| Keputusan atau kontrak | Dokumen pemilik | Dokumen lain hanya merujuk untuk |
+|---|---|---|
+| Product vision, scope NUN ADVENTURE, deployment reusable per klien, dan V1 non-goals | D1 — [Product Overview](../product/ProductOverview.md) | D2 business policy; D6 deployment architecture; D7 user experience |
+| Modular monolith, satu backend dan database terisolasi per instalasi, tanpa multi-tenant SaaS/control plane | D6 — [System Architecture](../architecture/SystemArchitecture.md) | D1 product model; D9 deployment/runbook |
+| Open Trip/Private Trip, Camping/One Day Trip, WNI-only, no customer account/OTP/public participant link | D2 — [Business Decisions](../business/BusinessDecisions.md) | D1 scope; D3 model; D5 API; D7 UI; D8 privacy |
+| DP tepat 50% atau FULL 100%, Midtrans otomatis, tanpa customer payment-proof upload | D2 — [Business Decisions](../business/BusinessDecisions.md) | D3 payment aggregate/ledger; D5 API; D9 provider runtime; D10 acceptance |
+| Refund H-14+ 100%, H-13..H-7 50%, H-6..H-0 0%; reschedule maksimal sekali, minimal H-7, harga sama dan subject to availability | D2 — [Business Rules](../business/BusinessRules.md) | D3 calculation snapshot/transaction; D5 API; D10 tests |
+| H-3 unpaid balance: slot dan paid-share peserta forfeited; tidak ada remaining balance yang ditagih setelah forfeiture | D2 — [Business Rules](../business/BusinessRules.md) | D3 participant allocation/collectible calculation; D5 API; D10 acceptance |
+| PRE_TRIP manual, manifest tanpa attendance/check-in, Departure ABORTED sebagai SOP internal | D2 — [Business Rules](../business/BusinessRules.md) | D3 lifecycle/history; D5 Operations API; D6 module boundary; D10 tests |
+| Team Directory categories Guide/Asisten/Porter/Dokumenter/Admin dan publish/unpublish/archive | D2 — [Business Decisions](../business/BusinessDecisions.md) | D3 TeamMemberProfile; D5 API; D7 UI; D9 CMS runtime |
+| PaymentObligation agregat per Booking dan Booking CONFIRMED dapat berstatus PARTIALLY_PAID | D3 — [Domain Model](../domain/DomainModel.md) | D2 policy; D4 schema; D5 API; D10 tests |
+| Stable largest-remainder participant allocation, append-only adjustment, refund/forfeiture paid-share | D3 — [Transaction Rules](../domain/TransactionRules.md) | D4 persistence; D5 API; D9 Finance/refund runtime; D10 tests |
+| Domain aggregate, state machine, immutable snapshot, terminal transition, dan source-of-truth ownership | D3 — [Domain Model](../domain/DomainModel.md) | D2 policy; D4 fields/constraints; D5 routes; D9 runtime; D10 acceptance |
+| PostgreSQL model/field/type/default/FK/index/check/trigger/migration dependency | D4 — [Data Dictionary](../database/DataDictionary.md) dan [Database Design](../database/DatabaseDesign.md) | D3 semantics; D8 privacy guard; D9 runtime requirement; D10 migration tests |
+| Route, method, request/response DTO, error code, idempotency, dan API compatibility | D5 — dokumen [API](../api/APIContracts.md) dan kontrak domain terkait | D3/D4 source contract; D7 consumer; D8 permission; D10 API tests |
+| Module boundary, application port, dependency direction, transaction orchestration, dan Outbox envelope | D6 — [System Architecture](../architecture/SystemArchitecture.md) dan [Module Contracts](../architecture/ModuleContracts.md) | D3 aggregate/lock owner; D5 API; D9 adapter; D10 integration tests |
+| Frontend route, state, form, loading/error/recovery, accessibility, SEO, dan CMS consumer behavior | D7 — [Frontend Guide](../frontend/FrontendGuide.md) | D1 scope; D5 DTO; D8 security; D10 browser acceptance |
+| Session, MFA, CSRF/Origin, permission/resource scope, sensitive data, Media purpose, RestrictedEvidence boundary | D8 — [Access Control](../security/AccessControl.md), [Security Rules](../security/SecurityRules.md), [Media Access Rules](../security/MediaAccessRules.md) sesuai subdomain | D4 schema guard; D5 API; D7 consumer; D9 enforcement; D10 security tests |
+| Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | D9 — dokumen [Runtime](../runtime/BookingRuntime.md), [CMS](../runtime/CMSRuntime.md), [Media](../runtime/MediaRuntime.md), [Payout Exceptions](../runtime/PayoutExceptions.md), serta [Operations](../operations/OperationalReadiness.md) | D3/D4/D5/D8 owner policy/field/API/security; D10 acceptance; T actual execution evidence |
+| Test ID, test layer, scenario, acceptance, requirement traceability, CI quality gate dan release criteria | D10 — [Testing Strategy](./TestingStrategy.md) | D1–D9 requirement/contract owners; T actual run results |
+| Status implementasi, checkbox, dependency progress, PR/commit/SHA, CI result, blocker dan verification date | T — [Implementation Progress](../implementation/ImplementationProgress.md) | Tidak boleh diduplikasi sebagai status aktif di D1–D10 atau README |
+
 ### 17.3 Prinsip pemetaan bukti
 
 Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant API/schema ke test ID, lapisan pengujian minimum, serta bentuk bukti penerimaan. Test ID adalah spesifikasi skenario; pencantuman ID tidak menyatakan bahwa kode test tersedia atau pernah dijalankan. Keberadaan file test, hasil CI, status branch, dan bukti environment dicatat hanya pada Progress Implementasi.
