@@ -146,7 +146,7 @@ Nama route, field, enum, permission identifier, dan test ID dipertahankan persis
 
 ## 9. Status implementasi dan batas klaim
 
-Status implementasi API dinilai per operasi, bukan per dokumen/domain. Kontrak desain bukan bukti controller, DTO, permission guard, OpenAPI, integration test, atau workflow siap dipakai.
+Status implementasi API dinilai per operasi terhadap baseline `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (18 Desember 2026), bukan terhadap keberadaan kontrak pada branch dokumentasi. Kontrak desain bukan bukti controller, DTO, permission guard, OpenAPI, integration test, atau workflow siap dipakai.
 
 - Pada `main`, bukti runtime yang sudah tersedia mencakup Identity/MFA dan invitation/password reset sesuai cakupan yang tercatat pada appendix Auth; IAM-014/First Owner bootstrap; CMS Page dan Team Directory; subset CMS/Catalog Media; subset Operations/Crew/Finance; PaymentException dan RefundPayoutException.
 - SiteConfiguration, navigation, FAQ, Gallery, Catalog/Pricing/Scheduling penuh, Booking/checkout, serta integrasi payment provider Midtrans tetap target contract sampai seluruh route/runtime masing-masing dibuktikan.
