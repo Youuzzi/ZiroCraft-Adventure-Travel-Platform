@@ -1601,7 +1601,7 @@ Preflight database klien yang telah berisi data dan inventaris object historis t
 
 ## 18. Release readiness, dependency, dan risk framework
 
-Bagian ini menetapkan kriteria stabil untuk menilai kesiapan implementasi dan produksi. Status aktual per modul, PR, commit, CI, environment, dan tanggal verifikasi hanya dicatat pada tracker T implementation-progress-checklist.md; dokumen ini tidak menjadi dashboard status harian.
+Bagian ini menetapkan kriteria stabil untuk menilai kesiapan implementasi dan produksi. Status aktual per modul, PR, commit, CI, environment, dan tanggal verifikasi hanya dicatat pada tracker T — [Progress Implementasi](../implementation/ImplementationProgress.md); dokumen ini tidak menjadi dashboard status harian.
 
 ### 18.1 Model bukti dan otoritas status
 
@@ -1616,7 +1616,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 - D10 adalah pemilik test catalog, acceptance, release gates, residual risks, dan sign-off evidence.
 - T adalah satu-satunya sumber status pekerjaan yang berubah: module checkbox, PR, commit SHA, CI run, test evidence, blocker, dan verification date.
 - Setiap klaim test/CI harus mencantumkan exact SHA, workflow/run, event, dan cakupan. File test yang ada bukan bukti test tersebut pernah dieksekusi.
-- Baseline source, exact SHA, workflow run, dan bukti environment dicatat pada Implementation Progress; dokumen ini hanya menetapkan jenis bukti dan kriteria penerimaannya.
+- Baseline source, exact SHA, workflow run, dan bukti environment dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md); dokumen ini hanya menetapkan jenis bukti dan kriteria penerimaannya.
 
 ### 18.2 Gerbang kesiapan per workstream
 
