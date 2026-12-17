@@ -26,7 +26,7 @@ Ketentuan:
 - Jangan berikan hak `UPDATE`, `DELETE`, `TRUNCATE`, `CREATE`, atau akses tulis ke tabel sumber canonical.
 - Jangan gunakan `DATABASE_URL` aplikasi untuk proses import.
 - Simpan kredensial pada secret manager deployment, bukan file repository.
-- Workload ID harus stabil untuk identitas worker tersebut. Pada `origin/main`, command memvalidasi panjang maksimal 160 karakter (`apps/api/src/commands/finance-reconciliation-import.ts`); kolom `created_by_workload_id` bertipe `VARCHAR(180)` pada migration M3C dan dipetakan Prisma sebagai `@db.VarChar(180)`. Batas input aplikasi dan panjang kolom adalah batas berbeda; nilai yang diterima aplikasi tetap muat pada kolom. Data Dictionary dan DDL Design telah diselaraskan dengan migration/schema baseline.
+- Workload ID harus stabil untuk identitas worker tersebut. Pada `main`, command memvalidasi panjang maksimal 160 karakter (`apps/api/src/commands/finance-reconciliation-import.ts`); kolom `created_by_workload_id` bertipe `VARCHAR(180)` pada migration M3C dan dipetakan Prisma sebagai `@db.VarChar(180)`. Batas input aplikasi dan panjang kolom adalah batas berbeda; nilai yang diterima aplikasi tetap muat pada kolom. Data Dictionary dan DDL Design telah diselaraskan dengan migration/schema baseline.
 
 Trigger `guard_reconciliation_record_insert` berjalan sebagai `SECURITY DEFINER` dengan `search_path` tetap agar dapat mengunci sumber canonical tanpa memberi importer hak update ke tabel sumber. Identitas login tetap diperiksa melalui `session_user`.
 
