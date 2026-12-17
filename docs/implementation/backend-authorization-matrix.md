@@ -61,6 +61,18 @@
 - Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
 - Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. Persistence `PublicPrivateTripRequestAccessGrant` telah tersedia pada schema/migration `main` melalui M2A. Runtime cookie issuance, public read/accept/decline, revocation, dan E2E tetap harus diverifikasi; jangan menyatakan endpoint siap hanya berdasarkan persistence.
+
+## Batas API edge dan deployment authorization
+
+- Installation scope adalah batas deployment yang dipilih server dari konfigurasi runtime/connection binding yang tervalidasi. Client tidak dapat memilih atau override scope melalui tenantId, installationId, Host, forwarded host, query, cookie tambahan, atau header custom.
+- V1 mengisolasi klien melalui backend/database/secrets/storage/provider credentials terpisah. Tidak ada shared-database tenant partitioning V1. Di dalam satu instalasi, seluruh use case tetap memvalidasi ownership/resource scope dan relasi aggregate; identifier yang valid bukan bukti akses.
+- Workload identity merupakan actor terpisah dari Admin dan Provider. Worker in-process V1 memakai principal internal per instalasi dengan capability/action scope terbatas per handler; Outbox event/payload tidak mengautentikasi pengirim. Credential audience-bound, rotatable/revocable, dan principal per proses baru diwajibkan jika worker kelak benar-benar dipisah ke deployment independen. DB/secret access tetap dibatasi pada kebutuhan runtime.
+- Provider actor hanya dapat masuk melalui adapter callback terdaftar dengan provider-specific signature/authentication dan merchant/environment binding. Payload tidak dapat memilih installation, tenant, actor, role, permission, Booking state, atau resource owner. Adapter mencari internal instruction/order binding dan menolak mismatch.
+- Trusted proxy hanya mengubah request context setelah peer lolos konfigurasi trust; X-Forwarded-* dari client langsung diabaikan/ditolak. Canonical host/origin berasal dari allowlist konfigurasi instalasi.
+- Browser cookie mutation wajib memenuhi CSRF token yang terikat session/capability dan Origin/Referer allowlist. Tidak ada bypass berdasarkan public route, login, atau endpoint yang dianggap low risk. Server-to-server routes memakai workload/provider authentication dan tidak menerima cookie session.
+
+Default deny berlaku pada seluruh boundary di atas.
+
 ## 3. Permission catalog dan resource scope
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
@@ -365,15 +377,3 @@ Existing source-specific permissions remain canonical; no generic archive-read p
 No new permission is introduced for cleanup, archive, or storage operations; these are internal workload identities only. Existing domain permissions remain the only way to upload, attach, promote, or read proof. Application commands must enforce the shared asset-wide gate under MediaAsset FOR UPDATE: reject association, claim, publish, MakeMediaPublic, or public delivery when storage_delete_reserved_at, storage_delete_started_at, or storage_deleted_at is non-null. The caller cannot supply or change these fields, object version, archive generation, storage key, or Outbox state. MakeMediaPublic may clear only public_delivery_blocked_at after its existing owner/CLEAN/step-up checks; it never clears a deletion latch.
 
 Finance proof read resolution stays source-specific and read-only. Before delete-start, serve only the exact pinned live object. At/after delete-start, serve only a VERIFIED archive generation matching MediaAsset ID and pinned source version; if unavailable, fail closed. After storage_deleted_at, never fallback to the original object. Require existing source-specific permission, exact source scope, fresh MFA, reason/purpose, and AuditEvent. No finance metadata/report/export grant permits binary or archive access.
-
-
-## 6. API edge dan deployment authorization boundary
-
-- Installation scope adalah batas deployment yang dipilih server dari konfigurasi runtime/connection binding yang tervalidasi. Client tidak dapat memilih atau override scope melalui tenantId, installationId, Host, forwarded host, query, cookie tambahan, atau header custom.
-- V1 mengisolasi klien melalui backend/database/secrets/storage/provider credentials terpisah. Tidak ada shared-database tenant partitioning V1. Di dalam satu instalasi, seluruh use case tetap memvalidasi ownership/resource scope dan relasi aggregate; identifier yang valid bukan bukti akses.
-- Workload identity merupakan actor terpisah dari Admin dan Provider. Worker in-process V1 memakai principal internal per instalasi dengan capability/action scope terbatas per handler; Outbox event/payload tidak mengautentikasi pengirim. Credential audience-bound, rotatable/revocable, dan principal per proses baru diwajibkan jika worker kelak benar-benar dipisah ke deployment independen. DB/secret access tetap dibatasi pada kebutuhan runtime.
-- Provider actor hanya dapat masuk melalui adapter callback terdaftar dengan provider-specific signature/authentication dan merchant/environment binding. Payload tidak dapat memilih installation, tenant, actor, role, permission, Booking state, atau resource owner. Adapter mencari internal instruction/order binding dan menolak mismatch.
-- Trusted proxy hanya mengubah request context setelah peer lolos konfigurasi trust; X-Forwarded-* dari client langsung diabaikan/ditolak. Canonical host/origin berasal dari allowlist konfigurasi instalasi.
-- Browser cookie mutation wajib memenuhi CSRF token yang terikat session/capability dan Origin/Referer allowlist. Tidak ada bypass berdasarkan public route, login, atau endpoint yang dianggap low risk. Server-to-server routes memakai workload/provider authentication dan tidak menerima cookie session.
-
-Default deny berlaku pada seluruh boundary di atas.
