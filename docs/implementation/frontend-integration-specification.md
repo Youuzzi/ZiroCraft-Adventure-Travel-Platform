@@ -493,6 +493,45 @@ Invitation/password reset dan IAM-014 role assignment telah tersedia pada backen
 
 
 
+## 13A. Integrasi Admin — CrewProfile dan Departure Crew Roster
+
+Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster administratif per Departure. Backend persistence/API tersedia pada `main` melalui M2E; repository frontend masih berupa Dashboard placeholder dan belum membuktikan workflow UI ini. Kontrak domain/route ada pada D3/D5/D6; security gate pada D8; acceptance pada D10.
+
+### 13A.1 Halaman CrewProfile
+
+- Area internal `/crew` menampilkan daftar CrewProfile dengan nama tampilan, status ACTIVE/INACTIVE/ARCHIVED, pencarian, dan pagination dari server.
+- Admin yang memiliki `crew.manage` dapat membuat, mengubah, dan menonaktifkan CrewProfile. Perubahan memakai `Idempotency-Key`; update memakai `expectedVersion`.
+- Form hanya mengumpulkan data yang diperlukan untuk identitas operasional kru. `phone_private` tidak ditampilkan dalam list/detail umum; akses kontak privat memakai aksi terpisah dengan `crew.pii.read`, exact Departure scope, alasan akses, dan audit.
+- CrewProfile bukan User/Admin account dan tidak memiliki login, invitation, atau permission Identity.
+
+### 13A.2 Panel Crew Roster pada detail Departure
+
+1. Admin membuka detail Departure dan panel **Crew Roster**.
+2. Admin memilih CrewProfile berstatus ACTIVE dari data server.
+3. Admin memasukkan label peran teks bebas (maksimal 80 karakter, tidak kosong setelah trim) dan catatan operasional singkat yang tidak sensitif.
+4. UI menampilkan nama tampilan, label peran, dan catatan opsional; jangan menampilkan `phone_private`.
+5. Admin dapat menambah, mengubah, atau menghapus baris. Update mengirim `expectedVersion`; semua mutasi mengirim `Idempotency-Key`.
+6. Konflik versi, duplicate row, CrewProfile nonaktif, scope Departure tidak cocok, atau permission ditolak ditampilkan sebagai error terstruktur tanpa retry otomatis dengan payload/key berbeda.
+7. Penyimpanan hanya mencatat roster administratif. Konfirmasi ketersediaan, koordinasi perubahan, dan komunikasi kru tetap dilakukan NUN secara offline melalui WhatsApp/telepon.
+
+### 13A.3 Batas UX dan keamanan
+
+- Tidak ada status konfirmasi kru, availability automation, role catalogue, validasi multi-peran, overlap/buffer, planned-to-actual lifecycle, handoff ke TripExecution, atau CrewAssignment UI.
+- Roster kosong/belum dikonfirmasi tidak boleh memblokir start TripExecution.
+- Snapshot Departure History menampilkan nama dan label peran yang sudah difinalisasi; jangan menyimpan nomor telepon privat atau credential pada snapshot.
+- Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Saat audit, CrewProfile/CrewRoster mutation controllers belum memasang `CsrfGuard` dan belum memiliki route-level HTTP/browser token tests. Origin middleware bukan pengganti CSRF; jangan mengaktifkan workflow Admin ini sebelum D8/D10 CSRF release gate lulus.
+- Menyembunyikan tombol bukan kontrol keamanan; backend tetap menjadi otoritas untuk status CrewProfile, permission, scope, idempotency, dan optimistic concurrency.
+
+### 13A.4 Kriteria penerimaan UI
+
+- Daftar CrewProfile dan roster menampilkan hanya field yang diizinkan dan tidak membocorkan kontak privat.
+- Admin dapat membuat/mengubah/menonaktifkan CrewProfile sesuai permission dan versioning.
+- Admin dapat membaca/menambah/mengubah/menghapus roster untuk Departure yang tepat.
+- Label peran bebas, notes opsional, dan optimistic concurrency ditangani dengan benar.
+- Duplicate, inactive CrewProfile, stale version, idempotency conflict, not-found scope, dan authorization errors memiliki state UI yang jelas.
+- Tidak ada attendance/check-in, konfirmasi kru, overlap automation, CrewAssignment, atau handoff TripExecution.
+- Route-level CSRF positive/negative tests untuk seluruh CrewProfile/CrewRoster mutations lulus sebelum UI/runtime diaktifkan.
+
 ## 14. Sitemap, URL, SEO, dan navigasi
 
 > Status: rancangan arsitektur informasi V1 untuk frontend terpisah. Dokumen ini bukan implementasi frontend atau kontrak endpoint kanonis.
