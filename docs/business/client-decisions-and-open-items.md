@@ -1,6 +1,6 @@
 # Register Keputusan Bisnis NUN ADVENTURE V1
 
-> Status: register keputusan aktif per 14 Desember 2026. Nama resmi format perjalanan satu hari adalah One Day Trip dan pilihan DP hanya DP 50% atau FULL 100%. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir yang belum final tidak otomatis menjadi pertanyaan meeting. **ENGINEERING** adalah tanggung jawab ZiroCraft.
+> Register keputusan Owner per 14 Desember 2026. Nama resmi format perjalanan satu hari adalah One Day Trip dan pilihan DP hanya DP 50% atau FULL 100%. Keputusan **CONFIRMED** adalah baseline dan tidak boleh ditanyakan ulang. Butir engineering adalah tanggung jawab ZiroCraft.
 
 ## 1. Tujuan dan otoritas
 
@@ -45,7 +45,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Format tanggal untuk UI Indonesia adalah DD/MM/YYYY. Tidak ada batas ukuran, MIME, scanner, upload intent, atau penyimpanan file KTP pada V1 karena foto KTP tidak dikumpulkan.
 - Semua field peserta yang berstatus wajib dikumpulkan langsung pada checkout sebelum Booking dibuat. Setiap peserta memiliki bagian form dan record sendiri; satu persetujuan Booker pada checkout mencakup kebenaran dan tujuan penggunaan data seluruh peserta. Checkout juga menampilkan Privacy Notice NUN versi yang berlaku; `attestation_text_version` mengidentifikasi versi immutable gabungan teks attestation + Privacy Notice dan `data_attested_at` mencatat waktu acknowledgment oleh Booker. Ini adalah bukti versi pemberitahuan yang ditampilkan, bukan klaim bahwa consent merupakan satu-satunya dasar pemrosesan.
 - **Kebijakan identitas V1: WNI-only.** Checkout NUN V1 hanya menerima peserta WNI; kebutuhan bisnis V1 menggunakan input NIK 16 digit; foto/scan KTP tidak dikumpulkan. Ini adalah policy/configuration pada level tenant dan alur checkout, bukan constraint permanen pada shared Core atau database yang mengunci semua tenant sebagai WNI. NIK/KTP tidak otomatis membuktikan kewarganegaraan.
-- **Extensibility Core:** model identitas peserta harus tetap nationality-neutral dan tidak menjadikan NIK sebagai satu-satunya identitas yang secara struktural wajib untuk semua instalasi. Jalur identity-document abstraction (misalnya paspor + negara penerbit) tetap menjadi target desain Core. Catatan audit 9 Desember tentang guard KTP_FRONT, `TemporaryRestrictedUpload`, dan nama field alamat adalah snapshot historis sebelum M1A; PR #128 telah menghapus artefak KTP-specific dan mengganti nama field menjadi `registered_address_ciphertext`. Generic identity-document policy lintas instalasi tetap merupakan gap engineering, bukan keputusan bisnis yang belum jelas. NUN V1 tetap memakai policy WNI dan input NIK yang telah dikonfirmasi.
+- **Extensibility Core:** model identitas peserta harus tetap nationality-neutral dan tidak menjadikan NIK sebagai satu-satunya identitas yang secara struktural wajib untuk semua instalasi. Jalur identity-document abstraction (misalnya paspor + negara penerbit) adalah extensibility Core untuk instalasi masa depan, bukan scope NUN V1. NUN V1 tetap memakai policy WNI dan input NIK yang telah dikonfirmasi; tidak ada foto/scan KTP.
 - **Usia peserta V1:** peserta harus sudah berusia minimal 17 tahun pada saat checkout. Usia dihitung server-side dari tanggal lahir dan waktu checkout; peserta di bawah 17 tahun dan parent/guardian attestation tidak didukung pada V1.
 - **Foto KTP:** tidak diminta, tidak diunggah, dan tidak disimpan pada V1. Peserta cukup mengetik NIK dan mengisi data identitas yang diwajibkan.
 - **Gender:** controlled code `MALE`/`FEMALE`, label UI `Laki-laki`/`Perempuan`; referensi eRinjani TNGR yang ditinjau menggunakan `Male`/`Female`.
@@ -141,7 +141,7 @@ Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia
 Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut merupakan materi onboarding, konfigurasi, atau gerbang operasional; bukan alasan untuk membuka ulang keputusan CONFIRMED.
 
 ### 3.1 Onboarding merchant dan deployment
-- Akun merchant Midtrans NUN belum tersedia pada baseline keputusan ini. Pendaftaran/verifikasi merchant menggunakan identitas dan dokumen usaha Owner; rekening settlement menggunakan rekening atas nama Owner.
+- Merchant identity dan settlement account Midtrans adalah milik Owner. Pendaftaran/verifikasi merchant menggunakan identitas dan dokumen usaha Owner; rekening settlement menggunakan rekening atas nama Owner.
 - Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati. Metode yang dapat digunakan mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN; biaya transaksi/provider ditanggung NUN. Metode tidak boleh ditampilkan sebagai aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Domain dan hosting berada di luar harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN. Domain resmi final dikonfirmasi pada onboarding deployment.
 - Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure hanya menjadi referensi arah UI/UX, bukan sumber konten atau identitas NUN.
@@ -161,8 +161,8 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Menampilkan formulir setiap peserta secara terpisah pada checkout; seluruh formulir boleh diisi Booker. Setiap peserta memperoleh record sendiri dan satu attestation Booker mencakup seluruh data yang dikirim. Tidak ada konfirmasi individual peserta.
 - OTP bukan kebutuhan checkout pelanggan. MFA/TOTP untuk akun staf/Admin dan tindakan internal sensitif merupakan kontrol keamanan terpisah; jangan menjadikannya hambatan pendaftaran pelanggan.
 - Menentukan model data, migration, kontrak API, transaction boundary, locking, idempotency, Outbox, implementasi transisi state, katalog RBAC/permission, authorization guard, MFA/step-up, enkripsi, masking, redaksi audit, isolasi storage, malware scanning, backup/restore, monitoring, CI, pengujian, deployment, dan rollback.
-- M1A pada PR #128 telah membersihkan guard KTP-specific dari SG-001 dan mempertahankan NIK/alamat terdaftar sebagai data teks terenkripsi untuk NUN V1. Abstraksi identity-document policy generik lintas instalasi tetap menjadi target engineering sebelum Core dipakai untuk kebutuhan dokumen identitas klien lain.
-- Persistence dan backend CRUD `DepartureCrewRosterEntry` telah tersedia pada `main` melalui M2E; jangan menggunakan ulang `CrewAssignment` yang terikat pada eksekusi. Guard nama Booker tidak kosong telah tersedia melalui M1B.
+- Schema V1 mempertahankan NIK dan alamat terdaftar sebagai data teks terenkripsi; foto/scan KTP tidak dikumpulkan. Abstraksi identity-document policy generik lintas instalasi tetap menjadi extensibility Core sebelum digunakan untuk kebutuhan dokumen identitas klien lain.
+- Roster V1 memakai `DepartureCrewRosterEntry` sebagai catatan administratif sederhana; jangan menggunakan ulang `CrewAssignment` yang terikat pada eksekusi. Guard nama Booker wajib menolak string kosong/whitespace.
 - Menetapkan allowlist status teknis. Transisi yang bergantung pada policy harus diberi parameter/guard dan tidak boleh menyimpulkan hasil bisnis yang belum diputuskan.
 - Checkout/API hanya menerima pilihan `paymentPlan=FULL` atau `paymentPlan=DEPOSIT_AND_BALANCE`. Untuk DEPOSIT_AND_BALANCE, backend otomatis menghitung `depositAmount` tepat 50% dari total Booking tepercaya. Client tidak mengirim `depositPercentage` maupun `depositAmount`; FULL tetap membayar 100%.
 - Admin UI tidak boleh mengandalkan tombol tersembunyi sebagai otorisasi. Backend menegakkan permission pada setiap request.
@@ -182,5 +182,5 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - [Implementation readiness](../implementation/backend-testing-specification.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/booking-public-checkout-design.md)
 - [Alur Bisnis](./business-workflows.md) — batas operasi manual/Core, PRE_TRIP, manifest, dan roster Departure.
-- [SG-004 Minimal Departure Crew Roster](../implementation/departure-crew-roster-specification.md) — kontrak roster sederhana yang sudah ditetapkan; persistence dan backend CRUD tersedia pada `main` melalui M2E. UI Admin dan verifikasi staging/deployment tetap gerbang terpisah.
+- [SG-004 Minimal Departure Crew Roster](../implementation/departure-crew-roster-specification.md) — kontrak roster sederhana; konfirmasi, ketersediaan, dan penggantian kru tetap dikelola manual/WhatsApp. UI mengikuti D7, permission D8, dan acceptance D10.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/cms-media-purpose-isolation-design.md)
