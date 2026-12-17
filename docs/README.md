@@ -1,107 +1,75 @@
-# Dokumentasi ZiroCraft Adventure Travel Platform
+# Peta Dokumentasi ZiroCraft Adventure Travel Platform
 
-> **Status konsolidasi:** crosswalk section-level D1–D10 selesai; isi parent dan appendix masih dalam rekonsiliasi. Final Docs-First sign-off baru diberikan setelah seluruh konflik/duplikasi ditutup dan source lama dibersihkan.
+Dokumentasi dibagi menjadi sepuluh domain (D1–D10). Setiap domain memiliki pemilik informasi yang jelas. Dokumen appendix dipertahankan hanya bila menyimpan detail teknis yang tidak tepat digabungkan ke dokumen induk.
 
-## Baseline repository
+## D1 — Product
 
-| Item | Status |
-|---|---|
-| Backend `main` | `65e13f52b537bfb7b213f3952837963a36d6e938` |
-| Schema | 120 Prisma models, 37 migration directories |
-| CI | #3428 SUCCESS pada exact main SHA |
-| PR #137 | Merged; CMS Page, Team Directory, Media Runtime, IAM-014, First Owner bootstrap, dan backup lokal manual tersedia di main |
-| Frontend | Repository terpisah ditemukan; scaffold/placeholder, belum integrated dan belum browser E2E |
-| Dokumentasi | 48 file Markdown di bawah `docs/` pada branch ini; source composite masih menjalani crosswalk dan disposition |
-| Tracker progres | Satu-satunya tracker hidup: [Implementation Progress Checklist](implementation/implementation-progress-checklist.md) |
+- [Product Overview](product/ProductOverview.md) — visi, kebutuhan, ruang lingkup, non-goals, model deployment per klien, dan arah produk.
 
-CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, staging/production, off-site backup, restore drill, monitoring/on-call, key recovery, dan seluruh V1 workflow belum dibuktikan.
+## D2 — Business
 
-## D1 — Product Vision dan Scope V1
+- [Business Rules](business/BusinessRules.md) — alur Open Trip/Private Trip, Booking, Payment, Refund, Reschedule, H-3, manifest, roster, dan operasi manual.
+- [Business Decisions](business/BusinessDecisions.md) — keputusan Owner yang telah dikonfirmasi, kebijakan NUN V1, batas Core, dan input onboarding.
 
-- [Visi Produk dan Kebutuhan](product/product-vision-and-requirements.md) — tujuan, scope/non-goals, deployment model per client, ownership konten, brand dan arah UX.
+## D3 — Domain
 
-## D2 — Business Workflows dan Decision Register
+- [Domain Model](domain/DomainModel.md) — aggregate, entity, lifecycle, ownership, relasi, dan state machine.
+- [Transaction Rules](domain/TransactionRules.md) — atomicity, lock order, idempotency, concurrency, rollback, dan transaction boundaries.
 
-- [Alur Bisnis](business/business-workflows.md) — Open Trip/Private Trip, Booking, Payment, Refund, Reschedule, H-3, manifest, roster, dan batas operasi manual.
-- [Register Keputusan NUN](business/client-decisions-and-open-items.md) — keputusan CONFIRMED, batas scope, policy bisnis, dan input onboarding.
+## D4 — Database
 
-## D3 — Domain Model dan Transaction Boundaries
+- [Data Dictionary](database/DataDictionary.md) — makna field, tipe data, nullability, relasi, enum, dan physical schema.
+- [Database Design](database/DatabaseDesign.md) — PostgreSQL DDL, FK, index, CHECK, trigger/function, migration dependency, preflight, dan rollback.
 
-- [Model Domain dan Kepemilikan Data](domain/domain-model-and-data-ownership.md) — aggregate, entity, ownership, lifecycle, dan state machine.
-- [PostgreSQL Logical Schema](domain/postgresql-logical-schema.md) — logical relationship/ERD dan hubungan antar aggregate.
-- [Spesifikasi Transaksi](domain/transaction-specifications.md) — atomicity, lock order, idempotency, concurrency, dan rollback.
+## D5 — API
 
-## D4 — Database, Schema, dan Integrity
+- [API Contracts](api/APIContracts.md) — standar transport, envelope, error, idempotency, dan aturan lintas domain.
+- [Booking Payment API](api/BookingPaymentAPI.md) — Booking, Private Trip, checkout, payment, cancellation, refund, dan reschedule.
+- [CMS Catalog API](api/CMSCatalogAPI.md) — CMS Page, Catalog, Pricing, Scheduling, Team Directory, dan Media consumer contract.
+- [Operations Finance API](api/OperationsFinanceAPI.md) — Crew, manifest, Finance, reconciliation, Outbox, dan audit API.
+- [Authentication API](api/AuthenticationAPI.md) — endpoint login/session, MFA, invitation, password recovery, dan IAM.
 
-- [PostgreSQL Data Dictionary](domain/postgresql-data-dictionary.md) — physical schema, field, enum, FK, index, unique, dan check.
-- [PostgreSQL DDL Design](domain/postgresql-ddl-design.md) — migration, trigger/function, dan SQL integrity.
+## D6 — Architecture & Backend
 
-## D5 — API Contracts dan Integrations
+- [System Architecture](architecture/SystemArchitecture.md) — modular monolith, module ownership, dependency boundaries, deployment model, dan technology decisions.
+- [Backend Use Cases](architecture/BackendUseCases.md) — katalog use case dan application-service boundaries.
+- [Module Contracts](architecture/ModuleContracts.md) — komunikasi antarmodul, orchestration, transaction context, event/outbox, dan failure handling.
+- [Data Traceability](architecture/DataTraceability.md) — appendix audit use case → model owner → API → permission/scope → test ID.
 
-- [Kontrak API V1](api/api-contracts-v1.md) — convention, response/error, dan API overview.
-- [Booking, Payment, dan Refund API](api/api-contracts-booking-payment-v1.md).
-- [CMS, Catalog, dan Scheduling API](api/api-contracts-cms-catalog-scheduling-v1.md).
-- [Operations, Finance, dan Outbox API](api/api-contracts-operations-finance-outbox-v1.md).
-- [Authentication dan Authorization API](api/authentication-and-authorization.md).
+## D7 — Frontend
 
-## D6 — Arsitektur Sistem dan Backend
+- [Frontend Guide](frontend/FrontendGuide.md) — public/admin routes, checkout, Team Directory, CMS/Media UI, accessibility, SEO, dan API integration.
 
-- [Arsitektur Backend](architecture/backend-system-architecture.md) — Modular Monolith, module ownership, dependency boundaries.
-- [Technology Selection](architecture/technology-selection.md).
-- [Backend Module Integration Contracts](implementation/backend-module-integration-contracts.md).
-- [Backend Use Case Catalog](implementation/backend-use-case-catalog.md).
+## D8 — Security
 
-## D7 — Frontend Experience dan Integrasi
+- [Security Rules](security/SecurityRules.md) — Identity, session, MFA, Origin/CSRF, secrets, audit, privacy, dan PII/NIK.
+- [Access Control](security/AccessControl.md) — permission catalog, role delegation, resource scope, dan authorization matrix.
+- [Media Access Rules](security/MediaAccessRules.md) — Media purpose, association guards, visibility, publication, dan delivery isolation.
 
-- [Frontend Integration Specification](implementation/frontend-integration-specification.md) — public/admin routes, checkout, Team Directory, CMS/Media UI, accessibility, SEO, API integration.
+## D9 — Runtime & Operations
 
-## D8 — Security, Privacy, Identity, dan Authorization
+- [Booking Runtime](runtime/BookingRuntime.md) — public Booking/Private Trip grants, checkout runtime, dan transaction orchestration.
+- [CMS Runtime](runtime/CMSRuntime.md) — CMS Page, Team Directory, publication, revision, dan content delivery.
+- [Media Runtime](runtime/MediaRuntime.md) — MediaAsset lifecycle, upload, scan, variant, delivery, dan cleanup.
+- [Payout Exceptions](runtime/PayoutExceptions.md) — RefundPayoutException, proof lifecycle, dan Finance resolution boundary.
+- [Runtime Setup](operations/RuntimeSetup.md) — provisioning storage, scanner, worker, database identity, dan runtime configuration.
+- [Backup Recovery](operations/BackupRecovery.md) — backup, verify, restore, recovery boundary, dan drill.
+- [Finance Importer](operations/FinanceImporter.md) — reconciliation import, normalization, idempotency, dan source evidence.
+- [Operational Readiness](operations/OperationalReadiness.md) — deployment prerequisites, secrets, network/proxy, environment, monitoring, dan go-live procedure.
 
-- [Identity and Security Specification](implementation/identity-security-implementation-specification.md).
-- [Backend Authorization Matrix](implementation/backend-authorization-matrix.md).
-- [CMS Media Purpose Isolation Design](implementation/cms-media-purpose-isolation-design.md).
+## D10 — Testing & Quality
 
-## D9 — Runtime, Operations, Deployment, dan Recovery
+- [Testing Strategy](testing/TestingStrategy.md) — test catalog, test IDs, test layers, acceptance, dependency, dan release gates.
 
-- [Media Runtime Specification](implementation/media-runtime-implementation-specification.md) — parent contract MediaAsset lifecycle, upload/scan/variant/delivery/cleanup.
-- [CMS Runtime Specification](implementation/cms-runtime-implementation-specification.md).
-- [Media Runtime Provisioning](operations/media-runtime-provisioning.md).
-- [Backup and Recovery](operations/backup-and-recovery-v1.md).
-- [Finance Reconciliation Importer](operations/finance-reconciliation-importer.md).
-- [Operational Readiness](implementation/operational-readiness-specification.md).
-- [RefundPayoutException Runtime](implementation/refund-payout-exception-runtime-specification.md).
-- [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — implementation sequence dan per-environment activation gates; D9 parent owns runtime contract, T owns progress.
+## T — Implementation Progress
 
-## D10 — Testing, Acceptance, dan Release Readiness
+- [Implementation Progress](implementation/ImplementationProgress.md) — satu-satunya tracker progres implementasi: checkbox, dependency, PR/commit, test/CI evidence, blocker, dan tanggal verifikasi.
 
-- [Backend Testing Specification](implementation/backend-testing-specification.md) — test catalog, current readiness snapshot, dependency sequence, risk register, dan release gates.
-- [Backend Data Traceability](implementation/backend-data-traceability.md) — appendix mapping use case, model owner, API, permission/scope, invariant, dan test evidence.
+## Aturan sumber kebenaran
 
-## T — Satu-satunya Tracker Progres
-
-- [Implementation Progress Checklist](implementation/implementation-progress-checklist.md) — checklist module-by-module, dependency, PR/commit/CI/test evidence, blocker, dan sisa pekerjaan. Dokumen desain lain tidak menjadi tracker progres.
-
-## Audit dan bahan rekonsiliasi sementara
-
-Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appendix canonical. Sebagian konten sudah sepenuhnya diserap dan tersisa hanya untuk provenance/disposition; sebagian masih dalam crosswalk. Jangan gunakan sebagai tracker progres atau sumber keputusan kedua.
-
-- [Schema Implementation Status dan Readiness](domain/schema-implementation-status-and-readiness.md) — composite migration/provenance source; current main facts sudah diselaraskan, tetapi migration DAG, preflight evidence, dan historical snapshot masih menjalani crosswalk ke D4/D10/T.
-- [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) — migration dependency dan SG provenance sudah diserap ke D2/D3/D4/D5/D6/D7/D8/D9/D10/T; file tersisa hanya provenance/disposition cleanup.
-- [Identity dan Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) — generic identity-document policy target sudah diserap ke D4 Data Dictionary/DDL dan privacy boundary D8; bukan blocker NUN V1. Roster/Booker/status content juga sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; file tersisa hanya provenance.
-- [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — keputusan bisnisnya sudah diserap ke D2 Business Workflows/Decision Register; file tersisa hanya provenance.
-- [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang kontennya sudah diserap ke D2/D5/D7/D8/D10; tinggal provenance/disposition cleanup.
-- [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — konten roster sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; route-level CSRF remediation untuk CrewProfile/CrewRoster/ExpenseVoid/FinanceAdjustment/PaymentExceptions tetap blocker di T; file tersisa hanya provenance/disposition cleanup.
-- [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — urutan implementasi dan activation gates; kontrak runtime ada pada D9 parent dan progres ada pada T.
-
-- [Matriks Rekonsiliasi Sumber](implementation/documentation-consolidation-assessment.md) — crosswalk section-level D1–D10; bahan sementara yang dihapus setelah konsolidasi dan final verification selesai.
-- [Target Arsitektur Dokumentasi](implementation/target-documentation-architecture.md) — struktur 10 keluarga domain dan appendix teknis.
-- Audit evidence: [CMS/Media](audits/cms-publication-versioning-media-audit.md), [Departure](audits/departure-trip-execution-lifecycle-audit.md), [Finance/Outbox](audits/finance-outbox-reconciliation-audit.md), [Identity/Access](audits/identity-access-audit-trail.md), [Private Trip](audits/private-trip-request-offer-lifecycle-audit.md).
-- [Tigadewa Adventure UX Research](reference-research/tiga-dewa-adventure-analysis.md) — hanya pola UX, bukan requirement atau sumber konten NUN.
-
-## Batas penting
-
-- Keputusan bisnis NUN yang sudah CONFIRMED tidak boleh dibuka ulang atau ditanyakan ulang.
-- Status schema, backend runtime, frontend integration, test evidence, dan production readiness adalah kelas bukti yang berbeda.
-- Tidak ada implementasi runtime baru sebelum final Docs-First sign-off.
-- README/dashboard final dan cleanup dokumen sumber dilakukan setelah seluruh parent/appendix stabil.
-- CI dijalankan satu kali pada penutupan dokumentasi setelah final diff/link/heading review.
+1. Satu informasi memiliki satu pemilik utama; dokumen lain merujuk ke pemilik tersebut.
+2. D1–D10 mendefinisikan kebutuhan, keputusan, model, kontrak, aturan, dan acceptance. Dokumen domain bukan tracker progres.
+3. Hanya T yang menyimpan status pekerjaan, checkbox implementasi, dependency progres, PR/commit, hasil test/CI, blocker, dan tanggal verifikasi.
+4. Test ID dan acceptance criteria dimiliki D10; hasil eksekusi dan bukti aktual dicatat pada T.
+5. Appendix hanya dipertahankan jika memiliki detail teknis yang unik dan dibutuhkan.
+6. Root [README](../README.md) adalah pengantar proyek; indeks ini adalah peta dokumentasi canonical.
