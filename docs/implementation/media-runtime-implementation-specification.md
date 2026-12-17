@@ -352,3 +352,5 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md)
+- [Provisioning Media Runtime](../operations/media-runtime-provisioning.md) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
+- [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) — backup set, controlled restore, dan rekonsiliasi pasca-restore.
