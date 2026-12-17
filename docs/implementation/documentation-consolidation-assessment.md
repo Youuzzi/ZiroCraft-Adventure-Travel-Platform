@@ -1425,3 +1425,13 @@ Search menyeluruh terhadap 49 file Markdown di branch memeriksa expiry Midtrans/
 ## 6.48 Repository-wide Markdown relative-link sweep
 
 Pemeriksaan relative-link path dilakukan pada seluruh 49 file Markdown di branch. Dua target yang sudah dihapus dari arsitektur lama masih dirujuk: implementation-readiness-matrix.md dari Booking Public Checkout Design dan v1-implementation-workplan.md dari CMS Media Purpose Isolation Design. Keduanya telah diganti dengan D10/T atau D4/D10/T canonical references. Batch link-path checks setelah perbaikan menghasilkan nol missing relative-file targets. Perubahan heading D10 hanya mengubah level, bukan teks/slug heading suite lama; same-document anchors yang diperiksa pada dokumen terkait tetap valid.
+
+## 6.49 Target architecture dan docs index ownership alignment
+
+Target Documentation Architecture dan docs/README.md telah diselaraskan terhadap ownership terkini:
+- Logical Schema/ERD ditempatkan pada D3; D4 canonical hanya Data Dictionary dan DDL/physical schema.
+- Media Runtime specification menjadi parent D9; media implementation plan hanya provenance, bukan tracker atau kontrak runtime.
+- Departure Crew Roster runtime dipindahkan dari daftar D9 ke bahan crosswalk D3/D5/D6/D8/D10 karena isinya domain/API/backend/security/test, bukan deployment operations.
+- Schema Implementation Status, Backend Data Traceability, Booking Public Checkout Design, dan beberapa schema/roster source kini ditampilkan sebagai transitional crosswalk sources, bukan parent canonical.
+- D10 hanya memiliki Backend Testing Specification sebagai parent; readiness matrix/planning/workplan dan audit register yang sudah dihapus tidak lagi dicantumkan sebagai sumber aktif.
+- Docs index mencatat 48 file Markdown di bawah docs/ pada branch ini; root README terpisah.
