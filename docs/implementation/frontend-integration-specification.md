@@ -131,7 +131,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Bedakan instruksi pembayaran, status provider, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
 - Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya Operations attendance registration; peserta terkonfirmasi menjadi sumber read model manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
 - Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
-- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin; workflow UI Admin tetap `TARGET` karena API/runtime booking-refund-reschedule belum tersedia pada `origin/main`. Saat UI tersebut diimplementasikan, nominal refund hanya ditampilkan dari kalkulasi backend: Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Reschedule harus mengikuti batas satu kali, minimal H-7 sebelum trip asal, harga tetap tanpa biaya tambahan, dan ketersediaan yang diputuskan backend.
+- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin; workflow UI Admin tetap `TARGET` karena API/runtime booking-refund-reschedule belum tersedia pada `main`. Saat UI tersebut diimplementasikan, nominal refund hanya ditampilkan dari kalkulasi backend: Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Reschedule harus mengikuti batas satu kali, minimal H-7 sebelum trip asal, harga tetap tanpa biaya tambahan, dan ketersediaan yang diputuskan backend.
 
 ## 5. Perilaku error dan pemulihan SG-001
 
@@ -332,7 +332,7 @@ Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang terca
 
 ### 13.3 Ganti password dari sesi aktif — TARGET
 
-`POST /api/v1/auth/password/change` yang dirujuk di bagian ini belum tersedia pada `origin/main`; lihat status IAM-020 pada kontrak/traceability. Jangan menampilkan alur ini sebagai kemampuan yang sudah aktif sampai endpoint dan test backend tersedia.
+`POST /api/v1/auth/password/change` yang dirujuk di bagian ini belum tersedia pada `main`; lihat status IAM-020 pada kontrak/traceability. Jangan menampilkan alur ini sebagai kemampuan yang sudah aktif sampai endpoint dan test backend tersedia.
 
 - Form mengirim `currentPassword`, `newPassword`, dan `Idempotency-Key` ke `POST /api/v1/auth/password/change`.
 - Bila MFA aktif, minta fresh TOTP step-up pada session yang sama sesuai response server; jangan menerima freshness dari session/tab lain.
@@ -342,7 +342,7 @@ Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang terca
 ### 13.4 Invitation dan lifecycle staf
 
 - Penerimaan invitation memakai `POST /api/v1/auth/invitations/accept`; token diperlakukan seperti credential reset: tidak disimpan, tidak dicatat, dan hanya dikirim melalui HTTPS POST. Invitation acceptance menetapkan password, memverifikasi email, dan mengaktifkan User sesuai hasil server.
-- `GET /api/v1/admin/users` serta endpoint suspend/reactivate/disable dan revoke-all session adalah `TARGET` dan belum tersedia pada `origin/main`. Endpoint invitation create/resend/revoke dan acceptance tersedia pada `main`; hal itu tidak membuktikan halaman Admin staff atau frontend invitation terintegrasi. Action hanya ditampilkan berdasarkan permission dari server, tetapi backend tetap menjadi otoritas authorization.
+- `GET /api/v1/admin/users` serta endpoint suspend/reactivate/disable dan revoke-all session adalah `TARGET` dan belum tersedia pada `main`. Endpoint invitation create/resend/revoke dan acceptance tersedia pada `main`; hal itu tidak membuktikan halaman Admin staff atau frontend invitation terintegrasi. Action hanya ditampilkan berdasarkan permission dari server, tetapi backend tetap menjadi otoritas authorization.
 - Mutasi staff menampilkan konfirmasi alasan dan mengikuti fresh step-up, Idempotency-Key, scope, serta response status server. Setelah suspend/disable/revoke-all, UI memperbarui daftar/session state; jangan menganggap menyembunyikan tombol atau menghapus cache sebagai pencabutan akses.
 - Self-suspend/self-disable tidak ditawarkan. DISABLED terminal; reactivation hanya untuk SUSPENDED dan tidak memulihkan session lama.
 
@@ -370,7 +370,7 @@ Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang terca
 
 ## Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1
 
- > Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
+> Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
 ### 1. Otoritas dan batas
 
