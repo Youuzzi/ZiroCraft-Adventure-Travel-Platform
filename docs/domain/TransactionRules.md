@@ -484,67 +484,18 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 - Outbox tidak menyimpan secret, bukti pembayaran, atau PII berlebihan. Payload membawa identifier dan data minimum; worker mengambil detail dengan otorisasi internal.
 - Email/WhatsApp gagal tidak membatalkan Booking, pembayaran, pembatalan, atau reschedule yang telah commit.
 
-## 13. Matriks rollback dan hasil yang diharapkan
-
-| Skenario | Hasil wajib |
-|---|---|
-| Kuota tidak cukup | Tidak ada Booking, allocation, atau counter berubah |
-| Error setelah counter dialokasikan sebelum commit | Seluruh transaksi rollback; counter kembali |
-| Idempotency key dan payload sama | Hasil awal dikembalikan tanpa duplikasi |
-| Idempotency key sama, payload berbeda | Konflik; tidak ada perubahan |
-| Dua penerimaan offer bersamaan | Satu Booking saja |
-| Dua callback/provider event pembayaran yang sama diterima bersamaan | Satu pengakuan dan satu PaymentTransaction saja |
-| PaymentException receipt ditolak/tidak dapat diterapkan | Tidak ada PaymentTransaction; receipt dan resolusinya tetap tercatat |
-| Pembatalan diulang | Counter tidak berkurang dua kali |
-| Refund approval bersamaan | Total komitmen tidak melebihi batas pembayaran |
-| Reschedule tujuan penuh | Booking dan alokasi asal tidak berubah |
-| Expiry worker berjalan paralel | Satu transisi EXPIRED dan satu pelepasan |
-| Email/provider gagal setelah commit | Transaksi bisnis tetap commit; Outbox retry |
-| Webhook provider duplikat | Tidak ada PaymentTransaction kedua |
-| Harga katalog berubah | Snapshot transaksi lama tetap identik |
-
-## 14. Matriks pengujian konkurensi dan integrasi
-
-Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi bersamaan; mock repository tidak cukup untuk membuktikan lock dan constraint.
-
-1. Dua Open Trip booking memperebutkan satu slot tersisa; hanya satu berhasil.
-2. Dua Private Trip acceptance memproses offer sama; satu Booking tercipta.
-3. Dua callback/provider event berbeda mencoba memenuhi tahap pembayaran yang sama; hanya satu transaksi tahap yang dapat diakui.
-4. FULL dan DEPOSIT bersamaan untuk obligation yang sama; kombinasi ditolak.
-5. Dua refund disetujui bersamaan; ceiling tetap terjaga.
-6. Dua cancellation/expiry mencoba melepas alokasi sama; counter hanya berkurang sekali.
-7. Dua reschedule ke Departure tujuan yang sama berebut slot terakhir; satu berhasil.
-8. Dua reschedule yang melibatkan Departure sama dengan urutan input terbalik; lock sorting mencegah deadlock yang dapat dihindari.
-9. Worker Outbox mengklaim pesan yang sama; hanya satu lease aktif, consumer tetap aman terhadap redelivery.
-10. Deadlock/serialization failure yang disimulasikan; retry terbatas tidak membuat duplikasi.
-11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
-12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
-
-## 15. Ownership keputusan dan batas kontrak
-
-- Keputusan bisnis komersial—DP/FULL, refund, reschedule, H-3, expiry instruksi awal, pembatalan operator, dan batas operasi manual—hanya dimiliki oleh [Register Keputusan Bisnis D2](../business/BusinessDecisions.md). Appendix transaksi ini tidak membuka ulang keputusan CONFIRMED.
-- Model aggregate, pemilik status, invariants lintas domain, dan batas transaction context berada pada [Model Domain dan Kepemilikan Data D3](./DomainModel.md). Dokumen ini memegang detail locking, isolation, idempotency, rollback, dan concurrency.
-- Physical schema, FK/unique/check/trigger, dan migration evidence berada pada D4. Route, DTO, error, dan permission contract berada pada D5. Privacy/security controls berada pada D8; worker/storage/deployment runtime berada pada D9.
-- PrivateTripRequest/Offer tidak menahan kapasitas. GROUP allocation dibuat saat Offer diterima dan Booking dikonversi dalam satu transaction context.
-- Expiry transaksi awal dan BALANCE mengikuti expiry Midtrans yang dikonfigurasi/diverifikasi; expiry provider tidak boleh memperpanjang atau mengubah business deadline D2. Detail keputusan expiry dan deadline dimiliki D2 §2.9.
-- Tidak ada panggilan provider, HTTP, email/WhatsApp, scanner, atau object storage saat transaction lock PostgreSQL masih ditahan. Outbox mencatat efek lanjutan yang harus dijalankan setelah commit.
-
-## 16. Acceptance dan bukti
-
-Test ID, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki D10. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada T.
-
-## 17. Finance reconciliation — source facts, statement matching, and idempotency
+## 13. Finance reconciliation
 
 Finance reconciliation is a matching/control record, not a second financial ledger and not a source of cash recognition.
 
-### 17.1 Canonical financial facts
+### 13.1 Fakta finansial kanonis
 
 - Recognized incoming cash is sourced only from a committed, accepted `PaymentTransaction`. A `PaymentSubmission`, provider callback/event, `PaymentException`, or `PaymentExceptionApplication` is not an additional recognized inflow. When exception receipts are applied, the resulting `PaymentTransaction` is counted once; linked exception receipts are provenance/disposition records and must not be summed again.
 - Recognized outgoing refund cash is sourced only from a committed successful `RefundPayout` (one per Refund under the V1 contract). `RefundPayoutAttempt` in PENDING/FAILED state is not an outgoing cash fact. A SUCCEEDED attempt is represented by its linked `RefundPayout`, not by counting both rows.
 - A `ReconciliationRecord` is an immutable statement-to-source match/snapshot. It does not create, recognize, reverse, or modify cash; it cannot change PaymentTransaction, RefundPayout, Refund, PaymentObligation, or Booking state. It must never be added to recognized inflow/outflow totals.
 - Finance read models must expose distinct measures: Booking value, recognized incoming PaymentTransaction amount, successful RefundPayout amount, VERIFIED RefundPayoutException amount (exceptional refund cash-out), successful PaymentException RETURN_FUNDS amount, unresolved PaymentException receipt, and reconciliation status/difference. Exception-return outflow is sourced only from finalized RETURN_FUNDS resolutions after successful transfer; exceptional refund cash-out is sourced only from VERIFIED RefundPayoutException; pending/rejected exceptions and pending/failed/unknown payout attempts are excluded. Never derive cash from Booking value, submissions, payout attempts, exception receipts already applied, or reconciliation rows.
 
-### 17.2 Deterministic source and statement-line identity
+### 13.2 Identitas source dan statement line deterministik
 
 Each reconciliation row must identify exactly one canonical source:
 - `source_type=PAYMENT_TRANSACTION` with exactly one `payment_transaction_id`; or
@@ -556,7 +507,7 @@ The database target uses typed nullable FKs plus a CHECK enforcing exactly one m
 
 Each imported/entered bank or provider statement line has a stable tuple `(statement_provider, settlement_account_reference, statement_line_reference)`. It is unique within the installation and cannot be attached to a second ReconciliationRecord. Admin-created reconciliation requires a non-empty `reference_note` carrying the reason/evidence reference. The only V1 omission path is an internal `SYSTEM_IMPORT` workload command (never an HTTP/Admin caller) that records `creation_channel`, `import_batch_reference`, `import_row_reference`, `import_payload_hash`, and `created_by_workload_id`; `idempotency_record_id` remains mandatory for both channels. Admin rows require a user actor and no import provenance; system-import rows require workload identity and complete import provenance and have no user actor. Replay of the same tuple and same canonical payload returns the first record; same tuple with different payload is a conflict. One statement line may match at most one canonical source; one source may have multiple partial statement matches only when cumulative reconciled amount remains within its amount and each statement line is distinct.
 
-### 17.3 Atomic reconciliation behavior
+### 13.3 Perilaku rekonsiliasi atomik
 
 - Lock the canonical source row before checking status, amount, and currency; for PaymentTransaction lock the transaction, for RefundPayout lock the successful payout row, for REFUND_PAYOUT_EXCEPTION lock the VERIFIED exception row, and for PAYMENT_EXCEPTION_RETURN lock the finalized RETURN_FUNDS resolution row. Claim the statement-line unique key in the same transaction.
 - Only committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, and finalized PaymentExceptionResolution RETURN_FUNDS rows are eligible. Failed/pending/unknown/EXTERNAL_DUPLICATE RefundPayoutAttempt without a VERIFIED exception, pending/rejected RefundPayoutException, PaymentExceptionReturnPayoutAttempt PENDING/FAILED, unresolved PaymentException, PaymentSubmission, or arbitrary provider event cannot be selected as a source.
@@ -566,9 +517,9 @@ Each imported/entered bank or provider statement line has a stable tuple `(state
 - PaymentException RETURN_FUNDS is a distinct outgoing cash-out fact represented only by a finalized PaymentExceptionResolution after a successful PaymentExceptionReturnPayoutAttempt. It is reported separately from RefundPayout and must not be inferred from a reconciliation row.
 
 
-## 18. Finance reporting, Expense lifecycle, and FinanceAdjustment boundaries
+## 14. Pelaporan Finance, lifecycle Expense, dan batas FinanceAdjustment
 
-### 18.1 Finance overview and report metric contract
+### 14.1 Overview Finance dan kontrak metrik laporan
 
 Finance overview is a set of separately labelled operational measures, not one additive "total revenue/cash" number. Every metric is calculated in the source currency and grouped by currency; do not sum unlike currencies or apply an implicit FX rate.
 
@@ -587,27 +538,27 @@ Finance overview is a set of separately labelled operational measures, not one a
 
 Date filters apply using each metric's stated date basis, not one shared timestamp. The response must disclose the date basis and currency. The same source record must appear at most once per metric; joins across one-to-many relations must aggregate each source independently before joining to avoid row multiplication. Reports must not sum totals across currencies.
 
-### 18.2 Expense lifecycle
+### 14.2 Lifecycle Expense
 
 - Expense is an operational expense record, not a PaymentTransaction or cash-source event. A new Expense requires an active category, amount > 0, ISO currency, and occurred_at; its amount/currency/category/occurred_at/description and attachment identity are immutable after creation.
 - The only V1 lifecycle transition is RECORDED → VOIDED. Void is a one-time controlled state transition, not deletion or edit of the original facts. It requires a non-empty reason, actor, timestamp, required step-up, and AuditEvent in one transaction. Store `voided_at`, `voided_by_user_id`, and `void_reason`; once populated they are immutable. No reactivation or second void.
 - Expense totals include RECORDED only. VOIDED records remain queryable for audit and are excluded from net recorded expense totals; reports may expose their count/value separately. Voiding never creates cash inflow/outflow and never changes Payment/Booking/Refund.
 - An attachment remains purpose-bound to the exact Expense, RESTRICTED, and accessible only through the separately authorized attachment-read flow. Upload-intent claim locks Expense → intent → MediaAsset and requires Expense RECORDED; void locks the same Expense first. Thus a concurrent claim either commits before void and remains bound, or loses to void and is rejected. Voiding does not reassign, detach, or publicly expose the attachment; separately authorized binary read remains available for audit while the asset is retained.
 
-### 18.3 FinanceAdjustment — reporting-only, signed, append-only
+### 14.3 FinanceAdjustment — khusus pelaporan, bertanda, append-only
 
 - FinanceAdjustment is a manual operational reporting annotation/correction only. It is not a payment, refund, expense, receivable, journal entry, or cash fact. It cannot create, mutate, or reverse Booking, PaymentTransaction, Refund, RefundPayout, Expense, PaymentException, or ReconciliationRecord.
 - `amount` is signed and non-zero; positive/negative values are allowed to represent the direction of the reporting correction. Keep currency explicit. Each row requires a reason and actor and is immutable after creation. `reference_type/reference_id` is a validated, non-FK reference to the affected operational context; it does not grant write authority over that source.
 - A reversal is a new FinanceAdjustment row linked by `reversal_of_adjustment_id`, with exactly the opposite amount, same currency, and same reference target as the original. Only one reversal per original is allowed. The command locks the original row, revalidates that it is not itself a reversal and has no existing reversal, then inserts the new row and AuditEvent atomically; a unique partial index is the final concurrency guard. Create and reversal both require Idempotency-Key. No UPDATE/DELETE or silent overwrite.
 - FinanceAdjustment contributes only to the separately labelled Finance adjustments measure. It is never added into recognized cash, refund outflow, expenses, Booking value, or outstanding obligations. If a future requirement needs an actual cash correction, it must use a canonical Payment/Refund/PaymentException source-domain use case, not FinanceAdjustment.
 
-### 18.4 Reporting and export controls
+### 14.4 Kontrol laporan dan ekspor
 
 - Report keys and filter fields are allowlisted; callers cannot choose arbitrary model/table/column names or supply raw query fragments.
 - Report/export uses the same source scopes and metric definitions as overview. Multi-query report generation uses one read-only PostgreSQL REPEATABLE READ snapshot and records database `data_as_of` at snapshot start; voids committed after that point are intentionally absent from that export, while voids committed before it are visible. Each export is tracked by a persisted FinanceReportExportJob containing immutable actor/requester and tenant/resource scope, report key, normalized filters, currency/date-basis and metric-definition snapshots, format, status, worker attempt/lease metadata, row count, generation/data-as-of timestamps, private storage key/checksum, idempotency reference, created/completed/expiry timestamps, and AuditEvent. Generation uses a consistent database snapshot and records `data_as_of`; output is written to private encrypted storage under an opaque, immutable object key. No public URL or signed URL is persisted. The worker claims QUEUED/eligible retry jobs with a database-time lease, releases DB locks before storage/query I/O, and completes only with a matching lease fencing token; stale workers cannot publish or overwrite a newer artifact. Failed/partial artifacts are never downloadable and are cleaned up idempotently. Download rechecks exact permission, fresh step-up, requester ownership, tenant/resource scope, SUCCEEDED status, and database-time expiry in the same audited authorization boundary before issuing a short-lived URL. URL TTL must not exceed the configured short TTL or remaining job lifetime; no URL is issued if expiry is imminent. V1 download is requester-only (no implicit shared/team access); delegation requires a separately defined permission/scope contract. Expired jobs become EXPIRED and private artifacts are deleted idempotently; a cleanup failure is retried/alerted and never extends download eligibility. Exported data is minimized: no NIK/full participant identity, contact details beyond explicitly approved masked fields, or evidence binary by default.
 - Replaying an export request with the same idempotency scope returns the original job; changed filters under the same key conflict. Download is separately authorized and audited. Step-up/approval applies according to sensitivity policy.
 
-## 19. Finance evidence archive and retention handoff
+## 15. Finance evidence archive dan handoff retensi — future target
 
 Finance evidence binary lifecycle is separate from the immutable financial fact lifecycle. RefundPayout.proof_media_asset_id, RefundPayoutException.proof_media_asset_id, PaymentExceptionResolution.proof_media_asset_id, and Expense.attachment_media_asset_id remain attached to the original MediaAsset row. Retention never nulls these source FKs and never deletes or rewrites PaymentTransaction, Refund, RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense, FinanceAdjustment, ReconciliationRecord, or immutable Departure History.
 
@@ -616,18 +567,20 @@ When a trusted source policy and lifecycle eligibility event are approved, a ret
 The worker performs external copy/verification without DB locks, then reacquires the retention lock order (RetentionSubject → LegalHoldSubject → LegalHoldCase) and rechecks holds, source references, pinned version, and assignment provenance. A hold or uncertainty preserves both copies and prevents RetentionSubject pointer detachment and original-object deletion. Before each destructive storage target, recheck Legal Hold and archive integrity. Finance source FKs remain untouched regardless of outcome. Without approved source policy, trusted lifecycle event, complete typed source mapping, or verified archive, Finance evidence remains no-action/quarantine; no duration or legal basis is inferred.
 
 
-## 20. Archive-backed Finance evidence read
+### 15.1 Pembacaan bukti Finance berbasis archive
 
 Finance proof reads remain source-owned, not archive-owned. The caller must use the existing permission and source scope for RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, or Expense. The service resolves the source MediaAsset ID and selects the live pinned object or VERIFIED FinanceEvidenceArchive internally. All binary reads require fresh MFA step-up, explicit purpose/reason, and AuditEvent; Expense attachment binary read follows the same requirement. A missing/unverified/mismatched archive or tombstoned MediaAsset without VERIFIED archive fails closed. No client-facing archive endpoint, storage key, archive locator, permanent URL, or generic archive permission is introduced. Metadata and Finance report/export responses remain binary-free. The source row, source FK, and financial facts are read-only during proof access.
 
-## 21. Archive generation and source-association concurrency
+### 15.2 Generasi archive dan konkurensi asosiasi sumber
 
 Each MediaAsset source version may have multiple immutable FinanceEvidenceArchive generations; no generation is overwritten. A higher generation is a separately audited replacement/correction, and proof resolution selects the highest VERIFIED generation matching the immutable pinned source object version. VERIFIED and QUARANTINED generations are terminal. The typed archive-source map is immutable per generation and must exactly represent all live Finance source FK consumers, with every typed source pointer proven to reference the same MediaAsset.
 
 All writers that associate Finance evidence must lock the MediaAsset row FOR UPDATE before committing the source FK and reject a deletion reservation or storage tombstone. They acquire their existing aggregate locks first (e.g. Expense then upload intent then MediaAsset). After acquiring RetentionSubject → LegalHoldSubject → LegalHoldCase, the archive worker locks MediaAsset only for source-association serialization, snapshots committed source references and writes the complete generation map plus delete reservation atomically, then commits before external I/O. It never locks Finance source aggregate rows or UploadIntent, avoiding lock-order inversion. A writer that commits before the worker lock is included; one that waits behind the reservation is rejected. An unlocked preflight or deferred completeness query without this shared lock is not sufficient.
 
 
-## 22. Unified MediaAsset lifecycle and destructive boundary
+## 16. Lifecycle MediaAsset dan batas destruktif
+
+### 16.1 Batas upload, claim, cleanup, dan lock order
 
 The canonical upload-intent lock order is domain aggregate/attempt → MediaAssetUploadIntent → MediaAsset. Upload completion pins the exact provider version and moves AUTHORIZED → UPLOADED under intent and MediaAsset locks. Claim locks owner aggregate → intent → MediaAsset and atomically attaches the source + changes UPLOADED → CLAIMED after CLEAN/purpose/resource checks. Revoke/expiry uses intent → MediaAsset and cannot reverse CLAIMED. CMS/Catalog association without an upload intent locks owning aggregate/revision → MediaAsset. All association/claim paths reject asset-wide storage_delete_reserved_at, storage_delete_started_at, or storage_deleted_at.
 
@@ -636,7 +589,7 @@ SG-008 orphan cleanup acquires applicable hold locks first (RetentionSubject →
 The asset-wide reservation is irreversible after commit. Before the first destructive provider request, the worker performs a final serialized Legal Hold, source-map, dependency, exact-version, and Outbox-lease check, then sets storage_delete_started_at. A hold committed before this boundary blocks deletion. A hold observed after archive copy but before this boundary preserves source + archive and moves retention ON_HOLD. A later hold preserves the verified archive and all remaining copies and blocks subsequent destructive targets. No DB lock is held during external I/O. Ambiguous provider outcomes retain reservation and retry the same exact version. Only provider-confirmed exact-version absence permits storage_deleted_at/DELETED. Reservation/start markers are never cleared by retry, cancellation, or restore; a pre-reservation cancellation may revoke the candidate without a latch.
 
 
-## 23. MediaAsset API gate and Outbox command lifecycle
+### 16.2 Gate API dan command Outbox
 
 API commands are not a separate trust boundary from retention. Upload completion, CMS/Catalog attach, Finance claim, revision publish, and MakeMediaPublic all lock their owning aggregate/attempt first, then UploadIntent when applicable, then MediaAsset. They revalidate purpose, owner/tenant, target binding, scan state, and `storage_delete_reserved_at`, `storage_delete_started_at`, `storage_deleted_at` under the asset row lock. Any non-null lifecycle field rejects new association/claim/promotion/publication; no API clears these fields. MakeMediaPublic only clears the independent scanner latch `public_delivery_blocked_at`.
 
@@ -645,8 +598,52 @@ Outbox events are versioned internal commands: `media.asset.orphan_cleanup.reque
 Finance archive uses two durable stages. The archive worker copies and verifies the exact source version outside DB locks; a transaction then rechecks source-map equality and Legal Hold, commits VERIFIED metadata, and emits the original-delete event. The delete worker performs a final fenced lease + source-map + archive integrity + Legal Hold check, commits `storage_delete_started_at`, then calls the provider outside DB locks. Only exact-version absence permits tombstone completion. At-least-once delivery uses deterministic target/source-version/generation idempotency; lease fencing prevents stale completion. Replay re-runs all guards and never clears a reservation or start marker. A hold or uncertainty preserves both copies and blocks the delete stage.
 
 
-### 21.1 Cross-domain Retention/Finance locking
+## 17. Matriks rollback dan hasil yang diharapkan
 
-- RetentionAssignment lease claim is a short committed transaction; execution then locks RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset and conditionally fences every state/progress update with the same `attempt_count` + `lease_owner` + `lease_until` tuple. This matches the target DDL/Data Dictionary.
-- Finance source association serializes on MediaAsset after source aggregate locks; archive worker does not lock Finance source aggregates or UploadIntent. Archive reservation/source-map/Outbox intent commit before external I/O; copy and original delete are separate phases, with fresh hold/dependency/version checks at destructive boundary.
-- Lock order and split-point behavior are consistent in the reviewed Retention/Finance sections. Remaining use-case lock/rollback/concurrency coverage and executable evidence are still open.
+| Skenario | Hasil wajib |
+|---|---|
+| Kuota tidak cukup | Tidak ada Booking, allocation, atau counter berubah |
+| Error setelah counter dialokasikan sebelum commit | Seluruh transaksi rollback; counter kembali |
+| Idempotency key dan payload sama | Hasil awal dikembalikan tanpa duplikasi |
+| Idempotency key sama, payload berbeda | Konflik; tidak ada perubahan |
+| Dua penerimaan offer bersamaan | Satu Booking saja |
+| Dua callback/provider event pembayaran yang sama diterima bersamaan | Satu pengakuan dan satu PaymentTransaction saja |
+| PaymentException receipt ditolak/tidak dapat diterapkan | Tidak ada PaymentTransaction; receipt dan resolusinya tetap tercatat |
+| Pembatalan diulang | Counter tidak berkurang dua kali |
+| Refund approval bersamaan | Total komitmen tidak melebihi batas pembayaran |
+| Reschedule tujuan penuh | Booking dan alokasi asal tidak berubah |
+| Expiry worker berjalan paralel | Satu transisi EXPIRED dan satu pelepasan |
+| Email/provider gagal setelah commit | Transaksi bisnis tetap commit; Outbox retry |
+| Webhook provider duplikat | Tidak ada PaymentTransaction kedua |
+| Harga katalog berubah | Snapshot transaksi lama tetap identik |
+
+## 18. Matriks pengujian konkurensi dan integrasi
+
+Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi bersamaan; mock repository tidak cukup untuk membuktikan lock dan constraint.
+
+1. Dua Open Trip booking memperebutkan satu slot tersisa; hanya satu berhasil.
+2. Dua Private Trip acceptance memproses offer sama; satu Booking tercipta.
+3. Dua callback/provider event berbeda mencoba memenuhi tahap pembayaran yang sama; hanya satu transaksi tahap yang dapat diakui.
+4. FULL dan DEPOSIT bersamaan untuk obligation yang sama; kombinasi ditolak.
+5. Dua refund disetujui bersamaan; ceiling tetap terjaga.
+6. Dua cancellation/expiry mencoba melepas alokasi sama; counter hanya berkurang sekali.
+7. Dua reschedule ke Departure tujuan yang sama berebut slot terakhir; satu berhasil.
+8. Dua reschedule yang melibatkan Departure sama dengan urutan input terbalik; lock sorting mencegah deadlock yang dapat dihindari.
+9. Worker Outbox mengklaim pesan yang sama; hanya satu lease aktif, consumer tetap aman terhadap redelivery.
+10. Deadlock/serialization failure yang disimulasikan; retry terbatas tidak membuat duplikasi.
+11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
+12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
+
+## 19. Kepemilikan keputusan dan batas kontrak
+
+- Keputusan bisnis komersial—DP/FULL, refund, reschedule, H-3, expiry instruksi awal, pembatalan operator, dan batas operasi manual—hanya dimiliki oleh [Register Keputusan Bisnis D2](../business/BusinessDecisions.md). Appendix transaksi ini tidak membuka ulang keputusan CONFIRMED.
+- Model aggregate, pemilik status, invariants lintas domain, dan batas transaction context berada pada [Model Domain dan Kepemilikan Data D3](./DomainModel.md). Dokumen ini memegang detail locking, isolation, idempotency, rollback, dan concurrency.
+- Physical schema, FK/unique/check/trigger, dan migration evidence berada pada D4. Route, DTO, error, dan permission contract berada pada D5. Privacy/security controls berada pada D8; worker/storage/deployment runtime berada pada D9.
+- PrivateTripRequest/Offer tidak menahan kapasitas. GROUP allocation dibuat saat Offer diterima dan Booking dikonversi dalam satu transaction context.
+- Expiry transaksi awal dan BALANCE mengikuti expiry Midtrans yang dikonfigurasi/diverifikasi; expiry provider tidak boleh memperpanjang atau mengubah business deadline D2. Detail keputusan expiry dan deadline dimiliki D2 §2.9.
+- Tidak ada panggilan provider, HTTP, email/WhatsApp, scanner, atau object storage saat transaction lock PostgreSQL masih ditahan. Outbox mencatat efek lanjutan yang harus dijalankan setelah commit.
+
+## 20. Acceptance dan bukti
+
+Test ID, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki D10. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada T.
+
