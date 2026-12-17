@@ -11,7 +11,7 @@
 | Schema | 120 Prisma models, 37 migration directories |
 | CI | #3428 SUCCESS pada exact main SHA |
 | PR #137 | Merged ke `main` pada 17 Desember 2026 |
-| Markdown inventory | Snapshot pra-konsolidasi: 48 file Markdown di `docs/` + root `README.md`. Setelah restrukturisasi: 33 file Markdown di `docs/` (30 canonical + 2 audit sementara + `docs/README.md`) + root `README.md`. |
+| Markdown inventory | Pada baseline SHA `65e13f52b537bfb7b213f3952837963a36d6e938` terdapat 58 file Markdown di `docs/` + root `README.md` (59 entri). Setelah restrukturisasi pada branch terdapat 33 file Markdown di `docs/` (30 canonical + 2 audit sementara + `docs/README.md`) + root `README.md` (34 entri). Angka 48 pada snapshot audit lama tidak sesuai dengan tree baseline dan diganti oleh hitungan tree exact-SHA. |
 | Frontend repository | `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `2f1201ed1ccfa298602e6f9f37af457de4df3ae4` |
 | Tracker progres | `docs/implementation/ImplementationProgress.md` |
 
@@ -55,7 +55,7 @@ CI SUCCESS hanya membuktikan pipeline pada exact SHA. CI tidak membuktikan popul
 
 ## 3. Matriks sumber ke dokumen induk
 
-Tujuan menggunakan kode D1–D10 dan T pada `target-documentation-architecture.md`. Setiap sumber harus dipetakan sampai level heading/section, bukan hanya berdasarkan nama file.
+Crosswalk ini mencakup 59 entri pada tree baseline exact SHA: 58 file Markdown di `docs/` dan root `README.md`. Setiap sumber harus dipetakan sampai level heading/section, bukan hanya berdasarkan nama file. Angka 48 yang pernah dicatat pada snapshot awal tidak sesuai dengan tree baseline yang diverifikasi dan tidak dipakai sebagai jumlah inventory.
 
 | No. | Sumber saat ini | Tujuan | Konten unik yang harus dipertahankan | Disposition |
 |---:|---|---|---|---|
