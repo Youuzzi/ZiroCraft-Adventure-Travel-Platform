@@ -116,7 +116,7 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 Worker workload identity terpisah dari Admin user session. Setiap worker yang diaktifkan harus memiliki scope, database privilege, lease, retry, dan shutdown contract yang eksplisit:
 - Outbox dispatcher dan Notification delivery.
 - Media malware scan/quarantine/re-scan dan safe variant generation; cache invalidation hanya diaktifkan pada mode provider yang benar-benar menggunakan external cache.
-- **TARGET setelah Booking/Payment runtime tersedia:** terapkan expiry transaksi berdasarkan expiry yang benar-benar dikembalikan/dikonfirmasi Midtrans dan direkonsiliasi melalui callback/Get Status tervalidasi. Jangan membuat TTL lokal 15 menit atau menyimpulkan expiry provider dari TTL instruksi transfer manual lama. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang TTL; tetapkan perilaku sebelum aktivasi berdasarkan kemampuan provider. Aturan ini berlaku untuk instruksi awal maupun `BALANCE`; deadline pelunasan H-3 adalah aturan bisnis terpisah. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
+- **Expiry transaksi Payment:** terapkan expiry transaksi berdasarkan expiry yang benar-benar dikembalikan/dikonfirmasi Midtrans dan direkonsiliasi melalui callback/Get Status tervalidasi. Jangan membuat TTL lokal 15 menit atau menyimpulkan expiry provider dari TTL instruksi transfer manual lama. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang TTL; tetapkan perilaku sebelum aktivasi berdasarkan kemampuan provider. Aturan ini berlaku untuk instruksi awal maupun `BALANCE`; deadline pelunasan H-3 adalah aturan bisnis terpisah. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
 - MediaAsset retention/cleanup mengikuti kontrak D9 dan hanya boleh memproses subject dengan policy, assignment, approval, serta Legal Hold yang tervalidasi. Generic Booking/Participant deletion/anonymization bukan scope V1 dan memerlukan keputusan, typed retention design, legal basis, populated-data preflight, serta approval terpisah.
 - Backup lokal manual `backup:runtime create` dan `verify` didefinisikan pada dokumen Backup/Recovery. Scheduler, off-site replication, PITR, controlled restore, dan restore drill adalah kemampuan terpisah yang membutuhkan desain dan acceptance tersendiri.
@@ -268,26 +268,26 @@ Setiap runbook menjelaskan prasyarat, permission/identity, perintah/tindakan, ha
 Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi dengan evidence per instalasi:
 
 - Infrastruktur production/staging dan batas jaringan dipilih serta didokumentasikan.
-- [ ] Database per instalasi dan role least-privilege telah diprovisioning.
-- [ ] Encryption at rest untuk database, object storage, dan backup diverifikasi; TLS in transit, field-level encryption NIK/alamat, key access/rotation, serta restore compatibility telah diuji.
-- [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy (`TRUST_PROXY`), host allowlist, dan kebijakan cookie telah diverifikasi dari jalur internet hingga aplikasi.
-- [ ] Jalur langsung ke backend diblokir; edge proxy menghapus dan menulis ulang forwarded headers; uji spoofed `Forwarded`/`X-Forwarded-*` tidak dapat mengubah client IP, scheme, host, atau Origin decision.
-- [ ] Principal worker in-process dibuat hanya oleh trusted bootstrap per instalasi dan setiap handler/job type dibatasi capability/resource scope; tidak ada principal dari caller-controlled input. Jika workload dipisah ke proses/service independen, principal dan credential per batas proses telah diprovisioning serta diuji untuk wrong-audience/expired/revoked/unknown identity.
-- [ ] Provider callback terikat pada merchant/environment/secret instalasi; payload tenant/resource selector tidak dipercaya; signature, durable inbox, duplicate, collision, dan cross-installation mismatch telah diuji.
-- [ ] Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
-- [ ] Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
-- [ ] Durable rate limiting telah diaktifkan.
-- [ ] Database migration dan catalog assertion lulus pada PostgreSQL yang menyerupai production.
-- [ ] Backup PostgreSQL dan Media Storage terenkripsi, off-site, terverifikasi, dan memiliki manifest per instalasi; jadwal, retensi backup, RPO/RTO, key custody, dan restore drill disetujui. Manual export CMS terlindungi; controlled restore dan Post-Restore Verification telah diuji. Tanpa RCJ independen, runbook quarantine, session invalidation, verifikasi Owner/Identity/RBAC/MFA, AuditEvent/Outbox, media, Legal Hold/retention, dan provider side effects telah diuji; sumber rekonsiliasi tepercaya serta batas risiko pasca-backup dicatat.
-- [ ] Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi; NUN Midtrans tidak mengaktifkan customer payment-proof upload/PAYMENT_PROOF.
-- [ ] Outbox/notification worker dan alert dead-letter beroperasi.
-- [ ] Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
-- [ ] Hanya lifecycle retention/Legal Hold yang telah disetujui, memiliki policy/provenance dan berada dalam scope deployment yang benar-benar aktif yang boleh dijalankan; akses dan penghapusan fail-closed saat hold atau provenance tidak pasti. Generic Booking/Participant/Finance retention belum diklaim tersedia. Durasi dan legal basis tiap kategori harus disetujui pemilik yang berwenang sebelum assignment atau destructive action diaktifkan.
-- [ ] Privacy request via kanal resmi NUN dapat diverifikasi dan dipenuhi secara scoped: access/export dengan permission khusus; erasure request melalui review per kategori, Legal Hold, dan financial dependency; semua keputusan tercatat tanpa bypass worker.
-- [ ] Security test, concurrency test, E2E smoke test, dan use case kritis lulus.
-- [ ] Provisioning Owner dan break-glass access telah diuji.
-- [ ] Kontak eskalasi support/insiden dan proses komunikasi klien terdokumentasi.
-- [ ] Estimasi biaya dan kepemilikan operasional disetujui.
+- Database per instalasi dan role least-privilege telah diprovisioning.
+- Encryption at rest untuk database, object storage, dan backup diverifikasi; TLS in transit, field-level encryption NIK/alamat, key access/rotation, serta restore compatibility telah diuji.
+- TLS, DNS, CORS, Origin/CSRF, trusted proxy (`TRUST_PROXY`), host allowlist, dan kebijakan cookie telah diverifikasi dari jalur internet hingga aplikasi.
+- Jalur langsung ke backend diblokir; edge proxy menghapus dan menulis ulang forwarded headers; uji spoofed `Forwarded`/`X-Forwarded-*` tidak dapat mengubah client IP, scheme, host, atau Origin decision.
+- Principal worker in-process dibuat hanya oleh trusted bootstrap per instalasi dan setiap handler/job type dibatasi capability/resource scope; tidak ada principal dari caller-controlled input. Jika workload dipisah ke proses/service independen, principal dan credential per batas proses telah diprovisioning serta diuji untuk wrong-audience/expired/revoked/unknown identity.
+- Provider callback terikat pada merchant/environment/secret instalasi; payload tenant/resource selector tidak dipercaya; signature, durable inbox, duplicate, collision, dan cross-installation mismatch telah diuji.
+- Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
+- Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
+- Durable rate limiting telah diaktifkan.
+- Database migration dan catalog assertion lulus pada PostgreSQL yang menyerupai production.
+- Backup PostgreSQL dan Media Storage terenkripsi, off-site, terverifikasi, dan memiliki manifest per instalasi; jadwal, retensi backup, RPO/RTO, key custody, dan restore drill disetujui. Manual export CMS terlindungi; controlled restore dan Post-Restore Verification telah diuji. Tanpa RCJ independen, runbook quarantine, session invalidation, verifikasi Owner/Identity/RBAC/MFA, AuditEvent/Outbox, media, Legal Hold/retention, dan provider side effects telah diuji; sumber rekonsiliasi tepercaya serta batas risiko pasca-backup dicatat.
+- Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi; NUN Midtrans tidak mengaktifkan customer payment-proof upload/PAYMENT_PROOF.
+- Outbox/notification worker dan alert dead-letter beroperasi.
+- Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
+- Hanya lifecycle retention/Legal Hold yang telah disetujui, memiliki policy/provenance dan berada dalam scope deployment yang benar-benar aktif yang boleh dijalankan; akses dan penghapusan fail-closed saat hold atau provenance tidak pasti. Generic Booking/Participant/Finance retention berada di luar scope V1. Durasi dan legal basis tiap kategori harus disetujui pemilik yang berwenang sebelum assignment atau destructive action diaktifkan.
+- Privacy request via kanal resmi NUN dapat diverifikasi dan dipenuhi secara scoped: access/export dengan permission khusus; erasure request melalui review per kategori, Legal Hold, dan financial dependency; semua keputusan tercatat tanpa bypass worker.
+- Security test, concurrency test, E2E smoke test, dan use case kritis lulus.
+- Provisioning Owner dan break-glass access telah diuji.
+- Kontak eskalasi support/insiden dan proses komunikasi klien terdokumentasi.
+- Estimasi biaya dan kepemilikan operasional disetujui.
 
 ## 13. Keputusan deployment yang masih terbuka
 
