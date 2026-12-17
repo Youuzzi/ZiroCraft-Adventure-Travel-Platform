@@ -42,7 +42,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Owner mengelola pembuatan akun Admin, Finance, Content Editor, Operations, dan pengguna lain sesuai kebutuhan.
 - Akun, kredensial, sesi, dan data bisnis setiap instalasi harus terisolasi.
 
-## 3.2 Tanggung jawab konten dan pengalaman pengguna
+### 3.2 Tanggung jawab konten dan pengalaman pengguna
 
 - ZiroCraft merancang UI/UX website publik dan Admin dengan Tiga Dewa Adventure sebagai referensi pengalaman/navigasi; NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem.
 - ZiroCraft menyediakan template CMS, field, validasi, preview, revision, publication, dan API. NUN mengisi serta mengelola konten bisnis melalui CMS setelah handoff.
