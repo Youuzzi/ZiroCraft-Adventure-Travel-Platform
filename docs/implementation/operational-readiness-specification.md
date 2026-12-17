@@ -119,7 +119,7 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 
 Worker workload identity terpisah dari Admin user session. Runtime yang tersedia pada `main` dan target yang belum aktif harus dibedakan:
 - Outbox dispatcher dan Notification delivery.
-- Media malware scan/quarantine/re-scan.
+- Media malware scan/quarantine/re-scan dan safe variant generation; cache invalidation hanya diaktifkan pada mode provider yang benar-benar menggunakan external cache.
 - **TARGET setelah Booking/Payment runtime tersedia:** terapkan expiry transaksi berdasarkan expiry yang benar-benar dikembalikan/dikonfirmasi Midtrans dan direkonsiliasi melalui callback/Get Status tervalidasi. Jangan membuat TTL lokal 15 menit atau menyimpulkan expiry provider dari TTL instruksi transfer manual lama. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang TTL; tetapkan perilaku sebelum aktivasi berdasarkan kemampuan provider. Aturan ini berlaku untuk instruksi awal maupun `BALANCE`; deadline pelunasan H-3 adalah aturan bisnis terpisah. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
 - MediaAsset retention/cleanup worker tersedia pada `main` setelah PR #137 di-merge. Generic Booking/Participant deletion/anonymization belum diimplementasikan atau diaktifkan dan memerlukan typed retention design, policy/legal basis, populated-data preflight, serta approval terpisah.
