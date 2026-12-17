@@ -68,6 +68,10 @@ Customer dapat meminta akses/melihat data pribadi dan meminta penghapusan setela
 
 Kontak privasi menggunakan email resmi `nalurinegriadventureindonesia@gmail.com` dan WhatsApp `085782002725`, diterima dari Owner pada 10 Desember 2026. Nilai ini menjadi konfigurasi CMS/SiteConfiguration, bukan konstanta backend. Normalisasi WhatsApp ke E.164 dan verifikasi kanal wajib dilakukan sebelum publish produksi. Alamat publik tidak ditampilkan sampai NUN mengonfirmasikannya.
 
+### 2.4.2 Persyaratan SIMAKSI per tujuan
+
+Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila diwajibkan oleh izin tujuan terkait. Form field, format kode resmi, dan persyaratan dokumen diverifikasi per tujuan sebelum dipublikasikan; Core tidak menyimpan daftar kode atau meng-hardcode aturan izin per gunung. Pemeriksaan tambahan dan pengajuan izin tetap menjadi operasi manual NUN.
+
 ### 2.5 Pembayaran
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, dan memeriksa status pembayaran. NUN V1 menggunakan Midtrans; pelanggan tidak mengunggah bukti transfer/payment proof ke sistem. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
