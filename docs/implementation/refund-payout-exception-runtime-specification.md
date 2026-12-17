@@ -35,17 +35,17 @@ Database menegakkan:
 
 ## 3. API dan otorisasi
 
-| API | Permission | Pengamanan | Bukti implementasi |
+| API | Permission | Kontrak pengamanan dan perilaku |
 |---|---|---|---|
-| `GET /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Metadata rekening/reference termasking dan AuditEvent | `MAIN`: route/controller tersedia |
-| `POST /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, reason, AuditEvent | `MAIN`: route/controller dan service tersedia |
-| `POST .../{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, metadata file, intent REFUND_PROOF + RESTRICTED di private quarantine; kegagalan target merevoke intent dan mengantrekan cleanup | `MAIN`: create-intent route tersedia; target upload bukan bukti bahwa byte telah diterima atau dipindai |
-| `POST .../{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up; MediaRuntimeService memverifikasi byte/metadata melalui adapter storage yang aktif, mem-pin object version, mengubah intent menjadi UPLOADED, dan mengantrekan scan | `MAIN`: route/controller tersedia pada `main`; service meneruskan completion ke MediaRuntimeService untuk validasi object/metadata dan enqueue scan |
-| `POST .../{exceptionId}/verify` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, verification reference, reason | `MAIN`: route/controller, service, dan Media Runtime tersedia; keputusan verify/reject tetap mensyaratkan proof berstatus CLEAN |
+| `GET /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Metadata rekening/reference termasking dan AuditEvent |
+| `POST /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, reason, AuditEvent |
+| `POST .../{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, metadata file, intent REFUND_PROOF + RESTRICTED di private quarantine; kegagalan target merevoke intent dan mengantrekan cleanup |
+| `POST .../{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up; MediaRuntimeService memverifikasi byte/metadata melalui adapter storage yang aktif, mem-pin object version, mengubah intent menjadi UPLOADED, dan mengantrekan scan |
+| `POST .../{exceptionId}/verify` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, verification reference, reason |
 | `POST .../{exceptionId}/reject` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, proof CLEAN, reason | `MAIN`: route/controller, service, dan Media Runtime tersedia; keputusan verify/reject tetap mensyaratkan proof berstatus CLEAN |
-| `GET .../{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` | Fresh MFA step-up, reason, source-scope check, AuditEvent, no-store, signed read target terikat ke exact object version | `MAIN`: route/controller dan Media Runtime tersedia; staging/VPS, UI, dan E2E end-to-end tetap perlu diverifikasi |
+| `GET .../{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` | Fresh MFA step-up, reason, source-scope check, AuditEvent, no-store, signed read target terikat ke exact object version |
 
-Pada `main`, controller M3B2 menyediakan list, create exception, create proof upload intent, complete proof upload, verify/reject, dan read-proof. Completion meneruskan ke MediaRuntimeService untuk memverifikasi upload, mem-pin object version, dan mengantrekan scan. Keberadaan route/runtime backend tidak membuktikan UI, staging/VPS, atau workflow payout end-to-end telah siap.
+Controller/domain service RefundPayoutException harus menyediakan list, create exception, create proof upload intent, complete proof upload, verify/reject, dan read-proof. Completion meneruskan ke MediaRuntimeService untuk memverifikasi upload, mem-pin object version, dan mengantrekan scan. Kontrak backend tidak dengan sendirinya membuktikan UI, staging/VPS, atau workflow payout end-to-end.
 
 `Idempotency-Key` wajib pada create, verify, dan reject. Replay dengan request hash sama mengembalikan hasil awal; key yang sama dengan payload berbeda ditolak. Mutasi menggunakan transaction DB yang sama untuk perubahan state dan AuditEvent.
 
@@ -74,7 +74,7 @@ Pada mode provider, request gateway memakai `Authorization: Bearer {MEDIA_STORAG
 
 ### Batas SG-008
 
-M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Shared SG-008 Media Runtime bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV telah tersedia pada `main` setelah PR #137 di-merge; staging/VPS dan E2E end-to-end tetap perlu diverifikasi. Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
+M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Shared SG-008 Media Runtime bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV mengikuti shared Media Runtime; environment staging/VPS dan E2E end-to-end harus diverifikasi sesuai D10. Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
 
 ## 5. Acceptance dan test evidence
 
@@ -84,4 +84,4 @@ M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target uploa
 - Service tests memeriksa create, verify, reject, proof upload/read, masked metadata, AuditEvent, dan idempotency paths.
 - Rush CI harus lulus pada exact PR head sebelum merge.
 
-M3C typed reconciliation merupakan paket domain terpisah dan persistence/service subset-nya sudah tersedia pada `main`; M3D Finance export tetap scope terpisah yang belum boleh dianggap tersedia. SG-008 completion/scanning adalah shared Media Runtime yang sudah terintegrasi ke jalur proof M3B2 pada `main` setelah PR #137, bukan pekerjaan completion/scanning baru di dalam M3B2.
+M3C typed reconciliation dan M3D Finance export merupakan paket domain terpisah dari lifecycle RefundPayoutException. SG-008 completion/scanning adalah tanggung jawab shared Media Runtime yang digunakan jalur proof M3B2, bukan implementasi completion/scanning baru di dalam M3B2.
