@@ -1593,8 +1593,9 @@ Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment
 |---|---|
 | Branch kerja | `docs/domain-documentation-reconciliation` |
 | Konsolidasi struktur | Commit `26edd0eca147e29e787a6d7e5a97e4719604ccf1` |
-| File dipindahkan/rename | 32 file: 30 dokumen canonical + 2 artefak audit sementara |
-| Sumber lama dihapus | 15 file setelah crosswalk domain dan pemetaan konten |
+| Path baru pada branch | 32 path: 30 dokumen canonical + 2 artefak audit sementara |
+| Perbandingan path terhadap baseline | 57 path Markdown lama di bawah `docs/` tidak lagi ada pada nama asal; 32 path baru; `README.md` dan `docs/README.md` tetap sama. Perbedaan ini mencakup rename dan penggabungan, bukan 57 penghapusan konten. |
+| Disposition penghapusan sumber | Angka lama 15 file tidak didukung oleh perbandingan tree saat ini dan ditarik. Jumlah sumber yang benar-benar aman dihapus belum dinyatakan sampai setiap sumber dan heading selesai diverifikasi pada crosswalk. |
 | Nama file | PascalCase untuk seluruh dokumen canonical |
 | Folder domain | product, business, domain, database, api, architecture, frontend, security, runtime, operations, testing, implementation, audit |
 | Root README dan docs index | Diperbarui pada commit `ae63613bef81a31b2469cef23755eb702005ce47` dan `ceec1814d3bb04dbb100e9f90574bbd8fc826094` |
