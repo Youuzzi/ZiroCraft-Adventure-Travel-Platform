@@ -1079,66 +1079,69 @@ D4 Data Dictionary now has one primary schema dictionary; DDL remains a technica
 
 Final D4 link audit is still required. In particular, source links to removed checkout/schema-reconciliation artifacts must point to D2/D3/D5/D8, and current/target field status must be checked against Prisma schema and all 37 main migrations.
 
-## 6.21 Inventory lengkap file Markdown pada branch dan disposition target
+## 6.21 Inventory branch — 48 file Markdown dan section ownership
 
-Snapshot historis inventory pada checkpoint sebelumnya berisi 52 file Markdown di root/folder docs. Angka tersebut telah digantikan oleh inventory branch 18 Desember 2026: 48 file di `docs/` (termasuk index) + root `README.md`.
+Inventory ini diperiksa ulang dari Git tree branch pada 18 Desember 2026: 48 file Markdown di bawah `docs/` (termasuk `docs/README.md`) ditambah root `README.md`. Tabel ini menetapkan pemilik konten dan disposition; penghapusan tetap menunggu verifikasi isi lengkap serta link/reference crosswalk.
 
-| File saat ini | Owner/tujuan | Disposition |
-|---|---|---|
-| README.md | Dashboard proyek dan navigasi D1–D10/T | Perbarui setelah parent docs matang; bukan tempat menyimpan ulang spesifikasi. |
-| docs/README.md | Navigasi dokumentasi | Perbarui bersama README root setelah final integrity audit. |
-| docs/product/product-vision-and-requirements.md | D1 | Parent. |
-| docs/business/business-workflows.md | D2 | Parent workflow. |
-| docs/business/client-decisions-and-open-items.md | D2 | Decision register; CLOSED decisions tetap eksplisit, bukan dibuka ulang. |
-| docs/business/nun-schema-gap-decision-brief.md | D2/D4 | Sumber keputusan schema-gap; serap keputusan bisnis ke D2 dan physical implications ke D4, lalu hapus bila crosswalk lengkap. |
-| docs/domain/domain-model-and-data-ownership.md | D3 | Parent domain. |
-| docs/domain/postgresql-logical-schema.md | D3/D4 | Logical ERD/entity relationship ke D3; physical mapping ke D4; hapus setelah semua unique relation/invariant dipindahkan. |
-| docs/domain/transaction-specifications.md | D3 | Appendix D3 untuk lock order, transaction boundary, concurrency, idempotency, rollback. |
-| docs/domain/postgresql-data-dictionary.md | D4 | Parent database dictionary. |
-| docs/domain/postgresql-ddl-design.md | D4 | Appendix D4 untuk SQL-only DDL, triggers, indexes, migration ordering/preflight/rollback. |
-| docs/domain/schema-implementation-status-and-readiness.md | D4/D10/T | Current schema facts/preflight ke D4; release gate/evidence ke D10; current status ke T; hapus setelah unique technical gates dipindahkan. |
-| docs/api/api-contracts-v1.md | D5 | Parent API standards. |
-| docs/api/api-contracts-booking-payment-v1.md | D5 | Appendix Booking/Payment. |
-| docs/api/api-contracts-cms-catalog-scheduling-v1.md | D5 | Appendix CMS/Catalog/Scheduling. |
-| docs/api/api-contracts-operations-finance-outbox-v1.md | D5 | Appendix Operations/Finance/Outbox. |
-| docs/api/authentication-and-authorization.md | D5/D8 | API endpoint/wire contract ke D5; security control ke D8; keep as appendix if endpoint detail unique. |
-| docs/architecture/backend-system-architecture.md | D6 | Parent backend architecture. |
-| docs/architecture/technology-selection.md | D6 | Appendix keputusan teknologi/rationale. |
-| docs/architecture/deployment-and-data-isolation.md | D6/D8/D9/D10 | Crosswalk selesai: install/DB-per-client/no-tenant-header ke D6 §1; Origin/CSRF/proxy ke D8; provisioning, workload, backup/restore, environment ke D9; release evidence D10. Tidak ada konten arsitektur unik yang tersisa; dihapus setelah link diperbarui. |
-| docs/architecture/engineering-quality-strategy.md | D10/D9 | Crosswalk selesai: test layers/scenario/CI/PR policy/readiness ke D10 §12 dan test catalog; observability/log/metrics/alert ke D9. Tidak ada standar quality unik yang memerlukan appendix terpisah; dihapus setelah link diperbarui. |
-| docs/implementation/backend-module-implementation-blueprint.md | D6/D3/D4/D5/D8/D9/D10/T | Crosswalk selesai: struktur modul ke D6 §2/§8; use case ke use-case catalog; invariant/transaction ke D3; schema ke D4; API ke D5; security D8; runtime D9; acceptance/release D10; status T. Tidak ada konten normatif unik yang tersisa; dihapus setelah link/navigation diperbarui. |
-| docs/implementation/backend-module-integration-contracts.md | D6/D3/D5/D8/D9/D10 | Interface/orchestration/event/retry ke D6; lock/invariant D3; API D5; security D8; runtime D9; tests D10. Appendix if unique. |
-| docs/implementation/backend-use-case-catalog.md | D6/D3/D5/T | Application use-case inventory ke D6; aggregate D3; routes D5; live status T. Appendix only if catalog remains unique. |
-| docs/implementation/frontend-integration-specification.md | D7 | Parent frontend/UI integration. |
-| docs/implementation/identity-security-implementation-specification.md | D8 | Parent identity/security/privacy. |
-| docs/implementation/backend-authorization-matrix.md | D8 | Appendix permission/resource scope/delegation/step-up/negative authorization. |
-| docs/implementation/cms-media-purpose-isolation-design.md | D8/D4/D5/D9/D10 | Purpose/privacy/authorization D8; physical schema D4; route D5; runtime D9; acceptance D10. Retain only unique purpose matrix/association semantics. |
-| docs/implementation/media-runtime-implementation-specification.md | D9 | Parent Media Runtime. |
-| docs/implementation/cms-runtime-implementation-specification.md | D3/D5/D7/D8/D9/D10 | CMS aggregate/revision D3; route D5; UI D7; permission D8; runtime D9; tests D10. Appendix if runtime detail unique. |
-| docs/implementation/booking-runtime-implementation-specification.md | D2/D3/D5/D8/D9/D10 | Business lifecycle D2; aggregate/transaction D3; API D5; privacy D8; provider/runtime D9; acceptance D10. Crosswalk and trim before disposition. |
-| docs/implementation/refund-payout-exception-runtime-specification.md | D3/D5/D8/D9/D10 | Exception state D3; route D5; permission D8; private media/runtime D9; tests D10. Keep only unique runtime detail. |
-| docs/implementation/departure-crew-roster-specification.md | D2/D3/D5/D7/D8/D9/D10 | Ops policy D2; Crew/Roster aggregate D3; API D5; UI D7; permission D8; runtime D9; tests D10. Keep only unique roster contract. |
-| docs/implementation/media-runtime-implementation-plan.md | D9/D10/T | Runtime design to D9; acceptance to D10; live status to T; remove after unique provisioning/runtime details are crosswalked. |
-| docs/implementation/operational-readiness-specification.md | D9/D8/D10 | Runtime/deployment/incident runbook D9; security controls D8; release gates D10. Keep as appendix if unique runbook remains. |
-| docs/implementation/schema-design-reconciliation-identity-and-roster.md | D3/D4/D8/D10/T | Roster model D3; fields/migration D4; privacy D8; tests D10; progress T; remove after field-level verification. |
-| docs/implementation/schema-gap-resolution-blueprint.md | D2/D3/D4/D5/D7/D8/D9/D10/T | Split by domain ownership; remove after every unique SG rule/migration dependency/test/evidence has a canonical destination. |
-| docs/implementation/backend-data-traceability.md | D3/D4/D5/D8/D10 | Data ownership D3; fields D4; route D5; permission/privacy D8; requirement-to-test evidence D10; remove after trace IDs are verified. |
-| docs/implementation/booking-public-checkout-design.md | D2/D3/D4/D5/D7/D8/D10 | Business checkout D2; aggregate D3; schema D4; API D5; UI D7; privacy D8; tests D10; remove after no unique checkout field/flow remains. |
-| docs/implementation/target-documentation-architecture.md | Assessment/D1–D10 index | Target architecture already drives this consolidation; merge any final directory/navigation rule into docs README, then remove if redundant. |
-| docs/implementation/backend-testing-specification.md | D10 | Parent testing/acceptance/release readiness. |
-| docs/implementation/implementation-progress-checklist.md | T | Single live implementation tracker. |
-| docs/implementation/documentation-consolidation-assessment.md | Working audit artifact → D10 sign-off evidence | Keep during consolidation; merge final audit evidence/accepted gaps into D10, then remove if no ongoing governance need. |
-| docs/operations/media-runtime-provisioning.md | D9 | Appendix runbook for DB identities, env vars, scanner/worker provisioning. |
-| docs/operations/backup-and-recovery-v1.md | D9 | Appendix runbook for backup, verification, restore, recovery. |
-| docs/operations/finance-reconciliation-importer.md | D9 | Appendix for CLI-only SYSTEM_IMPORT, not HTTP endpoint/worker. |
-| docs/audits/cms-publication-versioning-media-audit.md | D3/D4/D5/D7/D8/D9/D10 | Current CMS/media findings and acceptance to canonical owners; remove once every unique invariant/evidence is mapped. |
-| docs/audits/departure-trip-execution-lifecycle-audit.md | D2/D3/D5/D7/D8/D9/D10 | Departure/TripExecution policy and state to D2/D3; API/UI/security/runtime/test detail to D5/D7/D8/D9/D10; remove after crosswalk. |
-| docs/audits/finance-outbox-reconciliation-audit.md | D3/D4/D5/D8/D9/D10 | Finance source/transaction/schema/API/security/runtime/test detail to canonical owners; remove after crosswalk. |
-| docs/audits/identity-access-audit-trail.md | D5/D8/D10 | IAM endpoints D5; security/audit controls D8; negative tests/evidence D10; remove after crosswalk. |
-| docs/audits/private-trip-request-offer-lifecycle-audit.md | D2/D3/D5/D7/D8/D10 | Business workflow D2; aggregate/state D3; API D5; UI D7; permission D8; tests D10; remove after crosswalk. |
-| docs/reference-research/tiga-dewa-adventure-analysis.md | D1/D7 | Only visual/experience reference principles to D1/D7; NUN business content remains NUN/CMS-owned; remove research file after useful visual constraints are captured. |
+| File saat ini | Section/konten utama yang diaudit | Canonical owner / target PascalCase | Disposition |
+|---|---|---|---|
+| `docs/README.md` | Indeks D1–D10/T, baseline repository, batas klaim, audit artefak | Docs index | Rewrite setelah struktur final; retain |
+| `docs/api/api-contracts-booking-payment-v1.md` | §1–11: konvensi, Open Trip, Private Trip, payment/Midtrans, exception, cancellation, refund, akses, error, acceptance | D5 `BookingPaymentAPI.md` | Retain sebagai appendix route/DTO |
+| `docs/api/api-contracts-cms-catalog-scheduling-v1.md` | §1–10: CMS, SiteConfiguration, Media/Gallery, Catalog, Pricing, Meeting Point, itinerary, Scheduling, permission, error, acceptance | D5 `CMSCatalogAPI.md` | Retain sebagai appendix route/DTO |
+| `docs/api/api-contracts-operations-finance-outbox-v1.md` | §1–11: manifest, TripExecution, crew/roster, history, Finance, Outbox, audit, privacy, error, acceptance | D5 `OperationsFinanceAPI.md` | Retain sebagai appendix route/DTO |
+| `docs/api/api-contracts-v1.md` | §1–10: API purpose, common conventions, envelope, errors, auth, idempotency, operation standards, implementation-claim boundary | D5 `APIContracts.md` | Canonical parent; retain |
+| `docs/api/authentication-and-authorization.md` | §1–6: Admin authentication, MFA routes, authorization, request security, CSRF route coverage | D5 `AuthenticationAPI.md`; D8 `SecurityRules.md` | Keep endpoint contract; move security policy/matrix to D8 |
+| `docs/architecture/backend-system-architecture.md` | §1–10: modular monolith, installation boundary, module ownership, dependency, transactions, surfaces, technology, code structure, release boundary | D6 `SystemArchitecture.md` | Canonical parent; retain |
+| `docs/architecture/technology-selection.md` | Runtime/framework, workspace, ORM, PostgreSQL, API, build/quality, infrastructure decision | D6 `SystemArchitecture.md`; D10 `TestingStrategy.md` | Merge unique technology decisions; remove source after crosswalk |
+| `docs/audits/cms-publication-versioning-media-audit.md` | §1–6 + addenda: CMS ownership, published snapshot, revision, fixed template, media lifecycle, owner-authorized approval | D3 `DomainModel.md`; D4 `DatabaseDesign.md`; D8 `MediaAccessRules.md`; D9 `CMSRuntime.md`/`MediaRuntime.md`; D10 | Provenance source; merge all unique findings, then delete |
+| `docs/audits/departure-trip-execution-lifecycle-audit.md` | Departure/Meeting Point, capacity/manifest, operator cancellation/reschedule, TripExecution, crew history, allocation/resolution addenda | D2 `BusinessRules.md`; D3 `DomainModel.md`/`TransactionRules.md`; D5 API; D6 use cases; D10 | Provenance source; merge all unique invariants, then delete |
+| `docs/audits/finance-outbox-reconciliation-audit.md` | §1–14/addenda: Finance ownership, cash facts, expense/adjustment, reconciliation, refund payout, Outbox, notification, lock order, archive/restore | D2 `BusinessRules.md`; D3 `TransactionRules.md`; D5 API; D6 `ModuleContracts.md`; D9 `FinanceImporter.md`/`PayoutExceptions.md`; D10 | Provenance source; merge all unique rules, then delete |
+| `docs/audits/identity-access-audit-trail.md` | §1–10 + decision alignment: identity, RBAC, MFA/session, PII, Restricted Evidence, AuditEvent, retention/Legal Hold, onboarding | D8 `SecurityRules.md`/`AccessControl.md`; D9 readiness; D10 acceptance | Provenance source; merge unique security rules, then delete |
+| `docs/audits/private-trip-request-offer-lifecycle-audit.md` | Request/Offer schema, lifecycle, atomic conversion, acceptance/expiry race, close/revoke/withdrawal | D2 `BusinessRules.md`; D3 `DomainModel.md`/`TransactionRules.md`; D5 Booking/Payment API; D9 `BookingRuntime.md`; D10 | Provenance source; merge all unique rules, then delete |
+| `docs/business/business-workflows.md` | §1–12: public catalog, Open/Private Trip, payment, cancellation, operations, CMS, Finance, actors, exception boundaries | D2 `BusinessRules.md` | Canonical parent; retain |
+| `docs/business/client-decisions-and-open-items.md` | §1–5: confirmed Owner decisions, privacy, DP/FULL, refund/H-3, reschedule, roster, onboarding and engineering responsibility | D2 `BusinessDecisions.md` | Canonical decision register; retain |
+| `docs/business/nun-schema-gap-decision-brief.md` | SG-001/008, manifest, PRE_TRIP, crew roster, ZiroCraft technical decisions | D2 `BusinessDecisions.md`; D3/D4/D8/D10 | Merge unique decisions/constraints; remove source after crosswalk |
+| `docs/domain/domain-model-and-data-ownership.md` | Domain entities/ownership, aggregate relations, lifecycle/status, model acceptance, transaction boundary, payment invariants | D3 `DomainModel.md` | Canonical parent; retain |
+| `docs/domain/postgresql-data-dictionary.md` | §1–16: physical models/fields, ownership, schema provenance, Media purpose, retention/Finance target and constraints | D4 `DataDictionary.md` | Canonical parent; remove live status snapshots and retain field/constraint facts |
+| `docs/domain/postgresql-ddl-design.md` | §1–12/addenda: DDL, types, FK, table design, indexes, checks, triggers, migration DAG, rollback, target schema | D4 `DatabaseDesign.md` | Canonical DDL/migration companion; retain unique SQL detail |
+| `docs/domain/postgresql-logical-schema.md` | §1–16 + appendices: logical schema, relations, business snapshot, constraints, transactions, status decisions | D3 `DomainModel.md`; D4 `DatabaseDesign.md` | Merge logical relations to D3 and physical/constraint details to D4; remove source |
+| `docs/domain/schema-implementation-status-and-readiness.md` | Migration inventory, schema gap register, DAG, historical CI/source evidence, per-environment readiness, crosswalk snapshots | D4 `DatabaseDesign.md`; T `ImplementationProgress.md` | Move stable migration dependencies to D4 and implementation evidence to T; remove source after verification |
+| `docs/domain/transaction-specifications.md` | §1–9 + addenda: isolation, lock order, idempotency, Booking, Private Trip, capacity, payment, refund, Finance, retention, media locking | D3 `TransactionRules.md` | Canonical transaction appendix; retain |
+| `docs/implementation/backend-authorization-matrix.md` | Actor/context, permission catalog, scope, Owner/Admin grants, delegation, step-up, decision algorithm, negative cases | D8 `AccessControl.md` | Canonical security appendix; retain |
+| `docs/implementation/backend-data-traceability.md` | Use case → model owner → API/permission, module data access, gaps, retention/Finance/media cross-domain maps | D6 `BackendUseCases.md`; D10 `TestingStrategy.md` | Merge use-case/data ownership and test mapping; remove standalone source unless unique traceability cannot be preserved |
+| `docs/implementation/backend-module-integration-contracts.md` | §1–12: module ports, orchestration, transactions/locks, Outbox envelope, retry/failure, observability, integration acceptance | D6 `ModuleContracts.md` | Canonical appendix; retain |
+| `docs/implementation/backend-testing-specification.md` | §1–18: test layers/IDs, PostgreSQL, concurrency, IAM, CMS/Catalog/Media, Booking/Payment, Finance, CSRF, backup, retention, release gates | D10 `TestingStrategy.md` | Canonical parent; retain; remove implementation status snapshots |
+| `docs/implementation/backend-use-case-catalog.md` | §1–13: use cases by module, orchestration, decision owners, acceptance links | D6 `BackendUseCases.md` | Canonical parent; merge relevant data traceability |
+| `docs/implementation/booking-public-checkout-design.md` | §1–12/addenda: Booker/participant, NIK, checkout context/slot/grant, payment/refund, transaction, privacy, schema, acceptance | D2/D3/D5/D7/D8/D9/D10 | Merge unique contract detail into owning domains; remove source after crosswalk |
+| `docs/implementation/booking-runtime-implementation-specification.md` | §1–15: checkout context, Booker/participant, NIK, Booking creation, Private Offer conversion, payment, security, failure, observability, acceptance | D9 `BookingRuntime.md` | Canonical runtime spec; retain |
+| `docs/implementation/cms-media-purpose-isolation-design.md` | §1–12: purpose/visibility, association matrix, DB guards, upload/read/delivery, backfill, rollback, acceptance, provider boundary | D8 `MediaAccessRules.md`; D4 DDL references | Canonical security/schema appendix; retain unique purpose guard detail |
+| `docs/implementation/cms-runtime-implementation-specification.md` | §1–11: CMS model/template, Team Directory, revision/publication, media ports, API/security, Outbox, acceptance, exclusions, deployment gates | D9 `CMSRuntime.md` | Canonical runtime spec; retain |
+| `docs/implementation/departure-crew-roster-specification.md` | §1–10 + absorbed schema notes: roster workflow/model/API/permission/history/TripExecution/acceptance | D2 `BusinessRules.md`; D3 model; D5 API; D6 use case; D7 UI; D10 tests | Merge unique roster behavior into owning domains; remove source |
+| `docs/implementation/documentation-consolidation-assessment.md` | Inventory, section crosswalk, conflict register, provenance, final audit evidence | Temporary documentation audit artifact | Keep only until final crosswalk/sign-off; then remove if no provenance need remains |
+| `docs/implementation/frontend-integration-specification.md` | §1–15: public website, checkout, payment, Team Directory, Media, Admin identity/staff/RBAC, accessibility, route/SEO, acceptance | D7 `FrontendGuide.md` | Canonical parent; retain |
+| `docs/implementation/identity-security-implementation-specification.md` | §1–15: session/MFA, recovery, step-up, Origin/CSRF, proxy, rate limit, encryption, audit, staff lifecycle, NIK/PII, security acceptance | D8 `SecurityRules.md` | Canonical parent; move implementation evidence to T |
+| `docs/implementation/implementation-progress-checklist.md` | §1–9: module status, dependency, scope, acceptance, evidence, blockers, release gates | T `ImplementationProgress.md` | Sole implementation tracker; retain and rename |
+| `docs/implementation/media-runtime-implementation-plan.md` | §1–5: activation preflight, runtime verification, integration sequence, V1 exclusions, canonical references | D9 `MediaRuntime.md` §13; `OperationalReadiness.md`; T | Merge unique sequence/gates; remove duplicate plan after crosswalk |
+| `docs/implementation/media-runtime-implementation-specification.md` | §1–16: purpose/visibility, architecture, upload/scan, delivery, cleanup/retention, Finance boundary, activation, infrastructure gates | D9 `MediaRuntime.md` | Canonical runtime parent; retain |
+| `docs/implementation/operational-readiness-specification.md` | §1–14: deployment, environments, secrets, migration, workers, media, observability, incident, backup, production requirements | D9 `OperationalReadiness.md` | Canonical operations appendix; retain without progress checkboxes/status |
+| `docs/implementation/refund-payout-exception-runtime-specification.md` | §1–5: exception lifecycle, state/invariant, API/permission, private proof, acceptance | D9 `PayoutExceptions.md` | Canonical runtime spec; retain |
+| `docs/implementation/schema-design-reconciliation-identity-and-roster.md` | §1–7: identity document policy, NIK/address fields, roster persistence, Booker name, CI notes, migration ordering | D4 `DataDictionary.md`/`DatabaseDesign.md`; D8 security; D6 roster | Merge unique schema/privacy/roster constraints; remove source |
+| `docs/implementation/schema-gap-resolution-blueprint.md` | SG-001/003/004/005/006/008, migration sequence, dependency DAG, preflight, invariant, historical implementation snapshots | D2–D4/D8/D9/D10; T | Merge stable schema/migration requirements and current evidence to owners; remove source |
+| `docs/implementation/target-documentation-architecture.md` | D1–D10 ownership, naming standard, folder hierarchy, disposition rules | Temporary target architecture | Keep until rename/index complete; then remove if README captures final hierarchy |
+| `docs/operations/backup-and-recovery-v1.md` | §1–13: backup scope, off-site, verification, manual export, restore, post-restore, retention/Finance archive | D9 `BackupRecovery.md` | Canonical operations spec; retain |
+| `docs/operations/finance-reconciliation-importer.md` | Trust boundary, command/config, input normalization, transactions, idempotency, workload identity, audit | D9 `FinanceImporter.md` | Canonical operations spec; retain |
+| `docs/operations/media-runtime-provisioning.md` | Worker identities/privileges, local/provider storage, ClamAV, variants, delivery, cleanup, env configuration | D9 `RuntimeSetup.md` | Canonical provisioning spec; retain |
+| `docs/product/product-vision-and-requirements.md` | §1–11: product goals, client isolation, actors, V1 feature matrix, architecture constraints, non-goals, acceptance | D1 `ProductOverview.md` | Canonical parent; retain |
+| `docs/reference-research/tiga-dewa-adventure-analysis.md` | §1–11: reference UX/navigation, catalog, team/content, policy, verified source links, applied recommendations | D1/D7 design provenance | Extract visual/UX principles only; NUN content remains independent/CMS-managed; remove source after crosswalk |
 
-Tiga folder README files (docs/audits/README.md, docs/domain/README.md, docs/implementation/README.md) and the old readiness/audit sources are currently removed on this branch. Their removal is provisional until this inventory and source-to-owner crosswalk pass is signed off. Do not merge the branch while any unique source content remains unmapped.
+### 6.21.1 Aturan disposition lintas file
+
+- **Canonical parent:** sumber kebenaran akhir untuk domain; semua keputusan dan kontrak domain berada di sini.
+- **Appendix:** hanya dipertahankan jika tabel/kontrak teknisnya unik, diperlukan, dan memiliki satu owner.
+- **Provenance:** temuan audit/historical source dipertahankan sementara sampai setiap detail unik dipetakan dan diverifikasi.
+- **Remove:** hanya setelah crosswalk per section, link/reference scan, serta pemeriksaan bahwa tidak ada keputusan, field, route, permission, migration, test ID, atau acceptance yang hilang.
+- Tidak ada file yang dihapus hanya karena panjang, nama lama, atau karena ada dokumen dengan judul mirip.
+
 
 ## 6.22 Rekonsiliasi fisik D4 — 120 Prisma models, DDL, dan Midtrans provider expiry
 
