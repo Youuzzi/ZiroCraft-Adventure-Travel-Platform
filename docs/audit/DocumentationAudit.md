@@ -1,6 +1,6 @@
 # Audit Konsolidasi Dokumentasi
 
-> **Audit trail sementara, bukan dokumen canonical.** Bagian 1–2 merekam snapshot sebelum konsolidasi pada 17–18 Desember 2026; angka dan status historis di sana bukan status implementasi terkini. Bagian 3 memetakan 59 entri source tree baseline main (58 file Markdown di `docs/` + root `README.md`). Snapshot 48 file pada branch per 18 Desember dicatat terpisah di §6.21 dan bukan inventory current branch. Hasil restrukturisasi aktual dicatat pada bagian 7. Status implementasi terkini hanya ada pada [Implementation Progress](../implementation/ImplementationProgress.md).
+> **Audit trail sementara, bukan dokumen canonical.** Bagian 1–2 merekam snapshot sebelum konsolidasi pada 17–18 Desember 2026; angka dan status historis di sana bukan status implementasi terkini. Bagian 3 memetakan 59 entri source tree baseline main (58 file Markdown di `docs/` + root `README.md`). Snapshot branch 48 file Markdown pada §6.21 adalah subset baseline; perbandingan exact path menemukan 10 dokumen tambahan di main yang tidak ada pada snapshot 48 tersebut. Root `README.md` adalah entri tambahan di luar 48 dokumen. Snapshot 48 bukan inventory current branch. Hasil restrukturisasi aktual dicatat pada bagian 7. Status implementasi terkini hanya ada pada [Implementation Progress](../implementation/ImplementationProgress.md).
 
 ## 1. Baseline yang diverifikasi
 
@@ -1115,7 +1115,7 @@ Final D4 link audit is still required. In particular, source links to removed ch
 
 ## 6.21 Inventory branch — 48 file Markdown dan section ownership
 
-Snapshot historis inventory branch pada 18 Desember 2026 mencatat 48 file Markdown di bawah `docs/` (termasuk `docs/README.md`) ditambah root `README.md`. Angka ini menggambarkan keadaan branch sebelum restrukturisasi PascalCase lanjutan, bukan baseline main (58 file di `docs/` + root README) dan bukan inventory branch saat ini (33 file di `docs/` + root README). Tabel ini tetap menjadi bukti pemetaan konten pada snapshot tersebut; disposition final harus mengikuti crosswalk exact-source dan verifikasi konten.
+Snapshot historis inventory branch pada 18 Desember 2026 mencatat 48 file Markdown di bawah `docs/` (termasuk `docs/README.md`) ditambah root `README.md`. Angka ini menggambarkan keadaan branch sebelum restrukturisasi PascalCase lanjutan, bukan baseline main (58 file di `docs/` + root README) dan bukan inventory branch saat ini (33 file di `docs/` + root README). Tabel ini tetap menjadi bukti pemetaan 48 file pada snapshot tersebut. Sepuluh sumber tambahan yang ada pada baseline main tetapi tidak termasuk snapshot ini dipetakan terpisah pada crosswalk 59 entri §3; disposition final harus mengikuti crosswalk exact-source dan verifikasi konten.
 
 | File saat ini | Section/konten utama yang diaudit | Canonical owner / target PascalCase | Disposition |
 |---|---|---|---|
