@@ -93,9 +93,8 @@
 - `docs/architecture/backend-system-architecture.md`
 - `docs/architecture/deployment-and-data-isolation.md`
 - `docs/architecture/technology-selection.md`
-- `docs/implementation/backend-module-implementation-blueprint.md`
 - `docs/implementation/backend-module-integration-contracts.md`
-- Use-case dan traceability boundary dari `docs/implementation/backend-use-case-catalog.md` dan `docs/implementation/backend-data-traceability.md`
+- Use-case catalog dari `docs/implementation/backend-use-case-catalog.md`; traceability dan acceptance dari D10; application integration dari `docs/implementation/backend-module-integration-contracts.md`
 
 ### D7 — Pengalaman frontend dan integrasi UI
 
