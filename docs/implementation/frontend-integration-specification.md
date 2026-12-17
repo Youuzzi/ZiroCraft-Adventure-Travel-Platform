@@ -115,7 +115,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Bedakan instruksi pembayaran, status provider, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
 - Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya Operations attendance registration; peserta terkonfirmasi menjadi sumber read model manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
 - Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
-- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin; workflow UI Admin tetap `TARGET` karena API/runtime booking-refund-reschedule belum tersedia pada `main`. Saat UI tersebut diimplementasikan, nominal refund hanya ditampilkan dari kalkulasi backend: Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Reschedule harus mengikuti batas satu kali, minimal H-7 sebelum trip asal, harga tetap tanpa biaya tambahan, dan ketersediaan yang diputuskan backend.
+- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Reschedule mengikuti batas satu kali, minimal H-7 sebelum trip asal, harga tetap tanpa biaya tambahan, dan ketersediaan yang diputuskan backend.
 
 ## 5. Perilaku error dan pemulihan SG-001
 
@@ -255,7 +255,7 @@ Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Ja
 - Lindungi tab lama: expiry context server dan idempotency tetap menjadi otoritas.
 - Jangan melewati otorisasi API dengan menganggap tombol tersembunyi sudah cukup sebagai kontrol keamanan.
 - Ikuti permission dan error dari server; pembatasan UI hanya untuk kemudahan penggunaan.
-- Perilaku responsive lintas ukuran layar serta penerusan metadata SEO dari snapshot CMS/Catalog yang published belum memiliki spesifikasi verifikasi frontend dan membutuhkan acceptance serta browser-test evidence sebelum sign-off. Jangan membuat metadata dari draft atau konten hardcoded sebagai fallback sumber kebenaran.
+- Perilaku responsive lintas ukuran layar dan penerusan metadata SEO dari snapshot CMS/Catalog yang published wajib memiliki acceptance serta browser-test evidence sebelum sign-off. Jangan membuat metadata dari draft atau konten hardcoded sebagai fallback sumber kebenaran.
 
 ## 10. Batas komponen dan state frontend
 
@@ -456,7 +456,7 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 | FEA-IAM-010 | 401/403/409/422/429 | Error aman, dapat ditindaklanjuti, tanpa secret/PII mentah |
 | FEA-IAM-011 | Staff directory read | Filter/pagination allowlist; lifecycle status tampil; credential dan PII tidak perlu tidak pernah dirender |
 
-Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, IAM-RBAC, dan IAM-MFA-ADMIN-001..006. Browser E2E untuk seluruh alur Admin Identity belum tersedia pada baseline frontend.
+Acceptance UI Identity melengkapi, bukan menggantikan, backend test IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, IAM-RBAC, dan IAM-MFA-ADMIN-001..006. Browser E2E wajib mencakup login/MFA, invitation, password recovery/change, staff lifecycle, RBAC, CSRF, session revocation, dan recovery.
 
 ### 13.10 Batas implementasi
 
@@ -490,7 +490,7 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 - Tidak ada status konfirmasi kru, availability automation, role catalogue, validasi multi-peran, overlap/buffer, planned-to-actual lifecycle, handoff ke TripExecution, atau CrewAssignment UI.
 - Roster kosong/belum dikonfirmasi tidak boleh memblokir start TripExecution.
 - Snapshot Departure History menampilkan nama dan label peran yang sudah difinalisasi; jangan menyimpan nomor telepon privat atau credential pada snapshot.
-- Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Saat audit, CrewProfile/CrewRoster mutation controllers belum memasang `CsrfGuard` dan belum memiliki route-level HTTP/browser token tests. Origin middleware bukan pengganti CSRF; jangan mengaktifkan workflow Admin ini sebelum D8/D10 CSRF release gate lulus.
+- Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Origin middleware bukan pengganti CSRF; workflow Admin hanya dapat diaktifkan setelah D8/D10 CSRF release gate lulus.
 - Menyembunyikan tombol bukan kontrol keamanan; backend tetap menjadi otoritas untuk status CrewProfile, permission, scope, idempotency, dan optimistic concurrency.
 
 ### 13A.4 Kriteria penerimaan UI
@@ -505,7 +505,7 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 
 ## 14. Sitemap, URL, SEO, dan navigasi
 
-> Status: rancangan arsitektur informasi V1 untuk frontend terpisah. Dokumen ini bukan implementasi frontend atau kontrak endpoint kanonis.
+> Kontrak sitemap, URL, SEO, dan navigasi V1 untuk frontend terpisah. API/domain contract tetap dimiliki D2–D5; dokumen ini hanya menetapkan consumer experience dan information architecture.
 >
 > **Batas V1:** UI/UX dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
