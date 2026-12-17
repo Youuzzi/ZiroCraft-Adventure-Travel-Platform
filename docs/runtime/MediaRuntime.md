@@ -327,7 +327,9 @@ Urutan berikut hanya berlaku untuk target generic Booking/Participant retention,
 
 A schema migration passing on an empty CI database does not prove populated-client safety. Rollback is forward recovery: never clear a committed asset deletion latch, delete a verified archive, detach Finance source FKs, or remove MediaAsset tombstones to restore an earlier application version.
 
-## 14. Bukti penerimaan wajib sebelum aktivasi
+## 14. Preflight operasional dan bukti aktivasi
+
+Daftar ini menetapkan pemeriksaan teknis per environment sebelum Media Runtime diaktifkan; ini bukan katalog test ID kedua. Test ID, skenario terperinci, dan release acceptance dimiliki D10 — [Strategi Testing Backend](../testing/TestingStrategy.md). Status eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 - Preflight read-only pada setiap DB target berisi data dan inventaris storage berversi.
 - Storage adapter test untuk upload write-only, akses private, versi immutable, verifikasi byte aktual, read/delete versi tepat, penghapusan idempoten, dan perilaku outage.
