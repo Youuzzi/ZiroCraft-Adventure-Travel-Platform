@@ -87,7 +87,7 @@
 - `docs/api/api-contracts-operations-finance-outbox-v1.md`
 - `docs/api/authentication-and-authorization.md`
 - Route dan DTO dari `docs/implementation/refund-payout-exception-runtime-specification.md`
-- Roster API routes/DTO dari `docs/implementation/departure-crew-roster-specification.md`
+- Roster API routes/DTO telah diserap ke `docs/api/api-contracts-operations-finance-outbox-v1.md`; standalone roster spec hanya provenance source.
 - API integration requirements dari `docs/implementation/frontend-integration-specification.md`
 
 ### D6 — Arsitektur sistem dan desain backend
@@ -96,7 +96,7 @@
 - `docs/architecture/technology-selection.md`
 - `docs/implementation/backend-module-integration-contracts.md`
 - Use-case catalog dari `docs/implementation/backend-use-case-catalog.md`; application integration dari `docs/implementation/backend-module-integration-contracts.md`.
-- Roster runtime/application behavior dari `docs/implementation/departure-crew-roster-specification.md`; unique authorization, versioning, and audit rules harus diserap ke D3/D6/D8/D10, bukan menjadi domain Operations/Deployment D9.
+- Roster runtime/application behavior telah diserap ke OPS-007 pada D6; aggregate/invariants ke D3; authorization/CSRF ke D8; acceptance ke D10. Standalone roster spec bukan canonical backend/operations owner.
 
 ### D7 — Pengalaman frontend dan integrasi UI
 
@@ -110,7 +110,7 @@
 - `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian CSRF/permission dari `docs/api/authentication-and-authorization.md`
 - Temuan security dari audit Identity, CMS/Media, dan Finance.
-- Roster mutating routes pada source main perlu route-level CSRF coverage verification; detail evidence dari `docs/implementation/departure-crew-roster-specification.md` harus dipetakan ke D8/D10 dan tidak dianggap selesai hanya karena `SessionAuthGuard`/`PermissionsGuard` tersedia.
+- D8 dan D10 kini mencatat exact CrewProfile/CrewRoster mutating routes yang belum memasang `CsrfGuard`, route-level positive/negative test requirements, dan release gate; T workstream 03 melacak remediation. `SessionAuthGuard`/`PermissionsGuard` serta Origin middleware bukan bukti synchronizer-token coverage.
 
 ### D9 — Runtime, operasi, deployment, dan recovery
 
