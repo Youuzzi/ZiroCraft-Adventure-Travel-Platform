@@ -229,7 +229,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 
 D2 adalah satu-satunya sumber keputusan bisnis NUN; D3 memiliki aggregate, lifecycle, relasi, dan invariant domain; D4 hanya menetapkan representasi fisik serta batas jaminan PostgreSQL. Identitas/PII dan Legal Hold policy dimiliki D8; runtime retention, MediaAsset, dan provider/storage gates dimiliki D9.
 
-Keputusan DP/FULL, refund, reschedule, H-3, peserta WNI-only, dan operasi manifest tidak didefinisikan ulang di D4. D4 hanya mencatat CHECK/FK/index yang benar-benar tersedia serta target additive yang sudah diberi label. Retention minimum 12 bulan kalender setelah trip selesai adalah keputusan D2; dasar hukum dan kategori retensi finansial tetap harus disetujui NUN/legal owner sebelum policy terkait diaktifkan. Merchant/provider Midtrans adalah input onboarding runtime, bukan bagian dari physical schema contract.
+Keputusan DP/FULL, refund, reschedule, H-3, peserta WNI-only, dan operasi manifest tidak didefinisikan ulang di D4. D4 hanya mencatat CHECK/FK/index yang benar-benar tersedia serta target additive yang sudah diberi label. retention floor setelah trip selesai adalah keputusan D2; dasar hukum dan kategori retensi finansial tetap harus disetujui NUN/legal owner sebelum policy terkait diaktifkan. Merchant/provider Midtrans adalah input onboarding runtime, bukan bagian dari physical schema contract.
 
 ## 10. SG-001 schema provenance
 
