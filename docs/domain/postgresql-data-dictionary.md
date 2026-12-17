@@ -188,7 +188,7 @@ Validasi aplikasi tetap wajib dan membatasi nama ternormalisasi maksimal 180 kar
 | `retention_subjects` | `id uuid`, `subject_type varchar(40)`, `subject_id uuid`, `created_at timestamptz` | Schema baseline menggunakan polymorphic source pointer; Media Cleanup memakai `subject_type=MEDIA_ASSET` dan `subject_id=MediaAsset.id`. Tidak ada typed Booking/Participant FK atau `source_detached_at` pada baseline. | UNIQUE `(subject_type,subject_id)`; generik typed-source extension tetap target, bukan schema yang sudah tersedia. |
 | `retention_assignments` | `id uuid`, `retention_subject_id uuid`, `retention_policy_id uuid`, `assigned_at timestamptz`, `retained_until timestamptz`, `approved_by_user_id uuid`, `approval_reference varchar(240)` | Schema baseline menyimpan assignment untuk MediaAsset dengan `retained_until` dan approval reference; belum ada generic duration value/unit snapshot, status machine, lease fencing, atau Booking/Participant lifecycle. | FK ke RetentionSubject, DataRetentionPolicy, dan approver; UNIQUE `(retention_subject_id,retention_policy_id)`; INDEX `retained_until`. |
 
-**Target additive RetentionAssignment snapshot (future schema extension):** assignment generik yang akan mendukung Booking/Participant/MediaAsset menyimpan immutable policy provenance: policy_version, retention_basis_snapshot, retention_action_snapshot, retention_duration_value_snapshot, retention_duration_unit_snapshot, retention_started_at, due_at, status, attempt_count (monotonic lease/fencing generation), next_attempt_at, lease_owner, lease_until, propagation_target_count, dan propagation_completed_count. Duration value/unit snapshot menyalin policy yang disetujui saat assignment dibuat; perubahan policy tidak mengubah assignment lama. MONTH/YEAR dihitung berdasarkan kalender, bukan pendekatan 30/365 hari. Field target ini tidak boleh ditulis sebagai schema main sebelum migration additive, preflight legacy, Legal Hold mapping, dan acceptance tersedia.
+**Target additive RetentionAssignment snapshot (future schema extension):** assignment generik yang akan mendukung Booking/Participant/MediaAsset menyimpan immutable policy provenance: policy_version, retention_basis_snapshot, retention_action_snapshot, retention_duration_value_snapshot, retention_duration_unit_snapshot, retention_started_at, due_at, status, attempt_count (monotonic lease/fencing generation), next_attempt_at, lease_owner, lease_until, propagation_target_count, dan propagation_completed_count. Duration value/unit snapshot menyalin policy yang disetujui saat assignment dibuat; perubahan policy tidak mengubah assignment lama. MONTH/YEAR dihitung berdasarkan kalender, bukan pendekatan 30/365 hari. Field target ini tidak boleh ditulis sebagai physical schema sebelum migration additive, preflight legacy, Legal Hold mapping, dan acceptance ditetapkan.
 
 **Legacy duration migration preflight:** hanya `retention_days > 0` yang boleh dibackfill ke `retention_duration_value` + `retention_duration_unit=DAY`. Policy ACTIVE dengan NULL/0/invalid duration dikarantina dan memblokir worker activation sampai diperbaiki atau di-retire secara eksplisit. Hasil preflight wajib menghitung migrated-positive, retained legacy, quarantined zero/null/invalid, dan manually resolved; tidak boleh menebak durasi atau mengubah 0 menjadi 1.
 
@@ -231,7 +231,7 @@ D2 adalah satu-satunya sumber keputusan bisnis NUN; D3 memiliki aggregate, lifec
 
 Keputusan DP/FULL, refund, reschedule, H-3, peserta WNI-only, dan operasi manifest tidak didefinisikan ulang di D4. D4 hanya mencatat CHECK/FK/index yang benar-benar tersedia serta target additive yang sudah diberi label. Retention minimum 12 bulan kalender setelah trip selesai adalah keputusan D2; dasar hukum dan kategori retensi finansial tetap harus disetujui NUN/legal owner sebelum policy terkait diaktifkan. Merchant/provider Midtrans adalah input onboarding runtime, bukan bagian dari physical schema contract.
 
-## 10. Provenance perubahan schema SG-001 pada main
+## 10. SG-001 schema provenance
 
 Migrations SG-001 dan follow-up M1A/M1B menetapkan cleanup identitas serta invariant Booker/Payment. Rincian field berada pada tabel kanonis §5–§7. Perubahan penting pada schema contract:
 
@@ -242,11 +242,11 @@ Migrations SG-001 dan follow-up M1A/M1B menetapkan cleanup identitas serta invar
 - `public_checkout_contexts` dan `checkout_participant_slots` tetap merupakan binding anonim dan slot peserta. Deferred completion guard hanya memvalidasi Booking target/count, Booker/participant completeness, dan jumlah slot tepat; tidak mensyaratkan upload atau evidence claim.
 - Populated-database preflight M1A harus mengklasifikasikan artefak KTP/upload historis, retention, dan Legal Hold sebelum deployment klien. Jangan menghapus object historis otomatis atau membuat migration cleanup KTP kedua.
 
-## 11. Baseline purpose MediaAsset SG-008 yang sudah diimplementasikan — digabung ke main
+## 11. SG-008 MediaAsset purpose dan association contract
 
 Migration `20261207150000_media_asset_purpose_isolation` mendefinisikan model Prisma dan penegakan SQL SG-008. Kontrak database ini terpisah dari runtime media dan aktivasi production.
 
-| Association owner | Implemented MediaAsset purpose |
+| Association owner | MediaAsset purpose |
 |---|---|
 | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia | `CMS_CONTENT` |
 | ProductMedia, TravelProductRevisionMedia | `CATALOG_CONTENT` |
@@ -258,7 +258,7 @@ Migration `20261207150000_media_asset_purpose_isolation` mendefinisikan model Pr
 
 Runtime upload/scan/claim/delivery/cleanup, provider/storage preflight, dan environment activation dimiliki [Media Runtime D9](../implementation/media-runtime-implementation-specification.md); D4 hanya menetapkan purpose, typed association, dan physical guard yang tersedia pada schema.
 
-## 12. Status fisik SG-003 dan SG-004
+## 12. Batas schema SG-003 dan SG-004
 
 - SG-003 tidak menambahkan persistence PRE_TRIP. Jangan membuat DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active untuk menghidupkan workflow PRE_TRIP yang tidak digunakan pada Core V1.
 - Roster kru Departure sederhana telah tersedia dalam migration M2E: `departure_crew_roster_entries`, FK ke Departure/CrewProfile/User, normalized-role uniqueness, role/version checks, dan history snapshot. Tidak diperlukan migration roster tambahan. Kontrak operasi sederhana dan batas tanpa crew confirmation/overlap automation dimiliki D2/D3; detail runtime/UI dimiliki D7/D9.
@@ -317,14 +317,14 @@ Target reusable Core memisahkan jenis dokumen dari policy instalasi. Field berik
 `identity_reference_ciphertext` tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan menganggap field target sudah ada di main.
 
 
-### Target Retention schema — physical status
+### Target Retention schema extension
 
 Pada schema baseline, `retention_subjects` masih menggunakan pasangan polymorphic `subject_type/subject_id` untuk MEDIA_ASSET; `retention_assignments` dan policy approval saat ini juga merupakan baseline MediaAsset cleanup. Typed `participant_id`/`booking_id`, duration value/unit snapshots untuk generic Booking/Participant, dan direct typed LegalHold linkage adalah target additive dan bukan bagian dari schema baseline. Jangan menuliskannya sebagai field fisik saat ini.
 
-| Target physical object | Kolom/relasi utama | Constraint dan status |
+| Target physical object | Kolom/relasi utama | Constraint dan scope |
 |---|---|---|
 | Typed RetentionSubject extension | `participant_id` atau `booking_id` sebagai typed source; MediaAsset tetap subject type terpisah | Exactly-one typed source; FK RESTRICT; unique identity per source; bukan bagian dari schema baseline. |
-| RetentionAssignment policy snapshot extension | `retention_duration_value`, `retention_duration_unit`, policy version, action, trusted lifecycle start/due snapshot | DAY/MONTH/YEAR dan kalender dihitung eksplisit; tidak boleh membuat assignment dari upload timestamp atau TTL global; belum tersedia sebagai generic Booking/Participant contract pada main. |
+| RetentionAssignment policy snapshot extension | `retention_duration_value`, `retention_duration_unit`, policy version, action, trusted lifecycle start/due snapshot | DAY/MONTH/YEAR dan kalender dihitung eksplisit; tidak boleh membuat assignment dari upload timestamp atau TTL global; bukan bagian dari schema V1 untuk Booking/Participant. |
 | LegalHoldSubject typed link | direct FK ke RetentionSubject | Legacy polymorphic mapping harus dipreflight dan unresolved/ambiguous mapping fail-closed; direct FK target bukan bagian dari schema baseline. |
 
 Keputusan bisnis NUN untuk retensi operasional peserta minimum 12 bulan kalender setelah trip selesai dimiliki D2 decision register; privacy/erasure boundary dimiliki D8; worker dan Legal Hold runtime dimiliki D9. Ini bukan auto-delete date. Durasi dan dasar retensi Finance tetap menunggu keputusan NUN/legal owner; tidak ada durasi atau dasar hukum yang boleh diasumsikan di schema.
