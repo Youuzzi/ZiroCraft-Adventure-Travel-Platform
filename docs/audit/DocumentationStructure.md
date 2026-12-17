@@ -93,7 +93,7 @@ Jumlah dan pemisahan appendix final dapat berubah bila crosswalk membuktikan ada
 
 ## 5. Disposition sumber saat ini
 
-Sebelum konsolidasi terdapat 48 file Markdown di bawah `docs/`, ditambah root `README.md`. Setelah restrukturisasi terdapat 33 file Markdown di bawah `docs/` (30 canonical, 2 audit sementara, dan `docs/README.md`), ditambah root `README.md`. Tabel crosswalk tetap merujuk inventory pra-konsolidasi 48 sumber.
+Pada baseline SHA `65e13f52b537bfb7b213f3952837963a36d6e938` terdapat 58 file Markdown di bawah `docs/`, ditambah root `README.md` (59 entri). Setelah restrukturisasi terdapat 33 file Markdown di bawah `docs/` (30 canonical, 2 audit sementara, dan `docs/README.md`), ditambah root `README.md` (34 entri). Crosswalk memetakan seluruh 59 entri baseline; angka 48 pada catatan sebelumnya tidak cocok dengan tree exact-SHA dan telah digantikan.
 
 - Dokumen D1–D10 yang telah menjadi parent tetap dipertahankan, dikonsolidasikan, dan kemudian di-rename sesuai standar di atas.
 - Dokumen audit historis dipetakan ke parent berdasarkan keputusan, invariant, API, schema, dan test detail yang unik; file sumber dihapus hanya setelah crosswalk lengkap.
@@ -105,12 +105,12 @@ Sebelum konsolidasi terdapat 48 file Markdown di bawah `docs/`, ditambah root `R
 
 ## 6. Gerbang konsolidasi akhir
 
-1. Crosswalk 48 file pra-konsolidasi dan pemetaan canonical owner telah dibuat pada `DocumentationAudit.md`.
+1. Crosswalk 59 entri baseline (58 Markdown di `docs/` + root `README.md`) dan pemetaan canonical owner telah dibuat pada `DocumentationAudit.md`.
 2. Parent, appendix, provenance, dan source yang tidak diperlukan telah ditetapkan dalam crosswalk.
 3. Keputusan, field/model, migration, route/DTO, permission, test ID, acceptance, dan batas runtime direkonsiliasi ke D1–D10/T.
 4. Snapshot progres dipindahkan dari dokumen canonical; checkbox implementasi hanya ada pada T. Test ID/acceptance frontend dipindahkan ke D10.
 5. Parent utama dikonsolidasikan; file sumber lama yang terserap dihapus setelah crosswalk.
-6. 32 file canonical/audit dipindahkan atau di-rename dengan PascalCase; 15 sumber lama dihapus.
+6. Perbandingan tree baseline dengan branch menunjukkan 57 path lama tidak lagi ada, 32 path baru (30 canonical + 2 artefak audit), dan 2 path tetap sama. Perbedaan path mencakup rename serta penggabungan/penghapusan; path diff saja tidak membuktikan konten sumber aman dihapus. Disposition konten harus diverifikasi melalui crosswalk.
 7. Audit keberadaan relative Markdown link menghasilkan 0 link rusak; heading/anchor dan konsistensi akhir masih termasuk final review.
 8. `docs/README.md` dan root `README.md` telah dibangun ulang mengikuti struktur final.
 9. Review diff lengkap dan CI satu kali pada penutupan belum dijalankan.
