@@ -314,7 +314,7 @@ Target reusable Core memisahkan jenis dokumen dari policy instalasi. Field berik
 | `identity_issuing_country_code` | `char(2)` | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
 | `registered_address_ciphertext` | `bytea` | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Nama fisik legacy `ktp_address_ciphertext` telah diganti oleh M1A secara forward-only dengan preservasi ciphertext. |
 
-`identity_reference_ciphertext` tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan menganggap field target sudah ada di main.
+`identity_reference_ciphertext` tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan memperlakukan field target sebagai bagian dari physical schema saat ini.
 
 
 ### Target Retention schema extension
