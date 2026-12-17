@@ -311,3 +311,42 @@ D2 menggunakan dua sumber otoritatif: `business-workflows.md` untuk alur operasi
 - TeamMemberProfile adalah CMS Team Directory; CrewProfile/CrewRoster adalah operasi kru per Departure.
 - NUN content, packages, destinations, itineraries, and team data tetap milik NUN dan CMS-managed; Tigadewa hanya UX reference.
 - Finance V1 adalah operational recordkeeping/reconciliation, bukan ERP/general ledger/full accounting.
+## 11. Crosswalk section-level — Domain Model dan Data Ownership (D3)
+
+D3 menjadi satu-satunya pemilik definisi aggregate, entity, ownership, lifecycle, state machine, dan transaction boundary. D2 memegang arti bisnis; D4 physical schema; D5 API; D6 module/service boundary.
+
+| Sumber | Heading/section sumber | Konten unik yang wajib dipertahankan | Tujuan D3 | Tindakan rekonsiliasi |
+|---|---|---|---|---|
+| `domain-model-and-data-ownership.md` | §1 prinsip domain dan ownership | Aggregate owner, cross-module ports, source-of-truth boundaries, no duplicate ownership | D3 — Domain principles | Jadikan parent; pastikan CMS/Catalog/Media/Booking/Finance tidak memiliki lifecycle asset yang sama. |
+| `domain-model-and-data-ownership.md` | §2 Booking, Booker, BookingParticipant, CapacityAllocation | Booking aggregate, participant identity, participant lifecycle, capacity ownership, confirmed vs partially paid boundary | D3 — Booking domain | Pertahankan satu Booking/PaymentObligation; satu record per peserta; tidak ada identity merge berdasarkan NIK/nama. |
+| `domain-model-and-data-ownership.md` | §2 PaymentObligation, PaymentTransaction, PaymentTransactionParticipantAllocation | Aggregate obligation, provider transaction, stable participant allocation, append-only adjustment, source attribution | D3 — Payment/Finance domain | Pertahankan ledger internal per peserta; provider transaction tetap agregat; alokasi tidak menyatakan siapa yang mengirim uang. |
+| `domain-model-and-data-ownership.md` | §2 CancellationRequest, Refund, RefundPayout, PaymentException, RefundPayoutException | Cancellation scope, immutable refund calculation snapshot, one successful payout, attempts vs actual cash-out, typed exception source | D3 — Refund/Exception domain | Pertahankan paid-share, policy snapshot, one-success payout invariant, separate attempt/error facts. |
+| `domain-model-and-data-ownership.md` | §2 PrivateTripRequest/Offer | Request/Offer revisions, acceptance, public access grant, close/revoke, expiry, capacity conversion | D3 — Private Trip aggregate | Pertahankan atomic close: revoke access grant dan withdraw DRAFT/SENT offers; Request/Offer bukan Booking dan tidak menahan kapasitas sebelum accepted. |
+| `domain-model-and-data-ownership.md` | §2 Departure, DepartureHistory, DepartureCrewRosterEntry, CrewProfile | Departure aggregate, read-only manifest, roster ownership, immutable history snapshot, crew profile separation | D3 — Departure/Crew domain | Tidak ada CrewAssignment lifecycle atau attendance/check-in. TeamMemberProfile tetap CMS, bukan CrewProfile. |
+| `domain-model-and-data-ownership.md` | §2 CMS Page, SiteConfiguration, TeamMemberProfile, Catalog | Revision/publish lifecycle, public snapshot, profile categories, Team Directory ownership | D3 — CMS/Catalog domain | TeamMemberProfile adalah CMS aggregate; jangan gabungkan dengan crew operations. SiteConfiguration/Navigation/Gallery management route runtime tetap dibedakan. |
+| `domain-model-and-data-ownership.md` | §2 MediaAsset/MediaAssetUploadIntent | MediaModule owns asset metadata/storage lifecycle; domain owns association/source; exact object version, purpose, claim, tombstone | D3 — Media ownership | Pertahankan shared media capability + typed domain association; RestrictedEvidence tidak berubah menjadi MediaAsset. |
+| `domain-model-and-data-ownership.md` | §2 Finance/Outbox/Audit | Finance facts, reconciliation provenance, Outbox message identity, append-only audit | D3 — Finance and event domain | Financial facts immutable; Outbox is delivery mechanism, not source of truth; audit actor/provenance preserved. |
+| `transaction-specifications.md` | seluruh domain transaction specifications | Atomic transaction, repository boundary, row locks, lock order, idempotency, append-only history, concurrency conflict | D3 — Transaction contracts | Jadikan technical appendix D3; jangan hilangkan lock sequence atau concurrency invariants saat meringkas. |
+| `postgresql-logical-schema.md` | ERD dan relationship diagrams | Aggregate relationship, cardinality, optional/required relationships, data ownership | D3 — Logical model | Pertahankan diagram logical; physical FK/index/trigger dirujuk ke D4. |
+| `backend-use-case-catalog.md` | use-case inventory by actor/domain | Actor, command/query, preconditions, result, side effect, cross-module dependency | D2/D3/D5/D6 | Business outcome ke D2; aggregate behavior ke D3; route/API ke D5; module/service implementation boundary ke D6. |
+| `backend-data-traceability.md` | source aggregate, field ownership, API read/write, event, test mapping | Data lineage, source-to-field mapping, write authority, read model, audit provenance | D3/D4/D5/D10 | Pecah traceability berdasarkan domain ownership; jangan menyalin seluruh Data Dictionary atau API route ke satu tabel. |
+| `private-trip-request-offer-lifecycle-audit.md` | lifecycle, locking, grant, close semantics | Offer revision, acceptance race, grant revocation, atomic withdrawal, expiry | D2/D3/D4/D5/D10 | State machine ke D3; business semantics ke D2; schema/route/test mapping ke D4/D5/D10. |
+| `departure-trip-execution-lifecycle-audit.md` | Departure, TripExecution, manifest, roster, history | Departure lifecycle, roster CRUD, history snapshot, manifest eligibility, no attendance | D2/D3/D4/D5/D10 | Aggregate semantics ke D3; operational boundary ke D2; physical schema/API/test ke parent terkait. |
+| `finance-outbox-reconciliation-audit.md` | source aggregates, transaction, reconciliation, Outbox | Four-source reconciliation, typed financial facts, append-only reversal, idempotency, locks | D3/D4/D5/D9/D10 | Source/transaction semantics ke D3; field/trigger ke D4; API ke D5; worker behavior ke D9; tests ke D10. |
+| `refund-payout-exception-runtime-specification.md` | RefundPayoutException lifecycle and payout | Exception state machine, PENDING_REVIEW/VERIFIED/REJECTED, proof source, one successful payout, audit | D3/D4/D5/D8/D9/D10 | Domain state machine ke D3; schema/API/security/runtime/test ke parent masing-masing. |
+| `departure-crew-roster-runtime-specification.md` | CrewProfile and DepartureCrewRosterEntry | Roster CRUD, role_label free text, optional note, admin scope, no CrewAssignment | D2/D3/D4/D5/D6/D10 | D3 ownership/lifecycle; D2 operations meaning; D4 schema; D5 API; D6 module boundary; D10 acceptance. |
+
+### 11.1 Domain invariants yang wajib tetap konsisten
+
+- Satu Booking memiliki satu PaymentObligation agregat; participant-level paid-share/forfeiture/refund dihitung melalui internal allocation ledger.
+- Booking dapat CONFIRMED setelah DP 50% diverifikasi sementara PaymentObligation masih PARTIALLY_PAID; keduanya adalah lifecycle berbeda.
+- Peserta adalah record individual dengan opaque reference; jangan merge participant berdasarkan nama/NIK.
+- CANCELLED participant mengeluarkan unpaid remainingAmount dari collectibleBalance; peserta ACTIVE lain tidak menanggung unpaid share tersebut.
+- H-3 unpaid forfeiture adalah state/decision berbeda dari voluntary cancellation policy; jangan gabungkan keduanya.
+- Request/Offer bukan Booking; accepted Offer baru dapat dikonversi ke Booking sesuai transaction boundary.
+- Private Trip close harus revoke grant dan withdraw DRAFT/SENT offers secara atomik.
+- TeamMemberProfile adalah CMS Team Directory; CrewProfile/CrewRoster adalah operations roster; tidak ada automatic guide assignment.
+- Manifest adalah read model peserta terdaftar; bukan attendance/check-in.
+- Departure ABORTED setelah trip dimulai adalah internal NUN SOP, bukan automated remedy workflow.
+- MediaModule memiliki MediaAsset/MediaAssetUploadIntent lifecycle; domain module memiliki source/association ownership.
+- Finance facts, payout attempts, reconciliation, and audit records bersifat append-only sesuai kontrak; tidak ada cascade delete atas financial history.
