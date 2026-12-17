@@ -496,7 +496,7 @@ Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 
 
 ### 12.5 Schema cleanup SG-001 — upload KTP
 
-**Snapshot historis sebelum M1A:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A menghapus artefak KTP-specific tersebut dari schema/migration `main`. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
+**Snapshot historis sebelum M1A / :** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A menghapus artefak KTP-specific tersebut dari schema/migration `main`. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
 
 Rincian dependency runtime SQL yang harus dipertahankan/diganti:
 - `enforce_v1_booking_checkout_completeness()`: tetap terhubung ke deferred trigger `bookings_v1_checkout_complete_at_commit` dan `booking_participants_v1_checkout_complete_at_commit`; lepaskan hanya `restricted_evidence_v1_checkout_complete_at_commit`. Replace function agar tidak lagi query `restricted_evidence_records` atau `temporary_restricted_uploads`.
@@ -511,34 +511,6 @@ M1A menggunakan migration forward-only; jangan mengedit migration SG-001 histori
 
 
 
-### 12.6 Peta dependensi paket migration dan schema baseline
-
-Baseline source `main` pada  berisi 120 Prisma models dan 37 migration directories. Peta berikut memisahkan paket yang telah direalisasikan dari target additive; status ini adalah baseline desain dan bukan tracker progres harian.
-
-| Paket | Status pada baseline | Batas dependency / implikasi |
-|---|---|---|
-| M1A–M1D | Tersedia pada `main` | KTP cleanup, DP 50%, CapacityAllocation historical release, dan satu successful RefundPayout. Preflight populated DB tetap wajib sebelum deployment klien. |
-| M2A, M2B, M2D, M2E, M2G | Tersedia pada `main` | Public access grants, invitation/reset, participant lifecycle, roster, dan audit actor provenance. Cookie/route/UI/provider runtime tetap acceptance terpisah. |
-| M2F Team Directory | Tersedia pada `main` melalui PR #137 | TeamMemberProfile/revision/media, owner/revision constraints, CMS_CONTENT association, publication gate, dan purpose-association trigger keenam. |
-| M2C generic identity-document policy | Target Core reusable; bukan blocker NUN V1 | NUN tetap memakai NIK-only typed input; tidak menambah foto KTP atau nationality inference. Perubahan generic identity adalah additive. |
-| M3A, M3B, M3B2, M3C, M3E, M3F | Tersedia pada `main` | Participant allocation/refund sources, PaymentException, RefundPayoutException, typed reconciliation/reversal, Expense void, dan FinanceAdjustment reversal. |
-| M3D Finance report export | Target additive; belum ada persistence pada `main` | Memerlukan `finance_report_export_jobs`, immutable report scope/metric snapshot, idempotency, lease/fencing, private artifact storage, expiry, and requester reauthorization. |
-| M4A generic Retention + typed Legal Hold | Target additive | Generic Booking/Participant typed sources, canonical duration value/unit, direct LegalHoldSubject FK, and fail-closed legacy policy disposition. MediaAsset-only retention baseline tidak memenuhi kontrak generic ini. |
-| M4B MediaAsset lifecycle foundation | MediaAsset lifecycle fields/latches, MediaAssetVariant, UploadIntent lifecycle, MediaAsset-only polymorphic RetentionSubject/Assignment, and local cleanup baseline tersedia pada `main` setelah PR #137 |
-| M4C Finance evidence archive | Target additive | Hard predecessors: M3B + M3B2 typed source tables, M4A + M4B, serta seluruh empat source association (RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense). Source map harus membuktikan complete same-MediaAsset reference set sebelum archive VERIFIED. |
-| M4D archive/delete orchestration | Target workflow di atas Outbox yang tersedia | M4C VERIFIED mendahului original delete; archive-copy dan original-delete adalah command terpisah, dengan Legal Hold recheck, exact-version proof, fencing, retry, dan restore drill. Jangan menambah worker/service tanpa kebutuhan proporsional dan bukti. |
-
-Dependency inti: M2D → M3A; M1D → M3B/M3B2 → M3C → M3D; M3B + M3B2 + M4A + M4B + empat Finance source associations → M4C → M4D. M2E roster dan M2F Team Directory adalah aggregate terpisah. SG-003 PRE_TRIP, attendance/check-in, dan CrewAssignment workflow tidak menjadi migration gap V1.
-
-
-### Addendum — kompatibilitas Refund legacy dan ledger alokasi peserta
-
-### M3A — Refund participant/source compatibility
-
-M3A telah menambahkan `Refund.booking_participant_id`, tabel canonical `refund_payment_transaction_sources`, dan mengubah `Refund.payment_transaction_id` menjadi nullable compatibility reference pada schema/migration `main`. `PaymentTransactionParticipantAllocation` dan `PaymentAllocationAdjustment` juga tersedia pada M3A. Relasi tersebut bukan lagi target migration baru.
-
-Sebelum deployment, jalankan populated-database preflight untuk Refund historis; jangan menebak peserta dari urutan, nama, NIK, atau pembagian nominal. Backfill source join hanya bila participant, PaymentTransaction, currency, dan `source_amount` dapat dibuktikan dari bukti historis. Jangan menyalin `requested_amount` atau `approved_amount` sebagai `source_amount` otomatis tanpa rekonsiliasi terhadap transaksi dan alokasi. Gagal tertutup bila ada Refund historis yang belum memiliki disposition/mapping terverifikasi; pertahankan row dan FK legacy. Runtime allocation/refund orchestration, locking, dan populated-database preflight tetap harus diverifikasi.
-
 
 ## Addendum — target DDL identity-policy abstraction (future, not present on main)
 
@@ -550,7 +522,7 @@ Reusable Core identity fields are a separate additive refinement after the NUN V
 | `identity_issuing_country_code char(2)` | Nullable for legacy; ISO 3166-1 alpha-2 and required only when the selected identity policy requires issuer country. It does not assert participant nationality. |
 | `registered_address_ciphertext bytea` | Nullable at Core level; required for NUN V1 by installation policy. M1A mengganti nama fisik legacy `ktp_address_ciphertext` secara forward-only dengan preservasi ciphertext. |
 
-`identity_reference_ciphertext bytea` remains the encrypted generic document reference. M1A telah mengganti nama kolom `ktp_address_ciphertext` menjadi `registered_address_ciphertext` dengan mempertahankan ciphertext byte-for-byte; nilai tidak didekripsi, ditulis ulang, atau dihapus. Schema `main` tidak lagi memiliki `TemporaryRestrictedUpload`, guard KTP_FRONT, atau dependency upload KTP. A later identity-policy migration must be additive/forward-only, preflight legacy intake/evidence, preserve ciphertext and retention/Legal Hold, and update Prisma, dictionary, API policy, migration/catalog assertions, and behavior tests together. Application policy validates document-specific format/encryption; database constraints enforce structural integrity only. Never infer citizenship from document type, document number, or issuer country.
+`identity_reference_ciphertext bytea` remains the encrypted generic document reference. M1A mengganti nama kolom `ktp_address_ciphertext` menjadi `registered_address_ciphertext` dengan mempertahankan ciphertext byte-for-byte; nilai tidak didekripsi, ditulis ulang, atau dihapus. Schema `main` tidak lagi memiliki `TemporaryRestrictedUpload`, guard KTP_FRONT, atau dependency upload KTP. A later identity-policy migration must be additive/forward-only, preflight legacy intake/evidence, preserve ciphertext and retention/Legal Hold, and update Prisma, dictionary, API policy, migration/catalog assertions, and behavior tests together. Application policy validates document-specific format/encryption; database constraints enforce structural integrity only. Never infer citizenship from document type, document number, or issuer country.
 
 ## Finance evidence archive and Legal Hold boundary — target additive DDL
 
@@ -637,12 +609,6 @@ This section defines dependency order and safe rollout gates for the MediaAsset 
 
 
 
-
-## DDL schema constraints dan migration provenance
-
-M2E menambahkan `departure_crew_roster_entries`, version safeguards pada CrewProfile/roster, FK ke Departure/CrewProfile/User, normalized-role uniqueness, dan CHECK role/version. M3E menambahkan metadata void pada `expenses`, provenance checks/guard, transisi satu arah RECORDED → VOIDED, terminal immutability, dan trigger audit HUMAN atomik. M3F menambahkan relasi self-reference reversal dan IdempotencyRecord pada `finance_adjustments`, unique satu reversal per sumber, serta guard append-only dan validasi reversal penuh. Paket tersebut telah digabung ke `main` melalui rangkaian –#138; source terkini adalah 120 Prisma models dan 37 migration directories pada `main` ;  SUCCESS.
-
- adalah bukti historis clean-PostgreSQL pada exact head PR #128, bukan bukti populated-database preflight atau deployment. Nama constraint/index/trigger aktual diverifikasi dari migration SQL `main`, bukan hanya proposal historis pada bagian dokumen lain.
 
 ## Schema gap constraints dan migration targets
 
