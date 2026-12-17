@@ -312,7 +312,7 @@ Pada schema baseline, `identity_reference_ciphertext bytea` dan `registered_addr
 
 ### 17.2 Retention schema extension
 
-Pada schema baseline, retention_subjects masih menggunakan pasangan polymorphic subject_type/subject_id untuk MEDIA_ASSET; retention_assignments dan policy approval saat ini juga merupakan baseline MediaAsset cleanup. Typed participant_id/booking_id, duration snapshot generic Booking/Participant, dan direct typed LegalHold linkage adalah target additive, bukan bagian dari schema baseline.
+Pada schema baseline, data_retention_policies masih memiliki legacy `retention_days` nullable; retention_assignments menyimpan `retained_until` eksplisit; retention_subjects memakai pasangan polymorphic `subject_type/subject_id` untuk MEDIA_ASSET. Typed participant_id/booking_id, policy duration value/unit, assignment duration snapshot generic Booking/Participant, dan direct typed LegalHold linkage adalah target additive, bukan bagian dari schema baseline.
 
 | Target object/field | Semantik dictionary | Status |
 |---|---|---|
