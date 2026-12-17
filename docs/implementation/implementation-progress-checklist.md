@@ -1,6 +1,6 @@
 # Implementation Progress — NUN ADVENTURE V1
 
-> **Baseline evidence:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories); CI #3428 SUCCESS pada exact SHA tersebut. PR #137 telah merged pada 17 Desember 2026. Branch dokumentasi `docs/domain-documentation-reconciliation` tetap terpisah dan tidak mengubah `main`. Snapshot ini adalah baseline audit yang terikat pada SHA tersebut, bukan klaim bahwa environment staging/production telah diverifikasi.
+> **Baseline evidence:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories); CI #3428 SUCCESS pada exact SHA tersebut. Branch dokumentasi `docs/domain-documentation-reconciliation` tetap terpisah dan tidak mengubah `main`. Snapshot ini terikat pada SHA baseline tersebut, bukan klaim bahwa environment staging/production telah diverifikasi.
 
 Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence per modul. Dokumen domain tetap menjadi canonical owner untuk requirement, keputusan, invariant, dan acceptance. Jangan menyalin status progres ke dokumen tersebut; perbarui tracker ini ketika evidence implementasi baru diterima.
 
@@ -19,15 +19,8 @@ Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence 
 |---|---|---|
 | `main` | SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; 120 Prisma models dan 37 migration directories; CI #3428 SUCCESS | Membuktikan source/CI pada exact SHA, bukan populated-client DB preflight, staging/production deployment, restore drill, atau seluruh V1 workflow. |
 | Documentation work branch | `docs/domain-documentation-reconciliation` (HEAD diverifikasi langsung pada checkpoint GitHub) | Perubahan dokumentasi masih berupa branch review; belum merged ke `main`. Tidak mengubah runtime source. |
-| PR #137 | Merged ke `main` pada 17 Desember 2026; membawa Media Runtime lokal, CMS Page, Team Directory, IAM-014, First Owner bootstrap, backup runtime manual, dan migration terkait | Runtime yang sudah merged harus dinilai dari source `main`; keberadaannya tidak membuktikan staging, populated DB preflight, UI frontend, restore drill, atau production readiness. |
 | Target design | API, domain, frontend, schema additive, observability, operasi, dan deployment sebagaimana spesifikasi | Target desain bukan bukti kode, migration, test, deployment, atau environment. |
 | Environment | Belum ada evidence environment produksi/staging yang dilampirkan dalam baseline checklist | Populated database preflight, provider, backup/restore, secret, monitoring, recovery, dan release gate tetap harus dibuktikan secara terpisah. |
-
-## 2.2 Source-document crosswalk
-
-Pemetaan sumber ke D1–D10 selama Docs-First reconciliation dikelola pada [Documentation Consolidation Assessment](documentation-consolidation-assessment.md) dan index [docs/README](../README.md). Tracker ini tidak mengulang tabel migrasi dokumen atau membuat status kedua.
-
-Readiness matrix/planning, V1 workplan, dan documentation audit register yang lama telah diserap ke D10/T/assessment lalu dihapus dari branch. Gunakan D10 untuk acceptance/release gates, T untuk progres implementasi, dan assessment hanya untuk crosswalk/disposition sementara. Transitional source docs yang masih ada dicantumkan pada docs index sampai final content crosswalk dan disposition disetujui.
 
 ## 3. Urutan dependency
 
