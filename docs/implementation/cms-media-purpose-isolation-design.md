@@ -574,7 +574,7 @@ PR implementasi wajib mengikuti dokumen ini dan tidak boleh mengubahnya sebagai 
 - [PostgreSQL Logical Schema](../domain/postgresql-logical-schema.md)
 - [PostgreSQL Data Dictionary](../domain/postgresql-data-dictionary.md)
 - [Schema Gap Resolution Blueprint](./schema-gap-resolution-blueprint.md)
-- [Schema Gap Design Closure Workplan](./v1-implementation-workplan.md)
+- [PostgreSQL DDL Design](../domain/postgresql-ddl-design.md) untuk physical schema; [Backend Testing Specification (D10)](./backend-testing-specification.md) untuk acceptance/release gate; status progres pada [Implementation Progress Checklist (T)](./implementation-progress-checklist.md).
 - [Booking/Payment API Contracts](../api/api-contracts-booking-payment-v1.md)
 - [Operations/Finance API Contracts](../api/api-contracts-operations-finance-outbox-v1.md)
 - [Backend Transaction Specifications](../domain/transaction-specifications.md)
