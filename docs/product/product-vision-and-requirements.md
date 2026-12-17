@@ -144,19 +144,13 @@ Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler n
 - Keputusan yang belum final dicatat sebagai pertanyaan terbuka, bukan diasumsikan sebagai fakta.
 
 ## 11. Dokumen terkait
-
-- `./v1-feature-scope.md`
 - `../business/business-workflows.md`
-- `../api/api-and-integration-requirements.md`
+- `../business/client-decisions-and-open-items.md`
+- `../api/api-contracts-v1.md`
+- `../implementation/frontend-integration-specification.md`
+- `../domain/domain-model-and-data-ownership.md`
+- `../implementation/target-documentation-architecture.md`
 - `../reference-research/tiga-dewa-adventure-analysis.md`
-- `../website/public-website-information-architecture.md`
-
-## Cakupan fitur V1 dan kriteria rilis
-
-<!-- consolidated-source: docs/product/v1-feature-scope.md -->
-
-> Dipindahkan dari `docs/product/v1-feature-scope.md`. Detail yang sudah identik dengan bagian target dilewati; sumber dipertahankan sementara untuk crosswalk dan pemeriksaan AC-MAP.
-
 ## Cakupan V1 dan Matriks Fitur
 
 > Status: Cakupan V1 dikonfirmasi dan diperbarui per 14 Desember 2026, termasuk nama resmi One Day Trip serta direktori profil Tim/Pemandu sebagai capability CMS terstruktur. Detail teknis final mengikuti arsitektur, domain, API, dan spesifikasi implementasi; dokumen ini tidak menyatakan runtime sudah tersedia.
@@ -281,7 +275,7 @@ Tidak ada keputusan bisnis wajib tambahan yang masih menghalangi desain V1. Item
 - SLA refund publik hanya ditetapkan jika NUN ingin menjanjikan tenggat tertentu; Finance tetap mencatat refund dan payout aktual.
 - Nilai penyesuaian harga Meeting Point diisi saat konfigurasi jika NUN menetapkan biaya non-nol; default nol.
 
-Sisa pekerjaan engineering ZiroCraft adalah implementasi dan verifikasi runtime: core Booking/Checkout dan akses Booker/Private Trip; kalkulasi serta orkestrasi Refund per peserta dan payout end-to-end; masa berlaku instruksi BALANCE sebagai parameter konfigurasi; adapter Midtrans, callback/Get Status, dan rekonsiliasi provider; upload bukti payout RefundPayoutException serta lampiran Finance melalui Media Runtime lokal pada PR #137; lifecycle publikasi/media serta integrasi CMS. PaymentSubmission/PAYMENT_PROOF tetap ekstensi generik pembayaran manual dan bukan alur pelanggan NUN; dan pengujian keamanan, concurrency, E2E, serta deployment. Persistence schema untuk refund calculation snapshot, participant allocation/adjustment ledger, PaymentException/RefundPayoutException, access grants, dan typed reconciliation sudah tersedia pada `main` melalui M1–M3 terkait. PR #137 memuat Media Runtime dan Team Directory, tetapi belum merge; pekerjaan ini bukan keputusan bisnis tambahan yang harus diajukan ke NUN.
+Sisa pekerjaan engineering ZiroCraft adalah implementasi dan verifikasi runtime: core Booking/Checkout dan akses Booker/Private Trip; kalkulasi serta orkestrasi Refund per peserta dan payout end-to-end; masa berlaku instruksi BALANCE sebagai parameter konfigurasi; adapter Midtrans, callback/Get Status, dan rekonsiliasi provider; upload/claim/read untuk PaymentException RETURN_FUNDS serta lampiran Finance melalui Media Runtime; lifecycle publikasi/media dan integrasi CMS. RefundPayoutException proof upload intent/complete/verify/reject/read sudah terhubung ke Media Runtime pada `main`. PaymentSubmission/PAYMENT_PROOF tetap ekstensi generik pembayaran manual dan bukan alur pelanggan NUN; pengujian keamanan, concurrency, E2E, dan deployment tetap menjadi pekerjaan. Persistence schema untuk refund calculation snapshot, participant allocation/adjustment ledger, PaymentException/RefundPayoutException, access grants, dan typed reconciliation tersedia pada `main` melalui M1–M3 terkait. PR #137 telah merged; Media Runtime dan Team Directory kini berada pada `main`. Pekerjaan runtime yang belum tersedia bukan keputusan bisnis tambahan yang harus diajukan kembali ke NUN.
 
 Keputusan yang sudah ditutup: DP 50%, FULL 100%; Booking CONFIRMED setelah pembayaran awal diverifikasi; instruksi awal FULL/DEPOSIT expiry 15 menit dan late-payment reconciliation; pelunasan H-3 menyebabkan peserta, slot, dan dana hangus; refund Tigadewa dan reschedule; tidak ada upload foto KTP, hanya input NIK; pembatalan satu peserta tidak otomatis membatalkan peserta lain dalam Booking yang sama.
 
