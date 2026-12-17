@@ -1184,6 +1184,14 @@ Snapshot historis inventory branch pada 18 Desember 2026 mencatat 48 file Markdo
 - Tidak ada file yang dihapus hanya karena panjang, nama lama, atau karena ada dokumen dengan judul mirip.
 
 
+### 6.21.2 Verifikasi cakupan heading H2
+
+- Inventory snapshot 48 file pada §6.21 menghasilkan **650 occurrence heading H2**. Hitungan ini menghitung occurrence, bukan judul unik; heading berulang tetap diperiksa sebagai occurrence terpisah.
+- Dari 650 heading, **465 heading bernomor**. Seluruh 465 cocok dengan section range pada crosswalk §§8–17; hasil pemeriksaan terakhir: **0 heading bernomor tanpa mapping**.
+- **185 heading tidak bernomor** mendapat disposition dari baris file pada inventory §6.21. Untuk sumber yang membagi konten ke beberapa domain, baris crosswalk content-based §§8–17 menjadi override owner pada bagian terkait. Heading duplicate/addendum dipetakan sebagai merge, provenance, atau sumber yang dihapus setelah verifikasi; bukan sebagai pemilik keputusan kedua.
+- Crosswalk section-level memuat **222 baris** dan menyebut seluruh **48 file** pada snapshot. Sepuluh file tambahan yang ditemukan pada baseline main tetapi tidak termasuk snapshot 48 dipetakan terpisah pada crosswalk 59 entri §3.
+- Disposition berarti satu hasil untuk setiap file/H2: dipertahankan sebagai canonical parent/appendix, dipindahkan ke owner domain lain, disimpan hanya sebagai provenance, atau dihapus setelah konten unik terverifikasi. Keberadaan baris crosswalk tidak otomatis memberi izin menghapus sumber; aturan penghapusan §6.21.1 tetap berlaku.
+
 ## 6.22 Rekonsiliasi fisik D4 — 120 Prisma models, DDL, dan Midtrans provider expiry
 
 Audit dilakukan terhadap `packages/database/prisma/schema.prisma` dan migration SQL pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`. Baseline terverifikasi berisi 120 model Prisma dan 37 direktori migration.
