@@ -289,7 +289,9 @@ Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi d
 - Kontak eskalasi support/insiden dan proses komunikasi klien terdokumentasi.
 - Estimasi biaya dan kepemilikan operasional disetujui.
 
-## 13. Keputusan deployment yang masih terbuka
+## 13. Parameter deployment yang ditetapkan per instalasi
+
+Nilai berikut dipilih dan disetujui pada tingkat instalasi/deployment; daftar ini bukan keputusan arsitektur yang dibiarkan ambigu. Kontrak NUN V1 yang sudah ditetapkan tetap berlaku, termasuk Midtrans sebagai payment gateway, local filesystem + ClamAV untuk Media Runtime, dan satu database terisolasi per instalasi.
 
 - Provider hosting/container runtime dan model deployment.
 - Provider managed PostgreSQL, versi/region, pooler, serta kemampuan backup/PITR.
@@ -297,7 +299,7 @@ Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi d
 - Secret manager/KMS dan kepemilikan encryption key.
 - DNS, otomatisasi sertifikat TLS, reverse proxy/WAF, dan topologi trusted proxy.
 - Penyedia email/notifikasi otomatis, identitas pengirim, dan consent policy sesuai kanal yang benar-benar diaktifkan. Koordinasi peserta/kru melalui WhatsApp tetap dilakukan manual oleh NUN pada V1; tidak ada workflow attendance atau koordinasi WhatsApp otomatis.
-- Midtrans telah dipilih sebagai payment gateway V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, settlement, serta pengujian integrasi masih menjadi gerbang aktivasi; metode tidak boleh dinyatakan aktif sebelum berhasil diverifikasi.
+- Midtrans adalah payment gateway NUN V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, settlement, serta pengujian integrasi merupakan parameter aktivasi deployment; tidak ada gateway alternatif atau manual payment-proof flow pada NUN V1.
 - Platform monitoring/logging/tracing dan kebijakan retensinya.
 - RPO/RTO backup, jadwal, tujuan off-site, retensi backup, dan key custody dimiliki [Backup dan Recovery](./BackupRecovery.md). Dokumen ini hanya memiliki SLO layanan, jam dukungan, eskalasi alert, dan anggaran operasional.
 
@@ -306,7 +308,12 @@ Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi d
 - Variabel environment Identity, trusted proxy, Origin/CSRF, dan provider callback security dimiliki D8 — Spesifikasi Implementasi Identitas dan Keamanan.
 - Installation/workload boundary dan isolasi deployment per klien dimiliki D6 — Arsitektur Sistem Backend.
 - Restore-time enforcement, Finance evidence archive reconciliation, dan batas backup immutable dimiliki Spesifikasi Backup dan Recovery.
-- Urutan migration serta aktivasi MediaAsset/worker dimiliki D9 — Spesifikasi Implementasi Runtime Media.
+- Urutan migration serta aktivasi MediaAsset/worker dimiliki D9 — [Spesifikasi Runtime Media](../runtime/MediaRuntime.md) dan [Panduan Provisioning Media Runtime](./RuntimeSetup.md).
+- Lifecycle checkout, Booking, participant, payment expiry dan late-payment reconciliation dimiliki [Spesifikasi Runtime Booking](../runtime/BookingRuntime.md).
+- CMS revision/publish, Team Directory, public projection, dan CMS activation boundary dimiliki [Spesifikasi Runtime CMS](../runtime/CMSRuntime.md).
+- Exceptional refund payout, proof lifecycle, dan batas shared Media Runtime dimiliki [Spesifikasi Refund dan Payout Exceptions](../runtime/PayoutExceptions.md).
+- Finance statement importer CLI, workload identity, normalized input, idempotency, dan audit dimiliki [Finance Reconciliation Importer](./FinanceImporter.md).
+- Backup/recovery recovery-set, backup CLI, restore quarantine, dan post-restore reconciliation dimiliki [Spesifikasi Backup dan Recovery](./BackupRecovery.md).
 - Go-live evidence yang wajib dikumpulkan sebelum traffic dibuka: proxy spoof tests pada jalur langsung dan melalui trusted proxy; CSRF browser E2E; trusted `SYSTEM_WORKER` bootstrap, caller-supplied principal rejection, capability/resource scope per handler, dan Media SQL capability grants; provider signature/secret rotation; negative cross-installation access; serta verifikasi DB/storage/secret isolation antar dua instalasi synthetic. CI unit tests saja bukan bukti bahwa seluruh kontrol ini tersedia.
 
 Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya mengatur urutan deployment, pemeriksaan operasional, dan bukti kesiapan.
