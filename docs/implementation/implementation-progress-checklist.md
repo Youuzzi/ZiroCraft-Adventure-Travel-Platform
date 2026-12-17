@@ -11,7 +11,7 @@ Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence 
 - `PR-ONLY` berarti bukti berada pada branch yang belum di-merge ke `main`. PR #137 tidak lagi termasuk kategori ini karena sudah merged. `TARGET DESIGN` berarti requirement/DDL/kontrak didokumentasikan tetapi runtime atau persistence yang dibutuhkan belum terbukti tersedia. `NOT VERIFIED` berarti evidence/repository/environment belum diperiksa. `NOT STARTED` berarti pekerjaan implementasi yang tercakup belum memiliki evidence selesai.
 - Setelah implementasi diotorisasi, pecah modul menjadi PR yang dapat ditinjau. Setiap perubahan harus menyertakan exact base/head SHA, hasil pemeriksaan yang relevan, keputusan yang berubah (jika ada), dan link evidence. Jangan tandai selesai hanya dari file spec, Prisma model, migration source, atau workflow CI.
 - Kolom Evidence diperbarui hanya setelah artefak tersedia. Catat PR/commit, test atau pemeriksaan yang dijalankan, environment, tanggal, dan hasil. Untuk pekerjaan yang belum diotorisasi, biarkan kosong.
-- Tidak ada item checklist yang memberi izin mengintegrasikan PR #137, mengubah kontrak, atau merilis production.
+- Checklist ini tidak memberi izin memperluas scope implementasi, mengubah kontrak bisnis, atau merilis production. PR #137 sudah merged; runtime yang ada tetap harus dibedakan dari fitur yang belum diimplementasikan dan deployment yang belum dibuktikan.
 
 ## 2. Ringkasan baseline evidence
 
