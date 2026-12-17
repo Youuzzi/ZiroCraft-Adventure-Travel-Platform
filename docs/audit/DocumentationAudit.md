@@ -1526,7 +1526,7 @@ schema-gap-resolution-blueprint.md has been crosswalked against canonical owners
 
 No unique active schema/business/API/runtime/test contract was identified outside canonical owners. The blueprint remains provenance only pending final source cleanup approval.
 
-## 6.58 Backend Data Traceability promoted to D10 appendix
+## 6.58 Backend Data Traceability promoted to D6 appendix
 
 backend-data-traceability.md is now retained as a unique D10 appendix, not a temporary source:
 - It provides cross-domain use case → aggregate/model owner → application boundary → API/entry point → permission/scope/invariant → test evidence mapping, which is distinct from D10's test catalog and release matrix.
@@ -1599,6 +1599,7 @@ Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment
 | Folder domain | product, business, domain, database, api, architecture, frontend, security, runtime, operations, testing, implementation, audit |
 | Root README dan docs index | Diperbarui pada commit `ae63613bef81a31b2469cef23755eb702005ce47` dan `ceec1814d3bb04dbb100e9f90574bbd8fc826094` |
 | Relative Markdown links | 34 file Markdown diperiksa; 0 link file relatif yang rusak |
+| Frontend acceptance | 11 ID `FEA-IAM-001..011` dipindahkan dari D7 ke D10; D7 kini hanya memuat UI/consumer contract | 
 | CI | Belum dijalankan; menunggu final diff, heading, content-owner, dan anchor review |
 | Main | Tidak diubah; seluruh pekerjaan berada pada branch dokumentasi |
 
