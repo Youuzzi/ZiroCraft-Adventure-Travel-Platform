@@ -483,7 +483,7 @@ Migration pada database berisi data diperlakukan forward-only. Jangan membuat do
 
 ### 12.4 Batas bukti preflight SG-008
 
-SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
+SQL `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` (`media_asset_purpose_preflight.sql`) hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
 
 Catalog assertion harus menegakkan seluruh object schema yang disepakati pada DDL dan diperbarui secara eksplisit untuk setiap migration additive. Jangan mengubah ekspektasi katalog untuk mengakomodasi drift yang tidak dijelaskan.
 
