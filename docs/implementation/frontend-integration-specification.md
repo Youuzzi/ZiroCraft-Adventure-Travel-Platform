@@ -1,6 +1,6 @@
 # Spesifikasi Integrasi Frontend V1 — Website Publik dan Admin Dashboard
 
-> Status: **kontrak integrasi frontend; aplikasi UI berada pada repository terpisah** `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `main` SHA `2f1201ed1ccfa298602e6f9f37af457de4df3ae4` (diperiksa ulang 18 Desember 2026; SHA belum berubah). Repository tersebut menggunakan Next.js 15.5/React 19 dan saat ini baru memiliki shell Home, Destinations, Packages, Dashboard placeholder, serta halaman Login. Belum ada halaman Team Directory, CMS Admin, Booking/Checkout, Catalog API integration, Finance workflow, automated test, atau browser E2E. Backend CMS Page/Media dan Team Directory runtime sudah tersedia pada `main` repository backend setelah PR #137 di-merge. Keberadaan scaffold frontend maupun backend runtime tidak membuktikan fitur V1 telah terintegrasi atau siap produksi.
+> Dokumen ini menetapkan kontrak integrasi frontend V1 untuk repository terpisah `Youuzzi/ZiroCraft-Travel-Frontend`. Spesifikasi ini memisahkan pengalaman UI, consumer behavior, dan browser constraints dari API/domain/security contract yang dimiliki D2–D10. Status implementasi frontend/backend, exact SHA, test/CI, dan bukti environment hanya dicatat pada tracker T.
 >
 > Arah presentasi website NUN ADVENTURE adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI. Hindari terracotta, gradient, dan desain yang didominasi rounded card generik. Ini arah visual, bukan token atau spesifikasi layout. NUN ADVENTURE adalah identitas produk; ZiroCraft hanya tampil sebagai watermark/identitas teknologi secara halus. Referensi pengalaman pengguna TigaDewa Adventure tidak menggantikan identitas, suara, atau konten NUN. Konten editorial publik yang perlu dikelola berasal dari resource CMS yang telah dipublikasikan; produk, paket, itinerary, dan data perjalanan menggunakan sumber terkelola pada Catalog/API terkait. Frontend tidak menanam salinan konten operasional atau editorial sebagai sumber kebenaran.
 
@@ -16,32 +16,6 @@ Dokumen ini tunduk pada:
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 
 Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error code. UI tidak boleh mengarang endpoint atau aturan bisnis sisi client yang bertentangan dengan kontrak tersebut.
-
-### 1.1 Status bukti implementasi pada baseline audit
-
-Spesifikasi ini mendefinisikan target integrasi. Audit repository frontend terpisah menemukan route `/`, `/destinations`, `/packages`, `/dashboard`, `/dashboard/[section]`, dan `/login`. Home masih memakai konten editorial/tiles statis, katalog menampilkan empty state, Dashboard berisi placeholder, dan Login baru mengirim request dasar ke `/auth/login`. Belum ditemukan integrasi fitur CMS, Team Directory, Booking/Checkout, Catalog/Pricing/Scheduling, Finance, proteksi route Dashboard, alur MFA, automated test, atau browser E2E.
-
-Temuan implementasi frontend yang perlu dipertahankan dalam rekonsiliasi:
-- Halaman publik belum mengambil konten dari CMS/Catalog. Tile kategori perjalanan di Home bersifat inspirasi editorial, bukan katalog produk; jangan menganggapnya data NUN yang telah dikonfirmasi.
-- Header publik tidak menampilkan tautan Login, sesuai keputusan produk. Route `/login` ada sebagai entry point Admin terpisah.
-- Halaman Login mengirim `POST /auth/login` dengan cookie credentials, tetapi belum menangani respons MFA challenge atau memverifikasi sesi sebelum mengarahkan ke Dashboard. README frontend juga menyatakan autentikasi dan akses data terlindungi belum selesai.
-- Dashboard dan seluruh section masih berupa shell/placeholder. Belum ada route guard/session verification, CMS editor, Team Directory UI, Booking, checkout, Finance, atau operasi trip yang terhubung ke backend.
-- Helper `apiRequest` belum menetapkan `credentials: include` atau mekanisme `X-CSRF-Token` secara default; integrasi cookie-authenticated harus menyelesaikan hal ini sebelum dipakai pada mutasi Admin.
-- Frontend memakai Node.js `>=22`, Next.js 15.5, React 19, dan npm; backend memakai Node.js 26, Rush, dan PNPM. Perbedaan toolchain perlu dicatat dan diuji saat integrasi, bukan diasumsikan kompatibel tanpa verifikasi.
-- Repository frontend belum memiliki test files atau test script. CI hanya menjalankan lint, format check, typecheck, dependency audit, dan build.
-- Arah visual pada kode/dokumen frontend saat ini masih memakai clay accents, gradient, dan rounded-card-heavy; ini bertentangan dengan arah NUN yang telah disetujui (charcoal/black-white, forest green, gold, warm neutral; tanpa terracotta/clay dan gradient). Dokumen frontend di repository tersebut juga masih berbahasa Inggris, sehingga perlu dilokalkan ke Bahasa Indonesia.
-
-| Fitur | Bukti API/backend | Status frontend |
-|---|---|---|
-| Booking, checkout, Payment/Midtrans, dan Private Trip Request/Offer | Tidak ditemukan controller/runtime checkout atau Request/Offer pada `main`; schema Request/Offer bukan bukti workflow runtime | `TARGET`; repository frontend hanya memiliki shell dan placeholder, belum ada UI checkout/Booking/Private Trip atau integrasi API |
-| Catalog produk, Pricing, dan Scheduling | Runtime product/catalog/scheduling tidak ditemukan pada `main` | `TARGET`; halaman katalog hanya empty state, belum ada integrasi Catalog/Pricing/Scheduling API |
-| CMS Page, Media Runtime, dan Team Directory | Backend CMS Page, Media, dan Team Directory runtime tersedia pada `main` | Backend `MAIN`; frontend belum memiliki route `/team`, CMS Admin, media uploader, atau integrasi publikasi |
-| Identity Admin | `main` backend memiliki login/session/MFA, invitation/password-reset, IAM-014 role assignment, dan First Owner bootstrap; staff directory, suspend/reactivate/disable, revoke-all, serta password-change belum seluruhnya tersedia | Frontend memiliki halaman Login dasar, tetapi belum menangani MFA challenge/session verification, belum melindungi route Dashboard, dan belum memiliki UI staff management |
-| Crew dan Finance | `main` backend memiliki CrewProfile/CrewRoster dan subset Finance/reconciliation/exception routes | Frontend hanya memiliki Dashboard placeholder; tidak ada workflow UI Crew/Finance atau integrasi data terverifikasi |
-
-Label `MAIN` dan `TARGET` menunjukkan bukti backend; status frontend dicatat terpisah sebagai scaffold, placeholder, atau belum terintegrasi. Keberadaan kontrak atau route backend tidak membuktikan halaman, otorisasi UI, atau browser flow telah berjalan. CI frontend saat ini hanya menjalankan lint, format check, typecheck, dependency audit, dan build; tidak ada test/browser E2E step.
-
-Temuan keamanan lintas kelompok pada `main`: controller mutasi CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentException tidak memasang `CsrfGuard`; tidak ditemukan global CSRF guard. Sebaliknya, mutasi CMS Page, Team Directory, CMS/Catalog Media, RefundPayoutException, dan IAM role grant/revoke memasang CSRF guard. Origin policy bukan bukti synchronizer-token coverage; route-level negative tests tetap harus diverifikasi. UI tidak boleh memperlakukan CSRF sebagai selesai hanya karena token service tersedia.
 
 ## 2. Prinsip frontend bersama
 
@@ -167,13 +141,13 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 ### 6.1 Website publik
 
 - `/team` memanggil `GET /public/pages/{teamDirectorySlug}` untuk published Page template `TEAM_DIRECTORY` (title, intro, editorial teamSummary), dan `GET /public/team-members` secara terpisah untuk kartu profil ACTIVE/published, filter kategori, dan pagination. Profile-list response tidak mengulang heading/intro/teamSummary; kedua sumber memiliki cache/version lifecycle masing-masing. Jika Page TEAM_DIRECTORY tidak published, halaman direktori menghasilkan 404 meskipun endpoint profil tetap merupakan resource list terpisah.
-- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Pada runtime `main`, CTA WhatsApp dibentuk backend dari nomor pada published SiteConfigurationRevision `PRIMARY`; endpoint publik generik untuk membaca seluruh Site Configuration (termasuk tautan Instagram/TikTok/email) belum tersedia dan tidak boleh diasumsikan ada. Jangan menambahkan request ke `/public/site` sampai kontrak dan runtime Site Configuration tersedia.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. CTA WhatsApp dibentuk backend dari nomor pada published SiteConfigurationRevision `PRIMARY`; frontend tidak menyusun nomor/pesan sendiri. Integrasi informasi sosial/email mengikuti kontrak SiteConfiguration pada D5 dan tidak boleh mengarang endpoint.
 - Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
 
 ### 6.2 Admin `/cms/team-members`
 
-Alur dan endpoint pada subsection ini adalah kontrak integrasi dengan backend Team Directory yang sudah tersedia pada `main`. Repository frontend terpisah belum memiliki UI Admin `/cms/team-members` atau integrasi publik Team Directory.
+Alur dan endpoint pada subsection ini adalah kontrak integrasi Team Directory. Repository frontend mengimplementasikan UI Admin `/cms/team-members` dan integrasi publik sesuai acceptance D10.
 
 - Daftar, create, edit, reorder, publish, unpublish, dan archive memakai endpoint serta permission eksplisit pada kontrak API. Hide/disable action di UI hanya affordance; backend tetap wajib menegakkan authorization.
 - Draft disimpan sebagai revision immutable baru dengan `expectedRevisionId`; konflik ditampilkan sebagai concurrency conflict dan tidak boleh overwrite diam-diam.
@@ -181,18 +155,15 @@ Alur dan endpoint pada subsection ini adalah kontrak integrasi dengan backend Te
 - Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya asset CLEAN dapat di-attach. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima storage key/URL dari user.
 - `roleLabel`, statistik, credentials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan credentials terverifikasi oleh platform.
 
-### 6.3 Kontrak wire runtime Team Directory pada `main`
+### 6.3 Consumer behavior dan transfer media
 
-- Gunakan kontrak aktual di [Kontrak API CMS/Catalog, bagian wire runtime CMS–Media](../api/api-contracts-cms-catalog-scheduling-v1.md). Semua Admin route menggunakan session cookie; browser request harus menyertakan `credentials: include`. Ambil `csrfToken` dari `GET /api/v1/auth/me` setelah sesi aktif dan simpan hanya di memory; mutasi wajib menyertakan `X-CSRF-Token` dari sesi Admin yang sama. Jangan menyimpan session cookie/token di localStorage atau sessionStorage.
-- Envelope Team Directory dan CMS Page adalah `{ data, meta }`; collection Team Directory memakai `meta.page`, `meta.pageSize`, `meta.totalItems`, `meta.totalPages`, dan `meta.requestId`. CMS Media mengembalikan object/list langsung tanpa envelope `data/meta`. Jangan menggunakan satu parser response yang mengasumsikan semua domain punya envelope identik.
-- Draft Team Directory mengirim `{ expectedRevisionId, contentSnapshot, mediaAssociations }`; `mediaAssociations` wajib berupa array, termasuk array kosong jika semua gambar dihapus. Association mengandung `mediaAssetId`, `usageRole` (`PORTRAIT` atau `GALLERY_IMAGE`), `sortOrder`, `altText?`, dan `caption?`. Tidak ada request attach terpisah.
-- Draft association mensyaratkan asset `CMS_CONTENT`, `CLEAN`, mempunyai pinned object version, belum direservasi/dihapus, dan visibility `PRIVATE` atau `PUBLIC`. Asset PRIVATE boleh tetap terpasang pada draft; preview binary memerlukan safe `PUBLIC_DISPLAY` variant yang siap. Publish hanya berhasil jika asset PUBLIC, delivery tidak diblokir, dan safe `PUBLIC_THUMBNAIL` serta `PUBLIC_DISPLAY` variants cocok dengan pinned object version/checksum.
-- `POST /admin/team-members/{profileId}/preview` hanya mengembalikan metadata preview. Untuk byte foto draft, gunakan `GET /admin/team-members/{profileId}/preview-media/{mediaAssetId}?revisionId={revisionId}` dengan session/permission yang sama. Endpoint ini mengembalikan binary, bukan JSON; gunakan object URL sementara dan revoke ketika gambar/komponen diganti atau dilepas.
-- `GET /public/pages/{slug}` menyediakan konten halaman TEAM_DIRECTORY yang published; `GET /public/team-members` menyediakan daftar profil secara terpisah; `GET /public/team-members/{slug}` menyediakan detail profil. Jika Page TEAM_DIRECTORY belum published, halaman direktori harus menangani 404 walaupun endpoint daftar profil secara teknis tetap tersedia.
-- `POST /admin/cms/pages` dan `POST /admin/team-members` memerlukan `Idempotency-Key`; draft update memakai optimistic concurrency melalui `expectedRevisionId`. Publish/unpublish/archive dan make-public memerlukan fresh TOTP step-up sesuai kontrak.
-- Response upload intent mengembalikan `uploadTarget.method` (`PUT` atau `POST`), `uploadTarget.url`, `uploadTarget.headers`, dan `uploadTarget.expiresAt`. Uploader wajib memakai method dan seluruh headers persis dari response, mengirim raw File bytes (bukan multipart/form-data) dengan `credentials: 'omit'` dan redirect error. Pada adapter filesystem lokal, URL capability adalah endpoint raw-upload backend; pada adapter provider, URL dapat berasal dari origin storage provider. Jangan mengirim session cookie atau CSRF token ke endpoint capability, dan jangan mengirim byte file ke endpoint JSON NestJS. Setelah transfer selesai, panggil `complete` dengan body kosong. Response complete masih dapat berstatus `PENDING_SCAN`; refresh `GET /admin/cms/media/{mediaAssetId}` atau list untuk membaca status terbaru karena tidak ada endpoint polling khusus. Jangan menampilkan sukses siap-publikasi sebelum server mengembalikan state yang sesuai. Untuk adapter lokal, konfigurasi CORS backend harus mengizinkan origin Admin dan header Content-Type; untuk adapter provider, konfigurasi CORS provider mengikuti method dan headers capability.
-- Frontend jangan membangun public image URL dari `mediaAssetId`, object key, object version, atau URL upload capability. Render hanya PublicMediaRef/delivery reference yang disediakan response publik. Upload target singkat hanya untuk transfer file dan tidak boleh dipakai sebagai URL tampilan.
-
+- Route, DTO, permission, response envelope, dan error mengikuti appendix CMS/Catalog API pada D5; frontend tidak membuat endpoint atau menebak bentuk response.
+- Admin request memakai `credentials: include`. Ambil `csrfToken` dari session Admin yang sama dan simpan hanya di memory; setiap mutation mengirim `X-CSRF-Token`. Jangan menyimpan session cookie/token di localStorage atau sessionStorage.
+- Draft Team Directory mengirim `expectedRevisionId`, `contentSnapshot`, dan `mediaAssociations` sebagai satu kontrak revision update. Gunakan array kosong jika semua gambar dilepas; jangan membuat endpoint attach terpisah.
+- Untuk preview binary draft gunakan authorized preview-media endpoint dengan session/permission yang sama, response `no-store`, object URL sementara, dan revoke object URL saat komponen/gambar dilepas. Jangan memakai public URL, storage key, atau bucket URL.
+- Upload mengikuti `uploadTarget.method`, URL, seluruh headers, dan expiry yang dikembalikan server. Kirim raw File bytes (bukan multipart/form-data) dengan `credentials: omit` dan redirect error; jangan mengirim session cookie atau CSRF token ke capability URL. Setelah transfer, panggil complete dengan body sesuai kontrak D5 dan refresh metadata sampai state scan final.
+- Jangan menampilkan upload sebagai siap-publikasi hanya karena transfer selesai. Status scan, visibility, safe variants, dan delivery eligibility selalu berasal dari response server.
+- Frontend tidak menyusun public image URL dari `mediaAssetId`, object key, object version, atau upload capability. Render hanya PublicMediaRef/delivery reference yang disediakan response publik.
 
 ### 6.4 Pengalaman publik dan aturan konten Team Directory
 
@@ -227,7 +198,7 @@ Tidak termasuk customer-submitted rating/review, statistik otomatis dari transak
 
 ## 7. Integrasi media Admin SG-008
 
-Route CMS/Catalog Media yang dicantumkan pada bagian ini tersedia pada backend `main` setelah PR #137 di-merge. Repository frontend terpisah belum memiliki Media Library Admin atau uploader yang terintegrasi; bagian ini tetap menjadi kontrak implementasi UI.
+Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, DTO, dan permission mengikuti D5; status integrasi UI dan upload E2E dicatat pada tracker T.
 
 ### 7.1 Pustaka media CMS
 
@@ -249,7 +220,7 @@ Route CMS/Catalog Media yang dicantumkan pada bagian ini tersedia pada backend `
 ### 7.3 Lampiran Payment, Refund, dan Finance
 
 - Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.
-- Pada `main`, M3B2 menyediakan route RefundPayoutException termasuk pembuatan proof upload intent, penyelesaian upload (`complete`), keputusan, dan pembacaan proof melalui Media Runtime. Backend Finance/reconciliation tetap subset dan tidak membuktikan dashboard Finance atau integrasi UI.
+- RefundPayoutException menggunakan route proof upload intent/complete/decision/read yang didefinisikan pada D5 dan D9. Backend Finance/reconciliation dan UI Finance memiliki acceptance terpisah; akses metadata tidak memberi akses binary.
 - Pada NUN V1, Refund menggunakan REFUND_PROOF dan Finance menggunakan EXPENSE_ATTACHMENT; purpose dan visibility RESTRICTED ditetapkan server. PAYMENT_PROOF merupakan ekstensi generic pembayaran manual dan tidak aktif untuk pembayaran pelanggan NUN V1 yang memakai Midtrans.
 - UI menampilkan metadata aman dan status scan, bukan preview publik atau URL permanen.
 - Pembacaan binary memerlukan permission dan resource scope khusus. Hak melihat metadata tidak otomatis memberi hak membaca file.
@@ -344,7 +315,7 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 
 ## 13. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
 
-> Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
+> Bagian ini menetapkan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` pada D5. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
 ### 13.1 Otoritas dan batas
 
@@ -412,7 +383,7 @@ Token delivery dan handoff browser harus memakai mekanisme secure delivery yang 
 
 #### 13.4.2 Change own password — TARGET
 
-Endpoint `POST /api/v1/auth/password/change` belum tersedia pada baseline backend `main`; UI tidak boleh menampilkan alur ini sebagai kemampuan aktif sampai route, authorization, audit, dan integration test tersedia.
+Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak IAM-020 pada D5/D8. UI hanya boleh mengaktifkan alur ini setelah endpoint, authorization, audit, dan acceptance browser terkait memenuhi kontraknya.
 
 - Hanya tersedia untuk current user pada session aktif; tidak ada UI atau endpoint untuk mengganti password staf lain.
 - Kirim `currentPassword`, `newPassword`, dan Idempotency-Key ke `POST /api/v1/auth/password/change`.
@@ -489,13 +460,13 @@ Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS-0
 
 ### 13.10 Batas implementasi
 
-Invitation/password reset dan IAM-014 role assignment telah tersedia pada backend `main`; password change, staff directory, suspend/reactivate/disable, dan session revoke-all tetap target sampai route, authorization, audit, dan integration tests tersedia. First Owner bootstrap adalah deployment command, bukan UI Admin route. Repository frontend belum mengimplementasikan UI atau integrasi protected-session untuk kemampuan tersebut.
+UI Identity harus mengonsumsi endpoint invitation/password reset, IAM-014 role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak D5/D8. First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware affordance, CSRF, MFA step-up, dan browser acceptance.
 
 
 
 ## 13A. Integrasi Admin — CrewProfile dan Departure Crew Roster
 
-Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster administratif per Departure. Backend persistence/API tersedia pada `main` melalui M2E; repository frontend masih berupa Dashboard placeholder dan belum membuktikan workflow UI ini. Kontrak domain/route ada pada D3/D5/D6; security gate pada D8; acceptance pada D10.
+Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster administratif per Departure. Kontrak domain/route ada pada D3/D5/D6; security controls pada D8; acceptance pada D10.
 
 ### 13A.1 Halaman CrewProfile
 
@@ -578,7 +549,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /private-trip/request/:requestReference | Status Request dan penawaran | Request-scoped access grant; reference hanya locator |
 | /private-trip/offer/:offerCode | Detail Offer, terima atau tolak | Offer access grant; `offerCode` hanya locator, bukan credential |
 
-Rute /booking/:reference dirancang memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; persistence grant tersedia pada `main` melalui M2A, tetapi cookie issuance/rotation, public read/payment routes, expiry/revocation, security, dan E2E belum lengkap. Reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip di atas merupakan target UI; persistence `PublicPrivateTripRequestAccessGrant` juga tersedia pada `main` melalui M2A, tetapi cookie/route runtime untuk public Request/Offer read, accept/decline, expiry/revocation, security, dan E2E masih harus diselesaikan sebelum UI diaktifkan. Cookie/context hanya berlaku pada browser yang mengajukan Request; kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
+Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip memakai `PublicPrivateTripRequestAccessGrant` yang terikat pada Request; cookie/context hanya berlaku pada browser yang mengajukan Request. Kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
 
 ### 14.3 Sitemap portal internal
 
