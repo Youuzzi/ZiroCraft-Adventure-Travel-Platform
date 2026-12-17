@@ -222,17 +222,17 @@ Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak 
 
 ## 12. Kepemilikan dependency implementasi
 
-Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti eksekusi dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md). Runtime prerequisites dan deployment procedure dimiliki D9; acceptance/test ID dimiliki D10. Bagian ini tidak menyimpan checklist atau snapshot progres.
+Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti eksekusi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md). Runtime prerequisites dan deployment procedure dimiliki D9; acceptance/test ID dimiliki D10. Bagian ini tidak menyimpan checklist atau snapshot progres.
 
 ## 13. Owner inputs dan deployment boundary
 
 Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, H-3, retensi, dan kanal dukungan pelanggan dimiliki [Business Decisions](../business/BusinessDecisions.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
 
-Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../operations/OperationalReadiness.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md).
+Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../operations/OperationalReadiness.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ## 14. Acceptance ownership
 
-Test ID, positive/negative scenario, concurrency checks, security acceptance, dan release gate dimiliki [Testing Strategy](../testing/TestingStrategy.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md).
+Test ID, positive/negative scenario, concurrency checks, security acceptance, dan release gate dimiliki [Testing Strategy](../testing/TestingStrategy.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ## 15. Dokumen terkait
 
