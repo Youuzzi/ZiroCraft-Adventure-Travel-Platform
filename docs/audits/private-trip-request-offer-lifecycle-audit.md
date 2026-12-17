@@ -68,7 +68,7 @@ Audit alur Private Trip Request → revisi Offer → pembacaan dan keputusan pel
 - Acceptance dan expiry/close mengunci parent Request sebelum grant dan Offer. Request/Offer/Departure/Booking/participant/snapshot/PaymentObligation/GROUP allocation/Offer ACCEPTED + accepted_at/Request CONVERTED/grant revocation/AuditEvent/Outbox harus commit atomik.
 - Dua revisi Offer pada Request yang sama diserialisasi melalui parent Request lock dan dilindungi partial UNIQUE satu ACCEPTED per Request; satu Offer juga hanya menghasilkan satu Booking.
 - Allocation GROUP tetap satu unit per Booking, terpisah dari jumlah peserta; concurrent acceptance pada Departure GROUP berbagi kapasitas dengan conditional update/row lock.
-- Skenario acceptance BKG-PRIVATE-OFFER-017..023 ditambahkan pada dokumentasi traceability; pencarian source `origin/main` tidak menemukan executable test atau runtime Request/Offer/acceptance. Tidak ada akun pelanggan, OTP, magic link, atau capacity hold sebelum acceptance.
+- Skenario acceptance BKG-PRIVATE-OFFER-017..023 ditambahkan pada dokumentasi traceability; pencarian source `main` tidak menemukan executable test atau runtime Request/Offer/acceptance. Tidak ada akun pelanggan, OTP, magic link, atau capacity hold sebelum acceptance.
 
 ### Konsistensi seluruh mutasi Offer
 
