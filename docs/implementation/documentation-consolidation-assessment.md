@@ -1309,3 +1309,27 @@ Operational Readiness sebelumnya memiliki empat blok teknis setelah §13 yang me
 - Operational Readiness kini §14 hanya menjelaskan owner dokumen dan menunjuk ke kontrak kanonis; prosedur readiness, runbook, dan checklist production §1–§13 tetap dipertahankan.
 
 Validasi pasca-pemindahan menemukan satu duplikasi sementara pada proses penyusunan D8; duplikasi tersebut telah dibersihkan. D8 sekarang memiliki tepat satu §14.1, satu §14.2, satu §15 Perlindungan NIK, dan §16 cross-reference. Tidak ada perubahan pada source `main`, runtime, schema, migration, atau test code. CI tidak dijalankan pada tahap audit ini.
+## 6.34 Cross-audit D9/D10 — runtime ownership, expiry, dan bukti pengujian
+
+### D9 — pemisahan kontrak runtime dan runbook
+
+- `media-runtime-implementation-specification.md` tetap menjadi kontrak lifecycle/purpose/visibility, upload verification, scan, claim, delivery, cleanup/retention, security, migration gates, dan acceptance Media.
+- `media-runtime-provisioning.md` dipertahankan sebagai runbook teknis yang unik: login PostgreSQL per workload, SQL grants, environment, upload capability, private preview, local public delivery, ClamAV, safe variants, dan fail-closed operation. Lima koneksi database request/worker tidak boleh disederhanakan menjadi satu; hanya tiga di antaranya merupakan worker lokal. Cache invalidation tetap provider-only.
+- `backup-and-recovery-v1.md` dipertahankan sebagai kontrak recovery tersendiri; restore quarantine, session/identity reconciliation, MediaAsset tombstone, Finance archive source map, dan split-point verification tidak dipindahkan ke Media Runtime.
+- `finance-reconciliation-importer.md` adalah kontrak workload importer tersendiri (normalized input, per-row transaction, idempotency, SYSTEM_WORKER audit), bukan bagian dari Media Runtime.
+- `cms-runtime-implementation-specification.md` dan `refund-payout-exception-runtime-specification.md` tetap menjadi appendix runtime domain masing-masing. D9 hanya menjadi owner integrasi Media lintas domain; bukan alasan untuk memindahkan seluruh kontrak CMS/Refund.
+- Operational Readiness tetap menjadi runbook/production evidence. Subbagian workload identity dan provider callback telah dipadatkan menjadi pemeriksaan aktivasi dan diarahkan ke D6/D8/D9 sebagai owner policy. Detail provisioning Media tetap pada appendix provisioning.
+- Media Runtime parent kini menautkan provisioning dan backup/recovery secara langsung. Referensi self-link/duplikasi link test yang menunjuk dokumen itu sendiri telah dihapus.
+
+### Koreksi konsistensi pembayaran
+
+Audit menemukan Operational Readiness masih menyebut TTL lokal 15 menit untuk expiry instruksi pembayaran awal `FULL`/`DEPOSIT`, yang bertentangan dengan keputusan Midtrans terkini dan D5/D10: expiry transaksi harus bersumber dari fakta expiry provider yang diverifikasi, bukan TTL lokal 15 menit dari alur transfer manual lama. Dokumen Operational Readiness telah dikoreksi untuk instruksi awal dan `BALANCE`, serta memisahkan expiry provider dari deadline bisnis H-3. Tidak ada perubahan pada aturan forfeiture H-3 atau keputusan pembayaran NUN lainnya.
+
+### D10 — status audit test catalog vs executable evidence
+
+- D10 secara eksplisit membedakan test ID/acceptance specification dari bukti test executable dan hasil eksekusi; keberadaan ID bukan klaim test lulus.
+- Pemeriksaan repository branch menemukan 54 file test backend pada direktori API; subset yang relevan mencakup CMS/Team Directory, Media Runtime (unit, PostgreSQL integration, provider contract, local E2E), Finance reconciliation, dan RefundPayoutException. Pemeriksaan beberapa file menunjukkan assertion nyata dan skenario yang terdefinisi, tetapi inventaris file tersebut belum menjadi crosswalk lengkap setiap test ID D10 ke test source, command, exact SHA, dan CI run.
+- Tidak ada CI dijalankan dalam cross-audit ini. Hasil test yang tertulis pada snapshot historis tetap bukan bukti hasil pada HEAD branch saat ini.
+- D10 §18 tetap menjadi owner acceptance/release gate/risk; tracker T menjadi satu-satunya owner status progres aktual.
+
+Audit ini merupakan crosswalk dokumentasi dan pemeriksaan keberadaan source test, bukan sign-off D9/D10 atau production readiness.
