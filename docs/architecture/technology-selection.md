@@ -1,7 +1,6 @@
 # Evaluasi dan Keputusan Teknologi
 
-> Status: Keputusan fondasi teknologi diperbarui pada 12 Desember 2026. Repository menggunakan Microsoft Rush 5.182.1 sebagai monorepo orchestrator dengan PNPM 10.27.0 sebagai package manager, Node.js 26, TypeScript, NestJS 12, PostgreSQL 18.7, dan Prisma ORM 7. Rush configuration dan CI telah digabung ke `main` melalui PR #120 (CI #2383 SUCCESS pada exact head `4c242472ab9398a5a5e0e4fa38e51c46c9337a3a`); keputusan tooling ini menggantikan rekomendasi PNPM Workspace tanpa Rush pada evaluasi awal.
-> Tanggal evaluasi: 4 Desember 2026.
+> Status baseline: fondasi teknologi berikut digunakan pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` per 18 Desember 2026. Rush configuration/CI diperkenalkan melalui PR #120; CI #2383 pada exact head `4c242472ab9398a5a5e0e4fa38e51c46c9337a3a` adalah bukti historis saat integrasi tooling, bukan bukti CI pada baseline terkini. Keputusan Rush 5.182.1 + PNPM 10.27.0 menggantikan rekomendasi PNPM Workspace tanpa Rush pada evaluasi awal.
 
 ## Tujuan
 
@@ -130,14 +129,15 @@ Kontrak API harus dapat digunakan oleh repository frontend yang terpisah tanpa b
 - Build cache remote tetap nonaktif sampai kebutuhan, provider, dan kredensialnya disetujui; Rush build graph/incremental execution dapat digunakan tanpa mengaktifkan cache remote.
 - Versi Node.js, PNPM, NestJS, Prisma, adapter, dan toolchain harus dipatok dan diperbarui secara terkontrol.
 
-## Keputusan yang masih terbuka
+## Status keputusan infrastruktur
 
-- [x] Versi mayor PostgreSQL 18 dipatok untuk development, CI, dan deployment; patch awal 18.7 menjadi target validasi, lalu patch dapat diperbarui secara terkontrol.
-- [ ] Strategi penyimpanan media dan object storage.
-- [ ] Strategi job/queue dan scheduler.
-- [ ] Penyedia deployment dan pilihan self-hosted atau managed.
-- [ ] Strategi observability, log, metrics, tracing, dan alerting.
-- [ ] Strategi backup, retensi, serta uji pemulihan per instalasi klien.
+- [x] PostgreSQL major 18 untuk development, CI, dan deployment; patch 18.7 adalah baseline CI yang dipin dan patch dapat dinaikkan terkontrol.
+- [x] Media Runtime V1 menggunakan persistent local filesystem privat, ClamAV lokal, safe variants, dan PostgreSQL-guarded public delivery; tidak menggunakan public bucket atau CDN eksternal. Pilihan managed/object storage provider hanya diperlukan bila ada keputusan pindah dari baseline lokal.
+- [x] Pekerjaan asinkron V1 menggunakan transactional PostgreSQL Outbox dan worker in-process per instalasi; external queue/scheduler bukan prasyarat dan tidak boleh ditambahkan tanpa kebutuhan terukur.
+- [ ] Penyedia hosting/container runtime dan model managed/self-hosted database untuk production.
+- [ ] Provider observability, log/metrics/tracing/alerting, dan incident ownership.
+- [ ] Backup off-site, key custody, RPO/RTO, retensi backup, serta restore drill per instalasi klien.
+- [ ] Otomasi provisioning deployment per klien setelah provider dan prosedur operasional dipilih.
 
 ## Referensi resmi
 
