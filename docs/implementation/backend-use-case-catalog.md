@@ -198,33 +198,19 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 6. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
 7. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
 
-## 13. Keputusan dan pekerjaan yang masih terbuka
+## 13. Pemilik keputusan dan acceptance
 
-### 13.1 Keputusan NUN
-Tidak ada keputusan bisnis yang saat ini menunggu konfirmasi untuk desain Core V1. Penanganan peserta dan remedy komersial setelah TripExecution ABORTED merupakan SOP/internal NUN di luar workflow Core; Core tidak mengotomatisasi refund, kompensasi, reschedule, atau perubahan Booking/Payment/Refund/CapacityAllocation. Unpaid share peserta CANCELLED sebelum H-3 dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta lain; paid-share mengikuti refund policy snapshot. SLA refund publik hanya perlu ditetapkan jika NUN ingin menjanjikan target waktu; hal ini tidak menghalangi pencatatan refund internal. Kontak resmi, brand asset, dokumen merchant Midtrans, serta informasi domain/hosting merupakan materi onboarding.
+Katalog ini hanya memetakan use case, aktor, hasil, invariant, dan acceptance minimum pada tingkat capability. Sumber normatif untuk detail setiap lapisan:
 
-### 13.2 Pekerjaan engineering ZiroCraft
+- Keputusan dan workflow bisnis: D2.
+- Aggregate, lifecycle, state transition, invariant, dan transaction boundary: D3.
+- Physical schema, field, constraint, dan migration: D4.
+- Route, DTO, permission, error, dan API behavior: D5.
+- Modular monolith, module ownership, dependency, dan application integration: D6.
+- UI/navigation dan frontend acceptance: D7.
+- Identity, privacy, authorization, dan audit security: D8.
+- Worker, provider, storage, deployment, dan operational runbook: D9.
+- Acceptance test catalog, traceability, release gate, residual risk, dan sign-off evidence: D10.
+- Status PR/commit/CI dan progres yang berubah: tracker T.
 
-- Persistence dan lifecycle `PaymentException`, `PaymentExceptionApplication`, `PaymentExceptionResolution`, `PaymentExceptionReturnPayoutAttempt`, serta typed proof target tersedia pada `main` melalui M3B/M3B2. Runtime yang masih harus dibuktikan/diintegrasikan mencakup adapter Midtrans, alur Admin aplikasi receipt dan resolusi underpayment/overpayment serta RETURN_FUNDS, E2E/deployment. Upload completion dan scanning proof kini menggunakan Media Runtime SG-008 yang tersedia pada `main` setelah PR #137 di-merge.
-- Mekanisme pelepasan CapacityAllocation setelah hasil pembatalan yang sah, termasuk locking, idempotency, dan rekonsiliasi.
-- Default tidak menahan kapasitas Private Trip sebelum Offer diterima; perubahan hanya melalui keputusan produk dan desain kapasitas yang ditinjau.
-- Masa berlaku instruksi BALANCE dan jendela resubmission pembayaran berdasarkan kemampuan provider dan kontrak pembayaran; jangan menerapkan expiry 15 menit instruksi awal secara otomatis pada BALANCE.
-- Refund per peserta dihitung dari persentase kebijakan dan nominal yang telah dibayar peserta terkait; satu payout sukses per Refund yang disetujui, multiple successful payout tidak diaktifkan. Tidak perlu meminta keputusan NUN kecuali ada kebutuhan baru.
-- Integrasi Midtrans yang telah dipilih untuk pembayaran V1, konfigurasi webhook, kanal notifikasi, dan konfigurasi credential/merchant.
-- Finance V1 tetap operational recordkeeping/reconciliation, bukan akuntansi formal, General Ledger, ERP, pajak, atau tutup buku.
-
-### 13.3 Keputusan yang sudah CONFIRMED dan tidak boleh dibuka kembali
-
-- Data wajib peserta dan Booker, satu Booker-level attestation, WNI-only, usia minimum 17 tahun, NIK diketik manual; tidak ada upload foto KTP.
-- Tidak ada customer account, OTP, participant intake link/token, atau konfirmasi individual peserta.
-- Pilihan pembayaran FULL 100% atau DP tepat 50% + satu pelunasan; satu PaymentObligation agregat per Booking; pelunasan H-3.
-- Expiry instruksi pembayaran awal 15 menit dan rekonsiliasi pembayaran terlambat tanpa reaktivasi otomatis.
-- Pembatalan oleh NUN: refund 100% dana diterima atau reschedule tanpa biaya tambahan.
-- Tidak ada attendance/check-in, PRE_TRIP readiness workflow, atau konfirmasi kru digital di Core V1.
-
-## 14. Aturan penyelesaian
-
-Implementasi use case tidak selesai hanya karena endpoint mengembalikan sukses. Implementasi harus memenuhi permission, resource scope, transaksi, transisi state, audit, privasi, idempotency, kegagalan, dan PostgreSQL integration test yang tertaut. Perbarui katalog ini dan matriks traceability dalam PR yang sama saat ada perubahan perilaku material.
-
-
-Baseline field peserta (termasuk KTP/NIK, kode/alamat SIMAKSI, kontak darurat, serta catatan kesehatan/alergi opsional) sudah dikonfirmasi dan tercatat pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Jangan mengangkatnya kembali sebagai pertanyaan desain kepada klien. Formulir peserta merupakan bagian checkout website publik; SG-001 hanya menangani kekurangan persistence/constraint, bukan infrastruktur token atau delivery link.
+Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Katalog use case bukan readiness matrix, backlog implementasi, atau tracker progres; setiap acceptance minimum harus dipetakan ke test ID dan evidence D10.
