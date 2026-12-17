@@ -174,14 +174,11 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 
 ## 5. Dokumen kanonis terkait
 
-- [Business workflows](./BusinessRules.md)
-- [Domain model and data ownership](../domain/DomainModel.md)
-- [Transaction specifications](../domain/TransactionRules.md)
-- [Status and lifecycle catalog](../domain/DomainModel.md)
-- [Booking/Payment API contracts](../api/BookingPaymentAPI.md)
-- [Refund and cancellation contracts](../domain/TransactionRules.md)
-- [Implementation readiness](../testing/TestingStrategy.md)
-- [SG-001 Booking and Public Checkout Design](../runtime/BookingRuntime.md)
-- [Alur Bisnis](./BusinessRules.md) — batas operasi manual/Core, PRE_TRIP, manifest, dan roster Departure.
-- [SG-004 Minimal Departure Crew Roster](../architecture/BackendUseCases.md) — kontrak roster sederhana; konfirmasi, ketersediaan, dan penggantian kru tetap dikelola manual/WhatsApp. UI mengikuti D7, permission D8, dan acceptance D10.
-- [SG-008 CMS Media Purpose and Domain Isolation Design](../security/MediaAccessRules.md)
+- [Aturan Bisnis](./BusinessRules.md) — alur dan batas operasi manual/Core.
+- [Model Domain](../domain/DomainModel.md) — aggregate, state, dan lifecycle.
+- [Aturan Transaksi](../domain/TransactionRules.md) — locking, idempotency, rollback, dan alokasi nominal per peserta.
+- [Kontrak API Booking/Payment](../api/BookingPaymentAPI.md).
+- [Runtime Booking](../runtime/BookingRuntime.md) — orkestrasi checkout dan pembayaran.
+- [Katalog Use Case Backend](../architecture/BackendUseCases.md) — capability dan batas roster kru.
+- [Media Access Rules](../security/MediaAccessRules.md) — purpose dan domain isolation.
+- [Strategi Testing dan Acceptance](../testing/TestingStrategy.md) — test ID, acceptance, dan release gate D10.
