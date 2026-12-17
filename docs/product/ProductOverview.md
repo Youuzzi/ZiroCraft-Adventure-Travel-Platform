@@ -101,10 +101,10 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Akun pelanggan | Registrasi, login, dan riwayat mandiri | Ditunda | Guest booking mencukupi untuk V1. |
 | Aplikasi native | Android/iOS | Ditunda | Website responsif menjadi kanal V1. |
 | Marketplace | Banyak operator dalam satu instalasi | Di luar V1 | Tidak sesuai model instalasi terisolasi per klien. |
-| Penyewaan alat mandiri | Inventaris, ketersediaan unit, tarif durasi, serah-terima, pengembalian, transaksi rental | Di luar V1 | Tidak menjadi modul, tabel, API, UI, atau alur transaksi V1. |
-| Merchandise | Katalog barang, stok, keranjang, penjualan | Di luar V1 | Tidak menjadi modul, tabel, API, UI, atau alur transaksi V1. |
-| Transportasi/armada mandiri | Armada, kendaraan, jadwal, pengemudi, rental, transaksi transportasi mandiri | Di luar V1 | Transportasi boleh menjadi fasilitas/komponen paket atau quotation, bukan lini rental/armada mandiri. |
-| Rental/penginapan mandiri | Inventaris, ketersediaan, reservasi, dan transaksi penginapan | Di luar V1 | Penginapan dapat menjadi komponen quotation Private Trip Camping, bukan modul rental/penginapan mandiri. |
+| Penyewaan alat mandiri | Inventaris, ketersediaan unit, tarif durasi, serah-terima, pengembalian, transaksi rental | Di luar V1 | Rincian batas dan alasan pengecualian mengikuti §9. |
+| Merchandise | Katalog barang, stok, keranjang, penjualan | Di luar V1 | Rincian batas dan alasan pengecualian mengikuti §9. |
+| Transportasi/armada mandiri | Armada, kendaraan, jadwal, pengemudi, rental, transaksi transportasi mandiri | Di luar V1 | Rincian batas dan penggunaan transportasi sebagai komponen paket mengikuti §9. |
+| Rental/penginapan mandiri | Inventaris, ketersediaan, reservasi, dan transaksi penginapan | Di luar V1 | Rincian batas dan penggunaan penginapan sebagai komponen quotation mengikuti §9. |
 | Payroll dan akuntansi penuh | Buku besar, pajak, penggajian | Ditunda | Di luar Finance V1. |
 | Artikel/blog publik | Artikel, editorial blog, dan workflow penerbitan artikel | Di luar V1 | Model schema yang ada tidak otomatis menjadi endpoint CMS publik/admin tanpa scope dan revisioning yang disetujui. |
 
@@ -169,10 +169,11 @@ Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler n
 - Fitur yang dinyatakan di luar V1 tidak masuk backlog implementasi, skema, API, atau UI tanpa keputusan scope baru.
 
 ## 11. Dokumen terkait
-- `../business/business-workflows.md`
-- `../business/client-decisions-and-open-items.md`
-- `../api/api-contracts-v1.md`
-- `../implementation/frontend-integration-specification.md`
-- `../domain/domain-model-and-data-ownership.md`
-- `../implementation/target-documentation-architecture.md`
-- `../reference-research/tiga-dewa-adventure-analysis.md`
+- [Keputusan Bisnis](../business/BusinessDecisions.md) dan [Aturan Bisnis](../business/BusinessRules.md)
+- [Kontrak API](../api/APIContracts.md)
+- [Panduan Frontend](../frontend/FrontendGuide.md)
+- [Model Domain](../domain/DomainModel.md)
+- [Arsitektur Sistem](../architecture/SystemArchitecture.md)
+- [Strategi Testing dan Acceptance](../testing/TestingStrategy.md)
+- [Kesiapan Operasional dan Deployment](../operations/OperationalReadiness.md)
+- [Progress Implementasi](../implementation/ImplementationProgress.md) — satu-satunya sumber status progres dan evidence aktual.
