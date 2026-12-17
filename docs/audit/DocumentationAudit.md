@@ -1702,6 +1702,24 @@ Pemeriksaan ini memisahkan tiga kepemilikan: D9 memiliki kontrak runtime/provisi
 - IRP-07 dibatasi pada kategori retensi opsional yang kelak diaktifkan; persetujuan legal/duration kategori masa depan bukan gate peluncuran umum NUN V1 dan tidak mengaktifkan generic Booking/Participant/Finance retention worker.
 - §18.1 membedakan design/contract, repository/runtime, dan environment/release evidence. §18.2–§18.8 menetapkan gate, dependency, risk, exclusions, dan Docs-First approval; status run aktual tetap T.
 
+### Rekonsiliasi identifier D9 terhadap baseline
+
+Pemeriksaan identifier inline-code pada delapan sumber D9 baseline dibandingkan dengan delapan target D9 dan owner canonical D3–D8/D10. Tidak ada kontrak teknis yang dibiarkan hilang tanpa disposition; perbedaan token berikut merupakan pemindahan owner, normalisasi nama, atau provenance:
+
+| Identifier baseline / keluarga identifier | Disposition pada struktur sekarang |
+|---|---|
+| PaymentInstruction.valid_until, validUntil, dan expiry instruksi | Physical legacy valid_until tetap dicatat D4; expiry transaksi Midtrans memakai provider_expires_at yang dimiliki D9 Booking Runtime. valid_until Private Trip Offer tetap menjadi expiry Offer, bukan expiry transaksi provider. |
+| retention_duration_value, retention_duration_unit, RetentionSubject, subject_type=MEDIA_ASSET, storage_delete_reserved_at, delete_reserved_at | Physical/target schema dan baseline-vs-additive status dimiliki D4; runtime cleanup dan lock/latch behavior dimiliki D9 Media Runtime; privacy/permission dimiliki D8. |
+| public_delivery_blocked_at = NULL dan updated_at = created_at | D4 menyatakan latch dengan predicate public_delivery_blocked_at IS NULL; MediaAsset created_at dan updated_at memakai database now() defaults pada INSERT, sementara updated_at menjadi optimistic-concurrency version. Bentuk ekspresi lama bukan identifier/constraint terpisah. |
+| PageRevision.contentSnapshot, TeamMemberProfileRevision.contentSnapshot, currentDraftRevisionId, dan CMS snapshot field | API/consumer camelCase dimiliki D5/D7; physical snake_case seperti content_snapshot dan draft_revision_id dimiliki D4; revision/publish runtime dimiliki D9 CMS. Field/allowlist profil tim tetap ada di D5. |
+| POST /admin/catalog/media/{mediaAssetId}/make-public, auth.me, dan CMS route/DTO | Route kanonis dimiliki D5; auth.me dipetakan ke GET /api/v1/auth/me pada Authentication API. Catalog make-public dan Team Directory DTO tetap tercantum pada CMS/Catalog API. |
+| catalog.product.media.manage, cms.team_member.*, evidence.restricted.*, /webhooks/*, MFA_ENCRYPTION_KEY_*, RATE_LIMIT_* | Permission, CSRF/Origin, provider callback, secret, rate-limit dan RestrictedEvidence boundary dimiliki D8; API route/consumer tetap merujuk D5. |
+| MediaStoragePort dan MediaScanPort | Tetap bagian kontrak shared Media Runtime D9; tidak dibuat ulang pada domain CMS, Refund, atau Finance. |
+| packages/database/prisma/preflight/media_asset_purpose_preflight.sql | Dipindahkan ke D4 DatabaseDesign.md §12.4 sebagai preflight SQL read-only; D9 hanya menetapkan kebutuhan preflight database dan object inventory. |
+| fc641e2, origin/main, PR-ONLY, SHA lama dan baseline branch | Provenance audit historis saja; bukan runtime identifier, status aktif, atau keputusan deployment. |
+
+Dengan disposition tersebut, identifier yang berubah nama tidak dipertahankan sebagai alias kontrak kedua. D4/D5/D8 menjadi owner setelah perpindahan; D9 hanya merujuk. Seluruh perbedaan identifier yang relevan dapat dijelaskan sebagai owner transfer, representasi physical/API, atau provenance; tidak ada identifier runtime D9 yang memerlukan definisi paralel baru.
+
 ### Batas klaim dan pekerjaan lanjutan
 
 Keberadaan controller, service, CLI, SQL fixture, migration, atau test specification pada `main` tidak membuktikan seluruh workflow end-to-end atau deployment NUN siap. Local backup CLI bukan production backup/restore; MediaRuntime local configuration bukan bukti staging/VPS; Finance importer command bukan parser bank; RefundPayoutException service bukan bukti UI/payout provider; dan D10 acceptance bukan hasil test run. Tidak ada runtime/schema/code yang diubah dalam rekonsiliasi ini. Status implementasi, PR/SHA, CI, environment evidence, blocker, dan tanggal verifikasi hanya dicatat pada T.
