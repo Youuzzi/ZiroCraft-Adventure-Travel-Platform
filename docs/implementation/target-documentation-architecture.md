@@ -39,7 +39,7 @@
 | D7 | `docs/implementation/frontend-integration-specification.md` | Frontend | Public website, Admin, CMS UI, Team Directory UI, login/MFA/session, route/sitemap, design system, API integration, accessibility, SEO, loading/error/empty states, dan browser acceptance. |
 | D8 | `docs/implementation/identity-security-implementation-specification.md` + appendix authorization/purpose | Security | Identity/session/MFA/security parent; `backend-authorization-matrix.md` dan `cms-media-purpose-isolation-design.md` tetap appendix hanya untuk permission matrix dan purpose/association detail yang unik. CSRF/Origin, trusted proxy, PII/NIK, encryption, audit/redaction, RestrictedEvidence, Retention/Legal Hold, threat model, dan security acceptance tetap satu keluarga. |
 | D9 | `docs/implementation/media-runtime-implementation-specification.md` + appendix operasi | Operations | Media Runtime menjadi parent; `media-runtime-provisioning.md`, `backup-and-recovery-v1.md`, `finance-reconciliation-importer.md`, dan `operational-readiness-specification.md` dapat dipertahankan sebagai appendix runbook/provisioning hanya selama detail operasionalnya unik. CMS runtime dan RefundPayoutException runtime diintegrasikan sesuai ownership. |
-| D10 | `docs/implementation/backend-testing-specification.md` + appendix quality | Quality/Release | Backend Testing menjadi parent; `engineering-quality-strategy.md` dapat menjadi appendix quality/CI jika detail standar unik. Readiness matrix/planning, workplan, residual risk, production gates, dan sign-off evidence dikonsolidasikan ke D10; tidak boleh ada tracker status kedua. |
+| D10 | `docs/implementation/backend-testing-specification.md` | Quality/Release | Backend Testing menjadi satu-satunya parent quality/release. CI, test layers, PR quality policy, readiness, workplan, residual risk, production gates, dan sign-off evidence dikonsolidasikan ke D10; observability/runtime operations dimiliki D9; tidak ada appendix atau tracker status kedua. |
 | T | `docs/implementation/implementation-progress-checklist.md` | Implementation tracking | Satu tracker hidup untuk checkbox per modul, status, dependencies, PR/commit, exact SHA, CI/test, evidence, blocker, dan tanggal verifikasi. |
 
 ## 3. Sumber yang dipetakan ke dokumen induk
@@ -91,7 +91,6 @@
 ### D6 — Arsitektur sistem dan desain backend
 
 - `docs/architecture/backend-system-architecture.md`
-- `docs/architecture/deployment-and-data-isolation.md`
 - `docs/architecture/technology-selection.md`
 - `docs/implementation/backend-module-integration-contracts.md`
 - Use-case catalog dari `docs/implementation/backend-use-case-catalog.md`; traceability dan acceptance dari D10; application integration dari `docs/implementation/backend-module-integration-contracts.md`
@@ -121,7 +120,6 @@
 
 ### D10 — Testing, acceptance, dan release readiness
 
-- `docs/architecture/engineering-quality-strategy.md`
 - `docs/implementation/implementation-readiness-matrix.md`
 - `docs/implementation/implementation-readiness-planning.md`
 - `docs/implementation/v1-implementation-workplan.md`
