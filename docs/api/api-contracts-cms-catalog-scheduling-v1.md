@@ -493,7 +493,7 @@ Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PA
 
 ## 8. Penambahan katalog permission
 
-Kode berikut memperluas katalog permission dasar. Migration additive PR #137 telah mendaftarkan `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*`; permission lain pada daftar berikut tetap harus didaftarkan sebelum endpoint terkait diimplementasikan:
+Kode berikut memperluas katalog permission dasar. Migration additive PR #137 yang telah merged ke `main` mendaftarkan `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*`; permission lain pada daftar berikut tetap harus didaftarkan sebelum endpoint terkait diimplementasikan:
 
 - CMS: `cms.team_member.read`, `cms.team_member.preview`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
 - Catalog: `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`.
@@ -548,7 +548,7 @@ Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 Public CMS response DTO projections untuk Site, Page, Media, dan Team sudah ditetapkan pada §2.6; item checklist ini tetap terbuka untuk seluruh Admin/Catalog/Pricing/Scheduling DTO, machine-readable OpenAPI, dan integration-test evidence.
 - [x] Permission catalog entries `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*` telah didaftarkan melalui migration PR #137 yang sekarang sudah merged ke `main`.
 - [ ] Verifikasi `role_permissions` untuk Owner/Admin pada deployment seed. Permission catalog migration tidak otomatis memberi akses kepada role; repository branch ini belum membuktikan mapping role instalasi NUN.
-- [ ] Negative authorization tests untuk seluruh CMS/Catalog permission dan resource scope. Test metadata route Team Directory, termasuk deny `cms.team_member.read` untuk preview, tersedia pada `main` setelah PR #137 di-merge; cakupan HTTP/E2E dan domain lain masih perlu dilengkapi.
+- [ ] Negative authorization tests untuk seluruh CMS/Catalog permission dan resource scope. Test controller/HTTP integration pada `main` telah mencakup pemeriksaan permission dan CSRF untuk CMS Page, Team Directory, serta CMS Media; Team Directory juga menguji penolakan `cms.team_member.read` untuk preview. Cakupan menyeluruh seluruh permission, resource scope, Catalog/Pricing/Scheduling, dan browser E2E masih perlu dilengkapi.
 
 
 #### 3.1.3 MediaAsset deletion-reservation and tombstone gate
