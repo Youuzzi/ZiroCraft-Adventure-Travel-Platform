@@ -1106,7 +1106,7 @@ Inventory branch saat checkpoint ini berisi 52 file Markdown di root/ folder doc
 | docs/architecture/technology-selection.md | D6 | Appendix keputusan teknologi/rationale. |
 | docs/architecture/deployment-and-data-isolation.md | D6/D9 | DB-per-client architecture principle ke D6; provisioning/origin/backup/runtime ke D9; retain only unique deployment runbook. |
 | docs/architecture/engineering-quality-strategy.md | D6/D10/D9 | Engineering standard ke D6; CI/test/release gate ke D10; observability operation ke D9; retain only unique quality policy. |
-| docs/implementation/backend-module-implementation-blueprint.md | D6/D3/D5/D8/D10/T | Module/use-case/dependency pattern ke D6; domain invariant D3; API D5; security D8; acceptance D10; progress T. Keep only unique module implementation detail. |
+| docs/implementation/backend-module-implementation-blueprint.md | D6/D3/D4/D5/D8/D9/D10/T | Crosswalk selesai: struktur modul ke D6 §2/§8; use case ke use-case catalog; invariant/transaction ke D3; schema ke D4; API ke D5; security D8; runtime D9; acceptance/release D10; status T. Tidak ada konten normatif unik yang tersisa; dihapus setelah link/navigation diperbarui. |
 | docs/implementation/backend-module-integration-contracts.md | D6/D3/D5/D8/D9/D10 | Interface/orchestration/event/retry ke D6; lock/invariant D3; API D5; security D8; runtime D9; tests D10. Appendix if unique. |
 | docs/implementation/backend-use-case-catalog.md | D6/D3/D5/T | Application use-case inventory ke D6; aggregate D3; routes D5; live status T. Appendix only if catalog remains unique. |
 | docs/implementation/frontend-integration-specification.md | D7 | Parent frontend/UI integration. |
@@ -1201,3 +1201,19 @@ D5 appendix sekarang lebih fokus pada kontrak API yang stabil. Checklist/product
 - D5 parent dan appendix yang menyebut runtime `main` kini mengikat status pada baseline SHA `65e13f52b537bfb7b213f3952837963a36d6e938` tanggal 18 Desember 2026, bukan tanggal audit yang lebih lama.
 - D5 Ops membedakan route Expense M3E yang tersedia (`POST .../void`) dari attachment upload/claim/binary-read yang tetap target; D10 FIN-EXPENSE-009..011 tetap menjadi acceptance untuk binding/read/race.
 - Pemeriksaan link internal D5 parent dan empat appendix: tidak ada target link yang hilang pada branch checkpoint ini. Checklist CMS dan gap lists Booking/Operations tidak lagi disimpan sebagai status paralel pada API contract.
+
+## 6.26 Crosswalk dan disposition — Backend Module Implementation Blueprint
+
+`backend-module-implementation-blueprint.md` telah diaudit per kelompok:
+
+| Sumber blueprint | Tujuan kanonis |
+|---|---|
+| §1–§2 tujuan dan standar struktur NestJS module | D6 §2 prinsip batas modul dan §8 struktur kode target. |
+| §3 peta implementasi/status per modul | Tracker T untuk status yang berubah; D10 untuk bukti readiness. Status snapshot tidak dipertahankan sebagai spesifikasi. |
+| §4–§13 ownership, use case, invariant, dan acceptance per domain | Ownership/dependency D6; use case stabil pada `backend-use-case-catalog.md`; aggregate/state/invariant D3; physical schema D4; route/DTO D5; security D8; runtime D9; acceptance/test ID D10. |
+| §14 transaksi/dependency lintas domain | D3 Transaction Specifications untuk lock order/transaction boundary; D6 Integration Contracts untuk application ports/orchestration. |
+| §15–§16 readiness dan definition of done | D10 release gate dan acceptance evidence; progres implementasi T. |
+| §17 schema gap snapshot | D4 physical status dan D10 residual risk/readiness. SG-004/SG-005 yang sudah tersedia pada main tidak dipertahankan sebagai gap schema. |
+| Embedded durable workplan dan source provenance | Keputusan/workflow D2; domain sequence D3; module architecture D6; deployment/runtime D9; release readiness D10; live status T. Tidak ada daftar progres paralel yang dipertahankan. |
+
+D6 parent telah diperbarui untuk tidak lagi merujuk blueprint. Docs README dan target architecture index juga telah diperbarui; pemeriksaan referensi pada D2/D3/D4/D5/D7/D8/D9/D10 serta D6 appendices tidak menemukan rujukan tersisa. File blueprint dapat dihapus dari branch setelah crosswalk ini tercatat. Use-case catalog tetap dipertahankan sebagai inventaris capability yang tidak memuat status/backlog/keputusan bisnis duplikat.
