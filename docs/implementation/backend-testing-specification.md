@@ -1411,7 +1411,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Desain kanonis | [Business Workflow NUN V1](../business/business-workflows.md) | [Desain SG-008 V1](cms-media-purpose-isolation-design.md) |
 | Kontrak data/storage khusus | [Kontrak Input NIK dan Perlindungan Identitas](identity-security-implementation-specification.md) | Desain SG-008 §4–9 |
 | Implementasi runtime | [Spesifikasi Implementasi Runtime SG-001](booking-runtime-implementation-specification.md) | [Spesifikasi Runtime Media SG-008](media-runtime-implementation-specification.md) dan [Rencana Runtime SG-008](media-runtime-implementation-specification.md) |
-| Kontrak expiry instruksi pembayaran awal | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) §4.1–4.2 dan [Spesifikasi Runtime SG-001](booking-runtime-implementation-specification.md) | Tidak berlaku |
+| Kontrak expiry transaksi provider | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) §4.1–4.3 dan [Spesifikasi Runtime SG-001](booking-runtime-implementation-specification.md) | Tidak berlaku |
 | Kontrak API | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) | [API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md); tidak ada customer payment-proof endpoint atau `PAYMENT_PROOF` pada NUN V1 Midtrans |
 | Kontrak frontend | [Spesifikasi Integrasi Frontend](frontend-integration-specification.md) | Sama |
 | Otorisasi | [Matriks Otorisasi Backend](backend-authorization-matrix.md) | Sama |
@@ -1606,7 +1606,7 @@ Centang di bawah ini hanya menyatakan artefak terkait sudah tersedia. **Centang 
 - [x] Policy WNI-only NUN V1 tercatat sebagai kebijakan instalasi; netralitas schema Core tetap menjadi kebutuhan engineering.
 - [x] Kebijakan pembatalan/refund peserta telah dikonfirmasi Owner 9 Desember 2026 dan tercatat pada register keputusan serta snapshot policy; SLA refund publik tidak dijanjikan.
 - [x] Kontrak expiry transaksi awal Midtrans dipisahkan dari TTL transfer manual lama; expiry provider harus diverifikasi setelah onboarding, sedangkan forfeiture peserta/slot/paid-share pada H-3 adalah keputusan Owner.
-- [x] Kontrak API Booking/Payment mencatat expiry instruksi pembayaran awal dan perilaku rekonsiliasi pada §4.1.
+- [x] Kontrak API Booking/Payment mencatat expiry provider yang diverifikasi dan perilaku rekonsiliasi pada §4.1–4.3.
 - [x] API Booking/Payment §4.1–4.3 mencatat expiry provider yang terverifikasi, larangan hardcode TTL 15 menit, otoritas server/provider, transisi state yang sudah ada, rekonsiliasi callback terlambat, serta pemisahan dari deadline pelunasan H-3.
 - [x] Spesifikasi runtime, frontend, API, dan traceability skenario telah direkonsiliasi terhadap kontrak yang diamendemen; tidak ada keputusan bisnis wajib tambahan yang menunggu NUN. Materi onboarding dan aktivasi provider tetap menjadi gerbang operasional.
 - [x] Kebutuhan dan kepemilikan enkripsi/storage/scanner/provider dari sisi ZiroCraft terdokumentasi; pemilihan vendor tetap menjadi gerbang engineering/provider.
