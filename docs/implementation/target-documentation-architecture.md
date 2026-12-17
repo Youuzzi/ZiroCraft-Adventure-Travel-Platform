@@ -117,7 +117,7 @@
 
 - `docs/implementation/media-runtime-implementation-specification.md` sebagai parent Media Runtime.
 - `docs/implementation/cms-runtime-implementation-specification.md` dan bagian runtime dari `docs/implementation/refund-payout-exception-runtime-specification.md` sesuai ownership domain.
-- `docs/implementation/media-runtime-implementation-plan.md` hanya source/provenance aktivasi SG-008; status progresnya dimiliki T dan kontrak runtime dimiliki parent Media Runtime.
+- `docs/implementation/media-runtime-implementation-plan.md` implementation sequence dan per-environment activation gates; status progres dimiliki T dan kontrak runtime dimiliki parent Media Runtime.
 - `docs/operations/media-runtime-provisioning.md`
 - `docs/operations/backup-and-recovery-v1.md`
 - `docs/operations/finance-reconciliation-importer.md`
