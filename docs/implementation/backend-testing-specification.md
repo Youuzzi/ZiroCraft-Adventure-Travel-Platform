@@ -1,6 +1,6 @@
 # Spesifikasi Pengujian Backend V1
 
-> Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
+> Strategi dan acceptance testing backend V1. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan test contract dan bukti minimum; tidak menjadi tracker hasil eksekusi.
 
 ## 1. Tujuan dan gerbang rilis
 
@@ -873,7 +873,7 @@ Release gate minimum:
 3. Critical concurrency suite hijau.
 4. Security negative tests dan data leak tests hijau.
 5. OpenAPI/API contract tidak drift.
-6. Docs, traceability, lifecycle dan status implementasi diperbarui.
+6. Dokumentasi, traceability, lifecycle, serta Implementation Progress diperbarui.
 7. Tidak ada critical/high vulnerability atau exception yang belum disetujui.
 
 ## 13. Kriteria pengecualian
@@ -1406,7 +1406,7 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 
 Bagian ini menjadi peta traceability untuk kebutuhan SG-001 dan SG-008. Perubahan test ID atau acceptance harus ditinjau bersama kontrak domain pemiliknya; bagian ini bukan tracker progres.
 
-Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang ditinjau ketika terdapat bukti implementasi terverifikasi atau keputusan bisnis yang disetujui. Kontrak terkait, pengujian, dan status implementasi harus diperbarui secara bersamaan dalam perubahan yang sama.
+Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang ditinjau ketika terdapat bukti implementasi terverifikasi atau keputusan bisnis yang disetujui. Kontrak terkait dan pengujian harus diperbarui dalam perubahan yang sama; status implementasi serta bukti eksekusi dicatat pada T.
 
 ### 2. Peta dokumen kanonis
 
