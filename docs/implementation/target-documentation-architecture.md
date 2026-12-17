@@ -126,7 +126,7 @@
 ### D10 — Testing, acceptance, dan release readiness
 
 - `docs/implementation/backend-testing-specification.md` sebagai satu-satunya test/acceptance/release parent.
-- Traceability/test mapping dari `docs/implementation/backend-data-traceability.md` harus diserap ke D10; domain/field/route facts yang unik tetap dipindahkan ke D3/D4/D5.
+- `docs/implementation/backend-data-traceability.md` menjadi appendix D10 untuk mapping use case → model owner → API/permission → test evidence lintas domain. Ini snapshot traceability kontrak, bukan live progress tracker; T tetap satu-satunya tracker progres.
 - Konten unik readiness matrix/planning/workplan dan audit register telah dipetakan ke D10/T/assessment; file sumber lama tersebut sudah dihapus pada branch dan tidak boleh diregenerasi sebagai tracker/parent kedua.
 - `docs/implementation/documentation-consolidation-assessment.md` tetap bahan crosswalk sementara sampai final verification selesai; bukan sign-off atau progress tracker.
 
