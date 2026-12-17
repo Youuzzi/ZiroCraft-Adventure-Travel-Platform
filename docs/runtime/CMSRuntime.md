@@ -420,7 +420,7 @@ NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalo
 
 ## 11. Gerbang sebelum CMS V1 digunakan
 
-Daftar berikut menetapkan prasyarat kontrak, integrasi, staging, dan aktivasi deployment. Kelulusan salah satu komponen backend tidak dengan sendirinya berarti CMS V1 siap digunakan:
+Daftar berikut menetapkan prasyarat kontrak, integrasi, staging, dan aktivasi deployment. Ini adalah gate aktivasi CMS, bukan katalog test kedua: test ID dan acceptance scenario terperinci dimiliki D10 — [Strategi Testing Backend](../testing/TestingStrategy.md), sedangkan hasil eksekusi dan bukti per environment dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md). Kelulusan salah satu komponen backend tidak dengan sendirinya berarti CMS V1 siap digunakan:
 1. Sebelum membuka scope implementasi bisnis/CMS berikutnya, audit Docs-First seluruh modul yang relevan harus ditutup dan spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance terkait telah disetujui.
 2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
