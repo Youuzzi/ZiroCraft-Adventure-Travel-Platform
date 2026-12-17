@@ -337,18 +337,11 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - Public response boleh menggunakan ETag yang terikat pada revision/generation tersebut; CDN/browser TTL ditetapkan deployment policy dan tidak boleh mempertahankan data setelah invalidasi. Unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan konten cache lama.
 - Preview Admin tidak pernah memakai public cache dan wajib mengirim `Cache-Control: no-store`.
 
-### 3.2 Invariant publikasi media
+### 3.2 Gate asosiasi dan publikasi media
 
-- `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
-- `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
-- Publikasi/pengiriman publik mensyaratkan CMS_CONTENT untuk revision Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk revision TravelProduct, serta status CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + asosiasi ke revision yang sedang dipublikasikan.
-- Purpose classification dan database guard SG-008 mengikuti [Desain Isolasi Purpose Media](../security/MediaAccessRules.md). Sebelum production, tetap wajib menyelesaikan preflight pada database instalasi berisi data serta memverifikasi konfigurasi storage, scanner/variant adapter, dan persistensi object storage.
-- `storage_key` is opaque and never exposed as a public URL.
-- CLEAN + PUBLIC saja tidak cukup: media juga harus terasosiasi dengan revision Page/SiteConfiguration/TeamMemberProfile/TravelProduct yang sedang dipublikasikan dan usage role yang diizinkan. Untuk TeamMemberProfile, aggregate harus ACTIVE dan published pointer harus menunjuk revision pemilik media.
-- DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
-- Revision media associations retain `usageRole`, `sortOrder`, `altText`, and `caption`.
-- Bukti pembayaran, bukti payout Refund, bukti biaya, dan Restricted Evidence tidak pernah masuk ke daftar media publik CMS/Catalog, proses attach, atau delivery publik. Query media CMS selalu memakai CMS_CONTENT; query media Catalog selalu memakai CATALOG_CONTENT.
-- Melepas asosiasi media tidak menghapus object yang masih dirujuk revision historis atau transaksi.
+Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object version; respons tetap `PENDING_SCAN` sampai scanner terautentikasi menyelesaikan proses. Lifecycle scan, variant generation, cleanup reservation, tombstone, dan provider I/O dimiliki D9 [Media Runtime](../runtime/MediaRuntime.md).
+
+Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki D8. Appendix ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker D9.
 
 ### 3.3 Gallery endpoints
 
