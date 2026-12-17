@@ -123,7 +123,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 
 **Batas scope:** skenario `RETENTION-*` pada bagian ini adalah acceptance design bersyarat untuk typed retention lintas subject pada scope masa depan, bukan backlog wajib NUN V1. NUN V1 hanya mencakup lifecycle retensi MediaAsset sesuai D9 §11.3; generic Booking/Participant retention, Finance evidence archive/source mapping, dan provider propagation dikecualikan dari V1. Tidak ada kewajiban membangun generic worker atau Finance archive worker untuk menutup Docs-First.
 
-## 5. Rangkaian pengujian konkurensi kritis
+## 5. Pengujian kritis: concurrency dan acceptance workstream
 
 **Catatan scope:** baris `RETENTION-*` dalam tabel ini adalah race/locking acceptance bersyarat untuk generic retention di masa depan, bukan gerbang V1. Untuk NUN V1, hanya lifecycle `MEDIA_ASSET` yang aktif; jangan menafsirkan baris ini sebagai persetujuan untuk mengaktifkan Booking/Participant retention atau Finance archive.
 
@@ -236,7 +236,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
-## 5A. Rangkaian acceptance per workstream SG-001, SG-003, dan SG-004
+### 5.1 Acceptance Booking, PRE_TRIP, dan roster Departure
 
 Bagian ini memuat skenario penerimaan terperinci per workstream. Suite tersebut melengkapi pengujian konkurensi §5 dan tidak menyatakan test executable telah dijalankan.
 
@@ -468,7 +468,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **SCH-DEPARTURE-009 — public availability isolation:** public departure list/detail hanya mengembalikan opsi aman untuk Departure PUBLISHED dalam booking window dan tidak membocorkan Booking, participant PII, allocation internals, atau Admin fields. Availability/capacity yang ditampilkan bersifat indikatif.
 - **SCH-DEPARTURE-010 — booking-time revalidation:** Booking mengulang validasi status, booking window, package, Meeting Point, itinerary, dan kapasitas dalam transaksi yang mengunci Departure. Availability yang stale tidak boleh menyebabkan oversell; counter dan allocation ledger commit/rollback bersama. Hubungkan dengan SCH-CAPACITY race tests; closed/out-of-window Departure returns HTTP 409 `DEPARTURE_NOT_BOOKABLE`; lost capacity returns HTTP 409 `CAPACITY_UNAVAILABLE`.
 
-## 8A. Final sweep batch 3 — CMS, Team Directory, Catalog, dan Media acceptance
+### 8.1 Acceptance CMS, Team Directory, Catalog, dan Media
 
 Seluruh ID pada bagian ini adalah acceptance specification untuk mengisi traceability lintas API, Authorization, CMS runtime, Catalog, SG-008, dan frontend. Skenario bukan bukti bahwa executable test/runtime sudah tersedia atau telah dijalankan. Semua operasi media harus tetap mematuhi MediaAsset deletion gate dan Outbox lifecycle yang didefinisikan pada spesifikasi transaksi.
 
@@ -567,7 +567,7 @@ Seluruh ID pada bagian ini adalah acceptance specification untuk mengisi traceab
 - **CAT-MEDIA-007 — MakeMediaPublic requires catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association:** MakeMediaPublic requires catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association; AuditEvent + Outbox are atomic.
 - **CAT-MEDIA-008 — Catalog media attach/publish/make-public/delivery rejects reserved, delete-started, or tombstoned MediaAsset under row lock:** Catalog media attach/publish/make-public/delivery rejects reserved, delete-started, or tombstoned MediaAsset under row lock; historical revision associations remain immutable.
 
-## 8B. Final sweep batch 7 — CMS, Catalog, Pricing, dan Scheduling authorization acceptance
+### 8.2 Acceptance otorisasi CMS, Catalog, Pricing, dan Scheduling
 
 Seluruh skenario menguji permission exact dari API contract dan Authorization Matrix, termasuk deny-by-default, least privilege, installation/resource scope, serta pemisahan read/manage. Permission tidak diwariskan hanya karena actor memiliki permission lain pada modul yang sama.
 
@@ -975,7 +975,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 - Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
 - Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
 
-## 15A. Payment, Finance, cross-domain, dan deployment-security acceptance
+### 15.7 Acceptance Payment, Finance, lintas domain, dan keamanan deployment
 
 Suite berikut melengkapi uji penerimaan keputusan Owner §15 dengan traceability Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
 
@@ -1243,7 +1243,7 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 - TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
 - TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, Media Storage, off-site backup, backup encryption keys, atau sessions installation lain; proses restore tidak boleh memakai backup artifact/credential lintas instalasi.
 
-## 16. Final sweep batch 2 — Booking, Private Trip, Scheduling, dan Payment traceability
+## 16. Acceptance Booking, Private Trip, Scheduling, dan Payment
 
 Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability tetapi sebelumnya belum dinyatakan sebagai acceptance ID eksplisit. Skenario generic manual-payment hanya berlaku untuk instalasi yang mengaktifkannya; seluruhnya nonaktif untuk NUN V1 Midtrans. Skenario ini adalah spesifikasi, bukan klaim bahwa runtime test telah dieksekusi.
 
@@ -1402,13 +1402,13 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 
 > Bagian ini menghubungkan kebutuhan, aturan bisnis, invariant API/schema, test ID, lapisan pengujian, dan bukti penerimaan yang diwajibkan. Status implementasi, hasil eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada Implementation Progress.
 
-### 1. Tujuan dan pengendalian perubahan
+### 17.1 Tujuan dan pengendalian perubahan
 
 Bagian ini menjadi peta traceability untuk kebutuhan SG-001 dan SG-008. Perubahan test ID atau acceptance harus ditinjau bersama kontrak domain pemiliknya; bagian ini bukan tracker progres.
 
 Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang ditinjau ketika terdapat bukti implementasi terverifikasi atau keputusan bisnis yang disetujui. Kontrak terkait dan pengujian harus diperbarui dalam perubahan yang sama; status implementasi serta bukti eksekusi dicatat pada T.
 
-### 2. Peta dokumen kanonis
+### 17.2 Peta dokumen kanonis
 
 | Kebutuhan | SG-001 | SG-008 |
 |---|---|---|
@@ -1424,11 +1424,11 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Traceability lintas domain (use case → model owner → API/permission → test evidence) | [Backend Data Traceability](../architecture/DataTraceability.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/BusinessDecisions.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
-### 3. Prinsip pemetaan bukti
+### 17.3 Prinsip pemetaan bukti
 
 Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant API/schema ke test ID, lapisan pengujian minimum, serta bentuk bukti penerimaan. Test ID adalah spesifikasi skenario; pencantuman ID tidak menyatakan bahwa kode test tersedia atau pernah dijalankan. Keberadaan file test, hasil CI, status branch, dan bukti environment dicatat hanya pada Implementation Progress.
 
-### 4. Matriks traceability pengujian SG-001
+### 17.4 Matriks traceability pengujian SG-001
 
 ID `SG001-*` dan `SG008-*` pada matriks ini adalah ID kebutuhan/acceptance tingkat SG, bukan ID kasus rinci yang harus muncul identik pada spesifikasi pengujian backend. Kasus rinci yang menjadi rujukan pelaksanaan berada pada [Spesifikasi Pengujian Backend V1](./TestingStrategy.md). Crosswalk keluarga utama:
 
@@ -1487,7 +1487,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | SG001-PRIV-001 | Enkripsi, masking, pencarian terbatas, permission metadata/file, redaksi audit | Keamanan + integrasi | Least privilege; tidak ada kebocoran PII/evidence |
 | SG001-FE-001 | Checkout browser, tampilan instruksi Midtrans, return/redirect, status pembayaran provider, dan pemulihan setelah callback terlambat | Browser E2E + provider sandbox | Booker hanya melihat instruksi yang terikat Booking; tidak ada customer receipt upload/PaymentSubmission/PAYMENT_PROOF untuk NUN Midtrans; redirect tidak mengonfirmasi paid; UI mengikuti status API dan rekonsiliasi provider |
 
-### 5. Matriks traceability pengujian SG-008
+### 17.5 Matriks traceability pengujian SG-008
 
 | ID Pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|---|
@@ -1520,14 +1520,14 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | SG008-FE-001 | Unggah CMS/Catalog, status scan, attach, publish, retry | Browser E2E | UI terisolasi per domain mengikuti state server |
 | SG008-FE-002 | Bukti/attachment keuangan dan akses terbatas | Browser E2E | Tidak ada URL publik; permission dan binding sumber tepat |
 
-### 6. Tahapan eksekusi pengujian
+### 17.6 Tahapan eksekusi pengujian
 
 1. **Persiapan kontrak:** pastikan requirement, keputusan bisnis, invariant API/schema, test ID, dan acceptance criteria saling tertaut.
 2. **Pengujian implementasi:** jalankan unit, PostgreSQL integration, adapter contract, API authorization/CSRF, frontend component/accessibility, serta browser E2E sesuai risiko dan cakupan modul.
 3. **Verifikasi rilis:** jalankan pengujian wajib pada exact release-candidate SHA dan konfigurasi environment yang relevan; catat workflow run, versi provider/environment, laporan, serta waiver yang disetujui pada Implementation Progress.
 4. **Batas klaim:** hasil hanya berlaku untuk commit dan environment yang benar-benar diuji. E2E tidak menjadi syarat kelengkapan dokumentasi, tetapi menjadi gate runtime untuk workflow yang memerlukannya.
 
-### 7. Perbedaan dokumentasi lengkap dan implementasi lengkap
+### 17.7 Perbedaan dokumentasi lengkap dan implementasi lengkap
 
 #### Dokumentasi lengkap
 
@@ -1549,7 +1549,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 
 Kedua milestone ini tidak boleh disamakan. Kelengkapan spesifikasi tidak membuktikan implementasi, dan keberadaan source code tidak membuktikan kelengkapan dokumentasi maupun kesiapan deployment.
 
-### 8. Kriteria kesiapan PR implementasi di masa depan
+### 17.8 Kriteria kesiapan PR implementasi di masa depan
 
 PR runtime di masa depan wajib:
 - Menyebut SG dan klausul/kontrak yang ditetapkan secara spesifik.
@@ -1559,7 +1559,7 @@ PR runtime di masa depan wajib:
 - Menyertakan observability operasional serta perilaku rollback/pemulihan.
 - Tidak menyatakan seluruh SG selesai hanya berdasarkan satu PR modul parsial.
 
-### 9. Pelacak terkait
+### 17.9 Pelacak terkait
 
 - [Spesifikasi Implementasi Runtime SG-001](../runtime/BookingRuntime.md)
 - [Spesifikasi Implementasi Runtime Media SG-008](../runtime/MediaRuntime.md)
@@ -1567,7 +1567,7 @@ PR runtime di masa depan wajib:
 - [Rencana Aktivasi Runtime Media](../runtime/MediaRuntime.md)
 - [Implementation Progress](../implementation/ImplementationProgress.md) — satu-satunya sumber status implementasi dan evidence aktual.
 
-### 10. Traceability keputusan Owner — 9 Desember 2026
+### 17.10 Traceability keputusan Owner — 9 Desember 2026
 
 | ID uji | Domain | Skenario wajib | Bukti penerimaan |
 |---|---|---|---|
@@ -1583,7 +1583,7 @@ PR runtime di masa depan wajib:
 
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
 
-### 11. SG-001 migration dan runtime acceptance gate
+### 17.11 SG-001 migration dan runtime acceptance gate
 
 Pengujian migration wajib membuktikan invariant schema yang relevan, termasuk tidak adanya artefak upload KTP, field alamat terenkripsi, DP tepat 50%, integritas CapacityAllocation, dan satu payout sukses per Refund. Rujukan SQL behavior/catalog test harus dipertahankan pada traceability evidence yang sesuai; status ketersediaan file dan hasil eksekusinya dicatat hanya pada Implementation Progress.
 
