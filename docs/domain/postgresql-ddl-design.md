@@ -485,7 +485,7 @@ Migration pada database berisi data diperlakukan forward-only. Jangan membuat do
 
 SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
 
-Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 37 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
+Catalog assertion harus menegakkan seluruh object schema yang disepakati pada DDL dan diperbarui secara eksplisit untuk setiap migration additive. Jangan mengubah ekspektasi katalog untuk mengakomodasi drift yang tidak dijelaskan.
 
 
 
