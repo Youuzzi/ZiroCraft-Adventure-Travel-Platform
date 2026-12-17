@@ -1047,3 +1047,15 @@ Dokumen D10 telah diubah dari sekadar gabungan test catalog + snapshot readiness
 - D10 test catalog masih perlu final numbering/heading/link consistency audit; struktur test suites dan test IDs tidak dihapus dalam pass ini.
 
 Status D10: traceability/readiness content telah direstrukturisasi dan source markers dibersihkan. Belum ada final Docs-First sign-off; file lama readiness/audit tetap menunggu crosswalk final sebelum penghapusan dinyatakan selesai.
+
+## 6.19 Rekonsiliasi lintas domain — Expiry pembayaran Midtrans
+
+Audit silang menemukan sisa TTL 15 menit dari rancangan instruksi transfer manual masih tertulis sebagai keputusan V1 pada D2, D3, D5, dan D10, padahal arah pembayaran pelanggan NUN V1 sudah menggunakan Midtrans otomatis dan tidak memakai customer payment-proof upload/manual verification.
+
+Perbaikan dilakukan pada:
+- D2 business workflows dan decision register: expiry transaksi awal diklasifikasikan sebagai parameter integrasi Midtrans yang harus mengikuti konfigurasi/response provider setelah merchant onboarding; TTL 15 menit lama bukan kebijakan bisnis V1.
+- D3 transaction specifications: PaymentInstruction.valid_until mengikuti expiry provider yang terverifikasi; proses Booking EXPIRED/capacity release hanya setelah provider expiry dikonfirmasi dan Get Status/late callback direkonsiliasi.
+- D5 Booking/Payment API appendix: manual destinationName/destinationAccount response dihapus dari public payment instructions; endpoint menampilkan allowlisted Midtrans provider display data. Bagian §12 yang menduplikasi participant/payment/refund decision ke D2/D5 telah dihapus setelah materinya dipetakan ke §2, §4, D2, D3, D8, dan D10.
+- D10 test catalog: BKG-LIFECYCLE-001, BKG-LIFECYCLE-007, SG001-EXP-001, dan traceability checklist diperbarui agar menguji provider-configured expiry dan tidak mengunci TTL 15 menit.
+
+H-3 tetap keputusan bisnis terpisah: peserta yang tidak melunasi hingga H-3 kehilangan slot dan seluruh paid-share tanpa refund; unpaid remaining amount tidak lagi ditagih. Expiry provider tidak mengubah kebijakan H-3, dan H-3 tidak menjadi TTL transaksi provider. Tidak ada customer payment-proof upload, PaymentSubmission, atau PAYMENT_PROOF untuk NUN V1.
