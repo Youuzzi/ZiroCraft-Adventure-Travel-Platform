@@ -1,6 +1,6 @@
 # Audit Konsolidasi Dokumentasi
 
-> **Audit trail sementara, bukan dokumen canonical.** Bagian 1–2 merekam snapshot sebelum konsolidasi pada 17–18 Desember 2026; angka dan status historis di sana bukan status implementasi terkini. Bagian 3 memetakan 48 file sumber ke pemilik domain. Hasil restrukturisasi aktual dicatat pada bagian 7. Status implementasi terkini hanya ada pada [Implementation Progress](../implementation/ImplementationProgress.md).
+> **Audit trail sementara, bukan dokumen canonical.** Bagian 1–2 merekam snapshot sebelum konsolidasi pada 17–18 Desember 2026; angka dan status historis di sana bukan status implementasi terkini. Bagian 3 memetakan 59 entri source tree baseline main (58 file Markdown di `docs/` + root `README.md`). Snapshot 48 file pada branch per 18 Desember dicatat terpisah di §6.21 dan bukan inventory current branch. Hasil restrukturisasi aktual dicatat pada bagian 7. Status implementasi terkini hanya ada pada [Implementation Progress](../implementation/ImplementationProgress.md).
 
 ## 1. Baseline yang diverifikasi
 
@@ -1112,7 +1112,7 @@ Final D4 link audit is still required. In particular, source links to removed ch
 
 ## 6.21 Inventory branch — 48 file Markdown dan section ownership
 
-Inventory ini diperiksa ulang dari Git tree branch pada 18 Desember 2026: 48 file Markdown di bawah `docs/` (termasuk `docs/README.md`) ditambah root `README.md`. Tabel ini menetapkan pemilik konten dan disposition; penghapusan tetap menunggu verifikasi isi lengkap serta link/reference crosswalk.
+Snapshot historis inventory branch pada 18 Desember 2026 mencatat 48 file Markdown di bawah `docs/` (termasuk `docs/README.md`) ditambah root `README.md`. Angka ini menggambarkan keadaan branch sebelum restrukturisasi PascalCase lanjutan, bukan baseline main (58 file di `docs/` + root README) dan bukan inventory branch saat ini (33 file di `docs/` + root README). Tabel ini tetap menjadi bukti pemetaan konten pada snapshot tersebut; disposition final harus mengikuti crosswalk exact-source dan verifikasi konten.
 
 | File saat ini | Section/konten utama yang diaudit | Canonical owner / target PascalCase | Disposition |
 |---|---|---|---|
@@ -1468,7 +1468,7 @@ Target Documentation Architecture dan docs/README.md telah diselaraskan terhadap
 - Departure Crew Roster runtime dipindahkan dari daftar D9 ke bahan crosswalk D3/D5/D6/D8/D10 karena isinya domain/API/backend/security/test, bukan deployment operations.
 - Schema Implementation Status, Backend Data Traceability, Booking Public Checkout Design, dan beberapa schema/roster source kini ditampilkan sebagai transitional crosswalk sources, bukan parent canonical.
 - D10 hanya memiliki Backend Testing Specification sebagai parent; readiness matrix/planning/workplan dan audit register yang sudah dihapus tidak lagi dicantumkan sebagai sumber aktif.
-- Docs index mencatat 48 file Markdown di bawah docs/ pada branch ini; root README terpisah.
+- Docs index pada snapshot 18 Desember mencatat 48 file Markdown di bawah docs/; angka tersebut historis dan telah digantikan oleh inventory current branch pada §7.1.
 
 ## 6.50 Admin mutation route-level CSRF coverage gap
 
