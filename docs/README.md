@@ -28,13 +28,13 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 ## D3 — Domain Model dan Transaction Boundaries
 
 - [Model Domain dan Kepemilikan Data](domain/domain-model-and-data-ownership.md) — aggregate, entity, ownership, lifecycle, dan state machine.
+- [PostgreSQL Logical Schema](domain/postgresql-logical-schema.md) — logical relationship/ERD dan hubungan antar aggregate.
 - [Spesifikasi Transaksi](domain/transaction-specifications.md) — atomicity, lock order, idempotency, concurrency, dan rollback.
 
 ## D4 — Database, Schema, dan Integrity
 
 - [PostgreSQL Data Dictionary](domain/postgresql-data-dictionary.md) — physical schema, field, enum, FK, index, unique, dan check.
 - [PostgreSQL DDL Design](domain/postgresql-ddl-design.md) — migration, trigger/function, dan SQL integrity.
-- [PostgreSQL Logical Schema](domain/postgresql-logical-schema.md) — logical relationship/ERD.
 
 ## D5 — API Contracts dan Integrations
 
