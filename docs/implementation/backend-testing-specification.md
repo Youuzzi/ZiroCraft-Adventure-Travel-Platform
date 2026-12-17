@@ -1,6 +1,5 @@
 # Spesifikasi Pengujian Backend V1
 
-
 > Status: spesifikasi strategi dan acceptance testing. Test ID merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Dokumen ini mendefinisikan bukti minimum; tidak mengklaim semua test telah tersedia atau lulus.
 
 ## 1. Tujuan dan gerbang rilis
@@ -358,8 +357,6 @@ Setiap Admin endpoint harus memiliki:
 
 Public endpoint harus menguji tidak ada akses draft/preview, participant PII, private evidence, Admin Finance, AuditEvent, Restricted Evidence, dan Booking lain.
 
-
-
 ## 7. Rangkaian pengujian perlindungan data dan audit
 
 - Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
@@ -638,8 +635,6 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
-
-
 ### 9.1 Pengujian RBAC, delegation, dan role lifecycle
 
 - **IAM-RBAC-001 — role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
@@ -680,7 +675,6 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **IAM-USER-READ-002 — allowlisted query:** filter status/role/email dan pagination menerima hanya parameter allowlist serta batas page/pageSize; invalid/oversized query ditolak.
 - **IAM-USER-READ-003 — response minimization:** response tidak memuat password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau PII yang tidak diperlukan.
 - **IAM-USER-READ-004 — lifecycle visibility:** status INVITED/ACTIVE/SUSPENDED/DISABLED ditampilkan secara konsisten tanpa membuka credential atau mengubah lifecycle melalui read endpoint.
-
 
 - **IAM-LIFE-001 — status allowlist:** hanya INVITED, ACTIVE, SUSPENDED, DISABLED; transisi mengikuti katalog lifecycle dan DISABLED terminal.
 - **IAM-LIFE-002 — invitation token storage:** token acak, hash-only, expiry-bound; plaintext tidak muncul pada DB, logs, AuditEvent, analytics, atau plaintext Outbox.
@@ -764,7 +758,6 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **IAM-RESTORE-003 — User/RBAC reconciliation:** operator memverifikasi status User dan role assignment dari sumber tepercaya yang tersedia. Jika status SUSPENDED/DISABLED atau role revoke setelah restore point tidak dapat dipastikan, akses privileged tetap ditolak; snapshot lama tidak dianggap sebagai bukti state terkini.
 - **IAM-RESTORE-004 — quarantine and operator sign-off:** API/authentication dan worker sensitif tidak dibuka sebelum checklist restore, bukti verifikasi, pengecualian, dan persetujuan operator tercatat. Missing/ambiguous evidence mempertahankan quarantine; tidak ada automatic journal replay.
 - **IAM-RESTORE-005 — key recovery:** backup encryption key dan MFA envelope V1/V2 hanya digunakan dengan key version yang sah. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback. V1 tidak memiliki journal signing key.
-
 
 ### INT-OUTBOX — Outbox and Notification acceptance tests
 
@@ -883,17 +876,13 @@ Waiver test hanya boleh digunakan bila:
 
 Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, isolation leak, time dependency, shared fixture, atau environment instability sebagai root cause.
 
-
-
 Dependensi pengujian tingkat schema untuk SG-001 sampai SG-008 dijelaskan pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](identity-security-implementation-specification.md). Pengujian terkait menjadi wajib setelah setiap migration disetujui dan digabung.
-
 
 ## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
 
 `identity-security.postgres.integration.spec.ts` menggunakan dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi oleh satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite ini dilewati bila `DATABASE_URL` tidak tersedia; workflow `main` mendefinisikan PostgreSQL 18.7 dan `rush test`. CI #3428 pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` SUCCESS. Recovery-code single-use/rotation rollback dan Origin middleware behavior memiliki test source; full NestJS/browser route E2E, session revocation lifecycle tambahan, dan encryption restore drill tetap belum terbukti.
 
 Audit test source `main` menemukan unit/integration test Origin policy/middleware, tetapi tidak menemukan test API/browser yang menjalankan mutasi melalui route CrewProfile atau CrewRoster untuk membuktikan synchronizer-token coverage. Origin policy global tersedia sebagai kontrol alternatif; ketiadaan test route spesifik adalah gap bukti, bukan bukti exploit. Booking checkout, Midtrans webhook, refund policy calculator, dan alokasi pembayaran end-to-end belum mempunyai runtime implementation/test path pada `main`; SQL M1 memeriksa constraint DP tepat 50%. M3A SQL probes memeriksa katalog constraint/trigger dan definisi guard, termasuk invariant alokasi agregat, adjustment/refund reservation, serta snapshot; uji numerik di dalamnya hanya menghitung contoh pembulatan/hari. Itu bukan eksekusi algoritme stable largest-remainder, API checkout, atau kalkulator refund. CMS Page/Team Directory HTTP integration tests, CMS Media HTTP integration tests, dan Team Directory controller tests sudah tersedia pada `main`; Catalog Media, IAM-014, Finance Reconciliation, RefundPayoutException, serta lima kelompok mutasi tanpa CsrfGuard masih memerlukan route-level security tests.
-
 
 ## 15. Uji penerimaan keputusan Owner — 9–10 Desember 2026
 
@@ -976,7 +965,6 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
 - Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
 
-
 ## PAY-RECON — Payment source reconciliation acceptance tests
 
 - **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException receipt/application queue as a standalone source, and unapplied receipt. A finalized PaymentExceptionResolution RETURN_FUNDS is accepted only through the separate PAYMENT_EXCEPTION_RETURN source type, never as inflow.
@@ -1012,7 +1000,6 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-RECON-014 — reversal accounting:** source ceiling is calculated from unreversed match amounts; a full reversal releases exactly the original amount without creating/removing cash or source facts.
 - **FIN-RECON-015 — import provenance:** system import is workload-only and requires batch/row reference, canonical payload hash, workload identity, and idempotency; missing/partial provenance or Admin invocation is denied.
 - **FIN-RECON-016 — permanent line identity:** reversal never releases statement-line uniqueness; corrected rematch uses a new line identity.
-
 
 ## FIN-OVERVIEW — Finance overview acceptance tests
 
@@ -1065,7 +1052,6 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-REPORT-008 — PII minimization:** default exports omit NIK/full participant identity, evidence binary, provider secrets, and unnecessary personal fields.
 - **FIN-REPORT-009 — step-up and download scope:** sensitive export requires policy step-up/approval; download is separately authorized and scoped.
 - **FIN-REPORT-010 — audit lifecycle:** audit export creation, approval, generation outcome, and download; failed generation must not leak partial output.
-
 
 ### Additional FIN-REPORT export-job persistence tests
 
@@ -1151,7 +1137,6 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 
 - **SCH-CANCEL-018 — Admin resolution API contract:** event-create endpoint creates the complete PENDING resolution set; decision endpoint addresses `resolutionId`, requires Idempotency-Key + expectedUpdatedAt + fresh step-up, and records offline Booker choice. Target-capacity conflict returns 409 while leaving resolution PENDING; no public resolution route exists; terminal resolution returns HTTP 409 `CANCELLATION_RESOLUTION_NOT_PENDING`; stale expectedUpdatedAt returns HTTP 409 `CANCELLATION_RESOLUTION_STALE`; full target returns HTTP 409 `RESOLUTION_TARGET_UNAVAILABLE`.
 
-
 ### Retention cross-domain acceptance tests
 
 - **RETENTION-PII-001 — participant with immutable finance references:** saat Participant telah jatuh tempo tetapi masih direferensikan PaymentTransactionParticipantAllocation/Refund/history, worker melakukan ANONYMIZE terhadap atribut PII yang disetujui, mempertahankan row/FK opaque minimum, tidak menghapus ledger atau fakta uang, dan melepas RetentionSubject source pointer hanya setelah commit.
@@ -1183,23 +1168,19 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - RETENTION-MEDIA-003 — Finance evidence eligibility, verified archive, and hold-safe cleanup: (1) no eligibility from upload time, Expense VOIDED, or payout terminal alone; require approved source policy plus trusted Finance/Payment lifecycle event and provenance; absent/ambiguous source event is quarantine/no-action; (2) enumerate every live FK consumer of the MediaAsset and require exact equality with append-only typed finance_evidence_archive_sources rows for RefundPayout, RefundPayoutException, PaymentExceptionResolution, and Expense; unknown consumer blocks; (3) copy only exact pinned source object version into private encrypted archive; verify SHA-256, byte length, MIME, archive object version, encryption-key reference, and readability before VERIFIED; mismatch/timeout is QUARANTINED/no-action; (4) source Finance FKs and source facts remain unchanged; MediaAsset row remains as non-deliverable metadata tombstone and archive lookup is by MediaAsset ID; (5) only after archive VERIFIED and typed source map complete may the original binary be deleted; storage_deleted_at only after exact source-version absence is confirmed; (6) RetentionSubject MEDIA_ASSET pointer detachment is separate from Finance FKs and occurs only after archive + source mapping commit; (7) Legal Hold insertion and worker reservation use RetentionSubject → LegalHoldSubject → LegalHoldCase lock order; active or uncertain hold, including unresolved legacy mapping, blocks archive cleanup/detachment/deletion and keeps both copies; recheck after external I/O and before each target; (8) no external I/O under DB locks; idempotent retries cannot overwrite a verified archive or switch source version; (9) archive and source mapping remain append-only and private; no public URL, PII in Outbox/AuditEvent, or binary through Finance report/export; (10) assert no mutation/deletion of PaymentTransaction, Refund, RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense, FinanceAdjustment, ReconciliationRecord, or immutable Departure History.
 - RETENTION-MEDIA-004 — Legal Hold race and restore reconciliation: hold committed before worker reservation blocks the destructive target; hold created while archive copy is in flight is observed at the post-copy recheck and preserves source + archive; hold present before RetentionSubject detachment prevents detachment; hold present before source-object deletion prevents deletion; hold/legacy mapping uncertainty is fail-closed. Restore from backup must preserve archive metadata, typed source mappings, tombstones and holds, then reconcile archive/source versions before traffic.
 
-
 - RETENTION-MEDIA-005 — archive-backed Finance proof read authorization: for each typed source (RefundPayout, RefundPayoutException, PaymentExceptionResolution return-funds, Expense), prove the existing source-specific permission and exact source scope resolve the MediaAsset ID and serve either the pinned live object or VERIFIED archive; no new archive permission/endpoint. Fresh MFA, purpose/reason, and AuditEvent are mandatory for all four, including Expense. Deny wrong-source/tenant/resource scope, missing permission, stale step-up, missing reason, absent/quarantined/unverified/mismatched archive, and tombstoned source without VERIFIED archive. Response/audit must not expose storage key, archive locator, permanent/public URL, raw binary in metadata, or PII; finance reports/exports remain binary-free. Verify the same source row and FK before/after read, and assert no source fact mutation.
 - RETENTION-MEDIA-004 extension — archive restore consistency: restore split-points (DB before/after archive metadata commit; object storage before/after archive copy/delete) under quarantine. Reconcile archive metadata, typed source mappings, MediaAsset tombstone/storage_deleted_at, source object version, archive object version/checksum/length/MIME, and Legal Hold before traffic. If DB says VERIFIED but archive object is missing/mismatched, or storage has archive without committed metadata/source map, keep Finance proof read unavailable and quarantine; never infer VERIFIED or delete a remaining copy. If original binary reappears from backup after tombstone, deny direct delivery and reapply the tombstone while retaining a valid archive. Preserve archive and source when Legal Hold is active/uncertain; do not resume destructive work until hold and provenance are reconciled.
 
 - RETENTION-MEDIA-006 — archive generation and source identity integrity: allow multiple immutable generations for one MediaAsset without overwriting prior bytes/metadata; enforce unique (media_asset_id, archive_generation), monotonic generation, terminal VERIFIED/QUARANTINED, and deterministic highest VERIFIED generation selection for the exact pinned source version. Reject source-version mismatch, ambiguous generation, archive/source MediaAsset mismatch, wrong typed source FK, duplicate mapping within one generation, mapping update/delete, and VERIFIED transition with incomplete/extra/unknown live source consumers.
 - RETENTION-MEDIA-007 — Finance source association vs archive cleanup race: concurrent RefundPayout/RefundPayoutException/PaymentExceptionResolution/Expense attachment association and archive reservation serialize on MediaAsset FOR UPDATE. If association commits first it must appear in complete source map; if reservation commits first the association must reject delete_reserved_at/storage_deleted_at. Verify source aggregate → MediaAsset lock order, archive worker does not lock source aggregates, no deadlock, no association can commit after the mapping snapshot, and Finance source facts/FKs remain immutable.
 
-
 - **RETENTION-MEDIA-007 refinement — asset-wide reservation latch:** prove the worker atomically sets MediaAsset.storage_delete_reserved_at under MediaAsset FOR UPDATE before source-map snapshot/Outbox commit; every Finance/CMS/Catalog association or claim checks this latch plus storage_deleted_at under the same row lock. MediaAssetUploadIntent.delete_reserved_at remains intent-local and cannot substitute for the asset-wide latch. Reservation cannot be cancelled after commit; storage_delete_started_at is set after final serialized hold/dependency check and immediately before first destructive provider request, then remains immutable through retry/restore.
 
 - **RETENTION-MEDIA-008 — unified lifecycle lock order and irreversible delete boundary:** concurrently exercise upload completion, claim, revoke, CMS/Catalog association, orphan cleanup, Finance archive, and Legal Hold create/release. Assert canonical lock order; no worker locks source aggregate rows in reverse order; hold committed before storage_delete_started_at blocks deletion; hold during archive copy preserves both copies; reservation cannot be cancelled after commit; retries and restore retain asset-wide latch/start marker; exact pinned-version absence is required before tombstone completion.
 
-
 - **MEDIA-CLEANUP-006 — API reservation enforcement:** concurrently race upload completion, CMS/Catalog revision attach/publish, MakeMediaPublic, Finance proof claim, and archive/orphan reservation. Every writer rechecks all three asset-wide fields under MediaAsset FOR UPDATE; whichever reservation commits first blocks later writes. No endpoint can clear a deletion latch or expose storage identifiers.
 - **MEDIA-CLEANUP-007 — Outbox command integrity:** assert each orphan/archive/original-delete reservation and its versioned Outbox event commit atomically; payloads contain opaque IDs only; worker reloads authoritative scope/version/hold/source-map from DB; duplicate delivery is idempotent; stale fencing token cannot complete; retry/dead-letter/replay cannot clear latches or bypass guards.
 - **RETENTION-MEDIA-009 — proof read during archive/delete phases:** before delete-start, only exact pinned live object may be read; once delete-start exists, only VERIFIED archive matching the same source version may be read; absent/mismatched archive fails closed; after tombstone no live fallback. Verify all four typed Finance sources with their existing permissions/MFA/reason/AuditEvent and no mutation/PII/storage locator exposure.
-
 
 ## API security dan deployment-boundary acceptance
 
@@ -1235,7 +1216,6 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
 - TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
 - TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, Media Storage, off-site backup, backup encryption keys, atau sessions installation lain; proses restore tidak boleh memakai backup artifact/credential lintas instalasi.
-
 
 ## 16. Final sweep batch 2 — Booking, Private Trip, Scheduling, dan Payment traceability
 
@@ -1391,60 +1371,6 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 - **PAY-VERIFY-012 — Payment proof read memakai permission terpisah, step-up/reason/audit sesuai source:** Payment proof read memakai permission terpisah, step-up/reason/audit sesuai source; tidak ada public proof URL.
 - **PAY-VERIFY-013 — Generic proof access tidak mengaktifkan customer proof upload pada NUN.:** Generic proof access tidak mengaktifkan customer proof upload pada NUN.
 - **PAY-VERIFY-014 — Verification/reconciliation outcome tidak mengubah Booking/Capacity secara tidak sah.:** Verification/reconciliation outcome tidak mengubah Booking/Capacity secara tidak sah.
-
-
-## 10A. Final sweep batch 4 — Operations, Departure History, dan Restricted Evidence acceptance
-
-Skenario Restricted Evidence adalah capability Core generik yang opsional per instalasi. Seluruh jalur KTP/Restricted Evidence tetap nonaktif pada NUN V1; tidak ada perubahan keputusan NIK-only checkout. Skenario manifest/history mengikuti batas operasional NUN: tidak ada attendance/check-in workflow dan tidak ada klaim bahwa peserta benar-benar hadir/berangkat.
-
-### OPS-MANIFEST — acceptance scenarios
-- **OPS-MANIFEST-001 — Manifest read requires operations.manifest.read and participant.pii.read:** Manifest read requires operations.manifest.read and participant.pii.read; missing either permission denies the request.
-- **OPS-MANIFEST-002 — Actor must have access to the requested Departure:** Actor must have access to the requested Departure; cross-Departure and cross-installation references return safe denial/not-found.
-- **OPS-MANIFEST-003 — Only Booking CONFIRMED records are eligible:** Only Booking CONFIRMED records are eligible; PENDING_PAYMENT, EXPIRED, CANCELLED, and other non-confirmed bookings are excluded.
-- **OPS-MANIFEST-004 — CapacityAllocation must be ACTIVE and its departure_id must equal Booking.departure_id:** CapacityAllocation must be ACTIVE and its departure_id must equal Booking.departure_id; stale/mismatched allocations are excluded and surfaced for integrity review.
-- **OPS-MANIFEST-005 — Only BookingParticipant ACTIVE rows are included in active manifest:** Only BookingParticipant ACTIVE rows are included in active manifest; CANCELLED/FORFEITED participants are excluded.
-- **OPS-MANIFEST-006 — Manifest contains only registered participants and never infers attendance, check-in, present/absent, or actual departure.:** Manifest contains only registered participants and never infers attendance, check-in, present/absent, or actual departure.
-- **OPS-MANIFEST-007 — participantReference is opaque and stable within the authorized response:** participantReference is opaque and stable within the authorized response; no raw NIK, database key, or evidence locator is exposed.
-- **OPS-MANIFEST-008 — bookingReference is a safe business reference and cannot be used as an authorization credential for another endpoint.:** bookingReference is a safe business reference and cannot be used as an authorization credential for another endpoint.
-- **OPS-MANIFEST-009 — fullName is returned only under the manifest permission contract:** fullName is returned only under the manifest permission contract; no additional identity attributes are implicitly included.
-- **OPS-MANIFEST-010 — phoneMasked exposes only the last four digits:** phoneMasked exposes only the last four digits; raw phone requires a separate scoped participant PII use case and audit.
-- **OPS-MANIFEST-011 — Intake completeness is a non-PII allowlisted projection:** Intake completeness is a non-PII allowlisted projection; it never includes NIK, address, health notes, emergency contact, or uploaded evidence.
-- **OPS-MANIFEST-012 — Manifest never includes DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact data, health/allergy notes, or free-text special notes.:** Manifest never includes DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact data, health/allergy notes, or free-text special notes.
-- **OPS-MANIFEST-013 — Full identity verification is a separate use case requiring participant.identity.read_full, fresh MFA step-up, reason, Booking/Participant scope, and AuditEvent.:** Full identity verification is a separate use case requiring participant.identity.read_full, fresh MFA step-up, reason, Booking/Participant scope, and AuditEvent.
-- **OPS-MANIFEST-014 — Manifest cache/export/list projections preserve the same field allowlist and cannot be widened by query filters, sorting, or pagination.:** Manifest cache/export/list projections preserve the same field allowlist and cannot be widened by query filters, sorting, or pagination.
-
-### OPS-HISTORY — acceptance scenarios
-- **OPS-HISTORY-001 — History read requires operations.departure_history.read and authorized Departure scope:** History read requires operations.departure_history.read and authorized Departure scope; another Departure's history cannot be enumerated.
-- **OPS-HISTORY-002 — History detail lookup verifies the history record belongs to the requested/authorized Departure and does not treat historyId as a credential.:** History detail lookup verifies the history record belongs to the requested/authorized Departure and does not treat historyId as a credential.
-- **OPS-HISTORY-003 — First finalization is allowed only after Departure reaches a terminal state and the relevant operator-cancellation event/resolutions are terminal.:** First finalization is allowed only after Departure reaches a terminal state and the relevant operator-cancellation event/resolutions are terminal.
-- **OPS-HISTORY-004 — First finalization creates revision 1 atomically with immutable Departure, product, schedule, Meeting Point, itinerary, roster, Booking, and registered-participant references.:** First finalization creates revision 1 atomically with immutable Departure, product, schedule, Meeting Point, itinerary, roster, Booking, and registered-participant references.
-- **OPS-HISTORY-005 — History snapshot includes participants ever registered through an allocation on that Departure, including RELEASED allocations from reschedule/cancellation:** History snapshot includes participants ever registered through an allocation on that Departure, including RELEASED allocations from reschedule/cancellation; it does not assert attendance.
-- **OPS-HISTORY-006 — Participants never allocated to the Departure are excluded:** Participants never allocated to the Departure are excluded; duplicate allocation history resolves to one participant reference under the defined snapshot rule.
-- **OPS-HISTORY-007 — Snapshot contains opaque participant references and necessary historical display facts only:** Snapshot contains opaque participant references and necessary historical display facts only; it excludes full NIK, identity documents, payment proof, Restricted Evidence, and unnecessary PII.
-- **OPS-HISTORY-008 — Finalization is a separate Admin action:** Finalization is a separate Admin action; TripExecution complete/abort never creates Departure History automatically.
-- **OPS-HISTORY-009 — Correction appends revision N+1 with reason, actor, expectedUpdatedAt, Idempotency-Key, step-up, and AuditEvent:** Correction appends revision N+1 with reason, actor, expectedUpdatedAt, Idempotency-Key, step-up, and AuditEvent; prior revisions/snapshots are immutable.
-- **OPS-HISTORY-010 — Concurrent finalization/correction serializes on Departure/current revision:** Concurrent finalization/correction serializes on Departure/current revision; stale or duplicate requests cannot create duplicate revisions or mixed roster snapshots.
-
-### EVD-ACCESS — acceptance scenarios
-- **EVD-ACCESS-001 — Restricted Evidence capability is disabled for NUN V1:** Restricted Evidence capability is disabled for NUN V1; KTP upload/intake/search/read routes and permissions are not enabled and are not a Booking prerequisite.
-- **EVD-ACCESS-002 — An installation may enable generic Restricted Evidence only through explicit policy/configuration and a reviewed storage, retention, Legal Hold, and authorization setup.:** An installation may enable generic Restricted Evidence only through explicit policy/configuration and a reviewed storage, retention, Legal Hold, and authorization setup.
-- **EVD-ACCESS-003 — Evidence intake requires evidence.intake, an authorized typed subject scope, approved evidence type/purpose, CLEAN scan result, and valid retention provenance:** Evidence intake requires evidence.intake, an authorized typed subject scope, approved evidence type/purpose, CLEAN scan result, and valid retention provenance; client cannot choose arbitrary subject or storage location.
-- **EVD-ACCESS-004 — Evidence intake cannot create an unscoped record, bind evidence to a different Booking/Participant, or reuse an existing evidence record across subjects.:** Evidence intake cannot create an unscoped record, bind evidence to a different Booking/Participant, or reuse an existing evidence record across subjects.
-- **EVD-ACCESS-005 — Restricted Evidence search requires evidence.restricted.search and explicit Booking/Participant/Departure scope:** Restricted Evidence search requires evidence.restricted.search and explicit Booking/Participant/Departure scope; name/phone filters additionally require participant.pii.read.
-- **EVD-ACCESS-006 — Evidence search never accepts NIK as a search key and never returns storage keys, permanent URLs, binary, cross-scope metadata, or evidence belonging to another subject.:** Evidence search never accepts NIK as a search key and never returns storage keys, permanent URLs, binary, cross-scope metadata, or evidence belonging to another subject.
-- **EVD-ACCESS-007 — Single-record metadata read requires evidence.restricted.metadata.read and subject scope:** Single-record metadata read requires evidence.restricted.metadata.read and subject scope; PII is masked by default and metadata permission does not grant file access.
-- **EVD-ACCESS-008 — Binary access requires evidence.restricted.file.read, fresh MFA step-up, explicit purpose/reason, subject scope, and AuditEvent:** Binary access requires evidence.restricted.file.read, fresh MFA step-up, explicit purpose/reason, subject scope, and AuditEvent; delivery is short-lived/read-only and no permanent URL is returned.
-- **EVD-ACCESS-009 — Disclosure requires evidence.disclose, verified recipient and authority/legal-basis reference, explicit scope/purpose, fresh step-up, and durable audit before or atomically with disclosure.:** Disclosure requires evidence.disclose, verified recipient and authority/legal-basis reference, explicit scope/purpose, fresh step-up, and durable audit before or atomically with disclosure.
-- **EVD-ACCESS-010 — Search, metadata read, file read, and disclosure permissions are independent:** Search, metadata read, file read, and disclosure permissions are independent; one grant never implies another capability.
-- **EVD-ACCESS-011 — Restricted binary uses encrypted restricted storage and is never delivered through MediaAsset public URL, CMS/Catalog library, public API, or ordinary Finance/Operations response.:** Restricted binary uses encrypted restricted storage and is never delivered through MediaAsset public URL, CMS/Catalog library, public API, or ordinary Finance/Operations response.
-- **EVD-ACCESS-012 — Retention and Legal Hold apply to Restricted Evidence:** Retention and Legal Hold apply to Restricted Evidence; missing policy/provenance or uncertain hold state blocks destructive action, and historical KTP records are handled only through audited legacy disposition—not new intake.
-
-### IDENTITY-POLICY — installation-bound identity policy acceptance
-- **IDENTITY-POLICY-004 — Versioned policy binding:** Checkout context and resulting Booking bind the exact installation policy version; later policy edits do not silently reinterpret existing participant identity data or historical Booking snapshots.
-- **IDENTITY-POLICY-005 — Allowed document and issuer rules:** Only document types enabled by the installation policy are accepted; required issuer country must be valid ISO 3166-1 alpha-2; unsupported type or missing required issuer is rejected.
-- **IDENTITY-POLICY-006 — Generic encrypted identity reference:** Identity reference is stored only as non-empty ciphertext with policy/version provenance; plaintext NIK/passport is never persisted, logged, exposed as a public identifier, or used to infer citizenship.
-- **IDENTITY-POLICY-007 — Optional evidence capability:** NUN V1 policy requires no identity evidence and rejects/omits identity upload intent or KTP evidence; a separate installation that explicitly requires generic evidence must bind exactly one approved evidence record to the same participant and Booking without making it a Core checkout dependency.
-- **IDENTITY-POLICY-008 — Configurable registered address:** NUN V1 requires encrypted registered address; another installation may omit it when its policy allows. No universal KTP-specific field/constraint or KTP_FRONT deferred-trigger dependency may be reintroduced into Core.
 
 ## 17. Traceability kebutuhan, pengujian, dan evidence provenance
 
