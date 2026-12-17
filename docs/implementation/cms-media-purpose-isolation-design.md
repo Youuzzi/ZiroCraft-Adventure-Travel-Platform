@@ -143,7 +143,7 @@ Target-binding guard pada asosiasi keuangan wajib memvalidasi purpose dan resour
 | gallery_items | CMS_CONTENT | No |
 | page_revision_media | CMS_CONTENT | No |
 | site_configuration_revision_media | CMS_CONTENT | No |
-| team_member_profile_revision_media (tersedia pada main setelah PR #137 merge) | CMS_CONTENT | No |
+| team_member_profile_revision_media | CMS_CONTENT | No |
 | product_media | CATALOG_CONTENT | No |
 | travel_product_revision_media | CATALOG_CONTENT | No |
 | payment_submissions.proof_media_asset_id | PAYMENT_PROOF | Yes |
@@ -398,7 +398,7 @@ MediaAsset:
 - Add @@unique([id, purpose]) to support composite references.
 - Tambahkan CHECK untuk allowlist lima purpose dan CHECK purpose/visibility sesuai §9.1.
 - Pertahankan `storage_key` unik dan immutable. Storage adapter wajib menegakkan semantik object write-once; database key yang immutable saja tidak mencegah object-store overwrite.
-- `storage_object_version varchar(500) NULL` merupakan versi/generation immutable yang dipin saat verifikasi object; NULL hanya sebelum object completion terverifikasi. `storage_deleted_at timestamptz NULL` menjadi tombstone metadata setelah penghapusan exact-version terkonfirmasi. Kedua field sudah tersedia pada `main` setelah PR #137 di-merge.
+- `storage_object_version varchar(500) NULL` merupakan versi/generation immutable yang dipin saat verifikasi object; NULL hanya sebelum object completion terverifikasi. `storage_deleted_at timestamptz NULL` menjadi tombstone metadata setelah penghapusan exact-version terkonfirmasi. Kedua field merupakan bagian dari kontrak lifecycle MediaAsset.
 - `purpose`, `storage_key`, `mime_type`, `size_bytes`, dan checksum menjadi immutable setelah verifikasi upload; `storage_object_version` immutable sejak pertama kali dipin dan tidak boleh diganti oleh overwrite/retry. `storage_deleted_at` hanya dapat diisi oleh cleanup worker setelah verifikasi exact-version deletion dan tidak dapat dihapus/di-reset. Asset dengan `storage_deleted_at` terisi tidak dapat di-attach, di-claim, dibaca, atau di-deliver; row metadata tetap disimpan sebagai tombstone dan FK/audit history tidak dihapus. `scan_status` hanya diubah oleh workflow scanner tepercaya. Role DB aplikasi runtime tidak boleh memiliki privilege UPDATE untuk `scan_status`; role/koneksi DB scanner terpisah dengan least privilege hanya boleh mengubah kolom tersebut. Pada downgrade CLEAN → REJECTED/QUARANTINED, scanner menetapkan `public_delivery_blocked_at` saat downgrade jika visibility asset PUBLIC atau terdapat published revision association dan memperbarui `updated_at`, dalam transaksi yang sama dengan scan state dan Outbox. Re-scan CLEAN tidak menghapus latch. Hanya command MakeMediaPublic terotorisasi yang dapat mempromosikan PRIVATE → PUBLIC dan/atau menghapus latch setelah CLEAN + purpose + association checks, serta memperbarui `updated_at`. Perubahan visibility harus diotorisasi owner dan tidak boleh membuat revision published kehilangan media publik tanpa proses yang eksplisit.
 
 MediaAssetUploadIntent:
