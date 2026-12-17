@@ -16,6 +16,21 @@ Lima koneksi tersebut sengaja tidak disatukan menjadi satu login. Ketiganya work
 
 Cache invalidation adalah **opsi mode provider**, bukan worker V1 lokal. Pada `MEDIA_STORAGE_ADAPTER=local`, public read memeriksa PostgreSQL pada setiap request dan memakai `no-store`; karena tidak ada external cache, `MEDIA_CACHE_INVALIDATION_DATABASE_URL` dan gateway cache tidak diperlukan. Worker/role cache hanya diaktifkan bila provider eksternal benar-benar memakai cache yang perlu diinvalisasi.
 
+### Default operasional worker pada source `main`
+
+Nilai berikut diverifikasi dari implementasi worker; ini adalah default source saat ini, bukan parameter deployment yang boleh diasumsikan dapat diubah melalui environment:
+
+| Worker | Poll interval | Batch maksimum | Lease Outbox | Batas percobaan |
+|---|---:|---:|---:|---:|
+| MediaScanWorker | 5 detik | 10 | 45 detik | 8 |
+| MediaVariantWorker | 5 detik | 5 | 90 detik | 8 |
+| MediaCleanupWorker | 5 detik | 3 | 120 detik | 8 |
+| MediaCacheInvalidationWorker (provider/cache mode saja) | 5 detik | 3 event; invalidasi outbound per 10 asset | 120 detik | 8 |
+
+Retry memakai exponential backoff dengan batas maksimum 3.600 detik; kegagalan permanen atau habis percobaan menjadi DEAD_LETTER dan membutuhkan review operasional. MediaCacheInvalidationWorker membatasi satu event hingga 100 asset. Jangan mengaktifkan worker/cache identity ini pada mode lokal.
+
+ClamAV lokal memakai default host `127.0.0.1`, port `3310`, dan socket timeout 30 detik. Nilai ini dapat dioverride melalui `MEDIA_CLAMAV_HOST`/`MEDIA_CLAMAV_PORT`; timeout berasal dari source client saat ini.
+
 `media_retention_manager` adalah role grup database `NOLOGIN` untuk menjaga bahwa RetentionSubject/RetentionAssignment hanya dibuat melalui otorisasi approval yang eksplisit. Role ini bukan worker dan tidak membutuhkan koneksi runtime tersendiri. Jangan membuat login atau memberikan membership secara default. Membership hanya boleh diberikan kepada identitas operator yang secara nyata ditetapkan untuk menjalankan proses approval retensi yang sah. Tanpa policy aktif, approver, approval reference, dan `retained_until` yang eksplisit, cleanup tetap fail-closed.
 
 
