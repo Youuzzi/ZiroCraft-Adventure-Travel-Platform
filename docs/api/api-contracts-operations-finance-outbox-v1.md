@@ -2,9 +2,9 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status baseline 18 Desember 2026 pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`: dokumen ini tetap menjadi kontrak API canonical. Backend M2E, M3E, dan M3F telah selesai dalam scope modul dan merged melalui PR #129. M3B PaymentException dan M3B2 RefundPayoutException telah tersedia pada `main` melalui PR #123 dan PR #133. M2E memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding; M3F memakai allowlist source context dan source existence guard. Endpoint lain tetap berstatus rancangan sampai implementasi dan pengujiannya tersedia.
+> Dokumen ini menetapkan kontrak API Operations, Crew, Finance, Outbox, dan Audit untuk instalasi per klien. M2E memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding; M3F memakai allowlist source context dan source existence guard.
 
-**Batas bukti keamanan `main`:** `Origin` middleware global memeriksa origin mutasi, tetapi bukan pengganti synchronizer-token CSRF. `CrewProfilesController`, `CrewRosterController`, `ExpenseVoidController`, `FinanceAdjustmentController`, dan `PaymentExceptionsController` belum memasang `CsrfGuard`, serta tidak ditemukan global CSRF `APP_GUARD`. Ini adalah gap penerapan terhadap persyaratan cookie-authenticated mutation; guard/service CSRF yang tersedia pada route lain tidak membuktikan proteksi controller tersebut. Test route-level CSRF untuk mutasi ini juga belum ditemukan. Temuan ini tidak membuktikan exploit; remediasi dan validasi security dibawa sebagai gap Backend/Security.
+Semua cookie-authenticated mutation wajib mengikuti synchronizer-token CSRF contract pada D8 dan acceptance D10. Origin middleware adalah kontrol tambahan dan bukan pengganti CSRF token.
 
 ## 1. Prinsip
 
@@ -19,20 +19,6 @@
 - AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
 - Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
 
-
-### 1.1 Subset route runtime yang diverifikasi pada `main`
-
-Daftar berikut adalah subset controller yang source-nya tersedia, bukan pernyataan bahwa keseluruhan kontrak Operations/Finance telah diimplementasikan:
-
-| Modul | Route pada `main` yang ditemukan | Source pembanding | Batas bukti |
-|---|---|---|---|
-| CrewProfile | `GET/POST /admin/crew`, `GET /admin/crew/:crewProfileId/private-contact`, `PUT /admin/crew/:crewProfileId`, `POST /admin/crew/:crewProfileId/deactivate` | [crew-profiles.controller.ts](../../apps/api/src/modules/operations/crew-profiles/crew-profiles.controller.ts) | Controller memasang session dan permission guards; CSRF belum terpasang. Keberadaan service tidak membuktikan seluruh authorization-negative/E2E behavior. |
-| Crew roster M2E | `GET/POST /admin/operations/departures/:departureId/crew-roster`, `PUT/DELETE /admin/operations/departures/:departureId/crew-roster/:entryId` | [crew-roster.controller.ts](../../apps/api/src/modules/operations/crew-roster/crew-roster.controller.ts) | Controller memasang session dan permission guards; CSRF belum terpasang. Persistence M2E ada di `main`; tidak mencakup attendance atau CrewAssignment. |
-| Expense M3E | `POST /admin/finance/expenses/:expenseId/void` | [expense-void.controller.ts](../../apps/api/src/modules/expense-void/expense-void.controller.ts) | Route void tersedia; daftar/list/create Expense dan lampiran Media runtime bukan bagian controller ini. CSRF belum terpasang. |
-| FinanceAdjustment M3F | `POST /admin/finance/adjustments` | [finance-adjustment.controller.ts](../../apps/api/src/modules/finance-adjustment/finance-adjustment.controller.ts) | Route create append-only tersedia; list/read route yang tercantum dalam kontrak masih target. CSRF belum terpasang. |
-| Finance reconciliation M3C | `GET/POST /admin/finance/reconciliations`, `POST /admin/finance/reconciliations/:reconciliationId/reverse` | [finance-reconciliation.controller.ts](../../apps/api/src/modules/finance-reconciliation/finance-reconciliation.controller.ts) | Route create/reverse memasang `CsrfGuard`; provider statement import dan E2E operasional tetap belum terbukti. |
-| PaymentException | Route list/detail, create return-payout attempt, mark unknown/fail/succeed attempt, dan resolution di bawah `/admin/payment-exceptions` | [payment-exceptions.controller.ts](../../apps/api/src/modules/payment-exceptions/payment-exceptions.controller.ts) | Controller tersedia pada `main`; CSRF belum terpasang. Ini tidak membuktikan integrasi Midtrans atau payout provider. |
-| RefundPayoutException M3B2 | List/create, proof upload intent, proof upload complete, verify/reject, dan proof read di bawah `/admin/refunds/:refundId/payout-exceptions` | [refund-payout-exceptions.controller.ts](../../apps/api/src/modules/refund-payout-exceptions/refund-payout-exceptions.controller.ts) | Controller dan completion/scanning Media Runtime tersedia pada `main`; seluruh lima mutasi memasang CSRF guard, tetapi route-level token tests khusus controller ini belum ditemukan. |
 
 ## 2. Operations — Manifest Peserta
 
@@ -113,7 +99,7 @@ Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahny
 
 ### 4.3 Kru aktual selama eksekusi — di luar NUN V1
 
-NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` yang mungkin sudah ada pada schema `main` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
+NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
 
 ## 5. Riwayat Departure
 
@@ -150,7 +136,7 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `Idempotency-Key` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + fresh step-up per policy | `reason`, `Idempotency-Key` | VOIDED expense + immutable void metadata + AuditEvent |
 
-Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Claim mengunci Expense → upload intent → MediaAsset dan hanya diterima selama Expense RECORDED; void mengunci Expense yang sama sehingga operasi bersamaan terserialisasi. Jika void lebih dahulu commit claim ditolak; jika claim lebih dahulu commit, attachment tetap terikat setelah void. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent; akses binary tetap terpisah meskipun Expense VOIDED untuk kebutuhan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete. Route Expense M3E yang tersedia pada `main` hanya `POST /admin/finance/expenses/:expenseId/void`; upload intent, claim, dan binary read di atas tetap target API/runtime dan tidak boleh diklaim aktif.
+Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Claim mengunci Expense → upload intent → MediaAsset dan hanya diterima selama Expense RECORDED; void mengunci Expense yang sama sehingga operasi bersamaan terserialisasi. Jika void lebih dahulu commit claim ditolak; jika claim lebih dahulu commit, attachment tetap terikat setelah void. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent; akses binary tetap terpisah meskipun Expense VOIDED untuk kebutuhan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete. Kontrak mutasi Expense M3E pada dokumen ini mencakup `POST /admin/finance/expenses/:expenseId/void`; upload intent, claim, dan binary read memiliki kontrak domain tersendiri dan tidak boleh diasumsikan sebagai bagian dari endpoint void.
 
 ### 6.2 Penyesuaian dan rekonsiliasi
 
@@ -297,4 +283,4 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 
 ## 11. Acceptance dan release evidence
 
-Acceptance scenario, test ID, dependency, residual risk, dan production gate Operations/Finance/Outbox dimiliki D10. MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki D9; SQL event/schema berada pada D4. Status runtime per route tetap ditandai pada tabel endpoint dan diverifikasi terhadap source/test `main`; T menjadi sumber status progres terkini.
+Acceptance scenario, test ID, dependency, residual risk, dan production gate Operations/Finance/Outbox dimiliki D10. MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki D9; SQL event/schema berada pada D4. Status runtime per route, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T.
