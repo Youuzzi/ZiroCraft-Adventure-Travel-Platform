@@ -1149,6 +1149,18 @@ Suite berikut melengkapi uji penerimaan keputusan Owner §15 dengan traceability
 
 - **SCH-CANCEL-018 — Admin resolution API contract:** event-create endpoint creates the complete PENDING resolution set; decision endpoint addresses `resolutionId`, requires Idempotency-Key + expectedUpdatedAt + fresh step-up, and records offline Booker choice. Target-capacity conflict returns 409 while leaving resolution PENDING; no public resolution route exists; terminal resolution returns HTTP 409 `CANCELLATION_RESOLUTION_NOT_PENDING`; stale expectedUpdatedAt returns HTTP 409 `CANCELLATION_RESOLUTION_STALE`; full target returns HTTP 409 `RESOLUTION_TARGET_UNAVAILABLE`.
 
+### Backup Runtime CLI acceptance
+
+Command `backup:runtime create/verify` telah tersedia pada `main`. CI workflow menjalankan pemeriksaan CLI berikut; ini bukan restore drill atau bukti backup production lengkap.
+
+- **BACKUP-RUNTIME-001 — maintenance confirmation:** `create` harus gagal bila `BACKUP_MAINTENANCE_CONFIRMED=true` tidak diset; tidak boleh memulai dump/copy tanpa operator memastikan ingress, API, worker, dan proses tulis dihentikan.
+- **BACKUP-RUNTIME-002 — safe filesystem preflight:** `create` harus menolak symlink yang menyamar sebagai temporary upload; jangan mengikuti path yang dapat keluar dari root yang diizinkan.
+- **BACKUP-RUNTIME-003 — encrypted recovery-set contents:** recovery set tidak menyimpan `database.dump` atau `media.tar.gz` plaintext dan harus berisi tepat tiga artifact sesuai manifest.
+- **BACKUP-RUNTIME-004 — artifact verification:** `verify` memvalidasi HMAC manifest, checksum, AES-GCM authentication, PostgreSQL dump readability via `pg_restore --list`, dan media archive structure via `tar -tzf`; valid set menghasilkan `ARTIFACT_VERIFIED`.
+- **BACKUP-RUNTIME-005 — tamper/extra-file rejection:** `verify` menolak file plaintext tambahan dan artifact terenkripsi yang checksum/authentication-nya berubah; tidak mengubah recovery set menjadi valid dengan mengabaikan extra/tampered content.
+
+Batas bukti: CI #3428 pada exact `main` SHA menjalankan CLI checks di atas. CI tidak menjalankan restore ke database production, tidak membuktikan backup set atomik lintas PostgreSQL/filesystem, scheduler/off-site/PITR, atau restore drill; semua itu tetap deployment gates pada D9.
+
 ### Retention cross-domain acceptance tests
 
 - **RETENTION-PII-001 — participant with immutable finance references:** saat Participant telah jatuh tempo tetapi masih direferensikan PaymentTransactionParticipantAllocation/Refund/history, worker melakukan ANONYMIZE terhadap atribut PII yang disetujui, mempertahankan row/FK opaque minimum, tidak menghapus ledger atau fakta uang, dan melepas RetentionSubject source pointer hanya setelah commit.
