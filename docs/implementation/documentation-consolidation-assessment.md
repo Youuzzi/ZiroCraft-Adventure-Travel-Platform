@@ -871,3 +871,15 @@ Setelah koreksi, seluruh 120 model Prisma memiliki semua scalar field yang terca
 Catatan: pemeriksaan ini membandingkan nama tabel dan scalar field Prisma terhadap Data Dictionary. Pemeriksaan lanjutan tetap diperlukan untuk tipe/nullability/default setiap kolom, raw SQL trigger/constraint, index, migration ordering, dan perbedaan intentional antara Prisma model dan SQL migration. Ini bukan pengganti DDL/preflight review.
 
 **Status D4:** Data Dictionary telah diperbaiki pada level field inventory dan baseline main. DDL Design, Logical Schema, schema readiness, dan blueprint gap masih perlu direkonsiliasi agar tidak ada definisi physical schema kedua, status CURRENT/TARGET yang salah, atau dependency migration yang hilang.
+### 6.6.3 Sinkronisasi DDL dengan schema main dan status migration
+
+`postgresql-ddl-design.md` diperbarui untuk menghilangkan klaim bahwa Team Directory dan MediaAsset lifecycle masih berada pada branch PR #137. Koreksi meliputi:
+
+- `team_member_profiles`, `team_member_profile_revisions`, dan `team_member_profile_revision_media` kini dicatat sebagai schema `main`; kolom revision yang benar adalah `status`, bukan `publication_state`; media association memakai composite owner/revision FK yang juga memuat `team_member_profile_id`; TeamMemberProfile memiliki `version` untuk optimistic concurrency.
+- `MediaAsset.storage_object_version`, `public_delivery_blocked_at`, `storage_delete_reserved_at`, `storage_delete_started_at`, dan `storage_deleted_at` sudah tersedia pada Prisma/migration `main` setelah PR #137. Kolom tersebut bukan target additive; runtime/provider/production readiness tetap status terpisah.
+- `MediaAsset.storage_object_version` didokumentasikan sebagai varchar(500), mengikuti Prisma `main`, bukan varchar(240).
+- First Owner bootstrap command kini dicatat sebagai capability yang telah digabung ke `main`; status runtime dan deployment tetap harus dibuktikan terpisah.
+- Baseline DDL yang stale 114/28 diperbarui menjadi 120 Prisma models dan 37 migration directories pada SHA main `65e13f52b537bfb7b213f3952837963a36d6e938`, CI #3428 SUCCESS. Snapshot 100/876 dan 114/28 dipertahankan hanya sebagai provenance historis.
+- Urutan migration kini menyatakan Team Directory dan MediaAsset/RetentionSubject/RetentionAssignment MediaAsset cleanup telah berada pada main; generic typed Booking/Participant retention, direct Legal Hold FK, dan canonical policy duration masih target additive.
+
+Status D4 saat ini: Data Dictionary scalar-field inventory telah cocok dengan 120 model Prisma; delapan ketidaksesuaian diperbaiki. DDL stale branch/current-status claims juga diperbaiki. Logical Schema, schema readiness, dan schema-gap blueprint masih mengandung duplikasi serta snapshot historis yang perlu dipisahkan; pemeriksaan tipe/default/nullability, SQL trigger/index, dan migration dependency belum final.
