@@ -549,7 +549,7 @@ DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry Midtrans berdasarkan kon
 
 Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai indeks keputusan canonical.
 
-### 10. MediaAsset lifecycle migration readiness — OPEN — ENGINEERING
+### 10. MediaAsset lifecycle migration readiness — snapshot sebelum PR #137 merged (superseded)
 
 The target schema is not migration-ready merely because the clean baseline migration succeeds. Before implementation/activation, the following gates must be completed in order:
 
