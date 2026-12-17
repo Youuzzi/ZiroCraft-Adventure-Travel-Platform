@@ -21,6 +21,16 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 Spesifikasi ini mendefinisikan target integrasi. Audit repository frontend terpisah menemukan route `/`, `/destinations`, `/packages`, `/dashboard`, `/dashboard/[section]`, dan `/login`. Home masih memakai konten editorial/tiles statis, katalog menampilkan empty state, Dashboard berisi placeholder, dan Login baru mengirim request dasar ke `/auth/login`. Belum ditemukan integrasi fitur CMS, Team Directory, Booking/Checkout, Catalog/Pricing/Scheduling, Finance, proteksi route Dashboard, alur MFA, automated test, atau browser E2E.
 
+Temuan implementasi frontend yang perlu dipertahankan dalam rekonsiliasi:
+- Halaman publik belum mengambil konten dari CMS/Catalog. Tile kategori perjalanan di Home bersifat inspirasi editorial, bukan katalog produk; jangan menganggapnya data NUN yang telah dikonfirmasi.
+- Header publik tidak menampilkan tautan Login, sesuai keputusan produk. Route `/login` ada sebagai entry point Admin terpisah.
+- Halaman Login mengirim `POST /auth/login` dengan cookie credentials, tetapi belum menangani respons MFA challenge atau memverifikasi sesi sebelum mengarahkan ke Dashboard. README frontend juga menyatakan autentikasi dan akses data terlindungi belum selesai.
+- Dashboard dan seluruh section masih berupa shell/placeholder. Belum ada route guard/session verification, CMS editor, Team Directory UI, Booking, checkout, Finance, atau operasi trip yang terhubung ke backend.
+- Helper `apiRequest` belum menetapkan `credentials: include` atau mekanisme `X-CSRF-Token` secara default; integrasi cookie-authenticated harus menyelesaikan hal ini sebelum dipakai pada mutasi Admin.
+- Frontend memakai Node.js `>=22`, Next.js 15.5, React 19, dan npm; backend memakai Node.js 26, Rush, dan PNPM. Perbedaan toolchain perlu dicatat dan diuji saat integrasi, bukan diasumsikan kompatibel tanpa verifikasi.
+- Repository frontend belum memiliki test files atau test script. CI hanya menjalankan lint, format check, typecheck, dependency audit, dan build.
+- Arah visual pada kode/dokumen frontend saat ini masih memakai clay accents, gradient, dan rounded-card-heavy; ini bertentangan dengan arah NUN yang telah disetujui (charcoal/black-white, forest green, gold, warm neutral; tanpa terracotta/clay dan gradient). Dokumen frontend di repository tersebut juga masih berbahasa Inggris, sehingga perlu dilokalkan ke Bahasa Indonesia.
+
 | Fitur | Bukti API/backend | Status frontend |
 |---|---|---|
 | Booking, checkout, Payment/Midtrans, dan Private Trip Request/Offer | Tidak ditemukan controller/runtime checkout atau Request/Offer pada `main`; schema Request/Offer bukan bukti workflow runtime | `TARGET`; repository frontend hanya memiliki shell dan placeholder, belum ada UI checkout/Booking/Private Trip atau integrasi API |
