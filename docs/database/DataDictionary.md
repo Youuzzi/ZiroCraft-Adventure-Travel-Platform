@@ -316,9 +316,10 @@ Pada schema baseline, retention_subjects masih menggunakan pasangan polymorphic 
 
 | Target object/field | Semantik dictionary | Status |
 |---|---|---|
+| DataRetentionPolicy.retention_duration_value | Nilai durasi positif pada policy yang disetujui; menggantikan representasi legacy retention_days | Future target. retention_days positif dipetakan menjadi value yang sama; jangan menebak nilai untuk NULL/0/invalid ACTIVE policy. |
+| DataRetentionPolicy.retention_duration_unit | Satuan kalender DAY, MONTH, atau YEAR | Future target. Legacy retention_days positif dipetakan ke DAY; policy invalid/quarantined tidak boleh diaktifkan. |
 | RetentionSubject.participant_id / booking_id | Typed source untuk Booking atau Participant; MediaAsset tetap subject type terpisah | Future target; tidak ada generic Booking/Participant worker pada NUN V1. |
-| RetentionAssignment.retention_duration_value | Nilai durasi numerik yang disalin sebagai snapshot immutable | DAY/MONTH/YEAR ditetapkan melalui retention_duration_unit; bukan TTL global atau inferred upload timestamp. |
-| RetentionAssignment.retention_duration_unit | Satuan durasi kalender DAY, MONTH, atau YEAR | Future target untuk typed Booking/Participant assignment; MediaAsset cleanup V1 tetap memakai policy/assignment yang disetujui. |
+| RetentionAssignment duration/policy snapshot | Immutable snapshot value/unit, policy category/version, action, dan trusted lifecycle basis/due information | Future target; tidak boleh membuat assignment dari TTL global, upload timestamp, atau inferred start event. |
 | LegalHoldSubject.retention_subject_id | Direct typed FK ke RetentionSubject | Future target; legacy polymorphic mapping harus dipreflight dan unresolved/ambiguous mapping fail-closed. |
 
 D2 memiliki keputusan kebijakan retensi operasional; D8 memiliki privacy/erasure boundary; D9 memiliki worker dan Legal Hold runtime. Retensi bukan auto-delete date. Durasi dan dasar retensi Finance tidak boleh diasumsikan. Constraint, typed FK, trigger, index, dan migration order untuk target ini dimiliki DatabaseDesign.md.
