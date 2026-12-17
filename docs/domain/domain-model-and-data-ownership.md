@@ -545,7 +545,7 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - Scanner downgrade/risiko setelah publikasi memblokir delivery segera; rescan CLEAN tidak otomatis membuka kembali delivery. Pembukaan ulang memerlukan MakeMediaPublic owner approval dengan permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, AuditEvent, dan Outbox invalidation.
 - `storage_delete_reserved_at` tidak dapat dibersihkan untuk membuka kembali asset; `storage_delete_started_at` ditetapkan setelah final dependency/Legal Hold checks sebelum destructive provider request; `storage_deleted_at` hanya setelah exact pinned object version dipastikan tidak ada. Metadata MediaAsset dipertahankan sebagai tombstone non-deliverable.
 
-#### 2.23.1 MediaAssetUploadIntent — target lifecycle
+#### 2.23.1 MediaAssetUploadIntent — lifecycle yang tersedia pada main
 Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DELETED.
 - AUTHORIZED → UPLOADED hanya setelah completion mem-pin exact provider object version/checksum dan recheck asset lifecycle latches.
 - UPLOADED → CLAIMED hanya satu kali setelah aggregate pemilik mengikat intent/asset yang tepat; CLAIMED Finance evidence tidak pernah masuk orphan cleanup.
@@ -578,6 +578,8 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
 #### 2.27 Legal Hold dan retensi
+> Batas implementasi saat ini: `RetentionSubject`/`RetentionAssignment` pada `main` mendukung `MEDIA_ASSET` dan digunakan oleh Media Cleanup Worker. Ini belum menjadi retention worker generik Booking/Participant atau Finance evidence archive. `LegalHoldCase`/`LegalHoldSubject` schema tidak otomatis membuktikan workflow Admin create/close atau enforcement lintas domain sudah tersedia.
+
 - LegalHoldCase: OPEN, CLOSED. OPEN menahan hanya RetentionSubject yang tertaut melalui FK LegalHoldSubject; CLOSED melepas hold setelah proses penutupan tercatat. Create/close mengunci seluruh RetentionSubject tertaut dalam urutan UUID menaik sebelum LegalHoldCase. Hold yang commit sebelum destructive DB commit menghentikan tindakan; hold setelah DB commit menghentikan propagation eksternal yang belum berjalan, tetapi tidak memulihkan data yang sudah terhapus.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan canonical `retention_duration_value` + `retention_duration_unit` (`DAY`/`MONTH`/`YEAR`); `retention_days` hanya dipertahankan sebagai legacy compatibility/backfill selama migrasi dan bukan field kontrak policy baru. Perhitungan MONTH/YEAR memakai kalender, bukan konversi tetap 30/365 hari. NUN telah menerima minimum operasional peserta `12 MONTH` kalender setelah trip selesai; legal basis/approver formal serta durasi kategori lain tetap menunggu persetujuan NUN/legal owner. Tidak ada default universal.
 - RetentionAssignment: PENDING, PROCESSING, RETRY, ON_HOLD, PROPAGATION_PENDING, COMPLETED, WAIVED. ON_HOLD menahan assignment/propagation; setelah hold ditutup, re-evaluation worker melanjutkan hanya target yang belum selesai. COMPLETED hanya setelah semua target terkonfirmasi; WAIVED memerlukan keputusan beralasan dan audit.
