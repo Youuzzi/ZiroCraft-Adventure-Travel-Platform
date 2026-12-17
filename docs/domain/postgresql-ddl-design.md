@@ -429,7 +429,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 
 ## 9. Status implementasi dan invariant yang perlu dipertahankan
 
-Relasi dan aturan domain awal diwujudkan pada Prisma baseline migration 0001 dan SQL integrity migration 0002. Security delta diwujudkan pada migration 0003–0005; seluruh chain wajib diuji pada PostgreSQL 18.7 kosong sebelum merge.
+Relasi dan aturan domain awal diwujudkan pada Prisma baseline migration 0001 dan SQL integrity migration 0002; security delta awal pada migration 0003–0005 adalah provenance historis, bukan pekerjaan yang belum di-merge. Untuk setiap migration baru, jalankan clean-chain test pada PostgreSQL 18.7 serta populated-database preflight yang sesuai dengan perubahan; CI current main #3428 SUCCESS pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` tidak menggantikan preflight database klien atau production deployment.
 
 1. **FK Booking ke Offer:** Offer dibuat lebih dahulu; Booking dibuat saat acceptance. Tidak ada siklus FK.
 2. **Snapshot Offer:** jadwal, Meeting Point reference/snapshot, itinerary, product, line items, currency, dan terms dibekukan setelah SENT; perubahan material membuat revision baru.
@@ -518,7 +518,7 @@ Migration pada database berisi data diperlakukan forward-only. Jangan membuat do
 
 SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
 
-Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 28 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
+Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 37 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
 
 
 ### 12.5 Riwayat cleanup SG-001 — upload KTP (M1A sudah diterapkan)
