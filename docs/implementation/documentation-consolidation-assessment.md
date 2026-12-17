@@ -348,6 +348,9 @@ D3 menjadi satu-satunya pemilik definisi aggregate, entity, ownership, lifecycle
 - TeamMemberProfile adalah CMS Team Directory; CrewProfile/CrewRoster adalah operations roster; tidak ada automatic guide assignment.
 - Manifest adalah read model peserta terdaftar; bukan attendance/check-in.
 - Departure ABORTED setelah trip dimulai adalah internal NUN SOP, bukan automated remedy workflow.
+- MeetingPoint dipilih saat Booking dari opsi konfigurasi produk/Departure yang valid; pilihan yang disetujui disimpan sebagai snapshot Booking dan tidak berubah ketika konfigurasi katalog diperbarui.
+- TripExecution merepresentasikan pelaksanaan aktual saat Departure dimulai; bukan PRE_TRIP preparation/readiness. Checklist V1 hanya ON_TRIP/POST_TRIP bila disetujui, bukan attendance/check-in.
+- `CrewAssignment` yang ada pada schema adalah fakta kru aktual yang terpisah dan deferred; tidak digunakan/dibuat/diekspose pada runtime/API NUN V1. Roster sederhana per Departure menggunakan DepartureCrewRosterEntry.
 - MediaModule memiliki MediaAsset/MediaAssetUploadIntent lifecycle; domain module memiliki source/association ownership.
 - Finance facts, payout attempts, reconciliation, and audit records bersifat append-only sesuai kontrak; tidak ada cascade delete atas financial history.
 ## 12. Crosswalk section-level — Arsitektur dan Backend (D6)
