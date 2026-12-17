@@ -164,7 +164,7 @@ Pertahankan route dan DTO tepat seperti pada [Kontrak API CMS/Catalog](../api/ap
 | Payment | Tidak ada jalur upload pada NUN V1; transaksi Midtrans diakui dari callback/status provider tervalidasi. Upload intent + PaymentSubmission hanya generic manual-payment extension untuk instalasi lain dan tidak menjadi route NUN | PAYMENT_PROOF (generic extension only) | RESTRICTED |
 | Refund | Refund payout-attempt proof upload intent dan alur completion payout-attempt | REFUND_PROOF | RESTRICTED |
 | PaymentException RETURN_FUNDS | `POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents`, lalu finalisasi payout attempt sukses dan resolution RETURN_FUNDS | REFUND_PROOF, target `payment_exception_return_payout_attempt_id` (M3B migration) | RESTRICTED |
-| RefundPayoutException | `POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents`, lalu verify/reject | REFUND_PROOF, target `refund_payout_exception_id` (M3B2 PR #133) | RESTRICTED |
+| RefundPayoutException | `POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents`, lalu verify/reject | REFUND_PROOF, target `refund_payout_exception_id` (M3B2) | RESTRICTED |
 | Finance | `POST /admin/finance/expenses/{expenseId}/attachment-upload-intents`, lalu route asosiasi attachment | EXPENSE_ATTACHMENT | RESTRICTED |
 
 Bentuk request/response/error tepat tetap dimiliki dokumen API kanonis. Field yang hilang atau konflik semantik harus diajukan sebagai discrepancy kontrak, bukan dikarang pada frontend/runtime.
