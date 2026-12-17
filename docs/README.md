@@ -61,9 +61,9 @@ Dokumentasi dibagi menjadi sepuluh domain (D1–D10). Setiap domain memiliki pem
 
 - [Testing Strategy](testing/TestingStrategy.md) — test catalog, test IDs, test layers, acceptance, dependency, dan release gates.
 
-## T — Implementation Progress
+## T — Progress Implementasi
 
-- [Implementation Progress](implementation/ImplementationProgress.md) — satu-satunya tracker progres implementasi: checkbox, dependency, PR/commit, test/CI evidence, blocker, dan tanggal verifikasi.
+- [Progress Implementasi](implementation/ImplementationProgress.md) — satu-satunya tracker progres implementasi: checkbox, dependency, PR/commit, test/CI evidence, blocker, dan tanggal verifikasi.
 
 ## Aturan sumber kebenaran
 
