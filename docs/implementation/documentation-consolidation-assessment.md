@@ -1371,3 +1371,9 @@ CMS Runtime previously required every implementation PR to update the spec, API 
 ## 6.38 RefundPayoutException dependency status
 
 RefundPayoutException runtime appendix sebelumnya menutup dengan kalimat bahwa M3C, M3D, dan SG-008 completion/scanning tetap merupakan paket terpisah tanpa membedakan statusnya. Ini berpotensi membuat pembaca mengira shared Media Runtime masih merupakan pekerjaan M3B2 yang belum tersedia. Penutup kini membedakan: M3C typed reconciliation sudah memiliki subset persistence/service pada main; M3D Finance export tetap scope terpisah; SG-008 completion/scanning tersedia sebagai shared Media Runtime dan telah terintegrasi pada proof path M3B2 melalui PR #137.
+
+## 6.39 Backup capability boundary dan worker inventory
+
+- Backup command source telah dicocokkan dengan Backup & Recovery: implementasi pada main hanya membuat dan memverifikasi recovery set PostgreSQL + Media Storage terenkripsi secara manual. Tidak ada restore command, scheduler, off-site replication, PITR, CMS backup history/export, atau restore drill yang boleh diklaim tersedia.
+- Kalimat pada Backup & Recovery yang sebelumnya dapat dibaca sebagai capability V1 yang sudah aktif kini menyatakan bahwa scheduled/off-site backup, CMS export, dan controlled restore adalah target desain, bukan status implementasi.
+- Operational Readiness worker inventory diselaraskan dengan baseline: scanner, safe-variant generation, cleanup; cache invalidation hanya pada provider mode yang memakai external cache.
