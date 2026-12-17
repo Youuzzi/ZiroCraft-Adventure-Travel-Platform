@@ -249,28 +249,28 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 
 | Jenis event | Pemilik | Diterbitkan setelah |
 |---|---|---|
-| `cms.content.published.v1` | CMS Page/SiteConfiguration | Published Page or SiteConfiguration revision commit |
-| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner changes to UNPUBLISHED while published revision/history is retained |
-| `cms.team_member.published.v1` | CMS Team Profile | TeamMemberProfile published pointer commit |
-| `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate menjadi INACTIVE |
-| `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
-| `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
-| `media.asset.upload_authorized.v1` | Media | CMS/Catalog server-authorized private upload intent, MediaAsset, IdempotencyRecord, AuditEvent, and Outbox commit atomically before a create-only upload capability is issued |
-| `media.asset.cleanup_candidate.requested.v1` | Media | Upload target issuance fails after intent commit; consumer reloads revoked intent and performs no-reference/no-hold preflight before reserving cleanup; it is not yet an orphan-delete reservation |
-| `media.asset.scan_requested.v1` | Media | Verified upload completion pins exact object version, transitions UploadIntent AUTHORIZED→UPLOADED, and inserts Outbox atomically; consumer reloads authoritative asset metadata and scans only the pinned version |
-| `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
-| `media.asset.public_delivery_approved.v1` | Media | Authorized MakeMediaPublic command commits PRIVATE→PUBLIC or clears `public_delivery_blocked_at` after purpose/CLEAN/owner-association checks, with AuditEvent and Outbox atomically |
-| `finance.evidence.archive.requested.v1` | Finance/Retention | Finance archive reservation + complete typed source-map snapshot commit; archive copy is a separate worker stage |
-| `finance.evidence.original_delete.requested.v1` | Finance/Retention | Only after a matching immutable FinanceEvidenceArchive generation is VERIFIED and source mapping is complete; deletion is a separate worker stage |
-| `media.asset.orphan_cleanup.requested.v1` | Media | Atomic orphan-cleanup reservation + Outbox commit for an unreferenced EXPIRED/REVOKED object with no Legal Hold |
-| `catalog.product.published.v1` | Catalog | Product revision commit |
-| `booking.created.v1` | Booking | Booking + capacity + obligation commit |
-| `booking.cancelled.v1` | Booking | Cancellation decision commit |
-| `booking.rescheduled.v1` | Booking | Departure/CapacityAllocation move commit |
-| `payment.transaction.recognized.v1` | Payment | PaymentTransaction commit |
-| `refund.payout.succeeded.v1` | Payment | Successful payout record commit |
-| `departure.cancelled.v1` | Scheduling | Operator cancellation/resolution commit |
-| `trip.execution.completed.v1` | Operations | TripExecution completion commit |
+| `cms.content.published.v1` | CMS Page/SiteConfiguration | Commit revision Page atau SiteConfiguration yang dipublikasikan. |
+| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner berubah ke UNPUBLISHED sementara published revision dan histori tetap dipertahankan. |
+| `cms.team_member.published.v1` | CMS Team Profile | Commit published pointer TeamMemberProfile. |
+| `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate berubah menjadi INACTIVE. |
+| `cms.team_member.archived.v1` | CMS Team Profile | Aggregate berubah menjadi ARCHIVED. |
+| `cms.team_member.reordered.v1` | CMS Team Profile | Commit perubahan sortOrder/generasi direktori. |
+| `media.asset.upload_authorized.v1` | Media | CMS/Catalog membuat upload intent privat yang diotorisasi server; MediaAsset, IdempotencyRecord, AuditEvent, dan Outbox di-commit atomik sebelum create-only upload capability diterbitkan. |
+| `media.asset.cleanup_candidate.requested.v1` | Media | Penerbitan upload target gagal setelah intent di-commit; consumer memuat ulang intent yang telah dicabut dan memeriksa tidak adanya reference/Legal Hold sebelum reservasi cleanup. Event ini belum merupakan reservasi orphan-delete. |
+| `media.asset.scan_requested.v1` | Media | Penyelesaian upload terverifikasi mengikat exact object version, mengubah UploadIntent AUTHORIZED→UPLOADED, dan memasukkan Outbox secara atomik; consumer memuat ulang metadata otoritatif dan hanya memindai versi yang telah dipin. |
+| `media.asset.scan_state_changed.v1` | Media | Scanner terautentikasi meng-commit transisi terminal scan state beserta provenance. |
+| `media.asset.public_delivery_approved.v1` | Media | Command MakeMediaPublic yang berizin meng-commit PRIVATE→PUBLIC atau mengosongkan `public_delivery_blocked_at` setelah pemeriksaan purpose/CLEAN/owner-association; AuditEvent dan Outbox di-commit atomik. |
+| `finance.evidence.archive.requested.v1` | Finance/Retention | Reservasi Finance archive dan snapshot typed source-map lengkap di-commit; penyalinan archive merupakan tahap worker terpisah. |
+| `finance.evidence.original_delete.requested.v1` | Finance/Retention | Hanya diterbitkan setelah generasi FinanceEvidenceArchive yang cocok dan immutable berstatus VERIFIED serta pemetaan source lengkap; penghapusan merupakan tahap worker terpisah. |
+| `media.asset.orphan_cleanup.requested.v1` | Media | Reservasi orphan-cleanup dan Outbox di-commit atomik untuk object EXPIRED/REVOKED tanpa reference dan tanpa Legal Hold. |
+| `catalog.product.published.v1` | Catalog | Commit revision Product yang dipublikasikan. |
+| `booking.created.v1` | Booking | Commit Booking, capacity, dan obligation. |
+| `booking.cancelled.v1` | Booking | Commit keputusan cancellation. |
+| `booking.rescheduled.v1` | Booking | Commit pemindahan Departure/CapacityAllocation. |
+| `payment.transaction.recognized.v1` | Payment | Commit PaymentTransaction yang diakui. |
+| `refund.payout.succeeded.v1` | Payment | Commit record payout yang berhasil. |
+| `departure.cancelled.v1` | Scheduling | Commit pembatalan/resolusi oleh operator. |
+| `trip.execution.completed.v1` | Operations | Commit penyelesaian TripExecution. |
 
 Envelope minimum:
 
