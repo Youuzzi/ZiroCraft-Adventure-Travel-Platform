@@ -73,7 +73,7 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 - [Finance Reconciliation Importer](operations/finance-reconciliation-importer.md).
 - [Operational Readiness](implementation/operational-readiness-specification.md).
 - [RefundPayoutException Runtime](implementation/refund-payout-exception-runtime-specification.md).
-- [Departure Crew Roster Runtime](implementation/departure-crew-roster-runtime-specification.md).
+- [Departure Crew Roster Runtime](implementation/departure-crew-roster-specification.md).
 
 ## D10 — Testing, Acceptance, dan Release Readiness
 
