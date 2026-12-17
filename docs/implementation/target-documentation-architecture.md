@@ -65,6 +65,7 @@
 - `docs/domain/transaction-specifications.md`
 - Model/lifecycle dari `docs/implementation/backend-use-case-catalog.md`
 - Ownership/aggregate dari `docs/implementation/backend-data-traceability.md`
+- Roster Departure/Crew aggregate dan lifecycle dari `docs/implementation/departure-crew-roster-specification.md`
 - Invariant Private Trip, Departure, Finance, Crew, dan Team Directory dari dokumen audit terkait
 
 ### D4 — Database, schema, integrity, dan migration
@@ -86,6 +87,7 @@
 - `docs/api/api-contracts-operations-finance-outbox-v1.md`
 - `docs/api/authentication-and-authorization.md`
 - Route dan DTO dari `docs/implementation/refund-payout-exception-runtime-specification.md`
+- Roster API routes/DTO dari `docs/implementation/departure-crew-roster-specification.md`
 - API integration requirements dari `docs/implementation/frontend-integration-specification.md`
 
 ### D6 — Arsitektur sistem dan desain backend
@@ -93,7 +95,8 @@
 - `docs/architecture/backend-system-architecture.md`
 - `docs/architecture/technology-selection.md`
 - `docs/implementation/backend-module-integration-contracts.md`
-- Use-case catalog dari `docs/implementation/backend-use-case-catalog.md`; traceability dan acceptance dari D10; application integration dari `docs/implementation/backend-module-integration-contracts.md`
+- Use-case catalog dari `docs/implementation/backend-use-case-catalog.md`; application integration dari `docs/implementation/backend-module-integration-contracts.md`.
+- Roster runtime/application behavior dari `docs/implementation/departure-crew-roster-specification.md`; unique authorization, versioning, and audit rules harus diserap ke D3/D6/D8/D10, bukan menjadi domain Operations/Deployment D9.
 
 ### D7 — Pengalaman frontend dan integrasi UI
 
@@ -106,24 +109,25 @@
 - `docs/implementation/backend-authorization-matrix.md`
 - `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian CSRF/permission dari `docs/api/authentication-and-authorization.md`
-- Temuan security dari audit Identity, CMS/Media, dan Finance
+- Temuan security dari audit Identity, CMS/Media, dan Finance.
+- Roster mutating routes pada source main perlu route-level CSRF coverage verification; detail evidence dari `docs/implementation/departure-crew-roster-specification.md` harus dipetakan ke D8/D10 dan tidak dianggap selesai hanya karena `SessionAuthGuard`/`PermissionsGuard` tersedia.
 
 ### D9 — Runtime, operasi, deployment, dan recovery
 
-- `docs/implementation/cms-runtime-implementation-specification.md`
-- `docs/implementation/media-runtime-implementation-plan.md`
+- `docs/implementation/media-runtime-implementation-specification.md` sebagai parent Media Runtime.
+- `docs/implementation/cms-runtime-implementation-specification.md` dan bagian runtime dari `docs/implementation/refund-payout-exception-runtime-specification.md` sesuai ownership domain.
+- `docs/implementation/media-runtime-implementation-plan.md` hanya source/provenance aktivasi SG-008; status progresnya dimiliki T dan kontrak runtime dimiliki parent Media Runtime.
 - `docs/operations/media-runtime-provisioning.md`
 - `docs/operations/backup-and-recovery-v1.md`
 - `docs/operations/finance-reconciliation-importer.md`
 - `docs/implementation/operational-readiness-specification.md`
-- Bagian runtime dari `docs/implementation/refund-payout-exception-runtime-specification.md`
 
 ### D10 — Testing, acceptance, dan release readiness
 
-- `docs/implementation/implementation-readiness-matrix.md`
-- `docs/implementation/implementation-readiness-planning.md`
-- `docs/implementation/v1-implementation-workplan.md`
-- Ringkasan audit dan sign-off yang masih berlaku dari `docs/documentation-audit-register.md`, `docs/implementation/documentation-consolidation-assessment.md`, dan `docs/audits/`
+- `docs/implementation/backend-testing-specification.md` sebagai satu-satunya test/acceptance/release parent.
+- Traceability/test mapping dari `docs/implementation/backend-data-traceability.md` harus diserap ke D10; domain/field/route facts yang unik tetap dipindahkan ke D3/D4/D5.
+- Konten unik readiness matrix/planning/workplan dan audit register telah dipetakan ke D10/T/assessment; file sumber lama tersebut sudah dihapus pada branch dan tidak boleh diregenerasi sebagai tracker/parent kedua.
+- `docs/implementation/documentation-consolidation-assessment.md` tetap bahan crosswalk sementara sampai final verification selesai; bukan sign-off atau progress tracker.
 
 ### Tracker T
 
@@ -162,7 +166,8 @@
 ## 6. Status pekerjaan
 
 - Audit per kelompok telah dilakukan: API, Schema/Database, Business, Architecture, Backend, Frontend, Security, Testing, dan Readiness.
-- Beberapa dokumen sumber telah dikoreksi langsung pada branch dokumentasi untuk menyelaraskan status runtime, CSRF, Media, Team Directory, Backup, frontend, CI, dan baseline schema.
-- Dokumen induk D1–D10 belum seluruhnya disusun; penghapusan dokumen sumber belum dilakukan.
+- Dokumen induk D1–D10 telah tersedia pada branch; isi parent dan appendix masih menjalani rekonsiliasi konflik, duplikasi, dan cross-reference.
+- D9/D10 serta lintas D2/D4 menemukan dan memperbaiki drift status PR #137, Midtrans provider expiry, generic retention scope, Finance importer validation, backup capability boundary, dan route/source references.
+- Beberapa sumber lama sudah dihapus setelah crosswalk; sumber composite schema/roster/checkout/traceability lainnya belum dihapus karena final unique-content crosswalk dan approval cleanup belum selesai.
 - Branch dokumentasi: `docs/domain-documentation-reconciliation`.
 - `main` tidak diubah oleh pekerjaan dokumentasi ini.
