@@ -4,15 +4,15 @@
 
 ## 1. Otoritas dan kelas bukti
 
-Dokumen ini adalah canonical source untuk status schema/migration dan bukti readiness. [Logical Schema](./postgresql-logical-schema.md) memiliki relasi/invariant logis; [Data Dictionary](./postgresql-data-dictionary.md) memiliki semantik field; [DDL Design](./postgresql-ddl-design.md) memiliki target physical contract. Status di bawah membedakan source `main`, PR-only, desain target, dan penerapan per environment. Keberadaan Prisma model, migration source, test source, atau CI workflow tidak membuktikan migration telah diterapkan ke database klien/production.
+Dokumen ini mempertahankan provenance migration dan batas readiness schema. [Logical Schema](./postgresql-logical-schema.md) memiliki relasi/invariant logis; [Data Dictionary](./postgresql-data-dictionary.md) memiliki semantik field; [DDL Design](./postgresql-ddl-design.md) memiliki physical contract. Status implementasi aktual dicatat pada tracker T; test/release evidence dimiliki D10. Bagian pembuka ini adalah baseline source terkini; snapshot bertanggal di bawah hanya bukti historis dan tidak boleh menggantikan status terkini. Keberadaan source tidak membuktikan migration diterapkan ke database klien/production.
 
 Tracker progres implementasi lintas modul berada pada [Implementation Progress Checklist](../implementation/implementation-progress-checklist.md). Dokumen ini tetap canonical untuk fakta schema/migration; tabel dan checkpoint historis di bawah tidak digantikan dan tidak diubah menjadi klaim progres implementasi terbaru.
 
 | Lapisan | Status yang dapat dinyatakan | Bukti/batas |
 |---|---|---|
-| `origin/main` source | 114 Prisma models/tables, 28 migration directories pada SHA yang tercantum di atas | Snapshot source yang direkonsiliasi 15 Desember 2026; bukan hasil pemeriksaan database live. |
-| PR #137 | 120 Prisma models dan 37 migration directories pada branch snapshot | PR-only; tidak digabung ke baseline `main` dan tidak dianggap terintegrasi. |
-| CI | Catatan historis menyebut CI #2659 SUCCESS pada SHA `0845c0e…`; run tidak diambil ulang pada pekerjaan ini | Hanya task dan exact SHA yang tercakup run tersebut; bukan populated database, production, provider, runtime atau restore proof. |
+| `origin/main` source | 120 Prisma models/tables dan 37 migration directories pada exact SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (17 Desember 2026) | Baseline source setelah PR #137 merged; bukan hasil pemeriksaan database live. |
+| PR #137 | Merged ke `main` pada 17 Desember 2026 | Perubahan PR #137 bukan lagi PR-only; runtime tersedia pada source `main`, tetapi tidak membuktikan staging/VPS/production. |
+| CI | CI #3428 SUCCESS pada exact SHA `65e13f52b537bfb7b213f3952837963a36d6e938` | Hanya task dan exact SHA yang tercakup run tersebut; bukan populated database, production, provider, runtime E2E atau restore proof. |
 | Environment database | NOT VERIFIED | Tidak ada environment-specific migration ledger, catalog, preflight atau owner attestation yang diperiksa pada konsolidasi. |
 | Production | NOT VERIFIED / NOT READY berdasarkan bukti dokumen | Tidak ada klaim migration production, populated-database compatibility, backup/restore drill, atau runtime deployment. |
 
@@ -29,7 +29,7 @@ Ringkasan ini mempertahankan cakupan paket dari audit Prisma/schema. Setiap bari
 | M2A | `PublicBookingAccessGrant` dan `PublicPrivateTripRequestAccessGrant` hash-only. | Cookie/route runtime, revoke, security dan E2E. |
 | M2B | Invitation/password reset lifecycle, token hash-only, session revocation. | Provider delivery configuration dan environment proof. |
 | M2D | Participant `ACTIVE/CANCELLED/FORFEITED`, cancellation scope BOOKING/PARTICIPANT dan constraint terkait. | Runtime transaction/locking/idempotency/E2E. |
-| M2E | `CrewProfile`, `DepartureCrewRosterEntry`, version safeguards dan history snapshot. | Frontend Admin UI dan environment acceptance; bukan `CrewAssignment`. |
+| M2E | `CrewProfile`, `DepartureCrewRosterEntry`, version safeguards dan history snapshot. | Frontend Admin UI dan environment acceptance; bukan `CrewAssignment`. |\n| M2F | `TeamMemberProfile`, revision/media associations, CMS Page `TEAM_DIRECTORY`, dan Admin/Public backend routes tersedia pada `main` setelah PR #137. | Admin/public frontend integration, role mapping deployment, populated-data preflight, publication/media E2E dan staging validation. Bukan `CrewProfile` atau `DepartureCrewRosterEntry`. |
 | M2G | Audit actor provenance HUMAN/SYSTEM_WORKER/PROVIDER/BOOTSTRAP. | Pemakaian konsisten pada use case runtime. |
 | M3A | Immutable participant allocation, append-only zero-sum adjustment, Refund participant/source pointers dan DP/BALANCE sources. | Runtime allocation/refund orchestration, lock dan legacy attribution preflight. |
 | M3B | `PaymentException`, applications, return-payout attempts dan resolution persistence/lifecycle. | Provider, Admin flow, proof runtime dan E2E tetap scope terpisah. |
@@ -55,25 +55,25 @@ Ringkasan ini mempertahankan cakupan paket dari audit Prisma/schema. Setiap bari
 | SG-004 | Roster Departure sederhana M2E tersedia; `CrewAssignment` tetap deferred dan terikat TripExecution. | Frontend/Admin integration dan environment-specific release evidence terpisah. |
 | SG-005 | Durable rate-limit persistence dicatat tersedia pada `main`. | Runtime/configuration evidence mengikuti Identity/Access readiness. |
 | SG-006 | MFA expiry index decision dicatat resolved; index tak terpakai dihapus, expiry check tetap. | Tidak membuat kembali index yang tidak digunakan. |
-| SG-008 | Purpose isolation baseline pada `main`; lifecycle Media Runtime tambahan berada pada PR #137. | Jangan mencampur lifecycle/provider/worker target dengan status `main`; local scanner/runtime, staging, frontend, deployment belum terbukti oleh desain. |
-| TEAM-PROFILE-001 | TeamMemberProfile/CMS Directory schema dan backend routes disebut PR #137-only dalam checkpoint yang dirujuk. | Bukan `CrewProfile`; target UI/Admin/public E2E tetap gate; status ref harus diverifikasi sebelum implementasi berikutnya. |
-| RETENTION-MEDIA-ARCHIVE-001 | RetentionSubject/Assignment khusus Media, MediaAsset lifecycle latches, archive/source-map, dan worker lifecycle belum dinyatakan pada `main`; sebagian terdapat di PR #137. | Legal basis, duration, source mapping, object version, populated-data, restore dan Legal Hold preflight wajib sebelum worker/destructive actions. |
-| MEDIA-OUTBOX-001 | Tabel Outbox baseline tersedia; tiga lifecycle producer/consumer tidak dinyatakan lengkap pada `main`. | Tidak ada worker diaktifkan berdasar dokumen saja; atomic reservation, dedup, lease/fencing, retry/dead-letter dan no-I/O-under-lock harus diuji. |
+| SG-008 | Purpose isolation, immutable MediaAsset lifecycle fields/latches, MediaAssetVariant, typed RetentionSubject/Assignment untuk `MEDIA_ASSET`, local filesystem/ClamAV, safe variants, MediaCleanupWorker, dan backend public delivery tersedia pada `main` setelah PR #137. | V1 hanya mengaktifkan MediaAsset cleanup sesuai assignment/policy/Legal Hold fail-closed. FinanceEvidenceArchive/source map, generic Booking/Participant retention, typed Legal Hold linkage, dan Finance archive/original-delete worker tetap target terpisah; staging/VPS, populated-data/storage preflight, restore dan E2E tetap gate. Cache invalidation hanya provider mode. |
+| TEAM-PROFILE-001 | TeamMemberProfile/CMS Directory schema, revision/media associations, CMS Page `TEAM_DIRECTORY`, dan Admin/Public backend routes tersedia pada `main` setelah PR #137. | Bukan `CrewProfile`; Admin/public frontend UI, role mapping deployment, publication/media E2E, dan staging validation tetap gate. CTA WhatsApp tidak membuat Booking/PrivateTripRequest. |
+| RETENTION-MEDIA-ARCHIVE-001 | RetentionSubject/Assignment dan MediaAsset lifecycle/cleanup tersedia pada `main` hanya untuk typed subject `MEDIA_ASSET`. | Generic Booking/Participant retention, Finance archive/source map, direct typed Legal Hold linkage, dan Finance archive/original-delete lifecycle bukan V1 runtime. Legal basis/duration kategori dan populated-data/restore preflight tetap diperlukan sebelum destructive policy/worker tambahan di masa depan. |
+| MEDIA-OUTBOX-001 | Outbox baseline serta Media scan/variant/cleanup lifecycle yang digunakan oleh runtime PR #137 tersedia pada `main`. | Finance archive/original-delete producers/consumers dan generic cross-domain retention propagation tetap target terpisah; jangan membangun atau mengaktifkannya untuk NUN V1. |
 | FINANCE-EXPORT-001 / M3D | `finance_report_export_jobs` belum menjadi baseline persistence yang dinyatakan tersedia. | Separate from Media archive; requester-only access, immutable scope, private artifact, expiry dan lease/fencing masuk desain sebelum implementasi. |
 
 ## 4. Batas `main`, PR #137 dan target design
 
 ### `origin/main`
 
-Baseline source pada `0845c0eb2359f99bc289b1cbee798f85748bb57d` mencatat 114 Prisma models/tables dan 28 migration directories. Status packages M1A–M1D, M2A/M2B/M2D/M2E/M2G, M3A/M3B/M3B2/M3C/M3E/M3F di atas mengikuti cross-audit yang telah disetujui. Ketersediaan schema bukan bukti semua controller/use case/provider sudah tersedia.
+Baseline source terkini adalah `65e13f52b537bfb7b213f3952837963a36d6e938` (17 Desember 2026), dengan 120 Prisma models/tables dan 37 migration directories setelah PR #137 merged. Status paket M1A–M1D, M2A/M2B/M2D/M2E/M2F/M2G, M3A/M3B/M3B2/M3C/M3E/M3F dan SG-008 di atas mengikuti source `main`. Ketersediaan schema/runtime tidak membuktikan seluruh workflow Booking/Payment, UI, provider onboarding, atau environment deployment siap.
 
 ### PR #137
 
-Branch `origin/feat/sg008-media-runtime-rush-main` pada snapshot `1e3beda2e99f022da22f2becea964529cd656029` mencatat perubahan additive Media Runtime/Media lifecycle, local filesystem dan ClamAV, Team Directory, serta bagian retention/worker sesuai sumber audit. PR tidak diasumsikan merged, deployable, atau aman diintegrasikan tanpa review diff, exact-head CI, compatibility/preflight dan runtime evidence tersendiri. Angka branch tidak boleh menggantikan baseline main.
+Branch `origin/feat/sg008-media-runtime-rush-main` pada snapshot `1e3beda2e99f022da22f2becea964529cd656029` adalah provenance branch sebelum merge. PR #137 telah merged ke `main` pada 17 Desember 2026; perubahan yang dibawanya kini termasuk baseline source `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`. Merge/CI tidak membuktikan populated-client compatibility, staging/VPS, production, frontend, provider onboarding, atau restore readiness.
 
 ### Target design
 
-Logical schema, Data Dictionary dan DDL memuat target contracts yang mungkin belum ada pada `main`. Target-only termasuk typed retention/Legal Hold generik, Finance archive/source map, MediaAsset lifecycle columns/latches dan M3D export sesuai gap register. Setiap target harus memiliki source/migration commit dan approval sebelum disebut implemented.
+Logical schema, Data Dictionary dan DDL memuat target contracts yang mungkin belum ada pada `main`. Target-only yang tersisa mencakup generic Booking/Participant retention dan typed Legal Hold linkage, FinanceEvidenceArchive/source map/original-delete, serta M3D export. MediaAsset lifecycle columns/latches dan MediaAsset-only RetentionSubject/Assignment bukan lagi target-only; semuanya tersedia pada `main` setelah PR #137. Setiap target masa depan harus memiliki source/migration commit dan approval sebelum disebut implemented.
 
 ## 5. Migration dependency DAG dan urutan
 
@@ -87,7 +87,7 @@ M0 baseline/preflight
 ├─ M2C generic identity policy (after M1A; separate Core work)
 ├─ M2D participant lifecycle ──> M3A participant allocations/refund sources
 ├─ M2E Departure roster (independent)
-├─ M2F Team Directory (PR #137-only in referenced snapshot)
+├─ M2F Team Directory (merged to main through PR #137)
 ├─ M2G audit provenance
 └─ M1D ──> M3B PaymentException ──┐
       └──> M3B2 RefundPayoutException ──> M3C typed reconciliation ──> M3D export
