@@ -1,14 +1,10 @@
 # Rencana Implementasi Runtime Media SG-008
 
-> Dokumen ini hanya mengatur urutan penyelesaian dan aktivasi Media Runtime. Kontrak teknis kanonis berada pada [Media Runtime Implementation Specification](./media-runtime-implementation-specification.md); kontrak API per domain pada D5; acceptance/release gate pada [Backend Testing Specification (D10)](./backend-testing-specification.md); status pekerjaan, blocker, PR, commit, dan test evidence aktif hanya pada [Implementation Progress Checklist (T)](./implementation-progress-checklist.md).
+> Dokumen ini hanya mengatur urutan penyelesaian dan aktivasi Media Runtime. Kontrak teknis kanonis berada pada [Media Runtime Implementation Specification](./media-runtime-implementation-specification.md); kontrak API per domain pada D5; acceptance/release gate pada [Backend Testing Specification (D10)](./backend-testing-specification.md); status pekerjaan, blocker, PR, commit, dan test evidence aktif hanya pada [Implementation Progress](./implementation-progress-checklist.md).
 
 ## 1. Baseline dan sumber kebenaran
 
-- PR #137 telah merged ke `main` pada 17 Desember 2026.
-- Baseline source setelah merge: `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`, 120 Prisma models/tables, 37 migration directories; CI #3428 SUCCESS pada exact SHA tersebut.
-- Baseline source/CI tersebut bukan bukti populated database, staging/VPS, production, restore drill, provider onboarding, atau current branch CI.
-- Shared Media Runtime, CMS Page/Team Directory media association, safe variants, scanner/variant/cleanup lifecycle, dan public delivery backend tersedia pada source `main`. Rincian exact runtime settings, role, locking, lifecycle, failure handling, dan capability boundaries hanya dimiliki D9 parent.
-- Jangan menyalin status implementasi ke dokumen ini. Perubahan status hanya dicatat pada T.
+Dokumen ini adalah rencana transisi/aktivasi. Detail runtime, role, locking, lifecycle, failure handling, dan capability boundaries dimiliki spesifikasi Media Runtime dan Provisioning. Status pekerjaan, blocker, PR, commit, dan test evidence hanya dicatat pada Implementation Progress.
 
 ## 2. Gerbang sebelum aktivasi per environment
 
@@ -23,7 +19,7 @@
 | Tahap | Pekerjaan | Bukti keluar |
 |---|---|---|
 | 1 | Tutup preflight database dan storage target | Exact migration/catalog evidence, object manifest, checksum/version reconciliation, seluruh blocker diputuskan tanpa destructive guess |
-| 2 | Verifikasi runtime lokal yang sudah tersedia pada main | Persistent filesystem, ClamAV, scanner/variant/cleanup worker, role boundary, no-store, health/monitoring |
+| 2 | Verifikasi runtime lokal sesuai kontrak D9 | Persistent filesystem, ClamAV, scanner/variant/cleanup worker, role boundary, no-store, health/monitoring |
 | 3 | Tutup integrasi CMS/Catalog yang masih menjadi gap | Domain upload-intent/complete/list/detail, safe variant, association/publish/unpublish, authorization dan E2E |
 | 4 | Tutup proof lifecycle RefundPayoutException | Proof upload/complete/read, exact payout-attempt binding, scan boundary, audit dan authorization |
 | 5 | Implementasikan Finance Expense attachment dan PaymentException RETURN_FUNDS proof/claim bila masuk scope yang disetujui | Target binding, claim satu kali, idempotency, audit, private binary-read, PostgreSQL concurrency/E2E |
