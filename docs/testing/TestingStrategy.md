@@ -863,7 +863,7 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 
 ## 12. Gerbang kualitas CI
 
-Gerbang CI backend wajib mencakup Rush install, Prisma validation/client generation, migration deployment, PostgreSQL schema/catalog assertions, Media Runtime/Team Directory/retention assignment behavior tests, M1–M3 SQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, build, typecheck, dan test. Formatting hanya menjadi gate bila workflow secara eksplisit menjalankannya. Exact workflow/run evidence dicatat pada Implementation Progress.
+Gerbang CI backend wajib mencakup Rush install, Prisma validation/client generation, migration deployment, PostgreSQL schema/catalog assertions, Media Runtime/Team Directory/retention assignment behavior tests, M1–M3 SQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, build, typecheck, dan test. Formatting hanya menjadi gate bila workflow secara eksplisit menjalankannya. Exact workflow/run evidence dicatat pada Progress Implementasi.
 
 Setiap PR yang mengubah schema wajib menjalankan clean migration dan catalog assertions. Setiap PR use case wajib menjalankan unit/integration tests relevan dan negative authorization. Test yang memerlukan provider eksternal menggunakan deterministic fake/sandbox, bukan live production credential.
 
@@ -873,7 +873,7 @@ Release gate minimum:
 3. Critical concurrency suite hijau.
 4. Security negative tests dan data leak tests hijau.
 5. OpenAPI/API contract tidak drift.
-6. Dokumentasi, traceability, lifecycle, serta Implementation Progress diperbarui.
+6. Dokumentasi, traceability, lifecycle, serta Progress Implementasi diperbarui.
 7. Tidak ada critical/high vulnerability atau exception yang belum disetujui.
 
 ## 13. Kriteria pengecualian
@@ -1161,7 +1161,7 @@ Acceptance CLI `backup:runtime create/verify` harus menjalankan pemeriksaan beri
 - **BACKUP-RUNTIME-004 — artifact verification:** `verify` memvalidasi HMAC manifest, checksum, AES-GCM authentication, PostgreSQL dump readability via `pg_restore --list`, dan media archive structure via `tar -tzf`; valid set menghasilkan `ARTIFACT_VERIFIED`.
 - **BACKUP-RUNTIME-005 — tamper/extra-file rejection:** `verify` menolak file plaintext tambahan dan artifact terenkripsi yang checksum/authentication-nya berubah; tidak mengubah recovery set menjadi valid dengan mengabaikan extra/tampered content.
 
-Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak membuktikan backup set atomik lintas PostgreSQL/filesystem, scheduler/off-site/PITR, atau restore drill; semua itu tetap deployment gates pada D9. Exact CI/run evidence dicatat pada Implementation Progress.
+Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak membuktikan backup set atomik lintas PostgreSQL/filesystem, scheduler/off-site/PITR, atau restore drill; semua itu tetap deployment gates pada D9. Exact CI/run evidence dicatat pada Progress Implementasi.
 
 ### Retention cross-domain acceptance tests
 
@@ -1400,7 +1400,7 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 
 ## 17. Traceability kebutuhan dan acceptance
 
-> Bagian ini menghubungkan kebutuhan, aturan bisnis, invariant API/schema, test ID, lapisan pengujian, dan bukti penerimaan yang diwajibkan. Status implementasi, hasil eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada Implementation Progress.
+> Bagian ini menghubungkan kebutuhan, aturan bisnis, invariant API/schema, test ID, lapisan pengujian, dan bukti penerimaan yang diwajibkan. Status implementasi, hasil eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada Progress Implementasi.
 
 ### 17.1 Tujuan dan pengendalian perubahan
 
@@ -1426,7 +1426,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 
 ### 17.3 Prinsip pemetaan bukti
 
-Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant API/schema ke test ID, lapisan pengujian minimum, serta bentuk bukti penerimaan. Test ID adalah spesifikasi skenario; pencantuman ID tidak menyatakan bahwa kode test tersedia atau pernah dijalankan. Keberadaan file test, hasil CI, status branch, dan bukti environment dicatat hanya pada Implementation Progress.
+Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant API/schema ke test ID, lapisan pengujian minimum, serta bentuk bukti penerimaan. Test ID adalah spesifikasi skenario; pencantuman ID tidak menyatakan bahwa kode test tersedia atau pernah dijalankan. Keberadaan file test, hasil CI, status branch, dan bukti environment dicatat hanya pada Progress Implementasi.
 
 ### 17.4 Matriks traceability pengujian SG-001
 
@@ -1524,7 +1524,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 
 1. **Persiapan kontrak:** pastikan requirement, keputusan bisnis, invariant API/schema, test ID, dan acceptance criteria saling tertaut.
 2. **Pengujian implementasi:** jalankan unit, PostgreSQL integration, adapter contract, API authorization/CSRF, frontend component/accessibility, serta browser E2E sesuai risiko dan cakupan modul.
-3. **Verifikasi rilis:** jalankan pengujian wajib pada exact release-candidate SHA dan konfigurasi environment yang relevan; catat workflow run, versi provider/environment, laporan, serta waiver yang disetujui pada Implementation Progress.
+3. **Verifikasi rilis:** jalankan pengujian wajib pada exact release-candidate SHA dan konfigurasi environment yang relevan; catat workflow run, versi provider/environment, laporan, serta waiver yang disetujui pada Progress Implementasi.
 4. **Batas klaim:** hasil hanya berlaku untuk commit dan environment yang benar-benar diuji. E2E tidak menjadi syarat kelengkapan dokumentasi, tetapi menjadi gate runtime untuk workflow yang memerlukannya.
 
 ### 17.7 Perbedaan dokumentasi lengkap dan implementasi lengkap
@@ -1565,7 +1565,7 @@ PR runtime di masa depan wajib:
 - [Spesifikasi Implementasi Runtime Media SG-008](../runtime/MediaRuntime.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](../frontend/FrontendGuide.md)
 - [Spesifikasi Runtime Media](../runtime/MediaRuntime.md)
-- [Implementation Progress](../implementation/ImplementationProgress.md) — satu-satunya sumber status implementasi dan evidence aktual.
+- [Progress Implementasi](../implementation/ImplementationProgress.md) — satu-satunya sumber status implementasi dan evidence aktual.
 
 ### 17.10 Traceability keputusan Owner — 9 Desember 2026
 
@@ -1585,7 +1585,7 @@ Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation
 
 ### 17.11 SG-001 migration dan runtime acceptance gate
 
-Pengujian migration wajib membuktikan invariant schema yang relevan, termasuk tidak adanya artefak upload KTP, field alamat terenkripsi, DP tepat 50%, integritas CapacityAllocation, dan satu payout sukses per Refund. Rujukan SQL behavior/catalog test harus dipertahankan pada traceability evidence yang sesuai; status ketersediaan file dan hasil eksekusinya dicatat hanya pada Implementation Progress.
+Pengujian migration wajib membuktikan invariant schema yang relevan, termasuk tidak adanya artefak upload KTP, field alamat terenkripsi, DP tepat 50%, integritas CapacityAllocation, dan satu payout sukses per Refund. Rujukan SQL behavior/catalog test harus dipertahankan pada traceability evidence yang sesuai; status ketersediaan file dan hasil eksekusinya dicatat hanya pada Progress Implementasi.
 
 Kelulusan migration tidak membuktikan runtime checkout siap. Acceptance runtime wajib menguji transaksi penuh yang membuat Booking, peserta, context, allocation, PaymentObligation, grant, history, audit/Outbox, dan idempotency, termasuk deferred guard saat COMMIT.
 
