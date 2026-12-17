@@ -84,4 +84,4 @@ M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target uploa
 - Service tests memeriksa create, verify, reject, proof upload/read, masked metadata, AuditEvent, dan idempotency paths.
 - Rush CI harus lulus pada exact PR head sebelum merge.
 
-M3C typed reconciliation, M3D Finance export, dan SG-008 completion/scanning tetap paket terpisah.
+M3C typed reconciliation merupakan paket domain terpisah dan persistence/service subset-nya sudah tersedia pada `main`; M3D Finance export tetap scope terpisah yang belum boleh dianggap tersedia. SG-008 completion/scanning adalah shared Media Runtime yang sudah terintegrasi ke jalur proof M3B2 pada `main` setelah PR #137, bukan pekerjaan completion/scanning baru di dalam M3B2.
