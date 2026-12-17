@@ -93,6 +93,8 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 
 ### 4.4 Legal Hold dan Data Retention acceptance
 
+**Batas scope NUN V1:** persistence RetentionSubject/Assignment dan cleanup worker yang tersedia pada baseline hanya mencakup `MEDIA_ASSET`. Test ID generic di bawah mempertahankan acceptance design bersyarat untuk kemungkinan typed subject lain pada perubahan scope di masa depan; test tersebut bukan persyaratan implementasi atau release gate NUN V1. Jangan membuat generic Booking/Participant retention worker, Finance archive worker, role, atau infrastruktur tambahan berdasarkan test catalog ini. Acceptance V1 MediaAsset mengikuti kontrak D9 dan test media yang secara eksplisit terikat pada purpose tersebut.
+
 - **LEGAL-HOLD-001 — scoped hold creation:** create LegalHoldCase dengan reason/actor dan RetentionSubject references yang valid; create mengunci semua subject UUID menaik sebelum insert link; hanya subject yang tercantum yang ditahan, tidak ada hold global implisit.
 - **LEGAL-HOLD-002 — scoped deletion block:** retention worker menolak destructive DB action hanya untuk RetentionSubject yang memiliki LegalHoldCase OPEN; subject lain tetap dapat diproses sesuai assignment/policy valid.
 - **LEGAL-HOLD-003 — close and release:** close memerlukan actor/reason dan AuditEvent; close mengunci semua RetentionSubject tertaut UUID menaik lalu case; hold dilepas setelah close commit; concurrent close/replay tidak menghasilkan state atau event ganda.
@@ -119,9 +121,11 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - **RETENTION-AUTH-013 — Admin command boundary:** `legal_hold.manage` hanya membuat/menutup hold pada subject yang eksplisit; `retention_policy.manage` hanya mengelola policy metadata. Kedua permission tidak dapat mengubah assignment snapshot atau memanggil destructive worker; reason, scope, step-up, idempotency, dan AuditEvent diwajibkan.
 - **RETENTION-AUTH-014 — outbox replay cannot bypass hold:** replay/retry external retention target selalu mengulang typed-subject dan Legal Hold checks; replay tidak dapat menghapus target saat hold aktif/tidak dapat diverifikasi.
 
-Acceptance ini terutama menguji target generic retention/Legal Hold design. Pada `main`, persistence RetentionSubject/Assignment yang dibatasi `MEDIA_ASSET`, Media Cleanup Worker, dan SQL behavior tests untuk media retention assignment sudah tersedia. Generic Booking/Participant retention worker, Finance evidence archive, typed source mapping, Legal Hold workflow, provider propagation, dan executable tests lintas domain tetap OPEN — ENGINEERING.
+**Batas status dan scope:** skenario `RETENTION-*` di bagian ini adalah acceptance design bersyarat untuk typed retention lintas subject pada scope masa depan, bukan backlog wajib NUN V1. Baseline `main` hanya membuktikan persistence RetentionSubject/Assignment yang dibatasi `MEDIA_ASSET`, Media Cleanup Worker, dan SQL behavior tests untuk media retention assignment. Generic Booking/Participant retention, Finance evidence archive/source mapping, dan provider propagation tetap tidak aktif serta dikecualikan dari V1; lihat §18.7 dan D9 §11.3–§11.4. Tidak ada kewajiban membangun generic worker atau Finance archive worker untuk menutup Docs-First.
 
 ## 5. Rangkaian pengujian konkurensi kritis
+
+**Catatan scope:** baris `RETENTION-*` dalam tabel ini adalah race/locking acceptance bersyarat untuk generic retention di masa depan, bukan gerbang V1. Untuk NUN V1, hanya lifecycle `MEDIA_ASSET` yang aktif; jangan menafsirkan baris ini sebagai persetujuan untuk mengaktifkan Booking/Participant retention atau Finance archive.
 
 | Test group | Skenario | Hasil wajib |
 |---|---|---|
