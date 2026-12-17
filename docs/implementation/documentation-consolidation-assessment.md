@@ -910,3 +910,35 @@ Parent `docs/api/api-contracts-v1.md` telah direstrukturisasi dari 651 menjadi 1
 - Business policy tidak disalin ke API parent; D2 adalah source of truth. D5 hanya menjelaskan implikasi kontrak transport.
 
 Status D5: parent telah dikonsolidasikan dan link appendix diverifikasi pada branch. Appendix detail belum dihapus; semuanya tetap dibutuhkan sebagai bagian keluarga D5. Perlu final link/heading consistency pass setelah D8 dan D10 stabil.
+
+## 6.14 Konsolidasi konten D6 — Arsitektur Sistem Backend
+
+Parent `docs/architecture/backend-system-architecture.md` telah direstrukturisasi dari 277 menjadi 189 baris. Definisi arsitektur utama kini memiliki satu alur: deployment model → module boundaries/ownership → dependency → request/transaction → application surfaces → technology baseline → code layout → implementation evidence boundary.
+
+| Materi sumber | Lokasi kanonis | Hasil |
+|---|---|---|
+| Modular monolith, DB-per-client, no shared multi-tenant DB/control plane, deployment per instalasi | D6 §§1–2 | Dipertahankan sebagai keputusan arsitektur inti. |
+| Domain responsibility map | D6 §3 ringkasan; aggregate/entity/state rinci D3 | D6 tidak lagi menjadi data dictionary atau domain model kedua. |
+| Cross-domain business rules DP/refund/H-3/Booking/Payment/participant allocation | D2 dan D3 | D6 hanya mempertahankan dependency/ownership dan larangan direct cross-module writes. |
+| Public/Admin/Finance architecture | D6 §6 | Disatukan menjadi satu keputusan: website publik, satu Admin Dashboard, Finance sebagai modul peer di dalam Admin. Detail route/UX ke D7 dan API ke D5. |
+| RBAC permission list, session, CSRF, PII | D8; endpoint contract D5 | D6 tidak lagi menyimpan permission matrix atau security policy kedua. |
+| Transaction boundary, idempotency, lock order | D6 §5 ringkasan; detail kanonis D3 Transaction Specifications | Tidak ada duplicate lock-order table di parent. |
+| Node.js 26, TypeScript, NestJS 12, ESM, Rush 5.182.1, PNPM 10.27.0, Prisma 7, PostgreSQL 18/18.7, REST/OpenAPI, Vitest, Prettier | D6 §7; rationale/candidate analysis di `technology-selection.md` | Baseline teknologi disatukan tanpa menyalin seluruh evaluasi vendor. |
+| Package layout dan code boundary | D6 §8 | Dipertahankan sebagai peta target; tidak mewajibkan membuat seluruh package kosong. |
+| Detailed module ownership/use cases/invariants/acceptance per domain | `backend-module-implementation-blueprint.md` | Dipertahankan sebagai appendix D6 karena detail per-modul terlalu rinci untuk parent. Status dinamis harus dibersihkan/dirujuk ke T/D10 pada pass lanjutan. |
+| Application interfaces, cross-module orchestration, event envelope, retry/failure, transaction context | `backend-module-integration-contracts.md` | Dipertahankan sebagai appendix D6 karena kontrak teknis integrasi unik dan tidak digandakan pada parent. |
+| Full command/query/use-case inventory | `backend-use-case-catalog.md` | Dipertahankan sebagai appendix D6; perlu cross-reference consistency pass terhadap D3/D5 dan blueprint. |
+| Deployment provisioning, proxy, secrets, database identities, backup/restore, monitoring | D9 | D6 hanya mempertahankan installation model dan link; operational detail bukan bagian parent architecture. |
+| Live runtime/PR/CI/module progress | T dan D10 | Parent tidak menyimpan status progress yang berubah. Exact implementation facts tetap berada pada appendix/evidence register sampai dipindahkan. |
+
+### 6.14.1 Pemeriksaan batas arsitektur
+
+- D6 tetap menetapkan modular monolith dan DB-per-client; tidak ada shared multi-tenant database/control plane.
+- CMS TeamMemberProfile, CrewProfile/CrewRoster, dan Identity User ditegaskan sebagai konsep terpisah.
+- Scheduling memiliki capacity; Booking menggunakan port resmi Scheduling; Payment memiliki fakta pembayaran dan participant allocation ledger; Finance tidak menulis status Booking/Payment.
+- CMS mengelola content/revision; Media memiliki asset lifecycle. Domain lain tidak melakukan direct storage calls.
+- Finance berada di dalam satu Admin Dashboard, bukan subdomain/aplikasi terpisah.
+- Baseline toolchain mengikuti keputusan pada technology-selection.md: Node.js 26, NestJS 12/TypeScript ESM, Rush + PNPM, Prisma 7, PostgreSQL 18, REST/OpenAPI, Vitest. CI/toolchain evidence harus tetap merujuk exact SHA pada D10/T.
+- Tidak ada worker, role, service, adapter, package, atau infrastructure baru yang ditambahkan hanya demi pemisahan abstrak.
+
+Status D6: parent telah dikonsolidasikan pada branch. Tiga appendix backend tetap dipertahankan karena memiliki detail teknis unik; belum ada penghapusan sumber D6. D6 memerlukan final consistency pass setelah D8/D9/D10 diselesaikan.
