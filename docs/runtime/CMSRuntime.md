@@ -133,7 +133,7 @@ Owner bootstrap dan enforcement MFA mengikuti kontrak Identity/Security dan pros
 
 ## 3. Revision lifecycle dan transaction boundaries
 
-### 3.0 TeamMemberProfile lifecycle
+### 3.1 TeamMemberProfile lifecycle
 
 TeamMemberProfile tidak memakai enum status Page. Aggregate memakai `ACTIVE`, `INACTIVE`, `ARCHIVED`; revision memakai `DRAFT`, `PUBLISHED`, `SUPERSEDED`, `DISCARDED`. Publish draft memvalidasi expected draft pointer, seluruh field dan media, lalu mengaktifkan aggregate serta mengganti pointer secara atomik. Re-activate INACTIVE dapat menunjuk kembali published revision yang sama dengan expected pointer; unpublish mengubah aggregate menjadi INACTIVE dan mempertahankan published pointer; ARCHIVED terminal V1. Public query hanya membaca aggregate ACTIVE + pointer published yang konsisten.
 
@@ -143,7 +143,7 @@ TeamMemberProfileRevisionMedia menerima hanya asset CMS_CONTENT dari database in
 
 
 
-### 3.1 Page lifecycle
+### 3.2 Page lifecycle
 
 Owner status: DRAFT, PUBLISHED, UNPUBLISHED.  
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
@@ -161,7 +161,7 @@ Aturan:
 - Unpublish mengubah owner status ke UNPUBLISHED, mempertahankan published_revision_id dan revision history. Public endpoint tidak mengirim konten owner UNPUBLISHED.
 - Re-publish memerlukan draft revision baru atau explicit publish operation yang lolos expected-revision check.
 
-### 3.2 PublishPageRevision transaction
+### 3.3 PublishPageRevision transaction
 
 1. Lock Page owner (FOR UPDATE).
 2. Validasi expectedRevisionId sama dengan current_draft_revision_id.
@@ -173,7 +173,7 @@ Aturan:
 8. Insert AuditEvent dan OutboxMessage `cms.content.published.v1` dalam transaksi yang sama.
 9. Commit. Outbox menerbitkan event setelah commit; pada mode lokal public projection membaca published pointer terkini dari PostgreSQL dan memakai `no-store`, sehingga tidak membutuhkan cache invalidation worker. External cache invalidation/search-index refresh hanya berjalan bila adapter/provider terkait memang diaktifkan.
 
-#### 3.2.1 PublishTeamMemberProfileRevision transaction
+#### 3.3.1 PublishTeamMemberProfileRevision transaction
 
 1. Lock TeamMemberProfile aggregate (FOR UPDATE); validasi scope instalasi dan expectedRevisionId terhadap current draft pointer.
 2. Lock draft revision dan validasi owner ID, state DRAFT, schema/field allowlist, slug, kategori, statistik editorial, kredensial, serta batas media association.
@@ -185,12 +185,12 @@ Aturan:
 8. Archive mengubah aggregate menjadi ARCHIVED secara terminal dengan expected version/reason, mempertahankan revision/history, dan mengirim cms.team_member.archived.v1. Reorder mengubah sortOrder aggregate secara idempoten dan mengirim cms.team_member.reordered.v1.
 9. Semua consumer Outbox bersifat idempoten. Lookup publik memeriksa status ACTIVE dan published pointer; unpublish/archive tidak boleh bergantung hanya pada cache invalidation untuk menolak akses.
 
-#### 3.2.2 Aturan bersama scan-state race dan cache
+#### 3.3.2 Aturan bersama scan-state race dan cache
 
 Transaksi scanner mengunci MediaAsset yang sama sebelum mengubah scan state dan menulis event Outbox dalam transaksi yang sama. Jika asset dengan visibility PUBLIC atau published revision association berubah menjadi REJECTED atau QUARANTINED, scanner menetapkan `public_delivery_blocked_at` dan memperbarui `updated_at` secara atomik; MediaDeliveryService langsung menolak delivery berdasarkan state sumber/latch. Pada mode lokal pemeriksaan PostgreSQL per request + `no-store` membuat penolakan berlaku tanpa cache purge; consumer cache invalidation hanya diperlukan pada mode provider yang memakai cache eksternal. CLEAN hasil re-scan tidak menghapus latch; owner harus mengotorisasi ulang melalui MakeMediaPublic setelah policy dan association checks. Kegagalan consumer tidak boleh membuat asset yang tidak CLEAN dapat diakses.
 
 
-### 3.3 SiteConfiguration publication
+### 3.4 SiteConfiguration publication
 
 SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installation.
 
@@ -201,14 +201,14 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
 
-#### 3.3.1 Kontak resmi dan tautan sosial
+#### 3.4.1 Kontak resmi dan tautan sosial
 
 - Kontak publik berasal dari SiteConfigurationRevision published, bukan environment variable yang ditampilkan sebagai konten, profile draft, atau field per anggota tim.
 - WhatsApp disimpan E.164; email dinormalisasi; URL Instagram/TikTok hanya HTTPS dan host platform allowlist. Nilai kosong menghasilkan tidak ada link, bukan fallback ke akun pribadi.
 - Frontend hanya merender URL kanonis dari `GET /public/site`; jangan menyusun link dari handle mentah atau menerima URL dari query pengunjung.
 - Perubahan draft tidak mengubah website sampai publish. Publish memicu `cms.content.published.v1`; public read lokal menggunakan published pointer PostgreSQL dan `no-store`, sedangkan invalidasi header/footer/contact/social serta CTA Team Directory hanya dijalankan melalui consumer provider/cache mode bila mode tersebut diaktifkan.
 
-### 3.4 Slug dan routing
+### 3.5 Slug dan routing
 
 - Slug Page adalah routing identity; lowercase normalization dan unique expression index harus ditegakkan.
 - Rename slug adalah explicit operation dengan SlugRedirect (old slug → Page owner/current slug) dalam transaksi yang sama.
