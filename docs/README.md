@@ -85,7 +85,7 @@ Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appe
 
 - [Schema Implementation Status dan Readiness](domain/schema-implementation-status-and-readiness.md) — composite migration/provenance source; current facts sudah diselaraskan, snapshot lama masih menunggu crosswalk/disposition final.
 - [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) — migration dependency dan SG provenance yang sedang diserap ke D2/D3/D4/D10.
-- [Identity dan Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) — generic identity-document schema policy sebagai future D4/D8 design, bukan blocker NUN V1; roster/Booker/status content sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T.
+- [Identity dan Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) — generic identity-document policy target sudah diserap ke D4 Data Dictionary/DDL dan privacy boundary D8; bukan blocker NUN V1. Roster/Booker/status content juga sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; file tersisa hanya provenance.
 - [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — sumber keputusan bisnis yang sudah dipetakan ke D2.
 - [Backend Data Traceability](implementation/backend-data-traceability.md) — source mapping yang sedang diserap ke D3/D4/D5/D10.
 - [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang kontennya sudah diserap ke D2/D5/D7/D8/D10; tinggal provenance/disposition cleanup.
