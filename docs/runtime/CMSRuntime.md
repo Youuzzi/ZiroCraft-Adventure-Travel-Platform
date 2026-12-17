@@ -216,66 +216,38 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - Public lookup pada slug lama mengembalikan redirect sesuai contract; redirect chain/cycle harus ditolak.
 - Product slug adalah milik Catalog; CMS tidak membuat redirect product sendiri.
 
-## 4. Media storage adapter dan lifecycle
+## 4. Integrasi CMS dengan Media Runtime
 
-### 4.1 Ownership
+### 4.1 Ownership dan module boundary
 
-Skema SG-008 memetakan association/reference paths dan purpose-association guards secara terpisah dari lifecycle/immutability/visibility, financial-claim, dan deferred integrity triggers. Typed claim untuk bukti RETURN_FUNDS PaymentException merupakan perluasan financial-claim validation, bukan purpose-association trigger. Rincian migration/backfill dan permission ada pada [Desain SG-008 V1](../security/MediaAccessRules.md). Upload CMS hanya menetapkan `CMS_CONTENT`; aset Catalog menggunakan `CATALOG_CONTENT` dan tidak boleh muncul pada Media Library CMS.
+MediaModule memiliki MediaAsset/MediaAssetUploadIntent, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, MakeMediaPublic, safe variants, cleanup, dan retention/Legal Hold enforcement. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta asosiasi media pada CMS revision melalui typed application ports. Adapter CMS tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
-MediaAsset menyimpan metadata saja; binary berada pada storage privat yang dikelola MediaModule. `storage_key` opaque, server-generated, unik, dan tidak pernah dikirim sebagai public URL. Purpose classification dan database guards SG-008 mengikuti [Desain Isolasi Purpose Media](../security/MediaAccessRules.md). Runtime lokal menggunakan filesystem persisten, ClamAV, safe variants, public delivery backend, dan cleanup; provisioning database/storage target, verifikasi staging/VPS, dan UI frontend merupakan gerbang deployment/consumer yang terpisah.
+Kontrak umum purpose, upload, completion, scan, variant, public/private delivery, cleanup, dan Legal Hold dimiliki [Spesifikasi Media Runtime](./MediaRuntime.md). Purpose/association permission dan schema guard mengikuti [Desain Isolasi Purpose Media](../security/MediaAccessRules.md). CMS tidak mendefinisikan ulang lifecycle MediaAsset.
 
-MediaModule memiliki MediaAsset/MediaAssetUploadIntent metadata, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, dan MakeMediaPublic approval. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta CMS revision associations melalui typed Media ports; adapter tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
+### 4.2 Asosiasi media pada revision CMS
 
-### 4.2 Port interface
+- Upload CMS meminta MediaModule membuat intent dengan purpose `CMS_CONTENT` dan visibility awal `PRIVATE`; browser tidak dapat menentukan purpose, visibility, storage key, object version, atau scan state.
+- MediaAsset hanya dapat dihubungkan ke revision Page, SiteConfiguration, atau TeamMemberProfile yang dimiliki CMS. Asset Catalog memakai `CATALOG_CONTENT` dan dikelola melalui Catalog boundary, bukan CMS Media Library.
+- Attach TeamMemberProfile menolak asset yang belum `CLEAN`. Asset `PRIVATE` boleh menjadi bagian draft, tetapi tidak dapat dipublikasikan sampai seluruh publication gate MediaRuntime terpenuhi.
+- Revision dan association row yang telah dibuat bersifat immutable. Perubahan atau detach media pada draft menghasilkan revision draft pengganti; jangan mengubah association row revision lama atau menghapus binary yang masih direferensikan revision historis.
+- Publish Page/SiteConfiguration/TeamMemberProfile harus memvalidasi purpose `CMS_CONTENT`, scan `CLEAN`, visibility `PUBLIC`, `public_delivery_blocked_at IS NULL`, owner association yang tepat, dan usage role yang diizinkan dalam transaksi publication.
+- Delivery TeamMemberProfile juga mensyaratkan owner `ACTIVE` dan published pointer yang menunjuk revision pemilik asosiasi media. Draft, unpublished, inactive, atau archived profile tidak menghasilkan public media reference.
+- CMS list/read/attach hanya boleh mengakses purpose `CMS_CONTENT`. Catalog memakai permission dan purpose `CATALOG_CONTENT` tersendiri. `PAYMENT_PROOF`, `REFUND_PROOF`, `EXPENSE_ATTACHMENT`, Restricted Evidence, dan asset unclassified tidak boleh muncul pada CMS response atau Media Library. `OPERATIONAL_PRIVATE` bukan purpose V1.
+- Command MakeMediaPublic CMS memakai route/DTO D5 dan permission `cms.media.manage` dari D8; MediaModule menjalankan pemeriksaan purpose, owner association, scan/visibility/latch, step-up, reason, expected version, idempotency, AuditEvent, dan Outbox sesuai kontrak MediaRuntime. Upload intent tidak pernah menjadi jalur promosi visibility.
 
-MediaModule mengimplementasikan adapter provider-neutral berikut; CMS/Catalog/Payment/Refund/Finance mengaksesnya hanya melalui typed application ports:
+### 4.3 Public delivery dan preview CMS
 
-| Operation | Input | Output | Rule |
-|---|---|---|---|
-| createUploadIntent | server-generated key, content type, max bytes, expiry | upload target + required headers + expiry + uploadIntentId | Upload ke private quarantine; short-lived |
-| verifyUploadedObject | storage key, expected size/checksum/type | verified object metadata | Server-side HEAD/read; client tidak dapat mengklaim upload valid |
-| readObjectForScan | storage key | byte stream | Worker-only, restricted credential |
-| getDeliveryReference | storage key, allowed variant | opaque delivery reference/URL | CMS_CONTENT for Page/SiteConfiguration/TeamMemberProfile or CATALOG_CONTENT for TravelProduct, plus CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + attached published revision + allowed usage role; TeamMemberProfile owner ACTIVE + matching published pointer |
-| deleteObject | storage key | result | Hanya setelah reference/retention check; outbox/retry |
+- Public Page/SiteConfiguration/TeamMemberProfile hanya merujuk media yang terkait pada revision yang sedang dipublikasikan dan memenuhi usage role template. CMS tidak menyimpan storage key, bucket URL, permanent download URL, scanner internals, atau provider metadata pada `content_snapshot`.
+- Local NUN V1 public delivery memeriksa PostgreSQL pada setiap request dan menggunakan `no-store`; provider/cache invalidation hanya digunakan jika instalasi secara eksplisit memakai external cache mode.
+- Preview draft TeamMemberProfile memerlukan session terautentikasi, permission `cms.team_member.preview`, dan owner/revision scope. Response menggunakan `Cache-Control: no-store`, tidak menerbitkan public media URL, dan tidak boleh masuk CDN/public/query cache.
+- Payment proof, refund payout proof, expense attachment, Restricted Evidence, dan crew/private documents tidak boleh diserialisasi oleh CMS public response atau CMS Media Library. RestrictedEvidenceRecord memakai storage terpisah, bukan MediaAsset; NUN V1 tidak mengumpulkan foto/scan KTP.
 
-Nama interface dan provider SDK final ditentukan saat deployment adapter dipilih. API contract tidak boleh mengunci provider-specific headers, bucket name, CDN hostname, atau presigned URL format.
-
-### 4.3 Upload and scan state machine
-
-1. Admin meminta upload intent dengan filename, declared MIME, size, dan checksum; request tidak menerima purpose atau visibility.
-2. CMS route meneruskan perintah ter-scope ke MediaModule. MediaModule memvalidasi extension/MIME allowlist, size bound, actor/resource authorization dari context terverifikasi, menetapkan purpose=CMS_CONTENT (server-side; bukan input client), membuat MediaAsset PENDING_SCAN dengan visibility PRIVATE, `public_delivery_blocked_at = NULL`, `updated_at = created_at`, storage key random di quarantine, dan membuat MediaAssetUploadIntent yang terikat pada MediaAsset/purpose.
-3. Storage adapter membuat short-lived upload target ke private quarantine.
-4. Client upload langsung atau melalui proxy sesuai adapter.
-5. Complete memverifikasi object benar-benar ada, size, checksum, dan MIME hasil sniffing; client tidak dapat mengubah scan status.
-6. MediaModule scanner worker memindai file dari quarantine. Callback/worker identity harus terautentikasi dan scan-state/provenance ditulis oleh MediaModule.
-7. State berubah PENDING_SCAN → CLEAN | REJECTED | QUARANTINED. Error scanner tidak boleh dianggap CLEAN.
-8. Asset hanya boleh dilampirkan ke domain owner yang sesuai: CMS_CONTENT untuk CMS (termasuk TeamMemberProfile) dan CATALOG_CONTENT untuk Catalog. Attach TeamMemberProfile menolak asset non-CLEAN; PRIVATE boleh berada di draft. Untuk menjaga revision immutable, perubahan atau detach asosiasi pada draft membuat revision draft pengganti dan tidak mengubah association row revision lama. Publish/public delivery harus CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` dan terkait ke published Page/SiteConfiguration/TeamMemberProfile/TravelProduct revision dengan owner/pointer yang sesuai.
-
-Kontrak upload-intent tidak menerima visibility dari browser; server menetapkan visibility awal PRIVATE dan `public_delivery_blocked_at = NULL`. Owner-authorized transition kini ditetapkan sebagai `POST /admin/cms/media/{mediaAssetId}/make-public` (permission `cms.media.manage`) dan `POST /admin/catalog/media/{mediaAssetId}/make-public` (permission `catalog.product.media.manage`), keduanya memerlukan fresh step-up, reason, expectedUpdatedAt, dan Idempotency-Key. Command hanya menerima asset purpose domain yang benar, CLEAN, dan sudah memiliki owner association; command mempromosikan PRIVATE→PUBLIC, menghapus delivery-revocation latch, memperbarui `updated_at`, dan menulis AuditEvent dan OutboxMessage `media.asset.public_delivery_approved.v1` atomik untuk cache/variant invalidation, serta tidak mengembalikan URL/storage key. Public delivery tetap mensyaratkan published revision association/usage role. Scanner downgrade menetapkan latch dan CLEAN rescan tidak menghapusnya; re-approval eksplisit diperlukan. Jangan menambahkan field visibility pada request upload.
-9. Rescan adalah privileged operation melalui CMS route yang memanggil MediaModule; reason dan AuditEvent wajib. Hanya MediaModule yang mengantrekan scan dan mengubah scan state.
-
-visibility dan scan_status adalah dua sumbu berbeda. CLEAN + PRIVATE tetap tidak public; PUBLIC + PENDING_SCAN juga tidak public.
-
-### 4.4 Public/private media policy
-
-- Public delivery memerlukan seluruh kondisi: purpose CMS_CONTENT untuk Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk TravelProduct, scan CLEAN, visibility PUBLIC, association ke revision yang sedang published, usage role diizinkan template; owner Page/SiteConfiguration/TravelProduct harus PUBLISHED, sedangkan TeamMemberProfile harus ACTIVE dengan published pointer yang menunjuk revision pemilik media.
-- CLEAN + PUBLIC + latch NULL tanpa published association tidak boleh menghasilkan public URL.
-- Page/TravelProduct/SiteConfiguration DRAFT media tidak masuk public cache.
-- PRIVATE dan RESTRICTED tidak memiliki public delivery route.
-- Payment proof, refund payout proof, expense attachment, restricted evidence, dan crew/private docs tidak boleh diserialisasi oleh CMS public response atau muncul di CMS media list. RestrictedEvidenceRecord memakai encrypted evidence storage terpisah, bukan MediaAsset. Jika instalasi lain memang mewajibkan dokumen identitas/evidence, Admin/staff hanya dapat mengaksesnya melalui Restricted Evidence search/detail/access API dengan permission `evidence.restricted.search`, `evidence.restricted.metadata.read`, dan `evidence.restricted.file.read` yang terpisah; CMS Media Library bukan alat pencarian dokumen identitas. NUN V1 tidak mengumpulkan foto/scan KTP dan tidak menyediakan pencarian atau akses KTP melalui Restricted Evidence.
-- CMS media list/read/attach hanya boleh mengakses purpose CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog tersendiri. PAYMENT_PROOF, REFUND_PROOF, dan EXPENSE_ATTACHMENT harus terisolasi dari CMS/Catalog permissions. OPERATIONAL_PRIVATE tidak menjadi purpose V1 karena belum ada association Operations/Crew di schema. Asset tanpa provenance/relation yang dapat dibuktikan tetap unclassified/blocked; jangan backfill otomatis menjadi CMS_CONTENT, CATALOG_CONTENT, atau purpose lain.
-- API tidak pernah mengembalikan storage_key, storage credentials, quarantine URL, scanner internals, atau raw object metadata yang sensitif.
-- Public delivery URL dibuat oleh MediaDeliveryService/adapter, bukan disimpan pada content_snapshot.
-- Detach media tidak menghapus asset yang direferensikan revision historis/transaction.
-- Tidak ada public delete endpoint untuk MediaAsset V1. Orphan cleanup/physical deletion adalah worker retention terpisah yang memeriksa seluruh foreign-key/reference domains.
-
-### 4.5 Media roles
+### 4.4 Media roles pada template CMS
 
 Role allowlist ditentukan template/domain, bukan string bebas:
 - Page: HERO, SECTION_IMAGE, GALLERY_IMAGE, OG_IMAGE.
 - SiteConfiguration: SITE_LOGO, FOOTER_LOGO, GLOBAL_OG_IMAGE.
 - TravelProduct: COVER, GALLERY.
-- Gallery source item dapat dipilih untuk Page/Product, tetapi public output tetap harus menjadi association pada revision yang diterbitkan.
 
 alt_text wajib untuk image yang menyampaikan informasi; dekoratif boleh menggunakan empty alt sesuai accessibility contract. caption opsional. sort_order nonnegatif dan hanya mengurutkan item pada list yang sudah didefinisikan template.
 
