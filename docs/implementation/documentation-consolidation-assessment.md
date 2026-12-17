@@ -156,9 +156,25 @@ Branch: `docs/domain-documentation-reconciliation`.
 - Memperbarui matriks CSRF dan Identity Security berdasarkan controller/guard/tests pada main.
 - Memperbarui desain Media purpose isolation dan runtime status setelah PR #137 merge.
 - Memperbarui status testing/CI, Media, Backup, provisioning, operational readiness, V1 workplan, dan implementation progress tracker.
-- Mengganti target dokumentasi lama 50 file dengan arsitektur 10 dokumen induk yang menggunakan file parent yang sudah ada.
+- Mengganti target dokumentasi lama 50 file dengan arsitektur 10 keluarga dokumen induk yang menggunakan parent dan appendix teknis yang memang memiliki konten unik.
+- Memperbaiki root `README.md`: menghapus status PR #137 yang sudah usang, baseline `0845c0e`, klaim frontend belum ditemukan, dan sign-off dokumentasi lama yang tidak menggambarkan tahap konsolidasi saat ini.
+- Memperbaiki `implementation-progress-checklist.md`: menghapus SHA branch dokumentasi yang stale; HEAD branch diverifikasi langsung dari GitHub pada setiap checkpoint, sedangkan SHA `main` tetap eksplisit.
 - `main` tidak diubah.
-- Dokumen sumber belum dihapus; penghapusan menunggu section-level crosswalk dan verifikasi bahwa seluruh konten unik telah dipindahkan.
+- Dokumen sumber belum dihapus; penghapusan menunggu verifikasi bahwa seluruh konten unik telah dipindahkan.
+
+### 6.1 Hasil pemeriksaan struktur parent setelah crosswalk
+
+Pemeriksaan heading dan isi pada parent D1–D7 membuktikan bahwa crosswalk belum sama dengan migrasi konten. Beberapa parent masih memiliki blok append-only/duplikasi yang harus dirapikan sebelum dapat disebut final:
+
+- D1 `product-vision-and-requirements.md`: bagian fondasi produk diikuti matriks fitur dan rincian scope V1 yang mengulang beberapa ketentuan pada bagian awal; konten unik pada matriks harus dipindahkan ke struktur utama sebelum blok duplikat dibuang.
+- D2 `business-workflows.md`: alur bisnis awal diikuti beberapa versi operating model, manifest/PRE_TRIP/roster, dan materi schema-gap; perlu satu alur kanonis tanpa menghidupkan kembali PRE_TRIP workflow yang sudah dikeluarkan dari Core V1. `client-decisions-and-open-items.md` juga memiliki provenance/addendum lama yang perlu dipetakan.
+- D3 `domain-model-and-data-ownership.md`: katalog lifecycle ditambahkan setelah struktur awal; pastikan state machine dan invariant hanya memiliki satu owner.
+- D4 `postgresql-data-dictionary.md`: beberapa rekonsiliasi/addendum schema, retention, Finance archive, dan field peserta masih bertumpuk; status CURRENT/TARGET harus konsisten dengan 120 model dan 37 migration pada baseline.
+- D5 `api-contracts-v1.md`: setelah §1–§12 terdapat blok persyaratan, kebutuhan integrasi, dan acceptance tambahan yang mengulang convention/kelompok kemampuan; kontrak unik harus tetap dipertahankan tanpa dua definisi API yang bersaing.
+- D6 `backend-system-architecture.md`: bagian application surfaces dan arsitektur Website/Admin/Finance mengulang sebagian batas arsitektur awal; satukan menjadi satu arsitektur target dan pisahkan fakta runtime.
+- D7 `frontend-integration-specification.md`: blok Identity, sitemap, dan Team Directory ditambahkan setelah spesifikasi awal; perlu satu spesifikasi frontend terpadu dengan status scaffold/target yang akurat.
+
+Pemeriksaan ini baru mencakup struktur parent yang disebut di atas, bukan pernyataan bahwa D1–D10 telah selesai. D8–D10, seluruh appendix, audit evidence, link, dan konsistensi lintas dokumen masih harus ditinjau.
 
 ## 7. Urutan kerja selanjutnya
 
