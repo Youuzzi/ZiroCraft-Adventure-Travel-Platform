@@ -1081,7 +1081,7 @@ Final D4 link audit is still required. In particular, source links to removed ch
 
 ## 6.21 Inventory lengkap file Markdown pada branch dan disposition target
 
-Inventory branch saat checkpoint ini berisi 52 file Markdown di root/ folder docs. Daftar ini menjadi baseline crosswalk untuk memastikan tidak ada source yang dihapus hanya karena nama atau lokasi berubah.
+Snapshot historis inventory pada checkpoint sebelumnya berisi 52 file Markdown di root/folder docs. Angka tersebut telah digantikan oleh inventory branch 18 Desember 2026: 48 file di `docs/` (termasuk index) + root `README.md`.
 
 | File saat ini | Owner/tujuan | Disposition |
 |---|---|---|
@@ -1267,7 +1267,7 @@ Tiga appendix D6 yang sudah tidak memiliki konten unik dihapus dari branch. Appe
 ### D10 — Backend Testing Specification
 - Final sweep batch 3 (CMS, Team Directory, Catalog, Media) dipindahkan berdekatan dengan suite CMS/Catalog utama dan ditempatkan sebelum final sweep authorization batch 7.
 - Final sweep batch 4 (Operations, Departure History, Restricted Evidence) dipindahkan ke urutan suite pengujian Operations dan diberi heading §10, sebelum §11 Data dan lingkungan pengujian.
-- Seluruh test ID dipertahankan: pemeriksaan sebelum/sesudah menemukan 674 ID berformat bold test-case dan 895 ID/range unik yang terdeteksi dengan pola inventory yang sama. Tidak ada pengurangan cakupan ID akibat pemindahan.
+- Snapshot historis menggunakan dua pola inventory berbeda: 674 ID berformat bold test-case dan 895 ID/range token. Angka tersebut bukan hitungan canonical terbaru karena pola lama turut menangkap token non-test dan range.
 - Isi acceptance tidak ditulis ulang; perubahan D10 ini adalah restrukturisasi posisi section dan normalisasi heading. Panjang isi berubah terutama karena normalisasi whitespace, bukan penghapusan test case.
 - D10 tetap menjadi pemilik katalog pengujian, traceability, acceptance, release gates, dependency, residual risks, dan sign-off evidence. Tracker T tetap menjadi pemilik status progres aktual.
 
@@ -1341,7 +1341,7 @@ Audit ini merupakan crosswalk dokumentasi dan pemeriksaan keberadaan source test
 - Tiga suite SG-001/SG-003/SG-004 yang sebelumnya muncul sebagai heading top-level tanpa nomor kini dikelompokkan di bawah §5A.
 - PAY-RECON, FIN-RECON, FIN-OVERVIEW, FIN-EXPENSE, FIN-ADJUSTMENT, FIN-REPORT, rangkaian lintas domain, dan API security/deployment acceptance kini dikelompokkan di bawah §15A.
 - Perubahan hanya memperbaiki hierarki heading dan menambahkan pengantar kelompok. Isi skenario, assertion, test ID, dan traceability tidak dipindahkan atau dihapus.
-- Pemeriksaan inventory identifier dengan pola yang sama sebelum/sesudah perubahan menghasilkan jumlah unique token yang sama (912); ini adalah pemeriksaan preservasi teks ID, bukan bukti test dijalankan atau lulus.
+- Pemeriksaan historis dengan pola token yang lebih luas menghasilkan 912 unique token sebelum/sesudah perubahan. Hitungan tersebut mencakup identifier non-test; hitungan canonical mengikuti format D10 `<DOMAIN>-<USECASE>-<NNN>`.
 - Heading level berubah tanpa mengubah teks heading suite lama, sehingga slug internal suite yang sudah ada tetap stabil.
 
 ### D9 — implementation plan dan tracker
@@ -1559,7 +1559,7 @@ Cross-check terhadap source `main` (exact baseline SHA `65e13f52b537bfb7b213f395
 - RefundPayoutException proof upload/completion/scanning/private read terhubung ke shared Media Runtime pada `main`; PaymentException RETURN_FUNDS proof integration dan Finance Expense attachment tetap scope domain terpisah. Tidak ada migration duplikat untuk typed proof target.
 - Backup Runtime `create`/ `verify` manual lokal tersedia pada `main`, tetapi scheduler, off-site replication, CMS backup history/manual export, restore automation/PITR, dan restore drill belum tersedia; recovery set DB/media belum atomik lintas filesystem. RPO/RTO/jadwal/retensi belum diasumsikan.
 - Finance reconciliation importer doc dicocokkan ke `apps/api/src/commands/finance-reconciliation-import.ts`: workload max 160, batch/row max 180, batch 1–1000, UUID/source allowlist, provider 2–80 regex, account/line reference 2–180, amount positive 12 integer + 2 decimal, currency 3 uppercase, timestamp valid/not-future/UTC, duplicate row rejected pre-DB, dedicated `session_user`, per-row transaction, stable idempotency/hash, AuditEvent import/replay. Tidak ditemukan mismatch kontrak pada pemeriksaan ini.
-- D10 cache acceptance descriptions diperbarui tanpa mengubah ID existing. Perbandingan terhadap snapshot sebelum D10 cache reconciliation menunjukkan 912 ID lama tetap ada; lima ID baru `BACKUP-RUNTIME-001..005` ditambahkan untuk memetakan executable create/verify checks yang memang dijalankan CI #3428. Total kini **917 unique test identifiers**, 0 ID lama removed.
+- D10 cache acceptance descriptions diperbarui tanpa mengubah ID existing. Lima ID baru `BACKUP-RUNTIME-001..005` memetakan acceptance CLI create/verify. Hitungan strict terbaru menemukan **893 unique test IDs** sesuai format `<DOMAIN>-<USECASE>-<NNN>`; perbandingan dengan snapshot sebelum cleanup D10 menunjukkan 893 ID sebelum dan sesudah, tanpa ID hilang. Hitungan lama 912/917 berasal dari pola token lebih luas yang juga menangkap kode non-test seperti `H-3`, `SG-001`, `IRP-01`, dan `SHA-256`; angka itu tidak boleh disebut jumlah test ID.
 
 ## 6.54 Backup Runtime CI checks mapped to D10
 
@@ -1570,7 +1570,7 @@ Audit workflow `.github/workflows/ci.yml` pada exact `main` SHA menunjukkan step
 - `FIN-RECON-015` kini memetakan CI exact main: dedicated `finance_reconciliation_importer` login, fixture import, exact replay idempotency, altered-amount same-row conflict, dan SQL assertions. Ini tidak mengklaim production credentials atau bank/provider parser.
 - D10 cross-domain evidence row Finance diperbarui agar tidak menyatakan tidak ada eksekusi pada SHA baseline: CI #3428 SUCCESS pada exact main SHA memang menjalankan importer fixture dan database assertions.
 - D10 Media Cleanup kini membedakan MediaAsset orphan cleanup/MediaAsset-only retention aktif dari Finance archive reservation/copy/source-map/archive-backed proof read/original deletion yang merupakan target masa depan. Tidak ada persetujuan membangun Finance archive worker untuk NUN V1.
-- D10 saat ini memiliki **917 unique test identifiers**: 912 ID sebelumnya tetap utuh, ditambah lima `BACKUP-RUNTIME-001..005` yang memetakan executable CI create/verify checks. Tidak ada ID lama yang dihapus.
+- D10 saat ini memiliki **893 unique test IDs** yang sesuai format resmi. Lima `BACKUP-RUNTIME-001..005` tetap tercakup; pemeriksaan sebelum/sesudah cleanup menemukan 893 ID pada kedua versi, tanpa ID hilang. Hitungan 917 pada snapshot lama adalah token inventory yang lebih luas, bukan jumlah test ID strict.
 
 ## 6.56 Media Runtime worker defaults source verification
 
