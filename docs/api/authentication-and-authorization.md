@@ -1,6 +1,6 @@
 # Kontrak Autentikasi dan Otorisasi Admin API
 
-> Status baseline 18 Desember 2026 pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`: kontrak ini memisahkan fondasi Identity yang tersedia pada `main`—termasuk IAM-014 role delegation dan First Owner bootstrap yang masuk melalui PR #137—dari gerbang deployment/production yang belum dibuktikan. Keberadaan endpoint atau test pada `main` tidak otomatis membuktikan kesiapan production. Admin Dashboard tidak boleh dibuka untuk pengguna produksi sebelum seluruh gerbang yang relevan ditutup.
+> Appendix D5 ini menetapkan kontrak endpoint autentikasi dan otorisasi Admin API. Kebijakan Identity/Security, route-wide enforcement, key custody, threat model, dan acceptance dimiliki D8/D10. Kontrak endpoint tidak menjadi bukti kesiapan deployment atau production.
 
 ## 1. Model autentikasi
 
@@ -12,7 +12,7 @@
 - Session lifetime dikonfigurasi melalui `SESSION_TTL_SECONDS` (default development 28800 detik; batas teknis 900–604800 detik).
 - Logout mencabut session pada database dan menghapus cookie. Session expired/revoked atau akun non-ACTIVE ditolak pada setiap request terlindungi.
 
-## 2. Endpoint yang tersedia
+## 2. Endpoint autentikasi
 
 | Method | Path | Auth | Perilaku |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 }
 ```
 
-## 3. MFA API (runtime tersedia di main)
+## 3. MFA API
 
 | Method | Path | Auth context | Perilaku |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 | POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
 | POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
 
-MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions diterima hanya oleh dua challenge endpoints; ordinary Admin routes menolaknya. Endpoint self-service `POST /auth/password/change` sudah didefinisikan pada API Contract/IAM-020, tetapi belum memiliki runtime controller/service yang tersedia pada `main` atau scope PR #137; jangan menyatakannya sebagai fitur aktif.
+`MFA_PENDING` sessions hanya diterima oleh dua challenge endpoints; ordinary Admin routes menolaknya. Endpoint self-service `POST /auth/password/change` mengikuti kontrak IAM-020 dan harus menggunakan session, step-up, CSRF, audit, serta password policy yang ditetapkan D8.
 
 ## 4. Authorization
 
@@ -64,13 +64,13 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 - Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
 - Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` deployment-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
-- Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap deployment-managed. Endpoint baca katalog/assignment serta grant/revoke role `ADMIN` dengan `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent telah tersedia pada `main` melalui IAM-014 setelah PR #137 di-merge.
+- Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap deployment-managed. Kontrak baca katalog/assignment serta grant/revoke role `ADMIN` memakai `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent sesuai IAM-014.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
 ## 5. Request security dan audit
 
 - API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan request ID yang diterbitkan server pada header `X-Request-Id`.
-- `CORS_ORIGINS` adalah allowlist origin eksplisit dan wajib terisi pada production. `main` hanya memeriksa bahwa daftar tidak kosong; deployment wajib memberikan origin web konkret dan menolak entry `null`, wildcard, atau malformed. Setiap browser unsafe request wajib exact allowlisted Origin; Referer hanya fallback jika Origin tidak ada. Cookie-authenticated/capability mutation juga wajib `X-CSRF-Token` yang terikat pada cookie capability/session. Bootstrap request tanpa cookie authority sebelumnya (login, pembuatan checkout context Open Trip, dan pembuatan PrivateTripRequest) memakai exact Origin/Referer + rate limit/anti-abuse; response sukses menerbitkan cookie dan token untuk mutasi berikutnya. Safe GET/HEAD/OPTIONS tidak boleh mengubah state. Machine-to-machine provider callback diklasifikasikan terpisah dan memakai provider authentication; global middleware `main` harus dipersempit ke browser routes sebelum callback diaktifkan.
+- `CORS_ORIGINS` adalah allowlist origin eksplisit dan wajib terisi pada production; deployment wajib memberikan origin web konkret dan menolak entry `null`, wildcard, atau malformed. Setiap browser unsafe request wajib exact allowlisted Origin; Referer hanya fallback jika Origin tidak ada. Cookie-authenticated/capability mutation juga wajib `X-CSRF-Token` yang terikat pada cookie capability/session. Bootstrap request tanpa cookie authority sebelumnya (login, pembuatan checkout context Open Trip, dan pembuatan PrivateTripRequest) memakai exact Origin/Referer + rate limit/anti-abuse; response sukses menerbitkan cookie dan token untuk mutasi berikutnya. Safe GET/HEAD/OPTIONS tidak boleh mengubah state. Machine-to-machine provider callback diklasifikasikan terpisah dan memakai provider authentication; middleware Origin/CSRF browser harus dipisahkan dari provider callback sebelum callback diaktifkan.
 - Login success/denial dan logout menulis `AuditEvent` dalam transaksi yang sama dengan perubahan session jika relevan.
 - Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
 - Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
@@ -84,38 +84,10 @@ MFA endpoints di atas tersedia pada main sejak PR #29. `MFA_PENDING` sessions di
 - Invitation acceptance dan password reset request/confirm tidak menggunakan session cookie. Exact Origin/Referer dan rate limit berlaku pada route tersebut; invitation acceptance dan password reset confirmation memakai one-time token yang terikat pada user/operation, sedangkan reset request memberi response generik. Jangan meminta synchronizer token dari session yang belum ada.
 - Token adalah nilai opaque yang dihasilkan server menggunakan HMAC-SHA-256 dengan key khusus CSRF per instalasi atas nama cookie + raw cookie secret; token tidak disimpan plaintext. Secret CSRF terpisah dari encryption/provider secrets. Perbandingan constant-time. Token hanya berada di memory frontend. Rotasi/revocation cookie authority otomatis menginvalidasi token lama.
 
-### 5.2 Matriks coverage CSRF pada `main`
+### 5.2 Kepemilikan CSRF dan route coverage
 
-Matriks berikut membedakan synchronizer-token guard dari kebijakan Origin global. Middleware Origin melindungi seluruh unsafe HTTP methods, tetapi tidak membuktikan bahwa `CsrfGuard` terpasang pada setiap route. Tidak ada global CSRF `APP_GUARD` pada `AppModule`.
+Kontrak synchronizer-token berlaku pada seluruh cookie-authenticated mutation; endpoint bootstrap tanpa cookie authority memakai exact Origin/Referer dan rate limit sesuai §5.1. Matriks route, positive/negative test ID, serta acceptance coverage dimiliki D8 `SecurityRules.md` dan D10 `TestingStrategy.md`; status penerapan guard dan hasil verifikasi per route hanya dicatat pada T.
 
-| Route/controller | Mutasi yang diperiksa | `CsrfGuard` eksplisit | Origin global | Bukti test pada source | Status |
-|---|---|---|---|---|---|
-| Identity `AuthController` (`apps/api/src/modules/identity-access/auth/auth.controller.ts`) | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | Login: tidak (bootstrap tanpa cookie); logout: ya | Ya | Origin middleware unit test dan token-service unit test; tidak ditemukan HTTP/controller test yang memeriksa token pada kedua route | Login mengandalkan Origin bootstrap; logout memakai synchronizer token. Coverage route belum dibuktikan lewat HTTP test. |
-| Identity `IdentityLifecycleController` (`apps/api/src/modules/identity-access/auth/identity-lifecycle.controller.ts`) | `POST /api/v1/admin/users/invitations`, `.../:userId/invitations/resend`, `.../revoke` | Ya | Ya | Tersedia service integration tests untuk lifecycle, tetapi tidak ditemukan test HTTP/controller CSRF | Guard route terpasang; penerimaan/penolakan token pada route belum dibuktikan oleh test route. |
-| Identity IAM-014 `IdentityLifecycleController` | `POST /api/v1/admin/users/:userId/roles/:roleCode/grant`, `.../revoke` | Ya | Ya | Service integration tests tersedia; tidak ditemukan test HTTP/controller CSRF khusus grant/revoke | Guard terpasang bersama permission dan step-up; route-level token behavior belum dibuktikan. |
-| Identity `IdentityLifecycleController` (`apps/api/src/modules/identity-access/auth/identity-lifecycle.controller.ts`) | `POST /api/v1/auth/invitations/accept`, `POST /api/v1/auth/password/reset/request`, `.../confirm` | Tidak; tidak menggunakan session cookie | Ya | Service integration tests ada; tidak ditemukan test HTTP/controller Origin/CSRF untuk route ini | Origin global dan rate limit berlaku; acceptance/confirmation memakai one-time token, reset request memberi response generik. Bukan synchronizer-token session coverage. |
-| Identity `MfaController` (`apps/api/src/modules/identity-access/auth/mfa.controller.ts`) | Enroll, enroll/verify, verify, recovery, step-up, recovery/rotate (semua `POST /api/v1/auth/mfa/...`) | Ya pada keenam route; challenge routes memakai guard tanpa `SessionAuthGuard` dan service memvalidasi challenge session | Ya | Token-service unit tests serta MFA service/PostgreSQL integration tests; tidak ditemukan test HTTP/controller untuk token pada tiap route | Guard terpasang; route-level CSRF behavior belum dibuktikan. |
-| CMS Page Admin (`apps/api/src/modules/cms/cms-page-admin.controller.ts`) | `POST /api/v1/admin/cms/pages`, `PUT .../:pageId/draft`, `POST .../:pageId/rename-slug`, `POST .../:pageId/publish`, `POST .../:pageId/unpublish` | Ya | Ya | `cms-routes.http.integration.spec.ts` membuktikan mutasi tanpa token ditolak dan token valid diterima pada create/draft/publish; tidak semua mutasi diuji terpisah | Guard terpasang; ada bukti HTTP untuk jalur utama, tetapi bukan cakupan penuh seluruh endpoint. |
-| Team Directory Admin (`apps/api/src/modules/cms/team-member-profile-admin.controller.ts`) | `POST /api/v1/admin/team-members`, `PUT .../:profileId/draft`, `POST .../:profileId/publish`, `.../unpublish`, `.../archive`, `PUT .../order` | Ya | Ya | `cms-routes.http.integration.spec.ts` dan `team-member-profile-admin.controller.spec.ts` memeriksa guard, permission, CSRF, dan step-up pada jalur terpilih | Guard terpasang; test route/controller mencakup jalur utama, bukan browser E2E. |
-| CMS/Catalog Media (`cms-media.controller.ts`, `catalog-media.controller.ts`) | Upload intent, complete, rescan, make-public pada kedua controller | Ya | Ya | `cms-media-public-routes.http.integration.spec.ts` membuktikan token hilang ditolak dan token valid diterima untuk CMS Media; test HTTP khusus Catalog Media tidak ditemukan | Guard terpasang pada kedua controller; bukti HTTP Catalog Media masih perlu dilengkapi. |
-| CrewProfile (`apps/api/src/modules/operations/crew-profiles/crew-profiles.controller.ts`) | `POST /api/v1/admin/crew`, `PUT /api/v1/admin/crew/:crewProfileId`, `POST .../:crewProfileId/deactivate` | Tidak | Ya | Tidak ditemukan route-level CSRF test | Session-authenticated mutasi terlindungi Origin, tetapi synchronizer-token contract belum dipenuhi/dibuktikan. Gap coverage, bukan exploit terkonfirmasi. |
-| CrewRoster (`apps/api/src/modules/operations/crew-roster/crew-roster.controller.ts`) | `POST /api/v1/admin/operations/departures/:departureId/crew-roster`, `PUT .../:entryId`, `DELETE .../:entryId` | Tidak | Ya | Tidak ditemukan route-level CSRF test | Session-authenticated mutasi terlindungi Origin, tetapi synchronizer-token contract belum dipenuhi/dibuktikan. Gap coverage, bukan exploit terkonfirmasi. |
-| Expense Void (`apps/api/src/modules/expense-void/expense-void.controller.ts`) | `POST /api/v1/admin/finance/expenses/:expenseId/void` | Tidak | Ya | Tidak ditemukan route-level CSRF test | Gap synchronizer-token coverage pada mutasi session-authenticated. |
-| FinanceAdjustment (`apps/api/src/modules/finance-adjustment/finance-adjustment.controller.ts`) | `POST /api/v1/admin/finance/adjustments` | Tidak | Ya | Tidak ditemukan route-level CSRF test | Gap synchronizer-token coverage pada mutasi session-authenticated. |
-| Finance Reconciliation (`apps/api/src/modules/finance-reconciliation/finance-reconciliation.controller.ts`) | `POST /api/v1/admin/finance/reconciliations`, `POST .../:reconciliationId/reverse` | Ya pada keduanya | Ya | Middleware-Origin tests dan token-service test; tidak ditemukan route-level CSRF test | Guard terpasang, tetapi penerapan dan penolakan token belum dibuktikan per route. |
-| PaymentException (`apps/api/src/modules/payment-exceptions/payment-exceptions.controller.ts`) | Lima route `POST /api/v1/admin/payment-exceptions/...` dan `POST /api/v1/admin/payment-exception-return-payout-attempts/.../{unknown,fail,succeed}` | Tidak | Ya | Tidak ditemukan route-level CSRF test | Gap synchronizer-token coverage pada mutasi session-authenticated. |
-| RefundPayoutException (`apps/api/src/modules/refund-payout-exceptions/refund-payout-exceptions.controller.ts`) | `POST /api/v1/admin/refunds/:refundId/payout-exceptions`, `.../:exceptionId/proof-upload-intents`, `.../:exceptionId/proof-upload-intents/:uploadIntentId/complete`, `.../:exceptionId/verify`, `.../:exceptionId/reject` | Ya pada kelima mutasi | Ya | Middleware-Origin tests dan token-service test; tidak ditemukan route-level CSRF test khusus controller ini | Guard terpasang pada semua mutasi termasuk complete; belum ada bukti route-level valid-token/invalid-or-missing-token. |
+## 6. Batas kepemilikan
 
-Test `csrf-token.service.spec.ts` membuktikan token terikat pada session, token salah/tidak ada ditolak oleh service, dan konfigurasi key divalidasi. Test itu bukan bukti guard dipasang atau ditegakkan pada HTTP route. `origin-policy.middleware.spec.ts` dan `origin-policy.spec.ts` memeriksa kebijakan Origin helper/middleware, bukan synchronizer-token coverage. Bukti ini tidak menunjukkan exploit pada route yang guard-nya tidak terpasang; yang terbukti adalah perbedaan antara kontrol Origin global dan kontrak token.
-
-## 6. CSRF route coverage dan security ownership
-
-CSRF coverage dicatat per route, bukan disimpulkan dari CORS atau global Origin middleware:
-
-- `CsrfGuard` tersedia pada route Identity/MFA berbasis cookie, IAM-014 role grant/revoke, Finance Reconciliation, RefundPayoutException, CMS Page, Team Directory, dan CMS/Catalog Media. HTTP integration tests membuktikan token hilang ditolak dan token valid diterima untuk CMS Page/Team Directory serta CMS Media; Catalog Media belum memiliki test HTTP khusus. Route-level token behavior IAM-014, Finance Reconciliation, dan RefundPayoutException masih perlu dibuktikan.
-- Invitation acceptance/password reset tidak memakai session cookie; keduanya memakai Origin, token operasi, dan rate limit.
-- Booking/checkout belum memiliki runtime pada `main`.
-- CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan mutasi PaymentException belum memasang `CsrfGuard`; Origin middleware memberi mitigasi cross-origin, tetapi belum memenuhi kontrak synchronizer-token. Ini adalah control/test coverage gap, bukan bukti exploit terkonfirmasi.
-- Trusted proxy, workload/provider identity, installation/resource boundary, dan browser E2E tetap memiliki acceptance gate tersendiri.
-
-Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery adalah milik D8. Test ID dan release gate berada pada D10; status pekerjaan terbaru berada pada T. Appendix ini mempertahankan endpoint IAM, auth context, permission contract, dan inventaris coverage route yang relevan untuk integrasi API.
+Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery dimiliki D8. Test ID, positive/negative route acceptance, dan release gate berada pada D10. Status pekerjaan, source/test evidence, exact SHA, dan tanggal verifikasi berada pada tracker T. Appendix ini mempertahankan endpoint IAM, auth context, dan permission contract untuk integrasi API.
