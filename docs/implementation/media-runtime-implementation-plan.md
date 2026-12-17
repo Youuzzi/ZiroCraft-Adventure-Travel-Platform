@@ -37,7 +37,7 @@
 - Tidak ada upload foto KTP atau identity evidence melalui MediaAsset; NIK diketik dan dilindungi sesuai D8.
 - Tidak ada generic upload/attach endpoint atau pemilihan purpose/visibility dari client.
 - Tidak ada public bucket, raw storage key, public signed URL permanen, atau asset reuse lintas purpose.
-- Tidak ada Finance archive/original-delete worker atau generic Booking/Participant retention/Legal Hold runtime pada NUN V1.
+- Tidak ada Finance archive/original-delete worker atau generic Booking/Participant retention/Legal Hold runtime pada NUN V1. MediaAsset-only RetentionSubject/Assignment, cleanup, dan Legal Hold enforcement tetap mengikuti D9 parent; jangan memperluasnya menjadi generic Booking/Participant runtime.
 - Tidak ada purpose `OPERATIONAL_PRIVATE` sampai association Operations/Crew dirancang dan disetujui secara terpisah.
 - Cache invalidation eksternal dan provider adapter tidak menjadi prasyarat mode local NUN V1.
 - Jangan menambah worker, database role, service, atau infrastruktur baru tanpa kebutuhan keamanan/operasional yang konkret dan disetujui.
