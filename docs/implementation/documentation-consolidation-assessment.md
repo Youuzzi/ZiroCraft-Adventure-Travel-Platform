@@ -1387,3 +1387,15 @@ RefundPayoutException runtime appendix sebelumnya menutup dengan kalimat bahwa M
 ## 6.41 Tracker T — Midtrans expiry drift
 
 Final cross-document search menemukan satu residual stale status pada T §4, workstream 09 Payment & Midtrans: acceptance masih menyebut expiry awal 15 menit dan blocker menyebut BALANCE expiry sebagai keputusan engineering terbuka. Keduanya tidak sesuai dengan keputusan Midtrans terkini yang sudah tercermin pada D2/D5/D6/D10. T kini menyatakan expiry provider terverifikasi tanpa TTL lokal 15 menit, H-3 sebagai deadline bisnis terpisah, dan blocker aktivasi hanya verifikasi kemampuan/konfigurasi expiry provider untuk instruksi awal serta BALANCE bersama onboarding/sandbox evidence.
+
+## 6.42 Final decision sweep — remaining Booking expiry and traceability drift
+
+Cross-document search across Product, Business, Domain, Data Dictionary, DDL, Transactions, API, Use Case Catalog, Booking Runtime, Checkout Design, Data Traceability, Frontend, Security, and T found three remaining stale Booking expiry references that had escaped earlier D2/D5/D6/D10 corrections:
+
+- Booking Runtime masih menyebut TTL awal 15 menit, PaymentInstruction.valid_until sebagai source of truth, dan BALANCE tidak mewarisi TTL.
+- Booking Public Checkout Design masih menyebut expiry awal 15 menit.
+- Backend Data Traceability BKG-010 masih menyebut worker expiry awal 15 menit dan BALANCE tidak mewarisi expiry tersebut. PAY-010 juga masih menyebut SG-008 completion/scanning menunggu PR #137.
+
+Ketiganya telah diselaraskan: semua stage Midtrans (FULL, DEPOSIT, BALANCE) mengikuti expiry provider yang dikonfigurasi/dikembalikan dan diverifikasi; tidak ada TTL lokal 15 menit; PaymentInstruction.provider_expires_at adalah target additive dan valid_until legacy bukan sumber kebenaran; H-3 tetap deadline bisnis peserta yang terpisah. Traceability juga kini menyatakan shared Media Runtime proof completion/scanning sudah tersedia pada main setelah PR #137, dengan staging/VPS/E2E tetap menjadi gate.
+
+Cross-sweep tambahan mengklarifikasi generic identity-document policy sebagai extensibility Core masa depan, bukan blocker NUN V1, serta generic Booking/Participant retention sebagai future scope yang bukan release gate NUN V1.
