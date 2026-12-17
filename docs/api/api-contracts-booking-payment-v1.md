@@ -110,7 +110,7 @@ Contoh response:
 
 Response tidak mengembalikan identity reference lengkap, storage key internal, URL bukti Payment, atau data peserta lain yang tidak dibutuhkan.
 
-Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [SG-001 Design V1](../implementation/booking-public-checkout-design.md#411-publicbookingaccessgrant-kebutuhan-additive-hasil-audit-silang-api).
+Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [Domain Model D3](../domain/domain-model-and-data-ownership.md).
 
 ### 2.2 Membaca Booking
 
@@ -130,7 +130,7 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan slot peserta hanya state teknis sementara untuk mengikat satu sesi checkout ke target dan jumlah peserta; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Tidak ada upload authorization untuk dokumen identitas pada V1. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
-> Kontrak detail field/keamanan/transaksi: [SG-001 Design V1](../implementation/booking-public-checkout-design.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
+> Kontrak detail field/keamanan/transaksi: [Business Workflow D2](../business/business-workflows.md) dan [Domain Model D3](../domain/domain-model-and-data-ownership.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
 
 #### Rujukan endpoint checkout context dan slot peserta
 
@@ -230,14 +230,10 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - PaymentTransaction memiliki keunikan pada pasangan `(payment_obligation_id, payment_stage)`.
 - FULL bersifat eksklusif terhadap DEPOSIT/BALANCE.
 - Tidak ada cicilan tahap ketiga.
-- **Masa berlaku instruksi pembayaran awal checkout publik:** instruksi untuk tahap awal `FULL` atau `DEPOSIT` berlaku selama 15 menit. Penghitungan dimulai hanya setelah transaksi Booking berhasil commit dan instruksi/referensi pembayaran berhasil diterbitkan. Aturan ini berlaku untuk checkout Open Trip dan Private Trip yang ditawarkan secara publik, tanpa membedakan format perjalanan.
-- Server menyimpan tenggat absolut pada `PaymentInstruction.valid_until`; field ini wajib untuk instruksi awal `FULL`/`DEPOSIT` yang aktif dan dihitung dari waktu penerbitan yang dicatat server ditambah 15 menit. Tenggat tidak dapat diubah untuk percobaan checkout tersebut. Penggantian/penerbitan ulang instruksi atau pemilihan metode pembayaran lain tidak boleh mengatur ulang atau memperpanjang tenggat awal.
-- Aturan 15 menit hanya berlaku untuk pembayaran awal checkout. Aturan ini **tidak** berlaku untuk instruksi `BALANCE` berikutnya; sisa saldo wajib dibayar paling lambat H-3 sesuai skema DP. Tenggat pelunasan H-3 adalah deadline kewajiban pembayaran, bukan definisi otomatis masa berlaku/expiry instruksi `BALANCE`. Masa berlaku atau expiry instruksi `BALANCE` tersendiri harus ditetapkan sebagai detail engineering sebelum diaktifkan dan tidak boleh disimpulkan dari aturan 15 menit maupun deadline H-3.
-- Hitung mundur pada browser hanya untuk tampilan. Jam backend dan `valid_until` yang tersimpan merupakan sumber kebenaran; timestamp atau status hitung mundur dari client tidak pernah diterima sebagai bukti pembayaran tepat waktu.
-- Saat tenggat tercapai tanpa pembayaran tepat waktu yang diakui, Booking berubah dari `PENDING_PAYMENT` menjadi `EXPIRED`, `CapacityAllocation` aktif berubah dari `ACTIVE` menjadi `RELEASED` tepat satu kali, dan instruksi pembayaran awal aktif berubah dari `ACTIVE` menjadi `REVOKED`. Status `PaymentObligation` tetap diturunkan dari transaksi yang diakui (biasanya `UNPAID`); jangan membuat status `EXPIRED` baru untuk PaymentInstruction/PaymentObligation. Transisi ini memakai nilai schema yang sudah ada dan tidak memerlukan status atau kolom baru.
-- Callback provider yang diterima setelah tenggat dinilai menggunakan timestamp transaksi provider yang terautentikasi, bukan waktu callback diterima. Pembayaran provider yang terbukti selesai sebelum tenggat tidak boleh salah dikategorikan sebagai terlambat hanya karena webhook tertunda; transaksi tersebut masuk rekonsiliasi terhadap status Booking dan kapasitas tersisa. Jika Booking sudah EXPIRED dan kapasitas telah dilepas, pemulihan hanya dapat dilakukan melalui keputusan Admin yang diaudit dan tidak pernah mengambil kapasitas kembali secara otomatis. Pembayaran yang benar-benar terlambat atau ambigu juga masuk rekonsiliasi Admin yang diaudit berdasarkan nominal/mata uang terverifikasi, bukti provider, status Booking, dan kapasitas tersisa. `transferredAt` dari pelanggan atau timestamp browser bukan bukti provider yang tepercaya. Jika kapasitas tidak tersedia, ikuti prosedur refund yang disetujui; jangan pernah menjual melebihi kapasitas.
-- Perlombaan proses expiry dan callback/verifikasi pembayaran harus diserialisasi mengikuti urutan lock transaksi kanonis dan bersifat idempoten. Job expiry atau callback duplikat tidak boleh melepas kapasitas dua kali atau mengonfirmasi Booking yang sudah kedaluwarsa.
-- Tenggat H-3 dan konsekuensi forfeiture telah diputuskan: peserta yang tidak melunasi sampai H-3, slotnya, dan dana yang telah dibayar hangus tanpa refund. API harus mengekspos state otoritatif dari backend dan tidak menilai status berdasarkan timer browser.
+- Masa berlaku transaksi Midtrans awal FULL/DEPOSIT/BALANCE mengikuti expiry yang dikonfigurasi dan dikembalikan provider setelah merchant onboarding. TTL 15 menit berasal dari rancangan instruksi transfer manual lama dan tidak otomatis berlaku untuk NUN V1 Midtrans. Backend menyimpan PaymentInstruction.valid_until hanya dari expiry provider yang terverifikasi; jika provider tidak memberi expiry, jangan mengarang TTL lokal.
+- Jika provider menyatakan transaksi expired, backend memeriksa status terkini melalui callback tervalidasi/Get Status. Booking menjadi EXPIRED dan CapacityAllocation dilepas tepat satu kali secara atomik/idempoten hanya setelah expiry provider terkonfirmasi dan tidak ada transaksi sukses sebelum expiry. Callback terlambat tidak otomatis berarti pembayaran terlambat; timestamp transaksi provider yang terautentikasi menjadi dasar rekonsiliasi.
+- Deadline pelunasan H-3 adalah kebijakan peserta yang terpisah dari expiry transaksi provider. Expiry provider tidak mengubah H-3 dan H-3 tidak boleh digunakan sebagai TTL provider.
+- Countdown pada browser hanya presentasi; status provider, timestamp provider, dan state backend adalah sumber kebenaran. Browser tidak dapat mengirim timestamp atau status expiry sebagai bukti pembayaran.
 - Status `PaymentObligation` diturunkan dari agregat `PaymentTransaction` yang diakui terhadap gross `amount_due` snapshot; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah gross `amount_due`; `PAID` berarti agregat dana yang diakui telah memenuhi gross `amount_due`. Status ini bukan ukuran `collectibleBalance` setelah lifecycle peserta berubah. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
 
 
@@ -262,35 +258,22 @@ Aturan ledger:
 - Koreksi hanya melalui batch adjustment append-only yang memindahkan nominal antar peserta pada transaksi yang sama; jumlah delta satu batch wajib nol sehingga total alokasi tetap sama dengan transaksi sumber. Batch memerlukan aktor, alasan, source reference, permission, step-up, idempotency, dan audit; saldo net peserta tidak boleh negatif.
 - Ledger ini tidak berarti provider menerima pembayaran terpisah dari setiap peserta dan tidak mengidentifikasi siapa yang mengirim dana.
 
-### 4.3 Membaca instruksi pembayaran
+### 4.3 Menampilkan instruksi transaksi Midtrans
 
-Instruksi pembayaran dirender di halaman pembayaran internal website NUN yang terikat pada Booking (misalnya route pembayaran milik website NUN). API memasok instruksi untuk halaman tersebut; API tidak membuat atau mengembalikan hosted payment URL/link terpisah. Alur pelanggan V1 tidak mengarahkan browser ke halaman pembayaran eksternal.
+Halaman pembayaran berada di website NUN dan terikat pada Booking. Pelanggan tetap berada di website NUN untuk memilih metode Midtrans yang tersedia pada akun merchant, melihat instruksi/provider display data, dan memeriksa status. Tidak ada payment link terpisah, hosted checkout redirect eksternal, atau referensi rekening transfer manual pada alur pelanggan V1.
 
 | Metode & path | Aktor | Response | Aturan |
 |---|---|---|---|
-| GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus` plus active instruction(s): `paymentStage`, `amountExpected`, `destinationName`, `destinationAccount`, `validUntil` | `validUntil` adalah timestamp ISO 8601 UTC yang dibuat server. Instruksi awal `FULL`/`DEPOSIT` selalu menampilkan deadline yang tersimpan. Jika Booking `EXPIRED`, kembalikan `bookingStatus=EXPIRED` dan array active-instructions kosong; jangan mengembalikan instruksi aktif yang sudah kedaluwarsa. Jangan mengekspos konfigurasi rekening kepada pemanggil yang belum terverifikasi |
-| GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | Obligation, recognized transactions and outstanding amount | Read-only |
+| GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus`, `paymentProvider=MIDTRANS`, payment stage, nominal/currency, status transaksi, provider reference, payment method, provider-specific display instructions, dan expiry provider bila tersedia | Reference saja tidak cukup. Hanya allowlisted display data yang boleh dikembalikan; jangan mengembalikan secret, Server Key, Signature Secret Key, raw provider payload, atau internal storage/reference. |
+| GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | PaymentObligation, recognized transactions, outstanding/collectible balance sesuai scope | Read-only; PII tetap masked dan tidak ada provider secret. |
 
-Rekonsiliasi manual atas penerimaan dana nyata tetap didukung setelah Admin memeriksa mutasi rekening/catatan provider; bukti unggahan pelanggan sendiri bukan bukti penerimaan dana. Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant, credential, webhook, dan pengujian settlement/reconciliation masih merupakan pekerjaan integrasi. Integrasi harus mempertahankan perjalanan pelanggan di website NUN; jangan menerapkan hosted checkout redirect maupun payment link terpisah.
-
-Untuk instruksi awal `FULL`/`DEPOSIT`, response memuat `bookingStatus` dan `activeInstructions[]`; setiap instruksi memiliki `validUntil` yang tidak null. Instruksi `BALANCE` berikutnya dapat mengembalikan `validUntil: null` sampai kebijakan masa berlakunya ditetapkan oleh engineering. Contoh saat menunggu pembayaran awal:
-
-```json
-{
-  "bookingStatus": "PENDING_PAYMENT",
-  "activeInstructions": [
-    {
-      "paymentStage": "FULL",
-      "amountExpected": "1500000.00",
-      "destinationName": "NUN ADVENTURE",
-      "destinationAccount": "configured-account-reference",
-      "validUntil": "2026-12-07T18:30:00Z"
-    }
-  ]
-}
-```
-
-Setelah kedaluwarsa, response adalah `{"bookingStatus":"EXPIRED","activeInstructions":[]}`. API tidak menambahkan status `EXPIRED` baru pada PaymentInstruction: status instruksi tersimpan menjadi `REVOKED`, Booking menjadi `EXPIRED`, dan alokasi kapasitas menjadi `RELEASED`. Aturan 15 menit untuk instruksi awal tidak menentukan masa berlaku instruksi `BALANCE` berikutnya.
+Ketentuan:
+- Provider display instructions adalah projection yang dibuat backend dari response Midtrans yang tervalidasi/terikat pada order. Field spesifik dapat berbeda menurut QRIS, Virtual Account, atau e-Wallet; adapter hanya memetakan field yang diperlukan UI dan tidak meneruskan raw response provider.
+- `PaymentInstruction.valid_until` mengikuti expiry transaksi yang dikonfigurasi/dikembalikan Midtrans. Jangan mengasumsikan expiry 15 menit atau membuat countdown lokal yang mengubah status Booking.
+- Bila provider tidak mengembalikan expiry, API tidak membuat TTL 15 menit sendiri. UI menampilkan status yang tersedia tanpa menghitung deadline palsu.
+- Jika provider menyatakan transaksi expired, backend merekonsiliasi Get Status dan menerapkan lifecycle Booking/CapacityAllocation sesuai D2/D3. Late webhook dibandingkan dengan timestamp transaksi provider yang terautentikasi.
+- Admin hanya dapat melakukan rekonsiliasi atas dana nyata yang dapat diverifikasi melalui dashboard/API provider atau mutasi bank yang sah. Screenshot, klaim transfer, timestamp browser, dan unggahan pelanggan bukan bukti penerimaan dana.
+- Exact provider response mapping, payment method availability, merchant credentials, expiry configuration, webhook, and settlement behavior wajib diverifikasi saat onboarding Midtrans. Jangan mengklaim metode aktif sebelum konfigurasi dan sandbox/staging tests berhasil.
 
 ### 4.4 Pembayaran otomatis melalui Midtrans — NUN V1
 
@@ -436,7 +419,7 @@ Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum dit
 3. **Akses Booking setelah checkout:** persistence `PublicBookingAccessGrant` telah tersedia pada `main` melalui M2A, terpisah dari `PublicCheckoutContext`. Runtime cookie/route, expiry/revocation, security, dan E2E masih harus diverifikasi; kehilangan cookie tidak memiliki pemulihan mandiri V1 dan ditangani melalui kanal resmi NUN.
 4. **Akses Request/Offer Private Trip:** persistence API-ACCESS-002 melalui `PublicPrivateTripRequestAccessGrant` telah tersedia pada `main` melalui M2A. Provisioning cookie, public read/accept/decline runtime, expiry/revocation behavior, dan E2E masih harus diverifikasi; jangan mengklaim fitur sudah berjalan sebelum acceptance evidence tersedia.
 5. **Under/overpayment:** backend wajib menahan transaksi yang tidak cocok sebagai PaymentException dan tidak boleh mengakuinya sebagai PaymentTransaction atau melunasi Booking secara otomatis. Persistence dan backend lifecycle PaymentException/PaymentExceptionApplication/PaymentExceptionResolution telah tersedia pada `main` melalui M3B; RefundPayoutException dan typed proof target tersedia melalui M3B2. Adapter Midtrans dan bukti E2E/deployment tetap merupakan gerbang terpisah. RefundPayoutException proof upload intent/complete/verify/reject/read sudah terhubung ke Media Runtime pada `main`; upload/claim/read untuk PaymentException RETURN_FUNDS dan Finance Expense attachment tetap belum tersedia.
-6. **Payment instruction expiry:** instruksi awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan setelah transaksi Booking commit. Deadline `validUntil` otoritatif di server; expiry Booking, pelepasan kapasitas, dan pencabutan instruksi harus atomik/idempoten. Late payment masuk rekonsiliasi dan tidak mengaktifkan ulang Booking atau mengambil kapasitas secara otomatis. Ketentuan ini sudah CLOSED, bukan keputusan NUN yang terbuka.
+6. **Expiry transaksi provider:** expiry transaksi awal mengikuti konfigurasi/response Midtrans yang diverifikasi setelah merchant onboarding. TTL 15 menit dari rancangan transfer manual lama bukan kebijakan V1 yang otomatis berlaku. Booking expiry, pelepasan kapasitas, dan pencabutan instruksi mengikuti status provider yang tervalidasi dan harus atomik/idempoten. Late callback direkonsiliasi menggunakan timestamp provider; tidak ada reaktivasi Booking atau reacquisition kapasitas otomatis.
 7. **SLA refund:** belum ada target waktu refund yang dijanjikan kepada pelanggan. Jangan menampilkan SLA publik sebelum ditetapkan; pencatatan refund/payout aktual tetap dapat dilakukan.
 8. **Kapasitas setelah pembatalan:** ZiroCraft menetapkan mekanisme pelepasan/penahanan CapacityAllocation berdasarkan hasil pembatalan yang sah, secara konsisten dan idempoten. Jangan meminta NUN menentukan locking atau urutan transaksi.
 9. **Refund peserta:** mengikuti policy snapshot H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu Refund yang disetujui memiliki satu payout sukses; multiple successful payout tidak diaktifkan.
@@ -444,45 +427,3 @@ Bagian ini memisahkan pekerjaan engineering dari kebijakan bisnis yang belum dit
 11. **Pemisahan aktor persetujuan dan payout:** merupakan keputusan kontrol internal yang dinilai melalui threat/risk dan matriks permission oleh ZiroCraft. Jangan menjadikannya pertanyaan NUN tanpa kebutuhan bisnis yang terbukti.
 
 Proposal token-based participant intake sudah dibatalkan. Alur V1 mengumpulkan seluruh data peserta langsung dalam satu sesi checkout yang diisi Booker. Checkout context dan participant slot hanya identifier teknis sementara untuk mengikat sesi checkout dan urutan peserta; keduanya bukan tautan undangan, akun pelanggan, atau alur intake terpisah. Jangan menghidupkan kembali desain invitation link atau OTP.
-
-
-## 12. Persyaratan peserta dan pembayaran yang sudah dikonfirmasi klien
-
-### 12.1 Data Booker dan peserta
-
-Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp yang dinormalisasi dari format 08/62/+62, dan email. Setiap peserta merupakan record individual yang terpisah. Semua form peserta diselesaikan langsung dalam satu sesi checkout website; satu persetujuan Booker pada level checkout mencakup seluruh data peserta. Tidak ada akun pelanggan atau link pengisian peserta terpisah. Backend menggunakan checkout context anonim sementara dan participant slot opaque untuk mengikat setiap form peserta ke slot yang dibuat server serta menjaga urutan peserta. Slot tidak mengikat file, bukan credential, dan tidak membuat langkah login atau tautan bagi peserta. Field wajib setiap peserta:
-
-- nama lengkap sesuai KTP;
-- kebijakan kelayakan WNI-only V1 disampaikan pada checkout (tidak ada field nationality/region dan tidak ada pengumpulan paspor); NIK/KTP tidak boleh dianggap otomatis membuktikan kewarganegaraan;
-- tanggal lahir (peserta harus sudah berusia minimal 17 tahun saat checkout; server menghitung usia dari tanggal lahir dan waktu checkout; tidak ada alur peserta di bawah 17 tahun atau wali pada V1);
-- NIK (16 digit);
-- gender;
-- nomor WhatsApp peserta;
-- alamat terdaftar yang diketik untuk pendaftaran SIMAKSI;
-- kode booking pendakian/SIMAKSI resmi;
-- nama, hubungan, dan nomor telepon kontak darurat.
-
-Catatan kesehatan/alergi bersifat opsional. V1 hanya menggunakan guest checkout: tidak ada login/registrasi akun pelanggan. Booker dapat mengisi seluruh data peserta pada formulir checkout; setiap peserta tetap memiliki record individual yang lengkap, tetapi tidak perlu mengisi sendiri atau melakukan konfirmasi individual. Integrasi atau lookup TigaDewa ID tidak dianggap tersedia. Peserta harus diberi informasi untuk membawa KTP asli dan dokumen kesehatan saat keberangkatan, mengikuti SOP keselamatan, serta bertanggung jawab atas barang pribadi dan perlengkapan sewaan yang digunakan.
-
-NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tampilan biasa, permission backend dan access log yang ketat, serta redaksi NIK lengkap dari audit/log biasa. NIK bukan primary key. Format tanggal UI adalah DD/MM/YYYY. NUN V1 tidak menerima atau menyimpan foto/scan KTP; tidak ada batas ukuran, MIME, upload intent, atau scanner KTP.
-
-### 12.2 Aturan pembayaran Midtrans dan rekonsiliasi
-
-- FULL = pembayaran 100% sekaligus; DEPOSIT_AND_BALANCE = satu pembayaran DP tepat 50%, lalu satu kali pelunasan collectibleBalance peserta ACTIVE. Tanpa perubahan peserta, nilainya sama dengan gross sisa setelah DP. Tidak ada cicilan tahap ketiga.
-- Semua produk Open Trip dan Private Trip mendukung DP; pilihan FULL tetap tersedia.
-- Batas pelunasan adalah paling lambat H-3 sebelum Departure.
-- Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant atas nama Owner, credential, konfigurasi webhook, settlement, dan rekonsiliasi merupakan pekerjaan integrasi; metode tidak boleh diklaim aktif sebelum konfigurasi dan pengujian berhasil.
-- Callback Midtrans tervalidasi adalah jalur normal pengakuan pembayaran. Admin dapat melakukan rekonsiliasi terbatas bila callback hilang/bermasalah dengan memeriksa status transaksi pada dashboard/API provider; catat petugas, waktu, referensi provider, alasan, nominal yang diverifikasi, dan AuditEvent. Rekonsiliasi tidak boleh menerima klaim browser atau screenshot pelanggan sebagai bukti penerimaan dana.
-- Underpayment/overpayment, nominal/currency/stage mismatch, callback tidak final, atau pembayaran terlambat masuk PaymentException/review dan tidak otomatis dianggap lunas. Tidak ada upload PaymentSubmission/PAYMENT_PROOF untuk NUN V1.
-- **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50% atau FULL 100% memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
-
-### 12.3 Batas pembatalan dan refund
-
-Pembatalan oleh NUN: pelanggan memilih refund 100% dari dana yang telah diterima tanpa potongan atau reschedule ke tanggal lain tanpa biaya tambahan. Pembatalan oleh peserta: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 termasuk H-0 refund 0% dari nominal yang telah dibayar untuk peserta terkait. Reschedule satu kali, minimal H-7 sebelum jadwal awal, tanpa biaya tambahan, harga sama, sesuai ketersediaan. Partial refund didukung; satu payout sukses per Refund, tanpa multiple successful payout. Checkout berbayar production harus mensyaratkan refund policy resmi yang dipublikasikan, ditampilkan, disetujui pelanggan, dan disimpan sebagai snapshot versi. Instruksi, tampilan metode Midtrans, dan status pembayaran ditangani pada halaman Booking/Pembayaran website NUN; halaman menampilkan instruksi/provider reference yang aman dan tidak meminta upload bukti. Tidak ada akun pelanggan atau payment link yang dapat digunakan untuk mengakses Booking lain.
-
-Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) untuk keputusan terkonfirmasi dan materi onboarding/legal-operasional yang masih menyusul.
-
-
-### Catatan dependency migration SG-001 legacy KTP
-
-Migration M1A pada PR #128 telah menghapus `TemporaryRestrictedUpload`, guard/constraint KTP_FRONT, dan dependency deferred checkout terhadap bukti KTP dari schema `main`; field alamat terenkripsi kini menggunakan `registered_address_ciphertext`. `PublicCheckoutContext` dan `CheckoutParticipantSlot` tetap dipertahankan untuk alur checkout langsung. Tidak ada endpoint KTP upload atau scanner identitas pada NUN V1. Preflight populated database tetap wajib sebelum deployment; jangan mengubah migration historis yang sudah diterapkan.
