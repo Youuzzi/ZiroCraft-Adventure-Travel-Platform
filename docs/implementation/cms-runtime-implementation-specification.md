@@ -1,6 +1,6 @@
 # Spesifikasi Implementasi Runtime CMS V1
 
-> Status: blueprint implementasi CMS V1. Pada `main` setelah PR #137 di-merge sudah tersedia CMS Page runtime untuk lima template tetap, Team Directory Admin/Public, serta API Media Library CMS/Catalog di atas MediaModule. Ini bukan bukti bahwa SiteConfiguration, navigasi, FAQ, atau Gallery management API sudah tersedia. Preview Team Directory kini memiliki endpoint binary safe-variant yang session-bound dan no-store; verifikasi adapter provider/staging, UI, serta E2E penuh masih menjadi pekerjaan lanjutan.
+> Cakupan kontrak: CMS V1 mengatur Page runtime dengan template tetap, Team Directory Admin/Public, Media Library CMS/Catalog, preview privat, revisioning, dan publication. SiteConfiguration, navigation, FAQ, serta Gallery management memiliki kontrak dan acceptance tersendiri; keberadaan kontrak tidak dengan sendirinya membuktikan seluruh workflow atau UI tersedia.
 
 ## 1. Tujuan dan keputusan arsitektur
 
