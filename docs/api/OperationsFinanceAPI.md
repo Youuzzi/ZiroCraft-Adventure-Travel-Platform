@@ -231,14 +231,9 @@ Route di bawah mendefinisikan target API setelah D4 typed-retention/duration mig
 
 Policy dan Legal Hold hanya dapat diubah oleh Admin dengan permission serta step-up yang sesuai. Tidak ada endpoint untuk mengirim due date/assignment action dari client, menjalankan worker, memaksa completion, atau menghapus data secara langsung. Legal Hold yang aktif/ambigu menghentikan tindakan destruktif; detail lock order, claim/lease, worker, Outbox, retry, dan propagation dimiliki D9. Field target, typed FK, duration unit, dan migration dependency dimiliki D4. Kebijakan durasi/legal basis dimiliki D2/D8; tidak ada default universal retention duration dan engineering tidak boleh mengarang legal basis/durasi. Generic Booking/Participant retention serta Finance archive tetap future target, bukan release gate NUN V1.
 
-## 9. Penambahan katalog permission
+## 9. Permission dan authorization
 
-- Finance: `finance.expense_category.read`, `finance.expense_category.manage`, `finance.expense.attachment.read`, `finance.expense.attachment.upload`.
-- Outbox/Notification: `outbox.read`, `outbox.replay`, `notification.delivery.read`, `notification.template.read`, `notification.template.manage`.
-- Audit/evidence/retention: `evidence.intake` (opsional bila Restricted Evidence diaktifkan oleh policy instalasi), `legal_hold.read`, `legal_hold.manage`, `retention_policy.read`, `retention_policy.manage`.
-- Permission `evidence.restricted.search`, `evidence.restricted.metadata.read`, `evidence.restricted.file.read`, dan `evidence.disclose` hanya diaktifkan bila policy instalasi mengaktifkan Restricted Evidence; capability ini tidak diaktifkan pada NUN V1. Permission Operations, Finance, dan Audit lainnya mengikuti Authorization Matrix.
-
-Permission code merupakan capability; pemetaan role NUN tetap menjadi konfigurasi setiap instalasi.
+Katalog permission, resource scope, step-up, dan pemetaan role dimiliki D8 [Access Control](../security/AccessControl.md). Route table pada appendix ini hanya memetakan capability ke endpoint; tidak membuat permission catalog kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate D4/D9 terpenuhi; generic Booking/Participant retention bukan scope V1.
 
 ## 10. Kesalahan domain
 
