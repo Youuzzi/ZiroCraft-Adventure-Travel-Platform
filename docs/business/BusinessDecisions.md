@@ -170,7 +170,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Permukaan publik tidak boleh mengekspos PII peserta, draft, bukti pembayaran/refund, record Finance, data privat kru, atau catatan internal.
 - Manifest peserta menampilkan peserta terdaftar dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Konfirmasi kehadiran fisik dan koordinasi peserta tetap menjadi tanggung jawab operasional NUN di luar Core. Departure History dan Restricted Evidence Archive tetap terpisah dari data operasional dan audit biasa.
 - ID stabil bersifat opaque UUID; NIK tidak pernah menjadi key.
-- Eksekusi retensi, Legal Hold, propagasi expiry/penghapusan backup, dan workflow erasure merupakan mekanisme engineering. NUN telah menetapkan minimum 12 bulan kalender setelah trip selesai untuk arsip operasional data peserta; NUN/legal owner masih harus menyetujui dasar hukum formal dan kategori/masa retensi finansial atau pengecualian lain sebelum policy terkait ACTIVE.
+- Retensi operasional minimum ditetapkan pada §2.4.1. Dasar hukum formal dan kategori retensi finansial/pengecualian harus disetujui legal owner sebelum policy terkait diaktifkan; mekanisme enforcement dimiliki D8/D9.
 
 ## 5. Dokumen kanonis terkait
 
