@@ -198,19 +198,8 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 6. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
 7. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
 
-## 13. Pemilik keputusan dan acceptance
+## 13. Otoritas keputusan dan acceptance
 
-Katalog ini hanya memetakan use case, aktor, hasil, invariant, dan acceptance minimum pada tingkat capability. Sumber normatif untuk detail setiap lapisan:
+Katalog ini memetakan capability, aktor, hasil, invariant, dan acceptance minimum; katalog ini bukan sumber keputusan bisnis, readiness matrix, backlog, atau tracker progres. Pemilik normatif keputusan dan kontrak lintas domain ditetapkan pada [D10 §17.2.1 — Pemilik keputusan dan kontrak lintas domain](../testing/TestingStrategy.md). D1–D9 tetap memiliki keputusan/kontrak pada domain masing-masing; D10 memiliki test ID, acceptance, release gate, dan residual risk; T memiliki satu-satunya status progres dan evidence aktual.
 
-- Keputusan dan workflow bisnis: D2.
-- Aggregate, lifecycle, state transition, invariant, dan transaction boundary: D3.
-- Physical schema, field, constraint, dan migration: D4.
-- Route, DTO, permission, error, dan API behavior: D5.
-- Modular monolith, module ownership, dependency, dan application integration: D6.
-- UI/navigation dan frontend acceptance: D7.
-- Identity, privacy, authorization, dan audit security: D8.
-- Worker, provider, storage, deployment, dan operational runbook: D9.
-- Acceptance test catalog, traceability, release gate, residual risk, dan sign-off evidence: D10.
-- Status PR/commit/CI dan progres yang berubah: tracker T.
-
-Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Katalog use case bukan readiness matrix, backlog implementasi, atau tracker progres; setiap acceptance minimum harus dipetakan ke test ID dan evidence D10.
+Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Setiap acceptance minimum harus dapat ditelusuri ke test ID dan bukti penerimaan D10; hasil eksekusi aktual dicatat pada T.
