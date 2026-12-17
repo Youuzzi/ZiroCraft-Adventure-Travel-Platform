@@ -342,6 +342,6 @@ Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-d
 
 ## 16. Provenance baseline schema
 
-Baseline pembacaan schema pada dokumen ini adalah Prisma schema baseline commit `65e13f52b537bfb7b213f3952837963a36d6e938`, dengan 120 Prisma models dan 37 migration directories. Status implementasi tabel/kolom ditentukan dari schema serta migration pada baseline tersebut, bukan dari snapshot audit yang lebih lama.
+Physical schema ditentukan oleh Prisma schema dan migration chain yang menjadi sumber D4. Exact commit, model/migration inventory, CI/test run, dan verifikasi environment dicatat pada tracker T.
 
 Rincian canonical `crew_profiles`, `departure_crew_roster_entries`, `expenses`, dan `finance_adjustments` berada pada tabel domain di §6 dan §8. M2E/M3E/M3F adalah provenance migration, bukan blok schema kedua. Finance report export jobs, generic Booking/Participant retention, identity-policy abstraction, dan Finance evidence archive tetap target additive yang belum tersedia pada baseline.
