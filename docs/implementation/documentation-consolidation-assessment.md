@@ -1377,3 +1377,9 @@ RefundPayoutException runtime appendix sebelumnya menutup dengan kalimat bahwa M
 - Backup command source telah dicocokkan dengan Backup & Recovery: implementasi pada main hanya membuat dan memverifikasi recovery set PostgreSQL + Media Storage terenkripsi secara manual. Tidak ada restore command, scheduler, off-site replication, PITR, CMS backup history/export, atau restore drill yang boleh diklaim tersedia.
 - Kalimat pada Backup & Recovery yang sebelumnya dapat dibaca sebagai capability V1 yang sudah aktif kini menyatakan bahwa scheduled/off-site backup, CMS export, dan controlled restore adalah target desain, bukan status implementasi.
 - Operational Readiness worker inventory diselaraskan dengan baseline: scanner, safe-variant generation, cleanup; cache invalidation hanya pada provider mode yang memakai external cache.
+
+## 6.40 Runtime route dan executable test-source spot check
+
+- RefundPayoutException controller route inventory cocok dengan D9 appendix: list/create, proof upload-intent, proof completion, verify, reject, dan proof read. Service spec memiliki delapan skenario eksplisit untuk state eligibility, duplicate transfer, CLEAN restricted proof, upload/complete/read, rejection, masking, dan audit; ini membuktikan keberadaan test source, bukan hasil eksekusi.
+- CMS Media PostgreSQL integration source memiliki test untuk revision-pinned association, publish gate, dan public delivery; TeamMemberProfile Media PostgreSQL integration source memiliki test untuk private-media publish block, publish, dan safe public variant.
+- Tidak ada perubahan runtime/controller/test code dalam cross-audit ini. D9 runtime spec tetap menjadi kontrak; D10 tetap membedakan test source dari execution evidence.
