@@ -1196,6 +1196,32 @@ Snapshot historis inventory branch pada 18 Desember 2026 mencatat 48 file Markdo
 - Crosswalk section-level memuat **222 baris** dan menyebut seluruh **48 file** pada snapshot. Sepuluh dokumen tambahan pada baseline main memiliki 167 H2 dan semuanya dipetakan; root `README.md` juga memiliki 9 H2 dan dipetakan tersendiri. Dengan demikian seluruh 59 entri baseline (58 dokumen di `docs/` + root README) tercakup dalam crosswalk.
 - Disposition berarti satu hasil untuk setiap file/H2: dipertahankan sebagai canonical parent/appendix, dipindahkan ke owner domain lain, disimpan hanya sebagai provenance, atau dihapus setelah konten unik terverifikasi. Keberadaan baris crosswalk tidak otomatis memberi izin menghapus sumber; aturan penghapusan §6.21.1 tetap berlaku.
 
+### 6.21.3 Tabel pemilik keputusan lintas domain
+
+Satu aturan/angka memiliki satu dokumen pemilik normatif. Dokumen lain boleh menjelaskan implementasi, DTO, permission, atau test, tetapi tidak membuat salinan keputusan yang dapat berubah secara independen.
+
+| Keputusan/kontrak | Dokumen pemilik tunggal | Dokumen lain hanya merujuk untuk |
+|---|---|---|
+| Product purpose, client deployment model, NUN ADVENTURE scope dan V1 non-goals | D1 — `ProductOverview.md` | D2 business workflow, D6 architecture, D7 experience |
+| Per-client modular monolith topology, satu backend dan database terisolasi per client, tanpa multi-tenant SaaS/control plane | D6 — `SystemArchitecture.md` | D1 product model, D9 deployment/runbook |
+| Open Trip/Private Trip, Camping/One Day Trip, WNI-only, no customer account/OTP/public participant link, no public login CTA | D2 — `BusinessDecisions.md` | D1 scope, D3 model, D5 API, D7 UI, D8 privacy |
+| DP hanya 50% atau FULL 100%; Midtrans otomatis; tidak ada customer payment-proof upload | D2 — `BusinessDecisions.md` | D3 aggregate/payment ledger, D5 API, D9 provider runtime, D10 acceptance |
+| Refund H-14+ 100%, H-13..H-7 50%, H-6..H-0 0%; reschedule maksimal sekali, minimal H-7, harga sama dan availability-bound | D2 — `BusinessRules.md` | D3 calculation snapshot/transaction, D5 API, D10 tests |
+| H-3 unpaid balance: slot dan paid share peserta yang belum melunasi forfeited; tidak ada remaining balance yang ditagihkan setelah pembatalan sebelum H-3 | D2 — `BusinessRules.md` | D3 participant allocation/collectible calculation, D5 API, D10 acceptance |
+| PRE_TRIP manual, manifest tanpa attendance/check-in, Departure ABORTED sebagai SOP internal Ops | D2 — `BusinessRules.md` | D3 lifecycle/history, D5 Operations API, D6 module boundary, D10 tests |
+| Team Directory categories Guide/Asisten/Porter/Dokumenter/Admin dan publish/unpublish/archive workflow | D2 — `BusinessDecisions.md` | D3 TeamMemberProfile model, D5 DTO/API, D7 UI, D9 CMS runtime |
+| PaymentObligation agregat per Booking dan Booking CONFIRMED dapat berstatus PARTIALLY_PAID | D3 — `DomainModel.md` | D2 business policy, D4 schema, D5 API, D10 tests |
+| Stable largest-remainder participant allocation, append-only adjustment, refund/forfeiture paid-share | D3 — `TransactionRules.md` | D4 persistence, D5 API, D9 Finance/refund runtime, D10 tests |
+| Domain aggregate, state machine, immutable snapshot, terminal transition dan source-of-truth ownership | D3 — `DomainModel.md` | D2 policy, D4 fields/constraints, D5 routes, D9 runtime, D10 acceptance |
+| PostgreSQL model/field/type/default/FK/index/check/trigger/migration dan migration dependency | D4 — `DataDictionary.md` dan `DatabaseDesign.md` | D3 domain semantics, D8 privacy guard, D9 runtime requirement, D10 migration tests |
+| Route, method, request/response DTO, error code, idempotency header dan API compatibility | D5 — `APIContracts.md` beserta domain API appendices | D3/D4 source contract, D7 consumer, D8 permission, D10 API tests |
+| Module boundary, application port, dependency direction, transaction orchestration dan Outbox envelope | D6 — `SystemArchitecture.md` dan `ModuleContracts.md` | D3 aggregate/lock owner, D5 API boundary, D9 runtime adapter, D10 integration tests |
+| Frontend route, state, form, loading/error/recovery, accessibility, SEO dan CMS consumer behavior | D7 — `FrontendGuide.md` | D1 scope, D5 DTO, D8 security, D10 browser acceptance |
+| Session, MFA, CSRF/Origin, permission catalog, resource scope, sensitive data, Media purpose dan RestrictedEvidence boundary | D8 — `AccessControl.md`, `SecurityRules.md`, `MediaAccessRules.md` sesuai subdomain | D4 schema guard, D5 API, D7 consumer, D9 enforcement, D10 security tests |
+| Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker identity/default, backup/recovery, Finance importer, monitoring dan runbook | D9 — dokumen runtime/operations yang spesifik pada kontraknya | D3/D4/D5/D8 owner policy/field/API/security; D10 acceptance; T actual execution evidence |
+| Test ID, test layer, scenario, acceptance, requirement traceability, CI quality gate dan release criteria | D10 — `TestingStrategy.md` | D1–D9 requirement/contract owners; T actual run results |
+| Status implementasi, checkbox, dependency progress, PR/commit/SHA, CI result, blocker dan verification date | T — `ImplementationProgress.md` | Tidak boleh diduplikasi sebagai status aktif di D1–D10 atau README |
+
 ## 6.22 Rekonsiliasi fisik D4 — 120 Prisma models, DDL, dan Midtrans provider expiry
 
 Audit dilakukan terhadap `packages/database/prisma/schema.prisma` dan migration SQL pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`. Baseline terverifikasi berisi 120 model Prisma dan 37 direktori migration.
