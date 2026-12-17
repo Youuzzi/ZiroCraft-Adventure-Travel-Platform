@@ -91,10 +91,10 @@ M0 baseline/preflight
 ├─ M2G audit provenance
 └─ M1D ──> M3B PaymentException ──┐
       └──> M3B2 RefundPayoutException ──> M3C typed reconciliation ──> M3D export
-M0 + retained sources ──> M4A typed Retention/Legal Hold
-existing SG-008 + M4A ──> M4B MediaAsset lifecycle
-M3B + M3B2 + M4A + M4B + four typed Finance sources ──> M4C archive/source map
-M4A–M4C ──> M4D Outbox workers; original deletion is last
+M0 + retained sources ──> M4A generic typed Retention/Legal Hold (future scope; not NUN V1)
+SG-008 MediaAsset RetentionSubject/Assignment + lifecycle/cleanup ──> available on main through PR #137
+M3B + M3B2 + M4A + M4B + four typed Finance sources ──> M4C Finance archive/source map (future scope)
+M4C ──> M4D Finance archive Outbox workers; original deletion is last
 ```
 
 Dependency details:
@@ -113,9 +113,9 @@ Dependency details:
 | M1A–M1D PR #112 / merged through #128 | Historical branch `feat/m1-schema-integrity-foundation`, head `6f7639444d986bf68ad7c3cc4503aca195ade359`; CI #2269 / run `48892320412` SUCCESS, as recorded by audit. | Snapshot 99 models/852 scalar fields and 12 migrations is historical, not current baseline. Clean CI is not customer DB migration proof. |
 | Main CI #2659 | Recorded SUCCESS at SHA `0845c0eb2359f99bc289b1cbee798f85748bb57d`. | Run not re-fetched in this consolidation. Scope is only the recorded CI pipeline; not populated DB, production or provider proof. |
 | Prior exact 8-migration snapshot | Recorded in schema audit at `0e8c335654c8563dd3d3dd2a12e7cb2a908a43e2`, CI #2242. | Snapshot preceded later M1–M3 merges; do not present its eight-migration count as current. |
-| PR #137 | Ref/head and 120 models/37 migration directories recorded above. | PR-only; no merge or environment claim. |
+| PR #137 | Historical branch/head snapshot `1e3beda2e99f022da22f2becea964529cd656029`; merged to `main` 17 December 2026. | Source implementation is part of `main`; no environment/production claim. |
 
-Historical counts of 100 tables/876 columns/eight migrations and FK/index/CHECK/trigger totals stay historical. The field-level cross-check of all 114 `main` tables against logical schema, dictionary, DDL and migrations remains an accepted evidence gap; name-level matching does not prove column/constraint parity.
+Historical counts of 100 tables/876 columns/eight migrations and FK/index/CHECK/trigger totals stay historical. The D4 crosswalk has matched 120 Prisma models/tables and 37 migration directories on `main` against Data Dictionary and DDL. This source-level parity does not prove migration ledger/catalog state on a populated client database or production environment.
 
 ## 7. Per-environment readiness gates
 
@@ -140,6 +140,8 @@ Before applying any migration to a populated client database, capture exact appl
 > Provenance dipertahankan dari `docs/architecture/prisma-schema-implementation-status.md`. Isi identik persis dengan target dilewati; source tetap ada sampai crosswalk AC-MAP/AC-REM ditinjau.
 
 ## Status Implementasi Prisma Schema dan Migration
+
+> **Supersession notice:** bagian setelah heading ini mempertahankan snapshot audit bertanggal 6–15 Desember 2026, termasuk status sebelum PR #137 merge. Klaim historis `114 models / 28 migrations`, PR #137 unmerged, TeamMemberProfile/Media Runtime PR-only, serta expiry lokal 15 menit tidak menggambarkan baseline saat ini. Gunakan bagian 1–6 di atas dan dokumen D4 canonical untuk status source terkini; gunakan T untuk progres aktif dan D10 untuk test/release evidence.
 
 > Status baseline `origin/main`: **114 Prisma models/tables dan 28 migration directories** pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`. Catatan terdahulu merekam CI post-merge #2659 SUCCESS pada SHA tersebut; log run tidak tersedia di working tree dan tidak diverifikasi ulang pada checkpoint ini. Status branch PR #137 yang sedang diaudit: **120 Prisma models dan 37 migration directories**. Angka branch PR tidak boleh ditulis sebagai kondisi `main` sebelum merge. Bagian historis di bawah masih memuat snapshot 100 tabel/876 kolom/delapan migration dan status sebelum PR #112–#138; seluruh klaim tersebut harus dibaca sebagai histori pada tanggal yang disebut, bukan baseline terkini.
 
@@ -203,7 +205,7 @@ Keputusan berikut tidak boleh disimpulkan dari schema:
 - kebijakan refund/cancellation peserta, reschedule, dan forfeiture per peserta telah dikonfirmasi pada register keputusan; schema tidak boleh menjadi sumber tunggal policy atau mengubah aturan tersebut;
 - aktivasi paid checkout production tetap mensyaratkan policy/refund terms yang telah disetujui dipublikasikan, ditampilkan kepada Booker, dan disimpan sebagai snapshot Booking;
 - Refund parsial diperbolehkan sesuai policy snapshot, tetapi satu Refund hanya memiliki satu payout sukses; percobaan gagal dicatat terpisah dan tidak menjadi fakta uang keluar;
-- masa berlaku instruksi BALANCE merupakan keputusan engineering; expiry 15 menit untuk instruksi awal FULL/DEPOSIT, tenggat H-3, dan rekonsiliasi pembayaran terlambat telah ditetapkan;
+- expiry transaksi Midtrans untuk FULL/DEPOSIT/BALANCE mengikuti konfigurasi/response provider yang diverifikasi; tidak ada TTL lokal 15 menit. H-3 adalah deadline bisnis peserta yang terpisah; jangan mengarang expiry bila provider tidak memberikannya;
 - durasi retensi kategori yang belum memiliki dasar hukum/operasional.
 
 Keputusan yang sudah dikonfirmasi — DP tepat 50%, FULL 100%, DP terverifikasi atau FULL terverifikasi mengubah Booking menjadi CONFIRMED, peserta minimal 17 tahun saat checkout, NIK 16 digit diketik tanpa unggah foto/scan KTP dan dilindungi sebagai PII, semua Open/Private Trip mendukung DP, balance H-3, participant required fields, satu bootstrap Owner, dan operator cancellation choice — tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). Jangan tanyakan ulang item CONFIRMED.
@@ -401,11 +403,11 @@ Nilai berikut tidak boleh di-hardcode atau dibuat sebagai default aktif. Struktu
 | Keputusan | Perlakuan skema | Gerbang sebelum produksi |
 |---|---|---|
 | Payment plan | FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat per Booking tepat 50%; balance adalah seluruh sisa kewajiban | Semua Open Trip dan Private Trip mendukung DP; FULL juga tersedia. Pelunasan wajib H-3 sebelum keberangkatan |
-| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Pelunasan H-3 dan expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT sudah ditetapkan; late-payment mengikuti rekonsiliasi tanpa auto-reactivation. Tidak melunasi sampai H-3 menyebabkan peserta, slot, dan dana yang sudah dibayar hangus tanpa refund. |
+| Tenggat DP/pelunasan | Timestamp deadline nullable pada kewajiban/tahap yang relevan | Deadline H-3 dan forfeiture peserta telah ditetapkan. Expiry semua tahap transaksi Midtrans mengikuti konfigurasi/response provider yang diverifikasi; tidak ada TTL lokal 15 menit. Late-payment direkonsiliasi tanpa auto-reactivation. |
 | Kebijakan refund | Persentase/policy pembatalan peserta yang telah dikonfirmasi disimpan sebagai policy berversi dan snapshot Booking; jangan seed angka contoh | NUN menyediakan/menyetujui redaksi konten final untuk dipublikasikan dan ditampilkan sebelum checkout; persentase bisnis tidak menunggu keputusan ulang |
 | Pembatalan dan forfeiture | Pembatalan peserta mengikuti jadwal refund/forfeiture yang telah dikonfirmasi; pembatalan Departure oleh NUN mengikuti 100% refund atau reschedule tanpa biaya; remedy setelah TripExecution ABORTED adalah SOP offline | Pertahankan policy/snapshot dan lifecycle terpisah; tidak ada persentase biaya pembatalan baru yang menunggu keputusan NUN untuk V1 |
 | Pilihan FULL/DP | Payment plan tersimpan pada kewajiban | CONFIRMED: semua produk Open Trip dan Private Trip mendukung DP; FULL tetap tersedia |
-| Booking/payment-instruction expiry | Deadline instruksi awal FULL/DEPOSIT ditetapkan 15 menit sejak instruksi berhasil diterbitkan; `validUntil` dari server adalah otoritas | Implementasikan expiry atomik, pelepasan kapasitas sekali, revoke instruksi, dan rekonsiliasi pembayaran terlambat tanpa auto-reactivation; kebijakan H-3 tetap dipisahkan |
+| Booking/payment-instruction expiry | Target additive `PaymentInstruction.provider_expires_at` menyimpan expiry Midtrans yang diverifikasi; `valid_until` legacy bukan sumber kebenaran provider | Implementasikan persistence expiry provider, Get Status/callback reconciliation, expiry/kapasitas/revoke atomik hanya setelah provider expiry terkonfirmasi, tanpa TTL lokal; kebijakan H-3 tetap dipisahkan |
 | Private Trip temporary hold | Tidak ada hold default; request/offer tidak menahan kapasitas | Jika ingin hold, tentukan durasi, trigger, pelepasan, dan expiry sebelum fitur diaktifkan |
 | Laporan Finance | Finance V1 adalah finance-lite: catatan biaya, penyesuaian, rekonsiliasi, dan sumber transaksi dipisahkan; bukan general ledger atau mesin akuntansi/pajak | Jangan menyebut output V1 sebagai laporan akuntansi formal; kas/akrual, pengakuan pendapatan, pajak, dan format akuntansi formal berada di luar scope V1 |
 
@@ -500,7 +502,7 @@ SLA refund publik tidak dijanjikan pada V1. Penyesuaian harga Meeting Point defa
 
 Pelepasan CapacityAllocation, urutan transaksi/locking, model exception under/overpayment, alokasi pembayaran internal per peserta, provider integration, serta kontrol audit merupakan tanggung jawab engineering ZiroCraft. Tidak perlu menanyakan mekanisme tersebut kepada NUN.
 
-DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry instruksi awal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Penanganan peserta/remedy setelah TripExecution ABORTED adalah SOP internal NUN di luar Core; unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
+DP tepat 50%, FULL 100%, deadline pelunasan H-3, expiry Midtrans berdasarkan konfigurasi/response provider terverifikasi tanpa TTL lokal 15 menit, rekonsiliasi pembayaran terlambat, konfirmasi Booking setelah pembayaran awal terverifikasi, refund Tigadewa, reschedule, forfeiture H-3/H-0, dan input NIK tanpa upload KTP sudah CONFIRMED. Penanganan peserta/remedy setelah TripExecution ABORTED adalah SOP internal NUN di luar Core; unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Pembayaran provider tetap agregat per Booking dan ledger alokasi internal per peserta menjadi dasar paid-share/refund/forfeiture. Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md).
 
 ### 7. Gerbang kesiapan database
 
