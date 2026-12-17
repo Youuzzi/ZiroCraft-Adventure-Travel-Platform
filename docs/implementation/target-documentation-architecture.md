@@ -75,7 +75,7 @@
 - `docs/domain/postgresql-ddl-design.md`
 - `docs/domain/schema-implementation-status-and-readiness.md`
 - `docs/implementation/schema-design-reconciliation-identity-and-roster.md` — provenance source for generic identity-document policy target already incorporated into D4 Data Dictionary/DDL and D8 privacy boundary; roster, Booker integrity, CI note, and status content have been absorbed into canonical parents/T. Not a NUN V1 implementation requirement.
-- `docs/implementation/schema-gap-resolution-blueprint.md`
+- `docs/implementation/schema-gap-resolution-blueprint.md` — provenance SG/migration source; SG-001/003/004/005/006/008 and dependency/preflight contracts have been absorbed into D2–D10/T.
 - Bagian schema/invariant dari `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian schema/constraint dari `docs/implementation/backend-data-traceability.md`
 
