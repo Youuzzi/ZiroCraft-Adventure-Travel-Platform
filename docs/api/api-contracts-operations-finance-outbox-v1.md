@@ -6,6 +6,20 @@
 
 **Batas bukti keamanan `main`:** `Origin` middleware global memeriksa origin mutasi, tetapi bukan pengganti synchronizer-token CSRF. `CrewProfilesController`, `CrewRosterController`, `ExpenseVoidController`, `FinanceAdjustmentController`, dan `PaymentExceptionsController` belum memasang `CsrfGuard`, serta tidak ditemukan global CSRF `APP_GUARD`. Ini adalah gap penerapan terhadap persyaratan cookie-authenticated mutation; guard/service CSRF yang tersedia pada route lain tidak membuktikan proteksi controller tersebut. Test route-level CSRF untuk mutasi ini juga belum ditemukan. Temuan ini tidak membuktikan exploit; remediasi dan validasi security dibawa sebagai gap Backend/Security.
 
+## 1. Prinsip
+
+- Semua mutasi yang pada [Kontrak API V1](./api-contracts-v1.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- `expectedVersion`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
+- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi source of truth untuk pemesanan dan uang.
+- Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
+- Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
+- CrewProfile adalah data kru operasional, bukan akun User/Admin.
+- Finance read-only terhadap source Booking/Payment/PaymentException/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord; `PaymentExceptionResolution RETURN_FUNDS` finalized adalah fakta cash-out milik Payment yang dibaca Finance, bukan row yang ditulis Finance. Finance read models hanya mengembalikan agregat/field operasional yang diizinkan; akses `finance.*` tidak memberi `participant.pii.read`, `participant.identity.read_full`, atau `evidence.*`. Query/join Booking atau peserta tidak boleh menyertakan nama, kontak, NIK, identitas penuh, metadata evidence sensitif, storage key, atau binary; kebutuhan identitas harus melalui use case dan permission peserta terpisah, bukan melalui Finance.
+- Outbox dan Notification berjalan sebagai workload worker; external provider dipanggil setelah source transaction commit.
+- AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
+- Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
+
+
 ### 1.1 Subset route runtime yang diverifikasi pada `main`
 
 Daftar berikut adalah subset controller yang source-nya tersedia, bukan pernyataan bahwa keseluruhan kontrak Operations/Finance telah diimplementasikan:
@@ -19,19 +33,6 @@ Daftar berikut adalah subset controller yang source-nya tersedia, bukan pernyata
 | Finance reconciliation M3C | `GET/POST /admin/finance/reconciliations`, `POST /admin/finance/reconciliations/:reconciliationId/reverse` | [finance-reconciliation.controller.ts](../../apps/api/src/modules/finance-reconciliation/finance-reconciliation.controller.ts) | Route create/reverse memasang `CsrfGuard`; provider statement import dan E2E operasional tetap belum terbukti. |
 | PaymentException | Route list/detail, create return-payout attempt, mark unknown/fail/succeed attempt, dan resolution di bawah `/admin/payment-exceptions` | [payment-exceptions.controller.ts](../../apps/api/src/modules/payment-exceptions/payment-exceptions.controller.ts) | Controller tersedia pada `main`; CSRF belum terpasang. Ini tidak membuktikan integrasi Midtrans atau payout provider. |
 | RefundPayoutException M3B2 | List/create, proof upload intent, proof upload complete, verify/reject, dan proof read di bawah `/admin/refunds/:refundId/payout-exceptions` | [refund-payout-exceptions.controller.ts](../../apps/api/src/modules/refund-payout-exceptions/refund-payout-exceptions.controller.ts) | Controller dan completion/scanning Media Runtime tersedia pada `main`; seluruh lima mutasi memasang CSRF guard, tetapi route-level token tests khusus controller ini belum ditemukan. |
-
-## 1. Prinsip
-
-- Semua mutasi yang pada [Kontrak API V1](./api-contracts-v1.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
-- `expectedVersion`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
-- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi source of truth untuk pemesanan dan uang.
-- Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
-- Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
-- CrewProfile adalah data kru operasional, bukan akun User/Admin.
-- Finance read-only terhadap source Booking/Payment/PaymentException/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord; `PaymentExceptionResolution RETURN_FUNDS` finalized adalah fakta cash-out milik Payment yang dibaca Finance, bukan row yang ditulis Finance. Finance read models hanya mengembalikan agregat/field operasional yang diizinkan; akses `finance.*` tidak memberi `participant.pii.read`, `participant.identity.read_full`, atau `evidence.*`. Query/join Booking atau peserta tidak boleh menyertakan nama, kontak, NIK, identitas penuh, metadata evidence sensitif, storage key, atau binary; kebutuhan identitas harus melalui use case dan permission peserta terpisah, bukan melalui Finance.
-- Outbox dan Notification berjalan sebagai workload worker; external provider dipanggil setelah source transaction commit.
-- AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
-- Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
 
 ## 2. Operations — Manifest Peserta
 
@@ -132,11 +133,11 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 
 ### 6.1 Ringkasan dan pengeluaran
 
-| Metode & path | Permission | Permintaan | Respons | Aturan |
+| Method & path | Permission | Status pada main | Request | Response dan aturan |
 |---|---|---|---|---|
-| POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | File metadata | `mediaAssetId`, `uploadIntentId`, short-lived upload target, `uploadExpiresAt` | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; no client purpose |
-| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | `uploadIntentId` | Expense dengan lampiran | Intent wajib CLEAN, memiliki purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
-| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` | Fresh MFA step-up + purpose/reason | Akses read-only berumur singkat | Exact Expense scope + AuditEvent; metadata read does not imply binary access |
+| POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | Target; route tidak ditemukan pada subset runtime main | File metadata | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; short-lived upload target; no client purpose |
+| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | Target; route tidak ditemukan pada subset runtime main | `uploadIntentId` | Intent wajib CLEAN, purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` + fresh MFA step-up | Target; route tidak ditemukan pada subset runtime main | Purpose/reason | Exact Expense scope + AuditEvent; private binary no-store; no storage key, archive locator, or permanent URL |
 
 
 | Metode & path | Permission | Permintaan | Respons |
@@ -149,7 +150,7 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `Idempotency-Key` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + fresh step-up per policy | `reason`, `Idempotency-Key` | VOIDED expense + immutable void metadata + AuditEvent |
 
-Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Claim mengunci Expense → upload intent → MediaAsset dan hanya diterima selama Expense RECORDED; void mengunci Expense yang sama sehingga operasi bersamaan terserialisasi. Jika void lebih dahulu commit claim ditolak; jika claim lebih dahulu commit, attachment tetap terikat setelah void. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent; akses binary tetap terpisah meskipun Expense VOIDED untuk kebutuhan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete.
+Lampiran Expense harus berupa MediaAsset dengan purpose EXPENSE_ATTACHMENT dan visibility RESTRICTED, ditetapkan oleh alur upload Finance, serta diikat ke Expense melalui MediaAssetUploadIntent. Buat Expense terlebih dahulu, lalu unggah/pasang lampiran. Claim mengunci Expense → upload intent → MediaAsset dan hanya diterima selama Expense RECORDED; void mengunci Expense yang sama sehingga operasi bersamaan terserialisasi. Jika void lebih dahulu commit claim ditolak; jika claim lebih dahulu commit, attachment tetap terikat setelah void. Asset CMS/Catalog/payment/refund tidak dapat digunakan ulang. Akses metadata tidak otomatis memberi akses binary: gunakan `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent; akses binary tetap terpisah meskipun Expense VOIDED untuk kebutuhan audit. Nominal harus positif, currency dinyatakan secara eksplisit, dan kategori harus aktif. VOIDED memerlukan alasan dan audit; tidak ada hard delete. Route Expense M3E yang tersedia pada `main` hanya `POST /admin/finance/expenses/:expenseId/void`; upload intent, claim, dan binary read di atas tetap target API/runtime dan tidak boleh diklaim aktif.
 
 ### 6.2 Penyesuaian dan rekonsiliasi
 
@@ -294,12 +295,6 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
 | `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
 
-## 11. Finance attachment API dan acceptance ownership
+## 11. Acceptance dan release evidence
 
-| Method & path | Permission dan scope | Response | Batas kontrak |
-|---|---|---|---|
-| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read`, Expense resource scope, session Admin, fresh MFA step-up, reason/purpose, AuditEvent | Binary private read dengan `Cache-Control: no-store`; content type/filename berasal dari metadata tepercaya | Metadata Expense/attachment tidak memberi hak binary read. Tidak ada storage key, archive locator, signed URL permanen, atau public endpoint. Resolver internal boleh memakai exact live MediaAsset atau VERIFIED Finance archive yang terikat MediaAsset ID; archive tidak memiliki endpoint terpisah. |
-
-Jika object asli telah ditombstone, resolver hanya boleh memakai archive VERIFIED dengan source version/checksum/typed source map yang cocok; bila tidak ada atau tidak lolos verifikasi, fail closed dan alert. VOIDED Expense tetap mengikuti kontrol read yang sama untuk kebutuhan audit. Detail worker, archive generation, Outbox command, Legal Hold, dan delete boundary dimiliki D9; DDL event/schema berada pada D4 appendix.
-
-Test ID, manifest/read model, CrewProfile/CrewRoster, Finance reconciliation/export, Outbox retry/dead-letter, dan production gates dimiliki D10. Persistence roster M2E serta schema Finance yang sudah tersedia pada main tidak boleh dicatat sebagai migration yang belum dibuat; runtime status dinilai per endpoint dan evidence. D9 memiliki detail runtime retention/Legal Hold/worker; D8 memiliki privacy/authorization policy; T memiliki status progres terkini.
+Acceptance scenario, test ID, dependency, residual risk, dan production gate Operations/Finance/Outbox dimiliki D10. MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki D9; SQL event/schema berada pada D4. Status runtime per route tetap ditandai pada tabel endpoint dan diverifikasi terhadap source/test `main`; T menjadi sumber status progres terkini.
