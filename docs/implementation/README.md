@@ -27,7 +27,7 @@
 - [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) — target production backup otomatis PostgreSQL/media, off-site copy, verification, CMS manual export/history, controlled restore, dan post-restore quarantine; `main` kini menyediakan create/verify backup lokal manual terenkripsi melalui PR #137 yang sudah merged; scheduler/off-site/restore drill tetap belum tersedia.
 - [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md) — ringkasan gap schema dan keputusan desain aktif untuk checkout persistence, minimal Departure crew roster, media-purpose isolation, durable rate limit, dan MFA challenge-index.
 - [Restricted Evidence dan Checkout Upload Contract V1](identity-security-implementation-specification.md) — keputusan NIK-only tanpa unggah KTP, penghapusan artefak upload KTP legacy, batas Restricted Evidence generik, kontrol PII, audit, dan pengujian keamanan.
-- [Matriks Kesiapan Implementasi V1](./implementation-readiness-matrix.md) — baseline runtime, kesiapan tiap modul, penghambat, urutan implementasi, kriteria kesiapan, dan pengecualian V1.
+- [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md) — test catalog, current readiness snapshot, dependency sequence, risk register, dan release gates.
 
 - [Kontrak Integrasi Antar Modul Backend V1](./backend-module-integration-contracts.md) — batas komunikasi, application ports, transaction context, orkestrasi, Outbox, dan failure handling.
 - [Spesifikasi Pengujian Backend V1](./backend-testing-specification.md) — test layers, PostgreSQL concurrency, security, privacy, CI gates, dan release criteria.
