@@ -149,9 +149,9 @@ CLI backup lokal menyediakan perintah `pnpm --filter @zirocraft/travel-api backu
 
 Batas kontrak tahap pertama: command backup lokal dijalankan secara manual. Scheduler, off-site replication, backup history terpusat untuk CMS, alerting, restore orchestrator, dan restore drill merupakan kemampuan terpisah yang memerlukan desain, implementasi, serta acceptance sendiri. Backup database dan media tidak membentuk snapshot atomik lintas PostgreSQL/filesystem; manifest mencatat satu recovery set tetapi tidak menjanjikan titik waktu identik. Karena itu command ini bukan pengganti prosedur restore/quarantine atau bukti backup production lengkap.
 
-## 12. Keputusan deployment yang masih diperlukan
+## 12. Parameter backup yang ditetapkan per deployment
 
-Sebelum production launch, Owner/deployment operator menetapkan dan menguji:
+Nilai berikut ditetapkan oleh Owner/deployment operator untuk setiap instalasi sebelum production launch. Kontrak CLI lokal pada §11 tidak mengubah parameter ini menjadi bukti backup production, off-site copy, atau restore drill:
 
 - Backup destination off-site; provider hosting/VPS dan deployment topology dimiliki [Kesiapan Operasional dan Deployment](./OperationalReadiness.md).
 - Backup schedule, RPO, RTO, dan backup retention.
@@ -162,7 +162,7 @@ Sebelum production launch, Owner/deployment operator menetapkan dan menguji:
 - Restore drill, operator, approver, dan bukti hasil.
 - Sumber operasional tepercaya untuk verifikasi perubahan Owner/Identity/RBAC, Legal Hold, retention, dan provider side effect setelah backup point.
 
-Tidak ada provider AWS, VPS kedua, jadwal, biaya, atau durasi retensi yang diasumsikan telah dipilih.
+Tidak ada provider AWS, VPS kedua, jadwal, biaya, RPO/RTO, atau durasi retensi yang diasumsikan telah dipilih. Kriteria acceptance backup CLI dan release gate dimiliki D10 — [Strategi Testing](../testing/TestingStrategy.md); status eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ## 13. Restore-time enforcement untuk erasure dan anonymization
 
