@@ -213,7 +213,7 @@ Ambang alert, jam paging, kontak eskalasi, SLO, dan target uptime tetap menjadi 
 
 ## 9. Backup, restore, dan pemulihan bencana
 
-Kontrak rinci V1 ditetapkan pada [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md). **Batas implementasi saat ini pada PR #137:** baru tersedia perintah lokal manual untuk membuat dan memverifikasi recovery set PostgreSQL + Media Storage terenkripsi. Scheduler otomatis, salinan off-site, backup history/export CMS, restore orchestration, PITR, snapshot atomik lintas database/media, dan restore drill belum tersedia. Butir di bawah adalah target/gerbang production readiness, bukan klaim capability yang sudah diimplementasikan.
+Kontrak rinci V1 ditetapkan pada [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md). **Batas implementasi saat ini pada `main`:** tersedia perintah lokal manual `backup:runtime create` dan `verify` untuk membuat serta memverifikasi recovery set PostgreSQL + Media Storage terenkripsi. Scheduler otomatis, salinan off-site, backup history/export CMS, restore orchestration, PITR, snapshot atomik lintas database/media, dan restore drill belum tersedia. Butir di bawah adalah target/gerbang production readiness, bukan klaim capability yang sudah diimplementasikan.
 
 - Setiap instalasi memiliki backup PostgreSQL dan Media Storage terpisah, terenkripsi, serta salinan off-site pada failure domain terpisah dari VPS utama.
 - Backup berjalan otomatis sesuai jadwal deployment yang ditetapkan berdasarkan RPO, kapasitas, biaya, dan kemampuan provider. Tidak ada jadwal, provider, atau retensi yang diasumsikan sebelum diputuskan.
