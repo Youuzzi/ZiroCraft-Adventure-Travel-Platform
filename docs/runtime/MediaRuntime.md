@@ -68,6 +68,18 @@ Gunakan NestJS modular monolith dan Prisma/PostgreSQL yang sudah dipilih. Batas 
 | Outbox / Cleanup Worker | Pekerjaan scan, penghapusan, retry, dan rekonsiliasi yang durable |
 | Domain application service | CMS, Catalog, Payment, Refund, dan Finance memiliki pembuatan intent, attach/claim, dan otorisasi |
 
+### 4.1 Kontrak operasi MediaStoragePort
+
+Port storage menyediakan operasi provider-neutral berikut untuk application service dan worker domain. Nama operasi adalah kontrak logis; detail SDK, URL, header provider, bucket, dan credential tetap berada pada adapter.
+
+| Operasi | Input utama | Output | Batas |
+|---|---|---|---|
+| `createUploadIntent` | Server-generated key, content type, max bytes, expiry | Upload target, required headers, expiry, uploadIntentId | Satu objek ke private quarantine; capability berumur pendek dan write-only. |
+| `verifyUploadedObject` | Storage key, expected size/checksum/type | Verified object metadata dan pinned version | Server-side HEAD/read; client tidak dapat menyatakan upload valid atau CLEAN. |
+| `readObjectForScan` | Storage key + pinned object version | Byte stream | Worker-only dengan credential terbatas; tidak tersedia untuk domain caller. |
+| `getDeliveryReference` | Storage key, allowed variant, owner/revision context | Opaque delivery reference/URL | Hanya setelah purpose, scan, visibility, latch, published association, usage role, dan resource scope lolos. |
+| `deleteObject` | Storage key + exact object version | Deletion result | Hanya setelah reference/retention/Legal Hold checks dan reservation; gunakan Outbox/retry, jangan hapus versi yang ambigu. |
+
 Pemanggilan storage dan scanner eksternal harus dilakukan di luar transaksi PostgreSQL. Gunakan Outbox untuk menjembatani state database yang sudah commit dengan pekerjaan provider asinkron. Jangan menahan row lock selama network call.
 
 ## 5. Arah engineering netral vendor yang telah diterima
