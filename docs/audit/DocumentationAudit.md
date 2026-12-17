@@ -1675,6 +1675,37 @@ Operational defaults pada `media-runtime-provisioning.md` diverifikasi langsung 
 Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment setting yang diasumsikan configurable. D10 diberi batas eksplisit agar generic Outbox retry default 12 attempts tidak disalahartikan berlaku pada worker Media yang memakai 8 attempts. Tidak ada worker/role tambahan yang disarankan.
 
 
+## 6.60 Rekonsiliasi akhir D9–D10 — runtime, provisioning, Finance, backup, acceptance, dan release gate
+
+Pemeriksaan ini memisahkan tiga kepemilikan: D9 memiliki kontrak runtime/provisioning/runbook; D10 memiliki test ID, acceptance, traceability, dependency/release gate dan residual risk; T memiliki satu-satunya status implementasi dan evidence aktual.
+
+### D9 — pemilik kontrak runtime dan operasi
+
+| Kontrak | Pemilik kanonis | Batas yang dikunci dan cross-reference |
+|---|---|---|
+| Booking checkout, participant intake, Booker grant, Private Trip Offer conversion, PaymentObligation orchestration, provider expiry, late-payment reconciliation | `runtime/BookingRuntime.md` | D2 memiliki aturan komersial; D3 aggregate/state; D4 persistence; D5 route/DTO; D6 module boundary; D10 acceptance. Provider expiry mengikuti fakta Midtrans terverifikasi; tidak ada TTL lokal 15 menit. H-3 tetap business deadline terpisah. |
+| CMS Page/Team Directory snapshot, template registry, revision/publish transaction, typed Media ports, public projection dan CMS activation boundary | `runtime/CMSRuntime.md` | CMS hanya memiliki association/revision; Media Runtime memiliki storage/upload/scan/variant/delivery; D5 route; D7 UI; D8 purpose/permission; D10 test IDs. Tidak ada CMS test catalog kedua. |
+| Shared MediaStoragePort, upload/scan/variant, purpose-aware delivery, MediaAsset cleanup, Legal Hold dan local/provider runtime boundary | `runtime/MediaRuntime.md` | NUN V1 local filesystem + ClamAV + local JPEG/PNG processing; provider adapter hanya jika deployment memilihnya. Generic Booking/Participant retention dan Finance archive bukan worker V1. D10 memiliki test IDs; T evidence aktivasi. |
+| Media DB roles, worker configuration, filesystem/scanner/variant/public-read provisioning | `operations/RuntimeSetup.md` | Provisioning detail tidak diulang di Operational Readiness atau MediaRuntime. Role/login per workload dan privilege tetap mengikuti D8/D9 boundary; tidak membentuk service terpisah per worker tanpa keputusan arsitektur. |
+| Backup recovery set, encrypted artifacts, HMAC/checksum, local CLI create/verify, maintenance mode, restore quarantine dan post-restore reconciliation | `operations/BackupRecovery.md` | MAIN hanya memiliki manual local create/verify. Scheduler/off-site/PITR/controlled restore/restore drill tetap deployment capability terpisah; bukan klaim dari CLI. D10 memiliki BACKUP-RUNTIME-001..005; production recovery evidence hanya T. |
+| Finance statement importer CLI, dedicated DB login, `session_user` boundary, normalized JSON input, source binding, per-row transaction, idempotency, AuditEvent | `operations/FinanceImporter.md` | Code parity diverifikasi pada `finance-reconciliation-import.ts` dan API package script. Batas 1–1000 row/batch; no HTTP/Admin endpoint; no bank/provider parser dan no dry-run contract. FIN-RECON-015 serta SQL fixture/assertions berada di D10. |
+| RefundPayoutException lifecycle, exceptional cash-out, proof upload/read melalui shared Media Runtime | `runtime/PayoutExceptions.md` | Route set, permission, CSRF, step-up, Idempotency-Key, masked read dan immutable state cocok dengan controller/service test di main. PAY-REFUND-020..022 serta Finance reconciliation acceptance berada di D10; tidak ada payout kedua atau Media adapter khusus Refund. |
+| Deployment topology, environment isolation, config/secret, migration order, health, worker activation, observability, incident/runbook dan production preflight | `operations/OperationalReadiness.md` | D9 parent merangkum activation requirements dan menunjuk appendix kontrak di atas. Nilai hosting/provider/SLO/RPO/RTO ditetapkan per deployment; keputusan NUN V1 Midtrans dan local Media Runtime tidak dibuka kembali sebagai pilihan desain. |
+
+### D10 — test catalog, acceptance, traceability dan release readiness
+
+- D10 memiliki **903 unique IDs** pada pola inventory yang dipakai audit; 887 ID baseline tetap ada dan 16 tambahan terjelaskan sebagai 11 frontend Identity (`FEA-IAM-001..011`) serta 5 backup CLI (`BACKUP-RUNTIME-001..005`). Pemeriksaan definisi ID tidak menemukan duplicate definition row.
+- `FIN-RECON-015` memverifikasi workload-only importer, dedicated login, normalized fixture, idempotent replay, altered-payload conflict dan SQL assertions. Ini bukan bukti parser statement bank/provider atau credential production.
+- `BACKUP-RUNTIME-001..005` mencakup maintenance confirmation, filesystem preflight, encrypted recovery-set contents, artifact verification dan tamper/extra-file rejection. Ini bukan restore drill.
+- `PAY-REFUND-020..022` memiliki ownership D10 untuk exceptional payout; Finance reconciliation acceptance menguji hanya VERIFIED exception sebagai cash source dan mencegah double count.
+- Bagian §15 sekarang berjudul **Acceptance keputusan bisnis lintas domain**; §17.10 menjadi **Pemetaan acceptance keputusan bisnis lintas domain** dan hanya berfungsi sebagai indeks traceability ke skenario detail, bukan salinan kebijakan.
+- IRP-07 dibatasi pada kategori retensi opsional yang kelak diaktifkan; persetujuan legal/duration kategori masa depan bukan gate peluncuran umum NUN V1 dan tidak mengaktifkan generic Booking/Participant/Finance retention worker.
+- §18.1 membedakan design/contract, repository/runtime, dan environment/release evidence. §18.2–§18.8 menetapkan gate, dependency, risk, exclusions, dan Docs-First approval; status run aktual tetap T.
+
+### Batas klaim dan pekerjaan lanjutan
+
+Keberadaan controller, service, CLI, SQL fixture, migration, atau test specification pada `main` tidak membuktikan seluruh workflow end-to-end atau deployment NUN siap. Local backup CLI bukan production backup/restore; MediaRuntime local configuration bukan bukti staging/VPS; Finance importer command bukan parser bank; RefundPayoutException service bukan bukti UI/payout provider; dan D10 acceptance bukan hasil test run. Tidak ada runtime/schema/code yang diubah dalam rekonsiliasi ini. Status implementasi, PR/SHA, CI, environment evidence, blocker, dan tanggal verifikasi hanya dicatat pada T.
+
 ## 7. Bukti eksekusi konsolidasi dan restrukturisasi
 
 | Item | Hasil |
