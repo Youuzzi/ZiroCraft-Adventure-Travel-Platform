@@ -301,6 +301,22 @@ Register keputusan bisnis pada D2 adalah satu-satunya sumber status CONFIRMED un
 - Pertanyaan bisnis terbuka ditandai jelas sebelum dibuat menjadi constraint atau enum final.
 
 
+## Batas transaksi lintas domain
+
+Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkestrasi melalui application/command port dengan satu transaction context bila atomicity diperlukan; tidak ada direct cross-module table write. Detail isolation, urutan lock, idempotency key, rollback, retry, dan concurrency berada pada [Spesifikasi Transaksi dan Konsistensi](transaction-specifications.md).
+
+| Use case | Orkestrasi dan pemilik | Fakta yang harus konsisten dalam transaksi |
+|---|---|---|
+| Open Trip Booking | Booking; Scheduling dan Payment melalui command port | Booking, Booker, peserta, snapshot, add-on, CapacityAllocation/counter, PaymentObligation, access grant, history, audit, Outbox, dan idempotency |
+| Penerimaan Private Trip Offer | Booking; Scheduling dan Payment melalui command port | Request/Offer, Departure, Booking, peserta, Offer snapshot, GROUP allocation, PaymentObligation, access grant, history, audit, Outbox, dan grant revocation |
+| Booking reschedule | Booking orchestrator; Scheduling mengelola allocation/counter | Booking.departure_id, allocation lama RELEASED, allocation baru ACTIVE, counter asal/tujuan, dan history dalam satu transaction context |
+| Pengakuan pembayaran | Payment; Booking transition melalui command port | Provider fact tervalidasi, PaymentTransaction agregat, ledger alokasi peserta, PaymentObligation, Booking confirmation bila syarat terpenuhi, history, audit, dan Outbox |
+| Expiry instruksi awal | Booking/Payment sesuai ownership worker | Booking EXPIRED, allocation/counter release, PaymentInstruction REVOKED, history, audit, dan Outbox; tidak ada auto-reactivation setelah late payment |
+| Pembatalan peserta dan refund | Booking mengelola participant/cancellation; Payment mengelola Refund/payout | Participant state dan collectible balance berubah sesuai keputusan; paid-share dihitung dari ledger; Refund hanya dari sumber dana peserta; gross PaymentObligation dan transaksi historis tidak ditulis ulang |
+| Pembatalan Departure oleh NUN | Scheduling orchestrator; Booking dan Payment melalui command port | Departure event/resolution/allocation, Booking cancellation atau reschedule, BookingStatusHistory, dan Refund yang relevan; payout setelah commit |
+| TripExecution complete/abort | Operations orchestrator; Scheduling dan Booking melalui command port bila diperlukan | TripExecution dan Departure terminal konsisten; ABORTED tidak membuat remedy/refund/reschedule otomatis atau mengubah allocation; History difinalisasi Admin terpisah |
+| Finance reconciliation | Finance | ReconciliationRecord append-only menghubungkan statement line ke satu canonical source; tidak menciptakan atau mengubah fakta cash/Booking/Payment |
+
 ## Katalog Status dan Lifecycle Domain V1
 
 > Status: Katalog allowlist, state machine, dan transisi V1 direkonsiliasi terhadap Domain Model, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API contracts, dan batas operasional NUN. Baseline schema terkini adalah 120 Prisma models/37 migration directories pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS. PR #137 telah merged. Status runtime tetap dibedakan dari schema; generic Booking/Participant retention dan Finance archive belum tersedia.
@@ -615,16 +631,9 @@ Persistence/migration API-ACCESS-002 telah tersedia pada `main` melalui M2A. Run
 | audit_events.outcome | SUCCESS, DENIED, FAILED |
 | data_retention_policies.retention_action | DELETE, ANONYMIZE, ARCHIVE |
 
-### 4. Input NUN yang masih diperlukan saat onboarding atau bila kebutuhan bisnis berubah
+### 4. Rujukan keputusan bisnis dan onboarding
 
-Keputusan bisnis wajib untuk desain V1 telah ditetapkan. Tidak ada butir berikut yang menghalangi pematangan dokumentasi atau implementasi dasar:
-- SLA refund hanya perlu ditetapkan bila NUN ingin menjanjikan target waktu tertentu kepada pelanggan; saat ini tidak ada SLA publik yang dijanjikan.
-- Penyesuaian harga Meeting Point tetap nol secara default; nilai non-nol hanya diaktifkan bila NUN kelak menetapkan nilai komersialnya.
-- Durasi retensi per kategori dan dasar hukum/operasional spesifik disampaikan saat onboarding/legal review; tidak ada auto-delete sebelum policy disetujui dan aktif.
-- Dokumen/data peserta tambahan hanya ditambahkan bila ada persyaratan resmi spesifik dari tujuan atau otoritas terkait.
-- Kontak resmi, brand asset, dan konten kebijakan yang akan ditampilkan merupakan materi onboarding/CMS, bukan keputusan arsitektur.
-
-Pelepasan kapasitas setelah pembatalan yang sah, implementasi persistence/runtime PaymentException dan proof upload, gerbang publikasi serta snapshot kebijakan refund, integrasi provider, konfigurasi kanal notifikasi, permission, dan mekanisme audit merupakan tanggung jawab engineering ZiroCraft. Koordinasi kehadiran peserta/kru tetap proses operasional offline NUN.
+Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). D3 tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada D10 dan tracker T; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
 
 ### 5. Aturan transisi implementasi
 
@@ -636,12 +645,6 @@ Pelepasan kapasitas setelah pembatalan yang sah, implementasi persistence/runtim
 - Setiap aksi sensitif membuat AuditEvent; audit failure tidak boleh diam-diam diabaikan.
 - CHECK SQL berasal dari allowlist dokumen ini. Test harus mencakup seluruh transisi sah, transisi terlarang, state terminal, dan konkurensi.
 
-### 6. Keputusan pembayaran terkonfirmasi dan batas policy
+### 6. Invariant model pembayaran
 
-- Pilihan pembayaran V1 hanya FULL 100% atau DP tepat 50%; tidak ada persentase atau nominal DP lain.
-- Semua Open Trip dan Private Trip mendukung DP.
-- Pelunasan harus diterima paling lambat H-3 sebelum keberangkatan.
-- Kebijakan konfirmasi Booking telah diputuskan: pembayaran DP agregat tingkat Booking yang terverifikasi sebesar 50%, atau pembayaran FULL 100% yang terverifikasi, mengubah Booking menjadi CONFIRMED. Verifikasi pembayaran memanggil use case konfirmasi Booking; peserta pada Booking terkonfirmasi menjadi eligible untuk manifest. PaymentObligation dan transaksi provider tetap agregat, tetapi setiap transaksi terverifikasi memiliki ledger alokasi nominal internal per peserta untuk paid-share, remaining, refund ceiling, dan forfeiture; tidak ada transaksi provider individual atau identitas pengirim pada tingkat peserta. Tidak ada pencatatan kehadiran.
-- Metode yang ditargetkan adalah QRIS, Virtual Account, dan e-Wallet. Provider integration availability adalah engineering/provider dependency.
-
-Lihat [Register Keputusan Bisnis](../business/client-decisions-and-open-items.md).
+PaymentObligation dan settlement provider tetap agregat per Booking. Setiap PaymentTransaction yang diakui dapat memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada D2, bukan diulang pada katalog lifecycle ini.
