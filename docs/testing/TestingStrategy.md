@@ -979,7 +979,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 
 ### 15.7 Acceptance Payment, Finance, lintas domain, dan keamanan deployment
 
-Suite berikut melengkapi uji penerimaan keputusan Owner §15 dengan traceability Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
+Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 dengan traceability Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
 
 ### PAY-RECON — Payment source reconciliation acceptance tests
 
