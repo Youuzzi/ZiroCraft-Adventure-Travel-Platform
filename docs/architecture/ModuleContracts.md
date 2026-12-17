@@ -260,8 +260,8 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `media.asset.scan_requested.v1` | Media | Penyelesaian upload terverifikasi mengikat exact object version, mengubah UploadIntent AUTHORIZED→UPLOADED, dan memasukkan Outbox secara atomik; consumer memuat ulang metadata otoritatif dan hanya memindai versi yang telah dipin. |
 | `media.asset.scan_state_changed.v1` | Media | Scanner terautentikasi meng-commit transisi terminal scan state beserta provenance. |
 | `media.asset.public_delivery_approved.v1` | Media | Command MakeMediaPublic yang berizin meng-commit PRIVATE→PUBLIC atau mengosongkan `public_delivery_blocked_at` setelah pemeriksaan purpose/CLEAN/owner-association; AuditEvent dan Outbox di-commit atomik. |
-| `finance.evidence.archive.requested.v1` | Finance/Retention | Reservasi Finance archive dan snapshot typed source-map lengkap di-commit; penyalinan archive merupakan tahap worker terpisah. |
-| `finance.evidence.original_delete.requested.v1` | Finance/Retention | Hanya diterbitkan setelah generasi FinanceEvidenceArchive yang cocok dan immutable berstatus VERIFIED serta pemetaan source lengkap; penghapusan merupakan tahap worker terpisah. |
+| `finance.evidence.archive.requested.v1` | Finance/Retention — future target | Future target only; tidak diproduksi pada NUN V1. Jika scope disetujui kelak, reservasi Finance archive dan snapshot typed source-map lengkap di-commit sebelum tahap worker copy terpisah. |
+| `finance.evidence.original_delete.requested.v1` | Finance/Retention — future target | Future target only; tidak diproduksi pada NUN V1. Jika scope disetujui kelak, event hanya diterbitkan setelah generasi FinanceEvidenceArchive immutable berstatus VERIFIED dan pemetaan source lengkap; penghapusan tetap tahap worker terpisah. |
 | `media.asset.orphan_cleanup.requested.v1` | Media | Reservasi orphan-cleanup dan Outbox di-commit atomik untuk object EXPIRED/REVOKED tanpa reference dan tanpa Legal Hold. |
 | `catalog.product.published.v1` | Catalog | Commit revision Product yang dipublikasikan. |
 | `booking.created.v1` | Booking | Commit Booking, capacity, dan obligation. |
