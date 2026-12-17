@@ -305,7 +305,7 @@ PaymentTransactionParticipantAllocation tetap dibuat immutable oleh backend dari
 
 `PAYMENT_PROOF` dan PaymentSubmission merupakan capability generik untuk instalasi yang secara eksplisit memakai metode pembayaran manual; keduanya tidak digunakan atau diaktifkan pada NUN V1 Midtrans. Jangan membuat MediaAsset, upload intent, atau storage object untuk bukti transaksi Midtrans. `REFUND_PROOF` tetap digunakan bila NUN melakukan refund/return-funds secara manual dan membutuhkan bukti payout yang diunggah Admin.
 
-## 6. Exception pembayaran dan rekonsiliasi dana
+## 5. Exception pembayaran dan rekonsiliasi dana
 
 PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTransaction. Hanya event provider dengan signature valid atau bukti bank/provider yang diverifikasi Admin yang dapat menjadi sumber receipt exception. Data dari browser/pelanggan bukan bukti penerimaan dana.
 
@@ -332,7 +332,7 @@ Aturan:
 - Setiap resolusi memerlukan aktor, alasan, step-up, sumber bukti, idempotency, dan AuditEvent.
 - Total kumulatif receipt yang diaplikasikan ke PaymentTransaction ditambah `resolvedAmount` untuk RETURN_FUNDS tidak boleh melampaui `received_amount`; server mengunci exception dan menolak resolusi/aplikasi yang melebihi sisa dana. CLOSE_DUPLICATE/CLOSE_INVALID tidak boleh digunakan untuk menutup receipt yang masih memiliki dana unapplied.
 
-## 7. Permintaan pembatalan dan reschedule oleh pelanggan
+## 5. Permintaan pembatalan dan reschedule oleh pelanggan
 
 V1 tidak menyediakan formulir pembatalan/refund/reschedule publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan pembatalan atau reschedule dan menjalankan aksi yang diizinkan melalui Dashboard.
 
@@ -345,7 +345,7 @@ V1 tidak menyediakan formulir pembatalan/refund/reschedule publik. Pelanggan men
 
 Permintaan pembatalan, permintaan reschedule, dan keputusan masing-masing merupakan fakta/operasi terpisah. Request scope BOOKING dan PARTICIPANT dikunci melalui Booking row lock; request aktif lintas-scope yang tumpang tindih ditolak. Dua peserta berbeda boleh memiliki request PARTICIPANT aktif bersamaan, sedangkan duplikasi untuk peserta yang sama ditolak. Pembatalan oleh NUN pada tingkat Departure tetap menggunakan DepartureCancellationEvent/Resolution dan bukan BookingCancellationRequest. Reschedule yang diminta pelanggan dicatat Admin melalui kanal resmi dan memindahkan seluruh Booking beserta semua peserta; seluruh eligibility, frequency, deadline, price dan availability mengikuti D2 §2.7. Reschedule operator sebagai hasil pembatalan Departure oleh NUN tetap melalui resolution operator tersendiri dan mengikuti D2 §2.6; pelepasan kapasitas dan Refund tetap merupakan operasi terpisah. Reschedule operator sebagai hasil pembatalan Departure oleh NUN tetap melalui resolution operator tersendiri dan memakai batas satu pemindahan total per Booking yang sama; jika batas telah digunakan, resolution operator hanya dapat memilih FULL_REFUND. Pelepasan kapasitas dan Refund tetap merupakan operasi terpisah.
 
-## 8. Refund dan pencairan dana
+## 5. Refund dan pencairan dana
 
 Refund payout proof upload intent dibatasi pada payout attempt tertentu dan membuat purpose REFUND_PROOF + visibility RESTRICTED. Upload intent terikat pada RefundPayoutAttempt tersebut dan hanya dapat di-claim satu kali; asset tidak dapat digunakan ulang untuk RefundPayout atau purpose lain. Binary read menggunakan `payment.refund.payout.proof.read` dengan step-up baru, reason, dan audit.
 
@@ -378,7 +378,7 @@ Aturan:
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
 - Kebijakan pembatalan peserta dan reschedule mengikuti policy version D2 §2.6–§2.7; API hanya menerapkan snapshot dan menolak input nominal/persentase bebas.
 
-## 9. Izin dan akses data sensitif
+## 5. Izin dan akses data sensitif
 
 - Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
 - Pembacaan Booking Admin: `booking.read`; PII peserta: `participant.pii.read`; identitas lengkap: `participant.identity.read_full` dengan step-up, tujuan akses, dan audit.
@@ -388,7 +388,7 @@ Aturan:
 - NUN V1 tidak membuat PAYMENT_PROOF MediaAsset untuk pembayaran Midtrans. Bukti payout Refund/PaymentException RETURN_FUNDS memakai REFUND_PROOF + RESTRICTED; pembacaan binary memerlukan permission khusus. Dokumen identitas terbatas mengikuti kontrak Restricted Evidence yang terpisah.
 - Seluruh verifikasi pembayaran, keputusan refund, percobaan/hasil payout, dan pembacaan evidence sensitif harus diaudit. Full NIK, token, binary bukti, atau kredensial bank tidak boleh dimasukkan ke metadata AuditEvent.
 
-## 10. Kode kesalahan domain
+## 5. Kode kesalahan domain
 
 | Kode kesalahan | HTTP | Kondisi |
 |---|---:|---|
@@ -410,6 +410,6 @@ Aturan:
 | `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
 
-## 11. Acceptance ownership
+## 5. Acceptance ownership
 
 Test ID, acceptance scenario, dependency, residual risk, dan release gate dimiliki D10. Status pekerjaan, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki D2 dan tidak dibuka kembali pada appendix API.
