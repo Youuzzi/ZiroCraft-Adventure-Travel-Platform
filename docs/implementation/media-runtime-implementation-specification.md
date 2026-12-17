@@ -322,7 +322,7 @@ A schema migration passing on an empty CI database does not prove populated-clie
 - Scanner test untuk clean/rejected/quarantined, file rusak, timeout, outage, job duplikat, provenance, dan retry.
 - DB test untuk purpose immutable, seluruh purpose/association guard, financial claim satu kali, source binding, publication gate, dan konkurensi cleanup/claim.
 - Authorization test untuk setiap domain/purpose; kasus negatif lintas domain dan IDOR.
-- Public delivery test untuk asset draft/stale/private/unscanned/rejected dan cache invalidation. Tambahkan race test publish-versus-scan-state transition: lock MediaAsset harus menghasilkan urutan serial yang deterministik; scan downgrade setelah publish menetapkan latch, menutup delivery, dan mem-purge cache; CLEAN rescan tidak menghapus latch; hanya MakeMediaPublic yang membuka delivery kembali setelah policy/association check dan audit.
+- Public delivery test untuk asset draft/stale/private/unscanned/rejected dan cache behavior per mode. Tambahkan race test publish-versus-scan-state transition: lock MediaAsset harus menghasilkan urutan serial yang deterministik; scan downgrade setelah publish menetapkan latch dan menutup delivery. Mode lokal membuktikan live PostgreSQL check + `no-store` tanpa cache purge; mode provider membuktikan invalidasi cache eksternal; CLEAN rescan tidak menghapus latch; hanya MakeMediaPublic yang membuka delivery kembali setelah policy/association check dan audit.
 - Restricted financial read test dengan permission metadata/binary terpisah dan audit.
 - Frontend test untuk progress upload, retry, expiry, pending scan, rejection, dan tidak ada purpose/status yang dikendalikan client.
 - E2E test lintas workflow sumber CMS, Catalog, Payment, PaymentException, Refund, dan Finance.
