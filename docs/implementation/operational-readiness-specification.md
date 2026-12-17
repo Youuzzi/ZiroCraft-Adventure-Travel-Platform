@@ -13,7 +13,7 @@ Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung
 - Backend API: api.nunadventure.com.
 - PostgreSQL database khusus instalasi NUN.
 - Private object storage untuk bukti payout refund (`REFUND_PROOF`) dan lampiran biaya (`EXPENSE_ATTACHMENT`) yang digunakan V1. Pembayaran pelanggan NUN V1 memakai Midtrans; tidak ada upload bukti pembayaran pelanggan atau `PAYMENT_PROOF` MediaAsset pada jalur tersebut.
-- Worker aktif pada `main`: Outbox/Notification, Media Scanner, Media Variant, dan Media Cleanup. Generic Booking/Participant retention, payment expiry, serta maintenance scheduler belum menjadi runtime V1.
+- Batas workload: Outbox/Notification, Media Scanner, Media Variant, dan Media Cleanup mengikuti kontrak runtime masing-masing. Generic Booking/Participant retention, payment expiry worker, serta maintenance scheduler bukan bagian dari runtime V1 tanpa keputusan scope terpisah.
 - Secret management, observability, backup, dan alerting.
 
 Setiap klien ZiroCraft memperoleh backend/database/credentials/secrets/domain/integrations/backup sendiri. Batas tenant V1 adalah batas instalasi/deployment: tidak ada shared operational database atau cross-client tenant_id untuk menyatukan data klien. Request tidak boleh memilih instalasi melalui tenantId, tenant header, hostname yang tidak tervalidasi, atau resource ID dari instalasi lain. Konteks instalasi berasal dari deployment/host routing yang telah divalidasi; setiap resource tetap diperiksa terhadap relasi dan scope database instalasi aktif. Core codebase tetap brand-neutral; perbedaan NUN berada pada konfigurasi dan data instalasi. Shared-database multi-tenant deployment memerlukan ADR dan threat model terpisah; bukan mode implisit V1.
@@ -45,11 +45,11 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | Storage/Media | `MEDIA_STORAGE_ADAPTER`, `MEDIA_STORAGE_ROOT`, `MEDIA_STORAGE_SIGNING_KEY`, `MEDIA_STORAGE_PUBLIC_BASE_URL`, `MEDIA_CLAMAV_HOST`, `MEDIA_CLAMAV_PORT` | NUN V1 memakai local filesystem + ClamAV; host/port default ClamAV `127.0.0.1:3310`. Provider eksternal bukan prasyarat. |
 | Proxy/network | TRUST_PROXY (canonical; exact hop count or trusted CIDRs), APP_PUBLIC_HOSTS | Default trust 0; only TRUST_PROXY is supported; TRUSTED_PROXY_HOPS is unsupported and must fail deployment config validation; edge strips/replaces forwarded headers; no arbitrary forwarded host/proto/client IP |
 | Rate limiting | RATE_LIMIT_* | Durable shared backend; thresholds configurable |
-| Workers | Per-worker database URL dan konfigurasi lease/retry yang benar-benar didukung runtime | Lease, concurrency, retry dan shutdown bounded. Generic `RETENTION_WORKER_*` tidak tersedia sebagai runtime Booking/Participant pada `main`. |
+| Workers | Per-worker database URL dan konfigurasi lease/retry yang benar-benar didukung runtime | Lease, concurrency, retry dan shutdown harus bounded. Generic `RETENTION_WORKER_*` untuk Booking/Participant berada di luar scope runtime V1. |
 | Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
 | Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas. Email is the V1 automated notification target; WhatsApp coordination is manual and provider delivery is not enabled by default. |
 
-Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah. `TRUST_PROXY` adalah satu-satunya nama konfigurasi runtime yang didukung. `TRUSTED_PROXY_HOPS` bukan alias yang didukung dan tidak boleh diprovisioning; deployment/config validation harus menolak konfigurasi legacy tersebut agar tidak terjadi silent fallback. `main` saat ini hanya membaca `TRUST_PROXY`; hard-fail validation untuk nilai malformed/legacy tetap merupakan hardening gate. Jika memakai hop count, jumlah hop harus cocok dengan topologi tetap dan jalur langsung ke aplikasi harus diblokir. Jika memakai CIDR, hanya alamat proxy ingress aktual yang dipercaya. Edge proxy wajib menghapus nilai `Forwarded`/`X-Forwarded-*` kiriman internet lalu menulis ulang header canonical; backend tidak boleh dapat diakses langsung dari internet. Validasi host/origin dilakukan terhadap allowlist instalasi, bukan nilai forwarded host mentah.
+Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah. `TRUST_PROXY` adalah satu-satunya nama konfigurasi runtime yang didukung. `TRUSTED_PROXY_HOPS` bukan alias yang didukung dan tidak boleh diprovisioning; deployment/config validation harus menolak konfigurasi legacy tersebut agar tidak terjadi silent fallback. `TRUST_PROXY` adalah nama konfigurasi kanonis; nilai malformed atau alias legacy harus ditolak saat validasi deployment agar tidak terjadi silent fallback. Jika memakai hop count, jumlah hop harus cocok dengan topologi tetap dan jalur langsung ke aplikasi harus diblokir. Jika memakai CIDR, hanya alamat proxy ingress aktual yang dipercaya. Edge proxy wajib menghapus nilai `Forwarded`/`X-Forwarded-*` kiriman internet lalu menulis ulang header canonical; backend tidak boleh dapat diakses langsung dari internet. Validasi host/origin dilakukan terhadap allowlist instalasi, bukan nilai forwarded host mentah.
 
 ### 3.2 Penanganan secret
 
@@ -97,11 +97,9 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 - Jangan mengasumsikan semua instalasi klien berada pada schema version sama.
 - Rollback aplikasi tidak otomatis berarti rollback database. Prefer roll-forward migration; destructive change memerlukan prosedur pemulihan eksplisit.
 
-### 4.3 Baseline CI saat ini
+### 4.3 Gerbang CI dan rilis
 
-Workflow `main` saat ini menjalankan Rush install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, Media Runtime/Team Directory/retention assignment behavior tests, M1–M3 SQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, typecheck, tests, dan build. CI #3428 pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` SUCCESS. Workflow belum memiliki separate formatting step; jangan melaporkan formatting check aktif sampai workflow benar-benar menambahkannya.
-
-CI yang lulus adalah syarat merge, bukan bukti bahwa deployment production sudah siap.
+Workflow CI wajib memvalidasi install/toolchain, Prisma schema/client, migration dan catalog assertions, PostgreSQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, typecheck, test, serta build sesuai pipeline repository. Cakupan aktual workflow, exact SHA, dan hasil run dicatat pada Implementation Progress. CI yang lulus adalah syarat merge, bukan bukti bahwa deployment production sudah siap.
 
 ## 5. Health dan perilaku runtime
 
@@ -115,13 +113,13 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 
 ## 6. Background worker dan job terjadwal
 
-Worker workload identity terpisah dari Admin user session. Runtime yang tersedia pada `main` dan target yang belum aktif harus dibedakan:
+Worker workload identity terpisah dari Admin user session. Setiap worker yang diaktifkan harus memiliki scope, database privilege, lease, retry, dan shutdown contract yang eksplisit:
 - Outbox dispatcher dan Notification delivery.
 - Media malware scan/quarantine/re-scan dan safe variant generation; cache invalidation hanya diaktifkan pada mode provider yang benar-benar menggunakan external cache.
 - **TARGET setelah Booking/Payment runtime tersedia:** terapkan expiry transaksi berdasarkan expiry yang benar-benar dikembalikan/dikonfirmasi Midtrans dan direkonsiliasi melalui callback/Get Status tervalidasi. Jangan membuat TTL lokal 15 menit atau menyimpulkan expiry provider dari TTL instruksi transfer manual lama. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang TTL; tetapkan perilaku sebelum aktivasi berdasarkan kemampuan provider. Aturan ini berlaku untuk instruksi awal maupun `BALANCE`; deadline pelunasan H-3 adalah aturan bisnis terpisah. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
-- MediaAsset retention/cleanup worker tersedia pada `main` setelah PR #137 di-merge. Generic Booking/Participant deletion/anonymization belum diimplementasikan atau diaktifkan dan memerlukan typed retention design, policy/legal basis, populated-data preflight, serta approval terpisah.
-- Backup lokal manual `backup:runtime create` dan `verify` tersedia pada `main`; scheduler, off-site replication, PITR, controlled restore, dan restore drill belum tersedia.
+- MediaAsset retention/cleanup mengikuti kontrak D9 dan hanya boleh memproses subject dengan policy, assignment, approval, serta Legal Hold yang tervalidasi. Generic Booking/Participant deletion/anonymization bukan scope V1 dan memerlukan keputusan, typed retention design, legal basis, populated-data preflight, serta approval terpisah.
+- Backup lokal manual `backup:runtime create` dan `verify` didefinisikan pada dokumen Backup/Recovery. Scheduler, off-site replication, PITR, controlled restore, dan restore drill adalah kemampuan terpisah yang membutuhkan desain dan acceptance tersendiri.
 
 Setiap worker memiliki:
 - Claim/lease dan lease expiry.
@@ -174,7 +172,7 @@ Persyaratan:
 - Deletion/anonymization/archive harus dipropagasikan per target melalui Outbox idempoten; Legal Hold direcheck sebelum tiap target eksternal; assignment tidak COMPLETED sebelum seluruh target terkonfirmasi.
 - Backup storage mengikuti backup retention; bukan arsip PII permanen.
 
-Baseline NUN V1 telah tersedia pada `main` setelah PR #137 di-merge: persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend public delivery tanpa CDN eksternal. Implementasi tersebut belum membuktikan provisioning staging/VPS. Provider object storage, scanner gateway, atau CDN hanya perlu dipilih jika deployment secara eksplisit menggunakan mode provider; pilihan tersebut bukan prasyarat NUN V1.
+Baseline arsitektur Media NUN V1 menggunakan persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend public delivery tanpa CDN eksternal. Kontrak ini tidak membuktikan provisioning staging/VPS. Provider object storage, scanner gateway, atau CDN hanya diperlukan jika deployment secara eksplisit memilih mode provider; pilihan tersebut bukan prasyarat NUN V1.
 
 ## 8. Observability dan logging
 
@@ -215,7 +213,7 @@ Ambang alert, jam paging, kontak eskalasi, SLO, dan target uptime tetap menjadi 
 
 ## 9. Backup, restore, dan pemulihan bencana
 
-Kontrak rinci V1 ditetapkan pada [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md). **Batas implementasi saat ini pada `main`:** tersedia perintah lokal manual `backup:runtime create` dan `verify` untuk membuat serta memverifikasi recovery set PostgreSQL + Media Storage terenkripsi. Scheduler otomatis, salinan off-site, backup history/export CMS, restore orchestration, PITR, snapshot atomik lintas database/media, dan restore drill belum tersedia. Butir di bawah adalah target/gerbang production readiness, bukan klaim capability yang sudah diimplementasikan.
+Kontrak rinci V1 ditetapkan pada [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md). Backup lokal manual `backup:runtime create` dan `verify` didefinisikan untuk recovery set PostgreSQL + Media Storage terenkripsi. Scheduler otomatis, salinan off-site, backup history/export CMS, restore orchestration, PITR, snapshot atomik lintas database/media, dan restore drill merupakan kebutuhan terpisah yang harus memiliki acceptance serta bukti environment. Butir di bawah adalah target/gerbang production readiness.
 
 - Setiap instalasi memiliki backup PostgreSQL dan Media Storage terpisah, terenkripsi, serta salinan off-site pada failure domain terpisah dari VPS utama.
 - Backup berjalan otomatis sesuai jadwal deployment yang ditetapkan berdasarkan RPO, kapasitas, biaya, dan kemampuan provider. Tidak ada jadwal, provider, atau retensi yang diasumsikan sebelum diputuskan.
@@ -265,11 +263,11 @@ Panduan operasi berikut wajib tersedia sebelum production:
 
 Setiap runbook menjelaskan prasyarat, permission/identity, perintah/tindakan, hasil yang diharapkan, rollback/recovery, kebutuhan audit, pemilik eskalasi, dan verifikasi.
 
-## 12. Daftar periksa kesiapan production
+## 12. Persyaratan kesiapan production
 
-Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
+Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi dengan evidence per instalasi:
 
-- [ ] Infrastruktur production/staging dan batas jaringan dipilih serta didokumentasikan.
+- Infrastruktur production/staging dan batas jaringan dipilih serta didokumentasikan.
 - [ ] Database per instalasi dan role least-privilege telah diprovisioning.
 - [ ] Encryption at rest untuk database, object storage, dan backup diverifikasi; TLS in transit, field-level encryption NIK/alamat, key access/rotation, serta restore compatibility telah diuji.
 - [ ] TLS, DNS, CORS, Origin/CSRF, trusted proxy (`TRUST_PROXY`), host allowlist, dan kebijakan cookie telah diverifikasi dari jalur internet hingga aplikasi.
