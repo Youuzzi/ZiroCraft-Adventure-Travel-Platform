@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — CMS, Catalog, Pricing, dan Scheduling
 
-> Status: kontrak API V1 untuk domain CMS/Catalog/Pricing/Scheduling. Bagian endpoint target membedakan rancangan dari runtime yang sudah tersedia; subbagian wire runtime CMS–Media mencatat bentuk HTTP aktual pada branch PR #137. Path, payload, response, permission, dan error code menjadi acuan DTO/OpenAPI. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang decimal string, dan response envelope mengikuti [Kontrak API V1](./api-contracts-v1.md).
+> Status: kontrak API V1 untuk domain CMS/Catalog/Pricing/Scheduling. Bagian endpoint target membedakan rancangan dari runtime yang sudah tersedia; subbagian wire runtime CMS–Media mencatat bentuk HTTP aktual pada `main` setelah PR #137 di-merge. Path, payload, response, permission, dan error code menjadi acuan DTO/OpenAPI. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang decimal string, dan response envelope mengikuti [Kontrak API V1](./api-contracts-v1.md).
 
 ## 1. Konvensi domain
 
@@ -69,7 +69,7 @@ Create/update request example:
 
 Contoh ini menggambarkan schema template tetap. Template key, templateVersion, definisi section/field, dan media role yang diizinkan berasal dari CmsTemplateRegistry yang dimiliki kode; API menolak key/field yang tidak dikenal. PageRevisionMedia merupakan penyimpanan asosiasi media kanonis; contentSnapshot tidak pernah berisi storage URL atau storage_key. Admin dapat mengubah nilai dan mengurutkan ulang item yang secara eksplisit dapat diulang oleh template, tetapi tidak dapat mendefinisikan tipe komponen baru atau layout bebas. Endpoint ini hanya membuat CMS Page statis; halaman detail Open Trip/Private Trip merupakan record TravelProduct milik Catalog.
 
-Implementasi backend pada branch PR #137 kini mengaktifkan seluruh template tetap `HOME`, `ABOUT`, `CONTACT`, `POLICY`, dan `TEAM_DIRECTORY`. Route Admin aktif pada branch ini menggunakan prefix `/admin/cms/pages`: GET daftar/detail, POST create (wajib `Idempotency-Key`), PUT `/{pageId}/draft`, POST `/{pageId}/preview` (body `revisionId`), POST `/{pageId}/rename-slug` (body `newSlug` + `expectedRevisionId`), POST `/{pageId}/publish` (body `expectedRevisionId`), dan POST `/{pageId}/unpublish` (body `expectedPublishedRevisionId`). Public lookup slug lama mengembalikan HTTP 308 ke `/public/pages/{newSlug}`; redirect lama diratakan saat rename berikutnya agar tidak membentuk chain. Create/update/preview/publish/unpublish menggunakan payload sesuai DTO runtime. Update setelah Page dipublikasikan memakai `expectedRevisionId` yang menunjuk published revision untuk membuat draft baru; update draft berikutnya menunjuk current draft revision. Asosiasi media Page disimpan per revision melalui `PageRevisionMedia`. Update draft menerima `mediaAssociations` sebagai penggantian daftar asosiasi revision baru; bila field tidak dikirim, asosiasi revision sumber dipertahankan. `mediaSlots` hanya menerima slot tetap `heroImage`, `sectionImage`, `gallery`, dan `ogImage` yang masing-masing dipetakan ke role `HERO`, `SECTION_IMAGE`, `GALLERY_IMAGE`, dan `OG_IMAGE`. Publish mengunci asset dan mensyaratkan purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, latch delivery kosong, object version tersedia, serta varian publik thumbnail/display cocok dengan versi dan checksum sumber. Public projection menyelesaikan URL melalui MediaDeliveryService dan tidak mengembalikan storage key. Template `TEAM_DIRECTORY` tidak menggunakan Page media karena foto profil dikelola oleh TeamMemberProfile. Schema V1 yang aktif: HOME (`hero` wajib, `story` opsional, `highlights` opsional maksimal 8); ABOUT (`hero` dan `story` wajib, `highlights` opsional); CONTACT (`title` wajib, `intro` opsional; kanal resmi tetap dari SiteConfiguration); POLICY (`title` wajib, `sections` 1–30 dengan `heading` dan `body`). Seluruh template menolak field tak dikenal dan markup. Page media association memakai `PageRevisionMedia`; jangan menaruh asset ID, storage URL, atau storage key di `contentSnapshot`.
+Implementasi backend pada `main` setelah PR #137 di-merge mengaktifkan seluruh template tetap `HOME`, `ABOUT`, `CONTACT`, `POLICY`, dan `TEAM_DIRECTORY`. Route Admin aktif pada `main` menggunakan prefix `/admin/cms/pages`: GET daftar/detail, POST create (wajib `Idempotency-Key`), PUT `/{pageId}/draft`, POST `/{pageId}/preview` (body `revisionId`), POST `/{pageId}/rename-slug` (body `newSlug` + `expectedRevisionId`), POST `/{pageId}/publish` (body `expectedRevisionId`), dan POST `/{pageId}/unpublish` (body `expectedPublishedRevisionId`). Public lookup slug lama mengembalikan HTTP 308 ke `/public/pages/{newSlug}`; redirect lama diratakan saat rename berikutnya agar tidak membentuk chain. Create/update/preview/publish/unpublish menggunakan payload sesuai DTO runtime. Update setelah Page dipublikasikan memakai `expectedRevisionId` yang menunjuk published revision untuk membuat draft baru; update draft berikutnya menunjuk current draft revision. Asosiasi media Page disimpan per revision melalui `PageRevisionMedia`. Update draft menerima `mediaAssociations` sebagai penggantian daftar asosiasi revision baru; bila field tidak dikirim, asosiasi revision sumber dipertahankan. `mediaSlots` hanya menerima slot tetap `heroImage`, `sectionImage`, `gallery`, dan `ogImage` yang masing-masing dipetakan ke role `HERO`, `SECTION_IMAGE`, `GALLERY_IMAGE`, dan `OG_IMAGE`. Publish mengunci asset dan mensyaratkan purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, latch delivery kosong, object version tersedia, serta varian publik thumbnail/display cocok dengan versi dan checksum sumber. Public projection menyelesaikan URL melalui MediaDeliveryService dan tidak mengembalikan storage key. Template `TEAM_DIRECTORY` tidak menggunakan Page media karena foto profil dikelola oleh TeamMemberProfile. Schema V1 yang aktif: HOME (`hero` wajib, `story` opsional, `highlights` opsional maksimal 8); ABOUT (`hero` dan `story` wajib, `highlights` opsional); CONTACT (`title` wajib, `intro` opsional; kanal resmi tetap dari SiteConfiguration); POLICY (`title` wajib, `sections` 1–30 dengan `heading` dan `body`). Seluruh template menolak field tak dikenal dan markup. Page media association memakai `PageRevisionMedia`; jangan menaruh asset ID, storage URL, atau storage key di `contentSnapshot`.
 
 ### 2.2 Site configuration endpoints
 
@@ -222,9 +222,9 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 | POST `/admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CMS_CONTENT + CLEAN + at least one valid CMS owner association; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published revision association |
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | Binary access separately authorized |
 
-#### 3.1.0 Kontrak wire runtime CMS–Media pada PR #137
+#### 3.1.0 Kontrak wire runtime CMS–Media pada `main`
 
-Bagian ini mencatat bentuk HTTP yang benar-benar dihasilkan controller/service pada branch PR #137. Bentuk ini lebih spesifik daripada ringkasan tabel endpoint di atas. Jangan mengasumsikan semua endpoint Media memakai envelope `data/meta`: controller Media saat ini mengembalikan hasil service secara langsung, sedangkan controller CMS Page dan Team Directory membungkus resource dengan `{ data, meta }`. Frontend wajib mengikuti bentuk aktual berikut; penyatuan envelope, bila diperlukan, merupakan perubahan runtime terpisah dan tidak boleh diasumsikan.
+Bagian ini mencatat bentuk HTTP yang benar-benar dihasilkan controller/service pada `main` setelah PR #137 di-merge. Bentuk ini lebih spesifik daripada ringkasan tabel endpoint di atas. Jangan mengasumsikan semua endpoint Media memakai envelope `data/meta`: controller Media saat ini mengembalikan hasil service secara langsung, sedangkan controller CMS Page dan Team Directory membungkus resource dengan `{ data, meta }`. Frontend wajib mengikuti bentuk aktual berikut; penyatuan envelope, bila diperlukan, merupakan perubahan runtime terpisah dan tidak boleh diasumsikan.
 
 **Konvensi akses**
 - Semua route Admin di bawah memerlukan session autentikasi dan permission yang disebutkan pada tabel. Mutasi memakai CSRF guard.
@@ -281,7 +281,7 @@ Base path Admin: `/admin/team-members`; base path publik: `/public/team-members`
 
 **CMS Page TEAM_DIRECTORY**
 
-Base path Admin: `/admin/cms/pages`; public path: `/public/pages/{slug}`. Runtime pada PR #137 hanya mengaktifkan template `TEAM_DIRECTORY`; jangan membangun editor untuk HOME/ABOUT/CONTACT/POLICY berdasarkan daftar template target yang belum aktif.
+Base path Admin: `/admin/cms/pages`; public path: `/public/pages/{slug}`. Runtime pada `main` mendukung seluruh template tetap `HOME`, `ABOUT`, `CONTACT`, `POLICY`, dan `TEAM_DIRECTORY` melalui `CmsTemplateRegistry`. Dukungan template Page ini tidak berarti SiteConfiguration, navigasi, FAQ, atau Gallery sudah memiliki runtime endpoint.
 
 | Method & path | Permission | Request aktual | Catatan |
 |---|---|---|---|
@@ -298,10 +298,10 @@ Base path Admin: `/admin/cms/pages`; public path: `/public/pages/{slug}`. Runtim
 Page create/update memakai `contentSnapshot` tervalidasi registry, bukan layout bebas. Untuk `TEAM_DIRECTORY`, field konten yang didukung adalah `title` (wajib), `intro?`, dan `teamSummary?` (nilai editorial: `totalMembers`, `totalTrips`, `averageRating`). Foto profil dan daftar anggota tetap dimiliki aggregate TeamMemberProfile; tidak dikirim sebagai Page media association.
 
 **Batas kontrak yang belum tersedia**
-- SiteConfiguration Admin/Public, Gallery, generic Page media association, dan template CMS selain TEAM_DIRECTORY belum memiliki runtime endpoint pada PR #137.
+- SiteConfiguration Admin/Public, pengeditan sumber navigasi/FAQ, dan Gallery belum memiliki runtime endpoint pada `main`. Sebaliknya, CMS Page termasuk asosiasi media per revision, Team Directory, serta subset Media Library CMS/Catalog sudah memiliki controller/service pada `main`.
 - Public delivery untuk Team Directory memakai safe media reference yang dihasilkan backend; frontend tidak menyusun URL dari mediaAssetId/storage key.
 - Status scan/variant berubah asynchronous. Frontend perlu menampilkan state menunggu/pending/rejected dan menyediakan refresh metadata; tidak ada endpoint polling khusus yang ditambahkan untuk pekerjaan ini.
-- Kontrak ini mendokumentasikan API yang ada pada branch PR #137, bukan menyatakan UI frontend, provider staging, atau Owner bootstrap telah selesai.
+- Kontrak wire ini mendokumentasikan API yang tersedia pada `main`; keberadaan runtime backend tidak menyatakan UI frontend, provider staging, konfigurasi deployment, atau kesiapan produksi telah selesai.
 
 Visibility is never accepted in upload-intent payloads. The server assigns initial PRIVATE visibility; purpose and visibility are never client-controlled. An authorized CMS media manager may explicitly promote a CLEAN CMS_CONTENT asset through `POST /admin/cms/media/{mediaAssetId}/make-public`. The command requires `cms.media.manage`, fresh TOTP step-up, reason, `expectedUpdatedAt`, and Idempotency-Key; it locks the asset, validates at least one CMS owner association, sets visibility PUBLIC, clears `public_delivery_blocked_at`, advances `updated_at`, and writes AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomically. It cannot set scan_status or purpose. Visibility is asset-wide: the manager action applies to all valid same-purpose associations of that asset in the installation; public delivery is still evaluated independently for each published revision/usage role. PUBLIC alone does not create a delivery URL. A generic visibility field is not added to upload requests.
 
@@ -342,7 +342,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - `MediaAsset.visibility`: PUBLIC, PRIVATE, RESTRICTED.
 - `MediaAsset.scan_status`: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - Publikasi/pengiriman publik mensyaratkan CMS_CONTENT untuk revision Page/SiteConfiguration/TeamMemberProfile atau CATALOG_CONTENT untuk revision TravelProduct, serta status CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL` + asosiasi ke revision yang sedang dipublikasikan.
-- Schema purpose dan database guard SG-008 sudah digabung melalui PR #46. Runtime listing/upload media CMS masih menunggu preflight pada database berisi data serta verifikasi storage/scanner adapter.
+- Schema purpose dan database guard SG-008 telah digabung melalui PR #46. Runtime listing/upload Media CMS/Catalog telah tersedia pada `main` setelah PR #137 di-merge. Sebelum production, tetap wajib menyelesaikan preflight pada database instalasi berisi data serta memverifikasi konfigurasi storage, scanner/variant adapter, dan persistensi object storage.
 - `storage_key` is opaque and never exposed as a public URL.
 - CLEAN + PUBLIC saja tidak cukup: media juga harus terasosiasi dengan revision Page/SiteConfiguration/TeamMemberProfile/TravelProduct yang sedang dipublikasikan dan usage role yang diizinkan. Untuk TeamMemberProfile, aggregate harus ACTIVE dan published pointer harus menunjuk revision pemilik media.
 - DRAFT preview never returns public delivery URLs. PRIVATE/RESTRICTED assets and payment/refund/expense evidence never have public delivery.
@@ -531,14 +531,14 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 
 Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 
-- [ ] Template registry and JSON schema versions are defined for all V1 Page templates.
+- [x] Template registry dan validasi schema versi untuk seluruh template Page V1 tersedia pada `main`.
 - [ ] TravelProduct content snapshot field registry is versioned and mapped to public renderer.
 - [ ] SiteConfiguration snapshot covers header/footer, navigation, FAQ and global SEO.
 - [ ] Article remains excluded from V1; no public Article endpoint.
 - [x] Migration schema MediaAsset.purpose dan purpose mismatch guard SG-008 sudah digabung (PR #46); runtime masih menunggu preflight target serta verifikasi provider/scanner.
-- [ ] Media upload provider contract, MIME allowlist, size limits and scan integration are selected.
-- [ ] Static Page template registry and version envelope are code-owned; Product page template remains Catalog-owned.
-- [ ] Media delivery requires CLEAN + PUBLIC + published revision association; storage_key never reaches public API.
+- [x] Kontrak upload Media, allowlist MIME, batas ukuran, dan integrasi scan/variant telah tersedia pada runtime `main`; verifikasi adapter dan konfigurasi deployment tetap menjadi gerbang operasional.
+- [x] Static Page template registry dan version envelope dimiliki kode; template halaman produk tetap dimiliki Catalog.
+- [x] Media delivery mewajibkan CLEAN + PUBLIC + asosiasi revision terbit; `storage_key` tidak pernah dikirim melalui API publik.
 - [ ] Package A/B/C and package inclusion semantics match the V1 decisions.
 - Penyesuaian harga Meeting Point default adalah nol. Jika NUN kelak menetapkan biaya tambahan untuk Meeting Point tertentu, Admin mengonfigurasikan nominal pada data Meeting Point; mekanisme harus menyimpan nilai snapshot pada Booking. Tidak ada keputusan harga tambahan yang diasumsikan untuk V1.
 - [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
@@ -546,9 +546,9 @@ Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
 - [ ] OpenAPI request/response/error schemas and integration tests match these tables.
 
 Public CMS response DTO projections untuk Site, Page, Media, dan Team sudah ditetapkan pada §2.6; item checklist ini tetap terbuka untuk seluruh Admin/Catalog/Pricing/Scheduling DTO, machine-readable OpenAPI, dan integration-test evidence.
-- [x] Permission catalog entries `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*` didaftarkan melalui migration additive PR #137.
+- [x] Permission catalog entries `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*` telah didaftarkan melalui migration PR #137 yang sekarang sudah merged ke `main`.
 - [ ] Verifikasi `role_permissions` untuk Owner/Admin pada deployment seed. Permission catalog migration tidak otomatis memberi akses kepada role; repository branch ini belum membuktikan mapping role instalasi NUN.
-- [ ] Negative authorization tests untuk seluruh CMS/Catalog permission dan resource scope. PR #137 menambahkan test metadata route Team Directory, termasuk deny `cms.team_member.read` untuk preview; cakupan HTTP/E2E dan domain lain masih perlu dilengkapi.
+- [ ] Negative authorization tests untuk seluruh CMS/Catalog permission dan resource scope. Test metadata route Team Directory, termasuk deny `cms.team_member.read` untuk preview, tersedia pada `main` setelah PR #137 di-merge; cakupan HTTP/E2E dan domain lain masih perlu dilengkapi.
 
 
 #### 3.1.3 MediaAsset deletion-reservation and tombstone gate
