@@ -137,21 +137,25 @@ Setiap worker memiliki:
 
 ### 6.1 Workload identity dan privilege boundary
 
-- Untuk V1 modular monolith, actor `SYSTEM_WORKER` in-process memakai principal internal stabil per instalasi dari trusted application bootstrap; tidak perlu service account, credential jaringan, atau deployment worker terpisah untuk setiap jenis job.
-- Media Runtime merupakan pengecualian yang terukur: SQL grants/triggers memakai database capability role sempit untuk scanner, variant processor, delivery manager, public delivery, cleanup, serta cache invalidation bila mode provider diaktifkan. Role ini membatasi mutasi spesifik pada database; bukan worker/service deployment terpisah. `media_retention_manager` hanya untuk provisioning assignment retensi yang telah disetujui, bukan worker rutin. Jangan memperluas pola role per kelas ke Outbox/Payment/Notification tanpa kebutuhan privilege yang nyata.
-- Capability aplikasi tetap dibatasi per handler/job type dan resource scope. Principal/actor tidak boleh berasal dari request header, body, queue payload, atau `actor_reference` yang dikirim caller. Jika kelak workload benar-benar dipisah menjadi proses/service deployment independen, barulah provision principal dan credential jaringan terpisah untuk batas proses tersebut.
-- Untuk komunikasi lintas proses yang memang diaktifkan, gunakan credential workload yang diverifikasi secara kriptografis (mis. mTLS atau token bertanda tangan berumur pendek dengan issuer, audience, subject, expiry, dan rotation policy).
-- Principal harus di-allowlist per instalasi dan dipetakan ke capability/service permission minimum serta resource scope yang dibutuhkan. Worker tidak memperoleh User/session Admin, permission Admin, atau akses lintas instalasi. DB credential tetap least-privilege; workload authentication tidak menggantikan DB grants.
-- Queue message hanya membawa opaque command/resource IDs. Consumer mengautentikasi principal, memuat ulang tenant/install scope dan source facts dari database lokal, lalu menolak resource yang tidak cocok. Unknown identity, expired credential, wrong audience, revoked identity, atau missing scope berarti deny/fail-closed dan security event.
-- `actor_reference` audit adalah identitas principal yang telah diverifikasi, bukan bukti autentikasi itu sendiri.
+Kontrak identitas workload dan capability berada pada dokumen pemilik:
+- Principal in-process `SYSTEM_WORKER`, installation scope, dan larangan caller-supplied principal: D6 §1.1 serta D8.
+- Database capability roles Media Runtime, hak SQL, dan provisioning login: D9 — Spesifikasi Runtime Media dan [Provisioning Media Runtime](../operations/media-runtime-provisioning.md).
+- Tidak ada service account/deployment worker terpisah per job pada baseline modular monolith, kecuali batas proses independen benar-benar diputuskan melalui perubahan arsitektur.
+
+**Pemeriksaan operasional sebelum aktivasi:** buktikan worker hanya dimulai dari trusted bootstrap; principal dari request/header/body/queue payload ditolak; handler membatasi capability dan resource scope; credential DB tidak dibagikan lintas workload; serta negative cross-installation access gagal. Simpan hasil uji pada evidence go-live, bukan menyalin policy identity ke dokumen ini.
 
 ### 6.2 Provider callback boundary
 
-- Setiap payment callback endpoint, merchant configuration, credential, inbox/idempotency namespace, dan provider actor mapping terikat pada satu instalasi. Callback tidak memilih tenant/installation melalui body, query, header, atau order reference yang belum diverifikasi.
-- Adapter memverifikasi signature dengan secret instalasi aktif, merchant/provider environment, server-issued order/reference, dan seluruh fakta transaksi sebelum melakukan lookup/mutasi. Order/resource lookup dibatasi pada database instalasi endpoint tersebut; mismatch berarti reject/quarantine tanpa cross-installation fallback.
-- Provider IP allowlist, bila tersedia, hanya defense-in-depth dan bukan pengganti signature verification. Callback tidak memakai cookie Admin dan tidak mendapat CORS credential. Karena Origin middleware `main` saat ini global, adapter callback belum boleh diaktifkan sebelum middleware diklasifikasikan: hanya exact machine-to-machine callback route yang di-allowlist boleh dikecualikan dari browser Origin/CSRF check, lalu wajib provider signature/merchant/environment authentication. Tidak boleh ada broad `/webhooks/*` atau all-POST bypass; invalid signature tetap ditolak.
-- `PROVIDER` AuditEvent actor reference berasal dari adapter/config identity yang tervalidasi, bukan header/nama provider mentah. Durable inbox acceptance dan idempotency tetap wajib sebelum HTTP 2xx.
+Kontrak autentikasi callback, signature, merchant/environment binding, replay protection, dan pengecualian route machine-to-machine dari browser Origin/CSRF dimiliki D8 §14.2 dan kontrak API Payment. Callback tidak boleh diaktifkan hanya karena endpoint tersedia.
 
+**Pemeriksaan operasional sebelum aktivasi:**
+- Merchant, credential, webhook endpoint, dan environment telah diverifikasi untuk instalasi yang benar.
+- Signature valid diterima; signature invalid, replay, order/reference mismatch, nominal/currency mismatch, dan callback lintas instalasi ditolak.
+- Hanya exact callback route yang dikecualikan dari browser Origin/CSRF bila memang diperlukan; tidak ada broad webhook atau all-POST bypass.
+- Durable inbox/idempotency telah dibuktikan sebelum callback mendapat HTTP 2xx.
+- Rotasi secret dan prosedur pemulihan credential telah diuji.
+
+Rincian policy/security tidak diduplikasi di Operational Readiness; dokumen ini hanya menetapkan bukti aktivasi dan urutan pemeriksaan.
 Jadwal dan worker harus memisahkan expiry transaksi provider dari deadline bisnis H-3. Expiry transaksi mengikuti fakta expiry Midtrans yang terverifikasi dan Get Status/callback reconciliation; tidak ada TTL lokal 15 menit. Pembayaran yang benar-benar terlambat tidak mengaktifkan ulang Booking atau merebut kapasitas secara otomatis; kasus ambigu direkonsiliasi Admin. Instruksi `BALANCE` juga mengikuti expiry provider yang dikonfigurasi/terverifikasi, bukan TTL 15 menit atau H-3. Peserta yang belum melunasi sampai H-3 menjadi `FORFEITED`, slotnya hangus, dan seluruh alokasi dana peserta tersebut tidak dikembalikan. Pembatalan satu peserta tidak membatalkan peserta lain. Jangan membuat pelepasan atau pengalihan slot peserta secara otomatis yang bertentangan dengan kebijakan tersebut.
 
 ## 7. Object storage dan keamanan media
