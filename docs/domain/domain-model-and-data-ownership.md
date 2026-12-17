@@ -77,8 +77,8 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | MediaAssetUploadIntent | One-time upload authorization/claim untuk typed resource target; M3B2 telah menambahkan target REFUND_PROOF bertipe ke PaymentExceptionReturnPayoutAttempt dan RefundPayoutException; intent CLAIMED bukan orphan cleanup candidate |
 | SlugRedirect | Pemetaan slug lama ke tujuan baru untuk menjaga tautan yang sudah dibagikan |
 | TeamMemberProfile | Identitas stabil, slug, kategori, status, urutan, pointer draft/published revision profil publik |
-
 | TeamMemberProfileRevision | Snapshot immutable biodata, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, dan referensi media profil |
+| TeamMemberProfileRevisionMedia | Referensi immutable foto utama/galeri ke MediaAsset CMS_CONTENT untuk revision profil |
 | TeamMemberProfileRevisionMedia | Referensi immutable foto utama/galeri ke MediaAsset CMS_CONTENT untuk revision profil |
 
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
@@ -278,21 +278,19 @@ PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasi
 - Hindari menyimpan JSON sebagai pengganti relasi untuk data inti yang perlu divalidasi, dicari, atau direferensikan. JSONB dapat digunakan untuk metadata terbatas yang memang fleksibel.
 - Simpan snapshot transaksi sebagai data historis yang tidak ikut berubah ketika master data diperbarui.
 
-## Keputusan bisnis yang masih memengaruhi skema
+## Implikasi keputusan bisnis pada model domain
 
-Keputusan berikut telah ditetapkan sebagai baseline V1:
-1. Open Trip menghitung kapasitas per peserta.
-2. Private Trip menggunakan konfigurasi kapasitas tersendiri dan dapat menghitung per rombongan.
-3. Private Trip mendukung harga standar publik dan penawaran khusus untuk kebutuhan di luar paket publik.
-4. Satu Booking memiliki satu kewajiban pembayaran dengan pilihan FULL atau DEPOSIT_AND_BALANCE; tidak ada cicilan bertahap.
-5. Satu Booking V1 memiliki satu produk perjalanan utama dan dapat memiliki beberapa add-on.
+Register keputusan bisnis pada D2 adalah satu-satunya sumber status CONFIRMED untuk kebijakan NUN. D3 hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
 
-Keputusan bisnis yang telah ditetapkan dan pekerjaan engineering yang tersisa:
-1. DP tepat 50% atau FULL 100% telah dikonfirmasi; backend menghitung nominal DP dari total Booking.
-2. Refund peserta mengikuti kebijakan Tigadewa; reschedule memindahkan seluruh Booking beserta semua peserta maksimal satu kali, dengan permintaan pelanggan paling lambat H-7, gratis, harga/snapshot sama, dan mengikuti ketersediaan. RESCHEDULE dari operator cancellation menggunakan resolution terpisah tetapi berbagi batas satu pemindahan per Booking. Forfeiture H-3 dan pembatalan H-0 telah ditetapkan. Schema/migration ledger alokasi immutable, batch adjustment zero-sum, dan sumber refund per peserta telah tersedia pada `main` melalui M3A; runtime orchestration, locking, dan pengujian lintas alur tetap menjadi tanggung jawab engineering.
-3. Private Trip Request tidak menahan kapasitas; alokasi GROUP dibuat saat Offer diterima dan Booking dikonversi atomik. Ini keputusan desain engineering V1.
-4. Rekonsiliasi kas/bank V1 adalah pencatatan Finance-lite yang terhubung ke fakta pembayaran; bukan keputusan akuntansi formal.
-5. Penyesuaian harga Meeting Point default nol; jika kelak NUN mengonfigurasi biaya tertentu, snapshot harga per Booking mempertahankan nilai yang berlaku saat checkout.
+- Open Trip dan Private Trip tetap merupakan model partisipasi yang berbeda dari format pengalaman seperti Camping dan One Day Trip.
+- Satu Booking memiliki satu produk utama, satu Departure, satu sumber harga (PricePackage atau PrivateTripOffer), satu PaymentObligation agregat, banyak BookingParticipant, dan snapshot transaksi yang immutable.
+- PrivateTripRequest/Offer bukan Booking dan tidak menahan kapasitas. Penerimaan Offer mengonversi Request menjadi Booking dengan satu GROUP allocation.
+- Pembayaran provider dan PaymentObligation tetap agregat per Booking. Atribusi paid-share, remaining balance, refund, dan forfeiture per peserta direpresentasikan melalui ledger internal immutable, bukan transaksi provider per peserta.
+- Manifest adalah read model dari Booking dan CapacityAllocation yang eligible; bukan aggregate attendance/check-in. PRE_TRIP coordination tetap di luar Core V1.
+- CrewProfile/DepartureCrewRosterEntry adalah data operasional kru; TeamMemberProfile adalah konten publik CMS. Keduanya tidak boleh digabung.
+- Finance memiliki fakta biaya, penyesuaian, rekonsiliasi, dan laporan miliknya sendiri; tidak mengubah sumber Booking atau Payment.
+- Model Core tetap nationality-neutral. WNI-only, usia minimum, field peserta, dan policy NUN adalah konfigurasi/validasi pada batas instalasi, bukan constraint universal yang membatasi semua klien.
+- Rincian akses Booker, privacy/PII, refund, reschedule, H-3, dan batas operasional mengikuti D2; field fisik dan migration mengikuti D4; kontrak transport mengikuti D5; kontrol privacy/security mengikuti D8.
 
 ## Kriteria penerimaan model
 
@@ -303,20 +301,6 @@ Keputusan bisnis yang telah ditetapkan dan pekerjaan engineering yang tersisa:
 - Data klien tidak memerlukan pemisahan tenant di dalam database karena setiap instalasi memiliki database tersendiri.
 - Pertanyaan bisnis terbuka ditandai jelas sebelum dibuat menjadi constraint atau enum final.
 
-
-## Keputusan klien yang relevan dengan kepemilikan domain
-
-Setiap Booking memiliki `PublicBookingAccessGrant` terpisah dari `PublicCheckoutContext`. Context hanya berlaku selama checkout dan tidak memberi akses setelah statusnya COMPLETED. Grant menerbitkan cookie host-only Secure/HttpOnly yang terikat pada satu Booking; token tidak disimpan mentah dan tidak memberi akses ke PII lengkap peserta. Rincian lifecycle dan batas akses ditetapkan pada [Desain SG-001 V1](../implementation/booking-public-checkout-design.md).
-
-Data Pemesan terpisah dari setiap BookingParticipant. Satu peserta adalah satu record individual; seluruh form peserta dikumpulkan langsung pada halaman checkout website publik, satu bagian per orang, dan dapat seluruhnya diisi oleh satu Booker. Satu Booker-level attestation mencakup data seluruh peserta; tidak ada konfirmasi individual. V1 tidak memakai akun pelanggan, participant intake link/token, atau OTP. NIK dikirim sebagai teks dalam payload peserta, divalidasi 16 digit, dan dienkripsi sebelum persistence. Tidak ada upload foto/scan KTP, upload intent, scanner, atau RestrictedEvidenceRecord KTP pada NUN V1. Checkout context dan participant slots hanya menjaga integritas sesi dan binding peserta. Field peserta wajib tercatat pada [Client Decision Register](../business/client-decisions-and-open-items.md). M1A pada `main` telah menghapus `TemporaryRestrictedUpload`, upload KTP, dan guard/deferred trigger KTP_FRONT dari schema/migration; tidak diperlukan migration cleanup KTP tambahan untuk NUN V1. Field peserta dan attestation Booker tersedia pada schema, sedangkan runtime checkout masih harus diimplementasikan dan diverifikasi. NIK tidak boleh menjadi primary key; NIK wajib dienkripsi, dimasking, dan dibatasi melalui permission PII; foto KTP tidak dikumpulkan.
-
-Payment V1: FULL 100% atau satu DP agregat pada tingkat Booking tepat 50% + satu pelunasan seluruh sisa; semua Open Trip/Private Trip mendukung DP dan balance deadline H-3. Booking menjadi CONFIRMED setelah DP agregat tepat 50% yang diverifikasi atau FULL 100% yang diverifikasi. Provider settlement dan PaymentObligation tetap agregat per Booking. Setiap transaksi terverifikasi dialokasikan secara internal ke peserta melalui ledger immutable berdasarkan price snapshot dan tahap pembayaran; ledger tidak mencatat siapa yang mengirim dana. Paid-share, saldo, refund, dan forfeiture dihitung per peserta. Instruksi awal FULL/DEPOSIT berlaku 15 menit setelah diterbitkan; pembayaran terlambat masuk rekonsiliasi tanpa auto-reactivation. Peserta yang tidak melunasi sampai H-3, slot, dan seluruh paid-share-nya hangus tanpa refund. Pembatalan peserta mengikuti kebijakan Tigadewa dan reschedule satu kali minimal H-7, gratis, harga sama. Masa berlaku BALANCE merupakan keputusan engineering; SLA refund publik tidak dijanjikan.
-
-## Lifecycle dan transisi status domain
-
-<!-- consolidated-source: docs/domain/status-lifecycle-catalog.md -->
-
-> Dipindahkan dari `docs/domain/status-lifecycle-catalog.md`. Detail yang sudah identik dengan bagian target dilewati; sumber dipertahankan sementara untuk crosswalk dan pemeriksaan AC-MAP.
 
 ## Katalog Status dan Lifecycle Domain V1
 
