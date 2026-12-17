@@ -1,6 +1,6 @@
 # Spesifikasi Transaksi dan Konsistensi
 
- > Status: Spesifikasi desain V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL. Dokumen ini belum merupakan migration SQL atau kontrak API final. Source `main` terbaru setelah PR #131 dan PR #136: 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Dokumen transaksi tetap menjadi kontrak desain; migration/runtime hanya diklaim tersedia sesuai status paket yang telah diverifikasi.
+ > Status: Spesifikasi desain transaksi V1, 4 Desember 2026. Dokumen ini menjadi acuan implementasi use case, repository transaction, constraint, dan pengujian PostgreSQL; bukan migration SQL atau kontrak API final. Baseline `main` terkini adalah 120 Prisma models dan 37 migration directories pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS. Dokumen transaksi tetap menjadi kontrak desain; migration/runtime hanya diklaim tersedia sesuai source dan test evidence yang telah diverifikasi.
 
 ## 1. Tujuan dan prinsip global
 
