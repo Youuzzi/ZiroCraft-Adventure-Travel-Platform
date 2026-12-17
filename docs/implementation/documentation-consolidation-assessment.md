@@ -1474,3 +1474,12 @@ Booking Public Checkout Design telah dibandingkan dengan canonical parents:
 - D10: SG-001 acceptance and release gates.
 
 The stale 15-minute payment TTL was corrected in the source before crosswalk. The standalone design is now provenance only; docs index/target architecture mark it absorbed, while no file deletion has been performed without final source disposition approval.
+
+## 6.54 Identity/Roster schema reconciliation source absorption
+
+schema-design-reconciliation-identity-and-roster.md has been compared against D3/D4/D8/D10/T:
+- Generic identity-document target fields and extensibility constraints are already present in D4 Data Dictionary and DDL addendum as future Core design, explicitly not a NUN V1 schema/runtime blocker.
+- NUN V1 identity handling remains typed NIK only, no KTP photo upload, WNI-only business policy, app-level NIK/age validation, and encrypted typed address; canonical business/security owners are D2/D8.
+- Roster aggregate/constraints/permission/CSRF/acceptance/status have been absorbed into D3/D4/D5/D6/D7/D8/D10/T.
+- Booker nonblank integrity check is in D4 DDL; CI/status note is provenance, not a new schema contract.
+The standalone file contains no identified unique active contract beyond already absorbed D4/D8 target design; it remains only as provenance pending approved source cleanup.
