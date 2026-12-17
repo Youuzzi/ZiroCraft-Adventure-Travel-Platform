@@ -1398,13 +1398,13 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 - **PAY-VERIFY-013 — Generic proof access tidak mengaktifkan customer proof upload pada NUN.:** Generic proof access tidak mengaktifkan customer proof upload pada NUN.
 - **PAY-VERIFY-014 — Verification/reconciliation outcome tidak mengubah Booking/Capacity secara tidak sah.:** Verification/reconciliation outcome tidak mengubah Booking/Capacity secara tidak sah.
 
-## 17. Traceability kebutuhan, pengujian, dan evidence provenance
+## 17. Traceability kebutuhan dan acceptance
 
-> Status: **pelacak kelengkapan dokumen; eksekusi pengujian menunggu implementasi.** Dokumen ini menghubungkan kebutuhan yang telah ditetapkan dengan spesifikasi implementasi, perilaku frontend, rancangan pengujian, dan bukti rilis. Dokumen ini tidak menyatakan bahwa kode runtime atau E2E sudah tersedia.
+> Bagian ini menghubungkan kebutuhan, aturan bisnis, invariant API/schema, test ID, lapisan pengujian, dan bukti penerimaan yang diwajibkan. Status implementasi, hasil eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada Implementation Progress.
 
 ### 1. Tujuan dan pengendalian perubahan
 
-Dokumen ini menjadi indeks navigasi dan pelacakan penyelesaian SG-001 dan SG-008. Dokumen diperbarui seiring perkembangan perencanaan implementasi.
+Bagian ini menjadi peta traceability untuk kebutuhan SG-001 dan SG-008. Perubahan test ID atau acceptance harus ditinjau bersama kontrak domain pemiliknya; bagian ini bukan tracker progres.
 
 Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang ditinjau ketika terdapat bukti implementasi terverifikasi atau keputusan bisnis yang disetujui. Kontrak terkait, pengujian, dan status implementasi harus diperbarui secara bersamaan dalam perubahan yang sama.
 
@@ -1424,63 +1424,9 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Traceability lintas domain (use case → model owner → API/permission → test evidence) | [Backend Data Traceability](backend-data-traceability.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/client-decisions-and-open-items.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
-### 3. Baseline yang telah diverifikasi
+### 3. Prinsip pemetaan bukti
 
-#### SG-001
-- Desain engineering telah ditetapkan sebagai baseline.
-- Migration Prisma/SQL/API telah digabung ke `main` melalui PR #40.
-- Schema `main` mencakup Booker-level attestation, field/versi intake peserta, `PublicCheckoutContext`, dan `CheckoutParticipantSlot`. M1A melalui PR #128 telah menghapus `TemporaryRestrictedUpload`, guard KTP_FRONT, serta dependency deferred checkout terhadap upload KTP; field alamat kini `registered_address_ciphertext`.
-- Aturan DP API/application hanya mengizinkan DP tepat 50% pada tingkat Booking; FULL tetap 100%. Client hanya memilih payment plan dan backend menghitung nominal DP. M1B telah menegakkan CHECK tepat 50% pada schema `main`. Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat; ledger alokasi immutable internal per peserta tersedia melalui M3A untuk attribution, saldo, refund, dan forfeiture. Tidak ada PaymentObligation/transaksi provider individual per peserta.
-- Bukti CI yang dicatat pada dokumen desain/kesiapan memvalidasi Prisma, migration PostgreSQL bersih dan pemeriksaan katalog, lint, typecheck, test, serta build.
-- Pada `main`, runtime checkout publik/Booking, perhitungan usia dalam alur checkout, adapter Midtrans, dan frontend checkout belum tersedia. CMS Page, Media Runtime, Team Directory, dan backup lokal manual sudah tersedia setelah PR #137 merged. Kehadiran schema atau runtime foundation tidak menutup gap Booking/Payment.
-
-#### SG-008
-- Desain engineering ditetapkan melalui PR #44.
-- Field purpose Prisma, MediaAssetUploadIntent, penegakan database, typed target binding, klaim sumber keuangan, association guards, publication checks, fail-closed backfill, preflight SQL, dan behavior probes digabung melalui PR #46.
-- Pelacak status/traceability, preflight CI, dan rencana runtime ditambahkan melalui PR #47–#49.
-- Preflight CI hanya memvalidasi SQL terhadap database CI yang bersih; bukan database target berisi data atau inventaris object storage.
-- `main` telah memuat adapter storage/scanner/delivery, API Media runtime, MediaScanWorker, MediaVariantWorker, MediaCleanupWorker, serta MediaCacheInvalidationWorker provider-mode. E2E lokal CMS Page dan Media telah tersedia pada source main; staging/VPS, frontend UI, populated storage preflight, dan production E2E belum dibuktikan.
-
-#### Snapshot bukti Testing pada `main` — 17 Desember 2026
-- Inventory source pada exact main SHA `65e13f52b537bfb7b213f3952837963a36d6e938` berisi 54 file TypeScript `*.spec.ts`/`*.test.ts` di `apps/api/src`, 25 file SQL di `packages/database/prisma/tests/`, dan dua dedicated SQL preflight scripts di `packages/database/prisma/preflight/`. Ini adalah hitungan file, bukan jumlah acceptance scenario atau bukti semua test dijalankan satu per satu.
-- Source test pada `main` mencakup Identity/MFA/session/Origin, Finance reconciliation/adjustment/expense void, PaymentException/RefundPayoutException, CrewProfile/CrewRoster, CMS Page, Team Directory, CMS/Media Runtime, local Media E2E, Backup, dan PostgreSQL integration. Tidak ditemukan browser E2E runner atau test Playwright/Cypress pada tree frontend.
-- `.github/workflows/ci.yml` pada `main` mendefinisikan CI dengan PostgreSQL 18.7, Prisma validation/generation/migration, SQL assertions, lint/build/typecheck, importer fixture, dan `rush test`. CI #3428 SUCCESS pada exact main SHA tersebut.
-- Backup lokal manual create/verify tersedia pada `main`; ini bukan bukti backup produksi, off-site replication, PITR, controlled restore, atau recovery drill.
-- Hasil CI #3428 SUCCESS terikat pada exact SHA `65e13f52b537bfb7b213f3952837963a36d6e938`. Test file inventory tetap bukan bukti bahwa semua scenario atau deployment environment telah teruji.
-
-Pelacak ini tidak menyatakan bahwa migration database production, provisioning provider, preflight target berisi data, atau aktivasi production telah dilakukan.
-
-#### Traceability prioritas dan bukti yang tersedia
-
-Tabel berikut menambahkan rantai `Requirement → Business Rule → API/Schema Invariant → Test Case → Test File → Execution Evidence` untuk kontrak kritis. ID pada kolom test case adalah skenario acceptance yang didokumentasikan; ID tidak dengan sendirinya berarti executable test tersedia. Path test dicocokkan terhadap tree `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`. Keberadaan file adalah bukti source test, bukan bukti bahwa seluruh skenario pernah dijalankan.
-
-| Requirement | Business rule | API / schema invariant | Test case (ID spesifikasi) | Test file pada `main` | Execution / operational evidence |
-|---|---|---|---|---|---|
-| Booking dan checkout publik | Booker mengirim seluruh peserta dan satu attestation; tidak ada unggah KTP. [Keputusan](../business/client-decisions-and-open-items.md) | Checkout API target: [kontrak Booking/Payment](../api/api-contracts-booking-payment-v1.md); context/slot persistence pada [Domain Model](../domain/domain-model-and-data-ownership.md) tidak membuktikan alur runtime. | `BKG-OPEN-009..014`, `BKG-PAX-CHECKOUT-009..010`, `SG001-BKG-001..004` ([spesifikasi kasus](backend-testing-specification.md)) | Tidak ditemukan test route atau checkout runtime pada main. `m1_schema_integrity_behavior.sql` hanya membuktikan assertion/constraint schema yang dicakupnya. | Tidak ada execution evidence untuk checkout pada SHA baseline; runtime checkout dan browser E2E belum tersedia/terbukti. |
-| DP 50% / FULL 100% | Hanya DP tepat 50% atau FULL 100%; client mengirim `paymentPlan`, bukan nominal/persentase. [Keputusan](../business/client-decisions-and-open-items.md) | Kontrak [Booking/Payment](../api/api-contracts-booking-payment-v1.md); CHECK `payment_obligations_deposit_amount_ck` pada [Domain Model](../domain/domain-model-and-data-ownership.md) menegakkan DP tepat 50%. | `PAY-DP-FIXED`, `SG001-PAY-001` ([spesifikasi kasus](backend-testing-specification.md)) | `packages/database/prisma/tests/m1_schema_integrity_behavior.sql`; `packages/database/prisma/tests/schema_catalog_assertions.sql` | Test source memeriksa invariant schema; tidak ditemukan hasil eksekusi yang terikat pada SHA baseline. Tidak membuktikan API checkout. |
-| Payment dan Midtrans | Pembayaran provider agregat per Booking; Midtrans otomatis adalah target V1. [Keputusan](../business/client-decisions-and-open-items.md) | Kontrak [Booking/Payment](../api/api-contracts-booking-payment-v1.md); `PaymentObligation` tetap per Booking pada [Domain Model](../domain/domain-model-and-data-ownership.md); adapter/webhook Midtrans belum tersedia sebagai runtime main. | `PAY-MIDTRANS-001..026`, `SG001-PAY-002..003`, `SG001-PAY-006` ([spesifikasi kasus](backend-testing-specification.md)) | Tidak ditemukan test adapter/webhook Booking/Midtrans pada main. | Test source, provider sandbox result, dan execution evidence tidak tersedia pada baseline; provider/deployment evidence belum tersedia. |
-| Alokasi pembayaran peserta | Alokasi internal memakai stable largest-remainder; adjustment append-only. [Keputusan](../business/client-decisions-and-open-items.md) | Kontrak [Booking/Payment](../api/api-contracts-booking-payment-v1.md) dan [Transaction Specifications](../domain/transaction-specifications.md); M3A menyimpan allocation dan preflight/schema guards. | `PAY-ALLOCATION-001..012` ([spesifikasi kasus](backend-testing-specification.md)) | `packages/database/prisma/tests/m3a_participant_payment_allocation_behavior.sql`; `packages/database/prisma/tests/m3a_participant_payment_allocation_preflight.sql` | Ada test source SQL untuk persistence/probe; tidak ditemukan run evidence terikat pada SHA baseline atau test orkestrasi runtime. |
-| Refund dan reschedule | Refund berdasarkan paid-share peserta dan policy final; Admin tidak dapat mengubah nominal kalkulasi; reschedule satu kali paling lambat H-7. [Keputusan](../business/client-decisions-and-open-items.md) | [Kontrak Booking/Payment](../api/api-contracts-booking-payment-v1.md), [Transaction Specifications](../domain/transaction-specifications.md), dan [Domain Model](../domain/domain-model-and-data-ownership.md); policy calculation/orchestration belum terbukti lengkap. | `PAY-REFUND-001..026`, `BKG-RESCHEDULE-001..006`, `SCH-RESCHEDULE-001..010` ([spesifikasi kasus backend](backend-testing-specification.md)); `REFUND-TIGADEWA-001` dan `RESCHEDULE-ONCE-001` (§11 dokumen ini) | Tidak ditemukan test runtime policy/refund/reschedule pada main. Test exception payout yang ada tidak membuktikan kalkulasi refund atau reschedule. | Test execution dan provider payout evidence belum tersedia untuk alur penuh. |
-| Private Trip Request/Offer | Request/Offer, bukan instant checkout; close mencabut grant dan menarik DRAFT/SENT secara atomik. [Keputusan](../business/client-decisions-and-open-items.md) dan [workflow](../business/business-workflows.md) | [Kontrak API](../api/api-contracts-booking-payment-v1.md) dan [Domain Model](../domain/domain-model-and-data-ownership.md); persistence grant/Request/Offer tidak membuktikan conversion transaction atau locking runtime. | `BKG-PRIVATE-REQUEST-001..010`, `BKG-PRIVATE-OFFER-017..024`, `SG001-PRI-002..008` ([spesifikasi kasus](backend-testing-specification.md)) | `apps/api/src/modules/public-access/public-access-grant.service.spec.ts` hanya menguji grant service; tidak ditemukan test acceptance/closure Request/Offer runtime. | Tidak ada execution evidence untuk acceptance/close workflow pada main. |
-| Departure dan manifest | Manifest berasal dari Booking/CapacityAllocation; tidak ada attendance/check-in. [Keputusan](../business/client-decisions-and-open-items.md) dan [workflow](../business/business-workflows.md) | [Kontrak Operations/Finance](../api/api-contracts-operations-finance-outbox-v1.md) dan [Domain Model](../domain/domain-model-and-data-ownership.md); CrewProfile/CrewRoster tidak membuktikan manifest atau TripExecution lengkap. | `OPS-MANIFEST-001..017`, `OPS-EXEC-001..006` ([spesifikasi kasus](backend-testing-specification.md)) | `packages/database/prisma/tests/m2e_departure_crew_roster_behavior.sql`, `apps/api/src/modules/operations/crew-roster/crew-roster.service.spec.ts`, dan `apps/api/src/modules/operations/crew-profiles/crew-profiles.service.spec.ts` menguji roster/profile; tidak ditemukan test manifest atau TripExecution pada main. | Tidak ada execution evidence untuk manifest/TripExecution yang terikat pada baseline. |
-| CSRF route-level | Current main memiliki OriginPolicyMiddleware, session-bound CsrfTokenService/CsrfGuard, dan `CSRF_HMAC_KEY`; coverage tidak global. Public capability-bound CSRF masih target contract. [Authentication API](../api/authentication-and-authorization.md), [Identity Security](identity-security-implementation-specification.md) | Guard dipasang pada sebagian route; CrewProfile/CrewRoster/ExpenseVoid/FinanceAdjustment/PaymentException mutation controllers belum memasang CsrfGuard. | `SEC-CSRF-001..004` ([spesifikasi kasus](backend-testing-specification.md)) | `apps/api/src/modules/identity-access/security/csrf-token.service.spec.ts`, `apps/api/src/security/origin-policy.spec.ts`, `apps/api/src/security/origin-policy.middleware.spec.ts`; test ini tidak membuktikan coverage setiap controller/route. | Session-token implementation tersedia; route-level coverage dan public capability token binding tetap release gates. Gap coverage bukan bukti exploit. |
-| Finance dan reconciliation | Empat typed source; append-only reversal/import provenance dan audit. [Business workflow](../business/business-workflows.md) | [Kontrak Operations/Finance](../api/api-contracts-operations-finance-outbox-v1.md), [Domain Model](../domain/domain-model-and-data-ownership.md), dan [Transaction Specifications](../domain/transaction-specifications.md); M3C source/ceiling tersedia sebagai subset main. | `FIN-RECON-001..016` ([spesifikasi kasus](backend-testing-specification.md)) | `apps/api/src/modules/finance-reconciliation/finance-reconciliation.service.spec.ts`, `packages/database/prisma/tests/m3c_typed_reconciliation_behavior.sql`, `packages/database/prisma/tests/m3c_typed_reconciliation_concurrency.sql`, `packages/database/prisma/tests/m3c_importer_integration_setup.sql`, `packages/database/prisma/tests/m3c_importer_integration_assert.sql` | CI #3428 SUCCESS pada exact `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` menjalankan PostgreSQL 18.7 service/SQL tests, dedicated importer login + fixture, idempotent replay, altered-payload conflict, dan SQL assertions. Ini bukan bukti provisioning credential production atau import statement bank/provider nyata. |
-| PII/privacy | NIK teks terenkripsi; tidak ada foto KTP; akses sensitif dibatasi dan diaudit. [Keputusan](../business/client-decisions-and-open-items.md) | [Kontrak identitas](identity-security-implementation-specification.md), [Domain Model](../domain/domain-model-and-data-ownership.md); generic retention Booking/Participant/Finance belum terbukti. | `IDENTITY-NIK-CHECKOUT-001..008`, `SG001-PII-001..003`, `RETENTION-PII-001..002` ([spesifikasi kasus](backend-testing-specification.md)) | `apps/api/src/modules/identity-access/security/identity-security.postgres.integration.spec.ts` dan `packages/database/prisma/tests/m1_schema_integrity_behavior.sql` mencakup sebagian Identity/schema; tidak ditemukan checkout PII E2E atau cakupan seluruh route/resource. | Tidak ada execution evidence untuk checkout PII end-to-end, generic retention/deletion, atau key recovery. |
-| Backup dan recovery | Backup, restore, PITR, key recovery, dan drill harus dibuktikan per deployment. [Backup/Recovery](../operations/backup-and-recovery-v1.md) dan [Readiness](operational-readiness-specification.md) | Kontrak prosedural tidak berarti runtime backup produksi tersedia; backup command manual pada `main` bukan bukti backup produksi, off-site, PITR, atau restore drill. | `RETENTION-BACKUP-001..010` ([spesifikasi kasus](backend-testing-specification.md)) | Tidak ditemukan backup/restore/PITR test pada main. | Production backup, restore/PITR, key recovery, dan recovery drill belum memiliki evidence yang dapat diverifikasi. |
-
-FR-05 ditutup hanya untuk pemetaan dokumentasi pada baris di atas: gap test atau execution kini disebutkan eksplisit. Gap bukti yang tercantum tetap OPEN dan tidak dianggap selesai oleh tabel ini.
-
-#### Security, privacy, dan operasi: kepemilikan referensi
-
-Tiga dokumen mandiri berikut belum ditemukan dalam inventory dan tidak dibuat pada rekonsiliasi ini: `docs/implementation/security-threat-model.md`, `docs/operations/security-incident-response.md`, dan `docs/operations/data-retention-and-privacy.md`. Materi yang tersedia tetap dimiliki dokumen berikut; rujukan ini bukan pernyataan bahwa cakupan atau bukti operasionalnya lengkap.
-
-| Topik | Dokumen pemilik yang tersedia | Gap yang tetap terbuka |
-|---|---|---|
-| Authentication, authorization, session, dan kontrol Identity | [Authentication dan Authorization](../api/authentication-and-authorization.md), [Spesifikasi Implementasi Identity Security](identity-security-implementation-specification.md), [Audit Identity dan Access Trail](../audits/identity-access-audit-trail.md) | Threat coverage terpadu, route-level CSRF penuh, serta evidence security test belum lengkap. |
-| Backup, recovery, dan security operasi | [Backup dan Recovery V1](../operations/backup-and-recovery-v1.md), [Spesifikasi Operational Readiness](operational-readiness-specification.md), [Arsitektur Backend D6](../architecture/backend-system-architecture.md), [Media Runtime D9](media-runtime-implementation-specification.md), dan [Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) | Backup produksi, restore/PITR, key recovery, secret provisioning, incident response owner/runbook, dan drill belum terbukti. |
-| Privacy, PII, retention, dan Legal Hold | [Kontrak Input NIK dan Perlindungan Identitas](identity-security-implementation-specification.md), [Data Dictionary PostgreSQL](../domain/domain-model-and-data-ownership.md), [Spesifikasi Operational Readiness](operational-readiness-specification.md), [Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) | Retention generik, jadwal/legal basis final, deletion evidence, dan verifikasi operational Legal Hold belum terbukti. Draft minimum 12 bulan tidak dinyatakan sebagai jadwal hukum final. |
-
-Ketiadaan dokumen mandiri dicatat sebagai documentation gap/keputusan struktur dokumentasi untuk masa mendatang. Penyebutan kontrol pada dokumen pemilik tidak menutup gap threat assessment, incident response, legal basis, atau operational drill.
+Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant API/schema ke test ID, lapisan pengujian minimum, serta bentuk bukti penerimaan. Test ID adalah spesifikasi skenario; pencantuman ID tidak menyatakan bahwa kode test tersedia atau pernah dijalankan. Keberadaan file test, hasil CI, status branch, dan bukti environment dicatat hanya pada Implementation Progress.
 
 ### 4. Matriks traceability pengujian SG-001
 
@@ -1576,60 +1522,10 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 
 ### 6. Tahapan eksekusi pengujian
 
-#### Tahap dokumentasi — saat ini
-- ID pengujian, skenario, hasil yang diharapkan, lapisan minimum, dan bukti rilis telah dirancang.
-- Behavior probe database dan pemeriksaan CI yang sudah ada hanya menjadi bukti untuk kode yang benar-benar diuji.
-- Tidak ada pengujian yang boleh ditandai lulus hanya karena skenarionya telah ditulis.
-
-#### Tahap implementasi — nanti
-1. Unit test untuk validasi domain, transisi state, pemetaan error, dan policy murni.
-2. PostgreSQL integration test untuk constraint, transaksi, urutan lock, idempotency, dan konkurensi.
-3. Adapter contract test untuk storage, scanner, enkripsi/manajemen kunci, dan delivery.
-4. API integration test untuk otorisasi, cookie, Origin/CSRF, DTO, dan kontrak error.
-5. Frontend component/accessibility test untuk state form dan unggahan.
-6. Browser E2E pada stack berjalan dengan provider palsu/sandbox yang deterministik.
-7. Latihan keamanan dan operasional untuk gangguan, pemulihan, penghapusan, retensi, dan audit.
-
-#### Tahap rilis — setelah implementasi
-- Jalankan seluruh pengujian wajib terhadap CI dan konfigurasi release-candidate.
-- Catat workflow run, commit SHA, versi manifest kemampuan environment/provider, laporan pengujian, dan waiver yang disetujui.
-- Hasil pengujian hanya sah untuk commit dan environment yang benar-benar diuji.
-- E2E tidak wajib untuk menyatakan rancangan dokumentasi lengkap, tetapi wajib untuk gerbang rilis runtime yang relevan.
-
-### 7. Daftar periksa keberadaan artefak dokumentasi
-
-Centang di bawah ini hanya menyatakan artefak terkait sudah tersedia. **Centang bukan sign-off bahwa seluruh isi telah lulus audit Docs-First lintas repository.**
-
-#### SG-001
-- [x] Baseline desain bisnis/engineering tersedia.
-- [x] Baseline schema dan migration telah digabung ke `main`.
-- [x] Kontrak API tersedia.
-- [x] Kontrak perlindungan PII NIK dan batas Restricted Evidence generik tersedia; checkout NUN V1 tidak memiliki unggahan KTP/evidence identitas.
-- [x] Spesifikasi implementasi runtime backend tersedia.
-- [x] Kontrak integrasi frontend tersedia.
-- [x] Traceability pengujian khusus SG tersedia.
-- [x] Policy WNI-only NUN V1 tercatat sebagai kebijakan instalasi; netralitas schema Core tetap menjadi kebutuhan engineering.
-- [x] Kebijakan pembatalan/refund peserta telah dikonfirmasi Owner 9 Desember 2026 dan tercatat pada register keputusan serta snapshot policy; SLA refund publik tidak dijanjikan.
-- [x] Kontrak expiry transaksi awal Midtrans dipisahkan dari TTL transfer manual lama; expiry provider harus diverifikasi setelah onboarding, sedangkan forfeiture peserta/slot/paid-share pada H-3 adalah keputusan Owner.
-- [x] Kontrak API Booking/Payment mencatat expiry provider yang diverifikasi dan perilaku rekonsiliasi pada §4.1–4.3.
-- [x] API Booking/Payment §4.1–4.3 mencatat expiry provider yang terverifikasi, larangan hardcode TTL 15 menit, otoritas server/provider, transisi state yang sudah ada, rekonsiliasi callback terlambat, serta pemisahan dari deadline pelunasan H-3.
-- [x] Spesifikasi runtime, frontend, API, dan traceability skenario telah direkonsiliasi terhadap kontrak yang diamendemen; tidak ada keputusan bisnis wajib tambahan yang menunggu NUN. Materi onboarding dan aktivasi provider tetap menjadi gerbang operasional.
-- [x] Kebutuhan dan kepemilikan enkripsi/storage/scanner/provider dari sisi ZiroCraft terdokumentasi; pemilihan vendor tetap menjadi gerbang engineering/provider.
-
-#### SG-008
-- [x] Desain isolasi purpose yang ditetapkan tersedia.
-- [x] Penegakan Prisma/SQL dan SQL preflight CI telah digabung.
-- [x] Rencana implementasi runtime yang dapat diperbarui tersedia.
-- [x] Spesifikasi implementasi runtime media tersedia.
-- [x] Kontrak integrasi frontend tersedia.
-- [x] Traceability pengujian khusus SG tersedia.
-- [x] Retensi terkonfigurasi berbasis kategori/purpose, Legal Hold, penghapusan teraudit, dan masa berlaku backup diterima sebagai baseline engineering. Tidak ada keputusan retensi tambahan yang memblokir desain; ZiroCraft menetapkan mekanisme teknis dan mengikuti kewajiban hukum yang berlaku. NUN hanya menyampaikan ketentuan khusus bila memang ada dasar hukum/operasional spesifik.
-- [x] Kebutuhan dan kepemilikan storage/scanner/delivery/KMS/monitoring dari sisi ZiroCraft terdokumentasi; pemilihan vendor tetap menjadi gerbang engineering/provider.
-
-#### Gerbang environment/aktivasi SG-008 — bukan checklist kelengkapan dokumentasi
-- [ ] Preflight read-only terhadap setiap database target berisi data.
-- [ ] Inventaris object storage yang sudah ada beserta manifest berversi.
-- [ ] Provider storage/scanner/delivery terpilih dan diverifikasi pada environment representatif.
+1. **Persiapan kontrak:** pastikan requirement, keputusan bisnis, invariant API/schema, test ID, dan acceptance criteria saling tertaut.
+2. **Pengujian implementasi:** jalankan unit, PostgreSQL integration, adapter contract, API authorization/CSRF, frontend component/accessibility, serta browser E2E sesuai risiko dan cakupan modul.
+3. **Verifikasi rilis:** jalankan pengujian wajib pada exact release-candidate SHA dan konfigurasi environment yang relevan; catat workflow run, versi provider/environment, laporan, serta waiver yang disetujui pada Implementation Progress.
+4. **Batas klaim:** hasil hanya berlaku untuk commit dan environment yang benar-benar diuji. E2E tidak menjadi syarat kelengkapan dokumentasi, tetapi menjadi gate runtime untuk workflow yang memerlukannya.
 
 ### 8. Perbedaan dokumentasi lengkap dan implementasi lengkap
 
@@ -1651,7 +1547,7 @@ Centang di bawah ini hanya menyatakan artefak terkait sudah tersedia. **Centang 
 - Alur E2E lulus pada environment representatif.
 - Runbook operasional, monitoring, pemulihan, retensi, dan gerbang go-live telah disetujui.
 
-Kedua milestone ini tidak boleh disamakan. SG-001 dan SG-008 belum selesai diimplementasikan. Ketersediaan artefak spesifikasi juga belum menjadi bukti bahwa seluruh dokumentasinya telah lulus audit Docs-First.
+Kedua milestone ini tidak boleh disamakan. Kelengkapan spesifikasi tidak membuktikan implementasi, dan keberadaan source code tidak membuktikan kelengkapan dokumentasi maupun kesiapan deployment.
 
 ### 9. Kriteria kesiapan PR implementasi di masa depan
 
@@ -1668,8 +1564,8 @@ PR runtime di masa depan wajib:
 - [Spesifikasi Implementasi Runtime SG-001](booking-runtime-implementation-specification.md)
 - [Spesifikasi Implementasi Runtime Media SG-008](media-runtime-implementation-specification.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](frontend-integration-specification.md)
-- [Rencana Implementasi Runtime SG-008](media-runtime-implementation-specification.md)
-- [Matriks Kesiapan Implementasi](backend-testing-specification.md)
+- [Rencana Aktivasi Runtime Media](media-runtime-implementation-plan.md)
+- [Implementation Progress](implementation-progress-checklist.md) — satu-satunya sumber status implementasi dan evidence aktual.
 
 ### 11. Traceability keputusan Owner — 9 Desember 2026
 
@@ -1687,11 +1583,11 @@ PR runtime di masa depan wajib:
 
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
 
-### 12. SG-001 migration evidence dan runtime acceptance gate
+### 12. SG-001 migration dan runtime acceptance gate
 
-Migration M1A–M1D telah tersedia pada `main`. `schema_catalog_assertions.sql` dan `m1_schema_integrity_behavior.sql` memverifikasi cleanup artefak KTP, rename field alamat, DP tepat 50%, koreksi CapacityAllocation, serta satu payout sukses per Refund. Tidak ada migration cleanup KTP atau migration DP tambahan yang tersisa.
+Pengujian migration wajib membuktikan invariant schema yang relevan, termasuk tidak adanya artefak upload KTP, field alamat terenkripsi, DP tepat 50%, integritas CapacityAllocation, dan satu payout sukses per Refund. Rujukan SQL behavior/catalog test harus dipertahankan pada traceability evidence yang sesuai; status ketersediaan file dan hasil eksekusinya dicatat hanya pada Implementation Progress.
 
-Pengujian migration tersebut tidak membuktikan runtime checkout siap. Runtime Booking belum tersedia secara lengkap; karena itu, transaksi penuh yang membuat Booking, peserta, context, allocation, PaymentObligation, grant, history, audit/Outbox, dan idempotency lalu memicu deferred guard saat COMMIT masih menjadi acceptance gate sebelum rilis.
+Kelulusan migration tidak membuktikan runtime checkout siap. Acceptance runtime wajib menguji transaksi penuh yang membuat Booking, peserta, context, allocation, PaymentObligation, grant, history, audit/Outbox, dan idempotency, termasuk deferred guard saat COMMIT.
 
 Runtime acceptance yang tetap wajib mengikuti matriks SG-001 pada §4:
 
@@ -1720,7 +1616,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 - D10 adalah pemilik test catalog, acceptance, release gates, residual risks, dan sign-off evidence.
 - T adalah satu-satunya sumber status pekerjaan yang berubah: module checkbox, PR, commit SHA, CI run, test evidence, blocker, dan verification date.
 - Setiap klaim test/CI harus mencantumkan exact SHA, workflow/run, event, dan cakupan. File test yang ada bukan bukti test tersebut pernah dieksekusi.
-- Snapshot baseline main yang digunakan dalam audit ini adalah SHA 65e13f52b537bfb7b213f3952837963a36d6e938; bukti historis pada SHA itu tidak boleh disalin sebagai status branch atau deployment terbaru.
+- Baseline source, exact SHA, workflow run, dan bukti environment dicatat pada Implementation Progress; dokumen ini hanya menetapkan jenis bukti dan kriteria penerimaannya.
 
 ### 18.2 Gerbang kesiapan per workstream
 
@@ -1744,7 +1640,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 
 - CSRF synchronizer-token enforcement is route-level. Origin/CORS middleware alone is not a substitute.
 - Every cookie-authenticated mutation must have a tested CSRF guard; every privileged/sensitive action must have authorization, resource scope, audit, and step-up where required.
-- CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentExceptions mutation controllers saat ini belum memasang `CsrfGuard`. Seluruh mutating routes yang tercantum pada SEC-CSRF-001 harus ditutup dengan synchronizer-token guard dan positive/negative route-level tests sebelum Admin workflow diaktifkan. Origin middleware adalah mitigasi cross-origin, bukan pengganti CSRF token.
+- Inventory cookie-authenticated mutation wajib mencakup CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, PaymentException, dan seluruh controller mutasi lain yang masuk scope. Setiap route wajib memakai synchronizer-token `CsrfGuard` serta positive/negative route-level tests sebelum workflow Admin terkait diaktifkan. Origin middleware adalah mitigasi cross-origin, bukan pengganti CSRF token.
 - NIK is typed-only for NUN V1, encrypted before persistence, masked in UI, excluded from logs/analytics/tracing/error payload, and never used as a public identifier or search key.
 - WNI-only and minimum age are installation/business policy, not universal Core schema constraints.
 - RestrictedEvidence is separate from MediaAsset. NUN V1 does not enable KTP upload or make identity evidence a checkout prerequisite.
@@ -1812,14 +1708,3 @@ Urutan penutupan dokumentasi:
 9. Tunggu persetujuan eksplisit Owner sebelum implementation/coding dimulai.
 
 Persetujuan atas rencana konsolidasi atau readiness planning bukan persetujuan untuk mulai coding. Final Docs-First sign-off dan explicit user approval adalah gate terpisah dari production release approval.
-
-### 18.9 Crosswalk sumber readiness dan audit lama
-
-| Sumber lama | Materi yang dipertahankan | Pemilik setelah konsolidasi |
-|---|---|---|
-| implementation-readiness-matrix.md | Baseline evidence, per-workstream exit criteria, PR gates, confirmed decisions, V1 exclusions, schema/security gates | D10 §§18.1–18.8 untuk kriteria; T untuk status aktual; D2/D4/D8/D9 untuk domain decision. |
-| implementation-readiness-planning.md | Evidence model, readiness assessment A–I, dependency/critical path, risk register, acceptance, 9-step Docs-First/approval sequence | D10 §§18.1–18.8; live status ke T; architecture dependency ke D6. |
-| v1-implementation-workplan.md | Manual PRE_TRIP/WhatsApp operation, manifest, cross-workstream invariant, sequencing | D2 untuk SOP/workflow; D3 untuk invariant; D6/D10 untuk dependency; T untuk progress. Tidak menghidupkan attendance/check-in atau PRE_TRIP subsystem. |
-| documentation-audit-register.md | Inventory/provenance yang masih diperlukan, audit group closure, confirmed decision source, accepted gaps, final sign-off evidence | D1–D9 sesuai ownership; D10 untuk acceptance/sign-off; T untuk progress; assessment untuk crosswalk. Snapshot historis yang sudah digantikan tidak menjadi current truth. |
-
-Penghapusan file sumber pada branch belum dianggap final hanya berdasarkan status Git removed. Final deletion hanya aman setelah setiap baris dan keputusan unik memiliki tujuan kanonis yang terverifikasi serta semua link/citation diperbarui.
