@@ -224,19 +224,11 @@ Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak 
 
 Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti eksekusi dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md). Runtime prerequisites dan deployment procedure dimiliki D9; acceptance/test ID dimiliki D10. Bagian ini tidak menyimpan checklist atau snapshot progres.
 
-## 13. Gerbang NUN / pemilik produk — jangan diasumsikan
+## 13. Owner inputs dan deployment boundary
 
-| Gerbang | Status dokumentasi saat ini | Penutupan yang diperlukan |
-|---|---|---|
-| Policy WNI-only | NUN V1 hanya menerima WNI; schema Core tetap nationality-neutral dan tidak boleh menyimpulkan kewarganegaraan dari NIK/KTP | Terapkan policy instalasi; pemeriksaan manual tambahan, bila ada, merupakan prosedur operasional sebelum go-live |
-| Publikasi refund policy | Kebijakan peserta telah ditetapkan; versi policy harus disimpan sebagai snapshot | ZiroCraft membangun publikasi/snapshot policy; NUN menyediakan konten final untuk ditampilkan sebelum checkout berbayar production |
-| Booking/payment expiry dan pembayaran terlambat | Expiry transaksi Midtrans mengikuti konfigurasi/response provider yang diverifikasi; tidak ada TTL lokal 15 menit. Forfeiture H-3 per peserta telah ditetapkan Owner | Implementasikan persistence expiry provider, Get Status/callback reconciliation, pelepasan kapasitas hanya setelah expiry provider terkonfirmasi, dan forfeiture H-3 berdasarkan ledger alokasi peserta |
-| Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat. Tidak diperlukan keputusan bisnis tambahan dari NUN. |
-| Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
-| Retensi data sensitif | Draft privacy yang diterima menetapkan minimum 12 bulan kalender setelah trip selesai untuk data peserta operasional/audit; angka ini bukan legal basis final. NUN/legal owner menetapkan durasi dan basis hukum per kategori, termasuk kategori finansial, sebelum deployment. | Pertahankan minimum draft 12 bulan sebagai input kebijakan; NUN/legal owner menetapkan jadwal kategori dan legal basis final. Jangan memasukkan `retention_duration_value/unit`, generic Booking/Participant worker, atau auto-delete ke scope V1 tanpa keputusan policy, schema, runtime, dan acceptance tersendiri |
-| Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
+Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, H-3, retensi, dan kanal dukungan pelanggan dimiliki [Business Decisions](../business/BusinessDecisions.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
 
-Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membuka kembali keputusan yang sudah CLOSED. Catat penutupan pada register keputusan aktif melalui perubahan terpisah yang disetujui.
+Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../operations/OperationalReadiness.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md).
 
 ## 14. Acceptance ownership
 
