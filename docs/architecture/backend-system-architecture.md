@@ -165,7 +165,7 @@ packages/
 
 ## 9. Batas klaim implementasi dan release
 
-Dokumen arsitektur ini menjelaskan target yang disetujui, bukan bukti bahwa setiap domain sudah memiliki runtime. Status controller, migration, worker, UI, CI, dan production deployment harus dibuktikan terpisah.
+Dokumen arsitektur ini menjelaskan target yang disetujui, bukan bukti bahwa setiap domain sudah memiliki runtime. Baseline klaim runtime pada `main` untuk audit ini adalah SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (18 Desember 2026); status controller, migration, worker, UI, CI, dan production deployment harus dibuktikan terpisah terhadap commit/environment yang tepat.
 
 - Keberadaan Prisma model/migration tidak membuktikan application use case, controller, API contract, authorization, frontend, atau production workflow sudah tersedia.
 - Subset runtime pada suatu domain tidak menjadikan seluruh domain implemented.
