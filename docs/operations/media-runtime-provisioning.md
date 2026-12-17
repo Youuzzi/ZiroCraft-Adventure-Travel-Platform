@@ -21,7 +21,7 @@ Cache invalidation adalah **opsi mode provider**, bukan worker V1 lokal. Pada `M
 
 ## Status
 
-Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime yang implementasinya berada pada branch PR #137 dan belum tersedia pada `main` sebelum merge. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment.
+Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime yang sudah tersedia pada `main` setelah PR #137 di-merge. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment. Runtime tersedia tidak berarti sudah diprovisioning atau siap production; populated-database/storage preflight, secret provisioning, dan E2E staging tetap wajib.
 
 ## Identitas database scanner
 
@@ -149,7 +149,7 @@ Set `MEDIA_PUBLIC_READ_DATABASE_URL` ke login tersebut. Role hanya mendapat SELE
 
 ## Pemindaian virus
 
-Untuk V1 lokal, gunakan `MEDIA_SCANNER_ADAPTER=clamav`, `MEDIA_STORAGE_ADAPTER=local`, `MEDIA_SCANNER_DATABASE_URL`, dan daemon ClamAV pada jaringan privat/loopback. Mode ini membaca object quarantine exact-version melalui filesystem lokal dan tidak memerlukan gateway scanner eksternal.
+Untuk V1 lokal, gunakan `MEDIA_SCANNER_ADAPTER=clamav`, `MEDIA_STORAGE_ADAPTER=local`, `MEDIA_SCANNER_DATABASE_URL`, `MEDIA_CLAMAV_HOST` (default `127.0.0.1`), dan `MEDIA_CLAMAV_PORT` (default `3310`), serta daemon ClamAV pada jaringan privat/loopback. Mode ini membaca object quarantine exact-version melalui filesystem lokal dan tidak memerlukan gateway scanner eksternal.
 
 Mode provider dapat menggunakan pasangan `MEDIA_SCANNER_GATEWAY_URL` (root HTTPS) dan `MEDIA_SCANNER_GATEWAY_API_KEY` (bearer secret dari secret manager). Worker memanggil POST /v1/scans dengan storageKey, objectVersion, MIME, ukuran, dan SHA-256. Adapter wajib membaca objek privat berdasarkan exact objectVersion, bukan key terbaru. Response wajib mengembalikan object version yang sama, status CLEAN, REJECTED, atau QUARANTINED, nama engine, versi engine, dan result code. Worker menolak mismatch versi atau response yang tidak valid.
 
