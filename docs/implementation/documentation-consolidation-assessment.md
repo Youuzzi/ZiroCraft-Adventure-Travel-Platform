@@ -1383,3 +1383,7 @@ RefundPayoutException runtime appendix sebelumnya menutup dengan kalimat bahwa M
 - RefundPayoutException controller route inventory cocok dengan D9 appendix: list/create, proof upload-intent, proof completion, verify, reject, dan proof read. Service spec memiliki delapan skenario eksplisit untuk state eligibility, duplicate transfer, CLEAN restricted proof, upload/complete/read, rejection, masking, dan audit; ini membuktikan keberadaan test source, bukan hasil eksekusi.
 - CMS Media PostgreSQL integration source memiliki test untuk revision-pinned association, publish gate, dan public delivery; TeamMemberProfile Media PostgreSQL integration source memiliki test untuk private-media publish block, publish, dan safe public variant.
 - Tidak ada perubahan runtime/controller/test code dalam cross-audit ini. D9 runtime spec tetap menjadi kontrak; D10 tetap membedakan test source dari execution evidence.
+
+## 6.41 Tracker T — Midtrans expiry drift
+
+Final cross-document search menemukan satu residual stale status pada T §4, workstream 09 Payment & Midtrans: acceptance masih menyebut expiry awal 15 menit dan blocker menyebut BALANCE expiry sebagai keputusan engineering terbuka. Keduanya tidak sesuai dengan keputusan Midtrans terkini yang sudah tercermin pada D2/D5/D6/D10. T kini menyatakan expiry provider terverifikasi tanpa TTL lokal 15 menit, H-3 sebagai deadline bisnis terpisah, dan blocker aktivasi hanya verifikasi kemampuan/konfigurasi expiry provider untuk instruksi awal serta BALANCE bersama onboarding/sandbox evidence.
