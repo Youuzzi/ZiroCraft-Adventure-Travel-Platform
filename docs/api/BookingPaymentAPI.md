@@ -370,15 +370,9 @@ Aturan:
 - Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
 - Kebijakan pembatalan peserta dan reschedule mengikuti policy version D2 §2.6–§2.7; API hanya menerapkan snapshot dan menolak input nominal/persentase bebas.
 
-## 8. Izin dan akses data sensitif
+## 8. Permission dan akses data sensitif
 
-- Public booking/offer/payment routes require verified access context and rate limits; identifiers alone are insufficient.
-- Pembacaan Booking Admin: `booking.read`; PII peserta: `participant.pii.read`; identitas lengkap: `participant.identity.read_full` dengan step-up, tujuan akses, dan audit.
-- Payment NUN V1: `payment.obligation.read`, `payment.transaction.read`, `payment.allocation.read`, `payment.allocation.adjust`, `payment.exception.read`, `payment.exception.resolve`, `payment.exception.proof.read`. `payment.submission.*` is generic manual-payment extension only and is not granted for NUN V1 Midtrans.
-- Refund: `payment.refund.read`, `payment.refund.create`, `payment.refund.approve`, `payment.refund.payout`, `payment.refund.payout.proof.read`, `payment.refund.payout.exception.read`, `payment.refund.payout.exception.manage`, `payment.refund.payout.exception.proof.read`.
-- Petugas verifikasi pembayaran tidak otomatis memperoleh izin persetujuan atau payout Refund.
-- NUN V1 tidak membuat PAYMENT_PROOF MediaAsset untuk pembayaran Midtrans. Bukti payout Refund/PaymentException RETURN_FUNDS memakai REFUND_PROOF + RESTRICTED; pembacaan binary memerlukan permission khusus. Dokumen identitas terbatas mengikuti kontrak Restricted Evidence yang terpisah.
-- Seluruh verifikasi pembayaran, keputusan refund, percobaan/hasil payout, dan pembacaan evidence sensitif harus diaudit. Full NIK, token, binary bukti, atau kredensial bank tidak boleh dimasukkan ke metadata AuditEvent.
+Katalog permission, resource scope, step-up, serta role mapping dimiliki D8 [Access Control](../security/AccessControl.md). Route table di appendix ini hanya merujuk capability yang diperlukan oleh setiap endpoint. NUN V1 menggunakan Midtrans otomatis; permission `payment.submission.*` dan alur customer payment-proof tidak diberikan. Pembacaan identitas lengkap, payout proof, dan PaymentException evidence tetap memerlukan permission terpisah, scope resource, step-up, dan AuditEvent sesuai D8.
 
 ## 9. Kode kesalahan domain
 
