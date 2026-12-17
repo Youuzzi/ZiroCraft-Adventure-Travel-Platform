@@ -485,17 +485,17 @@ Audit langsung terhadap `main` pada 10 Desember 2026 menghasilkan baseline berik
 - SG-008 bergantung pada tabel/kolom dari initial schema dan SG-001; jangan memindahkan atau menjalankannya sebelum dependensi tersebut tersedia. SG-003 merupakan perubahan scope checklist yang berdiri setelah fondasi sebelumnya.
 - Migration SG-008 mendefinisikan tiga deferred constraint trigger untuk konsistensi payout/attempt dan claimed upload intent. Deferred trigger dievaluasi pada commit; pengujian harus mencakup urutan insert/update yang sah dalam satu transaksi serta rollback saat validasi commit gagal.
 
-### 12.1 Urutan migration target Team Directory
+### 12.1 Urutan dependency migration Team Directory yang telah diterapkan
 
-Migration Team Directory harus menjadi migration additive setelah SG-008 dan setelah katalog schema baseline yang relevan stabil:
+Migration Team Directory telah digabung ke `main` melalui PR #137. Urutan berikut dipertahankan sebagai catatan dependency dan desain migration yang diterapkan, bukan pekerjaan migration yang masih harus dibuat:
 
-1. Preflight konflik nama object, baseline sembilan MediaAsset association/reference paths, lima purpose-association triggers, dan keluarga guard SG-008 lain; inventaris referensi media/purpose. Preflight ini read-only dan tidak melakukan backfill.
-2. Buat `team_member_profiles` dan `team_member_profile_revisions` tanpa pointer FK yang mengarah ke tabel yang belum dibuat.
-3. Tambahkan PK/UNIQUE target revision, termasuk `(id, team_member_profile_id)`, dan index unik/partial yang diperlukan.
-4. Buat `team_member_profile_revision_media` setelah tabel revision dan MediaAsset tersedia; tambahkan FK dan RESTRICT.
-5. Tambahkan composite pointer FK dari aggregate ke revision setelah kedua sisi dan unique target tersedia. Gunakan deferred constraint trigger terpisah untuk memeriksa status pointer dan lifecycle pada akhir transaksi; jangan menganggap FK komposit saja menegakkan state revision.
-6. Tambahkan CHECK, partial unique index satu DRAFT dan satu PORTRAIT, trigger transisi/immutability, purpose-association trigger Team yang baru (keenam dalam keluarga purpose-association), dan publication gate Team.
-7. Jalankan catalog assertions serta behavior/concurrency probes khusus Team sebelum runtime/API/UI diaktifkan.
+1. Migration melakukan preflight konflik nama object, baseline sepuluh MediaAsset association paths, enam purpose-association triggers, dan keluarga guard SG-008 lain; inventaris referensi media/purpose. Preflight ini read-only dan tidak melakukan backfill.
+2. Migration membuat `team_member_profiles` dan `team_member_profile_revisions` tanpa pointer FK yang mengarah ke tabel yang belum dibuat.
+3. Migration menambahkan PK/UNIQUE target revision, termasuk `(id, team_member_profile_id)`, dan index unik/partial yang diperlukan.
+4. Migration membuat `team_member_profile_revision_media` setelah tabel revision dan MediaAsset tersedia; FK memakai RESTRICT.
+5. Migration menambahkan composite pointer FK dari aggregate ke revision setelah kedua sisi dan unique target tersedia, serta deferred constraint trigger terpisah untuk memeriksa status pointer dan lifecycle pada akhir transaksi. FK komposit saja tidak menegakkan state revision.
+6. Migration menambahkan CHECK, partial unique index satu DRAFT dan satu PORTRAIT, trigger transisi/immutability, purpose-association trigger Team (keenam dalam keluarga purpose-association), dan publication gate Team.
+7. Catalog assertions serta behavior/concurrency probes khusus Team menjadi bukti validasi migration; aktivasi runtime/API/UI tetap memerlukan verifikasi terpisah.
 
 FK komposit owner/revision dan trigger pointer adalah dua lapisan berbeda: FK membuktikan kepemilikan revision, sedangkan deferred trigger membuktikan state/pointer/lifecycle. Karena tabel target saling merujuk, seluruh tabel dan unique target harus tersedia sebelum FK siklik dipasang. Jangan menunda pemasangan FK sampai setelah aplikasi mulai menulis data.
 
@@ -520,6 +520,25 @@ SQL `media_asset_purpose_preflight.sql` hanya menginventarisasi referensi dan me
 
 Catalog assertion pada snapshot 100 tabel dahulu mengunci 100 tabel/PK, 187 FK, 33 FK komposit, 122 unique index non-PK, 25 partial/expression unique index, 48 operational index, 198 CHECK, dan 53 user trigger. Angka tersebut adalah histori dan tidak boleh dipakai sebagai ekspektasi katalog terkini setelah 37 migration directories tanpa audit ulang. Setiap migration additive harus memperbarui ekspektasi catalog assertion secara eksplisit; jangan mengubah angka baseline untuk mengakomodasi drift yang tidak dijelaskan.
 
+
+### 12.6 Peta dependensi paket migration dan status schema baseline
+
+Baseline source `main` pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` berisi 120 Prisma models dan 37 migration directories. Peta berikut memisahkan paket yang telah direalisasikan dari target additive; status ini adalah baseline desain dan bukan tracker progres harian.
+
+| Paket | Status pada baseline | Batas dependency / implikasi |
+|---|---|---|
+| M1A–M1D | Tersedia pada `main` | KTP cleanup, DP 50%, CapacityAllocation historical release, dan satu successful RefundPayout. Preflight populated DB tetap wajib sebelum deployment klien. |
+| M2A, M2B, M2D, M2E, M2G | Tersedia pada `main` | Public access grants, invitation/reset, participant lifecycle, roster, dan audit actor provenance. Cookie/route/UI/provider runtime tetap acceptance terpisah. |
+| M2F Team Directory | Tersedia pada `main` melalui PR #137 | TeamMemberProfile/revision/media, owner/revision constraints, CMS_CONTENT association, publication gate, dan purpose-association trigger keenam. |
+| M2C generic identity-document policy | Target Core reusable; bukan blocker NUN V1 | NUN tetap memakai NIK-only typed input; tidak menambah foto KTP atau nationality inference. Perubahan generic identity adalah additive. |
+| M3A, M3B, M3B2, M3C, M3E, M3F | Tersedia pada `main` | Participant allocation/refund sources, PaymentException, RefundPayoutException, typed reconciliation/reversal, Expense void, dan FinanceAdjustment reversal. |
+| M3D Finance report export | Target additive; belum ada persistence pada `main` | Memerlukan `finance_report_export_jobs`, immutable report scope/metric snapshot, idempotency, lease/fencing, private artifact storage, expiry, and requester reauthorization. |
+| M4A generic Retention + typed Legal Hold | Target additive | Generic Booking/Participant typed sources, canonical duration value/unit, direct LegalHoldSubject FK, and fail-closed legacy policy disposition. MediaAsset-only retention baseline tidak memenuhi kontrak generic ini. |
+| M4B MediaAsset lifecycle foundation | Field/latch, MediaAssetVariant, UploadIntent lifecycle, and local cleanup baseline tersedia pada `main` setelah PR #137 | Provider adapter, object-version proof, race/restore gates, and environment activation remain separate; jangan membuat migration duplikat untuk kolom yang sudah ada. |
+| M4C Finance evidence archive | Target additive | Hard predecessors: M3B + M3B2 typed source tables, M4A + M4B, serta seluruh empat source association (RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense). Source map harus membuktikan complete same-MediaAsset reference set sebelum archive VERIFIED. |
+| M4D archive/delete orchestration | Target workflow di atas Outbox yang tersedia | M4C VERIFIED mendahului original delete; archive-copy dan original-delete adalah command terpisah, dengan Legal Hold recheck, exact-version proof, fencing, retry, dan restore drill. Jangan menambah worker/service tanpa kebutuhan proporsional dan bukti. |
+
+Dependency inti: M2D → M3A; M1D → M3B/M3B2 → M3C → M3D; M3B + M3B2 + M4A + M4B + empat Finance source associations → M4C → M4D. M2E roster dan M2F Team Directory adalah aggregate terpisah. SG-003 PRE_TRIP, attendance/check-in, dan CrewAssignment workflow tidak menjadi migration gap V1.
 
 ### 12.5 Riwayat cleanup SG-001 — upload KTP (M1A sudah diterapkan)
 
