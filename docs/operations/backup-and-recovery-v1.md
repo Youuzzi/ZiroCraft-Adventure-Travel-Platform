@@ -6,7 +6,7 @@
 
 Backup & Recovery melindungi ketersediaan data dan memungkinkan satu instalasi dipulihkan setelah kehilangan server, kerusakan database, kegagalan media storage, kesalahan operator, atau insiden keamanan.
 
-V1 menggunakan backup terjadwal, salinan off-site, verifikasi backup, manual export melalui Admin CMS, serta restore terkendali dengan pemeriksaan pasca-restore. V1 **tidak membangun Recovery Control Journal (RCJ) independen** dan tidak mengklaim dapat merekonstruksi otomatis seluruh perubahan keamanan yang terjadi setelah titik backup.
+Target desain V1 mencakup backup terjadwal, salinan off-site, verifikasi backup, manual export melalui Admin CMS, serta restore terkendali dengan pemeriksaan pasca-restore. Kemampuan tersebut belum seluruhnya tersedia pada `main`; status implementasi aktual tetap mengikuti ringkasan status di bagian atas dan readiness deployment. V1 **tidak membangun Recovery Control Journal (RCJ) independen** dan tidak mengklaim dapat merekonstruksi otomatis seluruh perubahan keamanan yang terjadi setelah titik backup.
 
 Backup bukan audit log, bukan arsip permanen untuk data yang telah dihapus, dan bukan pengganti kebijakan retensi/legal hold.
 
@@ -45,7 +45,7 @@ Hasil verifikasi, waktu, versi, ukuran, dan alasan kegagalan dicatat dalam backu
 
 ## 5. Manual Export melalui Admin CMS
 
-System Backup pada Admin CMS menyediakan permintaan export database bagi Owner yang berwenang.
+Target System Backup pada Admin CMS menyediakan permintaan export database bagi Owner yang berwenang setelah fitur CMS backup/export diimplementasikan dan diaktifkan.
 
 - CMS meminta backend membuat export; database credential dan proses dump tidak pernah dijalankan di browser.
 - Backend membuat artifact terenkripsi atau protected export, memverifikasi hasilnya, lalu menyediakan download terbatas dan berumur pendek.
@@ -57,7 +57,7 @@ System Backup pada Admin CMS menyediakan permintaan export database bagi Owner y
 
 ## 6. Admin CMS — System Backup
 
-CMS menampilkan informasi yang disediakan backend, bukan menjalankan backup sendiri.
+Jika fitur System Backup CMS diaktifkan, CMS hanya menampilkan informasi yang disediakan backend dan tidak menjalankan backup sendiri.
 
 ### Database Backup
 - Status backup PostgreSQL terakhir.
