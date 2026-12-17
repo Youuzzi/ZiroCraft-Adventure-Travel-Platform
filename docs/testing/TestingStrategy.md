@@ -1564,7 +1564,7 @@ PR runtime di masa depan wajib:
 - [Spesifikasi Implementasi Runtime SG-001](../runtime/BookingRuntime.md)
 - [Spesifikasi Implementasi Runtime Media SG-008](../runtime/MediaRuntime.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](../frontend/FrontendGuide.md)
-- [Rencana Aktivasi Runtime Media](../runtime/MediaRuntime.md)
+- [Spesifikasi Runtime Media](../runtime/MediaRuntime.md)
 - [Implementation Progress](../implementation/ImplementationProgress.md) — satu-satunya sumber status implementasi dan evidence aktual.
 
 ### 17.10 Traceability keputusan Owner — 9 Desember 2026
