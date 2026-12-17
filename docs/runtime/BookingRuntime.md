@@ -160,7 +160,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Open Trip dan Private Trip mendukung kedua pilihan.
 - Tidak ada cicilan tahap ketiga.
 - Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
-- Deadline pelunasan sisa kewajiban mengikuti D2 §2.9. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal 15 menit. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
+- Deadline pelunasan sisa kewajiban mengikuti D2 §2.9. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal yang di-hardcode. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
 
 ### 7.4 Expiry instruksi pembayaran dan rekonsiliasi pembayaran terlambat
 
