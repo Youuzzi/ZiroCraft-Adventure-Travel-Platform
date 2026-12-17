@@ -30,16 +30,16 @@
 
 | Kode | File kanonis | Pemilik konten | Isi yang wajib dipertahankan |
 |---|---|---|---|
-| D1 | `docs/product/product-vision-and-v1-scope.md` | Product | Visi, persona, proposisi nilai, ruang lingkup V1, non-goals, kebutuhan pengguna, acceptance produk, batas brand, dan referensi UX. |
-| D2 | `docs/business/business-rules-and-operational-workflows.md` | Business | Register keputusan, aktor, alur Open Trip/Private Trip, booking, payment, DP/FULL, refund, reschedule, H-3, pembatalan operator, roster, operasi trip, dan prosedur manual/offline. |
+| D1 | `docs/product/product-vision-and-requirements.md` | Product | Visi, persona, proposisi nilai, ruang lingkup V1, non-goals, kebutuhan pengguna, acceptance produk, batas brand, dan referensi UX. |
+| D2 | `docs/business/business-workflows.md` | Business | Register keputusan, aktor, alur Open Trip/Private Trip, booking, payment, DP/FULL, refund, reschedule, H-3, pembatalan operator, roster, operasi trip, dan prosedur manual/offline. |
 | D3 | `docs/domain/domain-model-and-data-ownership.md` | Domain | Aggregate, entity, ownership, lifecycle, relasi domain, status, state machine, transaction boundary, lock order, idempotency, dan invariant lintas modul. |
-| D4 | `docs/domain/database-schema-and-integrity.md` | Database | Logical schema, data dictionary, seluruh model/field/enum/FK/index/unique/check/trigger, migration chain, PostgreSQL catalog assertions, preflight, backfill, dan compatibility constraints. |
-| D5 | `docs/api/api-contracts-and-integrations.md` | API | API overview dan seluruh domain contracts, route, method, DTO/request/response, error, permission, CSRF, step-up, idempotency, provider interface, webhook, dan status route aktif vs target. |
-| D6 | `docs/architecture/system-architecture-and-backend-design.md` | Architecture/Backend | Modular monolith, database-per-client, module ownership, ports/adapters, use-case catalog, events/outbox, integration contracts, technology decisions, dependency DAG, dan backend runtime boundaries. |
-| D7 | `docs/frontend/frontend-experience-and-integration.md` | Frontend | Public website, Admin, CMS UI, Team Directory UI, login/MFA/session, route/sitemap, design system, API integration, accessibility, SEO, loading/error/empty states, dan browser acceptance. |
-| D8 | `docs/security/security-privacy-identity-and-authorization.md` | Security | Identity, session, MFA, RBAC/delegation, CSRF/Origin, trusted proxy, PII/NIK, encryption, audit/redaction, Media purpose isolation, RestrictedEvidence boundary, Retention/Legal Hold, threat model, dan security acceptance. |
-| D9 | `docs/operations/runtime-deployment-and-recovery.md` | Operations | CMS/Media runtime, worker policy, filesystem/ClamAV/variants/public delivery, provisioning, DB identities, environment variables, Finance importer, backup/restore, deployment, monitoring, incident, recovery, dan operational runbooks. |
-| D10 | `docs/quality/testing-acceptance-and-release-readiness.md` | Quality/Release | Test catalog, test IDs, traceability, CI, quality gates, security/performance/accessibility acceptance, readiness matrix, release criteria, residual risk, production gates, dan sign-off evidence. |
+| D4 | `docs/domain/postgresql-data-dictionary.md` | Database | Logical schema, data dictionary, seluruh model/field/enum/FK/index/unique/check/trigger, migration chain, PostgreSQL catalog assertions, preflight, backfill, dan compatibility constraints. |
+| D5 | `docs/api/api-contracts-v1.md` | API | API overview dan seluruh domain contracts, route, method, DTO/request/response, error, permission, CSRF, step-up, idempotency, provider interface, webhook, dan status route aktif vs target. |
+| D6 | `docs/architecture/backend-system-architecture.md` | Architecture/Backend | Modular monolith, database-per-client, module ownership, ports/adapters, use-case catalog, events/outbox, integration contracts, technology decisions, dependency DAG, dan backend runtime boundaries. |
+| D7 | `docs/implementation/frontend-integration-specification.md` | Frontend | Public website, Admin, CMS UI, Team Directory UI, login/MFA/session, route/sitemap, design system, API integration, accessibility, SEO, loading/error/empty states, dan browser acceptance. |
+| D8 | `docs/implementation/identity-security-implementation-specification.md` | Security | Identity, session, MFA, RBAC/delegation, CSRF/Origin, trusted proxy, PII/NIK, encryption, audit/redaction, Media purpose isolation, RestrictedEvidence boundary, Retention/Legal Hold, threat model, dan security acceptance. |
+| D9 | `docs/implementation/media-runtime-implementation-specification.md` | Operations | CMS/Media runtime, worker policy, filesystem/ClamAV/variants/public delivery, provisioning, DB identities, environment variables, Finance importer, backup/restore, deployment, monitoring, incident, recovery, dan operational runbooks. |
+| D10 | `docs/implementation/backend-testing-specification.md` | Quality/Release | Test catalog, test IDs, traceability, CI, quality gates, security/performance/accessibility acceptance, readiness matrix, release criteria, residual risk, production gates, dan sign-off evidence. |
 | T | `docs/implementation/implementation-progress-checklist.md` | Implementation tracking | Satu tracker hidup untuk checkbox per modul, status, dependencies, PR/commit, exact SHA, CI/test, evidence, blocker, dan tanggal verifikasi. |
 
 ## 3. Sumber yang dipetakan ke dokumen induk
@@ -105,7 +105,6 @@
 
 ### D8 — Security, privacy, identity, dan authorization
 
-- `docs/implementation/identity-security-implementation-specification.md`
 - `docs/implementation/backend-authorization-matrix.md`
 - `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian CSRF/permission dari `docs/api/authentication-and-authorization.md`
@@ -115,7 +114,6 @@
 
 - `docs/implementation/cms-runtime-implementation-specification.md`
 - `docs/implementation/media-runtime-implementation-plan.md`
-- `docs/implementation/media-runtime-implementation-specification.md`
 - `docs/operations/media-runtime-provisioning.md`
 - `docs/operations/backup-and-recovery-v1.md`
 - `docs/operations/finance-reconciliation-importer.md`
@@ -124,7 +122,6 @@
 
 ### D10 — Testing, acceptance, dan release readiness
 
-- `docs/implementation/backend-testing-specification.md`
 - `docs/architecture/engineering-quality-strategy.md`
 - `docs/implementation/implementation-readiness-matrix.md`
 - `docs/implementation/implementation-readiness-planning.md`
