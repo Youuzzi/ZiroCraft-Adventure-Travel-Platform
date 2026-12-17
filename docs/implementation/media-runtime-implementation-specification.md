@@ -352,4 +352,3 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md)
-- [Testing, Acceptance, dan Release Readiness](./backend-testing-specification.md)
