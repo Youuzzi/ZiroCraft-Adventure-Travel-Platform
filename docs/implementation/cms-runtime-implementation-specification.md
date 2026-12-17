@@ -494,4 +494,4 @@ Bagian ini awalnya ditulis sebagai Definition of Ready sebelum runtime PR pertam
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
 8. No V1 exclusion is reintroduced by an implementation PR.
 
-Setiap PR implementasi CMS wajib memperbarui spesifikasi ini, kontrak API, data traceability, matriks authorization, kontrak integrasi, dan pengujian pada PR yang sama.
+PR implementasi hanya memperbarui dokumen kanonis yang benar-benar terdampak bila ada perubahan keputusan, kontrak API/data/permission, desain, acceptance, atau defect yang terverifikasi. Status progres, PR/commit, hasil CI, dan bukti environment dicatat pada tracker T; D10 diperbarui hanya bila acceptance atau release gate berubah. Dokumen desain yang telah disetujui tidak perlu disentuh untuk setiap perubahan implementasi yang tidak mengubah kontraknya.
