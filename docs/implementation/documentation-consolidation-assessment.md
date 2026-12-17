@@ -1421,3 +1421,7 @@ Current D4 schema status table kini membedakan M3B exception runtime, M3B2 Refun
 ## 6.47 Full documentation decision sweep — 49 Markdown files
 
 Search menyeluruh terhadap 49 file Markdown di branch memeriksa expiry Midtrans/TTL 15 menit, `valid_until`, BALANCE expiry, rentang DP 50–70%, DP 60%/70%, dan wording minimum DP. Tidak ditemukan lagi aturan DP 60%/70% atau rentang 50–70% sebagai pilihan pelanggan. Semua referensi aktif expiry Midtrans yang ditemukan menyatakan provider expiry terverifikasi tanpa TTL lokal 15 menit; H-3 tetap deadline bisnis terpisah. Sisa penyebutan TTL 15 menit di assessment merupakan catatan audit historis yang menjelaskan temuan dan koreksinya, bukan kontrak aktif.
+
+## 6.48 Repository-wide Markdown relative-link sweep
+
+Pemeriksaan relative-link path dilakukan pada seluruh 49 file Markdown di branch. Dua target yang sudah dihapus dari arsitektur lama masih dirujuk: implementation-readiness-matrix.md dari Booking Public Checkout Design dan v1-implementation-workplan.md dari CMS Media Purpose Isolation Design. Keduanya telah diganti dengan D10/T atau D4/D10/T canonical references. Batch link-path checks setelah perbaikan menghasilkan nol missing relative-file targets. Perubahan heading D10 hanya mengubah level, bukan teks/slug heading suite lama; same-document anchors yang diperiksa pada dokumen terkait tetap valid.
