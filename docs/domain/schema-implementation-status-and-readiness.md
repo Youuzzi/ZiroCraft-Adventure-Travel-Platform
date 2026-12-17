@@ -1,6 +1,6 @@
 # Status Implementasi dan Kesiapan Schema
 
-> Status bukti: pembacaan source pada baseline `origin/main` SHA `0845c0eb2359f99bc289b1cbee798f85748bb57d` dan dokumentasi audit bertanggal 11–15 Desember 2026. Ref lokal PR #137 (`origin/feat/sg008-media-runtime-rush-main`) menunjuk SHA `1e3beda2e99f022da22f2becea964529cd656029`; perubahan PR tidak dihitung sebagai bagian `main`. Tidak ada pemeriksaan database environment dilakukan dalam konsolidasi ini.
+> Status bukti: pembacaan source pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; 120 Prisma models, 37 migration directories, CI #3428 SUCCESS. PR #137 sudah merged dan seluruh schema/runtime yang dibawanya dinilai sebagai bagian `main`. Tidak ada pemeriksaan populated-client database, staging, atau production environment yang dilakukan dalam konsolidasi ini.
 
 ## 1. Otoritas dan kelas bukti
 
