@@ -64,7 +64,6 @@
 - `docs/domain/domain-model-and-data-ownership.md`
 - `docs/domain/transaction-specifications.md`
 - Model/lifecycle dari `docs/implementation/backend-use-case-catalog.md`
-- Ownership/aggregate dari `docs/implementation/backend-data-traceability.md`
 - Roster Departure/Crew aggregate dan lifecycle dari `docs/implementation/departure-crew-roster-specification.md`
 - Invariant Private Trip, Departure, Finance, Crew, dan Team Directory dari dokumen audit terkait
 
