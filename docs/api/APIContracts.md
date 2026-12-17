@@ -150,7 +150,7 @@ Dokumen dan appendix D5 mendefinisikan kontrak transport yang harus dipatuhi con
 
 ## 10. Referensi keputusan dan batas domain
 
-Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk DP 50% atau FULL 100%, Midtrans sebagai arah pembayaran otomatis V1, refund/reschedule, H-3, alokasi pembayaran peserta, WNI-only, tidak ada foto KTP, dan SOP Departure ABORTED—bersumber pada D2. Kontrak API menerjemahkan keputusan tersebut ke request, response, authorization, dan invariant transport; dokumen ini tidak membuka kembali keputusan yang telah CLOSED.
+Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, deadline H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP Departure ABORTED—bersumber pada D2. Kontrak API menerjemahkan keputusan tersebut ke request, response, authorization, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
 
 Core tidak menambahkan workflow komersial otomatis untuk remedy setelah TripExecution ABORTED. Core mencatat lifecycle ABORTED dan Departure History; penanganan peserta tetap SOP/internal NUN tanpa side effect otomatis terhadap Booking, Payment, Refund, atau CapacityAllocation.
 
