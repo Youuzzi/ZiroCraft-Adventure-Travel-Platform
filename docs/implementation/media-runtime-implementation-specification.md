@@ -207,9 +207,9 @@ Perlombaan claim dan cleanup harus memiliki satu pemenang yang dimediasi DB. Jik
 Rollback harus menjaga konsistensi database dan memungkinkan retry aman. Jangan menghapus versi objek yang lebih baru atau objek yang sudah di-claim oleh sumber keuangan/revision publikasi. Orphan cleanup hanya boleh berupa laporan sampai keselamatannya terbukti.
 
 
-### 11.1 Implementasi cleanup runtime saat ini
+### 11.1 Kontrak cleanup runtime
 
-Fondasi cleanup runtime pada `main` setelah PR #137 merged telah mencakup:
+MediaCleanupWorker wajib menegakkan seluruh perilaku berikut:
 
 - MediaCleanupWorker berjalan dengan `MEDIA_CLEANUP_DATABASE_URL` dan database identity khusus. Pada mode lokal, `MEDIA_STORAGE_ADAPTER=local` dan konfigurasi filesystem yang sama dengan API digunakan untuk exact-version delete; kredensial gateway storage eksternal tidak diperlukan.
 - Worker hanya mengambil Outbox media.asset.cleanup_candidate.requested.v1, memvalidasi payload, dan memakai FOR UPDATE SKIP LOCKED dengan lease serta retry/dead-letter terbatas.
@@ -220,7 +220,7 @@ Fondasi cleanup runtime pada `main` setelah PR #137 merged telah mencakup:
 - Untuk intent REVOKED yang belum pernah mencapai UPLOADED dan tidak memiliki pinned version, gateway harus membuktikan bahwa quarantine key benar-benar tidak memiliki versi objek. Jika provider menemukan versi atau tidak dapat memastikan ketiadaan objek, cleanup berhenti tanpa menghapus apa pun.
 - Migration menambahkan state intent DELETING/DELETED, reservation/tombstone timestamp, least-privilege grants, guard immutable, serta guard agar Legal Hold atau RetentionAssignment baru tidak dapat disisipkan setelah reservation.
 
-Gerbang aktivasi dan bukti environment yang masih harus dipenuhi sebelum Media Runtime dinyatakan siap pada deployment target:
+Pada setiap deployment target, acceptance operasional minimum mencakup:
 
 1. Jalur operasional untuk membuat RetentionSubject/RetentionAssignment dari keputusan policy legal yang telah disetujui, termasuk audit approval; worker tidak boleh mengarang durasi atau dasar hukum.
 2. Penyelesaian dan pengujian integrasi lifecycle revoke untuk upload UPLOADED, grace period berbasis `uploaded_at`, serta seluruh owner/domain yang dapat menghasilkan cleanup candidate.
@@ -283,17 +283,17 @@ Finance archive dan typed source map masih merupakan target additive, bukan bukt
 - Jangan mengekspos storage key, nama bucket, detail internal scanner, byte bukti, atau detail response provider sensitif pada DTO/error publik.
 - Tetapkan prosedur rotasi key/secret, incident response, backup/restore, cache invalidation, dan provider outage sebelum go-live.
 
-## 13. Urutan verifikasi dan aktivasi yang tersisa
+## 13. Urutan verifikasi dan aktivasi
 
-Urutan ini adalah dependency/acceptance sequence, bukan status pekerjaan atau checklist progres. Baseline Media Runtime lokal (upload, completion, scan, variants, cleanup, dan public delivery) sudah tersedia pada `main`; jangan membuat ulang komponen tersebut. Status deployment, preflight, dan bukti per environment tetap dicatat terpisah.
+Urutan berikut adalah dependency dan acceptance sequence, bukan checklist progres. Gunakan kembali komponen shared Media Runtime yang memenuhi kontrak; jangan membuat adapter, worker, migration, atau service duplikat. Status implementasi dan bukti per environment dicatat hanya pada Implementation Progress.
 
 1. Jalankan preflight read-only database target berisi data dan buat manifest storage berversi; karantina atau hentikan proses untuk objek hilang, checksum mismatch, versi ambigu, atau provenance tidak diketahui.
-2. Verifikasi adapter contract tests untuk mode lokal yang aktif. Adapter provider storage/scanner/CDN hanya perlu dibangun dan diuji jika instalasi secara eksplisit memilih mode provider.
-3. Provision dan verifikasi filesystem persisten lokal, exact-version storage, ClamAV, autentikasi worker, serta retry fail-closed pada VPS/staging; jangan mengimplementasikan ulang adapter lokal yang sudah tersedia pada `main`.
-4. Validasi lifecycle shared Media Runtime yang sudah tersedia pada `main`: intent, completion/byte verification, scan queue/worker, Outbox, safe variants, cleanup, dan pencegahan kebocoran storage key melalui integration/E2E pada environment target.
-5. Pertahankan CMS Page, Team Directory, dan Media Library CMS/Catalog backend yang sudah tersedia pada `main`; sisa SiteConfiguration/Navigation/FAQ/Gallery serta Catalog Destination/TravelProduct management harus dinilai sebagai scope runtime domain tersendiri, bukan gap Media Runtime.
-6. RefundPayoutException proof upload/completion/scanning/read sudah terhubung ke shared Media Runtime pada `main`. Integrasi PaymentException RETURN_FUNDS dan Finance Expense attachment tetap merupakan scope domain terpisah; lengkapi hanya sesuai API/permission/acceptance masing-masing, tanpa migration target duplikat.
-7. Verifikasi public delivery lokal yang sudah tersedia: hanya asset CMS/Catalog CLEAN, PUBLIC, terikat revision aktif, dan memenuhi usage role yang dapat dikirim; setiap request memeriksa PostgreSQL dan memakai `no-store`. Cache invalidation worker hanya diaktifkan pada mode provider/cache eksternal.
+2. Verifikasi adapter contract tests untuk mode lokal yang dipilih. Adapter provider storage/scanner/CDN hanya dibangun dan diuji jika instalasi secara eksplisit memilih mode provider.
+3. Provision dan verifikasi filesystem persisten lokal, exact-version storage, ClamAV, autentikasi worker, serta retry fail-closed pada environment target.
+4. Uji lifecycle intent, completion/byte verification, scan queue/worker, Outbox, safe variants, cleanup, dan pencegahan kebocoran storage key melalui integration/E2E pada environment target.
+5. Pastikan batas CMS Page, Team Directory, Media Library CMS/Catalog, SiteConfiguration/Navigation/FAQ/Gallery, dan Catalog Destination/TravelProduct tetap mengikuti owner domain masing-masing; jangan memindahkan tanggung jawab Catalog ke Media Runtime.
+6. Uji integrasi RefundPayoutException proof upload/completion/scanning/read melalui shared Media Runtime. PaymentException RETURN_FUNDS dan Finance Expense attachment tetap merupakan scope domain terpisah; implementasikan hanya sesuai API/permission/acceptance masing-masing, tanpa migration target duplikat.
+7. Uji public delivery lokal: hanya asset CMS/Catalog CLEAN, PUBLIC, terikat revision aktif, dan memenuhi usage role yang dapat dikirim; setiap request memeriksa PostgreSQL dan memakai `no-store`. Cache invalidation worker hanya digunakan pada mode provider/cache eksternal.
 8. Lengkapi acceptance test security, concurrency, migration/catalog, adapter, API, dan E2E lintas domain; hasil harus terikat pada SHA yang diuji.
 9. Validasi aktivasi per environment: persistent storage, scanner, reverse proxy/no-store, secret, monitoring, kapasitas, retensi/Legal Hold, backup/restore, recovery, dan runbook. Production/merge gate tetap memerlukan review dan otorisasi terpisah.
 
@@ -301,7 +301,7 @@ UI media library/unggahan frontend harus mengikuti kontrak API khusus domain set
 
 ### 13.1 Future generic retention dan Finance archive activation gates — bukan cleanup MediaAsset V1
 
-MediaAsset lifecycle migration, MediaAsset-only retention assignment, dan local cleanup worker telah tersedia pada `main`. Urutan berikut hanya berlaku untuk target generic Booking/Participant retention, Finance archive/source-map, dan original-object deletion masa depan; ini bukan prasyarat untuk menjalankan MediaAsset cleanup V1:
+Urutan berikut hanya berlaku untuk target generic Booking/Participant retention, Finance archive/source-map, dan original-object deletion masa depan; bukan perluasan otomatis scope cleanup MediaAsset V1. Setiap target memerlukan keputusan policy, schema, permission, acceptance, dan persetujuan tersendiri:
 
 1. Run M0 read-only inventory of MediaAsset/UploadIntent, CMS/Catalog associations, every Finance source FK consumer, Outbox, Retention/Legal Hold, provider object versions, and backup metadata. Record quarantined/unresolved rows; no mutation.
 2. Apply additive expand migration hanya untuk generic typed Retention/Legal Hold linkage dan Finance archive/source-map yang telah disetujui, setelah seluruh source dependencies tersedia. MediaAsset lifecycle fields/latches dan MediaAsset-only RetentionSubject/Assignment sudah ada pada `main`; jangan membuat migration duplikat. Reuse existing Outbox table dan keep seluruh producer/worker generic baru disabled sampai gate selesai.
@@ -328,18 +328,17 @@ A schema migration passing on an empty CI database does not prove populated-clie
 - E2E test lintas workflow sumber CMS, Catalog, Payment, PaymentException, Refund, dan Finance.
 - Runbook diuji untuk storage/scanner outage, scan macet, delete gagal, orphan object, cache leak, rotasi credential, dan pembatasan insiden.
 
-## 15. Keputusan infrastruktur/operasional yang belum ditutup
+## 15. Keputusan infrastruktur dan gerbang deployment
 
-| Keputusan | Status saat ini | Penutupan yang diperlukan |
+| Area | Kontrak V1 | Verifikasi sebelum aktivasi |
 |---|---|---|
-| Penyimpanan media V1 | Baseline diputuskan: persistent local filesystem | Verifikasi permission, kapasitas, backup/restore, dan pemulihan pada VPS NUN |
-| Scanner V1 | Implementasi ClamAV lokal tersedia | Uji daemon, pembaruan signature, timeout/outage, dan restart worker pada VPS |
-| Pemrosesan gambar V1 | Implementasi `jpeg-js`/`pngjs` lokal tersedia | Uji file nyata, orientasi EXIF, batas ukuran/pixel, dan output pada staging |
-| Public delivery V1 | Route backend lokal + PostgreSQL per-request + `no-store` tersedia | Uji HTTP melalui reverse proxy dan pastikan tidak ada cache di browser/proxy |
-| Preflight DB target berisi data | Belum dijalankan | Read-only credential dan inventaris target |
-| Inventaris object yang ada | Belum dijalankan | Manifest versi dan rekonsiliasi object-to-row/association jika ada data legacy |
-| Retensi/Legal Hold | MediaAsset-only RetentionSubject/Assignment, Legal Hold guard, dan cleanup worker tersedia pada `main`; generic Booking/Participant retention dan Finance archive belum tersedia | Policy kategori, approver, approval reference, dan `retained_until` yang sah harus disetujui sebelum destructive policy/worker masa depan diaktifkan |
-| Monitoring operasional | Environment belum disediakan | Tetapkan alert disk, API/DB, worker backlog, retry/dead-letter, cleanup, backup/restore, dan pemilik insiden |
+| Penyimpanan media | Persistent local filesystem pada direktori privat di luar release aplikasi; exact object version dan checksum menjadi identitas objek. | Permission minimum, kapasitas, persistensi restart, backup/restore, dan pemulihan pada VPS NUN. |
+| Scanner | ClamAV lokal; hasil tidak pasti selalu fail-closed. | Daemon, pembaruan signature, timeout/outage, autentikasi worker, dan restart/retry. |
+| Pemrosesan gambar | JPEG/PNG melalui pipeline lokal `jpeg-js`/`pngjs`; EXIF dinormalisasi/dihapus dan safe variant tetap privat. | File uji nyata, orientasi EXIF, batas ukuran/pixel, checksum, dan output staging. |
+| Public delivery | Backend memeriksa PostgreSQL pada setiap request dan mengirim `no-store`; tidak bergantung pada CDN eksternal untuk mode lokal. | HTTP melalui reverse proxy; pastikan tidak ada cache browser/proxy yang melanggar kontrak. |
+| Database dan object inventory | Preflight read-only dan manifest object berversi wajib sebelum operasi pada data legacy. | Read-only credential, manifest versi, checksum, serta rekonsiliasi object-to-row/association. |
+| Retensi dan Legal Hold | Tidak ada TTL global. Destructive action memerlukan policy, approver, approval reference, `retained_until`, source mapping, dan hold check yang sah. | Persetujuan policy per kategori dan uji race/restore sebelum target retention/archive masa depan diaktifkan. |
+| Monitoring | Pantau disk, API/DB, worker backlog, retry/dead-letter, cleanup, backup/restore, dan insiden. | Tentukan threshold, alert routing, operator, dan pemilik insiden pada setiap deployment. |
 
 Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengubah schema atau kontrak API SG-008 yang telah ditetapkan.
 
