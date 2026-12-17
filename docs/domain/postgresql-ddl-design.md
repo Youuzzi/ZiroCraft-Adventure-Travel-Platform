@@ -625,7 +625,7 @@ DDL historis migration dan catalog assertions tetap menjadi bukti SQL yang diter
 
 ### Batas implementasi di luar DDL
 
-1. **SG-004 roster — schema CLOSED.** `departure_crew_roster_entries`, FK, uniqueness, role/version checks, dan Departure history snapshot tersedia pada migration M2E di schema baseline. Tidak ada migration roster tambahan yang perlu dibuat. Runtime tetap mengikuti D2/D6/D7/D10; jangan menambahkan CrewRole catalogue, status konfirmasi, overlap/buffer automation, atau handoff TripExecution.
+1. **SG-004 roster schema contract.** `departure_crew_roster_entries`, FK, uniqueness, role/version checks, dan Departure history snapshot ditetapkan pada migration M2E. Tidak diperlukan model `CrewAssignment` untuk roster V1. Runtime mengikuti D2/D6/D7/D10; jangan menambahkan CrewRole catalogue, status konfirmasi, overlap/buffer automation, atau handoff TripExecution.
 2. **IDENTITY-001 — future reusable-Core target, bukan blocker NUN V1.** NUN tetap memakai NIK typed input tanpa foto KTP; identity-policy abstraction generik tetap additive future schema. Jangan menulis target sebagai field yang sudah tersedia di schema baseline.
 3. **API-ACCESS-001 — persistence tersedia.** `PublicBookingAccessGrant` tersedia melalui M2A. Route/cookie, expiry/revocation, authorization, dan E2E adalah runtime acceptance D5/D8/D10, bukan schema gap.
 4. **API-ACCESS-002 — persistence tersedia.** `PublicPrivateTripRequestAccessGrant` tersedia melalui M2A. Route/cookie, expiry/revocation, authorization, dan E2E adalah runtime acceptance D5/D8/D10, bukan schema gap.
