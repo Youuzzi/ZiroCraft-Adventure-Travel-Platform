@@ -1363,3 +1363,7 @@ Audit D10 menemukan RETENTION-POLICY/WORKER/AUTH serta race tests generic ditemp
 - Baseline aktif NUN V1 hanya mencakup RetentionSubject/Assignment bertipe MEDIA_ASSET, MediaCleanupWorker, dan SQL behavior tests yang sesuai.
 - Generic Booking/Participant retention, Finance evidence archive/source mapping, dan provider propagation tetap tidak aktif serta dikecualikan dari V1 sesuai D10 §18.7 dan D9 §11.3–§11.4.
 - Tidak ada worker, role, archive, queue, atau infrastruktur tambahan yang harus dibuat untuk menutup Docs-First. MediaAsset retention/Legal Hold tetap mengikuti kontrak D9 dan policy/approval nyata.
+
+## 6.37 CMS runtime specification maintenance boundary
+
+CMS Runtime previously required every implementation PR to update the spec, API contract, data traceability, authorization matrix, integration contracts, and tests together regardless of whether those contracts changed. This conflicted with the approved governance that stable design documents remain unchanged unless a real decision/contract/design/defect requires correction. The instruction has been narrowed: update only affected canonical documents when their content changes; record progress/PR/CI/environment evidence in T; update D10 only when acceptance or release gates change.
