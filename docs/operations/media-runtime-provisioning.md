@@ -1,5 +1,24 @@
 # Provisioning Media Runtime
 
+## Ringkasan identitas dan proses V1 lokal
+
+Mode V1 lokal memakai **tiga worker**, bukan lima worker:
+
+| Komponen | Koneksi | Fungsi |
+|---|---|---|
+| Scanner worker | `MEDIA_SCANNER_DATABASE_URL` | Mengubah hasil scan dengan identitas scanner khusus |
+| Variant worker | `MEDIA_VARIANT_DATABASE_URL` | Mengklaim pekerjaan dan menulis safe variant |
+| Cleanup worker | `MEDIA_CLEANUP_DATABASE_URL` | Menjalankan cleanup setelah seluruh syarat retensi, asosiasi, dan Legal Hold terpenuhi |
+| Visibility command (request path) | `MEDIA_DELIVERY_DATABASE_URL` | Memvalidasi dan mengubah visibility melalui jalur MakeMediaPublic |
+| Public read (request path) | `MEDIA_PUBLIC_READ_DATABASE_URL` | Membaca metadata delivery dengan hak SELECT saja |
+
+Lima koneksi tersebut sengaja tidak disatukan menjadi satu login. Ketiganya worker dan dua lainnya merupakan koneksi request-path dengan hak berbeda. Penyatuan scanner dan variant akan memberi masing-masing proses kemampuan lintas tugas; penyatuan delivery manager dan public read akan memberi jalur baca publik kemampuan mengubah visibility. Keduanya melemahkan least privilege, sehingga tidak dilakukan hanya untuk mengurangi jumlah environment variable.
+
+Cache invalidation adalah **opsi mode provider**, bukan worker V1 lokal. Pada `MEDIA_STORAGE_ADAPTER=local`, public read memeriksa PostgreSQL pada setiap request dan memakai `no-store`; karena tidak ada external cache, `MEDIA_CACHE_INVALIDATION_DATABASE_URL` dan gateway cache tidak diperlukan. Worker/role cache hanya diaktifkan bila provider eksternal benar-benar memakai cache yang perlu diinvalisasi.
+
+`media_retention_manager` adalah role grup database `NOLOGIN` untuk menjaga bahwa RetentionSubject/RetentionAssignment hanya dibuat melalui otorisasi approval yang eksplisit. Role ini bukan worker dan tidak membutuhkan koneksi runtime tersendiri. Jangan membuat login atau memberikan membership secara default. Membership hanya boleh diberikan kepada identitas operator yang secara nyata ditetapkan untuk menjalankan proses approval retensi yang sah. Tanpa policy aktif, approver, approval reference, dan `retained_until` yang eksplisit, cleanup tetap fail-closed.
+
+
 ## Status
 
 Panduan ini menjelaskan identitas dan kontrak deployment Media Runtime yang implementasinya berada pada branch PR #137 dan belum tersedia pada `main` sebelum merge. V1 NUN menggunakan filesystem persisten lokal, ClamAV untuk pemindaian, pemrosesan JPEG/PNG lokal, serta public delivery backend tanpa CDN eksternal. Adapter provider tetap tersedia sebagai batas integrasi, tetapi bukan prasyarat V1. Jangan mengisi endpoint produksi dengan layanan eksternal yang belum melalui keputusan deployment.
