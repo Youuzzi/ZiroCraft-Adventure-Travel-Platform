@@ -543,14 +543,9 @@ Finance evidence archive adalah target additive, bukan bagian dari schema baseli
 
 Kolom MediaAsset yang sudah ada — `storage_delete_reserved_at`, `storage_delete_started_at`, dan `storage_deleted_at` — merupakan database latch asset-wide, bukan target additive. Reservation harus di-commit atomik bersama Outbox intent; latch/start marker tidak pernah di-reset oleh retry, cancellation, atau restore. Ketiadaan exact version harus dikonfirmasi sebelum `storage_deleted_at` diisi. Lifecycle API/worker/Legal Hold dan irreversible boundary dimiliki D9 §§11.2–11.4.
 
-### 13.3 Registry schema event Outbox — lifecycle MediaAsset
+### 13.3 Batas fisik Outbox untuk lifecycle MediaAsset
 
-Tidak ada event table khusus baru. Gunakan `outbox_messages` yang sudah ada dengan `event_type` immutable, `event_version=1`, aggregate identity, deterministic deduplication key, dan payload allowlist berisi opaque ID/source-generation:
-- `media.asset.orphan_cleanup.requested.v1`
-- `finance.evidence.archive.requested.v1`
-- `finance.evidence.original_delete.requested.v1`
-
-Dua event intent pertama di-commit bersama state reservation/source-map; original-delete merupakan command terpisah yang hanya bergantung pada archive generation VERIFIED. Payload tidak boleh berisi storage key, provider locator, signed URL, binary, atau PII. Lease/fencing, provider I/O, retry, hold recheck, dan transisi state worker dimiliki D9; registry ini hanya mencatat kontrak event database.
+Tidak ada event table khusus baru. Gunakan `outbox_messages` yang sudah menjadi baseline; D4 hanya memiliki struktur fisik, key, dan constraint tabel tersebut. Nama event, `event_version`, aggregate identity, deterministic deduplication key, payload allowlist, serta delivery/retry semantics dimiliki [Module Contracts D6](../architecture/ModuleContracts.md) §§6–8. Aktivasi Finance archive/original-delete adalah future target dan tidak menambah event family V1.
 
 ## 14. Migration execution plan — MediaAsset retention/archive (future target)
 
