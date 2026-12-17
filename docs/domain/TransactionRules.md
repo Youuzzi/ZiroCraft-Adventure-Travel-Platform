@@ -600,3 +600,50 @@ Finance archive memiliki dua tahap durable. Archive worker menyalin dan memverif
 
 ## 17. Matriks rollback dan hasil yang diharapkan
 
+| Skenario | Hasil wajib |
+|---|---|
+| Kuota tidak cukup | Tidak ada Booking, allocation, atau counter berubah |
+| Error setelah counter dialokasikan sebelum commit | Seluruh transaksi rollback; counter kembali |
+| Idempotency key dan payload sama | Hasil awal dikembalikan tanpa duplikasi |
+| Idempotency key sama, payload berbeda | Konflik; tidak ada perubahan |
+| Dua penerimaan offer bersamaan | Satu Booking saja |
+| Dua callback/provider event pembayaran yang sama diterima bersamaan | Satu pengakuan dan satu PaymentTransaction saja |
+| PaymentException receipt ditolak/tidak dapat diterapkan | Tidak ada PaymentTransaction; receipt dan resolusinya tetap tercatat |
+| Pembatalan diulang | Counter tidak berkurang dua kali |
+| Refund approval bersamaan | Total komitmen tidak melebihi batas pembayaran |
+| Reschedule tujuan penuh | Booking dan alokasi asal tidak berubah |
+| Expiry worker berjalan paralel | Satu transisi EXPIRED dan satu pelepasan |
+| Email/provider gagal setelah commit | Transaksi bisnis tetap commit; Outbox retry |
+| Webhook provider duplikat | Tidak ada PaymentTransaction kedua |
+| Harga katalog berubah | Snapshot transaksi lama tetap identik |
+
+## 18. Matriks pengujian konkurensi dan integrasi
+
+Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi bersamaan; mock repository tidak cukup untuk membuktikan lock dan constraint.
+
+1. Dua Open Trip booking memperebutkan satu slot tersisa; hanya satu berhasil.
+2. Dua Private Trip acceptance memproses offer sama; satu Booking tercipta.
+3. Dua callback/provider event berbeda mencoba memenuhi tahap pembayaran yang sama; hanya satu transaksi tahap yang dapat diakui.
+4. FULL dan DEPOSIT bersamaan untuk obligation yang sama; kombinasi ditolak.
+5. Dua refund disetujui bersamaan; ceiling tetap terjaga.
+6. Dua cancellation/expiry mencoba melepas alokasi sama; counter hanya berkurang sekali.
+7. Dua reschedule ke Departure tujuan yang sama berebut slot terakhir; satu berhasil.
+8. Dua reschedule yang melibatkan Departure sama dengan urutan input terbalik; lock sorting mencegah deadlock yang dapat dihindari.
+9. Worker Outbox mengklaim pesan yang sama; hanya satu lease aktif, consumer tetap aman terhadap redelivery.
+10. Deadlock/serialization failure yang disimulasikan; retry terbatas tidak membuat duplikasi.
+11. Constraint FK komposit menolak Booking/Allocation lintas Departure/produk.
+12. Reconciliation mendeteksi counter dan participant_count yang tidak sesuai.
+
+## 19. Kepemilikan keputusan dan batas kontrak
+
+- Keputusan bisnis komersial—DP/FULL, refund, reschedule, H-3, expiry instruksi awal, pembatalan operator, dan batas operasi manual—hanya dimiliki oleh [Register Keputusan Bisnis D2](../business/BusinessDecisions.md). Appendix transaksi ini tidak membuka ulang keputusan CONFIRMED.
+- Model aggregate, pemilik status, invariants lintas domain, dan batas transaction context berada pada [Model Domain dan Kepemilikan Data D3](./DomainModel.md). Dokumen ini memegang detail locking, isolation, idempotency, rollback, dan concurrency.
+- Physical schema, FK/unique/check/trigger, dan migration evidence berada pada D4. Route, DTO, error, dan permission contract berada pada D5. Privacy/security controls berada pada D8; worker/storage/deployment runtime berada pada D9.
+- PrivateTripRequest/Offer tidak menahan kapasitas. GROUP allocation dibuat saat Offer diterima dan Booking dikonversi dalam satu transaction context.
+- Expiry transaksi awal dan BALANCE mengikuti expiry Midtrans yang dikonfigurasi/diverifikasi; expiry provider tidak boleh memperpanjang atau mengubah business deadline D2. Detail keputusan expiry dan deadline dimiliki D2 §2.9.
+- Tidak ada panggilan provider, HTTP, email/WhatsApp, scanner, atau object storage saat transaction lock PostgreSQL masih ditahan. Outbox mencatat efek lanjutan yang harus dijalankan setelah commit.
+
+## 20. Acceptance dan bukti
+
+Test ID, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki D10. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada T.
+
