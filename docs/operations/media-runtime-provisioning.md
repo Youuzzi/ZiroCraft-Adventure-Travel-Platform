@@ -16,7 +16,7 @@ Lima koneksi tersebut sengaja tidak disatukan menjadi satu login. Ketiganya work
 
 Cache invalidation adalah **opsi mode provider**, bukan worker V1 lokal. Pada `MEDIA_STORAGE_ADAPTER=local`, public read memeriksa PostgreSQL pada setiap request dan memakai `no-store`; karena tidak ada external cache, `MEDIA_CACHE_INVALIDATION_DATABASE_URL` dan gateway cache tidak diperlukan. Worker/role cache hanya diaktifkan bila provider eksternal benar-benar memakai cache yang perlu diinvalisasi.
 
-### Default operasional worker pada source `main`
+### Default operasional worker
 
 Nilai berikut diverifikasi dari implementasi worker; ini adalah default source saat ini, bukan parameter deployment yang boleh diasumsikan dapat diubah melalui environment:
 
