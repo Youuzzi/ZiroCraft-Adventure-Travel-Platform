@@ -288,6 +288,8 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 
 ## 5. Indeks yang wajib dibuat
 
+Index `sessions_pending_challenge_expiry_idx` sengaja tidak dibuat: challenge lookup memakai unique `token_hash` pada row Session yang sama dan expiry diperiksa pada row tersebut; tidak ada cleanup worker yang menggunakan index tambahan. Index `rate_limit_buckets(expires_at)` tetap diperlukan karena query cleanup memang menggunakannya.
+
 - INDEX `legal_hold_subjects(retention_subject_id, legal_hold_case_id)` untuk lookup hold pada worker; UNIQUE `legal_hold_subjects(legal_hold_case_id, retention_subject_id)`.
 - UNIQUE `departure_cancellation_events(departure_id)` dan `departure_cancellation_events(event_reference)`.
 - UNIQUE (`departure_cancellation_event_id`, `booking_id`) dan UNIQUE (`id`, `booking_id`) pada `departure_cancellation_resolutions`; indeks `target_departure_id` bila non-null.
@@ -434,7 +436,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 
 Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-database preflight yang sesuai dengan perubahan. Catalog assertion membuktikan keberadaan/definisi object schema, bukan application runtime, populated-client safety, atau production deployment. Test ID dan release gate dimiliki D10; exact source SHA, workflow run, preflight result, dan environment evidence dicatat pada T.
 
-## 11. Sumber desain
+## 10. Sumber desain
 
 - [Audit Departure dan Trip Execution](../domain/TransactionRules.md)
 - [Audit Private Trip Request dan Offer](../runtime/BookingRuntime.md)
@@ -447,12 +449,13 @@ Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-databa
 - [Spesifikasi transaksi dan konsistensi](../domain/TransactionRules.md)
 
 
-## 12. Migration dependency, batas Prisma/SQL, dan deployment safety
+## 11. Migration dependency, batas Prisma/SQL, dan deployment safety
 
 - SG-008 bergantung pada tabel/kolom dari initial schema dan SG-001; jangan memindahkan atau menjalankannya sebelum dependensi tersebut tersedia. SG-003 merupakan perubahan scope checklist yang berdiri setelah fondasi sebelumnya.
+- Urutan dependency Finance/Media target: M3B/M3B2 → M3C → M3D; M4A + existing M4B MediaAsset lifecycle + empat Finance source relations → M4C → M4D. Ini adalah target additive, bukan status implementasi atau izin aktivasi; detail rollout gate berada pada §14.
 - Migration SG-008 mendefinisikan tiga deferred constraint trigger untuk konsistensi payout/attempt dan claimed upload intent. Deferred trigger dievaluasi pada commit; pengujian harus mencakup urutan insert/update yang sah dalam satu transaksi serta rollback saat validasi commit gagal.
 
-### 12.1 Dependency migration Team Directory
+### 11.1 Dependency migration Team Directory
 
 Urutan berikut menetapkan dependency migration Team Directory dan merupakan catatan schema dependency, bukan instruksi membuat migration duplikat:
 
@@ -466,7 +469,7 @@ Urutan berikut menetapkan dependency migration Team Directory dan merupakan cata
 
 FK komposit owner/revision dan trigger pointer adalah dua lapisan berbeda: FK membuktikan kepemilikan revision, sedangkan deferred trigger membuktikan state/pointer/lifecycle. Karena tabel target saling merujuk, seluruh tabel dan unique target harus tersedia sebelum FK siklik dipasang. Jangan menunda pemasangan FK sampai setelah aplikasi mulai menulis data.
 
-### 12.2 Batas Prisma schema dan SQL migration
+### 11.2 Batas Prisma schema dan SQL migration
 
 Prisma schema adalah representasi model/relasi dan sumber Prisma Client; constraint PostgreSQL yang tidak dapat direpresentasikan dengan aman oleh Prisma (partial/expression unique index, trigger, deferred constraint trigger, fungsi PL/pgSQL, dan beberapa CHECK/guard) tetap dimiliki SQL migration. Aturannya:
 
@@ -475,13 +478,13 @@ Prisma schema adalah representasi model/relasi dan sumber Prisma Client; constra
 - Jangan membuat dua sumber kebenaran yang bersaing: Prisma schema tidak menggantikan migration SQL, dan migration SQL tidak otomatis memperbarui Prisma Client.
 - Setelah migration, jalankan `prisma validate`, `prisma generate`, clean deploy, catalog assertions, serta pemeriksaan diff/introspection yang mengonfirmasi model/kolom/relasi Prisma sesuai dengan database. Periksa juga index/trigger/function SQL-only secara terpisah.
 
-### 12.3 Transaksi deployment dan rollback
+### 11.3 Transaksi deployment dan rollback
 
 File SQL pada direktori migration awal tidak memiliki wrapper `BEGIN; ... COMMIT;` eksplisit. Untuk setiap migration yang akan diterapkan, verifikasi perilaku transaksi Prisma Migrate dan uji kegagalan di tengah migration pada PostgreSQL dengan versi yang sama. File preflight SG-008 terpisah menggunakan `BEGIN TRANSACTION READ ONLY; ... COMMIT;`. Karena itu, jangan mengasumsikan atomicity seluruh file migration dari bentuk SQL saja. Sebelum migration berisi data nyata dijalankan, verifikasi perilaku transaksi dari versi Prisma Migrate yang dipakai dan uji kegagalan di tengah migration pada PostgreSQL dengan versi yang sama. Jika migration perlu dibagi menjadi tahap yang tidak dapat berjalan dalam satu transaksi, dokumentasikan checkpoint, lock, retry/resume, dan kondisi aman sebelum mengeksekusi tahap berikutnya.
 
 Migration pada database berisi data diperlakukan forward-only. Jangan membuat down migration yang menghapus tabel, kolom, association, atau object storage yang sudah berisi data. Strategi pemulihan adalah menghentikan rollout, memperbaiki dengan migration forward yang kompatibel, atau restore database dan storage dari backup yang sudah diuji. Untuk perubahan storage/purpose, simpan source object dan manifest sampai rekonsiliasi serta jendela rollback ditutup.
 
-### 12.4 Batas bukti preflight SG-008
+### 11.4 Batas bukti preflight SG-008
 
 SQL `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` (`media_asset_purpose_preflight.sql`) hanya menginventarisasi referensi dan metadata yang tersimpan di PostgreSQL. Script memeriksa orphan/cross-purpose/reuse finansial, metadata storage kosong/tidak valid, visibility mismatch, serta kecocokan payout dengan attempt sukses. Script tersebut secara eksplisit **tidak** memeriksa keberadaan object di provider storage, object version, byte aktual, atau checksum terhadap isi object. Bukti tersebut harus berasal dari storage adapter/manifest terpisah sebelum migration enforce dijalankan. Kolom checksum yang tidak kosong bukan bukti checksum object cocok.
 
@@ -489,7 +492,7 @@ Catalog assertion harus menegakkan seluruh object schema yang disepakati pada DD
 
 
 
-### 12.5 Riwayat skema M1A — penghapusan artefak upload KTP
+### 11.5 Riwayat skema M1A — penghapusan artefak upload KTP
 
 **Schema cleanup M1A:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A menghapus artefak KTP-specific tersebut dari schema/migration. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
 
@@ -507,7 +510,7 @@ M1A menggunakan migration forward-only; jangan mengedit migration SG-001 histori
 
 
 
-## 13. Target DDL identity-policy abstraction — future additive
+## 12. Target DDL identity-policy abstraction — future additive
 
 Reusable Core identity fields are a separate additive refinement after the NUN V1 SG-001 KTP-upload cleanup. They must not be confused with the current physical schema:
 
@@ -519,7 +522,7 @@ Reusable Core identity fields are a separate additive refinement after the NUN V
 
 `identity_reference_ciphertext bytea` remains the encrypted generic document reference. M1A mengganti nama kolom `ktp_address_ciphertext` menjadi `registered_address_ciphertext` dengan mempertahankan ciphertext byte-for-byte; nilai tidak didekripsi, ditulis ulang, atau dihapus. Schema V1 tidak menggunakan `TemporaryRestrictedUpload`, guard KTP_FRONT, atau dependency upload KTP. A later identity-policy migration must be additive/forward-only, preflight legacy intake/evidence, preserve ciphertext and retention/Legal Hold, and update Prisma, dictionary, API policy, migration/catalog assertions, and behavior tests together. Application policy validates document-specific format/encryption; database constraints enforce structural integrity only. Never infer citizenship from document type, document number, or issuer country.
 
-## 14. Finance evidence archive dan Legal Hold — target additive DDL
+## 13. Finance evidence archive dan Legal Hold — target additive DDL
 
 - finance_evidence_archives: id uuid PRIMARY KEY, media_asset_id uuid NOT NULL REFERENCES media_assets(id) ON DELETE RESTRICT, archive_generation integer NOT NULL CHECK (archive_generation > 0), UNIQUE (media_asset_id, archive_generation), UNIQUE (media_asset_id, source_storage_object_version, archive_generation), archive_storage_key varchar(500) NOT NULL, archive_object_version varchar(240) NOT NULL, archive_checksum_sha256 char(64) NOT NULL, byte_length bigint NOT NULL CHECK (byte_length > 0), mime_type varchar(160) NOT NULL, encryption_key_reference varchar(240) NOT NULL, source_storage_object_version varchar(240) NOT NULL, verification_status varchar(24) NOT NULL CHECK (verification_status IN ('COPY_PENDING','VERIFY_PENDING','VERIFIED','QUARANTINED')), copied_at timestamptz, verified_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(). CHECK requires verified_at iff VERIFIED; verified metadata is immutable. Unique archive key/version and index by MediaAsset ID. Private storage only; no public URL column.
 - finance_evidence_archive_sources: id uuid PRIMARY KEY, finance_evidence_archive_id uuid NOT NULL REFERENCES finance_evidence_archives(id) ON DELETE RESTRICT, media_asset_id uuid NOT NULL, FOREIGN KEY (finance_evidence_archive_id, media_asset_id) REFERENCES finance_evidence_archives(id, media_asset_id) ON DELETE RESTRICT, nullable typed FKs refund_payout_id, refund_payout_exception_id, payment_exception_resolution_id, expense_id all ON DELETE RESTRICT, plus created_at. CHECK exactly one source FK is non-null. Partial UNIQUE index per non-null source FK and archive generation prevents duplicate mappings within a generation. Source rows and archive mappings are append-only. A deferred/transactional integrity guard proves mapping completeness against every live Finance FK to the MediaAsset before archive status can become VERIFIED/eligible.
@@ -547,7 +550,7 @@ No dedicated event table is introduced. Use existing `outbox_messages` with immu
 
 The first two event intents are committed with their reservation/source-map state; original-delete is a separate command that depends on a VERIFIED archive generation. Payloads must not contain storage keys, provider locators, signed URLs, binaries, or PII. Lease/fencing, provider I/O, retry, hold rechecks, and worker state transitions are owned by D9; this registry records the database event contract only.
 
-## 15. Migration execution plan — MediaAsset retention/archive (future target)
+## 14. Migration execution plan — MediaAsset retention/archive (future target)
 
 This section defines dependency order and safe rollout gates for the MediaAsset lifecycle target. It does not assign migration timestamps. Migration files must be immutable after merge; use forward-only corrective migrations rather than editing an applied migration.
 
@@ -594,41 +597,3 @@ This section defines dependency order and safe rollout gates for the MediaAsset 
 - After `storage_delete_started_at`, original deletion is irreversible from the application perspective. Recovery is forward reconciliation; restore must deny delivery of any resurrected original and preserve a valid archive.
 - Database migration rollback must not drop archive/source-map/tombstone data or restore destructive permissions. Prefer roll-forward corrective migration; application rollback must remain compatible with expanded schema.
 - Worker activation is a separate release gate from schema deployment. Original-delete worker is a separately approved gate after archive verification and restore drill, not bundled with first schema/API deployment.
-
-
-## Cross-domain Retention/Finance migration and locking contracts
-
-- Retention schema targets, legacy-policy backfill, typed Legal Hold mapping, lease fencing, and calendar-duration constraints align with Logical Schema, Data Dictionary, Transaction Specifications, and Schema Gap dependency DAG.
-- Finance archive DDL preserves the four typed source relations and same-MediaAsset composite identity; source-map completeness is checked under MediaAsset serialization before VERIFIED. Archive copy and original delete remain separate Outbox commands; original deletion is last and gated by exact-version proof and fresh Legal Hold/dependency checks.
-- Migration ordering remains M3B/M3B2 → M3C → M3D and M4A + existing M4B MediaAsset lifecycle + four Finance source relations → M4C → M4D. No migration or runtime is created by this audit. Source-level DDL review is recorded here; populated-target preflight remains mandatory before any client database migration.
-
-
-
-
-## Schema gap constraints dan migration targets
-
-<!-- consolidated-sections: docs/implementation/schema-gap-resolution-blueprint.md -->
-
-> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
-
-### 6. SG-006 — MFA challenge expiry index decision (resolved)
-
- awal menambahkan `sessions_pending_challenge_expiry_idx`, tetapi query challenge mencari Session melalui unique `token_hash` dan memeriksa `challenge_expires_at` pada row yang sama. Tidak ada cleanup worker yang menggunakan index tambahan tersebut.
-
- memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_expires_at` dan server-side expiry checks tetap dipertahankan. Catalog assertions memastikan index tersebut tidak ada dan expiry index rate-limit yang benar-benar digunakan cleanup job tersedia.
-
-### 7. SG-008 — MediaAsset purpose/domain classification
-
-Migration `20261207150000_sg008_media_asset_purpose_isolation` dan follow-up Team Directory/M3B/M3B2 mendefinisikan purpose/association and typed financial-claim schema; jangan membuat migration SG-008 atau purpose-field migration duplikat. Allowlist, typed owner/association mapping, dan hitungan purpose-association trigger kanonis berada pada [Data Dictionary D4 §11](./DataDictionary.md). `PAYMENT_PROOF` adalah generic manual-payment extension dan tidak digunakan pada NUN V1 Midtrans. RestrictedEvidence tetap terpisah dari MediaAsset.
-
-DDL historis migration dan catalog assertions tetap menjadi bukti SQL yang diterapkan; runtime upload/claim/delivery/cleanup, preflight provider/storage, serta environment activation dimiliki [Media Runtime D9](../runtime/MediaRuntime.md) §§8–15. Jangan menyalin purpose matrix atau runtime gate ke appendix ini.
-
-### Batas implementasi di luar DDL
-
-1. **SG-004 roster schema contract.** `departure_crew_roster_entries`, FK, uniqueness, role/version checks, dan Departure history snapshot ditetapkan pada migration M2E. Tidak diperlukan model `CrewAssignment` untuk roster V1. Runtime mengikuti D2/D6/D7/D10; jangan menambahkan CrewRole catalogue, status konfirmasi, overlap/buffer automation, atau handoff TripExecution.
-2. **IDENTITY-001 — future reusable-Core target, bukan blocker NUN V1.** NUN tetap memakai NIK typed input tanpa foto KTP; identity-policy abstraction generik tetap additive future schema. Jangan menulis target sebagai field yang sudah tersedia di schema baseline.
-3. **API-ACCESS-001 — persistence tersedia.** `PublicBookingAccessGrant` tersedia melalui M2A. Route/cookie, expiry/revocation, authorization, dan E2E adalah runtime acceptance D5/D8/D10, bukan schema gap.
-4. **API-ACCESS-002 — persistence tersedia.** `PublicPrivateTripRequestAccessGrant` tersedia melalui M2A. Route/cookie, expiry/revocation, authorization, dan E2E adalah runtime acceptance D5/D8/D10, bukan schema gap.
-5. **PAY-EXCEPTION-001 — persistence tersedia.** M3B/M3B2 menyediakan PaymentException, return payout attempt, RefundPayoutException, dan proof binding. Route/service, Media Runtime upload/scan, security, dan E2E adalah runtime acceptance D5/D8/D9/D10, bukan migration schema yang belum dibuat.
-
-Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
