@@ -1,6 +1,6 @@
 # Kontrak Autentikasi dan Otorisasi Admin API
 
-> Status: kontrak ini memisahkan fondasi Identity yang tersedia pada `main`—termasuk IAM-014 role delegation dan First Owner bootstrap yang masuk melalui PR #137—dari gerbang deployment/production yang belum dibuktikan. Keberadaan endpoint atau test pada `main` tidak otomatis membuktikan kesiapan production. Admin Dashboard tidak boleh dibuka untuk pengguna produksi sebelum seluruh gerbang yang relevan ditutup.
+> Status baseline 18 Desember 2026 pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`: kontrak ini memisahkan fondasi Identity yang tersedia pada `main`—termasuk IAM-014 role delegation dan First Owner bootstrap yang masuk melalui PR #137—dari gerbang deployment/production yang belum dibuktikan. Keberadaan endpoint atau test pada `main` tidak otomatis membuktikan kesiapan production. Admin Dashboard tidak boleh dibuka untuk pengguna produksi sebelum seluruh gerbang yang relevan ditutup.
 
 ## 1. Model autentikasi
 
