@@ -232,7 +232,11 @@ Acceptance ini terutama menguji target generic retention/Legal Hold design. Pada
 | FIN-RECON | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
-## Rangkaian pengujian penerimaan terperinci SG-001
+## 5A. Rangkaian acceptance per workstream SG-001, SG-003, dan SG-004
+
+Bagian ini memuat skenario penerimaan terperinci per workstream. Suite tersebut melengkapi pengujian konkurensi §5 dan tidak menyatakan test executable telah dijalankan.
+
+### Rangkaian pengujian penerimaan terperinci SG-001
 
 Checkout runtime belum dinyatakan siap hanya karena persistence M1A–M1D tersedia pada `main`. Sebelum rilis runtime Booking, jalankan pengujian PostgreSQL/API/keamanan berikut. Pengujian ini tidak mencakup upload KTP atau bukti pembayaran pelanggan; pengujian Media Runtime dan proof finansial berada pada suite SG-008/Payment terpisah.
 
@@ -247,7 +251,7 @@ Checkout runtime belum dinyatakan siap hanya karena persistence M1A–M1D tersed
 - Penerimaan Private Trip Offer memakai grant Request dan checkout context yang terikat pada Offer yang tepat; dua acceptance bersamaan hanya menghasilkan satu konversi Offer, Booking, dan GROUP allocation.
 - Rollback setelah penulisan peserta, allocation, PaymentObligation, BookingStatusHistory, grant, audit/Outbox, atau idempotency tidak boleh meninggalkan state parsial, attendance row, atau evidence/upload identitas.
 - Baris legacy intake version 0 tetap dapat dibaca tanpa backfill PII rekaan; Booking V1 baru wajib menggunakan intake version 1 dan seluruh field peserta wajib yang telah disepakati.
-## SG-003 — cakupan PRE_TRIP yang disederhanakan
+### SG-003 — cakupan PRE_TRIP yang disederhanakan
 
 Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
@@ -258,7 +262,7 @@ Skenario lama SG003-PREP-001..019 tidak lagi berlaku. V1 tidak memiliki Departur
 | SG003-OPS-003 — cakupan checklist | API + PostgreSQL | ChecklistRecord eksekusi hanya digunakan untuk ON_TRIP/POST_TRIP; panduan perlengkapan PRE_TRIP tetap menjadi konten editorial CMS |
 | SG003-OPS-004 — batas Restricted Evidence generik | Keamanan/API | Jika diaktifkan oleh policy instalasi, Restricted Evidence menggunakan storage dan permission terpisah; checkout NUN V1 tidak mengunggah KTP/evidence identitas dan evidence tidak dapat diakses melalui CMS Media |
 
-## SG-004 — roster kru Departure sederhana
+### SG-004 — roster kru Departure sederhana
 
 Skenario lama SG004-CREW-001..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
 
@@ -965,7 +969,11 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
 - Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
 
-## PAY-RECON — Payment source reconciliation acceptance tests
+## 15A. Payment, Finance, cross-domain, dan deployment-security acceptance
+
+Suite berikut melengkapi uji penerimaan keputusan Owner §15 dengan traceability Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
+
+### PAY-RECON — Payment source reconciliation acceptance tests
 
 - **PAY-RECON-001 — canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException receipt/application queue as a standalone source, and unapplied receipt. A finalized PaymentExceptionResolution RETURN_FUNDS is accepted only through the separate PAYMENT_EXCEPTION_RETURN source type, never as inflow.
 - **PAY-RECON-002 — canonical outgoing sources:** accept successful RefundPayout for normal refund outflow, VERIFIED RefundPayoutException for exceptional refund cash-out, and finalized PaymentExceptionResolution RETURN_FUNDS for exception-return outflow; reject PENDING/FAILED/UNKNOWN/EXTERNAL_DUPLICATE attempts without a VERIFIED exception, PENDING_REVIEW/REJECTED RefundPayoutException, non-return resolutions, and duplicate counting of linked attempt/source facts.
@@ -982,7 +990,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **PAY-RECON-013 — full reversal only:** append one immutable reversal for the exact original amount under source/original-match locks; partial, duplicate, stale-scope, or missing reason/evidence/idempotency reversal is rejected.
 - **PAY-RECON-014 — statement-line identity remains reserved:** reversal does not free provider/account/line tuple; rematch requires a new statement-line identity and cannot mutate/delete original.
 
-## FIN-RECON — Finance reconciliation acceptance tests
+### FIN-RECON — Finance reconciliation acceptance tests
 
 - **FIN-RECON-001 — source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, VERIFIED RefundPayoutException exceptional refund cash-outs, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
 - **FIN-RECON-002 — exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
@@ -1001,7 +1009,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-RECON-015 — import provenance:** system import is workload-only and requires batch/row reference, canonical payload hash, workload identity, and idempotency; missing/partial provenance or Admin invocation is denied.
 - **FIN-RECON-016 — permanent line identity:** reversal never releases statement-line uniqueness; corrected rematch uses a new line identity.
 
-## FIN-OVERVIEW — Finance overview acceptance tests
+### FIN-OVERVIEW — Finance overview acceptance tests
 
 - **FIN-OVERVIEW-001 — Booking value is not cash:** Booking value uses Booking price snapshot and selected Booking status scope; never label it as revenue or add it to recognized inflow.
 - **FIN-OVERVIEW-002 — recognized inflow:** count each committed PaymentTransaction exactly once using received_at; exclude PaymentSubmission, PaymentException receipt, raw provider event, and ReconciliationRecord.
@@ -1012,7 +1020,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-OVERVIEW-007 — PaymentException queue:** show count/amount by current status; OPEN/UNDER_REVIEW queue is not cash, and CLOSE_DUPLICATE/CLOSE_INVALID terminal resolutions must not be misclassified as unresolved cash or outflow.
 - **FIN-OVERVIEW-008 — currency/date/join safety:** group by currency, apply each metric's own date basis, and aggregate one-to-many sources before joins so allocations/attachments/reconciliation matches cannot multiply source amounts.
 
-## FIN-EXPENSE — Expense lifecycle acceptance tests
+### FIN-EXPENSE — Expense lifecycle acceptance tests
 
 - **FIN-EXPENSE-001 — create validation:** require active category, positive amount, explicit ISO currency, occurred_at, and valid description length; reject inactive/missing category.
 - **FIN-EXPENSE-002 — idempotent creation:** same Idempotency-Key and payload returns the original Expense; changed payload conflicts and creates no duplicate.
@@ -1026,7 +1034,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-EXPENSE-010 — voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, requires fresh MFA step-up and purpose/reason, and is audited; source-specific access remains available for audit while retained.
 - **FIN-EXPENSE-011 — attachment-claim/void race:** concurrent upload-intent claim and void serialize on the Expense row; claim succeeds only if it commits while Expense is RECORDED; after VOIDED, new claim is rejected; a previously claimed attachment remains bound and private.
 
-## FIN-ADJUSTMENT — FinanceAdjustment acceptance tests
+### FIN-ADJUSTMENT — FinanceAdjustment acceptance tests
 
 - **FIN-ADJUSTMENT-001 — signed non-zero amount:** accept positive/negative non-zero amount with explicit currency; reject zero and unsupported precision/range.
 - **FIN-ADJUSTMENT-002 — actor and reason:** require authorized actor and non-empty reason; record immutable created_at and AuditEvent.
@@ -1039,7 +1047,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-ADJUSTMENT-009 — concurrent reversal serialization:** lock original FinanceAdjustment before eligibility check; two concurrent reversals yield exactly one immutable opposite row and one AuditEvent; second request returns the existing result only for an exact idempotent replay, otherwise conflicts; no source row is mutated.
 - **FIN-ADJUSTMENT-010 — mandatory idempotency:** reject create/reversal without Idempotency-Key; same key+payload returns the first row, changed payload conflicts; no system-import exemption exists in V1.
 
-## FIN-REPORT — Finance reporting/export acceptance tests
+### FIN-REPORT — Finance reporting/export acceptance tests
 
 - **FIN-REPORT-001 — report key/filter allowlist:** reject unknown report keys, unsupported filters, raw SQL/query fragments, and unbounded export requests.
 - **FIN-REPORT-002 — metric date basis:** apply each metric's own timestamp independently: Booking.created_at; PaymentTransaction.received_at; RefundPayout.paid_at; RefundPayoutException.transferred_at; PaymentExceptionResolution.resolved_at; PaymentException.received_at/current status; PaymentObligation due-date basis; Expense.occurred_at; FinanceAdjustment.created_at; and ReconciliationRecord.reconciled_at. Export date_basis_snapshot must preserve these definitions.
@@ -1053,7 +1061,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-REPORT-009 — step-up and download scope:** sensitive export requires policy step-up/approval; download is separately authorized and scoped.
 - **FIN-REPORT-010 — audit lifecycle:** audit export creation, approval, generation outcome, and download; failed generation must not leak partial output.
 
-### Additional FIN-REPORT export-job persistence tests
+#### Additional FIN-REPORT export-job persistence tests
 
 - **FIN-REPORT-011 — persisted export job:** create FinanceReportExportJob with immutable normalized filter/date/currency/report/format snapshot; job status transitions QUEUED→RUNNING→SUCCEEDED/FAILED and expiry is recorded.
 - **FIN-REPORT-012 — private artifact lifecycle:** output stored only in private encrypted storage; no public URL; only SUCCEEDED, unexpired, requester/scope-authorized job can issue short-lived download URL; expired/failed/foreign job download is denied and audited.
@@ -1073,7 +1081,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **FIN-AUTH-007 — participant PII exclusion:** `finance.read`, `finance.expense.read`, dan Finance report permissions tidak mengembalikan nama/kontak/NIK/identitas penuh peserta melalui join Booking/Participant; permintaan field sensitif ditolak atau dihilangkan secara konsisten dan tidak memungkinkan enumeration peserta.
 - **FIN-AUTH-008 — expense attachment isolation:** `finance.expense.read` tidak memberi akses binary, storage key, atau signed URL; hanya `finance.expense.attachment.read` dengan exact Expense scope, fresh MFA step-up, purpose/reason, dan AuditEvent yang dapat memberi short-lived read access; status VOIDED tidak menghapus kontrol ini.
 
-## Rangkaian pengujian tambahan lintas domain
+### Rangkaian pengujian tambahan lintas domain
 
 ### Scheduling, capacity, reschedule, dan operator cancellation
 
@@ -1182,7 +1190,7 @@ Audit test source `main` menemukan unit/integration test Origin policy/middlewar
 - **MEDIA-CLEANUP-007 — Outbox command integrity:** assert each orphan/archive/original-delete reservation and its versioned Outbox event commit atomically; payloads contain opaque IDs only; worker reloads authoritative scope/version/hold/source-map from DB; duplicate delivery is idempotent; stale fencing token cannot complete; retry/dead-letter/replay cannot clear latches or bypass guards.
 - **RETENTION-MEDIA-009 — proof read during archive/delete phases:** before delete-start, only exact pinned live object may be read; once delete-start exists, only VERIFIED archive matching the same source version may be read; absent/mismatched archive fails closed; after tombstone no live fallback. Verify all four typed Finance sources with their existing permissions/MFA/reason/AuditEvent and no mutation/PII/storage locator exposure.
 
-## API security dan deployment-boundary acceptance
+### API security dan deployment-boundary acceptance
 
 ### Trusted proxy dan canonical host
 
