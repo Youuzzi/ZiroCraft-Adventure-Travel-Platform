@@ -755,3 +755,24 @@ Spesifikasi frontend utama berjumlah 807 baris dan sudah memuat hampir seluruh k
 - Status repository frontend saat ini harus tetap ditulis sebagai scaffold/UI foundation sesuai bukti README dan source; desain target bukan bukti implementasi.
 
 Status D7: audit struktur dan repository evidence selesai pada pass ini; belum ada dokumen D7 yang diubah atau dihapus. Konsolidasi dilakukan setelah kontrak API D5 dan security D8 stabil agar route/permission/UI acceptance tidak saling bertentangan.
+## 6.10 Audit lanjutan D8 — Identity, Privacy, Authorization, dan Media Purpose
+
+Pemeriksaan tiga dokumen D8 menunjukkan parent Identity/Security telah memuat kontrak sesi, MFA, CSRF/Origin, rate limit, encryption, audit, staff lifecycle, dan security tests. Namun materi NIK serta schema identity/roster masih ditempel sebagai blok akhir. Authorization matrix dan Media purpose design memiliki rincian yang unik, tetapi keduanya mencampur beberapa ownership domain.
+
+| Sumber | Temuan | Pemilik akhir | Tindakan konsolidasi |
+|---|---|---|---|
+| identity-security-implementation-specification.md (588 baris) §§1–15 | Session/cookie, TOTP, recovery, step-up, CSRF/Origin/trusted proxy, rate limit, key management, AuditEvent, API identity, staff lifecycle, security tests/evidence, deployment gates; lalu appended NIK/privacy dan identity/roster schema reconciliation. | D8 parent | Integrasikan NIK/PII, encryption, masking, access/redaction, privacy notice/attestation, dan retention policy ke bagian privacy/data protection yang koheren. Pindahkan field/migration/roster schema ke D4/D3. Test evidence ke D10; status ke T. |
+| backend-authorization-matrix.md (380 baris) | Actor/context, permission catalog, resource scope, Owner/Admin grants, delegation, step-up matrix, algorithm, negative tests, onboarding, lalu tambahan MFA/CMS/media/Finance/Media lifecycle/API edge. | D8 appendix authorization | Pertahankan permission identifiers, scope, decision algorithm, delegation, step-up, and negative authorization scenarios. Endpoint/API detail ke D5; deployment/workload boundary ke D9; test IDs/evidence ke D10. Hapus pengulangan permission policy setelah parent D8 disatukan. |
+| cms-media-purpose-isolation-design.md (606 baris) §§1–12 | Purpose/visibility/scan status, DB model/associations, upload/read/delivery, backfill/preflight/migration, rollback, validation/storage adapter, API/auth, transaction/idempotency, cleanup/retention, Finance evidence handoff. | D8/D4/D5/D9/D10 | Purpose classification, authorization, privacy, association scope ke D8; field/constraint/backfill/migration ke D4; route/wire contract ke D5; storage/scanner/delivery/cleanup/worker behavior ke D9; test/preflight evidence ke D10. Appendix tidak boleh mengklaim seluruh Media runtime atau Finance archive target sudah tersedia. |
+
+### 6.10.1 Batas keamanan dan privasi yang wajib dijaga
+
+- NUN V1 tidak mengumpulkan foto/scan KTP. NIK diketik sebagai teks, divalidasi aplikasi, dienkripsi sebelum persistence, dimasking, dan tidak boleh muncul di log/analytics/tracing. NIK bukan primary key atau universal identity key.
+- WNI-only dan usia minimum 17 tahun adalah policy checkout instalasi NUN V1, bukan constraint permanen shared Core/database. Model Core tetap nationality-neutral dan mendukung evolusi identity-document abstraction secara terencana.
+- RestrictedEvidence dan MediaAsset adalah capability berbeda. RestrictedEvidence tidak digunakan untuk foto KTP NUN; lampiran Payment/Refund/Finance menggunakan MediaAsset private sesuai purpose/association dan permission yang sah.
+- Permission, resource scope, CSRF/Origin, trusted proxy, step-up/MFA, audit, redaction, and Legal Hold controls harus memiliki satu definisi kanonis. Frontend menu visibility bukan enforcement.
+- Legal Hold dan retention harus fail closed. Jangan mengarang retention duration atau legal basis; kebijakan peserta NUN minimum 12 bulan kalender setelah trip selesai harus dibedakan dari retensi finansial dan target generic archive.
+- Finance evidence archive, generic Booking/Participant retention worker, dan archive-backed read belum boleh ditulis sebagai runtime/schema implemented jika bukti main belum mendukungnya.
+- Media purpose/association must not be confused with media storage lifecycle. D8 owns purpose/security; D9 owns runtime/worker/storage; D4 owns physical schema.
+
+Status D8: pemeriksaan struktur selesai; belum ada dokumen D8 yang diubah atau dihapus. Integrasi materi NIK/privacy dan pemisahan schema/runtime dilakukan setelah D4/D5/D9 menerima bagian yang menjadi ownership masing-masing.
