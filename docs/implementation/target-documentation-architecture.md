@@ -57,7 +57,7 @@
 - Bagian business lifecycle dari `docs/audits/private-trip-request-offer-lifecycle-audit.md`
 - Bagian Departure/TripExecution/roster dari `docs/audits/departure-trip-execution-lifecycle-audit.md`
 - Bagian Finance business rules dari `docs/audits/finance-outbox-reconciliation-audit.md`
-- Bagian checkout dan refund dari `docs/implementation/booking-public-checkout-design.md`
+- Detail checkout/participant form/payment UI dari `docs/implementation/booking-public-checkout-design.md` telah diserap ke D2/D5/D7/D8/D10; standalone file hanya provenance source.
 
 ### D3 — Model domain dan kepemilikan data
 
