@@ -1104,8 +1104,8 @@ Inventory branch saat checkpoint ini berisi 52 file Markdown di root/ folder doc
 | docs/api/authentication-and-authorization.md | D5/D8 | API endpoint/wire contract ke D5; security control ke D8; keep as appendix if endpoint detail unique. |
 | docs/architecture/backend-system-architecture.md | D6 | Parent backend architecture. |
 | docs/architecture/technology-selection.md | D6 | Appendix keputusan teknologi/rationale. |
-| docs/architecture/deployment-and-data-isolation.md | D6/D9 | DB-per-client architecture principle ke D6; provisioning/origin/backup/runtime ke D9; retain only unique deployment runbook. |
-| docs/architecture/engineering-quality-strategy.md | D6/D10/D9 | Engineering standard ke D6; CI/test/release gate ke D10; observability operation ke D9; retain only unique quality policy. |
+| docs/architecture/deployment-and-data-isolation.md | D6/D8/D9/D10 | Crosswalk selesai: install/DB-per-client/no-tenant-header ke D6 §1; Origin/CSRF/proxy ke D8; provisioning, workload, backup/restore, environment ke D9; release evidence D10. Tidak ada konten arsitektur unik yang tersisa; dihapus setelah link diperbarui. |
+| docs/architecture/engineering-quality-strategy.md | D10/D9 | Crosswalk selesai: test layers/scenario/CI/PR policy/readiness ke D10 §12 dan test catalog; observability/log/metrics/alert ke D9. Tidak ada standar quality unik yang memerlukan appendix terpisah; dihapus setelah link diperbarui. |
 | docs/implementation/backend-module-implementation-blueprint.md | D6/D3/D4/D5/D8/D9/D10/T | Crosswalk selesai: struktur modul ke D6 §2/§8; use case ke use-case catalog; invariant/transaction ke D3; schema ke D4; API ke D5; security D8; runtime D9; acceptance/release D10; status T. Tidak ada konten normatif unik yang tersisa; dihapus setelah link/navigation diperbarui. |
 | docs/implementation/backend-module-integration-contracts.md | D6/D3/D5/D8/D9/D10 | Interface/orchestration/event/retry ke D6; lock/invariant D3; API D5; security D8; runtime D9; tests D10. Appendix if unique. |
 | docs/implementation/backend-use-case-catalog.md | D6/D3/D5/T | Application use-case inventory ke D6; aggregate D3; routes D5; live status T. Appendix only if catalog remains unique. |
@@ -1217,3 +1217,28 @@ D5 appendix sekarang lebih fokus pada kontrak API yang stabil. Checklist/product
 | Embedded durable workplan dan source provenance | Keputusan/workflow D2; domain sequence D3; module architecture D6; deployment/runtime D9; release readiness D10; live status T. Tidak ada daftar progres paralel yang dipertahankan. |
 
 D6 parent telah diperbarui untuk tidak lagi merujuk blueprint. Docs README dan target architecture index juga telah diperbarui; pemeriksaan referensi pada D2/D3/D4/D5/D7/D8/D9/D10 serta D6 appendices tidak menemukan rujukan tersisa. File blueprint dapat dihapus dari branch setelah crosswalk ini tercatat. Use-case catalog tetap dipertahankan sebagai inventaris capability yang tidak memuat status/backlog/keputusan bisnis duplikat.
+
+## 6.27 Crosswalk dan disposition — Engineering Quality Strategy
+
+`engineering-quality-strategy.md` tidak memiliki kontrak quality unik setelah dibandingkan dengan D10 dan D9:
+
+- Lapisan test dan skenario kritis → D10 test catalog.
+- Workflow CI aktif, clean migration, catalog assertions, lint/typecheck/test/build, dan batas CI exact-head → D10 §12.
+- Contract/E2E/performance/security scanning yang belum aktif → D10 §12 dan release gate.
+- Pull request policy, schema migration tests, dependency review, serta waiver/flaky-test policy → D10 quality/release policy.
+- Observability/logging/metrics/alert → D9 runtime/operations.
+- Kriteria siap implementasi → D10 Docs-First/readiness gate.
+
+D10 dan D9 sudah menjadi owner kanonis; file appendix quality dihapus setelah navigasi diperbarui.
+
+## 6.28 Crosswalk dan disposition — Deployment and Data Isolation
+
+`deployment-and-data-isolation.md` tidak memiliki kontrak arsitektur unik setelah cross-audit:
+
+- Per-client deployment/database/secrets/storage/backup boundary, no shared-database tenant partitioning, no tenant header, dan brand-neutral Core → D6 §1.
+- Origin, cookie, CSRF, trusted proxy, dan actor/authorization boundary → D8.
+- Provisioning instalasi, Owner bootstrap, database identities, worker principal, provider callback, persistent storage, backup/restore, environment, dan runbook → D9 serta Backup and Recovery appendix.
+- Migration sequencing dan production release gate → D9/D10.
+- Provider hosting, managed database, RPO/RTO, observability provider, dan provisioning automation yang belum diputuskan → D9 operational readiness.
+
+Docs README, target architecture D6/D10, dan D10 readiness reference telah diperbarui. Tidak ada rujukan tersisa pada D6/D9/D10 parent yang memerlukan file ini.
