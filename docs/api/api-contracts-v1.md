@@ -1,6 +1,6 @@
 # Kontrak API V1
 
-> Status: dokumen induk kontrak API lintas domain. Dokumen ini menetapkan standar transport, envelope, error, idempotency, dan aturan konsistensi API. Daftar endpoint, DTO, permission per operasi, domain error, callback, dan alur integrasi rinci hanya memiliki satu pemilik pada appendix domain. Status implementasi selalu merujuk pada bukti di `main`, bukan pada keberadaan kontrak desain.
+> Dokumen induk kontrak API lintas domain. Dokumen ini menetapkan standar transport, envelope, error, idempotency, dan aturan konsistensi API. Daftar endpoint, DTO, permission per operasi, domain error, callback, dan alur integrasi rinci hanya memiliki satu pemilik pada appendix domain.
 
 ## 1. Tujuan dan batas kontrak
 
@@ -100,7 +100,7 @@ Appendix domain dapat menambahkan error code yang spesifik, tetapi tidak boleh m
 - Public cookie-capability flow harus memiliki origin validation, anti-abuse/rate limit, token binding, expiry, revocation, dan no-store sesuai kontrak domain.
 - Invitation acceptance dan password reset adalah token-bound bootstrap flow, bukan session-cookie flow.
 - Authentication endpoints dan detail synchronizer token ditetapkan pada [Kontrak Autentikasi dan Otorisasi Admin API](./authentication-and-authorization.md); security control dan authorization policy kanonis berada pada D8.
-- CSRF coverage pada `main` belum merata untuk seluruh cookie-authenticated mutation. Temuan route-specific dan controller yang belum memasang `CsrfGuard` tetap dicatat pada appendix Operations/Finance dan D8; keberadaan global Origin middleware bukan bukti synchronizer-token CSRF sudah diterapkan.
+- Setiap cookie-authenticated browser mutation wajib mengikuti synchronizer-token CSRF contract pada D8. Origin middleware adalah kontrol tambahan dan bukan pengganti token; endpoint owner harus menyebut guard dan acceptance yang berlaku.
 
 ## 6. Idempotency dan konkurensi
 
@@ -123,7 +123,7 @@ Detail lock order, transaction boundary, dan concurrency invariant dimiliki D3 s
 | [Booking, Private Trip, Payment, Cancellation, dan Refund](./api-contracts-booking-payment-v1.md) | Checkout context, Booker/participant payload, Booking, Private Trip Request/Offer, PaymentObligation, Midtrans contract, payment exception, cancellation, reschedule, refund, payout, dan akses data sensitif terkait transaksi. |
 | [CMS, Catalog, Pricing, dan Scheduling](./api-contracts-cms-catalog-scheduling-v1.md) | CMS Page/SiteConfiguration, Navigation/FAQ/Gallery, Team Directory, Media API, Destination/TravelProduct, package, Meeting Point, add-on, itinerary, Departure, dan availability. |
 | [Operations, Crew, Finance, Outbox, dan Audit](./api-contracts-operations-finance-outbox-v1.md) | Manifest, TripExecution/checklist, CrewProfile/CrewRoster, Departure History, Finance, reconciliation, Outbox/Notification, AuditEvent, Restricted Evidence, Legal Hold, dan retention API. |
-| [Authentication dan Authorization](./authentication-and-authorization.md) | Login/session, MFA, invitation/password reset, endpoint IAM yang tersedia, CSRF contract, authorization coverage, dan security production gates. |
+| [Authentication dan Authorization](./authentication-and-authorization.md) | Kontrak endpoint login/session, MFA, invitation/password reset, dan IAM; kebijakan keamanan, authorization matrix, serta production controls dimiliki D8. |
 
 Setiap operasi hanya boleh memiliki satu definisi kanonis pada appendix pemiliknya. Parent ini tidak menyalin kembali daftar route atau DTO dari appendix.
 
@@ -132,7 +132,7 @@ Setiap operasi hanya boleh memiliki satu definisi kanonis pada appendix pemilikn
 Setiap operasi pada appendix domain harus menjelaskan, sesuai relevansi:
 
 1. HTTP method dan path.
-2. Status kontrak: tersedia pada `main`, target, deferred, atau environment-dependent.
+2. Scope operasi: public/admin, session/capability/workload, sinkron/asinkron, serta apakah termasuk NUN V1 atau generic extension.
 3. Authentication/capability context dan permission.
 4. Request headers, path/query parameter, dan request DTO.
 5. Response DTO/envelope serta cache policy.
@@ -144,15 +144,9 @@ Setiap operasi pada appendix domain harus menjelaskan, sesuai relevansi:
 
 Nama route, field, enum, permission identifier, dan test ID dipertahankan persis. Perubahan kontrak harus dilakukan pada appendix pemilik, lalu ringkasan parent diperbarui bila standar lintas domain ikut berubah.
 
-## 9. Status implementasi dan batas klaim
+## 9. Batas klaim kontrak
 
-Status implementasi API dinilai per operasi terhadap baseline `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (18 Desember 2026), bukan terhadap keberadaan kontrak pada branch dokumentasi. Kontrak desain bukan bukti controller, DTO, permission guard, OpenAPI, integration test, atau workflow siap dipakai.
-
-- Pada `main`, bukti runtime yang sudah tersedia mencakup Identity/MFA dan invitation/password reset sesuai cakupan yang tercatat pada appendix Auth; IAM-014/First Owner bootstrap; CMS Page dan Team Directory; subset CMS/Catalog Media; subset Operations/Crew/Finance; PaymentException dan RefundPayoutException.
-- SiteConfiguration, navigation, FAQ, Gallery, Catalog/Pricing/Scheduling penuh, Booking/checkout, serta integrasi payment provider Midtrans tetap target contract sampai seluruh route/runtime masing-masing dibuktikan.
-- Implementasi route membutuhkan controller, DTO/schema validation, application use case, permission guard, OpenAPI operation, integration test, dan audit/idempotency sesuai kebutuhan operasi.
-- OpenAPI machine-readable harus dihasilkan dan diverifikasi sebelum integrasi frontend dinyatakan contract-complete.
-- Exact file/test/CI evidence dan gap route-level dicatat pada appendix domain dan D10. Status kerja, PR, commit, CI, dan tanggal verifikasi terkini dicatat pada tracker T.
+Dokumen dan appendix D5 mendefinisikan kontrak transport yang harus dipatuhi consumer dan provider. Keberadaan route, DTO, permission identifier, atau OpenAPI schema di dokumen ini tidak dengan sendirinya menjadi bukti implementasi atau deployment. Status pekerjaan, exact SHA, PR, CI, test evidence, dan verifikasi environment hanya dicatat pada tracker T.
 
 ## 10. Referensi keputusan dan batas domain
 
