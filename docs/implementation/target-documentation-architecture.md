@@ -100,7 +100,7 @@
 
 ### D7 — Pengalaman frontend dan integrasi UI
 
-- `docs/implementation/frontend-integration-specification.md`
+- `docs/implementation/frontend-integration-specification.md` — termasuk Admin CrewProfile dan Departure Crew Roster UI flow yang diserap dari spesifikasi roster.
 - Pengalaman publik, shell, dashboard, autentikasi, dan quality gates dari repository frontend `Youuzzi/ZiroCraft-Travel-Frontend`
 - Status aktual route UI harus dibedakan dari target desain dan backend API yang tersedia
 
