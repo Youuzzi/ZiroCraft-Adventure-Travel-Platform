@@ -155,19 +155,19 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 ### 7.3 Payment plan
 
-- `FULL`: satu pembayaran 100%.
-- `DEPOSIT_AND_BALANCE`: satu pembayaran DP tepat 50%, lalu satu pembayaran akhir seluruh sisa kewajiban.
+- `FULL`: satu pembayaran penuh sesuai payment policy D2 §2.5.
+- `DEPOSIT_AND_BALANCE`: satu pembayaran awal sesuai rasio D2 §2.5, lalu satu pembayaran akhir seluruh sisa kewajiban.
 - Open Trip dan Private Trip mendukung kedua pilihan.
 - Tidak ada cicilan tahap ketiga.
 - Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
-- Sisa DP jatuh tempo H-3 sesuai baseline bisnis saat ini. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal 15 menit. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
+- Deadline pelunasan sisa kewajiban mengikuti D2 §2.9. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal 15 menit. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
 
 ### 7.4 Expiry instruksi pembayaran dan rekonsiliasi pembayaran terlambat
 
 - Expiry transaksi ditetapkan dari konfigurasi/response Midtrans yang benar-benar terverifikasi setelah merchant onboarding. Server menyimpan fakta expiry provider; browser hanya menampilkan `providerExpiresAt` bila tersedia dan tidak membuat countdown/deadline lokal pengganti.
 - Terapkan perilaku yang sama untuk Open Trip publik dan penerimaan Private Trip Offer publik, tanpa membedakan format perjalanan.
 - Simpan expiry provider yang diverifikasi pada target additive `PaymentInstruction.provider_expires_at` dan tampilkan sebagai `providerExpiresAt` bila tersedia pada response API payment-instructions. Kolom legacy `valid_until` bukan sumber kebenaran expiry Midtrans. Nilai expiry berasal dari konfigurasi/response provider, bukan dihitung dengan TTL lokal.
-- Instruksi `BALANCE` mengikuti expiry Midtrans yang dikonfigurasi dan diverifikasi dengan cara yang sama seperti instruksi awal. Deadline pelunasan H-3 adalah aturan bisnis terpisah, bukan TTL transaksi provider.
+- Instruksi `BALANCE` mengikuti expiry Midtrans yang dikonfigurasi dan diverifikasi dengan cara yang sama seperti instruksi awal. Business deadline pelunasan sesuai D2 §2.9 adalah aturan terpisah, bukan TTL transaksi provider.
 - Saat expiry, dengan urutan lock transaksi kanonis, ubah Booking `PENDING_PAYMENT` → `EXPIRED`, CapacityAllocation aktif `ACTIVE` → `RELEASED`, dan PaymentInstruction awal aktif `ACTIVE` → `REVOKED`; status PaymentObligation tetap diturunkan dari transaksi yang diakui. Ini adalah state schema yang sudah ada; jangan menambahkan status PaymentInstruction `EXPIRED` yang tidak didukung. Simpan transisi/outbox secara atomik dan buat retry/callback race idempoten.
 - Callback yang diterima setelah expiry provider tidak otomatis berarti pembayaran terlambat: bandingkan timestamp transaksi provider yang terautentikasi dengan `provider_expires_at` yang diverifikasi. Pembayaran yang terbukti berhasil sebelum expiry tidak diklasifikasikan terlambat hanya karena webhook tertunda; rekonsiliasi tetap memeriksa status provider dan state Booking/kapasitas saat ini. Jika expiry telah melepas kapasitas, tidak ada reaktivasi atau reacquisition otomatis; pemulihan hanya melalui keputusan Admin yang diaudit setelah pemeriksaan kapasitas. `transferredAt` dari pelanggan dan jam browser bukan bukti provider yang otoritatif.
 - Untuk status callback yang hilang, ambigu, atau out-of-order, backend melakukan Get Status API server-to-server dengan credential Midtrans dan mencocokkan merchant/environment, order/transaction ID, amount, currency, serta status. Admin hanya dapat menjalankan rekonsiliasi terbatas bila diberi permission, reason, idempotency, dan audit; ini bukan verifikasi rutin atau penerimaan manual berdasarkan klaim pelanggan. Pemulihan kapasitas/Booking hanya melalui operasi terotorisasi dan tidak boleh menjual melebihi kapasitas. Jangan menjual melebihi kapasitas atau mengambil kapasitas secara otomatis.
@@ -178,7 +178,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Screenshot/receipt atau klaim pembayaran dari pelanggan bukan transaksi yang diakui dan tidak mengonfirmasi Booking. NUN V1 tidak menerima upload bukti pembayaran pelanggan.
 - Hanya callback Midtrans yang signature/authenticity dan binding transaksinya tervalidasi, atau rekonsiliasi Admin atas dana nyata melalui dashboard/API provider yang diaudit, yang dapat menghasilkan fakta pembayaran untuk use case konfirmasi Booking.
-- Pembayaran DP agregat tingkat Booking yang terverifikasi sebesar 50% dari total Booking, atau pembayaran FULL 100% yang terverifikasi, memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
+- Pembayaran agregat Booking yang terverifikasi sesuai payment plan D2 memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
 - Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil Operations attendance port.
 - Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure. Tidak ada attendance row dan Booking tidak menulis tabel Operations.
 - Jika persistence Booking/pembayaran gagal, transaksi konfirmasi harus rollback. Tidak ada registrasi attendance Operations terpisah dalam transaksi ini.
@@ -226,7 +226,7 @@ Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti ekse
 
 ## 13. Owner inputs dan deployment boundary
 
-Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, H-3, retensi, dan kanal dukungan pelanggan dimiliki [Business Decisions](../business/BusinessDecisions.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
+Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, deadline pelunasan, retensi, dan kanal dukungan pelanggan dimiliki [Business Decisions](../business/BusinessDecisions.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
 
 Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../operations/OperationalReadiness.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
