@@ -1,6 +1,6 @@
 # Blueprint Resolusi Schema Gaps V1
 
-> **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](../business/business-workflows.md) dan [Spesifikasi Roster Kru](./departure-crew-roster-specification.md).
+> **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](../business/business-workflows.md) dan [Spesifikasi Roster Kru](./departure-crew-roster-runtime-specification.md).
 
 
 > Status diperbarui 17 Desember 2026: `main` berada pada commit `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS. `main` memuat 120 Prisma models dan 37 migration directories. M1A–M1D, M2A, M2B, M2D, M2E, M2F, M2G, M3A, M3B, M3B2, M3C, M3E, M3F, serta CMS Page/Media/Team Directory/Backup runtime tersedia sesuai scope. PR #137 sudah merged. Populated DB, staging, dan deployment preflight tetap wajib.
