@@ -70,6 +70,7 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 - [Finance Reconciliation Importer](operations/finance-reconciliation-importer.md).
 - [Operational Readiness](implementation/operational-readiness-specification.md).
 - [RefundPayoutException Runtime](implementation/refund-payout-exception-runtime-specification.md).
+- [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — implementation sequence dan per-environment activation gates; D9 parent owns runtime contract, T owns progress.
 
 ## D10 — Testing, Acceptance, dan Release Readiness
 
@@ -81,15 +82,15 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 
 ## Audit dan bahan rekonsiliasi sementara
 
-Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appendix canonical; isi uniknya sedang dipetakan ke D1–D10. Jangan gunakan sebagai tracker progres atau sumber keputusan kedua.
+Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appendix canonical. Sebagian konten sudah sepenuhnya diserap dan tersisa hanya untuk provenance/disposition; sebagian masih dalam crosswalk. Jangan gunakan sebagai tracker progres atau sumber keputusan kedua.
 
-- [Schema Implementation Status dan Readiness](domain/schema-implementation-status-and-readiness.md) — composite migration/provenance source; current facts sudah diselaraskan, snapshot lama masih menunggu crosswalk/disposition final.
-- [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) — migration dependency dan SG provenance yang kontennya sudah diserap ke D2/D3/D4/D5/D6/D7/D8/D9/D10/T; file tersisa hanya provenance.
+- [Schema Implementation Status dan Readiness](domain/schema-implementation-status-and-readiness.md) — composite migration/provenance source; current main facts sudah diselaraskan, tetapi migration DAG, preflight evidence, dan historical snapshot masih menjalani crosswalk ke D4/D10/T.
+- [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) — migration dependency dan SG provenance sudah diserap ke D2/D3/D4/D5/D6/D7/D8/D9/D10/T; file tersisa hanya provenance/disposition cleanup.
 - [Identity dan Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) — generic identity-document policy target sudah diserap ke D4 Data Dictionary/DDL dan privacy boundary D8; bukan blocker NUN V1. Roster/Booker/status content juga sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; file tersisa hanya provenance.
 - [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — keputusan bisnisnya sudah diserap ke D2 Business Workflows/Decision Register; file tersisa hanya provenance.
 - [Backend Data Traceability](implementation/backend-data-traceability.md) — source mapping yang sedang diserap ke D3/D4/D5/D10.
 - [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang kontennya sudah diserap ke D2/D5/D7/D8/D10; tinggal provenance/disposition cleanup.
-- [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — source/provenance roster yang kontennya sudah diserap ke D3/D5/D6/D7/D8/D10; route-level CSRF remediation tetap menjadi blocker yang dilacak di T.
+- [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — konten roster sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; route-level CSRF remediation tetap blocker di T; file tersisa hanya provenance/disposition cleanup.
 - [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — urutan implementasi dan activation gates; kontrak runtime ada pada D9 parent dan progres ada pada T.
 
 - [Matriks Rekonsiliasi Sumber](implementation/documentation-consolidation-assessment.md) — crosswalk section-level D1–D10; bahan sementara yang dihapus setelah konsolidasi dan final verification selesai.
