@@ -11,7 +11,7 @@
 | Schema | 120 Prisma models, 37 migration directories |
 | CI | #3428 SUCCESS pada exact main SHA |
 | PR #137 | Merged ke `main` pada 17 Desember 2026 |
-| Markdown inventory | 58 file di `docs/` + root `README.md` = 59 file |
+| Markdown inventory | Baseline awal: 58 file di `docs/` + root `README.md` = 59 file. Setelah tujuh file index/assessment/workplan dikonsolidasikan dan dihapus: 51 file di `docs/` + root `README.md` = 52 file saat ini. |
 | Frontend repository | `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `2f1201ed1ccfa298602e6f9f37af457de4df3ae4` |
 | Tracker progres | `docs/implementation/implementation-progress-checklist.md` |
 
@@ -61,7 +61,7 @@ Tujuan menggunakan kode D1–D10 dan T pada `target-documentation-architecture.m
 |---:|---|---|---|---|
 | 1 | `README.md` | Dashboard/index | Ringkasan produk, repository, status dokumen, links, status implementation yang disetujui | Tulis ulang setelah D1–D10 stabil |
 | 2 | `docs/README.md` | Index docs | Navigasi, ownership, canonical links, language policy | Tulis ulang sebagai indeks 10 parent + T |
-| 3 | `docs/audits/README.md` | D10 | Daftar audit, scope, evidence, sign-off yang masih relevan | Gabungkan; hapus index terpisah |
+| 3 | `docs/audits/README.md` | D10 | Daftar audit, scope, evidence, sign-off yang masih relevan | Dihapus; navigasi audit dipusatkan pada `docs/README.md`. |
 | 4 | `docs/audits/cms-publication-versioning-media-audit.md` | D4/D5/D8/D9/D10 | Revision/publish lifecycle, Team Directory media gate, purpose isolation, tests, deployment boundaries | Pecah ke parent sesuai ownership |
 | 5 | `docs/audits/departure-trip-execution-lifecycle-audit.md` | D2/D3/D4/D5/D10 | Departure/TripExecution/roster lifecycle, H-3, operator cancellation, no attendance/check-in, manifest boundaries | Gabungkan; hapus audit duplikat |
 | 6 | `docs/audits/finance-outbox-reconciliation-audit.md` | D2/D3/D4/D5/D8/D9/D10 | Finance reconciliation, Outbox, typed source references, idempotency, locking, evidence boundary | Pecah ke parent sesuai ownership |
@@ -76,18 +76,18 @@ Tujuan menggunakan kode D1–D10 dan T pada `target-documentation-architecture.m
 | 15 | `docs/architecture/deployment-and-data-isolation.md` | D6/D9 | Database-per-client, isolation, deployment boundaries, secrets, environment | Architecture principle ke D6; runbook ke D9 |
 | 16 | `docs/architecture/engineering-quality-strategy.md` | D10 | Quality gates, CI, coding standards, release process | Gabungkan ke D10 |
 | 17 | `docs/architecture/technology-selection.md` | D6 | Node/Rush/PNPM, framework, database, tooling rationale | Gabungkan ke D6 |
-| 18 | `docs/business/README.md` | D2 | Business index dan navigation | Hapus setelah links dipindah |
+| 18 | `docs/documentation-audit-register.md` | D10 | Inventory audit 66 dokumen historis, audit register, prior sign-off and accepted gaps | Diserap ke D10 dan crosswalk; file dihapus setelah current inventory dan sign-off context dipindah. |
 | 19 | `docs/business/business-workflows.md` | D2 | End-to-end business flows dan actor responsibilities | Jadikan parent business |
 | 20 | `docs/business/client-decisions-and-open-items.md` | D2 | Approved decisions, constraints, client-provided values, genuine unresolved inputs | Gabungkan; jangan buka ulang keputusan yang sudah final |
 | 21 | `docs/business/nun-schema-gap-decision-brief.md` | D2/D3/D4 | NUN decisions yang memengaruhi domain/schema, scope boundaries | Pecah keputusan bisnis vs data model |
-| 22 | `docs/domain/README.md` | D3/D4 | Domain/schema index dan baseline | Hapus setelah index dipindah |
+| 22 | `docs/domain/README.md` | D3/D4 | Domain/schema index dan baseline | Dihapus; navigasi dipusatkan pada `docs/README.md`. |
 | 23 | `docs/domain/domain-model-and-data-ownership.md` | D3 | Aggregate, ownership, entity, lifecycle, relationship | Jadikan parent domain |
 | 24 | `docs/domain/postgresql-data-dictionary.md` | D4 | Model, field, type, enum, FK, index, default, constraints | Jadikan parent database |
 | 25 | `docs/domain/postgresql-ddl-design.md` | D4 | DDL, trigger, function, SQL invariants, locking, migration order | Gabungkan ke D4 |
 | 26 | `docs/domain/postgresql-logical-schema.md` | D3/D4 | Logical ERD, aggregate relationships, domain boundaries | Model relationship ke D3; physical view ke D4 |
 | 27 | `docs/domain/schema-implementation-status-and-readiness.md` | D4/D10 | Migration chain, baseline count, verified gaps, preflight status | Physical facts ke D4; readiness evidence ke D10 |
 | 28 | `docs/domain/transaction-specifications.md` | D3/D4 | Transaction boundary, lock order, idempotency, atomicity, retry | Domain invariants ke D3; SQL details ke D4 |
-| 29 | `docs/implementation/README.md` | D10/T | Implementation navigation and status | Hapus setelah index/status dipindah |
+| 29 | `docs/implementation/README.md` | D10/T | Implementation navigation and status | Dihapus; navigasi dipusatkan pada `docs/README.md`, readiness pada D10, dan progres pada T. |
 | 30 | `docs/implementation/backend-authorization-matrix.md` | D8 | Role/permission matrix, resource scope, step-up, deny rules | Gabungkan ke D8 |
 | 31 | `docs/implementation/backend-data-traceability.md` | D3/D4/D5/D10 | Source-to-field/API/test traceability, data lineage | Pecah ke domain/schema/API/test parent |
 | 32 | `docs/implementation/backend-module-implementation-blueprint.md` | D6 | Module decomposition, service/controller/repository boundaries | Gabungkan ke D6 |
@@ -103,8 +103,8 @@ Tujuan menggunakan kode D1–D10 dan T pada `target-documentation-architecture.m
 | 42 | `docs/implementation/frontend-integration-specification.md` | D5/D7/D8/D10 | Frontend routes, API contracts, session/MFA, design, UI acceptance | API contract ke D5; UI/integration ke D7; security ke D8 |
 | 43 | `docs/implementation/identity-security-implementation-specification.md` | D8 | Identity/MFA/session, key custody, privacy, threat controls | Gabungkan ke D8 |
 | 44 | `docs/implementation/implementation-progress-checklist.md` | T | Checkbox per module, dependencies, PR/SHA/CI/test evidence, blockers | Pertahankan sebagai satu-satunya tracker hidup |
-| 45 | `docs/implementation/implementation-readiness-matrix.md` | D10/T | Readiness matrix per module, evidence, residual risk | Acceptance/readiness ke D10; progres aktif ke T |
-| 46 | `docs/implementation/implementation-readiness-planning.md` | D10/T | Dependency sequencing, workstream gates, sign-off prerequisites | Kriteria release ke D10; task status ke T |
+| 45 | `docs/implementation/implementation-readiness-matrix.md` | D10/T | Readiness matrix per module, evidence, residual risk | Diserap ke D10 §17 dan dihapus; progres aktif ke T. |
+| 46 | `docs/implementation/implementation-readiness-planning.md` | D10/T | Dependency sequencing, workstream gates, sign-off prerequisites | Diserap ke D10 §17.5–§17.8 dan dihapus; task status ke T. |
 | 47 | `docs/implementation/media-runtime-implementation-plan.md` | D9/D10 | Runtime sequencing, worker boundaries, acceptance plan | Gabungkan ke D9/D10; hapus plan duplikat |
 | 48 | `docs/implementation/media-runtime-implementation-specification.md` | D9 | Storage, scanner, variants, public delivery, cleanup, worker policy | Jadikan bagian utama D9 |
 | 49 | `docs/implementation/operational-readiness-specification.md` | D9/D10 | Environment, deployment, monitoring, recovery, operations gates | Runbook ke D9; release gate ke D10 |
@@ -112,7 +112,7 @@ Tujuan menggunakan kode D1–D10 dan T pada `target-documentation-architecture.m
 | 51 | `docs/implementation/schema-design-reconciliation-identity-and-roster.md` | D3/D4/D8 | Identity and roster model decisions, schema mapping, invariants | Gabungkan |
 | 52 | `docs/implementation/schema-gap-resolution-blueprint.md` | D2/D3/D4/D10 | Gap decisions, migration sequence, source facts, residual risks | Decision ke D2; schema ke D4; release risk ke D10 |
 | 53 | `docs/implementation/target-documentation-architecture.md` | D10 | Target document architecture and source mapping | Pertahankan sementara sebagai migration plan; hapus setelah selesai |
-| 54 | `docs/implementation/v1-implementation-workplan.md` | D10/T | Implementation sequence and dependencies | Release sequence ke D10; live status ke T |
+| 54 | `docs/implementation/v1-implementation-workplan.md` | D10/T | Implementation sequence and dependencies | Sequence dan scope boundaries diserap ke D2/D3/D4/D10 lalu file dihapus. |
 | 55 | `docs/operations/backup-and-recovery-v1.md` | D9 | Backup set, encryption, create/verify, restore, RPO/RTO, offsite gaps | Gabungkan ke D9 |
 | 56 | `docs/operations/finance-reconciliation-importer.md` | D9/D10 | Trusted importer, source identity, validation, dry-run, idempotency, audit | Gabungkan ke D9; tests ke D10 |
 | 57 | `docs/operations/media-runtime-provisioning.md` | D9 | Storage root, ClamAV host/port, DB roles, worker provisioning, proxy/no-store | Gabungkan ke D9 |
