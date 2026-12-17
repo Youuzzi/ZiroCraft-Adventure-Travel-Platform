@@ -1443,3 +1443,7 @@ Cross-audit atas Departure Crew Roster Specification, controller source, D8, D10
 - Mutating routes CrewRoster: POST /admin/operations/departures/{departureId}/crew-roster, PUT /admin/operations/departures/{departureId}/crew-roster/{entryId}, DELETE /admin/operations/departures/{departureId}/crew-roster/{entryId}.
 - Controller mutasi saat ini memasang SessionAuthGuard/PermissionsGuard tetapi tidak CsrfGuard; Origin middleware global memberi mitigasi cross-origin, bukan synchronizer-token. Tidak ditemukan HTTP/browser tests yang membuktikan token valid/invalid untuk route tersebut. Ini control coverage gap, bukan exploit CSRF terkonfirmasi.
 - D8 sudah mencatat gap; D10 SEC-CSRF-001 dan §18.3 kini mencantumkan exact routes, positive/negative token tests, serta gate sebelum Admin Crew UI/runtime diaktifkan. Tracker T workstream 03 mencatat remediation sebagai blocker. Tidak ada perubahan runtime code.
+
+## 6.51 Tracker T cleanup — progress-only ownership
+
+Tracker T §2.1/§2.2 sebelumnya mengulang tabel histori milestone/source-document crosswalk dan masih merujuk readiness matrix/planning, V1 workplan, documentation audit register, serta backend-module blueprint yang sudah dihapus. Bagian tersebut telah dipadatkan menjadi baseline source evidence (main SHA/CI/PR #137) dan satu referensi ke assessment/docs index untuk crosswalk. Module progress, blockers, dependency, dan evidence aktif tetap berada di §4 dan §6; T tidak lagi memelihara tabel status dokumen kedua. Semua referensi eksplisit ke file lama yang dihapus dibersihkan dari tracker.
