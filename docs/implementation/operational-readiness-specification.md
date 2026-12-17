@@ -5,7 +5,7 @@
 
 > Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
 
-> **Batas bukti pada checkpoint Readiness 16 Desember 2026:** `origin/main` SHA `0845c0eb2359f99bc289b1cbee798f85748bb57d` tidak membuktikan deployment production, frontend, Booking/checkout/Midtrans, CMS/Media runtime, backup runtime, restore/PITR, atau drill operasional. Media/CMS/Team Directory serta command backup lokal yang tercantum di bawah berada pada PR #137, bukan baseline `origin/main`. Workflow CI yang ada mendefinisikan pemeriksaan, tetapi bukan bukti run berhasil pada release candidate. Seluruh butir operasional dan production di dokumen ini tetap target/gate sampai evidence environment tersedia.
+> **Batas bukti pada checkpoint terbaru:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` memiliki 120 Prisma models dan 37 migration directories; CI #3428 pada SHA tersebut SUCCESS. CMS Page, Team Directory, Media Runtime lokal, Media Cleanup Worker, dan command backup manual lokal sudah tersedia pada backend `main`. Repository frontend terpisah memiliki scaffold, tetapi belum terintegrasi; Booking/checkout/Midtrans, Catalog/Pricing/Scheduling penuh, generic Booking/Participant retention, Finance archive, restore/PITR, dan production deployment belum terbukti. Keberadaan runtime dan CI tidak menggantikan populated-database preflight, staging, restore drill, atau production evidence. Seluruh butir operasional dan production di dokumen ini tetap target/gate sampai evidence environment tersedia.
 
 ## 1. Topologi deployment
 
@@ -15,7 +15,7 @@ Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung
 - Backend API: api.nunadventure.com.
 - PostgreSQL database khusus instalasi NUN.
 - Private object storage untuk bukti payout refund (`REFUND_PROOF`) dan lampiran biaya (`EXPENSE_ATTACHMENT`) yang digunakan V1. Pembayaran pelanggan NUN V1 memakai Midtrans; tidak ada upload bukti pembayaran pelanggan atau `PAYMENT_PROOF` MediaAsset pada jalur tersebut.
-- Background workers untuk Outbox/Notification, media scanning, retention, expiry, dan maintenance jobs.
+- Worker aktif pada `main`: Outbox/Notification, Media Scanner, Media Variant, dan Media Cleanup. Generic Booking/Participant retention, payment expiry, serta maintenance scheduler belum menjadi runtime V1.
 - Secret management, observability, backup, dan alerting.
 
 Setiap klien ZiroCraft memperoleh backend/database/credentials/secrets/domain/integrations/backup sendiri. Batas tenant V1 adalah batas instalasi/deployment: tidak ada shared operational database atau cross-client tenant_id untuk menyatukan data klien. Request tidak boleh memilih instalasi melalui tenantId, tenant header, hostname yang tidak tervalidasi, atau resource ID dari instalasi lain. Konteks instalasi berasal dari deployment/host routing yang telah divalidasi; setiap resource tetap diperiksa terhadap relasi dan scope database instalasi aktif. Core codebase tetap brand-neutral; perbedaan NUN berada pada konfigurasi dan data instalasi. Shared-database multi-tenant deployment memerlukan ADR dan threat model terpisah; bukan mode implisit V1.
@@ -39,15 +39,15 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | Group | Configuration | Rule |
 |---|---|---|
 | Runtime | NODE_ENV, HOST, PORT | Production mode eksplisit; bind ke interface sesuai runtime/network policy |
-| CORS/origin | CORS_ORIGINS, APP_ALLOWED_ORIGINS | Exact origin allowlist; no wildcard credentials |
+| CORS/origin | `CORS_ORIGINS` | Exact origin allowlist; no wildcard credentials. `APP_ALLOWED_ORIGINS` bukan konfigurasi yang dibaca runtime. |
 | Session | SESSION_TTL_SECONDS | Range tervalidasi; cookie secure/host-only di production |
 | MFA | MFA_CHALLENGE_TTL_SECONDS, MFA_ENCRYPTION_KEY_V1 | Challenge TTL bounded; key secret manager only |
-| Browser CSRF | CSRF_HMAC_KEY_V1 | Dedicated per-installation HMAC key in secret manager; separate from encryption/provider secrets; never in repository/config artifact/log; rotation invalidates tokens derived under prior key |
+| Browser CSRF | `CSRF_HMAC_KEY` | Dedicated per-installation HMAC key in secret manager; separate from encryption/provider secrets; never in repository/config artifact/log; rotation invalidates tokens derived under prior key. `CSRF_HMAC_KEY_V1` bukan nama environment variable runtime. |
 | Database | DATABASE_URL | TLS sesuai provider; least privilege runtime role |
-| Storage | STORAGE_PROVIDER, STORAGE_BUCKETS, STORAGE_ENDPOINT, storage credentials | Provider belum dipilih; public/private/restricted class terpisah |
+| Storage/Media | `MEDIA_STORAGE_ADAPTER`, `MEDIA_STORAGE_ROOT`, `MEDIA_STORAGE_SIGNING_KEY`, `MEDIA_STORAGE_PUBLIC_BASE_URL`, `MEDIA_CLAMAV_HOST`, `MEDIA_CLAMAV_PORT` | NUN V1 memakai local filesystem + ClamAV; host/port default ClamAV `127.0.0.1:3310`. Provider eksternal bukan prasyarat. |
 | Proxy/network | TRUST_PROXY (canonical; exact hop count or trusted CIDRs), APP_PUBLIC_HOSTS | Default trust 0; only TRUST_PROXY is supported; TRUSTED_PROXY_HOPS is unsupported and must fail deployment config validation; edge strips/replaces forwarded headers; no arbitrary forwarded host/proto/client IP |
 | Rate limiting | RATE_LIMIT_* | Durable shared backend; thresholds configurable |
-| Workers | OUTBOX_WORKER_*, MEDIA_SCAN_WORKER_*, RETENTION_WORKER_* | Lease, concurrency, retry dan shutdown bounded |
+| Workers | Per-worker database URL dan konfigurasi lease/retry yang benar-benar didukung runtime | Lease, concurrency, retry dan shutdown bounded. Generic `RETENTION_WORKER_*` tidak tersedia sebagai runtime Booking/Participant pada `main`. |
 | Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
 | Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas. Email is the V1 automated notification target; WhatsApp coordination is manual and provider delivery is not enabled by default. |
 
@@ -101,7 +101,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 
 ### 4.3 Baseline CI saat ini
 
-Workflow main saat ini menjalankan dependency install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, lint, typecheck, tests, dan build. Workflow belum memiliki separate formatting step; jangan melaporkan formatting check aktif sampai workflow benar-benar menambahkannya.
+Workflow `main` saat ini menjalankan Rush install, Prisma validation/client generation, PostgreSQL 18.7 migration deployment/catalog assertions, Media Runtime/Team Directory/retention assignment behavior tests, M1–M3 SQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, typecheck, tests, dan build. CI #3428 pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` SUCCESS. Workflow belum memiliki separate formatting step; jangan melaporkan formatting check aktif sampai workflow benar-benar menambahkannya.
 
 CI yang lulus adalah syarat merge, bukan bukti bahwa deployment production sudah siap.
 
@@ -117,13 +117,13 @@ Endpoint health dan detail status mengikuti API contract; monitoring internal bo
 
 ## 6. Background worker dan job terjadwal
 
-Worker workload identity terpisah dari Admin user session. Job minimum:
+Worker workload identity terpisah dari Admin user session. Runtime yang tersedia pada `main` dan target yang belum aktif harus dibedakan:
 - Outbox dispatcher dan Notification delivery.
 - Media malware scan/quarantine/re-scan.
-- Terapkan expiry 15 menit yang telah dikonfirmasi untuk instruksi pembayaran awal `FULL`/`DEPOSIT` dan rekonsiliasi dana terlambat tanpa aktivasi ulang otomatis. Jangan menyimpulkan masa berlaku untuk instruksi `BALANCE` dari aturan 15 menit atau deadline H-3; masa berlaku/resubmission `BALANCE` merupakan detail engineering yang ditetapkan ZiroCraft berdasarkan kemampuan provider sebelum diaktifkan, bukan keputusan bisnis tambahan yang perlu diminta kepada NUN. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
+- **TARGET setelah Booking/Payment runtime tersedia:** terapkan expiry 15 menit yang telah dikonfirmasi untuk instruksi pembayaran awal `FULL`/`DEPOSIT` dan rekonsiliasi dana terlambat tanpa aktivasi ulang otomatis. Jangan menyimpulkan masa berlaku untuk instruksi `BALANCE` dari aturan 15 menit atau deadline H-3; masa berlaku/resubmission `BALANCE` merupakan detail engineering yang ditetapkan ZiroCraft berdasarkan kemampuan provider sebelum diaktifkan. Expiry Private Trip Offer mengikuti `valid_until` yang immutable.
 - Rate-limit bucket cleanup.
-- MediaAsset retention/cleanup worker pada PR #137; generic Booking/Participant deletion/anonymization belum diimplementasikan atau diaktifkan dan memerlukan typed retention design, policy/legal basis, populated-data preflight, serta approval terpisah.
-- Backup verification/maintenance bila provider mendukung.
+- MediaAsset retention/cleanup worker tersedia pada `main` setelah PR #137 di-merge. Generic Booking/Participant deletion/anonymization belum diimplementasikan atau diaktifkan dan memerlukan typed retention design, policy/legal basis, populated-data preflight, serta approval terpisah.
+- Backup lokal manual `backup:runtime create` dan `verify` tersedia pada `main`; scheduler, off-site replication, PITR, controlled restore, dan restore drill belum tersedia.
 
 Setiap worker memiliki:
 - Claim/lease dan lease expiry.
@@ -172,7 +172,7 @@ Persyaratan:
 - Deletion/anonymization/archive harus dipropagasikan per target melalui Outbox idempoten; Legal Hold direcheck sebelum tiap target eksternal; assignment tidak COMPLETED sebelum seluruh target terkonfirmasi.
 - Backup storage mengikuti backup retention; bukan arsip PII permanen.
 
-Baseline NUN V1 telah dipilih dan tersedia pada branch PR #137: persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend public delivery tanpa CDN eksternal. Baseline ini belum masuk `main` dan belum diverifikasi pada staging/VPS. Provider object storage, scanner gateway, atau CDN hanya perlu dipilih jika deployment secara eksplisit menggunakan mode provider; pilihan tersebut bukan prasyarat NUN V1.
+Baseline NUN V1 telah tersedia pada `main` setelah PR #137 di-merge: persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend public delivery tanpa CDN eksternal. Implementasi tersebut belum membuktikan provisioning staging/VPS. Provider object storage, scanner gateway, atau CDN hanya perlu dipilih jika deployment secara eksplisit menggunakan mode provider; pilihan tersebut bukan prasyarat NUN V1.
 
 ## 8. Observability dan logging
 
