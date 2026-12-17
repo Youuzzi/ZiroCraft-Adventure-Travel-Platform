@@ -1,6 +1,6 @@
 # Spesifikasi Implementasi Runtime Media SG-008 V1
 
-> Status: **Media Runtime SG-008 tersedia pada `main`, tetapi belum dinyatakan siap produksi.** `main` memiliki adapter filesystem lokal, upload capability dan exact-version storage, scanner ClamAV, pemrosesan JPEG/PNG menjadi safe variants, public delivery backend dengan pemeriksaan PostgreSQL per request, Media Cleanup Worker, Media Cache Invalidation Worker, serta MediaAsset retention assignment khusus `MEDIA_ASSET`. CI #3428 pada exact main SHA `65e13f52b537bfb7b213f3952837963a36d6e938` SUCCESS. Pengujian lokal mencakup upload, scan, variants, publikasi/pencabutan, dan cleanup. Populated DB/storage preflight, provisioning VPS, backup/restore, generic Booking/Participant retention, Finance archive, serta staging/production E2E tetap menjadi gerbang.
+> Status: kontrak runtime Media V1 untuk instalasi per klien. Baseline lokal menggunakan persistent filesystem, ClamAV, safe variants, PostgreSQL-guarded public delivery, dan MediaCleanupWorker. Dokumen ini membedakan runtime lokal yang tersedia dari provider mode, generic retention, Finance archive, serta gerbang deployment yang harus dibuktikan sebelum production.
 
 ## 1. Otoritas dan sumber kebenaran
 
@@ -227,6 +227,48 @@ Batas yang masih harus diselesaikan sebelum SG-008 dapat dinyatakan selesai:
 3. E2E staging pada VPS untuk membuktikan filesystem persistent, ClamAV, pemrosesan gambar, public delivery, unpublish/revoke, exact-version cleanup, retry setelah partial delete, dan restore/rekonsiliasi.
 4. Audit race/concurrency terhadap claim, association, Legal Hold, dan assignment retensi menggunakan PostgreSQL integration tests; unit test saja tidak cukup.
 
+
+### 11.2 Latch penghapusan asset dan enforcement API/Outbox
+
+Tiga field asset-wide `storage_delete_reserved_at`, `storage_delete_started_at`, dan `storage_deleted_at` adalah lifecycle gate yang dikelola server dan tidak dapat dibalik. Setiap upload completion, claim, attach, revision publish, MakeMediaPublic, dan public delivery harus memeriksanya kembali di bawah row lock MediaAsset setelah lock aggregate/attempt pemilik dan (bila relevan) UploadIntent. Nilai non-null pada salah satu field memblokir association/claim/promotion/public delivery baru. Tidak ada API, scanner, upload capability, atau Outbox replay yang boleh mengosongkan field tersebut. MakeMediaPublic hanya boleh mengubah `public_delivery_blocked_at`, yang merupakan safety latch scanner terpisah.
+
+- Upload completion mem-pin exact object version di luar transaksi, lalu mengunci UploadIntent → MediaAsset dan menolak reservation/start/tombstone sebelum mengubah AUTHORIZED → UPLOADED.
+- List/detail CMS/Catalog hanya mengembalikan metadata aman; tidak mengembalikan storage key/version, archive locator, atau object URL. Asset reserved, DELETING, atau tombstoned tidak dapat di-attach atau dipublikasikan.
+- Internal Outbox commands: `media.asset.orphan_cleanup.requested.v1`, `finance.evidence.archive.requested.v1`, dan `finance.evidence.original_delete.requested.v1`. Reservation dan event harus atomik; payload hanya berisi opaque IDs.
+- Worker memuat ulang exact pinned version, tenant/purpose/scope, source references, archive generation, dan Legal Hold dari database. Copy/scan/delete I/O berjalan di luar DB lock. Worker memakai deterministic idempotency key serta DB-time lease/fencing token; stale worker tidak boleh commit state.
+- Finance archive copy dan original deletion adalah dua event terpisah. VERIFIED archive dan post-copy hold/source-map check harus commit sebelum event original-delete diterbitkan. Sebelum delete, periksa ulang hold, exact version, source map, archive integrity, dan lease; commit `storage_delete_started_at` sebelum memanggil storage provider.
+- Hasil operasi ambigu mempertahankan reservation dan retry pada versi yang sama. Outbox replay tidak dapat melewati guard atau menghapus lifecycle latch.
+- Finance proof resolver hanya menyajikan live exact-pinned object sebelum delete-start. Setelah delete-start, resolver hanya boleh menyajikan VERIFIED archive yang cocok dengan MediaAsset dan pinned source version; jika tidak, fail closed. Setelah `storage_deleted_at` terisi, live fallback dilarang.
+- Permission source-scope, fresh MFA, reason/purpose, dan AuditEvent tetap wajib untuk private evidence access.
+
+### 11.3 RetentionSubject, RetentionAssignment, dan Legal Hold
+
+Migration `20261213110000_media_retention_assignments` pada baseline `main` menambahkan typed subject `MEDIA_ASSET` dan append-only assignment. Assignment menunjuk `DataRetentionPolicy` yang telah APPROVED, kategori `MEDIA_ASSET`, tindakan `DELETE`, dan memiliki approver serta approval reference.
+
+- Subject/assignment hanya dapat dibuat oleh identity database `media_retention_manager`; cleanup worker hanya memperoleh SELECT.
+- `retained_until` harus diisi eksplisit oleh proses berwenang. Engineering tidak menghitung dari TTL global, tidak menebak nilai `retention_days`, dan tidak mengaktifkan delete hanya karena waktu lewat.
+- Subject/assignment bersifat immutable; koreksi membutuhkan policy/decision baru yang teraudit.
+- Tanpa subject, assignment, policy aktif, atau approval reference yang sah, asset tidak eligible dan cleanup fail closed.
+- Worker memeriksa RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset, association owner, source reference, dan Legal Hold sebelum reservation dan sebelum setiap destructive target.
+- Legal Hold aktif, status hold tidak pasti, atau legacy mapping yang tidak dapat di-resolve berarti ON_HOLD/no-action. Hold juga berlaku pada archive representation.
+- Penghapusan mencakup metadata, exact source object version, derived variants, CDN/cache/search/index, serta backup lifecycle melalui target Outbox yang sesuai. Assignment baru COMPLETED setelah seluruh target terkonfirmasi; backup yang belum expired bukan target yang telah terhapus.
+- CMS_CONTENT/CATALOG_CONTENT mengikuti lifecycle publikasi dan policy yang disetujui. Tidak ada satu TTL global untuk semua purpose.
+
+### 11.4 Batas Finance evidence dan archive target
+
+Cleanup worker SG-008 tidak boleh memproses Finance evidence yang masih CLAIMED, termasuk REFUND_PROOF dan EXPENSE_ATTACHMENT. Retention bukti keuangan dimiliki Finance dan harus berdasarkan source policy yang disetujui serta trusted lifecycle event. Status Expense VOIDED atau payout terminal saja tidak membuktikan retensi finansial telah selesai.
+
+Sebelum binary asli yang dipin dihapus, alur Finance target harus:
+1. Membuat private archive generation yang immutable, encrypted, dan version-pinned.
+2. Memverifikasi checksum, byte length, MIME, object version, dan archive key.
+3. Memastikan typed source-FK map lengkap untuk semua sumber Finance yang masih mereferensikan MediaAsset.
+4. Memastikan archive berstatus VERIFIED dan Legal Hold tidak aktif/ambigu.
+5. Mempertahankan MediaAsset metadata tombstone serta seluruh FK pada Finance source rows.
+6. Menghapus hanya exact original object version setelah second hold/dependency check.
+
+Finance archive dan typed source map masih merupakan target additive, bukan bukti runtime yang sudah tersedia pada baseline `main`. Sampai schema, runtime, policy, approval, dan acceptance-nya tersedia, Finance proof tetap no-action/quarantine dan tidak boleh dihapus oleh MediaCleanupWorker. Durasi dan dasar hukum retensi ditetapkan NUN/legal owner, bukan engineering.
+
+
 ## 12. Persyaratan keamanan dan privasi
 
 - Purpose dan owner ditentukan server; purpose immutable.
@@ -288,132 +330,10 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 ## 16. Dokumen terkait
 
 - [Desain SG-008 V1](./cms-media-purpose-isolation-design.md)
-- [Rencana Implementasi Runtime SG-008](./media-runtime-implementation-plan.md)
 - [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md)
 - [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
 - [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md)
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md)
-
-
-### Integrasi MediaAsset dengan Retention Worker
-
-MediaAsset menjadi typed source `RetentionSubject` (`subject_type=MEDIA_ASSET`) melalui migration `20261213110000_media_retention_assignments` yang sudah tersedia pada `main`. Setiap asset mendapat RetentionAssignment berdasarkan kategori/purpose dan retention-start event yang eksplisit; tidak ada global TTL. Policy CMS_CONTENT/CATALOG_CONTENT ditentukan dari lifecycle publikasi, sedangkan bukti RESTRICTED mengikuti kewajiban sumber Finance/Payment dan tidak boleh dipersingkat oleh erasure Participant/Booking.
-
-Worker wajib memeriksa association owner sebelum menghapus asset: published/draft revision, gallery/catalog reference, Expense, RefundPayoutAttempt, PaymentExceptionReturnPayoutAttempt, Legal Hold, dan sumber transaksi yang masih wajib disimpan. Association tidak boleh dihapus hanya untuk membuat asset tampak eligible. Penghapusan mencakup metadata, versi object yang tepat, derived variants, CDN/cache/search/index, dan backup lifecycle melalui Outbox target terpisah. Legal Hold direcheck sebelum setiap target. Assignment baru COMPLETED setelah seluruh target terkonfirmasi; backup yang belum expired tidak boleh diperlakukan sebagai target yang sudah terhapus.
-
-Asset bukti keuangan mengikuti masa retensi sumber keuangan yang disetujui, bukan masa retensi identitas peserta. Jika sumber keuangan masih wajib disimpan, bukti tetap tersedia pada private storage dengan permission terbatas walaupun Participant telah dianonimkan. Retention duration dan dasar hukum tidak ditentukan engineering.
-
-### Fondasi RetentionSubject dan RetentionAssignment
-
-Migration `20261213110000_media_retention_assignments` menambahkan subject bertipe `MEDIA_ASSET` dan assignment append-only yang menunjuk `DataRetentionPolicy` yang sudah berstatus APPROVED, kategori `MEDIA_ASSET`, tindakan `DELETE`, serta memiliki approver dan approval reference. Pembuatan subject/assignment hanya dapat dilakukan oleh identitas database `media_retention_manager`; cleanup worker hanya mendapat SELECT.
-
-`retained_until` wajib diisi eksplisit oleh proses yang berwenang. Engineering tidak menghitungnya dari TTL global, tidak mengasumsikan nilai dari `retention_days`, dan tidak mengaktifkan penghapusan hanya karena waktu telah lewat. Tidak adanya subject, assignment, policy yang aktif, atau approval reference berarti asset belum eligible dan cleanup harus fail-closed. Assignment dan subject tidak dapat diubah/dihapus; koreksi dilakukan melalui keputusan/policy baru yang teraudit, bukan mutasi historis.
-
-Cleanup worker telah tersedia dan menjalankan pemeriksaan eligibility berdasarkan RetentionSubject, RetentionAssignment, policy yang disetujui, association owner, serta Legal Hold. Worker melakukan reservation dan penghapusan berdasarkan exact pinned source/derivative versions, dengan audit, retry, dan finalisasi tombstone/outbox yang idempoten. Finance evidence yang masih diklaim tidak diproses oleh worker Media; alur retensi Finance tetap menjadi tanggung jawab terpisah. Migration retensi tidak memberi izin penghapusan otomatis: tanpa assignment dan approval yang sah, asset tetap tidak eligible.
-
-### Finance evidence retention boundary
-
-Cleanup worker SG-008 TIDAK BOLEH memproses Finance evidence yang masih berstatus CLAIMED, termasuk REFUND_PROOF dan EXPENSE_ATTACHMENT. Alur retensi terpisah yang dimiliki Finance harus didasarkan pada source policy yang disetujui dan trusted lifecycle event. Sebelum binary asli yang pinned dihapus, alur tersebut wajib membuat serta memverifikasi private archive dan typed source-FK map yang lengkap. Finance source rows dan MediaAsset FKs tetap dipertahankan; metadata MediaAsset menjadi tombstone yang tidak dapat didistribusikan. Legal Hold dan pemetaan legacy yang belum terselesaikan harus fail-closed. Worker tidak boleh menyimpulkan source policy, durasi, atau eligibility sendiri. Acceptance: RETENTION-MEDIA-003..004.
-
-
-Asosiasi Finance evidence dan cleanup worker SG-008 menggunakan latch asset-wide `MediaAsset.storage_delete_reserved_at` yang dikunci dengan `MediaAsset FOR UPDATE`. `delete_reserved_at` pada level intent tetap hanya menggambarkan status upload intent. Tidak ada association/claim baru yang boleh commit setelah reservation asset-wide. Latch asset tidak pernah dibersihkan setelah reservation commit. Pembatalan sebelum reservation dapat mencabut kandidat; setelah reservation, latch dipertahankan selama retry maupun hasil operasi storage yang ambigu. `storage_delete_started_at` di-commit setelah pemeriksaan Legal Hold terakhir yang terserialisasi dan tepat sebelum operasi penghapusan storage pertama; nilainya tidak pernah di-reset.
-
-
-## 11.1 API/Outbox enforcement of the asset lifecycle
-
-The three asset-wide fields `storage_delete_reserved_at`, `storage_delete_started_at`, and `storage_deleted_at` are server-managed irreversible lifecycle gates. Every completion, claim, attach, revision publish, MakeMediaPublic, and public delivery path rechecks them under the MediaAsset row lock after the owning aggregate/attempt and (when applicable) UploadIntent locks. Any non-null value blocks a new association/claim/promotion/public delivery. No API, scanner, upload capability, or Outbox replay may clear these fields. MakeMediaPublic clears only `public_delivery_blocked_at`, a distinct scanner safety latch.
-
-Upload completion pins the exact object version outside the transaction, then locks UploadIntent → MediaAsset and rejects reservation/start/tombstone before changing AUTHORIZED → UPLOADED. CMS/Catalog list/detail return safe metadata only; no storage key/version, archive locator, or object URL. Reserved, DELETING, or tombstoned assets cannot be attached or published.
-
-Internal Outbox commands are `media.asset.orphan_cleanup.requested.v1`, `finance.evidence.archive.requested.v1`, and `finance.evidence.original_delete.requested.v1`. Reservation + event are atomic. Payloads contain opaque IDs only; worker reloads the exact pinned version, tenant/purpose/scope, source references, archive generation, and Legal Hold from DB. Copy/scan/delete I/O runs outside DB locks. Workers use deterministic idempotency keys and DB-time leases/fencing tokens; stale workers cannot commit state. Finance archive copy and original deletion are separate events: VERIFIED archive + post-copy hold/source-map check must commit before original-delete event is emitted. Before delete, recheck hold, exact version, source map, archive integrity, and lease, then commit storage_delete_started_at; only afterward call provider. Ambiguous result retains reservation and retries same version. Outbox replay cannot bypass guards or clear markers.
-
-Finance proof resolver serves exact pinned live object before delete-start. Once delete-start is set, it may serve only a VERIFIED archive matching the same MediaAsset and pinned source version; otherwise fail closed. After storage_deleted_at, live fallback is forbidden. Existing source-scoped permissions, fresh MFA, reason/purpose, and AuditEvent remain mandatory.
-
-## Stable Media runtime architecture and acceptance
-
-<!-- consolidated-sections: docs/implementation/media-runtime-implementation-plan.md -->
-
-> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
-
-### 1. Sumber kebenaran dan pengendalian perubahan dokumen
-
-Spesifikasi kanonis yang mengatur implementasi:
-
-- [Desain Isolasi Purpose Media CMS SG-008 V1](cms-media-purpose-isolation-design.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
-- [Spesifikasi Implementasi Runtime CMS](cms-runtime-implementation-specification.md) — perilaku publikasi CMS, revision, media, dan delivery publik.
-- [Kontrak API CMS/Catalog/Scheduling V1](../api/api-contracts-cms-catalog-scheduling-v1.md) — route, DTO, response, permission, dan error kanonis.
-- [Matriks Otorisasi Backend](backend-authorization-matrix.md) — penegakan permission dan resource scope.
-- [Kontrak Integrasi Modul Backend](backend-module-integration-contracts.md) — kepemilikan modul, port, transaction context, Outbox, dan penanganan kegagalan.
-- [Spesifikasi Pengujian Backend](backend-testing-specification.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
-- [Spesifikasi Implementasi Runtime Media SG-008](media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
-- [Spesifikasi Integrasi Frontend SG-001 / SG-008](frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
-
-Selama tahap Docs-First, dokumen kanonis boleh direvisi melalui PR dokumentasi yang ditinjau untuk memperbaiki konflik, keputusan baru, atau bukti yang terverifikasi. Setelah kontrak disetujui sebagai baseline implementasi, PR runtime tidak boleh mengubahnya secara diam-diam. Jika kode menunjukkan kontradiksi/kebutuhan baru, hentikan pekerjaan terkait dan ajukan perubahan terpisah dengan bukti, dampak, dan persetujuan.
-
-Beberapa kalimat status pra-SG-008 pada spesifikasi CMS/API/Authorization lama menyebut migration purpose masih hilang atau menjadi blocker. Kalimat tersebut menggambarkan keadaan saat dokumen dibuat. PR #46 telah menggabungkan schema purpose dan DB guard; rencana ini mencatat keadaan terbaru tanpa menganggap seluruh runtime sudah tersedia.
-
-### 3. Gerbang wajib sebelum aktivasi runtime
-
-1. **Preflight data target:** jalankan `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang berisi data. CI hanya memvalidasi script pada database bersih; CI tidak memeriksa database developer, staging, atau production.
-2. **Preflight storage:** verifikasi setiap objek yang direferensikan tersedia, semantik versi immutable/write-once didukung, dan byte aktual cocok dengan size/checksum/MIME yang tersimpan. Catat manifest berversi. Hentikan proses jika ada objek hilang, checksum mismatch, provenance tidak diketahui, penggunaan lintas purpose, atau penggunaan ulang asset keuangan dalam purpose yang sama.
-3. **Pilihan runtime NUN V1:** gunakan filesystem persisten lokal, ClamAV, pemrosesan JPEG/PNG lokal, dan backend public delivery yang tersedia pada `main` setelah PR #137 di-merge. Verifikasi kapasitas, permission filesystem, mount persisten, daemon ClamAV, reverse proxy, dan no-store sebelum aktivasi. Adapter object storage/scanner/CDN provider hanya dipilih dan diverifikasi bila instalasi lain memang mengaktifkan mode provider; bukan prasyarat NUN V1.
-4. **Provisioning keamanan:** V1 memakai principal in-process `SYSTEM_WORKER` per instalasi dengan capability per handler. Pertahankan database capability roles Media Runtime yang sempit hanya untuk operasi yang ditegakkan SQL grants/triggers (scan, variant, delivery/public-read, cleanup, dan cache invalidation provider-only); role tersebut bukan service/worker terpisah. Sediakan secret/credential yang benar-benar dipakai mode aktif, permission filesystem persisten, monitoring, serta retry penghapusan. Private bucket policy dan cache invalidation eksternal hanya berlaku bila mode provider/CDN diaktifkan.
-5. **Pengujian runtime:** PostgreSQL claim/concurrency test, scanner failure/retry test, negative authorization test, storage adapter contract test, dan domain E2E test harus lulus sebelum aktivasi.
-
-### 4. Arsitektur runtime
-
-Pertahankan infrastruktur media netral vendor dan kepemilikan domain yang eksplisit:
-
-- **MediaStoragePort:** membuat target upload privat satu objek; memverifikasi objek terunggah; membaca byte immutable tepat untuk scan; mengembalikan referensi delivery opaque; menghapus versi objek tepat secara idempoten.
-- **MediaScanPort / MediaScanWorker:** memproses upload job terverifikasi, memindai versi objek immutable yang sama, dan memperbarui scan status hanya melalui scanner identity terautentikasi.
-- **MediaAssetRepository:** query metadata dan purpose/owner/reference; tidak mengekspos storage credential atau raw storage key.
-- **MediaDeliveryService:** menegakkan purpose, visibility, status CLEAN, revision publikasi aktif, usage role, dan resource scope sebelum mengembalikan referensi delivery berumur pendek.
-- Domain service memiliki pembuatan upload intent, completion, attachment, claim, dan otorisasi read. Shared media layer tidak memiliki keputusan bisnis CMS, Catalog, Payment, Refund, atau Finance.
-- Seluruh pemanggilan storage/scanner eksternal dilakukan di luar transaksi PostgreSQL. Gunakan Outbox/retry untuk side effect eksternal.
-
-#### 4.1 Alur kanonis
-
-1. Domain service mengautentikasi actor/resource dan menentukan purpose/visibility di server.
-2. Satu transaksi DB membuat MediaAsset (PENDING_SCAN), MediaAssetUploadIntent (AUTHORIZED), audit, dan Outbox job.
-3. Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine.
-4. CMS/Catalog menggunakan endpoint complete khusus domain yang sudah ada. Server memverifikasi byte aktual, checksum, MIME, ukuran, dan versi objek immutable, lalu mengubah intent menjadi UPLOADED dan mengantrekan scan.
-5. Refund/Finance mempertahankan endpoint claim/finalization domain yang sudah ada. Endpoint PaymentSubmission hanya berlaku pada ekstensi pembayaran manual generik dan tidak digunakan NUN V1. Endpoint memverifikasi objek terunggah dan mengantrekan scan bila diperlukan; selama scan status belum CLEAN, endpoint mengembalikan MEDIA_SCAN_PENDING yang dapat dicoba ulang tanpa membuat asosiasi sumber atau mengklaim intent.
-6. Authenticated scanner worker membaca versi objek immutable yang tepat dan menetapkan CLEAN, REJECTED, atau QUARANTINED.
-7. CMS/Catalog hanya dapat attach asset CLEAN dalam purpose masing-masing. Claim bukti/lampiran keuangan hanya satu kali dan atomik dengan asosiasi Booking, RefundPayoutAttempt, atau Expense yang tepat.
-8. Delivery publik hanya untuk CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi aktif + usage role yang diizinkan. Purpose keuangan dan RestrictedEvidence tidak pernah masuk daftar CMS/Catalog atau delivery publik.
-
-#### 4.2 Batas API domain
-
-Gunakan path dan permission yang sudah ada pada kontrak API:
-
-- CMS: POST /admin/cms/media/upload-intents, POST /admin/cms/media/{mediaAssetId}/complete, GET /admin/cms/media, GET /admin/cms/media/{mediaAssetId}, POST /admin/cms/media/{mediaAssetId}/make-public, POST /admin/cms/media/{mediaAssetId}/rescan. Rescan hanya mengantrekan ulang PENDING_SCAN yang belum memiliki job aktif. Asosiasi media TeamMemberProfile per revision telah diimplementasikan melalui TeamMemberProfile service; asosiasi CMS Page/Gallery/Navigation tetap terpisah dan belum tersedia sebagai alur lengkap.
-- Catalog: POST /admin/catalog/media/upload-intents, POST /admin/catalog/media/{mediaAssetId}/complete, GET /admin/catalog/media, GET /admin/catalog/media/{mediaAssetId}, POST /admin/catalog/media/{mediaAssetId}/make-public, POST /admin/catalog/media/{mediaAssetId}/rescan. Rescan hanya mengantrekan ulang PENDING_SCAN yang belum memiliki job aktif; asosiasi media Catalog ke produk/paket belum tersedia sebagai alur lengkap.
-- Payment (ekstensi generik untuk instalasi pembayaran manual; tidak aktif pada NUN V1): POST /public/bookings/{bookingReference}/payment-proof-upload-intents, lalu POST /public/bookings/{bookingReference}/payment-submissions. NUN V1 menggunakan Midtrans tanpa upload bukti pelanggan atau PaymentSubmission.
-- RefundPayoutException: POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents, lalu POST .../{uploadIntentId}/complete; keputusan verify/reject dan pembacaan proof tetap memakai route exception yang sama.
-- Finance: POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, lalu PUT /admin/finance/expenses/{expenseId}/attachment.
-
-Purpose dan visibility tidak pernah dapat dipilih client. Tidak ada route yang menerima pasangan generic resource type/resource ID. Binary read memiliki permission terpisah; metadata read tidak otomatis memberi akses binary.
-
-### 5. Kebijakan file dan storage
-
-- CMS_CONTENT/CATALOG_CONTENT: hanya JPEG dan PNG.
-- PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT: JPEG, PNG, dan PDF.
-- Maksimum 10 MiB per objek; gambar maksimum 12.000 px per sisi dan 40 MP total; PDF maksimum 20 halaman.
-- Tolak HEIC, SVG, GIF/gambar animasi, arsip, executable, file office bermacro, MIME tidak dikenal, ekstensi/MIME tidak cocok, PDF rusak/berpassword/active-content, dan ancaman scanner.
-- Hapus metadata EXIF/lokasi gambar dan buat safe variant untuk delivery.
-- Upload capability: 15 menit, satu objek, write-only, tanpa list/read/overwrite. Asset UPLOADED yang sudah diverifikasi tidak kedaluwarsa hanya karena TTL capability kemudian lewat.
-- Jangan pernah mengekspos storage_key, bucket URL, credential scanner, private signed URL, byte bukti, atau PII pada log, metadata audit, DTO publik, atau pesan error.
-- RestrictedEvidenceRecord generik, bila diaktifkan oleh policy instalasi yang sah, tetap menjadi subsistem terenkripsi terpisah dan bukan MediaAsset. NUN V1 tidak membuat evidence identitas/KTP.
-
-### 7. Hal yang tidak termasuk pada tahap implementasi ini
-
-- Tidak ada perubahan taksonomi purpose SG-008, schema, batas route API, atau permission.
-- Tidak ada purpose OPERATIONAL_PRIVATE sampai asosiasi Operations/Crew nyata dirancang secara terpisah.
-- Tidak ada page builder CMS atau unggahan HTML/CSS/JS bebas.
-- Tidak ada delivery langsung dari public bucket atau penggunaan ulang asset lintas domain secara generik.
-- Tidak ada aktivasi production sebelum preflight target dan gerbang provider/scanner lulus.
-- Tidak ada pengeditan sumber desain/baseline yang telah disetujui melalui PR implementasi biasa.
+- [Testing, Acceptance, dan Release Readiness](./backend-testing-specification.md)
