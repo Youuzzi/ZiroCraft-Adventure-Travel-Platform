@@ -297,7 +297,7 @@ Finance archive dan typed source map merupakan target additive yang memerlukan s
 
 ## 13. Urutan verifikasi dan aktivasi
 
-Urutan berikut adalah dependency dan acceptance sequence, bukan checklist progres. Gunakan kembali komponen shared Media Runtime yang memenuhi kontrak; jangan membuat adapter, worker, migration, atau service duplikat. Status implementasi dan bukti per environment dicatat hanya pada Implementation Progress.
+Urutan berikut adalah dependency dan acceptance sequence, bukan checklist progres. Gunakan kembali komponen shared Media Runtime yang memenuhi kontrak; jangan membuat adapter, worker, migration, atau service duplikat. Status implementasi dan bukti per environment dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 1. Jalankan preflight read-only database target berisi data dan buat manifest storage berversi; karantina atau hentikan proses untuk objek hilang, checksum mismatch, versi ambigu, atau provenance tidak diketahui.
 2. Verifikasi adapter contract tests untuk mode lokal yang dipilih. Adapter provider storage/scanner/CDN hanya dibangun dan diuji jika instalasi secara eksplisit memilih mode provider.
