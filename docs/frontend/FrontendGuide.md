@@ -275,43 +275,9 @@ Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori da
 
 Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
 
-## 11. Kriteria penerimaan frontend
+## 11. Acceptance ownership
 
-### SG-001
-- Jalur Open Trip dan Private Trip menggunakan typed context target yang tepat.
-- Jumlah peserta tepat dan binding slot stabil setelah pengurutan ulang.
-- Seluruh field wajib serta umpan balik usia/kelayakan benar.
-- NIK ditangani sebagai string dan angka nol di depan tetap terjaga.
-- Label UI dipetakan ke kode gender kanonis.
-- Checkout tidak menyediakan unggahan foto/scan KTP; NIK diketik sebagai string 16 digit.
-- Checkout hanya bergantung pada kelengkapan/validitas field peserta dan validasi server; tidak ada evidence identitas atau status scanner sebagai prasyarat checkout.
-- Booker attestation merupakan satu pernyataan untuk seluruh rombongan.
-- Pengiriman idempoten tidak membuat Booking duplikat saat retry.
-- Pembayaran tetap first-party; transaksi/provider event yang belum diakui tidak pernah ditampilkan sebagai lunas/confirmed.
-- Total dan status kewajiban/pembayaran provider ditampilkan pada tingkat Booking. Ledger alokasi internal per peserta dipakai Admin/Finance untuk menghitung share, refund, dan forfeiture; tidak ada PaymentObligation atau transaksi provider individual per peserta.
-- DP tepat 50% yang terverifikasi dapat menghasilkan Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`; UI tidak boleh menganggap kombinasi ini inkonsisten.
-- Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
-
-### CMS Team & Guide Directory
-- `/team` menggabungkan published Page `TEAM_DIRECTORY` dan `GET /public/team-members` sebagai sumber terpisah; heading/intro/teamSummary berasal dari PageRevision, profile cards dari TeamMemberProfile ACTIVE/PUBLISHED. Gunakan pagination envelope dari server; kategori tanpa profil aktif tidak perlu ditampilkan.
-- `teamSummary` bersifat editorial/manual dan tidak dihitung dari Booking/Departure/Review atau berubah otomatis saat profil diedit.
-- Page belum published menghasilkan 404; perubahan profil tidak memutasi PageRevision; cache page/list/detail mengikuti revision/version masing-masing.
-- `/team/:slug` menampilkan hanya allowlisted published detail. Field null disembunyikan; tripCount 0 sah; ratingValue/reviewCount harus sama-sama null atau rating 0–5 dan reviewCount minimal 1; pengalaman/tahun mulai divalidasi server; tidak ada agregasi otomatis.
-- CTA berlabel “Konsultasi Private Trip” memakai `cta` server-computed dari published profile dan published SiteConfigurationRevision; pesan menyebut nama profil saja, tidak menyertakan role label, dan tidak membuat Booking/Offer/capacity/payment/assignment. Jika `cta` null, sembunyikan tanpa fallback.
-- PublicMediaRef hanya memakai delivery reference dari MediaDeliveryService; UI tidak boleh membaca storage key, object version, provider ID, archive locator, atau URL bucket. Foto harus CLEAN/PUBLIC/CMS_CONTENT dan terikat revision published dari profil ACTIVE.
-- Admin preview memerlukan `cms.team_member.preview`, exact revision scope, binary preview terotorisasi, dan `Cache-Control: no-store`; draft tidak masuk public cache/CDN atau menghasilkan URL media publik.
-- Publish/unpublish/archive/reorder dan perubahan kontak resmi menginvalidasi cache terkait secara idempoten; unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan menyajikan cache lama.
-- Profil tidak mengungkap data pribadi, tidak membuat akun/role Identity, dan tidak menjadi CrewProfile/DepartureCrewRosterEntry.
-
-### SG-008
-- Pustaka media CMS dan Catalog terisolasi.
-- Purpose/visibility/scan status tidak pernah dianggap otoritatif dari client.
-- State unggahan dan scan dibedakan serta ditampilkan secara akurat.
-- Asset yang belum bersih, ditolak, dikarantina, privat, stale, atau salah purpose tidak dapat di-attach/publish/delivery.
-- Lampiran keuangan tetap terbatas dan terpisah dari CMS/Catalog.
-- Restricted Evidence tidak pernah muncul pada UI MediaAsset.
-- Permission metadata dan binary read dibedakan.
-- Perilaku expiry, retry, penghapusan, dan cache invalidation mengikuti response server.
+Frontend acceptance, test ID, browser E2E scenarios, dan release gate dimiliki D10 [Testing Strategy](../testing/TestingStrategy.md). D7 hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
 
 ## 13. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
 
@@ -440,24 +406,6 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - Last privileged operator recovery adalah prosedur deployment break-glass dua orang yang disetujui terpisah; bukan tombol Admin, API, password reset, atau MFA bypass.
 - Admin-assisted MFA recovery tetap policy gate; jangan menampilkan aksi reset MFA staf sampai kebijakan independen dan endpoint disetujui.
 
-### 13.9 Acceptance checklist frontend
-
-| ID | Skenario | Hasil wajib |
-|---|---|---|
-| FEA-IAM-001 | Login dengan MFA aktif | Dashboard tidak terbuka sebelum challenge berhasil |
-| FEA-IAM-002 | Password reset request untuk email ada/tidak ada | Pesan UI generik identik; tidak ada account enumeration |
-| FEA-IAM-003 | Password reset berhasil | Session dicabut; MFA tetap aktif; login ulang diwajibkan |
-| FEA-IAM-004 | Invitation create/resend/revoke | Aksi permission-gated, step-up, reason, dan idempotency; token tidak terekspos |
-| FEA-IAM-005 | Invitation acceptance | Token invalid/expired/replayed ditolak; tidak ada password via email |
-| FEA-IAM-006 | Suspend/disable/revoke sessions | UI mengonfirmasi dampak; refresh state; tidak menganggap session lama valid |
-| FEA-IAM-007 | Reactivate | Hanya SUSPENDED yang dapat diaktifkan; session lama tidak dipulihkan |
-| FEA-IAM-008 | RBAC grant/revoke | Hanya role delegable; tidak ada editor catalog; perubahan berasal dari server |
-| FEA-IAM-009 | Last Owner / MFA recovery | Tidak ada UI bypass atau endpoint yang tidak disetujui |
-| FEA-IAM-010 | 401/403/409/422/429 | Error aman, dapat ditindaklanjuti, tanpa secret/PII mentah |
-| FEA-IAM-011 | Staff directory read | Filter/pagination allowlist; lifecycle status tampil; credential dan PII tidak perlu tidak pernah dirender |
-
-Acceptance UI Identity melengkapi, bukan menggantikan, backend test IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, IAM-RBAC, dan IAM-MFA-ADMIN-001..006. Browser E2E wajib mencakup login/MFA, invitation, password recovery/change, staff lifecycle, RBAC, CSRF, session revocation, dan recovery.
-
 ### 13.10 Batas implementasi
 
 UI Identity harus mengonsumsi endpoint invitation/password reset, IAM-014 role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak D5/D8. First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware affordance, CSRF, MFA step-up, dan browser acceptance.
@@ -492,16 +440,6 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 - Snapshot Departure History menampilkan nama dan label peran yang sudah difinalisasi; jangan menyimpan nomor telepon privat atau credential pada snapshot.
 - Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Origin middleware bukan pengganti CSRF; workflow Admin hanya dapat diaktifkan setelah D8/D10 CSRF release gate lulus.
 - Menyembunyikan tombol bukan kontrol keamanan; backend tetap menjadi otoritas untuk status CrewProfile, permission, scope, idempotency, dan optimistic concurrency.
-
-### 13A.4 Kriteria penerimaan UI
-
-- Daftar CrewProfile dan roster menampilkan hanya field yang diizinkan dan tidak membocorkan kontak privat.
-- Admin dapat membuat/mengubah/menonaktifkan CrewProfile sesuai permission dan versioning.
-- Admin dapat membaca/menambah/mengubah/menghapus roster untuk Departure yang tepat.
-- Label peran bebas, notes opsional, dan optimistic concurrency ditangani dengan benar.
-- Duplicate, inactive CrewProfile, stale version, idempotency conflict, not-found scope, dan authorization errors memiliki state UI yang jelas.
-- Tidak ada attendance/check-in, konfirmasi kru, overlap automation, CrewAssignment, atau handoff TripExecution.
-- Route-level CSRF positive/negative tests untuk seluruh CrewProfile/CrewRoster mutations lulus sebelum UI/runtime diaktifkan.
 
 ## 14. Sitemap, URL, SEO, dan navigasi
 
@@ -614,19 +552,6 @@ Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan
 Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/CMSCatalogAPI.md) dan [Kontrak API Booking/Payment](../api/BookingPaymentAPI.md). Contoh kelompok endpoint meliputi `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
 Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
-
-### 14.8 Kriteria penerimaan
-- Semua URL publik memiliki definisi halaman dan sumber data.
-- Halaman detail menggunakan slug stabil, termasuk detail profil Tim/Pemandu.
-- Direktori Tim/Pemandu hanya menyajikan profil ACTIVE + PUBLISHED; halaman detail tidak membocorkan draft atau data pribadi.
-- CTA profil hanya merender URL `cta` hasil komputasi server dari published profile dan published SiteConfiguration; jika kontak resmi tidak tersedia, CTA disembunyikan. CTA tidak membuat Booking atau penugasan kru.
-- Preview Admin profil menggunakan permission `cms.team_member.preview`, pemeriksaan scope revision, dan `Cache-Control: no-store`; tidak ada preview publik/shareable.
-- Filter dan paginasi memiliki kontrak query terdokumentasi.
-- Status publikasi dihormati API.
-- Portal internal dan Finance berada pada satu aplikasi admin dengan kontrol izin.
-- Tidak ada data privat yang bocor melalui URL atau API publik.
-- Semua tindakan memiliki hasil API yang didefinisikan.
-- Sitemap dan kontrak API diperbarui bersama saat rute/fitur berubah.
 
 ## 15. Dokumen terkait
 
