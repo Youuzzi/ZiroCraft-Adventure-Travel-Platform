@@ -206,7 +206,7 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `audit_events` | `id uuid`, `actor_type varchar(24)`, `actor_user_id uuid`, `actor_reference varchar(160)`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `subject_type varchar(40)`, `subject_id uuid`, `request_id varchar(128)`, `outcome varchar(16)`, `reason text`, `legal_basis_reference varchar(240)`, `source_ip inet`, `user_agent text`, `before_data jsonb`, `after_data jsonb`, `metadata jsonb`, `created_at timestamptz` | actor_type/outcome/action/created_at wajib; HUMAN mewajibkan actor_user_id dan actor_reference NULL; SYSTEM_WORKER/PROVIDER/BOOTSTRAP mewajibkan actor_user_id NULL dan actor_reference terisi; subject pair nullable tetapi harus berpasangan; request_id nullable untuk non-HTTP event dengan correlation reference pada metadata | append-only; SUCCESS/DENIED/FAILED; payload allowlist per action, redaksi PII/secrets; metadata tidak boleh menyimpan credential, full PII, evidence, storage key atau raw provider payload |
 | `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret; `identity.bootstrap.owner.completed` hanya marker non-secret + operation reference, bukan credential |
 
-## 9. Keputusan skema dan konfigurasi yang tetap terbuka
+## 9. Keputusan desain skema dan input aktivasi
 
 ### Keputusan yang sudah ditetapkan
 
@@ -226,13 +226,13 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 14. **Identifier:** Booking/Participant/Payment Transaction/Departure Reference terpisah; UUID internal + reference unik/stabil; payment bukan participant identity.
 15. **Storage/retention:** operational DB, departure history, restricted evidence archive terpisah; Legal Hold menangguhkan deletion hanya untuk subject yang tercakup.
 
-### Hal yang masih terbuka
+### Input eksternal yang belum memblokir desain skema
 
 1. Durasi retensi per kategori PII/evidence serta dasar hukum dan kewenangan Legal Hold yang wajib dipenuhi NUN sebelum policy retensi production diaktifkan.
 2. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika NUN menunjukkan ketentuan resmi spesifik dari otoritas terkait.
 3. Materi onboarding yang bukan keputusan schema: redaksi final kebijakan refund untuk CMS, kontak resmi, identitas visual/logo, dan dokumen merchant Midtrans.
 
-Keputusan DP tepat 50%, FULL 100%, refund Tigadewa, reschedule, forfeiture H-3/H-0, input NIK tanpa upload KTP, serta ledger alokasi nominal internal per peserta telah ditetapkan. Penyesuaian Meeting Point default nol. Masa berlaku BALANCE, exception under/overpayment, algoritme alokasi, locking, parameter PostgreSQL, dan mekanisme retensi teknis merupakan pekerjaan engineering ZiroCraft.
+Kebijakan komersial DP/FULL, refund, reschedule, H-3, identitas peserta, dan batas operasional NUN dimiliki oleh [Register Keputusan Bisnis D2](../business/client-decisions-and-open-items.md). D4 hanya mencatat konsekuensi physical schema yang sudah tersedia atau target additive yang disetujui; jangan mengubah keputusan bisnis menjadi CHECK universal jika policy tersebut hanya berlaku pada instalasi NUN. Invariant aggregate dan transaction boundary berada pada [D3](./domain-model-and-data-ownership.md), sedangkan kontrol PII/identity berada pada D8.
 
 ## 10. Perubahan schema SG-001 pada main
 
