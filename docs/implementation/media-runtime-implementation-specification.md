@@ -299,6 +299,22 @@ Urutan ini adalah dependency/acceptance sequence, bukan status pekerjaan atau ch
 
 UI media library/unggahan frontend harus mengikuti kontrak API khusus domain setelah DTO dan error semantics stabil. UI tidak boleh menetapkan purpose/status sebagai fakta otoritatif atau melewati completion/scanning server-side; detail interaksi UI berada pada [Spesifikasi Integrasi Frontend](./frontend-integration-specification.md).
 
+### 13.1 MediaAsset lifecycle migration dan worker activation gates
+
+For the MediaAsset retention/archive target, the generic release sequence in §4.1 is expanded into independent, ordered gates:
+
+1. Run M0 read-only inventory of MediaAsset/UploadIntent, CMS/Catalog associations, every Finance source FK consumer, Outbox, Retention/Legal Hold, provider object versions, and backup metadata. Record quarantined/unresolved rows; no mutation.
+2. Apply additive expand migration for nullable object-version/lifecycle fields, UploadIntent state/timestamps, typed Retention foundations, and archive/source-map tables only after their source dependencies exist. Reuse the existing Outbox table. Keep all new producers and workers disabled.
+3. Validate the upgrade path against a populated copy of the supported prior schema, not only an empty PostgreSQL database. Run catalog assertions for every field, nullability, FK/delete action, composite FK, CHECK, partial index, trigger, and function dependency. Resolve violations only through deterministic approved mapping; otherwise quarantine.
+4. Deploy compatible API code that rejects missing/unverified lifecycle provenance and enforces asset-wide latches. Verify upload/association/publish/MakeMediaPublic/public-delivery races before enabling API reservation producers.
+5. Prove provider object-version pinning, private ACL, encryption/key reference and recovery, checksum/read-back, exact-version absence, and restore reconciliation. Unversioned legacy objects remain no-action.
+6. Enable orphan-cleanup and Finance archive-copy producers/consumers independently with small allowlists, bounded concurrency, alerts, and dead-letter review. Never bundle original-object deletion into the first activation.
+7. Enable Finance proof resolution from VERIFIED archive only after exact source-map completeness, source-specific authorization/MFA/reason/audit, and RETENTION-MEDIA-009 pass.
+8. Enable original-object deletion only as a separate approval after archive verification, Legal Hold race tests, split-point restore drill, and exact-version provider deletion/absence proof. Set irreversible delete-start only after the final DB guard and immediately before external I/O.
+9. After each stage, reconcile DB rows against object storage and Outbox states, record migration/artifact/commit/operator/outcome, and preserve quarantine on ambiguity.
+
+A schema migration passing on an empty CI database does not prove populated-client safety. Rollback is forward recovery: never clear a committed asset deletion latch, delete a verified archive, detach Finance source FKs, or remove MediaAsset tombstones to restore an earlier application version.
+
 ## 14. Bukti penerimaan wajib sebelum aktivasi
 
 - Preflight read-only pada setiap DB target berisi data dan inventaris storage berversi.
