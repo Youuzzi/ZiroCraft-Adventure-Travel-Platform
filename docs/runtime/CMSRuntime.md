@@ -414,53 +414,11 @@ Audit actions:
 
 Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi konten privat, atau PII sembarang. Publikasi Outbox di-commit bersama state revision; aksi eksternal cache/index/storage dilakukan setelah commit.
 
-## 8. Test matrix and acceptance criteria
+## 8. Acceptance dan bukti pengujian
 
-| Test ID | Scenario | Expected result |
-|---|---|---|
-| CMS-TPL-001 | Unknown template key | Reject; no Page/revision created |
-| CMS-TPL-002 | Unknown field or component in snapshot | Reject; no arbitrary layout/content accepted |
-| CMS-TPL-003 | Unsupported template/schema version | Reject or explicit migration path; never silently reinterpret |
-| CMS-REV-001 | Update with stale expectedRevisionId | 409 conflict; no pointer change |
-| CMS-REV-002 | Two concurrent draft saves | Exactly one expected revision wins |
-| CMS-REV-003 | Edit after publish | New DRAFT; published snapshot remains unchanged |
-| CMS-PUB-001 | Publish wrong revision ID | Reject |
-| CMS-PUB-002 | Publish Page/SiteConfiguration with non-CMS_CONTENT, or TravelProduct with non-CATALOG_CONTENT, PENDING_SCAN, or non-PUBLIC media | Reject; transaction rolls back |
-| CMS-PUB-003 | Concurrent publish | Exactly one revision becomes PUBLISHED |
-| CMS-PUB-004 | Audit/outbox insert failure | Owner/revision pointer update rolls back |
-| CMS-PUB-005 | Unpublish | Public GET segera mengembalikan 404 dari published pointer/state PostgreSQL terkini; no-store pada mode lokal, provider cache invalidation bila cache eksternal aktif; history retained |
-| CMS-SITE-001 | Edit Navigation/FAQ source only | Public /public/site remains unchanged |
-| CMS-SITE-002 | Publish SiteConfiguration | Header/footer/navigation/FAQ switch atomically |
-| CMS-MEDIA-001 | Upload intent assigns CMS_CONTENT and PRIVATE quarantine; client cannot select purpose/visibility | Purpose and visibility are server-controlled; invalid client claims are ignored/rejected |
-| CMS-MEDIA-002 | Completion verifies exact object, MIME, size, checksum, and pinned version | Completion cannot claim CLEAN; asset remains PENDING_SCAN until authenticated scanner decision |
-| CMS-MEDIA-003 | Unauthenticated, wrong-workload, replayed, or cross-installation scanner callback | Reject; scan state and provenance remain unchanged |
-| CMS-MEDIA-004 | PUBLIC + PENDING_SCAN, CLEAN + PRIVATE, or CLEAN + PUBLIC without published revision association | No public delivery URL or binary response |
-| CMS-MEDIA-005 | CMS list/read/attach requests Catalog, PAYMENT_PROOF, REFUND_PROOF, EXPENSE_ATTACHMENT, Restricted Evidence, or unclassified assets | Deny/not-found without metadata leakage |
-| CMS-MEDIA-006 | Attempt to mutate/detach historical revision media association | Historical association remains immutable; replacement creates a new draft revision |
-| CMS-MEDIA-007 | CMS attach/publish/MakeMediaPublic/public delivery races with asset lifecycle reservation/start/tombstone | Recheck purpose, owner/revision, scan/visibility/latch, and all deletion fields under MediaAsset lock; reject any non-null deletion latch |
-| CMS-MEDIA-008 | CMS MakeMediaPublic command | Require cms.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CMS_CONTENT and valid CMS owner association; AuditEvent + Outbox commit atomically; never clear deletion latches |
-| MEDIA-PUBLIC-001 | Explicit owner approval for PRIVATE→PUBLIC | Only the domain MakeMediaPublic endpoint with exact manager permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, and AuditEvent can approve; upload-intent has no visibility input |
-| MEDIA-PUBLIC-002 | Purpose, scan-state, and owner-association gate | Only CLEAN CMS_CONTENT/CATALOG_CONTENT with valid owner association may be promoted; financial/restricted/wrong-purpose/orphan assets are denied; PUBLIC without published revision association is not delivered |
-| MEDIA-PUBLIC-003 | Atomic MakeMediaPublic promotion | PUBLIC visibility, cleared public_delivery_blocked_at, updated_at, AuditEvent, and media.asset.public_delivery_approved.v1 commit atomically; failure rolls back and identical replay does not duplicate event |
-| MEDIA-PUBLIC-004 | Scanner downgrade from CLEAN to REJECTED/QUARANTINED | Set delivery-revocation latch atomically; local delivery is denied by live PostgreSQL check + no-store, while provider cache is invalidated only when external cache mode is active; CLEAN rescan does not clear latch; explicit owner re-approval required |
-| MEDIA-PUBLIC-005 | Concurrent publish, MakeMediaPublic, and scanner transition | Serialize on MediaAsset lock; no publish or delivery uses stale scan/latch state |
-| MEDIA-PUBLIC-006 | CMS vs Catalog approval scope | CMS manager can approve CMS_CONTENT only; Catalog manager CATALOG_CONTENT only; asset-wide approval applies only to valid same-purpose associations; no cross-purpose/evidence exposure |
-| CAT-MEDIA-007 | Catalog MakeMediaPublic command | Require catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association; AuditEvent + Outbox are atomic |
-| CAT-MEDIA-008 | Catalog media operations race with deletion reservation/start/tombstone | Attach/publish/MakeMediaPublic/delivery reject reserved, delete-started, or tombstoned assets under row lock; historical revision associations remain immutable |
-| CMS-NAV-001 | Parent from another menu or navigation cycle | Reject |
-| CMS-SEO-001 | Slug rename | SlugRedirect created atomically; no redirect cycle |
-| CMS-PUB-006 | Publish succeeds but optional provider cache consumer fails | Publication remains committed; provider-mode outbox retry repairs external cache; local no-store/live-DB delivery does not depend on this consumer |
-| CMS-PUB-007 | Public Site/Page/Team DTO allowlist | Only documented published fields and safe PublicMediaRef; no PII/private contact, draft, storage key, object version, provider ID, or raw bucket URL |
-| CMS-TEAM-021 | TeamMemberProfile preview requires authenticated session, cms.team_member.preview, and owner/revision scope | Deny outside scope; response is `Cache-Control: no-store`; no draft data, public media URL, or public/CDN cache exposure |
-| CMS-TEAM-025 | Profile publish/unpublish/archive/reorder and SiteConfiguration contact change | Local public read uses live PostgreSQL state + no-store; durable Outbox invalidation is provider/cache-mode only and retries are idempotent; stale CDN content cannot survive lifecycle/contact changes when such cache is enabled |
-| CMS-TEAM-026 | TEAM_DIRECTORY Page content and TeamMemberProfile list use separate published sources | Published PageRevision supplies title/intro/editorial teamSummary; GET /public/team-members supplies ACTIVE/published cards only; profile changes never mutate Page snapshot or auto-recalculate editorial stats |
+Test ID, skenario, assertion, negative case, dan traceability CMS/Catalog/Media dimiliki D10 — [Strategi Testing Backend](../testing/TestingStrategy.md), khususnya suite CMS, Team Directory, Catalog, dan Media serta matriks traceability. Dokumen ini tetap menjadi pemilik behavior runtime dan batas aktivasi; skenario pengujian tidak disalin ke D9 agar tidak ada dua katalog acceptance.
 
-Required evidence:
-- unit tests for template registry and DTO validation;
-- PostgreSQL integration tests for revision pointers, partial unique draft index, publish concurrency, media FK and rollback;
-- authorization tests for each permission and resource scope;
-- public non-disclosure tests for draft/private/restricted media;
-- outbox idempotency and cache invalidation tests.
+Sebelum CMS runtime diaktifkan, bukti yang relevan harus mencakup revision/publish transaction, permission dan resource scope, purpose/scan/visibility association, rollback/audit/Outbox, serta public delivery dan cache behavior sesuai mode deployment. Kriteria dan ID pengujiannya mengikuti D10; status hasil eksekusi dan exact SHA dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ## 9. Explicit V1 exclusions
 
