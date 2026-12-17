@@ -1,140 +1,50 @@
-# Rencana Implementasi Runtime SG-008
+# Rencana Implementasi Runtime Media SG-008
 
-> Status: **Media Runtime SG-008 sudah tersedia pada `main`, tetapi belum memenuhi seluruh gerbang aktivasi/production.** PR #137 sudah merged; `main` memiliki shared Media runtime, CMS Page, Team Directory, lifecycle schema, MediaAssetVariant, Media Cleanup Worker, dan Media Cache Invalidation Worker. Dokumen ini mencatat rencana dan status aktual tanpa mengubah kontrak kanonis purpose, schema, batas API, invariant keamanan, atau kriteria penerimaan.
+> Dokumen ini hanya mengatur urutan penyelesaian dan aktivasi Media Runtime. Kontrak teknis kanonis berada pada [Media Runtime Implementation Specification](./media-runtime-implementation-specification.md); kontrak API per domain pada D5; acceptance/release gate pada [Backend Testing Specification (D10)](./backend-testing-specification.md); status pekerjaan, blocker, PR, commit, dan test evidence aktif hanya pada [Implementation Progress Checklist (T)](./implementation-progress-checklist.md).
 
-> **Status tracking:** rincian status runtime, test, dan environment pada dokumen ini adalah provenance snapshot; progres implementasi aktif dicatat pada [Implementation Progress Checklist](./implementation-progress-checklist.md). PR #137 sudah merged ke `main`; status runtime harus dibaca dari exact source `main`, bukan dianggap PR-only.
->
-> Implementasi runtime telah mendapat otorisasi. Perubahan yang bertentangan dengan kontrak kanonis tetap harus diajukan sebagai discrepancy terpisah dengan bukti dan dampak.
+## 1. Baseline dan sumber kebenaran
 
-## 1. Sumber kebenaran dan pengendalian perubahan dokumen
+- PR #137 telah merged ke `main` pada 17 Desember 2026.
+- Baseline source setelah merge: `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`, 120 Prisma models/tables, 37 migration directories; CI #3428 SUCCESS pada exact SHA tersebut.
+- Baseline source/CI tersebut bukan bukti populated database, staging/VPS, production, restore drill, provider onboarding, atau current branch CI.
+- Shared Media Runtime, CMS Page/Team Directory media association, safe variants, scanner/variant/cleanup lifecycle, dan public delivery backend tersedia pada source `main`. Rincian exact runtime settings, role, locking, lifecycle, failure handling, dan capability boundaries hanya dimiliki D9 parent.
+- Jangan menyalin status implementasi ke dokumen ini. Perubahan status hanya dicatat pada T.
 
-Spesifikasi kanonis yang mengatur implementasi:
+## 2. Gerbang sebelum aktivasi per environment
 
-- [Desain Isolasi Purpose Media CMS SG-008 V1](./cms-media-purpose-isolation-design.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
-- [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md) — perilaku publikasi CMS, revision, media, dan delivery publik.
-- [Kontrak API CMS/Catalog/Scheduling V1](../api/api-contracts-cms-catalog-scheduling-v1.md) — route, DTO, response, permission, dan error kanonis.
-- [Matriks Otorisasi Backend](./backend-authorization-matrix.md) — penegakan permission dan resource scope.
-- [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md) — kepemilikan modul, port, transaction context, Outbox, dan penanganan kegagalan.
-- [Spesifikasi Pengujian Backend](./backend-testing-specification.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
-- [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
-- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
+1. **Database preflight:** jalankan MediaAsset purpose/lifecycle preflight dengan credential read-only pada setiap database target berisi data. Catat exact migration ledger, catalog assertions, dan hasil query. CI pada database bersih tidak menggantikan preflight target.
+2. **Storage preflight:** inventarisasikan seluruh objek yang direferensikan; cocokkan exact object version, size, checksum, MIME, purpose, owner, dan association. Jangan menebak provenance, meng-copy otomatis, atau menghapus objek ambigu/yatim/lintas purpose.
+3. **Runtime lokal:** verifikasi filesystem persisten, ownership/permission direktori, kapasitas, ClamAV, worker process, reverse proxy, HTTPS, dan no-store. NUN V1 memakai local filesystem + ClamAV; object-storage/scanner/CDN provider hanya diperlukan jika instalasi secara eksplisit memilih mode provider.
+4. **Security dan recovery:** verifikasi secret aktif, principal in-process `SYSTEM_WORKER`, database capability grants yang digunakan, backup/restore, monitoring, retry/alert, dan runbook rollback. Jangan membuat worker/role/service tambahan di luar kontrak D9.
+5. **Acceptance:** luluskan unit, PostgreSQL lifecycle/concurrency, storage/scanner contract, authorization/CSRF, domain API, dan E2E yang diwajibkan D10. Bukti harus berasal dari exact commit/environment yang akan diaktifkan.
 
-Selama tahap Docs-First, dokumen kanonis boleh direvisi melalui PR dokumentasi yang ditinjau untuk memperbaiki konflik, keputusan baru, atau bukti yang terverifikasi. Setelah kontrak disetujui sebagai baseline implementasi, PR runtime tidak boleh mengubahnya secara diam-diam. Jika kode menunjukkan kontradiksi/kebutuhan baru, hentikan pekerjaan terkait dan ajukan perubahan terpisah dengan bukti, dampak, dan persetujuan.
-
-Beberapa kalimat status pra-SG-008 pada spesifikasi CMS/API/Authorization lama menyebut migration purpose masih hilang atau menjadi blocker. Kalimat tersebut menggambarkan keadaan saat dokumen dibuat. PR #46 telah menggabungkan schema purpose dan DB guard; rencana ini mencatat keadaan terbaru tanpa menganggap seluruh runtime sudah tersedia.
-
-## 2. Kondisi repository yang telah diverifikasi
-
-### 2.1 Database
-
-Telah digabung ke main:
-
-- PR #44 — penutupan desain engineering SG-008.
-- PR #46 — field purpose Prisma, MediaAssetUploadIntent, pemeriksaan purpose/visibility, typed target FK baseline, financial claim terikat sumber, lima purpose-association triggers, tiga asset/upload-intent lifecycle/immutability/visibility triggers, tiga financial-claim triggers, dan dua deferred integrity/claimed-source constraint triggers. Total ada 13 trigger SG-008 yang diperiksa catalog assertion. Team Directory menambahkan purpose-association trigger keenam; trigger lifecycle/pointer/publication khusus Team merupakan tambahan terpisah. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS beserta typed FK/CHECK dan claim/source-binding sudah tersedia di `main` melalui M3B; jangan membuat migration additive duplikat. Perubahan ini bukan purpose-association trigger baru.
-- CI PR #46 #47846784125 lulus; CI push main #47847232577 lulus.
-
-Baseline historis `main` setelah PR #138: 28 migration directories dan 114 Prisma models/tables pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; baseline saat ini `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` memiliki 37 migrations/120 models dan CI #3428 SUCCESS. Angka 100 tabel/model, 876 scalar columns, dan delapan migration merupakan snapshot historis sebelum M1–M3.
-
-- Snapshot historis sebelum M1–M3: 100 tabel/model dan 876 scalar columns.
-- 187 foreign key (33 composite).
-- 122 unique index non-primary (25 partial/expression).
-- 48 operational index, 198 CHECK constraint, dan 53 trigger setelah constraint scope checklist eksekusi SG-003.
-
-Tidak ada database production yang dimigrasikan. Migration berhenti jika menemukan asset keuangan ambigu/yatim/lintas purpose/dipakai ulang, purpose/visibility tidak valid, atau metadata storage tidak valid. Migration tidak menebak provenance dan tidak menyalin objek secara otomatis.
-
-### 2.2 Aplikasi API
-
-`main` saat ini memiliki DatabaseModule, HealthModule, IdentityAccessModule, MediaModule, CmsModule, dan CatalogModule; MediaModule menyediakan shared storage gateway, MediaRuntimeService, MediaScanWorker, MediaVariantWorker, MediaCacheInvalidationWorker, MediaCleanupWorker, serta public-delivery/cache foundation. CMS dan Catalog menyediakan route Media Library per domain dengan route upload-intent, complete, list/detail metadata Media Library, dan make-public per domain. Completion CMS dan Catalog memakai use case terpisah yang memvalidasi purpose serta pembuat upload intent; pengujian unit menutup akses silang purpose dan actor. List/detail hanya mengembalikan metadata aman dan selalu membatasi query ke purpose domain, tanpa storage key. Make-public memakai permission domain, CSRF, MFA step-up, reason, expectedUpdatedAt, dan Idempotency-Key serta tetap menegakkan CLEAN, safe variants, dan owner association pada MediaVisibilityService. Endpoint rescan kini tersedia sebagai retry aman untuk `PENDING_SCAN` dengan pinned object version; terminal scan outcome tidak dapat di-reset. Asosiasi media TeamMemberProfile per revision dan `PageRevisionMedia` CMS Page sudah diimplementasikan pada branch PR #137. Asosiasi Gallery/Navigation serta Catalog product/paket masih merupakan gap terpisah. Integrasi CMS Page lokal telah memiliki E2E upload hingga public GET/unpublish; cakupan domain lain dan bukti target deployment tetap harus dinilai berdasarkan acceptance. Branch belum di-merge.
-
-Kontrak API tetap menetapkan endpoint yang dibatasi per domain. Jangan membuat endpoint upload/attach generik `/media`.
-
-## 3. Gerbang wajib sebelum aktivasi runtime
-
-1. **Preflight data target:** jalankan `packages/database/prisma/preflight/media_asset_purpose_preflight.sql` menggunakan credential read-only terhadap setiap database target yang berisi data. CI hanya memvalidasi script pada database bersih; CI tidak memeriksa database developer, staging, atau production.
-2. **Preflight storage:** verifikasi setiap objek yang direferensikan tersedia, semantik versi immutable/write-once didukung, dan byte aktual cocok dengan size/checksum/MIME yang tersimpan. Catat manifest berversi. Hentikan proses jika ada objek hilang, checksum mismatch, provenance tidak diketahui, penggunaan lintas purpose, atau penggunaan ulang asset keuangan dalam purpose yang sama.
-3. **Pilihan runtime NUN V1:** gunakan filesystem persisten lokal, ClamAV, pemrosesan JPEG/PNG lokal, dan backend public delivery yang tersedia pada `main` setelah PR #137 di-merge. Verifikasi kapasitas, permission filesystem, mount persisten, daemon ClamAV, reverse proxy, dan no-store sebelum aktivasi. Adapter object storage/scanner/CDN provider hanya dipilih dan diverifikasi bila instalasi lain memang mengaktifkan mode provider; bukan prasyarat NUN V1.
-4. **Provisioning keamanan:** V1 memakai principal in-process `SYSTEM_WORKER` per instalasi dengan capability per handler. Pertahankan database capability roles Media Runtime yang sempit hanya untuk operasi yang ditegakkan SQL grants/triggers (scan, variant, delivery/public-read, cleanup, dan cache invalidation provider-only); role tersebut bukan service/worker terpisah. Sediakan secret/credential yang benar-benar dipakai mode aktif, permission filesystem persisten, monitoring, serta retry penghapusan. Private bucket policy dan cache invalidation eksternal hanya berlaku bila mode provider/CDN diaktifkan.
-5. **Pengujian runtime:** PostgreSQL claim/concurrency test, scanner failure/retry test, negative authorization test, storage adapter contract test, dan domain E2E test harus lulus sebelum aktivasi.
-
-## 4. Arsitektur runtime
-
-Pertahankan infrastruktur media netral vendor dan kepemilikan domain yang eksplisit:
-
-- **MediaStoragePort:** membuat target upload privat satu objek; memverifikasi objek terunggah; membaca byte immutable tepat untuk scan; mengembalikan referensi delivery opaque; menghapus versi objek tepat secara idempoten.
-- **MediaScanPort / MediaScanWorker:** memproses upload job terverifikasi, memindai versi objek immutable yang sama, dan memperbarui scan status hanya melalui scanner identity terautentikasi.
-- **MediaAssetRepository:** query metadata dan purpose/owner/reference; tidak mengekspos storage credential atau raw storage key.
-- **MediaDeliveryService:** menegakkan purpose, visibility, status CLEAN, revision publikasi aktif, usage role, dan resource scope sebelum mengembalikan referensi delivery berumur pendek.
-- Domain service memiliki pembuatan upload intent, completion, attachment, claim, dan otorisasi read. Shared media layer tidak memiliki keputusan bisnis CMS, Catalog, Payment, Refund, atau Finance.
-- Seluruh pemanggilan storage/scanner eksternal dilakukan di luar transaksi PostgreSQL. Gunakan Outbox/retry untuk side effect eksternal.
-
-### 4.1 Alur kanonis
-
-1. Domain service mengautentikasi actor/resource dan menentukan purpose/visibility di server.
-2. Satu transaksi DB membuat MediaAsset (PENDING_SCAN), MediaAssetUploadIntent (AUTHORIZED), audit, dan Outbox job.
-3. Setelah commit, MediaStoragePort mengembalikan target upload write-only satu objek berumur pendek pada private quarantine.
-4. CMS/Catalog menggunakan endpoint complete khusus domain yang sudah ada. Server memverifikasi byte aktual, checksum, MIME, ukuran, dan versi objek immutable, lalu mengubah intent menjadi UPLOADED dan mengantrekan scan.
-5. Refund/Finance mempertahankan endpoint claim/finalization domain yang sudah ada. Endpoint PaymentSubmission hanya berlaku pada ekstensi pembayaran manual generik dan tidak digunakan NUN V1. Endpoint memverifikasi objek terunggah dan mengantrekan scan bila diperlukan; selama scan status belum CLEAN, endpoint mengembalikan MEDIA_SCAN_PENDING yang dapat dicoba ulang tanpa membuat asosiasi sumber atau mengklaim intent.
-6. Authenticated scanner worker membaca versi objek immutable yang tepat dan menetapkan CLEAN, REJECTED, atau QUARANTINED.
-7. CMS/Catalog hanya dapat attach asset CLEAN dalam purpose masing-masing. Claim bukti/lampiran keuangan hanya satu kali dan atomik dengan asosiasi Booking, RefundPayoutAttempt, atau Expense yang tepat.
-8. Delivery publik hanya untuk CMS_CONTENT/CATALOG_CONTENT + PUBLIC + CLEAN + revision publikasi aktif + usage role yang diizinkan. Purpose keuangan dan RestrictedEvidence tidak pernah masuk daftar CMS/Catalog atau delivery publik.
-
-### 4.2 Batas API domain
-
-Gunakan path dan permission yang sudah ada pada kontrak API:
-
-- CMS: POST /admin/cms/media/upload-intents, POST /admin/cms/media/{mediaAssetId}/complete, GET /admin/cms/media, GET /admin/cms/media/{mediaAssetId}, POST /admin/cms/media/{mediaAssetId}/make-public, POST /admin/cms/media/{mediaAssetId}/rescan. Rescan hanya mengantrekan ulang PENDING_SCAN yang belum memiliki job aktif. Asosiasi media TeamMemberProfile per revision telah diimplementasikan melalui TeamMemberProfile service; asosiasi CMS Page/Gallery/Navigation tetap terpisah dan belum tersedia sebagai alur lengkap.
-- Catalog: POST /admin/catalog/media/upload-intents, POST /admin/catalog/media/{mediaAssetId}/complete, GET /admin/catalog/media, GET /admin/catalog/media/{mediaAssetId}, POST /admin/catalog/media/{mediaAssetId}/make-public, POST /admin/catalog/media/{mediaAssetId}/rescan. Rescan hanya mengantrekan ulang PENDING_SCAN yang belum memiliki job aktif; asosiasi media Catalog ke produk/paket belum tersedia sebagai alur lengkap.
-- Payment (ekstensi generik untuk instalasi pembayaran manual; tidak aktif pada NUN V1): POST /public/bookings/{bookingReference}/payment-proof-upload-intents, lalu POST /public/bookings/{bookingReference}/payment-submissions. NUN V1 menggunakan Midtrans tanpa upload bukti pelanggan atau PaymentSubmission.
-- RefundPayoutException: POST /admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents, lalu POST .../{uploadIntentId}/complete (sudah tersedia pada `main`); keputusan verify/reject dan pembacaan proof tetap memakai route exception yang sama.
-- Finance: POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, lalu PUT /admin/finance/expenses/{expenseId}/attachment.
-
-Purpose dan visibility tidak pernah dapat dipilih client. Tidak ada route yang menerima pasangan generic resource type/resource ID. Binary read memiliki permission terpisah; metadata read tidak otomatis memberi akses binary.
-
-## 5. Kebijakan file dan storage
-
-- CMS_CONTENT/CATALOG_CONTENT: hanya JPEG dan PNG.
-- PAYMENT_PROOF/REFUND_PROOF/EXPENSE_ATTACHMENT: JPEG, PNG, dan PDF.
-- Maksimum 10 MiB per objek; gambar maksimum 12.000 px per sisi dan 40 MP total; PDF maksimum 20 halaman.
-- Tolak HEIC, SVG, GIF/gambar animasi, arsip, executable, file office bermacro, MIME tidak dikenal, ekstensi/MIME tidak cocok, PDF rusak/berpassword/active-content, dan ancaman scanner.
-- Hapus metadata EXIF/lokasi gambar dan buat safe variant untuk delivery.
-- Upload capability: 15 menit, satu objek, write-only, tanpa list/read/overwrite. Asset UPLOADED yang sudah diverifikasi tidak kedaluwarsa hanya karena TTL capability kemudian lewat.
-- Jangan pernah mengekspos storage_key, bucket URL, credential scanner, private signed URL, byte bukti, atau PII pada log, metadata audit, DTO publik, atau pesan error.
-- RestrictedEvidenceRecord generik, bila diaktifkan oleh policy instalasi yang sah, tetap menjadi subsistem terenkripsi terpisah dan bukan MediaAsset. NUN V1 tidak membuat evidence identitas/KTP.
-
-## 6. Urutan implementasi
+## 3. Urutan penyelesaian implementasi
 
 | Tahap | Pekerjaan | Bukti keluar |
 |---|---|---|
-| 1 | Jalankan preflight DB/storage target aktual dan buat manifest berversi | Tidak ada blocker atau manifest split/quarantine yang ditinjau; bukti checksum/versi objek |
-| 2 | Definisikan TypeScript port netral provider dan adapter contract | Unit + contract test dengan fake adapter deterministik |
-| 3 | Implementasikan storage dan scanner adapter | Private quarantine, versi objek immutable, authenticated scan, fail-closed retry test |
-| 4 | Implementasikan Media infrastructure service dan worker | Lifecycle intent, verifikasi, scan queue, cleanup/outbox, tidak ada kebocoran raw key |
-| 5 | Implementasikan route/service media domain CMS dan Catalog | List/create/complete/attach/read dengan scope serta integrasi publikasi |
-| 6 | Implementasikan route bukti/lampiran Payment, Refund, Finance | Target binding tepat, claim satu kali, idempotency, audit, permission binary-read |
-| 7 | Implementasikan public delivery dan cache invalidation | Hanya media CMS/Catalog CLEAN/PUBLIC pada revision aktif yang dapat di-deliver |
-| 8 | Jalankan seluruh security, concurrency, migration, adapter, API, dan E2E suite | Seluruh kriteria penerimaan pada desain SG-008 lulus |
-| 9 | Aktifkan per environment | Secret, backup/restore, monitoring, retensi, legal hold, dan runbook rollback terverifikasi |
+| 1 | Tutup preflight database dan storage target | Exact migration/catalog evidence, object manifest, checksum/version reconciliation, seluruh blocker diputuskan tanpa destructive guess |
+| 2 | Verifikasi runtime lokal yang sudah tersedia pada main | Persistent filesystem, ClamAV, scanner/variant/cleanup worker, role boundary, no-store, health/monitoring |
+| 3 | Tutup integrasi CMS/Catalog yang masih menjadi gap | Domain upload-intent/complete/list/detail, safe variant, association/publish/unpublish, authorization dan E2E |
+| 4 | Tutup proof lifecycle RefundPayoutException | Proof upload/complete/read, exact payout-attempt binding, scan boundary, audit dan authorization |
+| 5 | Implementasikan Finance Expense attachment dan PaymentException RETURN_FUNDS proof/claim bila masuk scope yang disetujui | Target binding, claim satu kali, idempotency, audit, private binary-read, PostgreSQL concurrency/E2E |
+| 6 | Implementasikan association Gallery/Navigation dan Catalog product/paket hanya setelah kontrak domain disetujui | Association revision/owner yang tepat, publication guard, no cross-purpose reuse |
+| 7 | Integrasikan UI frontend ke kontrak D5/D7 | UI tidak mengarang purpose, tidak mengakses raw storage key, menampilkan scan/publish/error state secara benar |
+| 8 | Aktifkan per environment | Preflight, security, backup/restore, monitoring, rollback, dan exact deployment evidence lengkap |
 
-UI media library/unggahan frontend harus terintegrasi terhadap kontrak API khusus domain yang stabil setelah DTO dan error semantics diimplementasikan. UI tidak boleh mengarang nilai purpose sisi client atau melewati completion/scanning server-side.
+## 4. Batas scope NUN V1
 
+- Tidak ada upload bukti pembayaran pelanggan atau PaymentSubmission; pembayaran NUN V1 menggunakan Midtrans.
+- Tidak ada upload foto KTP atau identity evidence melalui MediaAsset; NIK diketik dan dilindungi sesuai D8.
+- Tidak ada generic upload/attach endpoint atau pemilihan purpose/visibility dari client.
+- Tidak ada public bucket, raw storage key, public signed URL permanen, atau asset reuse lintas purpose.
+- Tidak ada Finance archive/original-delete worker atau generic Booking/Participant retention/Legal Hold runtime pada NUN V1.
+- Tidak ada purpose `OPERATIONAL_PRIVATE` sampai association Operations/Crew dirancang dan disetujui secara terpisah.
+- Cache invalidation eksternal dan provider adapter tidak menjadi prasyarat mode local NUN V1.
+- Jangan menambah worker, database role, service, atau infrastruktur baru tanpa kebutuhan keamanan/operasional yang konkret dan disetujui.
 
-### 6.1 Status implementasi pada `main` setelah PR #137 di-merge
+## 5. Referensi kanonis
 
-PR #137 sudah merged. Status runtime pada `main` saat ini:
-
-- **Tersedia pada `main`:** shared MediaStorageGateway (create-only upload, server verification, exact-version read/delete, inspect-absence), MediaRuntimeService create/complete untuk CMS/Catalog dan completion REFUND_PROOF yang terikat ke RefundPayoutException, authenticated MediaScanWorker, MediaVariantWorker, MediaCacheInvalidationWorker, MediaCleanupWorker, public delivery backend, asosiasi media CMS Page (`PageRevisionMedia`) dan TeamMemberProfile per revision, expiry sweep, Outbox lease/retry, pemeriksaan RetentionSubject/Assignment khusus MEDIA_ASSET, Legal Hold/association, reservation, exact-version cleanup, dan tombstone.
-- **Sudah diuji pada level kode/SQL di branch:** storage gateway contract tests, cleanup worker unit tests, PostgreSQL lifecycle/role-boundary assertions, tombstone guards, race guard untuk penambahan Legal Hold dan RetentionAssignment setelah reservation, serta E2E CMS Page lokal menggunakan PostgreSQL dan filesystem nyata dari upload, scan boundary deterministik, varian PNG, asosiasi revision, approval PUBLIC, publish, public HTTP GET, unpublish, hingga URL lama 404. Hasil CI exact HEAD harus dilihat terpisah; commit sebelumnya tidak menjadi bukti untuk HEAD baru.
-- **Belum menjadi bukti target deployment:** preflight terhadap database target berisi data, inventory/consistency filesystem persisten, provisioning ClamAV pada VPS, reverse proxy/no-store, staging contract/E2E, backup/restore, dan operational alerting. Provider capability manifest, private bucket, serta CDN provisioning hanya diperlukan jika mode provider dipilih; CDN eksternal bukan prasyarat NUN V1.
-- **Masih tersisa pada runtime:** upload/claim/read untuk Finance Expense attachment dan PaymentException RETURN_FUNDS; asosiasi Gallery/Navigation serta Catalog product/paket; perluasan safe-variant lintas tipe/domain; pengujian end-to-end domain selain CMS Page; workflow approval RetentionAssignment berdasarkan keputusan legal nyata; revoke UPLOADED oleh owner dan grace period dari `uploaded_at`; generic Booking/Participant retention, Finance archive, rekonsiliasi serta E2E lintas domain. MakeMediaPublic dan public delivery CMS Page lokal telah tercakup dalam E2E pada `main`, tetapi belum menjadi bukti staging/production.
-
-Cleanup worker tidak mengarang policy. Tanpa RetentionSubject/RetentionAssignment yang disetujui dan retained_until yang telah lewat, worker tidak menghapus. Upload tanpa pinned version hanya dapat dilanjutkan setelah provider membuktikan quarantine key kosong; object version yang ditemukan atau hasil lookup ambigu berarti fail-closed.
-
-## 7. Hal yang tidak termasuk pada tahap implementasi ini
-
-- Tidak ada perubahan taksonomi purpose SG-008, schema, batas route API, atau permission.
-- Tidak ada purpose OPERATIONAL_PRIVATE sampai asosiasi Operations/Crew nyata dirancang secara terpisah.
-- Tidak ada page builder CMS atau unggahan HTML/CSS/JS bebas.
-- Tidak ada delivery langsung dari public bucket atau penggunaan ulang asset lintas domain secara generik.
-- Tidak ada aktivasi production sebelum preflight target dan gerbang provider/scanner lulus.
-- Tidak ada pengeditan sumber desain/baseline yang telah disetujui melalui PR implementasi biasa.
+- D9: [Media Runtime Implementation Specification](./media-runtime-implementation-specification.md), [CMS Runtime](./cms-runtime-implementation-specification.md), [RefundPayoutException Runtime](./refund-payout-exception-runtime-specification.md), [Media Runtime Provisioning](../operations/media-runtime-provisioning.md), [Backup and Recovery](../operations/backup-and-recovery-v1.md), [Operational Readiness](./operational-readiness-specification.md).
+- D5: [API Contracts V1](../api/api-contracts-v1.md), [CMS/Catalog/Scheduling API](../api/api-contracts-cms-catalog-scheduling-v1.md), [Operations/Finance/Outbox API](../api/api-contracts-operations-finance-outbox-v1.md).
+- D10: [Backend Testing Specification](./backend-testing-specification.md).
+- T: [Implementation Progress Checklist](./implementation-progress-checklist.md).
