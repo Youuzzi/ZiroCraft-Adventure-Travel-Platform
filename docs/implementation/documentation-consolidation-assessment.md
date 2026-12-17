@@ -1367,3 +1367,7 @@ Audit D10 menemukan RETENTION-POLICY/WORKER/AUTH serta race tests generic ditemp
 ## 6.37 CMS runtime specification maintenance boundary
 
 CMS Runtime previously required every implementation PR to update the spec, API contract, data traceability, authorization matrix, integration contracts, and tests together regardless of whether those contracts changed. This conflicted with the approved governance that stable design documents remain unchanged unless a real decision/contract/design/defect requires correction. The instruction has been narrowed: update only affected canonical documents when their content changes; record progress/PR/CI/environment evidence in T; update D10 only when acceptance or release gates change.
+
+## 6.38 RefundPayoutException dependency status
+
+RefundPayoutException runtime appendix sebelumnya menutup dengan kalimat bahwa M3C, M3D, dan SG-008 completion/scanning tetap merupakan paket terpisah tanpa membedakan statusnya. Ini berpotensi membuat pembaca mengira shared Media Runtime masih merupakan pekerjaan M3B2 yang belum tersedia. Penutup kini membedakan: M3C typed reconciliation sudah memiliki subset persistence/service pada main; M3D Finance export tetap scope terpisah; SG-008 completion/scanning tersedia sebagai shared Media Runtime dan telah terintegrasi pada proof path M3B2 melalui PR #137.
