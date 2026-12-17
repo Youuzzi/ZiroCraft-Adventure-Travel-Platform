@@ -193,6 +193,38 @@ Alur dan endpoint pada subsection ini adalah kontrak integrasi dengan backend Te
 - Response upload intent mengembalikan `uploadTarget.method` (`PUT` atau `POST`), `uploadTarget.url`, `uploadTarget.headers`, dan `uploadTarget.expiresAt`. Uploader wajib memakai method dan seluruh headers persis dari response, mengirim raw File bytes (bukan multipart/form-data) dengan `credentials: 'omit'` dan redirect error. Pada adapter filesystem lokal, URL capability adalah endpoint raw-upload backend; pada adapter provider, URL dapat berasal dari origin storage provider. Jangan mengirim session cookie atau CSRF token ke endpoint capability, dan jangan mengirim byte file ke endpoint JSON NestJS. Setelah transfer selesai, panggil `complete` dengan body kosong. Response complete masih dapat berstatus `PENDING_SCAN`; refresh `GET /admin/cms/media/{mediaAssetId}` atau list untuk membaca status terbaru karena tidak ada endpoint polling khusus. Jangan menampilkan sukses siap-publikasi sebelum server mengembalikan state yang sesuai. Untuk adapter lokal, konfigurasi CORS backend harus mengizinkan origin Admin dan header Content-Type; untuk adapter provider, konfigurasi CORS provider mengikuti method dan headers capability.
 - Frontend jangan membangun public image URL dari `mediaAssetId`, object key, object version, atau URL upload capability. Render hanya PublicMediaRef/delivery reference yang disediakan response publik. Upload target singkat hanya untuk transfer file dan tidak boleh dipakai sebagai URL tampilan.
 
+
+### 6.4 Pengalaman publik dan aturan konten Team Directory
+
+Team Directory adalah katalog profil profesional publik, bukan HR, akun kru, penjadwalan ketersediaan, booking, atau assignment guide. Kategori penyimpanan kanonis adalah `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI dapat dilokalkan melalui registry terkontrol. Kategori tanpa profil ACTIVE/PUBLISHED tidak perlu ditampilkan sebagai filter.
+
+Kartu profil dapat menampilkan foto utama, nama, role label, ringkasan pengalaman, trip count, spesialisasi, serta rating/review jika tersedia. Detail profil dapat memuat galeri, biografi terbatas, area operasi, pengalaman/tahun mulai, trip count, kredensial/sertifikasi yang telah ditinjau Admin, dan CTA konsultasi. Semua field opsional kecuali nama. Field null disembunyikan; angka nol yang diinput eksplisit tetap sah. `ratingValue` dan `reviewCount` harus sama-sama null bila tidak ditampilkan; jika diisi, rating 0–5 dan reviewCount integer minimal 1. Trip count integer non-negatif; tahun mulai pengalaman valid dan tidak di masa depan. Rating, review, pengalaman, dan trip count adalah klaim editorial/manual, bukan agregasi otomatis dari Booking/Departure/Review.
+
+Heading, intro, dan `teamSummary` (totalMembers/totalTrips/averageRating) berasal dari published CMS PageRevision `TEAM_DIRECTORY`, sedangkan profile cards berasal dari TeamMemberProfile ACTIVE/PUBLISHED. Perubahan profil tidak mengubah snapshot statistik Page secara otomatis. Admin memeriksa kebenaran klaim dan izin publikasi foto/biodata sebelum publish.
+
+### 6.5 CTA WhatsApp — bukan booking
+
+Label CTA V1 adalah **“Konsultasi Private Trip”**. CTA membuka WhatsApp resmi NUN dengan pesan yang dibentuk server dari profil published yang sedang dibuka. Nomor tujuan hanya berasal dari `contact.whatsappNumber` pada published SiteConfigurationRevision, diverifikasi saat onboarding dan disimpan E.164. Jika kontak resmi tidak tersedia, `cta: null` dan UI menyembunyikan CTA; tidak ada fallback ke nomor profil/staf, source, draft, query string, atau nomor contoh.
+
+Template pesan awal V1:
+
+> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
+>
+> Berikut gambaran perjalanan yang ingin saya rencanakan:
+> - Tujuan/gunung:
+> - Tanggal rencana:
+> - Jumlah peserta:
+> - Durasi perjalanan:
+>
+> Mohon arahan dan informasi lebih lanjut. Terima kasih!
+
+Server membentuk URL `https://wa.me/{internationalDigits}?text={urlEncodedMessage}`; nomor berasal dari E.164 dengan tanda `+` dihapus dan pesan di-URL-encode UTF-8. Nama diisi dari profil published; role label tidak dimasukkan. CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity hold, pembayaran, penugasan guide, webhook, atau delivery/read receipt.
+
+### 6.6 Di luar cakupan Team Directory V1
+
+Tidak termasuk customer-submitted rating/review, statistik otomatis dari transaksi, kalender ketersediaan/shift/absensi, HR/payroll, booking atau assignment guide, komisi, chat internal, WhatsApp API automation/delivery receipt, verifikasi sertifikasi pihak ketiga, atau portal akun publik bagi guide.
+
+
 ## 7. Integrasi media Admin SG-008
 
 Route CMS/Catalog Media yang dicantumkan pada bagian ini tersedia pada backend `main` setelah PR #137 di-merge. Repository frontend terpisah belum memiliki Media Library Admin atau uploader yang terintegrasi; bagian ini tetap menjadi kontrak implementasi UI.
@@ -466,43 +498,13 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 | FEA-IAM-010 | 401/403/409/422/429 | Error aman, dapat ditindaklanjuti, tanpa secret/PII mentah |
 | FEA-IAM-011 | Staff directory read | Filter/pagination allowlist; lifecycle status tampil; credential dan PII tidak perlu tidak pernah dirender |
 
-Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS, IAM-BOOT, IAM-LIFE, IAM-SESSION, IAM-RBAC, dan IAM-MFA-ADMIN. Browser E2E untuk seluruh alur Admin Identity belum tersedia pada baseline frontend.
+Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, IAM-RBAC, dan IAM-MFA-ADMIN-001..006. Browser E2E untuk seluruh alur Admin Identity belum tersedia pada baseline frontend.
 
 ### 13.10 Batas implementasi
 
 Invitation/password reset dan IAM-014 role assignment telah tersedia pada backend `main`; password change, staff directory, suspend/reactivate/disable, dan session revoke-all tetap target sampai route, authorization, audit, dan integration tests tersedia. First Owner bootstrap adalah deployment command, bukan UI Admin route. Repository frontend belum mengimplementasikan UI atau integrasi protected-session untuk kemampuan tersebut.
 
 
-
-### 6.4 Pengalaman publik dan aturan konten Team Directory
-
-Team Directory adalah katalog profil profesional publik, bukan HR, akun kru, penjadwalan ketersediaan, booking, atau assignment guide. Kategori penyimpanan kanonis adalah `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI dapat dilokalkan melalui registry terkontrol. Kategori tanpa profil ACTIVE/PUBLISHED tidak perlu ditampilkan sebagai filter.
-
-Kartu profil dapat menampilkan foto utama, nama, role label, ringkasan pengalaman, trip count, spesialisasi, serta rating/review jika tersedia. Detail profil dapat memuat galeri, biografi terbatas, area operasi, pengalaman/tahun mulai, trip count, kredensial/sertifikasi yang telah ditinjau Admin, dan CTA konsultasi. Semua field opsional kecuali nama. Field null disembunyikan; angka nol yang diinput eksplisit tetap sah. `ratingValue` dan `reviewCount` harus sama-sama null bila tidak ditampilkan; jika diisi, rating 0–5 dan reviewCount integer minimal 1. Trip count integer non-negatif; tahun mulai pengalaman valid dan tidak di masa depan. Rating, review, pengalaman, dan trip count adalah klaim editorial/manual, bukan agregasi otomatis dari Booking/Departure/Review.
-
-Heading, intro, dan `teamSummary` (totalMembers/totalTrips/averageRating) berasal dari published CMS PageRevision `TEAM_DIRECTORY`, sedangkan profile cards berasal dari TeamMemberProfile ACTIVE/PUBLISHED. Perubahan profil tidak mengubah snapshot statistik Page secara otomatis. Admin memeriksa kebenaran klaim dan izin publikasi foto/biodata sebelum publish.
-
-### 6.5 CTA WhatsApp — bukan booking
-
-Label CTA V1 adalah **“Konsultasi Private Trip”**. CTA membuka WhatsApp resmi NUN dengan pesan yang dibentuk server dari profil published yang sedang dibuka. Nomor tujuan hanya berasal dari `contact.whatsappNumber` pada published SiteConfigurationRevision, diverifikasi saat onboarding dan disimpan E.164. Jika kontak resmi tidak tersedia, `cta: null` dan UI menyembunyikan CTA; tidak ada fallback ke nomor profil/staf, source, draft, query string, atau nomor contoh.
-
-Template pesan awal V1:
-
-> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
->
-> Berikut gambaran perjalanan yang ingin saya rencanakan:
-> - Tujuan/gunung:
-> - Tanggal rencana:
-> - Jumlah peserta:
-> - Durasi perjalanan:
->
-> Mohon arahan dan informasi lebih lanjut. Terima kasih!
-
-Server membentuk URL `https://wa.me/{internationalDigits}?text={urlEncodedMessage}`; nomor berasal dari E.164 dengan tanda `+` dihapus dan pesan di-URL-encode UTF-8. Nama diisi dari profil published; role label tidak dimasukkan. CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity hold, pembayaran, penugasan guide, webhook, atau delivery/read receipt.
-
-### 6.6 Di luar cakupan Team Directory V1
-
-Tidak termasuk customer-submitted rating/review, statistik otomatis dari transaksi, kalender ketersediaan/shift/absensi, HR/payroll, booking atau assignment guide, komisi, chat internal, WhatsApp API automation/delivery receipt, verifikasi sertifikasi pihak ketiga, atau portal akun publik bagi guide.
 
 ## 14. Sitemap, URL, SEO, dan navigasi
 
@@ -601,7 +603,7 @@ Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 - Kartu perjalanan menuju detail berdasarkan slug.
 - Pilihan jadwal menuju langkah pemesanan dengan konteks jadwal.
 - Pengiriman pemesanan memanggil API dan menampilkan hasil nyata.
-- Unggah bukti memanggil API unggahan aman.
+- Unggah media CMS/Catalog atau lampiran Finance memanggil API unggahan aman sesuai permission; tidak ada upload bukti pembayaran pelanggan NUN V1.
 - Pemeriksaan status menjalankan verifikasi yang disyaratkan.
 - Menu admin ditampilkan sesuai izin; endpoint tetap memeriksa izin.
 
@@ -612,7 +614,7 @@ API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL 
 
 ### 14.7 Hubungan URL dengan API
 Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
-Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) dan [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md). Contoh kelompok endpoint meliputi `GET /public/site`, `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
+Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) dan [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md). Contoh kelompok endpoint meliputi `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
 Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
 
