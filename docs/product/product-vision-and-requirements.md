@@ -49,6 +49,17 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - NUN menyediakan identitas merek final (nama/logo/brand asset) dan informasi kontak resmi. Konten seperti profil perusahaan, visi/misi, deskripsi paket, destinasi, itinerary, inclusions/exclusions, foto/video, dan portofolio merupakan tanggung jawab NUN untuk diisi melalui CMS/Catalog, bukan pertanyaan desain sistem.
 - CMS V1 adalah structured content management dengan template tetap, bukan page builder. Artikel/blog publik tidak termasuk V1.
 
+### 3.3 Identitas merek dan arah pengalaman publik
+
+- Identitas produk publik adalah **NUN ADVENTURE**. ZiroCraft hanya ditampilkan secara halus sebagai watermark/identitas teknologi dan tidak mengambil alih brand NUN.
+- Arah visual yang disetujui adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI.
+- Hindari terracotta/clay, gradient dekoratif, serta layout yang didominasi rounded card generik.
+- Website publik harus terasa editorial, terpercaya, dan berorientasi perjalanan: navigasi yang jelas, katalog dan detail perjalanan yang mudah dipahami, profil tim/pemandu, FAQ, galeri, kebijakan, dan kontak.
+- NUN memiliki dan mengelola konten bisnis: visi/misi, profil perusahaan, destinasi, paket, itinerary, inclusion/exclusion, foto/video, profil tim, FAQ, dan kebijakan. Seluruhnya harus bersumber dari CMS/Catalog, bukan hardcoded sebagai sumber kebenaran.
+- Tidak ada tombol Login pada navigasi website publik. Akses Admin menggunakan entry point/subdomain internal yang terpisah; website publik bukan portal pelanggan.
+- Tigadewa Adventure hanya referensi pola UX/navigation/content discovery. Dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
+- Artikel/blog publik, rental, merchandise, dan lini bisnis lain yang tidak disetujui tetap di luar V1 meskipun tersedia pada situs referensi.
+
 ## 4. Pengguna dan aktor
 
 | Aktor | Tanggung jawab utama |
