@@ -1407,6 +1407,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Otorisasi | [Matriks Otorisasi Backend](backend-authorization-matrix.md) | Sama |
 | Integrasi modul | [Kontrak Integrasi Modul Backend](backend-module-integration-contracts.md) | Sama |
 | Strategi pengujian | [Spesifikasi Pengujian Backend](backend-testing-specification.md) | Sama |
+| Traceability lintas domain (use case → model owner → API/permission → test evidence) | [Backend Data Traceability](backend-data-traceability.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/client-decisions-and-open-items.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
 ### 3. Baseline yang telah diverifikasi
