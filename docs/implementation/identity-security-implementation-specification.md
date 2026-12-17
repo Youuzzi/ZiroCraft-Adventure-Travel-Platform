@@ -405,11 +405,7 @@ Recovery rotation dibatasi ke current-user self scope dan fresh TOTP step-up.
 
 Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. PostgreSQL-backed tests now cover TOTP replay, recovery rotation/single-use/rollback, challenge expiry, MFA_PENDING isolation, and shared rate limits. Full NestJS/browser E2E, broader session revocation lifecycle, and operational restore drills remain.
 
-## 13. Status dan bukti implementasi
-
-Status pekerjaan, source evidence, exact SHA, workflow run, hasil test, dan verifikasi environment berada hanya pada tracker T. D10 menetapkan test ID dan acceptance yang diwajibkan; bagian ini tidak menyimpan snapshot hasil implementasi.
-
-## 14. Keputusan deployment dan engineering
+## 13. Keputusan deployment dan engineering
 
 Butir berikut merupakan keputusan desain keamanan/deployment ZiroCraft, bukan pertanyaan untuk NUN:
 
@@ -432,7 +428,7 @@ Durable PostgreSQL rate limiting dan MFA challenge-expiry behavior sudah menjadi
 
 
 
-### 14.1 Variabel environment keamanan Identity V1
+### 13.1 Variabel environment keamanan Identity V1
 
 Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar lapisan container image:
 
@@ -454,9 +450,9 @@ Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topol
 
 
 
-### 14.2 Batas keamanan deployment dan provider callback
+### 13.2 Batas keamanan deployment dan provider callback
 
-- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai malformed/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. `main` saat ini membaca TRUST_PROXY tetapi belum memiliki startup schema validation lengkap untuk seluruh nilai. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
+- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai malformed/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. Startup wajib menjalankan schema validation lengkap untuk seluruh nilai TRUST_PROXY. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
 - APP_PUBLIC_HOSTS dan Origin allowlists adalah konfigurasi per instalasi. Host/origin tidak boleh dipilih oleh request header. HTTPS termination, canonical host, cookie domain/path, dan redirect policy harus diuji pada topologi nyata.
 - **Current main — session cookie:** `CsrfTokenService` membuat HMAC-SHA-256 token dari nama session cookie + raw session token menggunakan `CSRF_HMAC_KEY`; `CsrfGuard` membaca session cookie dan memverifikasi header `X-CSRF-Token` dengan constant-time compare. Production startup gagal bila key tidak tersedia/invalid; login dan `GET /auth/me` menerbitkan token; response token no-store. Rotasi key membatalkan token yang sudah diterbitkan, tanpa mencabut session cookie.
 - **Public capability — target contract, belum runtime pada main:** Open Trip checkout-context dan PrivateTripRequest capability cookie memerlukan token yang terikat pada capability cookie/authority yang tepat. `CsrfGuard` saat ini hanya membaca session cookie dan mengizinkan request tanpa session cookie; jangan mengklaim guard session yang ada sudah melindungi public capability mutation. Sebelum public capability runtime diaktifkan, implementasikan binding/guard capability-specific (atau extension eksplisit) dan browser tests untuk bootstrap Origin-only, cross-site form/fetch, missing/invalid token, cookie rotation/revocation, serta token dari capability lain.
@@ -464,38 +460,38 @@ Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topol
 - Provider callback memiliki provider-specific authentication (signature/secret per merchant + environment), HTTPS-only transport, constant-time comparison, bounded timestamp/replay window bila didukung, stable event identity/idempotency, payload canonicalization, dan secret rotation/revocation. IP allowlist hanya defense-in-depth. Callback tidak boleh mengubah tenant/install context atau status domain dari payload tanpa lookup internal dan invariant validation.
 
 
-## 15. Perlindungan NIK dan identitas peserta NUN V1
+## 14. Perlindungan NIK dan identitas peserta NUN V1
 
 > Kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
 
-### 15.1 Keputusan V1
+### 14.1 Keputusan V1
 
 - Formulir peserta meminta NIK 16 digit sebagai string, nama sesuai KTP, tanggal lahir, gender, nomor WhatsApp, alamat sesuai KTP untuk kebutuhan SIMAKSI, kode booking pendakian/SIMAKSI, dan data kontak darurat.
 - Peserta mengetik NIK secara langsung. Website **tidak menyediakan unggahan foto/scan KTP**, baik sisi depan maupun belakang.
 - V1 tidak membuat `TemporaryRestrictedUpload`, KTP upload intent, upload URL, proses scanner KTP, atau `RestrictedEvidenceRecord` untuk foto KTP.
 - Bukti refund dan lampiran Finance menggunakan MediaAsset privat dengan purpose yang sesuai. NUN V1 memakai Midtrans dan tidak menyediakan customer payment-proof upload/PaymentSubmission/PAYMENT_PROOF; manual-payment proof upload hanya ekstensi generik untuk instalasi lain, bukan alur checkout NUN.
 
-### 15.2 Perlindungan NIK
+### 14.2 Perlindungan NIK
 
 - NIK diperlakukan sebagai data identitas sensitif: simpan sebagai string, validasi 16 digit sesuai kebijakan NUN WNI-only, enkripsi saat tersimpan, masking pada tampilan, dan batasi pembacaan berdasarkan permission serta scope.
 - Jangan gunakan NIK sebagai primary key, business identifier publik, URL, DOM ID, analytics property, atau idempotency key.
 - Jangan mencatat NIK lengkap pada application log, audit event biasa, tracing, telemetry, atau laporan error.
 - Akses baca NIK harus memiliki alasan dan jejak audit sesuai kebijakan akses PII. Ekspor massal NIK tidak tersedia pada V1.
 
-### 15.3 Batas Core reusable
+### 14.3 Batas Core reusable
 
 Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis identitas. Policy identitas dikonfigurasi per instalasi. NUN V1 memilih NIK; instalasi lain dapat memilih dokumen identitas lain sesuai kebutuhan dan hukum setempat. Mekanisme abstraksi identitas tidak berarti Core harus menyediakan upload dokumen jika policy instalasi tidak memerlukannya.
 
 Restricted Evidence adalah capability generik opsional yang terpisah dari MediaAsset. Capability ini tidak aktif pada NUN V1 dan tidak menjadi bagian checkout, tidak menerima foto KTP, serta tidak menjadi prasyarat Booking. Jika instalasi lain memiliki kebutuhan sah untuk mengaktifkannya, storage, permission, retention, dan audit harus ditetapkan melalui kontrak terpisah.
 
-### 15.4 Data historis KTP dan Restricted Evidence
+### 14.4 Data historis KTP dan Restricted Evidence
 
 - `KTP_FRONT` yang mungkin sudah tersimpan dari implementasi/migrasi historis bukan kebutuhan intake baru dan tidak boleh diminta, dibuat, atau dijadikan syarat checkout NUN V1.
 - Schema NUN V1 tidak menggunakan `TemporaryRestrictedUpload` atau guard/constraint KTP-specific pada checkout. Tidak boleh dibuat migration cleanup kedua hanya untuk mengulang perubahan tersebut. Record atau object historis yang mungkin masih berada pada penyimpanan eksternal tidak otomatis dihapus; keberadaan dan disposition-nya diverifikasi melalui populated-database/provider-object preflight sebelum deployment atau cleanup operasional.
 - Data historis yang masih wajib disimpan dipertahankan sesuai retention/Legal Hold; penghapusan object yang memang telah disetujui dilakukan melalui workflow storage terpisah dan terverifikasi, bukan efek samping `DROP TABLE`.
 - Tidak ada migration yang boleh mengubah atau mengenkripsi ulang NIK historis sebagai bagian dari cleanup KTP.
 
-### 15.5 Kriteria penerimaan
+### 14.5 Kriteria penerimaan
 
 - Checkout dapat diselesaikan tanpa mengunggah file identitas apa pun.
 - Tidak ada endpoint, model runtime, UI, atau permission untuk unggah foto KTP pada alur Booking NUN V1.
@@ -511,7 +507,7 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 
 Materi schema abstraction memiliki pemilik terpisah: model/ownership roster di D3; field, physical schema, dan migration preflight di D4. D8 tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Desain field tidak boleh ditafsirkan sebagai bukti implementasi; status source dan environment berada pada T.
 
-## 16. Security cross-reference dan pemilik tindak lanjut
+## 15. Security cross-reference dan pemilik tindak lanjut
 
 Tiga path yang pernah diusulkan sebagai dokumen Security standalone tidak ada di working tree, `origin/main`, atau audit register. Topik terkait tetap dirujuk ke dokumen pemilik; referensi ini tidak mengubah kelompok utama atau status audit dokumen tersebut.
 
