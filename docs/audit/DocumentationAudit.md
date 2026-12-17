@@ -98,7 +98,7 @@ Crosswalk ini mencakup 59 entri pada tree baseline exact SHA: 58 file Markdown d
 | 37 | `docs/implementation/booking-runtime-implementation-specification.md` | D3/D4/D5/D6/D9/D10 | Booking schema, state transitions, allocation, transaction, runtime target | Runtime orchestration ke D9; aggregate/lifecycle ke D3, schema ke D4, API ke D5, module boundary ke D6, acceptance ke D10. Status aktual hanya T. |
 | 38 | `docs/implementation/cms-media-purpose-isolation-design.md` | D4/D8/D9/D10 | Purpose enum, associations, trigger, public gate, retention/media lifecycle | Schema ke D4; security ke D8; runtime ke D9 |
 | 39 | `docs/implementation/cms-runtime-implementation-specification.md` | D5/D6/D7/D9/D10 | CMS Page runtime, template registry, publication, preview, cache invalidation | Pecah berdasarkan API/runtime/UI/acceptance |
-| 40 | `docs/implementation/departure-crew-roster-runtime-specification.md` | D2/D3/D4/D5/D6/D10 | CrewProfile/Roster, manifest boundaries, operator workflows, no attendance | Gabungkan |
+| 40 | `docs/implementation/departure-crew-roster-specification.md` | D2/D3/D4/D5/D6/D8/D10 | CrewProfile/Roster, manifest boundaries, operator workflows, no attendance | Gabungkan |
 | 41 | `docs/implementation/documentation-consolidation-assessment.md` | D10 | Source inventory, duplicate/conflict audit, consolidation crosswalk | Crosswalk sementara; hapus setelah konsolidasi selesai |
 | 42 | `docs/implementation/frontend-integration-specification.md` | D5/D7/D8/D10 | Frontend routes, API contracts, session/MFA, design, UI acceptance | API contract ke D5; UI/integration ke D7; security ke D8 |
 | 43 | `docs/implementation/identity-security-implementation-specification.md` | D8 | Identity/MFA/session, key custody, privacy, threat controls | Gabungkan ke D8 |
@@ -372,7 +372,6 @@ D3 menjadi satu-satunya pemilik definisi aggregate, entity, ownership, lifecycle
 | `departure-trip-execution-lifecycle-audit.md` | Departure, TripExecution, manifest, roster, history | Departure lifecycle, roster CRUD, history snapshot, manifest eligibility, no attendance | D2/D3/D4/D5/D10 | Aggregate semantics ke D3; operational boundary ke D2; physical schema/API/test ke parent terkait. |
 | `refund-payout-exception-runtime-specification.md` | §1–§4 | Domain boundary, exception state machine/invariants, API/authorization, private Media proof contract | D3/D4/D5/D8/D9 | Domain state D3; schema D4; route D5; permission D8; runtime flow D9. |
 | `refund-payout-exception-runtime-specification.md` | §5 acceptance and test evidence | Exceptional payout proof, VERIFIED/REJECTED, canonical payout uniqueness, idempotency, and private proof access | D10 | PAY-REFUND-020..022 dimiliki D10; `PayoutExceptions.md` kini hanya merujuk katalog acceptance D10. |
-| `departure-crew-roster-runtime-specification.md` | CrewProfile and DepartureCrewRosterEntry | Roster CRUD, role_label free text, optional note, admin scope, no CrewAssignment | D2/D3/D4/D5/D6/D10 | D3 ownership/lifecycle; D2 operations meaning; D4 schema; D5 API; D6 module boundary; D10 acceptance. |
 
 ### 11.1 Domain invariants yang wajib tetap konsisten
 
@@ -1469,7 +1468,7 @@ schema-gap-resolution-blueprint.md telah direkonsiliasi terhadap main setelah PR
 
 ## 6.45 D4 schema-source link check
 
-Targeted relative-link validation of schema-implementation-status-and-readiness.md and schema-gap-resolution-blueprint.md found one broken reference in the blueprint to departure-crew-roster-runtime-specification.md. It now points to the existing departure-crew-roster-specification.md. The two checked documents now have no missing relative file targets; cross-document heading anchors remain subject to the final repository-wide link/anchor sweep.
+Targeted relative-link validation of schema-implementation-status-and-readiness.md and schema-gap-resolution-blueprint.md found one broken reference in the blueprint to departure-crew-roster-specification.md. It now points to the existing departure-crew-roster-specification.md. The two checked documents now have no missing relative file targets; cross-document heading anchors remain subject to the final repository-wide link/anchor sweep.
 
 ## 6.46 D4 schema status — M2F, M3B/M3B2/M3C and dependency crosswalk
 
