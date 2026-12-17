@@ -1166,3 +1166,17 @@ Schema purpose `PAYMENT_PROOF` dan tabel `payment_submissions`/`payment_verifica
 ### Batas status
 
 Perubahan ini adalah dokumentasi/crosswalk. Tidak ada Prisma model, migration, provider integration, runtime route, atau deployment yang dibuat. Provider-specific fields tetap target additive dan tidak boleh dilaporkan sebagai sudah tersedia pada `main`.
+
+## 6.23 D4–D9 ownership cleanup — hapus duplikasi retention, archive, purpose, dan runtime
+
+Audit lanjutan menemukan D4 Data Dictionary, DDL appendix, dan D9 Media Runtime mengulang uraian panjang yang sama tentang retention/Legal Hold, Finance archive, MediaAsset lock order, Outbox, purpose matrix, dan provider activation. Ownership kini diperjelas:
+
+- D4 §9 hanya menjelaskan batas kepemilikan keputusan: D2 business, D3 domain/transaction, D4 physical schema, D8 identity/privacy, D9 runtime.
+- D4 §10 mempertahankan provenance SG-001 yang unik: attestation fields, participant intake schema, no KTP upload, generic RestrictedEvidence FK, dan populated-database preflight; detail tabel kanonis tetap di §5–§7.
+- D4 §11 menjadi satu tempat purpose/association physical mapping, allowlist, six purpose-association triggers, typed financial claim distinction, dan RestrictedEvidence boundary. Runtime gate diarahkan ke D9.
+- D4 §12–§13 dipadatkan menjadi status fisik SG-003/SG-004 dan manifest/Departure History, tanpa mengulang business workflow.
+- D4 target Retention/Finance archive dipadatkan menjadi physical object/field/constraint summary. Minimum 12 calendar months tetap di D2; privacy/erasure di D8; worker, lock order, Legal Hold, exact-version cleanup, dan archive runtime di D9.
+- DDL appendix tetap memiliki detail SQL target: archive generation, composite archive/source identity, typed source FK, exactly-one check, deferred same-MediaAsset/completeness guard, database reservation columns, Outbox event registry, dan migration execution/preflight. Uraian lock order/runtime dipindahkan menjadi rujukan D9; purpose matrix rinci dirujuk ke D4 §11.
+- Tidak ada schema/migration baru dibuat. Generic RetentionSubject/Assignment Booking/Participant dan Finance evidence archive tetap target additive, belum tersedia pada main.
+
+D4 kini berfungsi sebagai Data Dictionary/physical status; DDL sebagai SQL-specific constraints/migration; D9 sebagai runtime lifecycle. Ini menghindari tiga dokumen menjadi sumber kebenaran paralel.
