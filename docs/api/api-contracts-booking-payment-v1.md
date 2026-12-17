@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — Booking, Private Trip, Pembayaran, Pembatalan, dan Refund
 
-> Status: kontrak desain Booking, Private Trip, Payment, Cancellation, dan Refund. Sebagian persistence M1A–M3B2/M2A tersedia pada `main`, termasuk runtime terbatas untuk PaymentException dan RefundPayoutException; hal itu tidak berarti alur Booking/checkout atau integrasi Midtrans tersedia. Status setiap bagian mengikuti bukti implementasi yang dinyatakan eksplisit di dokumen ini. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
+> Status: kontrak desain Booking, Private Trip, Payment, Cancellation, dan Refund terhadap baseline `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (18 Desember 2026). Sebagian persistence M1A–M3B2/M2A tersedia pada `main`, termasuk runtime terbatas untuk PaymentException dan RefundPayoutException; hal itu tidak berarti alur Booking/checkout atau integrasi Midtrans tersedia. Status setiap bagian mengikuti bukti implementasi yang dinyatakan eksplisit di dokumen ini. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
 
 ## 1. Aturan umum
 
