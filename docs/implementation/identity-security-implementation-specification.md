@@ -446,6 +446,9 @@ Durable PostgreSQL rate limiting dan MFA challenge-expiry behavior sudah menjadi
 
 
 
+
+
+
 ### 14.2 Batas keamanan deployment dan provider callback
 
 - TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai malformed/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. `main` saat ini membaca TRUST_PROXY tetapi belum memiliki startup schema validation lengkap untuk seluruh nilai. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
@@ -492,7 +495,46 @@ Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topol
 
 ### 15.3 Batas Core reusable
 
-Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis identitas. Policy identitas dikonfigurasi per instalasi. NUN V1 memilih NIK; instalasi lain dapat memilih dokumen identitas lain sesuai kebutuhan dan hukum setempat. Mekanisme abstraksi identitas tidak berarti Core harus menyediakan upload dokumen jika policy instala
+Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis identitas. Policy identitas dikonfigurasi per instalasi. NUN V1 memilih NIK; instalasi lain dapat memilih dokumen identitas lain sesuai kebutuhan dan hukum setempat. Mekanisme abstraksi identitas tidak berarti Core harus menyediakan upload dokumen jika policy instalasi tidak memerlukannya.
+
+Restricted Evidence adalah capability generik opsional yang terpisah dari MediaAsset. Capability ini tidak aktif pada NUN V1 dan tidak menjadi bagian checkout, tidak menerima foto KTP, serta tidak menjadi prasyarat Booking. Jika instalasi lain memiliki kebutuhan sah untuk mengaktifkannya, storage, permission, retention, dan audit harus ditetapkan melalui kontrak terpisah.
+
+### 15.4 Data historis KTP dan Restricted Evidence
+
+- `KTP_FRONT` yang mungkin sudah tersimpan dari implementasi/migrasi historis bukan kebutuhan intake baru dan tidak boleh diminta, dibuat, atau dijadikan syarat checkout NUN V1.
+- M1A pada `main` telah menghapus `TemporaryRestrictedUpload` dan guard/constraint KTP-specific dari schema serta deferred checkout path. Tidak boleh dibuat migration cleanup kedua hanya untuk mengulang perubahan tersebut. Record atau object historis yang mungkin masih berada pada penyimpanan eksternal tidak otomatis dihapus; keberadaan dan disposition-nya diverifikasi melalui populated-database/provider-object preflight sebelum deployment atau cleanup operasional.
+- Data historis yang masih wajib disimpan dipertahankan sesuai retention/Legal Hold; penghapusan object yang memang telah disetujui dilakukan melalui workflow storage terpisah dan terverifikasi, bukan efek samping `DROP TABLE`.
+- Tidak ada migration yang boleh mengubah atau mengenkripsi ulang NIK historis sebagai bagian dari cleanup KTP.
+
+### 15.5 Kriteria penerimaan
+
+- Checkout dapat diselesaikan tanpa mengunggah file identitas apa pun.
+- Tidak ada endpoint, model runtime, UI, atau permission untuk unggah foto KTP pada alur Booking NUN V1.
+- NIK tetap dienkripsi, dimasking, dan tidak muncul di log/analytics.
+- Penghapusan upload KTP tidak menghapus upload bukti pembayaran, refund, atau lampiran biaya yang memiliki kontrak terpisah.
+
+### 15.6 Dokumen terkait
+
+- [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md)
+- [Kontrak API Booking dan Pembayaran](../api/api-contracts-booking-payment-v1.md)
+- [Desain Checkout SG-001](booking-public-checkout-design.md)
+- [Spesifikasi Keamanan Identitas](identity-security-implementation-specification.md)
+
+Materi schema abstraction yang sebelumnya tercantum setelah bagian ini telah dipindahkan ke pemilik yang tepat: model/ownership roster ke D3 `domain-model-and-data-ownership.md`; field target, physical schema, migration preflight, dan status CURRENT/TARGET ke D4 `postgresql-data-dictionary.md` serta `postgresql-ddl-design.md`. D8 tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Tidak ada field target yang dinyatakan sudah tersedia pada `main` hanya karena tercantum dalam desain.
+
+## 16. Security cross-reference dan pemilik tindak lanjut
+
+Tiga path yang pernah diusulkan sebagai dokumen Security standalone tidak ada di working tree, `origin/main`, atau audit register. Topik terkait tetap dirujuk ke dokumen pemilik; referensi ini tidak mengubah kelompok utama atau status audit dokumen tersebut.
+
+| Topik | Referensi aktual | Pemilik utama | Gap yang masih dicatat |
+|---|---|---|---|
+| Threat/risk assessment | [Kontrak Autentikasi dan Otorisasi Admin API](../api/authentication-and-authorization.md), [Matriks Authorization Backend](./backend-authorization-matrix.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md) | Security bersama Backend dan Testing | Tidak ditemukan dokumen threat model standalone; pastikan threat/risk coverage lintas domain ditautkan ke invariant dan test yang relevan. |
+| Incident response | [Spesifikasi Kesiapan Operasional Teknis dan Deployment V1](./operational-readiness-specification.md) §10 dan [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) | Readiness/Operations | Runbook, penanggung jawab deployment, latihan, dan bukti incident readiness belum terverifikasi sebagai kegiatan operasional. |
+| Retention, privacy, deletion, dan Legal Hold | [Audit Identity, Access Control, Audit Trail, dan Perlindungan Data](../audits/identity-access-audit-trail.md) §5–8, [§15 Perlindungan NIK dan Identitas Peserta](#15-perlindungan-nik-dan-identitas-peserta-nun-v1), serta [Kontrak API Detail V1 — Operations, Kru, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) §8.3–8.4 | Business/legal untuk dasar kebijakan; Schema/API/Operations untuk kontrak dan runtime | Tidak ditemukan dokumen privacy/retention standalone pada path yang diusulkan. Draft retensi minimal 12 bulan kalender tetap draft, bukan jadwal legal final; generic retention runtime Booking/Participant/Finance belum terbukti. |
+| Encryption, key custody, rotation, dan PII | §9 dokumen ini, kontrak Restricted Evidence di atas, dan [Spesifikasi Implementasi Runtime Media SG-008 V1](./media-runtime-implementation-specification.md) §12 | Security/Backend untuk kontrol; Operations/Readiness untuk provisioning dan recovery | Implementasi enkripsi MFA tidak membuktikan custody/rotation/recovery key operasional atau enkripsi end-to-end NIK/alamat pada alur Booking. |
+| Backup/recovery dan secret management | [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md), [Arsitektur Backend dan isolasi database per instalasi](../architecture/backend-system-architecture.md) serta [Media Runtime Provisioning](../operations/media-runtime-provisioning.md), dan Operational Readiness §3, §9–10 | Operations, Architecture, dan Readiness | Backup produksi/off-site, PITR/restore drill, key recovery, dan verifikasi konfigurasi deployment masih memerlukan bukti operasional. |
+
+Nama path yang tidak tersedia dan tidak dibuat: `docs/implementation/security-threat-model.md`, `docs/operations/security-incident-response.md`, dan `docs/operations/data-retention-and-privacy.md`.
 ## 15. Perlindungan NIK dan identitas peserta NUN V1
 
 > Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
