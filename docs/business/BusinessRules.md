@@ -50,7 +50,7 @@ Kondisi gagal: slug tidak ditemukan, konten belum terbit, produk tidak aktif, at
 Contoh: satu pemesan memilih tiga peserta.
 1. Pengunjung memilih produk, jadwal, paket, titik kumpul, opsi tambahan, dan jumlah peserta.
 2. Frontend meminta ketersediaan terbaru. Pemeriksaan ini belum menjadi reservasi permanen.
-3. Pada halaman checkout yang sama, pemesan mengisi Data Pemesan (nama sesuai KTP, WhatsApp, email) dan jumlah peserta.
+3. Pada halaman checkout yang sama, pemesan mengisi data Booker sesuai field wajib D2 §2.4 dan menentukan jumlah peserta.
 4. Halaman checkout menampilkan satu bagian Data Peserta untuk setiap orang. Data wajib peserta diisi langsung di halaman tersebut dan setiap orang memiliki record terpisah. Booker memberikan satu attestation tingkat checkout yang mencakup seluruh data peserta; tidak ada konfirmasi individual oleh peserta. Form dapat menyediakan prefill/copy dari Data Pemesan sebagai kemudahan. Tidak ada halaman intake eksternal, token undangan, link WhatsApp/email, reissue link, atau OTP.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan seluruh data peserta sesuai policy perjalanan.
 6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, BookingStatusHistory, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
@@ -63,7 +63,7 @@ Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebel
 
 ## 4. Pemesanan Private Trip
 
-Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam paket One Day Trip maupun Camping, termasuk dicantumkan dalam harga paket atau quotation jika sesuai itinerary. Ini tidak berarti NUN ADVENTURE membuka layanan rental kendaraan mandiri. Penginapan dapat dicantumkan sebagai komponen quotation Private Trip Camping bila diperlukan itinerary; pengelolaan inventaris/reservasi penginapan mandiri tetap di luar V1. Nama resmi format perjalanan satu hari adalah One Day Trip. Istilah atau label alternatif lain tidak digunakan sebagai nama produk.
+Batas penggunaan transportasi/penginapan sebagai komponen paket atau quotation, serta larangan lini rental mandiri, mengikuti keputusan bisnis D2 §2.1. Bagian ini hanya menjelaskan alur Request/Offer dan konversi Private Trip menjadi Booking.
 
 1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta/rombongan, dan titik kumpul.
 2. Jika kebutuhan sesuai paket standar publik dan jadwal tersedia, pelanggan dapat melanjutkan pemesanan dengan harga yang ditampilkan.
