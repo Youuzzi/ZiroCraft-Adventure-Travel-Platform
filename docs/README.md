@@ -51,7 +51,6 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 - [Deployment dan Data Isolation](architecture/deployment-and-data-isolation.md) — database-per-client, deployment, workload identities.
 - [Technology Selection](architecture/technology-selection.md).
 - [Engineering Quality Strategy](architecture/engineering-quality-strategy.md).
-- [Backend Module Blueprint](implementation/backend-module-implementation-blueprint.md).
 - [Backend Module Integration Contracts](implementation/backend-module-integration-contracts.md).
 - [Backend Use Case Catalog](implementation/backend-use-case-catalog.md).
 - [Backend Data Traceability](implementation/backend-data-traceability.md).
