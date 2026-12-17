@@ -62,7 +62,7 @@ CMS TeamMemberProfile, CrewProfile/CrewRoster, dan Identity User adalah tiga kon
 - Identity and Access memutuskan autentikasi/otorisasi; domain business tetap memiliki aturan bisnisnya sendiri.
 - Notification/Outbox menangani side effect setelah commit. Provider call/email tidak dijalankan saat transaction lock utama masih terbuka.
 
-Rincian application interfaces, command/query ports, orkestrasi lintas domain, event envelope, retry/failure, dan lock order berada pada [Kontrak Integrasi Antar Modul Backend V1](../implementation/backend-module-integration-contracts.md). Katalog use case dan implementasi per modul berada pada [Katalog Use Case Backend V1](../implementation/backend-use-case-catalog.md) dan [Cetak Biru Implementasi Modul Backend](../implementation/backend-module-implementation-blueprint.md).
+Rincian application interfaces, command/query ports, dan orkestrasi lintas domain berada pada [Kontrak Integrasi Antar Modul Backend V1](../implementation/backend-module-integration-contracts.md). Katalog use case stabil berada pada [Katalog Use Case Backend V1](../implementation/backend-use-case-catalog.md); transaction boundary/lock order dimiliki D3, runtime Outbox/worker D9, dan acceptance/release evidence D10.
 
 ## 5. Pola request dan transaksi
 
@@ -184,5 +184,4 @@ Dokumen arsitektur ini menjelaskan target yang disetujui, bukan bukti bahwa seti
 - [Media Runtime](../implementation/media-runtime-implementation-specification.md)
 - [Kontrak Integrasi Antar Modul Backend](../implementation/backend-module-integration-contracts.md)
 - [Katalog Use Case Backend](../implementation/backend-use-case-catalog.md)
-- [Cetak Biru Implementasi Modul Backend](../implementation/backend-module-implementation-blueprint.md)
 - [Evaluasi dan Keputusan Teknologi](technology-selection.md)
