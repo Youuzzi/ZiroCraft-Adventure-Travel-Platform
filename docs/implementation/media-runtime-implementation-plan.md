@@ -1,6 +1,8 @@
 # Rencana Implementasi Runtime SG-008
 
 > Status: **runtime sudah berjalan pada branch PR #137, tetapi belum masuk main dan belum memenuhi seluruh acceptance SG-008.** Database foundation tetap berada di main; PR #137 sedang mengimplementasikan shared Media runtime. Dokumen ini mencatat rencana dan status aktual tanpa mengubah kontrak kanonis purpose, schema, batas API, invariant keamanan, atau kriteria penerimaan.
+
+> **Status tracking:** rincian status PR, test, dan environment di dokumen ini adalah provenance snapshot untuk branch yang disebut; progres implementasi aktif dicatat pada [Implementation Progress Checklist](./implementation-progress-checklist.md). PR #137 tetap terpisah dari `origin/main`; checklist tidak mengubah keputusan integrasi atau acceptance SG-008.
 >
 > Implementasi runtime telah mendapat otorisasi. Perubahan yang bertentangan dengan kontrak kanonis tetap harus diajukan sebagai discrepancy terpisah dengan bukti dan dampak.
 
@@ -16,7 +18,7 @@ Spesifikasi kanonis yang mengatur implementasi:
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
 - [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
 - [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./documentation-and-test-traceability.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
 
 Selama tahap Docs-First, dokumen kanonis boleh direvisi melalui PR dokumentasi yang ditinjau untuk memperbaiki konflik, keputusan baru, atau bukti yang terverifikasi. Setelah kontrak disetujui sebagai baseline implementasi, PR runtime tidak boleh mengubahnya secara diam-diam. Jika kode menunjukkan kontradiksi/kebutuhan baru, hentikan pekerjaan terkait dan ajukan perubahan terpisah dengan bukti, dampak, dan persetujuan.
 

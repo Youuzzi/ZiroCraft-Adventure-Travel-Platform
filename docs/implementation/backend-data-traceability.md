@@ -1,6 +1,6 @@
 # Traceability Data Backend V1
 
- > **Otoritas Operasional V1:** baris traceability mengikuti [Model Operasional V1](./operational-model-v1.md) dan [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
+ > **Otoritas Operasional V1:** baris traceability mengikuti [Model Operasional V1](../business/business-workflows.md) dan [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Kesiapan PRE_TRIP dikoordinasikan secara offline; hanya roster kru Departure sederhana yang direpresentasikan di Core.
 
 
 > Status: baseline traceability rancangan. Nama use case merujuk [Katalog Use Case Backend V1](./backend-use-case-catalog.md). Model/tabel di bawah diambil dari Prisma schema pada main saat dokumen dibuat; service name adalah target application boundary, bukan class yang diklaim sudah tersedia. Endpoint mengikuti [Kontrak API V1](../api/api-contracts-v1.md), kecuali ditandai belum memiliki kontrak endpoint rinci.
@@ -27,7 +27,7 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel atau endpoint rancan
 Design package references:
 - [SG-001 — Booking and Public Checkout](./booking-public-checkout-design.md)
 - [SG-008 — CMS Media Purpose Isolation](./cms-media-purpose-isolation-design.md)
-- [Operational Model V1](./operational-model-v1.md)
+- [Operational Model V1](../business/business-workflows.md)
 - [SG-004 — Minimal Departure Crew Roster](./departure-crew-roster-specification.md)
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | Test evidence minimum | Status kontrak |
@@ -146,7 +146,7 @@ Jangan mengarang endpoint hanya untuk mengisi matriks; tetapkan bentuk kontrak d
 
 > Desain kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](./cms-media-purpose-isolation-design.md). CMS_CONTENT dan CATALOG_CONTENT merupakan purpose terpisah; purpose bukti keuangan diisolasi dan RestrictedEvidence tetap berada pada subsistem tersendiri.
 
-Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi Schema Gaps](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](./restricted-evidence-and-checkout-upload-contract.md).
+Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi Schema Gaps](./schema-gap-resolution-blueprint.md) dan [Kontrak Restricted Evidence dan Checkout Upload](identity-security-implementation-specification.md).
 
 ### Perubahan traceability keamanan identitas
 
@@ -165,7 +165,7 @@ Kesenjangan ini dipetakan ke use case dan kontrak API. Lihat [Blueprint Resolusi
 | IAM-021 | User, Session, AuditEvent, app_settings | Identity.RecoverLastPrivilegedOperator | Approved two-person break-glass deployment runbook; no API | Independent owner verification; requester/approver separation; time-bound scoped deployment identity; forced MFA re-enrollment; audit + post-review | IAM-BOOT-010..012 | Policy/tooling gate; no runtime recovery path authorized on main |
 | IAM-022 | User, UserRole, Role, Permission | Identity.ReadStaffDirectory | GET /admin/users | `identity.user.read`; allowlisted filters/pagination; minimal fields; no credential/session/MFA/invitation/reset secrets | IAM-USER-READ-001..004 | Target API/UI contract; staff directory runtime and authorization tests belum tersedia pada main |
 
-Frontend acceptance mapping: `FEA-IAM-001..011` pada [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](./admin-identity-frontend-integration-specification.md) memetakan interaksi UI ke IAM-PASS, IAM-BOOT, IAM-LIFE, IAM-SESSION, IAM-RBAC, dan IAM-MFA-ADMIN. Ini adalah kriteria frontend target, bukan bukti browser E2E atau runtime implementation.
+Frontend acceptance mapping: `FEA-IAM-001..011` pada [Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1](frontend-integration-specification.md) memetakan interaksi UI ke IAM-PASS, IAM-BOOT, IAM-LIFE, IAM-SESSION, IAM-RBAC, dan IAM-MFA-ADMIN. Ini adalah kriteria frontend target, bukan bukti browser E2E atau runtime implementation.
 
 
 Persyaratan data dan batas policy yang telah dikonfirmasi klien diindeks pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md). Persyaratan field peserta bukan keputusan terbuka; pekerjaan engineering yang tersisa adalah memastikan persistence BookingParticipant mendukung formulir checkout langsung. Tidak diperlukan infrastruktur delivery link, token, atau OTP.

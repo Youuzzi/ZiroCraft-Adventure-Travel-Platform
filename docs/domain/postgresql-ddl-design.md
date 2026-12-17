@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` terbaru setelah PR #138 memiliki 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Snapshot 100 model/876 kolom/delapan migration adalah baseline historis sebelum M1–M3 terbaru. Gunakan [Schema DDL Audit](./schema-ddl-audit.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` terbaru setelah PR #138 memiliki 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Snapshot 100 model/876 kolom/delapan migration adalah baseline historis sebelum M1–M3 terbaru. Gunakan [Schema DDL Audit](schema-implementation-status-and-readiness.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
@@ -239,7 +239,7 @@ Model fisik `articles`, `article_categories`, dan `article_category_assignments`
 | `expense_categories` | — | UNIQUE code |
 | `expenses` | `expense_category_id → expense_categories`, `attachment_media_asset_id → media_assets` nullable, `created_by_user_id/voided_by_user_id → users` nullable/conditional | amount > 0; CHECK status IN ('RECORDED','VOIDED'); RECORDED requires void metadata NULL; VOIDED requires voided_at/by/reason; one-way transition guarded transactionally; core expense facts and void metadata immutable; AuditEvent in same transaction |
 | `finance_adjustments` | `created_by_user_id → users`, `reversal_of_adjustment_id → finance_adjustments` nullable, `idempotency_record_id → idempotency_records` NOT NULL | amount <> 0 signed; mandatory idempotency for every Admin create/reversal; no V1 system-import exemption; UNIQUE partial reversal_of_adjustment_id; reversal exact negative/same currency/reference enforced by transaction/constraint guard; reversal locks original row before eligibility check; append-only; reference_type/reference_id validated non-FK context pointer; reporting-only and excluded from cash/source metrics |
-| `reconciliation_records` (M3C typed-source refinement tersedia di main) | `id uuid`, `source_type varchar(32)`, four typed nullable source FKs, `statement_provider varchar(80)`, `settlement_account_reference varchar(180)`, `statement_line_reference varchar(180)`, `reconciled_amount numeric(14,2)`, `currency char(3)`, `reconciled_at timestamptz`, `reference_note text`, `creation_channel varchar(20)`, `import_batch_reference varchar(180)`, `import_row_reference varchar(180)`, `import_payload_hash varchar(64) SHA-256 hex`, `created_by_workload_id varchar(120)`, `reconciled_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | tepat satu typed source FK; `creation_channel` ADMIN atau SYSTEM_IMPORT. ADMIN: user actor + non-empty reference_note, seluruh import fields NULL. SYSTEM_IMPORT: user actor/reference_note NULL, seluruh import fields + workload identity wajib. Idempotency wajib untuk kedua channel. Import hanya internal workload command, tidak tersedia untuk HTTP/Admin. | CHECK source_type/FK pairing dan channel-specific nullability; PAYMENT_EXCEPTION_RETURN hanya RETURN_FUNDS finalized; REFUND_PAYOUT_EXCEPTION hanya VERIFIED; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference) permanen; amount > 0; currency equals source; append-only; source ceiling dihitung dari net unreversed matches di bawah source-row lock; tidak mengubah source/cash |
+| `reconciliation_records` (M3C typed-source refinement tersedia di `main`) | `id uuid`, `source_type varchar(32)`, four typed nullable source FKs, `statement_provider varchar(80)`, `settlement_account_reference varchar(180)`, `statement_line_reference varchar(180)`, `reconciled_amount numeric(14,2)`, `currency char(3)`, `reconciled_at timestamptz`, `reference_note text`, `creation_channel varchar(20)`, `import_batch_reference varchar(180)`, `import_row_reference varchar(180)`, `import_payload_hash varchar(64)` SHA-256 hex, `created_by_workload_id varchar(180)`, `reconciled_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | tepat satu typed source FK; `creation_channel` ADMIN atau SYSTEM_IMPORT. ADMIN: user actor + non-empty reference_note, seluruh import fields NULL. SYSTEM_IMPORT: user actor/reference_note NULL, seluruh import fields + workload identity wajib. Idempotency wajib untuk kedua channel. Import hanya internal workload command, tidak tersedia untuk HTTP/Admin. Batas kolom workload ID adalah 180; command importer memvalidasi input maksimal 160 karakter. | CHECK source_type/FK pairing dan channel-specific nullability; PAYMENT_EXCEPTION_RETURN hanya RETURN_FUNDS finalized; REFUND_PAYOUT_EXCEPTION hanya VERIFIED; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference) permanen; amount > 0; currency equals source; append-only; source ceiling dihitung dari net unreversed matches di bawah source-row lock; tidak mengubah source/cash |
 | `reconciliation_reversals` (M3C tersedia di main) | `id uuid`, `reconciliation_record_id uuid`, `reversed_amount numeric(14,2)`, `reason text`, `evidence_reference varchar(500)`, `reversed_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | satu full reversal per original match; nominal persis sama dengan original; reason/evidence/actor/idempotency wajib | FK original match/user/idempotency; UNIQUE(reconciliation_record_id); CHECK reversed_amount > 0; append-only; original match tetap ada; reversal mengurangi net source ceiling tetapi tidak melepas statement-line identity; source/original lock + AuditEvent atomik |
 | `finance_report_export_jobs` (target additive M3D; belum ada di main) | `requested_by_user_id → users`, `idempotency_record_id → idempotency_records`, no direct tenant FK; `tenant_scope_snapshot` stores validated immutable installation/tenant scope | requester and immutable scope/filter/metric snapshots/idempotency/created_at/expires_at required; UNIQUE idempotency_record_id; partial UNIQUE storage_key WHERE storage_key IS NOT NULL; status QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED; attempt_count >= 0; lease owner/token/until only while RUNNING; data_as_of/row_count/storage/checksum only on SUCCEEDED; failure_code only on FAILED; private encrypted storage_key only; no URL persisted; lease fencing prevents stale worker publish; bounded retry via next_attempt_at; requester-only access with current permission/scope recheck; expiry checked atomically; cleanup idempotent; this is a separate private report-artifact lifecycle, not MediaAsset or FinanceEvidenceArchive proof storage |
 
@@ -443,7 +443,7 @@ Relasi dan aturan domain awal diwujudkan pada Prisma baseline migration 0001 dan
 10. **Departure Private Trip:** satu Departure dapat melayani satu atau beberapa Booking GROUP sesuai capacity_total; tidak ada kardinalitas satu Departure per Booking yang di-hardcode.
 11. **Participant PII:** identitas sensitif dan dokumen tidak dijadikan primary key; manifest/history tidak menyalin NIK penuh atau dokumen. Field tambahan mengikuti minimum-necessary policy NUN.
 12. **UUID/time/money:** UUID menggunakan `gen_random_uuid()` pada PostgreSQL 18; waktu absolut `timestamptz`; nominal `numeric(14,2)` dengan currency eksplisit.
-13. **Status:** CHECK allowlist mengikuti [katalog status dan lifecycle](./status-lifecycle-catalog.md). CHECK hanya membatasi nilai row; application state machine tetap bertanggung jawab atas transisi, aktor, permission, dan deadline.
+13. **Status:** CHECK allowlist mengikuti [katalog status dan lifecycle](domain-model-and-data-ownership.md). CHECK hanya membatasi nilai row; application state machine tetap bertanggung jawab atas transisi, aktor, permission, dan deadline.
 
 Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integration/concurrency tests dan runtime privilege tests tetap menjadi gerbang sebelum production.
 
@@ -471,7 +471,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 - [Audit Finance, Outbox, dan integritas lintas domain](../audits/finance-outbox-reconciliation-audit.md)
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md)
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md)
-- [Review integritas skema PostgreSQL](./schema-ddl-audit.md)
+- [Review integritas skema PostgreSQL](schema-implementation-status-and-readiness.md)
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md)
 
 
@@ -479,7 +479,7 @@ Tidak semua perilaku bisnis telah diuji hanya karena constraint tersedia. Integr
 
 Audit langsung terhadap `main` pada 10 Desember 2026 menghasilkan baseline berikut:
 
-- **Snapshot historis sebelum PR #128–#136:** `packages/database/prisma/schema.prisma` berisi 100 model; belum ada model `TeamMemberProfile`, `TeamMemberProfileRevision`, atau `TeamMemberProfileRevisionMedia`. Ketiganya tetap belum tersedia pada `main` terkini dan berada sebagai target additive pada PR #137.
+- **Snapshot historis sebelum PR #128–#136:** `packages/database/prisma/schema.prisma` berisi 100 model; pada snapshot itu belum ada model `TeamMemberProfile`, `TeamMemberProfileRevision`, atau `TeamMemberProfileRevisionMedia`. Ketiganya masih berada pada branch PR #137 dan belum tersedia pada `main` yang menjadi baseline audit ini.
 - **Snapshot historis sebelum PR #128–#136:** direktori migration berisi delapan migration awal. `main` terkini memiliki 28 migration directories; gunakan daftar migration aktual untuk dependency order terbaru.
 - **Snapshot historis sebelum M1A / PR #128:** migration SG-001 pernah membuat `temporary_restricted_uploads`, guard `KTP_FRONT`, dan catalog assertion terkait. M1A telah menghapus artefak tersebut dari schema/migration `main`; tidak ada migration cleanup KTP tambahan yang perlu dibuat. Populated-database preflight M1A tetap wajib sebelum deployment klien.
 - SG-008 bergantung pada tabel/kolom dari initial schema dan SG-001; jangan memindahkan atau menjalankannya sebelum dependensi tersebut tersedia. SG-003 merupakan perubahan scope checklist yang berdiri setelah fondasi sebelumnya.
@@ -712,6 +712,60 @@ This section defines dependency order and safe rollout gates for the MediaAsset 
 
 ## DDL yang telah direalisasikan pada PR #128 — 12 Desember 2026
 
-Pada branch integrasi PR #128, DDL M2E menambahkan `departure_crew_roster_entries`, version safeguards pada CrewProfile/roster, FK ke Departure/CrewProfile/User, normalized-role uniqueness, dan CHECK role/version. DDL M3E menambahkan metadata void pada `expenses`, provenance checks/guard, transisi satu arah RECORDED → VOIDED, terminal immutability, dan trigger audit HUMAN atomik. DDL M3F menambahkan relasi self-reference reversal dan IdempotencyRecord pada `finance_adjustments`, unique satu reversal per sumber, serta guard append-only dan validasi reversal penuh.
+M2E menambahkan `departure_crew_roster_entries`, version safeguards pada CrewProfile/roster, FK ke Departure/CrewProfile/User, normalized-role uniqueness, dan CHECK role/version. M3E menambahkan metadata void pada `expenses`, provenance checks/guard, transisi satu arah RECORDED → VOIDED, terminal immutability, dan trigger audit HUMAN atomik. M3F menambahkan relasi self-reference reversal dan IdempotencyRecord pada `finance_adjustments`, unique satu reversal per sumber, serta guard append-only dan validasi reversal penuh. Paket tersebut telah digabung ke `main` melalui rangkaian PR #128–#138; source terkini adalah 114 Prisma models/tables dan 28 migration directories.
 
-Seluruh migration diterapkan pada clean PostgreSQL oleh CI #48966882470 di exact head PR #128. DDL ini adalah kondisi branch integrasi, bukan `main`; populated-database preflight dan deployment belum dilakukan. Nama constraint/index/trigger final harus mengikuti migration SQL pada branch, bukan proposal historis di bagian dokumen lain.
+CI #48966882470 adalah bukti historis clean-PostgreSQL pada exact head PR #128, bukan bukti populated-database preflight atau deployment. Nama constraint/index/trigger aktual diverifikasi dari migration SQL `main`, bukan hanya proposal historis pada bagian dokumen lain.
+
+## Schema gap constraints dan migration targets
+
+<!-- consolidated-sections: docs/implementation/schema-gap-resolution-blueprint.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 6. SG-006 — MFA challenge expiry index decision (resolved)
+
+PR #17 awal menambahkan `sessions_pending_challenge_expiry_idx`, tetapi query challenge mencari Session melalui unique `token_hash` dan memeriksa `challenge_expires_at` pada row yang sama. Tidak ada cleanup worker yang menggunakan index tambahan tersebut.
+
+PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_expires_at` dan server-side expiry checks tetap dipertahankan. Catalog assertions memastikan index tersebut tidak ada dan expiry index rate-limit yang benar-benar digunakan cleanup job tersedia.
+
+### 7. SG-008 — MediaAsset purpose/domain classification
+
+> Rancangan kanonis terperinci: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/cms-media-purpose-isolation-design.md). Bagian ini hanya ringkasan tingkat tinggi; dokumen tersebut menjadi acuan utama untuk inventaris association, peta purpose, tahapan migration, strategi DB trigger, permission akses, penanganan kegagalan, dan pengujian.
+
+#### 7.1 Implemented schema baseline
+
+Migration Prisma/SQL `20261207150000_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS mengikat upload intent ke PaymentExceptionReturnPayoutAttempt yang dimiliki exception yang sama; typed financial-claim validation dijalankan saat attempt difinalisasi menjadi RETURN_FUNDS resolution setelah tabel attempt/resolution tersedia. Ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
+
+#### 7.2 Proposed V1 purpose vocabulary
+
+| Purpose | Owner and association paths |
+|---|---|
+| `CMS_CONTENT` | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
+| `CATALOG_CONTENT` | ProductMedia, TravelProductRevisionMedia |
+| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id |
+| `REFUND_PROOF` | RefundPayout.proof_media_asset_id |
+| `EXPENSE_ATTACHMENT` | Expense.attachment_media_asset_id |
+
+CMS and Catalog are intentionally separate. Same binary needed by both domains must be copied to a distinct MediaAsset/storage key; one asset cannot be shared cross-purpose. `OPERATIONAL_PRIVATE` is not included in V1 because no Operations/Crew MediaAsset association exists in the audited schema. Add it only with a concrete future association.
+
+Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across PaymentSubmission, RefundPayout, or Expense; CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
+
+#### 7.3 Runtime and environment gates
+
+- Jalankan preflight read-only pada setiap target DB/storage yang sudah berisi data; simpan bukti hasil nol baris atau classification manifest yang ditandatangani dan diberi versi. Hentikan proses jika provenance ambigu, object hilang, checksum tidak cocok, atau penggunaan ulang lintas-purpose belum terselesaikan.
+- Implementasikan alur upload/complete/claim/read/delivery yang dibatasi per domain beserta cleanup worker menggunakan schema yang sudah digabung ke main; jangan membuat ulang migration SG-008 atau field purpose.
+- Select and verify storage/scanner/CDN/KMS adapters and staging capabilities before activation.
+- CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only. Financial evidence remains RESTRICTED.
+- RestrictedEvidenceRecord/KTP is outside this matrix and never becomes MediaAsset.
+
+See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
+
+### 10. Item review schema yang masih tersisa
+
+1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.
+2. IDENTITY-001: matangkan policy dokumen identitas generik, model/version persistence, migration kompatibilitas, dan acceptance tests sesuai [Rekonsiliasi Desain Schema Identity dan Roster](../implementation/schema-design-reconciliation-identity-and-roster.md).
+3. API-ACCESS-001: persistence `PublicBookingAccessGrant` telah tersedia melalui M2A; selesaikan route/cookie runtime, security, dan E2E sebelum checkout publik dinyatakan siap.
+4. API-ACCESS-002: persistence `PublicPrivateTripRequestAccessGrant` telah tersedia melalui M2A; selesaikan route/cookie runtime, expiry/revocation behavior, security, dan E2E.
+5. PAY-EXCEPTION-001: persistence M3B/M3B2 telah tersedia pada `main`, termasuk `payment_exception_return_payout_attempt_id` dan binding REFUND_PROOF. Pastikan route/service runtime, upload completion/scanning melalui Media Runtime, security, dan E2E sesuai readiness matrix.
+
+Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.

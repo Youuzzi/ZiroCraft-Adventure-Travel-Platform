@@ -186,7 +186,7 @@ Jangan menyamakan ketersediaan schema/migration dengan kesiapan runtime checkout
 - [Spesifikasi Transaksi dan Konsistensi](../domain/transaction-specifications.md)
 - [Rancangan Skema Logis PostgreSQL](../domain/postgresql-logical-schema.md)
 - [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md)
-- [Kontrak Data Identitas Terbatas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md)
+- [Kontrak Data Identitas Terbatas dan Checkout](identity-security-implementation-specification.md)
 - [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
 
 

@@ -1,6 +1,6 @@
 # Kontrak API Detail V1 — Booking, Private Trip, Pembayaran, Pembatalan, dan Refund
 
-> Status: kontrak endpoint rancangan. Endpoint ini belum dianggap tersedia sampai controller, DTO, authorization, PostgreSQL integration tests, dan OpenAPI ada di main. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
+> Status: kontrak desain Booking, Private Trip, Payment, Cancellation, dan Refund. Sebagian persistence M1A–M3B2/M2A tersedia pada `main`, termasuk runtime terbatas untuk PaymentException dan RefundPayoutException; hal itu tidak berarti alur Booking/checkout atau integrasi Midtrans tersedia. Status setiap bagian mengikuti bukti implementasi yang dinyatakan eksplisit di dokumen ini. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
 
 ## 1. Aturan umum
 
@@ -80,7 +80,7 @@ Aturan:
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = 100% grand total dalam satu tahap.
-- DEPOSIT_AND_BALANCE = satu pembayaran DP dengan DP otomatis sebesar 50%; client hanya memilih payment plan, lalu satu kali pelunasan sebesar collectibleBalance peserta ACTIVE. Backend menghitung `depositAmount` dari trusted gross Booking total; nominal bebas dan persentase lain ditolak. Tidak ada cicilan tahap ketiga. Peserta CANCELLED/FORFEITED dikeluarkan dari collectibleBalance; unpaid share CANCELLED tidak dialihkan ke peserta lain dan paid-share CANCELLED mengikuti refund policy snapshot.
+- DEPOSIT_AND_BALANCE = satu pembayaran DP tepat 50%, lalu satu kali pelunasan sebesar collectibleBalance peserta ACTIVE. Backend menghitung `depositAmount` dari trusted gross Booking total; client hanya memilih payment plan dan tidak mengirim `depositPercentage` atau `depositAmount`. Tidak ada nominal bebas atau persentase DP lain. Tidak ada cicilan tahap ketiga. Peserta CANCELLED/FORFEITED dikeluarkan dari collectibleBalance; unpaid share CANCELLED tidak dialihkan ke peserta lain dan paid-share CANCELLED mengikuti refund policy snapshot.
 - Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, OTP, atau unggahan foto KTP. NIK dikirim sebagai string dan dilindungi sebagai PII.
 
@@ -150,7 +150,7 @@ Aturan implementasi:
 Schema decision:
 - SG-001 lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
 - Fondasi SG-001 dari PR #40 menyediakan field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. M1A pada PR #128 telah menghapus artefak upload KTP legacy dan guard KTP-specific dari schema/migration `main`; M1B–M1D juga telah tersedia. Ini adalah status persistence, bukan bukti bahwa controller/service checkout atau seluruh runtime Booking telah selesai. Tidak ada tabel token participant-intake.
-- Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../implementation/restricted-evidence-and-checkout-upload-contract.md).
+- Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../implementation/identity-security-implementation-specification.md).
 
 ## 3. Private Trip Request dan Offer
 
@@ -474,7 +474,7 @@ NIK merupakan data identitas sensitif: enkripsi saat tersimpan, masking pada tam
 - Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Onboarding merchant atas nama Owner, credential, konfigurasi webhook, settlement, dan rekonsiliasi merupakan pekerjaan integrasi; metode tidak boleh diklaim aktif sebelum konfigurasi dan pengujian berhasil.
 - Callback Midtrans tervalidasi adalah jalur normal pengakuan pembayaran. Admin dapat melakukan rekonsiliasi terbatas bila callback hilang/bermasalah dengan memeriksa status transaksi pada dashboard/API provider; catat petugas, waktu, referensi provider, alasan, nominal yang diverifikasi, dan AuditEvent. Rekonsiliasi tidak boleh menerima klaim browser atau screenshot pelanggan sebagai bukti penerimaan dana.
 - Underpayment/overpayment, nominal/currency/stage mismatch, callback tidak final, atau pembayaran terlambat masuk PaymentException/review dan tidak otomatis dianggap lunas. Tidak ada upload PaymentSubmission/PAYMENT_PROOF untuk NUN V1.
-- **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50% atau FULL 100%, memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
+- **Kebijakan konfirmasi Booking:** setelah pembayaran awal agregat berhasil diverifikasi, Booking menjadi `CONFIRMED`. DP 50% atau FULL 100% memenuhi konfirmasi. PaymentObligation dan transaksi provider tetap agregat per Booking; nominal transaksi yang diakui dialokasikan secara internal kepada peserta berdasarkan snapshot harga/komponen dan tahap pembayaran. Alokasi peserta menjadi sumber kebenaran untuk menghitung sisa kewajiban, refund, serta forfeiture H-3 per peserta. Saldo setiap peserta wajib lunas paling lambat H-3. Konfirmasi Booking dan alokasi pembayaran dilakukan atomik. Tidak ada pencatatan attendance atau Operations attendance port.
 
 ### 12.3 Batas pembatalan dan refund
 
