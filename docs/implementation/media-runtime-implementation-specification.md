@@ -9,7 +9,7 @@ Urutan otoritas:
 2. [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md).
 3. [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md).
 4. [Matriks Otorisasi Backend](./backend-authorization-matrix.md), [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md).
-5. Prisma schema dan migration terkini pada `main`, termasuk migration SG-008.
+5. Prisma schema dan migration history pada repository; definisi field, constraint, dan DDL dimiliki D4.
 6. Dokumen ini untuk urutan runtime netral vendor dan rincian operasional.
 
 Ketidaksesuaian dengan sumber yang lebih tinggi harus menghentikan pekerjaan dan diajukan sebagai usulan perubahan. Jangan mengubah taksonomi purpose, visibility, ownership, batas API, constraint schema, atau kontrak permission secara diam-diam.
@@ -266,7 +266,7 @@ Sebelum binary asli yang dipin dihapus, alur Finance target harus:
 5. Mempertahankan MediaAsset metadata tombstone serta seluruh FK pada Finance source rows.
 6. Menghapus hanya exact original object version setelah second hold/dependency check.
 
-Finance archive dan typed source map masih merupakan target additive, bukan bukti runtime yang sudah tersedia pada baseline `main`. Sampai schema, runtime, policy, approval, dan acceptance-nya tersedia, Finance proof tetap no-action/quarantine dan tidak boleh dihapus oleh MediaCleanupWorker. Durasi dan dasar hukum retensi ditetapkan NUN/legal owner, bukan engineering.
+Finance archive dan typed source map merupakan target additive yang memerlukan schema, runtime, policy, approval, dan acceptance tersendiri. Sampai seluruh prasyarat itu disepakati dan dipenuhi, Finance proof tetap no-action/quarantine dan tidak boleh dihapus oleh MediaCleanupWorker. Durasi dan dasar hukum retensi ditetapkan NUN/legal owner, bukan engineering.
 
 
 ## 12. Persyaratan keamanan dan privasi
