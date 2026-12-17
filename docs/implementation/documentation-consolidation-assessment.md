@@ -1505,3 +1505,17 @@ nun-schema-gap-decision-brief.md decisions have been verified against D2 Busines
 - Technical decisions (schema, FK/index/trigger, API, permissions, migration, tests) remain ZiroCraft responsibility and are now held by D3–D10.
 
 No unique business decision remains outside D2; the standalone brief is provenance only and is listed as a transitional source pending final approved cleanup.
+
+## 6.57 Schema Gap Resolution Blueprint source absorption
+
+schema-gap-resolution-blueprint.md has been crosswalked against canonical owners:
+- SG-001 participant/checkout policy and Booker access: D2, D3, D4, D5, D7, D8, D10.
+- SG-003 PRE_TRIP and manifest/no-attendance boundary: D2/D3/D10.
+- SG-004 CrewProfile/DepartureCrewRosterEntry: D3/D4/D5/D6/D7/D8/D10/T.
+- SG-005 Durable RateLimitBucket and limits: D4/D8/D10/T.
+- SG-006 MFA expiry index: D4/D8/D10.
+- SG-008 MediaAsset purpose/runtime/retention: D4/D8/D9/D10/T.
+- Cross-domain migration DAG, target column gaps, preflight and rollout order: D4 DDL, D9 runtime/operations, D10 release readiness, T active progress.
+- PR #137/main baseline and M3B/M3B2/M3C current status were refreshed; 15 December 114/28 is labeled historical, and post-merge main is 120/37.
+
+No unique active schema/business/API/runtime/test contract was identified outside canonical owners. The blueprint remains provenance only pending final source cleanup approval.
