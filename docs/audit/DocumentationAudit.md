@@ -1677,7 +1677,7 @@ Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment
 
 ## 6.60 Rekonsiliasi akhir D9–D10 — runtime, provisioning, Finance, backup, acceptance, dan release gate
 
-Pemeriksaan ini memisahkan tiga kepemilikan: D9 memiliki kontrak runtime/provisioning/runbook; D10 memiliki test ID, acceptance, traceability, dependency/release gate dan residual risk; T memiliki satu-satunya status implementasi dan evidence aktual.
+Pemeriksaan ini memisahkan tiga kepemilikan: D9 memiliki kontrak runtime/provisioning/runbook; D10 memiliki test ID, acceptance, traceability, dependency/release gate dan residual risk; T memiliki satu-satunya status implementasi dan evidence aktual. Tabel pemilik keputusan lintas domain yang semula dicatat sebagai bahan audit kini dipindahkan menjadi rujukan kanonis pada D10 §17.2.1; tabel di audit ini hanya provenance pemeriksaan ownership.
 
 ### D9 — pemilik kontrak runtime dan operasi
 
