@@ -93,7 +93,7 @@ Jumlah dan pemisahan appendix final dapat berubah bila crosswalk membuktikan ada
 
 ## 5. Disposition sumber saat ini
 
-Sumber saat ini terdiri dari 48 file Markdown di bawah `docs/`, termasuk `docs/README.md`, ditambah root `README.md`. Angka tersebut adalah inventory branch pada checkpoint 18 Desember 2026; tabel crosswalk lengkap berada pada dokumen audit konsolidasi sementara.
+Sebelum konsolidasi terdapat 48 file Markdown di bawah `docs/`, ditambah root `README.md`. Setelah restrukturisasi terdapat 33 file Markdown di bawah `docs/` (30 canonical, 2 audit sementara, dan `docs/README.md`), ditambah root `README.md`. Tabel crosswalk tetap merujuk inventory pra-konsolidasi 48 sumber.
 
 - Dokumen D1–D10 yang telah menjadi parent tetap dipertahankan, dikonsolidasikan, dan kemudian di-rename sesuai standar di atas.
 - Dokumen audit historis dipetakan ke parent berdasarkan keputusan, invariant, API, schema, dan test detail yang unik; file sumber dihapus hanya setelah crosswalk lengkap.
@@ -101,17 +101,17 @@ Sumber saat ini terdiri dari 48 file Markdown di bawah `docs/`, termasuk `docs/R
 - `schema-implementation-status-and-readiness.md` adalah sumber audit/provenance schema; status pekerjaan dipindahkan ke T, sedangkan DDL/migration detail yang unik dipindahkan ke D4.
 - `booking-public-checkout-design.md`, `departure-crew-roster-specification.md`, dan `media-runtime-implementation-plan.md` dinilai terhadap parent terkait untuk memastikan tidak ada invariant/acceptance unik yang hilang sebelum disposition.
 - `tiga-dewa-adventure-analysis.md` hanya menjadi provenance referensi visual/UX. Identitas, copy, katalog, dan konten NUN tetap milik NUN/CMS.
-- `documentation-consolidation-assessment.md` dan dokumen ini merupakan artefak kerja sementara, bukan dokumen kanonis setelah sign-off.
+- `DocumentationAudit.md` dan dokumen ini merupakan artefak kerja sementara, bukan dokumen kanonis setelah sign-off.
 
 ## 6. Gerbang konsolidasi akhir
 
-1. Selesaikan crosswalk per file dan per section untuk seluruh 48 dokumen.
-2. Tetapkan canonical parent, appendix, provenance, atau source yang tidak diperlukan untuk setiap section.
-3. Pastikan semua keputusan, field/model, migration, route/DTO, permission, test ID, acceptance, dan batas runtime dipertahankan.
-4. Hapus snapshot progres dari seluruh dokumen D1–D10; status implementasi hanya pada T.
-5. Konsolidasikan parent, normalisasi heading/numbering/tabel, dan hapus duplikasi.
-6. Rename file sesuai standar PascalCase dan perbarui seluruh link.
-7. Audit link internal, heading, referensi silang, serta konsistensi D1–D10/T.
-8. Bangun ulang `docs/README.md` dan root `README.md` setelah struktur final ditetapkan.
-9. Review diff lengkap; jalankan CI satu kali pada penutupan.
-10. Laporkan bukti dan minta sign-off Owner sebelum PR/merge. Branch `main` tetap tidak disentuh selama proses rekonsiliasi.
+1. Crosswalk 48 file pra-konsolidasi dan pemetaan canonical owner telah dibuat pada `DocumentationAudit.md`.
+2. Parent, appendix, provenance, dan source yang tidak diperlukan telah ditetapkan dalam crosswalk.
+3. Keputusan, field/model, migration, route/DTO, permission, test ID, acceptance, dan batas runtime direkonsiliasi ke D1–D10/T.
+4. Snapshot progres dipindahkan dari dokumen canonical; checkbox implementasi hanya ada pada T. Test ID/acceptance frontend dipindahkan ke D10.
+5. Parent utama dikonsolidasikan; file sumber lama yang terserap dihapus setelah crosswalk.
+6. 32 file canonical/audit dipindahkan atau di-rename dengan PascalCase; 15 sumber lama dihapus.
+7. Audit keberadaan relative Markdown link menghasilkan 0 link rusak; heading/anchor dan konsistensi akhir masih termasuk final review.
+8. `docs/README.md` dan root `README.md` telah dibangun ulang mengikuti struktur final.
+9. Review diff lengkap dan CI satu kali pada penutupan belum dijalankan.
+10. Bukti final dilaporkan kepada Owner untuk sign-off sebelum PR/merge. Branch `main` tetap tidak disentuh.
