@@ -1409,3 +1409,7 @@ D4 status sections yang current juga telah diselaraskan dengan expiry Midtrans t
 ## 6.44 Schema gap blueprint — current Media Runtime baseline
 
 schema-gap-resolution-blueprint.md telah direkonsiliasi terhadap main setelah PR #137: shared Media Runtime proof completion/scanning untuk M3B2 dinyatakan tersedia pada source main; status Team Directory/Media/Backup/Identity tidak lagi PR-only. Snapshot 15 Desember (114 models/28 migrations) tetap disebut sebagai snapshot historis, sedangkan baseline setelah merge 17 Desember adalah 120 models/37 migrations. Duplikasi kalimat generic retention pada bagian dependency audit juga dihapus. Generic Booking/Participant retention dan Finance archive tetap target terpisah, bukan V1 activation.
+
+## 6.45 D4 schema-source link check
+
+Targeted relative-link validation of schema-implementation-status-and-readiness.md and schema-gap-resolution-blueprint.md found one broken reference in the blueprint to departure-crew-roster-runtime-specification.md. It now points to the existing departure-crew-roster-specification.md. The two checked documents now have no missing relative file targets; cross-document heading anchors remain subject to the final repository-wide link/anchor sweep.
