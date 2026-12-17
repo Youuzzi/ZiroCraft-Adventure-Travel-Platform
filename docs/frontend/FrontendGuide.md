@@ -275,15 +275,11 @@ Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori da
 
 Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
 
-## 11. Acceptance ownership
-
-Frontend acceptance, test ID, browser E2E scenarios, dan release gate dimiliki D10 [Testing Strategy](../testing/TestingStrategy.md). D7 hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
-
-## 13. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
+## 11. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
 
 > Bagian ini menetapkan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` pada D5. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
-### 13.1 Otoritas dan batas
+### 11.1 Otoritas dan batas
 
 - [Kontrak API V1](../api/APIContracts.md)
 - [Kontrak Autentikasi dan Otorisasi Admin API](../api/AuthenticationAPI.md)
@@ -296,7 +292,7 @@ Frontend hanya menyajikan aksi yang diizinkan oleh effective permission dari `GE
 
 Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memberi otorisasi implementasi runtime.
 
-### 13.2 Prinsip integrasi bersama
+### 11.2 Prinsip integrasi bersama
 
 - Gunakan first-party HttpOnly, Secure, SameSite session cookie; jangan membaca atau menyimpan session token pada JavaScript, localStorage, sessionStorage, analytics, atau error reporting.
 - Setiap mutasi cookie-authenticated wajib mengirim credentials, header `X-CSRF-Token`, dan exact Origin/Referer allowlist. `POST /auth/login` mengembalikan `csrfToken` no-store yang terikat pada cookie session baru (full atau `MFA_PENDING`). TOTP/recovery challenge mengirim token tersebut; setelah sukses, server merotasi/mempromosikan session cookie dan mengembalikan token baru. `GET /auth/me` mengembalikan token aktif no-store agar UI dapat pulih setelah reload. Token disimpan hanya di memory dan konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan; jangan menaruh token di URL, persistent storage, analytics, logs, atau error reporting. Jangan menggunakan token lintas session.
@@ -306,9 +302,9 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Tampilkan hasil hanya setelah server mengonfirmasi. Tangani 401, 403, 409, 422, dan 429 sesuai error envelope standar tanpa menampilkan stack trace/provider detail.
 - Setelah password change/reset atau revoke session, jangan menganggap session lama masih berlaku. Bersihkan state UI lokal dan minta login kembali bila response menyatakan session saat ini dicabut.
 
-### 13.3 Login, MFA, dan session
+### 11.3 Login, MFA, dan session
 
-#### 13.3.1 Login
+#### 11.3.1 Login
 
 1. Form login mengirim email dan password ke `POST /api/v1/auth/login` dengan credentials dan exact Origin; tidak ada `X-CSRF-Token` sebelum session ada.
 2. Response no-store menetapkan HttpOnly session cookie dan mengembalikan `csrfToken` yang terikat pada cookie tersebut, termasuk jika statusnya `MFA_PENDING`; simpan token hanya di memory.
@@ -317,7 +313,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 5. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.
 6. Setelah reload, panggil `GET /api/v1/auth/me` dan ambil `csrfToken` no-store untuk cookie session yang sedang aktif.
 
-#### 13.3.2 MFA challenge
+#### 11.3.2 MFA challenge
 
 - TOTP dikirim ke `POST /api/v1/auth/mfa/verify`; recovery code ke `POST /api/v1/auth/mfa/recovery`; keduanya menyertakan `X-CSRF-Token` dari response login.
 - Challenge terikat pada session `MFA_PENDING`; UI tidak menyimpan secret atau recovery code setelah submit.
@@ -325,7 +321,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Recovery code bersifat single-use. Setelah digunakan, tampilkan hasil server tanpa mengungkap ulang kode.
 - Rate limit 429 dan `Retry-After` harus ditampilkan sebagai batas percobaan, bukan alasan untuk melakukan retry otomatis.
 
-#### 13.3.3 MFA enrollment dan step-up
+#### 11.3.3 MFA enrollment dan step-up
 
 - Enrollment memanggil `POST /api/v1/auth/mfa/enroll`, lalu verifikasi melalui `POST /api/v1/auth/mfa/enroll/verify`.
 - Secret/otpauth URI hanya ditampilkan pada proses enrollment saat server mengembalikannya; beri instruksi penyimpanan aman dan jangan kirim ke telemetry.
@@ -333,9 +329,9 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Rotation dilakukan oleh current user melalui `POST /api/v1/auth/mfa/recovery/rotate`; UI meminta fresh TOTP step-up pada session yang sama, menampilkan set baru hanya sekali setelah server sukses, dan memperingatkan bahwa semua recovery code lama yang belum dipakai langsung tidak berlaku. Tidak ada target user ID atau aksi Admin untuk merotasi recovery code orang lain.
 - Aksi yang memerlukan fresh TOTP step-up meminta kode melalui `POST /api/v1/auth/mfa/step-up` pada session yang sama. Step-up tidak boleh disubstitusi oleh flag frontend atau autentikasi ulang yang tidak sesuai kontrak.
 
-### 13.4 Password recovery dan change
+### 11.4 Password recovery dan change
 
-#### 13.4.1 Self-service reset
+#### 11.4.1 Self-service reset
 
 1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/request`.
 2. Selalu tampilkan pesan generik yang sama, terlepas dari apakah akun ditemukan, aktif, atau memenuhi syarat. Jangan mengungkap keberadaan akun.
@@ -347,7 +343,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 
 Token delivery dan handoff browser harus memakai mekanisme secure delivery yang ditetapkan backend; jangan membuat pola URL/token alternatif di frontend.
 
-#### 13.4.2 Change own password — TARGET
+#### 11.4.2 Change own password — TARGET
 
 Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak IAM-020 pada D5/D8. UI hanya boleh mengaktifkan alur ini setelah endpoint, authorization, audit, dan acceptance browser terkait memenuhi kontraknya.
 
@@ -356,16 +352,16 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak IAM-020 pada D5/D
 - Bila MFA aktif, minta fresh TOTP step-up dari session yang sama.
 - Setelah berhasil, seluruh session user dicabut dan cookie saat ini dibersihkan; UI kembali ke halaman login.
 
-### 13.5 Staff directory dan invitation
+### 11.5 Staff directory dan invitation
 
-#### 13.5.1 Staff directory
+#### 11.5.1 Staff directory
 
 - `GET /api/v1/admin/users` hanya dipanggil jika effective permission memuat `identity.user.read`.
 - Filter dan pagination harus menggunakan allowlist server; tampilkan data minimum seperti identitas kerja, status, dan metadata yang memang diizinkan.
 - Jangan menampilkan password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau detail credential.
 - Status yang ditampilkan mengikuti enum lifecycle: `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`.
 
-#### 13.5.2 Create, resend, dan revoke invitation
+#### 11.5.2 Create, resend, dan revoke invitation
 
 - Create: `POST /api/v1/admin/users/invitations` dengan `email`, optional `displayName`, `reason`, dan Idempotency-Key.
 - Resend: `POST /api/v1/admin/users/{userId}/invitations/resend` dengan `reason` dan Idempotency-Key.
@@ -375,7 +371,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak IAM-020 pada D5/D
 - Resend menggugurkan invitation outstanding sebelumnya. UI harus menampilkan hasil token/delivery secara aman tanpa pernah menampilkan token plaintext kepada Admin.
 - Invitation acceptance: penerima mengirim token dan password ke `POST /api/v1/auth/invitations/accept`. Token single-use, expiry-bound, dan email-bound. Sukses mengaktifkan User setelah password setup dan verifikasi email dalam transaksi server.
 
-### 13.6 Staff lifecycle dan session revocation
+### 11.6 Staff lifecycle dan session revocation
 
 Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up dari session actor yang sama, permission, scope, dan konfirmasi UI yang jelas.
 
@@ -391,7 +387,7 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - Setelah mutasi sukses, refresh staff record dan permission-aware view dari server.
 - UI tidak boleh menjanjikan pemulihan session, cookie, MFA challenge, atau device lama setelah reactivation.
 
-### 13.7 RBAC grant/revoke
+### 11.7 RBAC grant/revoke
 
 - Baca katalog melalui `GET /api/v1/admin/roles` dan grant aktif melalui `GET /api/v1/admin/users/{userId}/roles`.
 - Grant/revoke memakai endpoint `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` dan `/revoke`.
@@ -399,31 +395,31 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - UI tidak boleh menyediakan editor role catalog atau role-permission mapping. Keduanya deployment-managed.
 - Setelah revoke, refresh effective permission dan tampilkan perubahan berdasarkan response server; backend wajib membuat revoke efektif pada request berikutnya.
 
-### 13.8 Owner bootstrap dan recovery privileged terakhir
+### 11.8 Owner bootstrap dan recovery privileged terakhir
 
 - First Owner tidak dibuat dari UI publik, Admin Dashboard, atau generic invitation form. Bootstrap dilakukan melalui deployment command ZiroCraft tanpa HTTP endpoint.
 - Setelah invitation diterima, Owner hanya dapat mengakses enrollment/verifikasi MFA dan session/logout sampai TOTP terverifikasi; privileged access tetap ditolak sebelum MFA aktif.
 - Last privileged operator recovery adalah prosedur deployment break-glass dua orang yang disetujui terpisah; bukan tombol Admin, API, password reset, atau MFA bypass.
 - Admin-assisted MFA recovery tetap policy gate; jangan menampilkan aksi reset MFA staf sampai kebijakan independen dan endpoint disetujui.
 
-### 13.10 Batas implementasi
+### 11.9 Batas implementasi
 
 UI Identity harus mengonsumsi endpoint invitation/password reset, IAM-014 role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak D5/D8. First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware affordance, CSRF, MFA step-up, dan browser acceptance.
 
 
 
-## 13A. Integrasi Admin — CrewProfile dan Departure Crew Roster
+## 12. Integrasi Admin — CrewProfile dan Departure Crew Roster
 
 Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster administratif per Departure. Kontrak domain/route ada pada D3/D5/D6; security controls pada D8; acceptance pada D10.
 
-### 13A.1 Halaman CrewProfile
+### 12.1 Halaman CrewProfile
 
 - Area internal `/crew` menampilkan daftar CrewProfile dengan nama tampilan, status ACTIVE/INACTIVE/ARCHIVED, pencarian, dan pagination dari server.
 - Admin yang memiliki `crew.manage` dapat membuat, mengubah, dan menonaktifkan CrewProfile. Perubahan memakai `Idempotency-Key`; update memakai `expectedVersion`.
 - Form hanya mengumpulkan data yang diperlukan untuk identitas operasional kru. `phone_private` tidak ditampilkan dalam list/detail umum; akses kontak privat memakai aksi terpisah dengan `crew.pii.read`, exact Departure scope, alasan akses, dan audit.
 - CrewProfile bukan User/Admin account dan tidak memiliki login, invitation, atau permission Identity.
 
-### 13A.2 Panel Crew Roster pada detail Departure
+### 12.2 Panel Crew Roster pada detail Departure
 
 1. Admin membuka detail Departure dan panel **Crew Roster**.
 2. Admin memilih CrewProfile berstatus ACTIVE dari data server.
@@ -433,7 +429,7 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 6. Konflik versi, duplicate row, CrewProfile nonaktif, scope Departure tidak cocok, atau permission ditolak ditampilkan sebagai error terstruktur tanpa retry otomatis dengan payload/key berbeda.
 7. Penyimpanan hanya mencatat roster administratif. Konfirmasi ketersediaan, koordinasi perubahan, dan komunikasi kru tetap dilakukan NUN secara offline melalui WhatsApp/telepon.
 
-### 13A.3 Batas UX dan keamanan
+### 12.3 Batas UX dan keamanan
 
 - Tidak ada status konfirmasi kru, availability automation, role catalogue, validasi multi-peran, overlap/buffer, planned-to-actual lifecycle, handoff ke TripExecution, atau CrewAssignment UI.
 - Roster kosong/belum dikonfirmasi tidak boleh memblokir start TripExecution.
@@ -441,13 +437,13 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 - Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Origin middleware bukan pengganti CSRF; workflow Admin hanya dapat diaktifkan setelah D8/D10 CSRF release gate lulus.
 - Menyembunyikan tombol bukan kontrol keamanan; backend tetap menjadi otoritas untuk status CrewProfile, permission, scope, idempotency, dan optimistic concurrency.
 
-## 14. Sitemap, URL, SEO, dan navigasi
+## 13. Sitemap, URL, SEO, dan navigasi
 
 > Kontrak sitemap, URL, SEO, dan navigasi V1 untuk frontend terpisah. API/domain contract tetap dimiliki D2–D5; dokumen ini hanya menetapkan consumer experience dan information architecture.
 >
 > **Batas V1:** UI/UX dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
-### 14.1 Pembagian aplikasi dan domain
+### 13.1 Pembagian aplikasi dan domain
 Contoh domain untuk implementasi NUN ADVENTURE:
 - Website publik: https://nunadventure.com
 - Portal internal: https://admin.nunadventure.com
@@ -458,7 +454,7 @@ Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan 
 
 Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
 
-### 14.2 Sitemap website publik
+### 13.2 Sitemap website publik
 
 | URL | Halaman | Sumber data |
 |---|---|---|
@@ -489,7 +485,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 
 Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip memakai `PublicPrivateTripRequestAccessGrant` yang terikat pada Request; cookie/context hanya berlaku pada browser yang mengajukan Request. Kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
 
-### 14.3 Sitemap portal internal
+### 13.3 Sitemap portal internal
 
 | URL | Area | Cakupan |
 |---|---|---|
@@ -521,7 +517,7 @@ Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terika
 
 Rute portal bukan kontrak otorisasi. Semua operasi tetap diperiksa backend.
 
-### 14.4 Aturan URL
+### 13.4 Aturan URL
 - Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
 - URL dapat dibagikan, dimuat ulang, dan dibuka langsung.
 - Perubahan slug harus mempertahankan tautan lama melalui pengalihan atau pemetaan slug.
@@ -532,7 +528,7 @@ Rute portal bukan kontrak otorisasi. Semua operasi tetap diperiksa backend.
 - Halaman privat dan portal internal tidak boleh diindeks mesin pencari.
 - API publik hanya menyediakan data terbit dan aman untuk publik.
 
-### 14.5 Perilaku navigasi dan tindakan
+### 13.5 Perilaku navigasi dan tindakan
 Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 - Navigasi menuju rute valid.
 - Kartu perjalanan menuju detail berdasarkan slug.
@@ -544,14 +540,20 @@ Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 
 Tidak boleh ada tombol dekoratif yang tampak aktif tetapi tidak memiliki aksi.
 
-### 14.6 Kebutuhan SEO dan berbagi
+### 13.6 Kebutuhan SEO dan berbagi
 API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
 
-### 14.7 Hubungan URL dengan API
+### 13.7 Hubungan URL dengan API
 Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
 Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/CMSCatalogAPI.md) dan [Kontrak API Booking/Payment](../api/BookingPaymentAPI.md). Contoh kelompok endpoint meliputi `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
 Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
+
+## 14. Acceptance ownership
+
+## 11. Acceptance ownership
+
+Frontend acceptance, test ID, browser E2E scenarios, dan release gate dimiliki D10 [Testing Strategy](../testing/TestingStrategy.md). D7 hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
 
 ## 15. Dokumen terkait
 
