@@ -75,6 +75,7 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 ## D10 — Testing, Acceptance, dan Release Readiness
 
 - [Backend Testing Specification](implementation/backend-testing-specification.md) — test catalog, current readiness snapshot, dependency sequence, risk register, dan release gates.
+- [Backend Data Traceability](implementation/backend-data-traceability.md) — appendix mapping use case, model owner, API, permission/scope, invariant, dan test evidence.
 
 ## T — Satu-satunya Tracker Progres
 
@@ -88,7 +89,6 @@ Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appe
 - [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) — migration dependency dan SG provenance sudah diserap ke D2/D3/D4/D5/D6/D7/D8/D9/D10/T; file tersisa hanya provenance/disposition cleanup.
 - [Identity dan Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) — generic identity-document policy target sudah diserap ke D4 Data Dictionary/DDL dan privacy boundary D8; bukan blocker NUN V1. Roster/Booker/status content juga sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; file tersisa hanya provenance.
 - [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — keputusan bisnisnya sudah diserap ke D2 Business Workflows/Decision Register; file tersisa hanya provenance.
-- [Backend Data Traceability](implementation/backend-data-traceability.md) — source mapping yang sedang diserap ke D3/D4/D5/D10.
 - [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang kontennya sudah diserap ke D2/D5/D7/D8/D10; tinggal provenance/disposition cleanup.
 - [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — konten roster sudah diserap ke D3/D4/D5/D6/D7/D8/D10/T; route-level CSRF remediation tetap blocker di T; file tersisa hanya provenance/disposition cleanup.
 - [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — urutan implementasi dan activation gates; kontrak runtime ada pada D9 parent dan progres ada pada T.
