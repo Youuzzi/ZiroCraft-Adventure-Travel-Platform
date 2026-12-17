@@ -350,3 +350,34 @@ D3 menjadi satu-satunya pemilik definisi aggregate, entity, ownership, lifecycle
 - Departure ABORTED setelah trip dimulai adalah internal NUN SOP, bukan automated remedy workflow.
 - MediaModule memiliki MediaAsset/MediaAssetUploadIntent lifecycle; domain module memiliki source/association ownership.
 - Finance facts, payout attempts, reconciliation, and audit records bersifat append-only sesuai kontrak; tidak ada cascade delete atas financial history.
+## 12. Crosswalk section-level — Arsitektur dan Backend (D6)
+
+D6 menjadi satu-satunya pemilik system topology, modular-monolith boundaries, per-client isolation, module ownership, dependency DAG, technology decisions, dan integration architecture. D6 tidak boleh menyatakan domain runtime tersedia hanya karena schema atau API design sudah ada.
+
+| Sumber | Heading/section sumber | Konten unik yang wajib dipertahankan | Tujuan D6 | Tindakan rekonsiliasi |
+|---|---|---|---|---|
+| `backend-system-architecture.md` | §1–§4 | Modular Monolith, per-client backend/DB isolation, deployment boundary, module ownership, no multi-tenant SaaS/control-plane | D6 — System architecture | Jadikan parent architecture; bedakan deployment per client dari reusable product platform. |
+| `backend-system-architecture.md` | module map and dependency sections | API bootstrap, Identity, CMS, Media, Catalog, Pricing, Scheduling, Booking, Payment, Operations, Crew, Finance, Outbox, Audit ownership | D6 — Module topology | Update runtime map dengan exact main; jangan menganggap Catalog/Pricing/Booking full runtime tersedia. |
+| `backend-system-architecture.md` | permission and application boundary sections | Permission namespace, role vs permission, resource scope, application service ownership, no direct cross-module table writes | D6/D8 | Module boundary di D6; authorization policy/matrix di D8. |
+| `deployment-and-data-isolation.md` | per-client installation and database sections | One backend + isolated DB + secrets/provider/storage/backup domain per client, no shared tenant partitioning | D6/D9 | Architecture invariant ke D6; concrete provisioning/restore runbook ke D9. |
+| `deployment-and-data-isolation.md` | proxy, Origin, CSRF, cookie, provider callback sections | Trusted proxy, exact origin allowlist, cookie session, synchronizer token, provider signature/replay | D6/D8/D9 | Trust boundary di D6; security control di D8; environment config/runbook di D9. |
+| `deployment-and-data-isolation.md` | workload identity and database capability sections | SYSTEM_WORKER trusted bootstrap, no caller-supplied identity, Finance SYSTEM_IMPORT exception, Media DB capability roles | D6/D8/D9 | Architecture/capability boundary di D6; permission/security di D8; DB identity provisioning di D9. Jangan membuat role per job tanpa kebutuhan. |
+| `technology-selection.md` | runtime, language, framework, database, package management | Node/TypeScript/NestJS, Prisma, PostgreSQL, Rush/pnpm, test/tooling choices and rationale | D6 — Technology decisions | Pertahankan versi/pin yang benar-benar dipakai di main; bedakan keputusan aktif dari opsi masa depan. |
+| `engineering-quality-strategy.md` | coding standards and CI pipeline | TypeScript conventions, layering, dependency rules, lint/typecheck/build, schema validation, migration/test gates | D6/D10 | Architecture/code standards ke D6; release/test gates ke D10; jangan menyalin pipeline di banyak README. |
+| `backend-module-implementation-blueprint.md` | module map/status table | Ownership, controller/service/repository boundary, status runtime, module gaps, implementation dependencies | D6/D10/T | Module ownership dan target design ke D6; current status/evidence ke T; acceptance criteria ke D10. |
+| `backend-module-implementation-blueprint.md` | module sequencing and dependency sections | Module order, dependency DAG, no duplicate persistence, reuse main runtime, no over-engineering | D6/D10 | Pertahankan dependency sequence sebagai design constraint; live progress dipindah ke T. |
+| `backend-module-integration-contracts.md` | module-to-module contracts | Ports/adapters, transaction boundary, events, Outbox, failure propagation, ownership, idempotency | D5/D6/D9 | Public API/event schema ke D5; module architecture ke D6; worker execution/operations ke D9. |
+| `backend-use-case-catalog.md` | actor and use-case sections | Public/Admin/System/Provider actor, preconditions, outcomes, permission, transaction, dependencies | D2/D3/D5/D6/D10 | Business outcomes ke D2; domain behavior ke D3; API ke D5; module responsibility ke D6; test acceptance ke D10. |
+| `backend-data-traceability.md` | module ownership and cross-domain write/read paths | Data source of truth, write authority, read model, cross-module event, audit and test traceability | D3/D4/D5/D6/D10 | Pecah traceability per owner; satu field tidak boleh ditulis oleh dua module. |
+
+### 12.1 Arsitektur dan runtime boundaries yang wajib konsisten
+
+- Arsitektur tetap Modular Monolith; setiap client mendapat deployment/backend dan database terisolasi, bukan shared multi-tenant SaaS/control-plane.
+- Rush + pnpm sudah menjadi bagian toolchain repository backend saat ini; bukan pekerjaan baru yang harus dimulai sebelum dokumentasi selesai.
+- CMS Page, Team Directory, Media Runtime, IAM-014, First Owner bootstrap, dan Backup manual tersedia pada `main`; jangan mendesain ulang persistence/runtime yang sudah ada.
+- Catalog Media API bukan Destination/TravelProduct/Pricing/Scheduling runtime lengkap.
+- CrewProfile/CrewRoster adalah operasi kru; TeamMemberProfile adalah CMS Team Directory.
+- Media Scan/Variant/Cleanup/Cache Invalidation berjalan dalam batas Media Runtime yang sudah ada; jangan menambah service/worker/queue baru tanpa kebutuhan yang terukur.
+- Finance `SYSTEM_IMPORT` adalah CLI principal khusus yang dibuktikan kebutuhan SQL/session_user; jangan menggeneralisasi role terpisah untuk semua worker.
+- Outbox adalah durable delivery mechanism; bukan sumber kebenaran domain atau credential.
+- Frontend repository terpisah; backend API readiness tidak sama dengan frontend readiness.
