@@ -1,6 +1,6 @@
 # Implementation Module Breakdown & Progress Checklist — NUN ADVENTURE V1
 
-> **Status tracker diperbarui terhadap source saat ini:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories), CI #3428 SUCCESS; PR #137 sudah merged. Branch dokumentasi `docs/domain-documentation-reconciliation` HEAD `603523fd8c70c521ae566d3125382785c3923685`. Runtime backend sudah tersedia untuk sebagian domain; tracker ini bukan persetujuan memulai scope coding baru atau production release.
+> **Status tracker diperbarui terhadap source saat ini:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories), CI #3428 SUCCESS; PR #137 sudah merged. Branch dokumentasi `docs/domain-documentation-reconciliation` adalah branch kerja yang berubah selama rekonsiliasi; verifikasi HEAD dilakukan dari GitHub saat setiap checkpoint, bukan disalin sebagai SHA statis di tracker. Runtime backend sudah tersedia untuk sebagian domain; tracker ini bukan persetujuan memulai scope coding baru atau production release.
 
 Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence per modul. Spesifikasi, decision register, schema status, audit, dan blueprint tetap menjadi canonical owner untuk requirement dan keputusan. Jangan menyalin status progres ke dokumen tersebut; perbarui checklist ini ketika evidence baru diterima.
 
@@ -18,7 +18,7 @@ Dokumen ini adalah satu-satunya pusat tracking status implementasi dan evidence 
 | Evidence class | Snapshot yang diketahui | Batas klaim |
 |---|---|---|
 | `main` | SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; 120 Prisma models dan 37 migration directories; CI #3428 SUCCESS | Membuktikan source/CI pada exact SHA, bukan populated-client DB preflight, staging/production deployment, restore drill, atau seluruh V1 workflow. |
-| Documentation work branch | `docs/domain-documentation-reconciliation`, HEAD `603523fd8c70c521ae566d3125382785c3923685` | Perubahan dokumentasi masih berupa branch review; belum merged ke `main`. Tidak mengubah runtime source. |
+| Documentation work branch | `docs/domain-documentation-reconciliation` (HEAD diverifikasi langsung pada checkpoint GitHub) | Perubahan dokumentasi masih berupa branch review; belum merged ke `main`. Tidak mengubah runtime source. |
 | PR #137 | Merged ke `main` pada 17 Desember 2026; membawa Media Runtime lokal, CMS Page, Team Directory, IAM-014, First Owner bootstrap, backup runtime manual, dan migration terkait | Runtime yang sudah merged harus dinilai dari source `main`; keberadaannya tidak membuktikan staging, populated DB preflight, UI frontend, restore drill, atau production readiness. |
 | Target design | API, domain, frontend, schema additive, observability, operasi, dan deployment sebagaimana spesifikasi | Target desain bukan bukti kode, migration, test, deployment, atau environment. |
 | Environment | Belum ada evidence environment produksi/staging yang dilampirkan dalam baseline checklist | Populated database preflight, provider, backup/restore, secret, monitoring, recovery, dan release gate tetap harus dibuktikan secara terpisah. |
