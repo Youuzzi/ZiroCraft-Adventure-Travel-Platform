@@ -294,39 +294,12 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 | `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
 | `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
 
-## 11. Kesenjangan penghambat sebelum Operations/Kru/Finance/Outbox digunakan di production
+## 11. Finance attachment API dan acceptance ownership
 
-1. Implementasikan read-only participant manifest dari Booking CONFIRMED dan CapacityAllocation yang eligible; tidak ada attendance subsystem.
-2. Implementasikan persistence roster kru Departure sederhana sesuai spesifikasi SG-004 setelah runtime Operations diotorisasi.
-3. Restricted Evidence generik bersifat opsional per instalasi dan bukan blocker NUN V1. Jika kelak diaktifkan oleh instalasi yang memiliki kebutuhan sah, tetapkan storage terenkripsi, otorisasi, retensi, dan provider adapter secara terpisah.
-4. Implementasikan retention/Legal Hold worker dan deletion propagation.
-5. Definisikan operational alerting/ownership untuk Outbox dead-letter, retry exhaustion, provider outage, dan queue lag.
-6. Tetapkan provider email/WhatsApp/SMS, sender identity, template and consent policy.
-7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
+| Method & path | Permission dan scope | Response | Batas kontrak |
+|---|---|---|---|
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read`, Expense resource scope, session Admin, fresh MFA step-up, reason/purpose, AuditEvent | Binary private read dengan `Cache-Control: no-store`; content type/filename berasal dari metadata tepercaya | Metadata Expense/attachment tidak memberi hak binary read. Tidak ada storage key, archive locator, signed URL permanen, atau public endpoint. Resolver internal boleh memakai exact live MediaAsset atau VERIFIED Finance archive yang terikat MediaAsset ID; archive tidak memiliki endpoint terpisah. |
 
+Jika object asli telah ditombstone, resolver hanya boleh memakai archive VERIFIED dengan source version/checksum/typed source map yang cocok; bila tidak ada atau tidak lolos verifikasi, fail closed dan alert. VOIDED Expense tetap mengikuti kontrol read yang sama untuk kebutuhan audit. Detail worker, archive generation, Outbox command, Legal Hold, dan delete boundary dimiliki D9; DDL event/schema berada pada D4 appendix.
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Backend CRUD roster SG-004, private-contact endpoint, dan Departure History roster snapshot sudah tersedia pada `main` melalui PR #129. M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md).
-
-
-## 12. Finance attachment binary read and archive resolution
-
-GET /admin/finance/expenses/{expenseId}/attachment returns the attachment binary through a short-lived private read path, not merely attachment metadata. It requires finance.expense.attachment.read, Expense scope, fresh MFA step-up, purpose/reason, and AuditEvent. The same rule applies whether the binary is served from the live MediaAsset object or a VERIFIED FinanceEvidenceArchive selected internally by the MediaAsset ID. No archive endpoint, storage key, archive locator, or public/permanent URL is exposed. If the archive is absent, unverified, quarantined, or integrity-mismatched after original-object tombstoning, fail closed and alert; do not fallback to arbitrary storage object/version.
-
-Expense metadata and attachment metadata remain separate from binary authorization. finance.expense.read and metadata responses never imply attachment access. VOIDED Expense retains the same scoped proof-read control for audit needs.
-
-
-## 13. MediaAsset cleanup and Finance archive Outbox contract
-
-The following are internal worker events, never public/Admin endpoints. The exact event type is versioned and the event is committed atomically with its corresponding database reservation/state transition:
-
-| Event type | Atomic producer transaction | Worker responsibility |
-|---|---|---|
-| `media.asset.orphan_cleanup.requested.v1` | Unclaimed EXPIRED/REVOKED upload intent → DELETING; set intent `delete_reserved_at`, asset `storage_delete_reserved_at`, and Outbox row | Recheck hold/dependencies and exact pinned version; set `storage_delete_started_at` at the final delete boundary; delete only the pinned original version; mark DELETED/tombstone only after confirmed absence |
-| `finance.evidence.archive.requested.v1` | RetentionSubject/Legal Hold gate + MediaAsset reservation; persist immutable archive generation, complete typed source map, asset-wide reservation latch, and Outbox row | Copy the exact pinned original version to private encrypted archive storage; verify archive version, SHA-256, length, MIME, key reference, and read-back; never delete source in this phase |
-| `finance.evidence.original_delete.requested.v1` | Archive generation becomes VERIFIED after post-copy hold/source-map recheck; create a separate Outbox row for the original-object target | Recheck archive/source identity, all source consumers, Legal Hold and lease; set `storage_delete_started_at` immediately before destructive provider request; delete only the exact original version; retain MediaAsset tombstone and all Finance source FKs |
-
-Outbox payloads contain only opaque internal identifiers and versioned command metadata (e.g. MediaAsset ID, upload-intent ID where applicable, RetentionAssignment ID, archive-generation ID, event ID). Workers reload purpose, tenant/resource scope, exact object version, storage key, source FK consumers, archive metadata, and Legal Hold from authoritative database rows. Never include storage keys, signed URLs, binary bytes, NIK/PII, customer data, or caller-supplied provider identifiers in payloads, logs, or dead-letter records.
-
-Use deterministic deduplication keys scoped to target + immutable source version + archive generation (or upload intent for orphan cleanup). Delivery is at-least-once. Workers claim with database-time leases and fencing tokens; external copy/read/delete occurs outside DB locks; completion is accepted only for the current lease token and expected state/version. A stale worker cannot mark an archive VERIFIED, mark an object DELETED, clear a latch, or overwrite a newer generation. Retry uses the same immutable target/version and idempotency identity. Provider ambiguity leaves the event retryable/quarantined and all reservation markers intact; exhausted attempts move to dead-letter/manual review without restoring eligibility.
-
-Finance archive is explicitly two-phase: archive-copy event first, original-delete event only after VERIFIED commit. A Legal Hold or uncertainty after copy preserves both source and archive and leaves deletion blocked/ON_HOLD; a later authorized release schedules a fresh guarded delete attempt, never by clearing the original reservation. Outbox replay re-runs domain, tenant, purpose, source-map, exact-version, and Legal Hold guards; replay cannot bypass the delete-start boundary or turn an unverified archive into VERIFIED.
+Test ID, manifest/read model, CrewProfile/CrewRoster, Finance reconciliation/export, Outbox retry/dead-letter, dan production gates dimiliki D10. Persistence roster M2E serta schema Finance yang sudah tersedia pada main tidak boleh dicatat sebagai migration yang belum dibuat; runtime status dinilai per endpoint dan evidence. D9 memiliki detail runtime retention/Legal Hold/worker; D8 memiliki privacy/authorization policy; T memiliki status progres terkini.
