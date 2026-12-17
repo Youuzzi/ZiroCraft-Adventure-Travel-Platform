@@ -1522,3 +1522,13 @@ schema-gap-resolution-blueprint.md has been crosswalked against canonical owners
 - PR #137/main baseline and M3B/M3B2/M3C current status were refreshed; 15 December 114/28 is labeled historical, and post-merge main is 120/37.
 
 No unique active schema/business/API/runtime/test contract was identified outside canonical owners. The blueprint remains provenance only pending final source cleanup approval.
+
+## 6.58 Backend Data Traceability promoted to D10 appendix
+
+backend-data-traceability.md is now retained as a unique D10 appendix, not a temporary source:
+- It provides cross-domain use case → aggregate/model owner → application boundary → API/entry point → permission/scope/invariant → test evidence mapping, which is distinct from D10's test catalog and release matrix.
+- Its status column is explicitly a frozen source-main baseline snapshot, not live progress. T is the sole current progress tracker; D10 remains test execution/release evidence owner.
+- Legacy references to Booking Checkout, standalone Crew Roster, Schema Gap Blueprint, and identity/roster reconciliation were replaced by D2/D3/D4/D5/D6/D7/D8/D9 canonical references.
+- Generic Booking/Participant retention and Finance archive/original-delete are classified as future scope outside NUN V1; MediaAsset-only retention/Legal Hold remains active D9 scope.
+- API-EDGE row now distinguishes implemented session-bound CSRF token service (CSRF_HMAC_KEY, CsrfTokenService/CsrfGuard, OriginPolicyMiddleware), incomplete Admin mutation guard coverage, and future public capability-bound CSRF runtime.
+D10 §17 links the appendix; docs index and target architecture assign it exclusively to D10.
