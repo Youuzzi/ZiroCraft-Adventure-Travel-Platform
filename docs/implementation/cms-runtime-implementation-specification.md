@@ -376,7 +376,7 @@ Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acua
 
 - Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
 - TEAM_DIRECTORY content is served through the normal published CMS Page route. Its heading/intro/teamSummary come only from the PageRevision snapshot; the profile collection is fetched separately from `GET /public/team-members`, which returns profile cards and pagination only. Never calculate or silently refresh editorial stats from Booking/Departure/Review.
-- Cache key includes owner ID/slug + published revision ID. New publish/unpublish emits an Outbox event for cache invalidation.
+- Jika external cache/provider mode diaktifkan, cache key mencakup owner ID/slug + published revision ID dan publish/unpublish menerbitkan Outbox event untuk invalidasi. Mode lokal NUN V1 tidak memakai cache publik; public GET membaca published state terkini dari PostgreSQL dan mengirim `no-store`.
 - Draft preview never shares public cache; TeamMemberProfile preview uses its dedicated permission and `Cache-Control: no-store`.
 - Saat Page/SiteConfiguration UNPUBLISHED atau TeamMemberProfile INACTIVE/ARCHIVED, lookup publik mengembalikan not found (404), bukan konten cache lama; invalidasi cache harus idempoten. Perubahan scan state asset terpublikasi ke REJECTED/QUARANTINED juga menutup delivery dan mem-purge cache/variant terkait.
 - Team directory cache key mencakup query/filter/pagination dan directory generation; detail cache key mencakup published profile revision serta published SiteConfigurationRevision untuk CTA. Reorder, profile lifecycle, dan SiteConfiguration publish menginvalidasi cache terkait melalui Outbox.
