@@ -1413,3 +1413,7 @@ schema-gap-resolution-blueprint.md telah direkonsiliasi terhadap main setelah PR
 ## 6.45 D4 schema-source link check
 
 Targeted relative-link validation of schema-implementation-status-and-readiness.md and schema-gap-resolution-blueprint.md found one broken reference in the blueprint to departure-crew-roster-runtime-specification.md. It now points to the existing departure-crew-roster-specification.md. The two checked documents now have no missing relative file targets; cross-document heading anchors remain subject to the final repository-wide link/anchor sweep.
+
+## 6.46 D4 schema status — M2F, M3B/M3B2/M3C and dependency crosswalk
+
+Current D4 schema status table kini membedakan M3B exception runtime, M3B2 RefundPayoutException proof flow melalui shared Media Runtime, dan M3C typed reconciliation/importer command yang tersedia pada main; provider payout integration, production statement mapping, dan environment evidence tetap gate. Migration DAG telah memisahkan MediaAsset-only lifecycle yang tersedia pada main dari generic retention/Finance archive target masa depan. Team Directory sixth purpose-association guard juga dinyatakan tersedia pada main setelah PR #137. Snapshot 6–15 Desember yang masih menyebut PR-only/unmerged tetap berada di appendix provenance dengan supersession notice; tidak ada migration/runtime code yang diubah.
