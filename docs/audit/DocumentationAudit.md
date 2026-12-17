@@ -95,7 +95,7 @@ Crosswalk ini mencakup 59 entri pada tree baseline exact SHA: 58 file Markdown d
 | 34 | `docs/implementation/backend-testing-specification.md` | D10 | Test IDs, scenarios, fixtures, concurrency, security, acceptance | Jadikan parent testing |
 | 35 | `docs/implementation/backend-use-case-catalog.md` | D2/D3/D5/D6 | Use cases, actors, command/query, domain boundaries | Business/domain/API/architecture sections dipisah |
 | 36 | `docs/implementation/booking-public-checkout-design.md` | D1/D2/D5/D7/D10 | Anonymous checkout, participant entry, DP/FULL, errors, UI flows | Product/business/API/frontend/acceptance dipisah |
-| 37 | `docs/implementation/booking-runtime-implementation-specification.md` | D3/D4/D5/D6/D10 | Booking schema, state transitions, allocation, transaction, runtime target | Gabungkan; tandai belum runtime lengkap |
+| 37 | `docs/implementation/booking-runtime-implementation-specification.md` | D3/D4/D5/D6/D9/D10 | Booking schema, state transitions, allocation, transaction, runtime target | Runtime orchestration ke D9; aggregate/lifecycle ke D3, schema ke D4, API ke D5, module boundary ke D6, acceptance ke D10. Status aktual hanya T. |
 | 38 | `docs/implementation/cms-media-purpose-isolation-design.md` | D4/D8/D9/D10 | Purpose enum, associations, trigger, public gate, retention/media lifecycle | Schema ke D4; security ke D8; runtime ke D9 |
 | 39 | `docs/implementation/cms-runtime-implementation-specification.md` | D5/D6/D7/D9/D10 | CMS Page runtime, template registry, publication, preview, cache invalidation | Pecah berdasarkan API/runtime/UI/acceptance |
 | 40 | `docs/implementation/departure-crew-roster-runtime-specification.md` | D2/D3/D4/D5/D6/D10 | CrewProfile/Roster, manifest boundaries, operator workflows, no attendance | Gabungkan |
@@ -502,6 +502,20 @@ D9 menjadi satu-satunya pemilik runtime behavior, worker policy, storage/scanner
 | `operational-readiness-specification.md` | appended retention/archive and Media lifecycle sections | Generic retention target, Finance archive design, MediaAsset lifecycle gates, trusted proxy/workload boundaries | D8/D9/D10 | Keep MediaAsset runtime gates; remove Finance archive worker/generation from Core V1; generic retention remains target pending policy/legal basis and separate approval. |
 | `refund-payout-exception-runtime-specification.md` | proof upload and payout exception runtime sections | RefundPayoutException proof intent/complete/verify/reject/read, MediaAsset private delivery, typed payout attempt, AuditEvent | D3/D5/D8/D9/D10 | Runtime flow ke D9; domain state D3; route D5; permission D8; tests D10. |
 | `finance-outbox-reconciliation-audit.md` | Outbox and worker sections | Outbox lease/retry/dead-letter, notification worker, event identity, failure handling | D6/D9/D10 | Event architecture D6; worker provisioning/runbook D9; test/retry evidence D10. |
+
+### 15.2 Pemilik kontrak D9–D10
+
+| Topik/keputusan | Pemilik normatif atau teknis | Dokumen consumer/pendukung |
+|---|---|---|
+| Booking checkout context, Booker grant, participant intake, transaksi Booking, payment-confirmation boundary, failure/reconciliation | D9 — `BookingRuntime.md` untuk runtime orchestration; D2 untuk policy bisnis; D3 untuk aggregate/lifecycle | D4 schema, D5 API, D6 module boundaries, D7 UI, D8 security, D10 acceptance |
+| CMS Page, SiteConfiguration, Team Directory revision/publication, preview, cache behavior | D9 — `CMSRuntime.md` | D3 aggregate, D4 schema, D5 API, D7 UI, D8 permission/media purpose, D10 acceptance |
+| Media upload/scan/variant/delivery/cleanup/MediaAsset retention | D9 — `MediaRuntime.md`; provisioning detail D9 — `RuntimeSetup.md` | D4 schema, D5 API, D8 purpose/visibility/Legal Hold access, D10 acceptance |
+| RefundPayoutException state dan proof runtime | D3 owns domain state; D9 — `PayoutExceptions.md` owns runtime integration | D4 schema, D5 route, D8 permission, D10 test ID/acceptance |
+| Backup set, CLI create/verify, restore quarantine dan recovery controls | D9 — `BackupRecovery.md` | D10 owns acceptance IDs dan release criteria; T records actual run/evidence |
+| Finance reconciliation importer trust boundary, CLI, normalization, transaction, idempotency | D9 — `FinanceImporter.md` | D8 workload identity; D10 parser/SQL acceptance |
+| Per-client provisioning, environment, secret/config, health, worker activation, monitoring, incident/runbook | D9 — `RuntimeSetup.md` dan `OperationalReadiness.md`; deployment topology principle D6 | D8 security controls; D10 release gates; T actual environment status/evidence |
+| Test ID, test layer, scenario, acceptance, traceability, CI/release criteria | D10 — `TestingStrategy.md` | D1–D9 adalah requirement/contract owners; T menyimpan hasil aktual |
+| Progres implementasi, PR/commit/SHA, CI run, blocker, tanggal verifikasi | T — `ImplementationProgress.md` | D9/D10 tidak menyimpan status eksekusi harian |
 
 ### 15.1 Runtime dan deployment boundaries yang wajib konsisten
 
