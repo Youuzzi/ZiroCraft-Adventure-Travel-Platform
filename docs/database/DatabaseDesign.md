@@ -489,7 +489,7 @@ Catalog assertion harus menegakkan seluruh object schema yang disepakati pada DD
 
 
 
-### 12.5 Schema cleanup SG-001 — upload KTP
+### 12.5 Riwayat skema M1A — penghapusan artefak upload KTP
 
 **Schema cleanup M1A:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A menghapus artefak KTP-specific tersebut dari schema/migration. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
 
@@ -507,7 +507,7 @@ M1A menggunakan migration forward-only; jangan mengedit migration SG-001 histori
 
 
 
-## Addendum — target DDL identity-policy abstraction (future additive schema extension)
+## 13. Target DDL identity-policy abstraction — future additive
 
 Reusable Core identity fields are a separate additive refinement after the NUN V1 SG-001 KTP-upload cleanup. They must not be confused with the current physical schema:
 
@@ -519,7 +519,7 @@ Reusable Core identity fields are a separate additive refinement after the NUN V
 
 `identity_reference_ciphertext bytea` remains the encrypted generic document reference. M1A mengganti nama kolom `ktp_address_ciphertext` menjadi `registered_address_ciphertext` dengan mempertahankan ciphertext byte-for-byte; nilai tidak didekripsi, ditulis ulang, atau dihapus. Schema V1 tidak menggunakan `TemporaryRestrictedUpload`, guard KTP_FRONT, atau dependency upload KTP. A later identity-policy migration must be additive/forward-only, preflight legacy intake/evidence, preserve ciphertext and retention/Legal Hold, and update Prisma, dictionary, API policy, migration/catalog assertions, and behavior tests together. Application policy validates document-specific format/encryption; database constraints enforce structural integrity only. Never infer citizenship from document type, document number, or issuer country.
 
-## Finance evidence archive and Legal Hold boundary — target additive DDL
+## 14. Finance evidence archive dan Legal Hold — target additive DDL
 
 - finance_evidence_archives: id uuid PRIMARY KEY, media_asset_id uuid NOT NULL REFERENCES media_assets(id) ON DELETE RESTRICT, archive_generation integer NOT NULL CHECK (archive_generation > 0), UNIQUE (media_asset_id, archive_generation), UNIQUE (media_asset_id, source_storage_object_version, archive_generation), archive_storage_key varchar(500) NOT NULL, archive_object_version varchar(240) NOT NULL, archive_checksum_sha256 char(64) NOT NULL, byte_length bigint NOT NULL CHECK (byte_length > 0), mime_type varchar(160) NOT NULL, encryption_key_reference varchar(240) NOT NULL, source_storage_object_version varchar(240) NOT NULL, verification_status varchar(24) NOT NULL CHECK (verification_status IN ('COPY_PENDING','VERIFY_PENDING','VERIFIED','QUARANTINED')), copied_at timestamptz, verified_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(). CHECK requires verified_at iff VERIFIED; verified metadata is immutable. Unique archive key/version and index by MediaAsset ID. Private storage only; no public URL column.
 - finance_evidence_archive_sources: id uuid PRIMARY KEY, finance_evidence_archive_id uuid NOT NULL REFERENCES finance_evidence_archives(id) ON DELETE RESTRICT, media_asset_id uuid NOT NULL, FOREIGN KEY (finance_evidence_archive_id, media_asset_id) REFERENCES finance_evidence_archives(id, media_asset_id) ON DELETE RESTRICT, nullable typed FKs refund_payout_id, refund_payout_exception_id, payment_exception_resolution_id, expense_id all ON DELETE RESTRICT, plus created_at. CHECK exactly one source FK is non-null. Partial UNIQUE index per non-null source FK and archive generation prevents duplicate mappings within a generation. Source rows and archive mappings are append-only. A deferred/transactional integrity guard proves mapping completeness against every live Finance FK to the MediaAsset before archive status can become VERIFIED/eligible.
@@ -547,7 +547,7 @@ No dedicated event table is introduced. Use existing `outbox_messages` with immu
 
 The first two event intents are committed with their reservation/source-map state; original-delete is a separate command that depends on a VERIFIED archive generation. Payloads must not contain storage keys, provider locators, signed URLs, binaries, or PII. Lease/fencing, provider I/O, retry, hold rechecks, and worker state transitions are owned by D9; this registry records the database event contract only.
 
-## Migration execution plan — MediaAsset retention/archive lifecycle (target additive)
+## 15. Migration execution plan — MediaAsset retention/archive (future target)
 
 This section defines dependency order and safe rollout gates for the MediaAsset lifecycle target. It does not assign migration timestamps. Migration files must be immutable after merge; use forward-only corrective migrations rather than editing an applied migration.
 
