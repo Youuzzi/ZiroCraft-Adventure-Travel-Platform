@@ -273,6 +273,8 @@ PR #82, #83, #84, #85, #87, #88, #91, #92, #93, #94, #95, #96, dan #97 hanya men
 
 ## Audit Silang Skema Logis, Data Dictionary, dan Rancangan DDL
 
+> **Provenance historis — status 15 Desember 2026.** Snapshot ini dipertahankan untuk jejak audit dan bukan baseline `main` terkini. Pernyataan PR #137 unmerged/PR-only serta hitungan 114 models/28 migrations telah disupersede oleh §1–§4 di atas (main 17 Desember 2026: 120 models/37 migrations). Gunakan Data Dictionary/DDL untuk physical contract dan T untuk progres aktif.
+
 > Status audit 15 Desember 2026. `main` pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memiliki 114 Prisma models/tables dan 28 migration directories; CI post-merge #2659 SUCCESS. Branch PR #137 memiliki 120 models dan 37 migration directories, tetapi PR masih Draft/Open dan belum digabung. Perubahan PR #137 tidak boleh dianggap sebagai bagian dari `main`.
 
 ### 1. Tujuan dan sumber kebenaran
@@ -368,6 +370,8 @@ Schema `main` telah memiliki fondasi M1–M3 yang disebutkan di atas, tetapi hal
 > Provenance dipertahankan dari `docs/domain/ddl-readiness-and-open-decisions.md`. Isi identik persis dengan target dilewati; source tetap ada sampai crosswalk AC-MAP/AC-REM ditinjau.
 
 ## Kesiapan DDL dan Keputusan Terbuka
+
+> **Provenance historis — audit 6–15 Desember 2026.** Snapshot 114 models/28 migrations dan CI lama di bawah tidak mewakili baseline setelah PR #137. Keputusan bisnis tetap merujuk D2; status source schema terkini merujuk §§1–§4 di atas; populated database/environment tetap NOT VERIFIED tanpa bukti per instalasi.
 
 > Status: verifikasi source `main` setelah PR #138 menunjukkan 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Perbandingan source pada branch dokumentasi PR #98 hanya menunjukkan perubahan dokumentasi dan tidak mengubah Prisma/schema/migration pada PR tersebut. Ini adalah catatan historis dan tidak menggambarkan migration M1–M3 yang kemudian digabung ke `main` melalui PR #128–#138. PostgreSQL 18.7 clean migration/catalog assertion, SG-008/SG-003 behavior probes, Prisma validation/generation, lint, typecheck, tests, dan build lulus pada CI tersebut. Belum ada deployment production. Dokumen ini memisahkan fondasi teknis dari keputusan bisnis NUN dan gerbang runtime/provider.
 
@@ -575,6 +579,8 @@ This is an engineering gate, not a NUN client decision. No production activation
 
 ## ZiroCraft schema dan implementation responsibilities
 
+> **Sumber keputusan/provenance historis.** Prinsip pembagian tanggung jawab tetap relevan; setiap keputusan bisnis aktif harus dibaca dari D2 dan status schema/runtime dari parent D4 §§1–§4, bukan dari snapshot lama pada bagian gabungan ini.
+
 <!-- consolidated-sections: docs/business/nun-schema-gap-decision-brief.md -->
 
 > Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
@@ -592,6 +598,8 @@ ZiroCraft menetapkan, merancang, dan mendokumentasikan:
 NUN menetapkan makna bisnis, kebijakan operasional yang memang memengaruhi hasil bisnis, informasi peserta yang diwajibkan, serta orang yang perlu memperoleh akses. Jawaban yang benar-benar diperlukan harus dicatat dalam Register Keputusan Bisnis sebelum kontrak terkait difinalisasi. Jangan meminta NUN mengambil keputusan teknis atau mengulang keputusan yang sudah CONFIRMED.
 
 ## Identity dan roster reconciliation evidence
+
+> **Provenance konsolidasi Identity/Roster.** Bagian ini mempertahankan detail audit M1A/M1B/M2E dan kriteria teknis sumber. Status implementasi saat ini mengikuti D4 §§1–§4; kontrol keamanan mengikuti D8; route/test coverage mengikuti D5/D10. Jangan gunakan checklist historis di sini sebagai progress tracker.
 
 <!-- consolidated-sections: docs/implementation/schema-design-reconciliation-identity-and-roster.md -->
 
@@ -618,6 +626,8 @@ Kriteria penerimaan:
 - Nama Booker kosong ditolak oleh CHECK M1B tanpa mengubah baris legacy secara diam-diam.
 
 ## SG decisions, dependency DAG, dan migration provenance
+
+> **Provenance historis Blueprint SG — audit 6–12 Desember 2026.** Tabel status dan paragraf yang menyebut PR #137 belum merge di bawah adalah snapshot pada tanggal sumber, bukan fakta terkini. PR #137 telah merged; status source saat ini mengikuti D4 §§1–§4 dan schema-gap blueprint yang telah direkonsiliasi. Rationale/dependency detail dipertahankan sampai crosswalk unik selesai.
 
 <!-- consolidated-sections: docs/implementation/schema-gap-resolution-blueprint.md -->
 
@@ -770,6 +780,8 @@ M0  READ-ONLY INVENTORY + EXPLICIT LEGACY DISPOSITION
 
 #### 11.5 Open engineering verification
 
+> **Snapshot historis 11 Desember 2026 — superseded.** Daftar berikut merekam kondisi branch/PR sebelum PR #137 merged dan sebelum baseline 120 models/37 migrations. Rincian migration dependencies dan preflight tetap berguna sebagai provenance; status aktual Media/Team Directory/Identity harus mengikuti D4 §§1–§4. Jangan menganggap klaim PR-only/unmerged di bawah sebagai status sekarang.
+
 1. **CapacityAllocation correction implemented on PR #112 branch:** M1C checks ACTIVE allocation ownership and all constraints referencing `bookings_id_departure_id_key`, then removes only `capacity_allocations_booking_departure_fkey` and its supporting unique index. Independent `booking_id → bookings.id` and `departure_id → departures.id` FKs remain. Clean PostgreSQL 18.7 migration/catalog CI passes; populated production catalog preflight is still required.
 2. **SG-001 KTP cleanup implemented on PR #112 branch:** M1A preflights zero `temporary_restricted_uploads` and `KTP_FRONT` RestrictedEvidence rows; replaces both deferred completion functions without upload dependencies; drops the upload table, KTP-only check/index, and only the dependent triggers. It renames `booking_participants.ktp_address_ciphertext` to `registered_address_ciphertext` without decrypting/re-encrypting bytes. `public_checkout_contexts`, `checkout_participant_slots`, participant completeness/slot binding, generic `restricted_evidence_records`, identity immutability, slot immutability, and intake-version monotonic triggers remain. Production deployment additionally requires independent provider-side object inventory and populated DB preflight.
 3. **Verified SG-008 media foundation:** `MediaAsset.purpose` allowlist already includes `CMS_CONTENT`, `CATALOG_CONTENT`, `PAYMENT_PROOF`, `REFUND_PROOF`, and `EXPENSE_ATTACHMENT`; `media_assets_id_purpose_key` supports composite FK `media_asset_upload_intents_media_asset_purpose_fkey`. `media_asset_upload_intents` already has typed Booking, `refund_payout_attempt_id`, and Expense targets. Existing CMS/Catalog association guards are `zz_gallery_items_media_purpose_guard`, `zz_page_revision_media_purpose_guard`, `zz_site_configuration_revision_media_purpose_guard`, `zz_product_media_purpose_guard`, and `zz_travel_product_revision_media_purpose_guard` (five, not nine). Team Directory therefore adds a sixth purpose-association guard for `team_member_profile_revision_media`; do not describe it as a tenth association guard. Preserve existing identity/visibility/upload-intent lifecycle guards and financial claim/deferred-source guards, including `media_assets_identity_immutable`, `media_assets_visibility_change_guard`, `media_asset_upload_intents_lifecycle_guard`, `payment_submissions_proof_intent_claim`, `refund_payouts_proof_intent_claim`, `refund_payouts_proof_attempt_binding`, `expenses_attachment_intent_claim`, and `media_asset_upload_intents_claimed_source_guard`.
@@ -823,6 +835,8 @@ Direct comparison of Data Dictionary target fields with `packages/database/prism
 M3E Expense void dan M3F FinanceAdjustment reversal/idempotency telah tersedia pada Prisma/migration `main`; jangan menyatakan kolom tersebut masih gap persistence. `audit_events.actor_type/actor_reference` sudah tersedia melalui M2G. Jangan bundel dua gap Finance tersebut ke M3C/M4 atau menganggapnya tercakup oleh Retention/Finance archive. Sebelum migration diajukan, catat package ID, hard predecessors, legacy-row disposition, API/runtime consumers, catalog assertions, dan executable tests. `booking_cancellation_requests.scope_type/participant_id` tersedia melalui M2D; `refunds.booking_participant_id/refund_policy_snapshot_id` dan legacy `payment_transaction_id` nullability tersedia melalui M3A.
 
 ## SG decisions, dependency DAG, dan migration provenance
+
+> **Snapshot addendum Blueprint — superseded.** Tabel gap di bagian ini merupakan duplikasi status 6–12 Desember dan masih memuat PR #137 unmerged. Pertahankan hanya sebagai provenance teknis sampai unique-content crosswalk selesai; status kini mengikuti D4 §§1–§4.
 
 <!-- consolidated-sections: docs/implementation/schema-gap-resolution-blueprint.md-status-addendum -->
 
@@ -926,6 +940,8 @@ Dependensi lanjutan tetap dipisahkan: M3C typed reconciliation telah tersedia pa
 
 ## Context and provenance migrated from Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas
 
+> **Sumber rekonsiliasi historis.** Detail keputusan field/constraint dan acceptance dipertahankan untuk crosswalk. Klaim status dan daftar kerja historis tidak menggantikan D4 §§1–§4 atau tracker T.
+
 <!-- consolidated-preamble: docs/implementation/schema-design-reconciliation-identity-and-roster.md -->
 
 # Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas
@@ -933,6 +949,8 @@ Dependensi lanjutan tetap dipisahkan: M3C typed reconciliation telah tersedia pa
 > Status: **rekonsiliasi desain dan status implementasi.** M1A KTP cleanup, M1B Booker non-blank CHECK, dan M2E Departure Crew Roster telah tersedia pada `main`; bagian roster mendokumentasikan model/kontrak yang sudah diterapkan, bukan migration target baru. Generic identity-document policy lintas instalasi tetap menjadi target engineering terpisah. Dokumen ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production.
 
 ## Context and provenance migrated from Blueprint Resolusi Schema Gaps V1
+
+> **Sumber blueprint historis — snapshot 15 Desember 2026.** Angka 114 models/28 migrations dan pernyataan PR #137 belum merge di preamble lama adalah histori, bukan status `main` terkini. Gunakan D4 §§1–§4 untuk baseline source, D10 untuk acceptance/release gate, dan T untuk progres.
 
 <!-- consolidated-preamble: docs/implementation/schema-gap-resolution-blueprint.md -->
 
