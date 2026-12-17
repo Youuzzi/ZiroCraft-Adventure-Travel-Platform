@@ -114,6 +114,32 @@ Kontak privasi menggunakan email resmi `nalurinegriadventureindonesia@gmail.com`
 - SG-004 V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
+### 2.11 Direktori Tim dan Pemandu — keputusan Owner 10 Desember 2026
+
+- Modul direktori publik Tim/Pemandu ditambahkan ke scope V1 dan termasuk dalam nilai proyek Rp7.800.000 sebagai bagian CMS terstruktur.
+- Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
+- Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
+- Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
+- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label CTA: **Konsultasi Private Trip**. Pesan menyebut nama profil anggota tim yang sedang dilihat saja (tanpa jabatan/peran), lalu meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak WhatsApp resmi NUN dari SiteConfigurationRevision published; frontend tidak boleh menyusun nomor atau pesan sendiri.
+- CTA hanya membuka WhatsApp; tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, pembayaran, atau penugasan guide.
+- Profil publik adalah aggregate CMS terpisah dari CrewProfile/DepartureCrewRosterEntry operasional dan tidak menciptakan User/Role Identity.
+- Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
+- ZiroCraft bertanggung jawab atas desain Core, schema, API, authorization, dan implementasi; NUN menyediakan serta memverifikasi data/foto/kredensial profil dan kontak resmi.
+
+### 2.12 Unpaid share saat peserta CANCELLED sebelum H-3 — keputusan CLOSED 10 Desember 2026
+
+Jika pembatalan satu peserta disetujui sebelum H-3, seluruh unpaid remainingAmount peserta tersebut langsung dikeluarkan dari collectibleBalance/tagihan BALANCE Booking. Tidak ada kewajiban bagi peserta ACTIVE lain untuk menanggung unpaid share tersebut; tidak ada penagihan sisa atas nama peserta CANCELLED. Gross PaymentObligation.amount_due dan transaksi provider historis tetap menjadi snapshot/fakta agregat dan tidak ditulis ulang. Paid-share peserta CANCELLED tetap dihitung secara individual dan refund mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0%. Slot peserta hangus dan tidak dialihkan otomatis. Pada H-3 atau lebih dekat, tidak ada refund; unpaid remainder tetap dihapus dari collectibleBalance dan slot hangus. Status peserta tetap terminal CANCELLED.
+
+Keputusan ini dikonfirmasi Owner pada 10 Desember 2026. Engineering harus memperbarui collectibleBalance dan merevoke/supersede PaymentInstruction BALANCE yang stale secara atomik/idempoten setelah cancellation disetujui.
+
+### 2.13 Departure ABORTED — batas operasional internal NUN
+
+Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta, komunikasi, dan remedy komersial melalui SOP/internal mereka. Core V1 tidak menyediakan workflow remedy ABORTED, kalkulasi kompensasi, refund otomatis, reschedule otomatis, atau perubahan Booking/capacity akibat abort. Core hanya mencatat fakta lifecycle TripExecution ABORTED, Departure ABORTED, dan Departure History sesuai kontrak Operations. Penanganan internal NUN tidak menjadi OPEN DECISION atau acceptance scope sistem.
+
+### 2.14 Kontak resmi untuk konfigurasi frontend — diterima 10 Desember 2026
+
+Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia, WhatsApp 085782002725, dan email nalurinegriadventureindonesia@gmail.com. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia +6285782002725) dan diverifikasi oleh Owner sebelum link wa.me produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
+
 ## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
 
 **Tidak ada keputusan bisnis V1 yang saat ini menahan desain sistem.** Penanganan peserta ketika perjalanan yang sudah dimulai dihentikan (`Departure ABORTED`) merupakan urusan operasional/internal NUN di luar workflow Core V1. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
@@ -179,32 +205,3 @@ Tidak ada pertanyaan keputusan bisnis tambahan untuk workflow Core terkait TripE
 - [Alur Bisnis](./business-workflows.md) — batas operasi manual/Core, PRE_TRIP, manifest, dan roster Departure.
 - [SG-004 Minimal Departure Crew Roster](../implementation/departure-crew-roster-specification.md) — kontrak roster sederhana yang sudah ditetapkan; persistence dan backend CRUD tersedia pada `main` melalui M2E. UI Admin dan verifikasi staging/deployment tetap gerbang terpisah.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/cms-media-purpose-isolation-design.md)
-
-
-
-## Keputusan Owner — Modul Profil Tim dan Pemandu (10 Desember 2026)
-
-- Modul direktori publik Tim/Pemandu ditambahkan ke scope V1 dan termasuk dalam nilai proyek Rp7.800.000 sebagai bagian CMS terstruktur.
-- Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
-- Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
-- Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
-- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label CTA: **Konsultasi Private Trip**. Pesan menyebut nama profil anggota tim yang sedang dilihat saja (tanpa jabatan/peran), lalu meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak WhatsApp resmi NUN dari `SiteConfigurationRevision` published; frontend tidak boleh menyusun nomor atau pesan sendiri.
-- CTA hanya membuka WhatsApp; tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, pembayaran, atau penugasan guide.
-- Profil publik adalah aggregate CMS terpisah dari CrewProfile/DepartureCrewRosterEntry operasional dan tidak menciptakan User/Role Identity.
-- Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
-- ZiroCraft bertanggung jawab atas desain Core, schema, API, authorization, dan implementasi; NUN menyediakan serta memverifikasi data/foto/kredensial profil dan kontak resmi.
-
-## KEPUTUSAN CLOSED — unpaid share saat peserta CANCELLED sebelum H-3 — 10 Desember 2026
-
-Jika pembatalan satu peserta disetujui sebelum H-3, seluruh unpaid `remainingAmount` peserta tersebut langsung dikeluarkan dari `collectibleBalance`/tagihan BALANCE Booking. Tidak ada kewajiban bagi peserta ACTIVE lain untuk menanggung unpaid share tersebut; tidak ada penagihan sisa atas nama peserta CANCELLED. Gross `PaymentObligation.amount_due` dan transaksi provider historis tetap menjadi snapshot/fakta agregat dan tidak ditulis ulang. Paid-share peserta CANCELLED tetap dihitung secara individual dan refund mengikuti policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0%. Slot peserta hangus dan tidak dialihkan otomatis. Pada H-3 atau lebih dekat, tidak ada refund; unpaid remainder tetap dihapus dari collectibleBalance dan slot hangus. Status peserta tetap terminal `CANCELLED`.
-
-Keputusan ini dikonfirmasi Owner pada 10 Desember 2026. Engineering harus memperbarui collectibleBalance dan merevoke/supersede PaymentInstruction BALANCE yang stale secara atomik/idempoten setelah cancellation disetujui.
-
-## Batas operasional internal — Departure ABORTED
-
-Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta, komunikasi, dan remedy komersial melalui SOP/internal mereka. Core V1 tidak menyediakan workflow remedy ABORTED, kalkulasi kompensasi, refund otomatis, reschedule otomatis, atau perubahan Booking/capacity akibat abort. Core hanya mencatat fakta lifecycle `TripExecution ABORTED`, `Departure ABORTED`, dan Departure History sesuai kontrak Operations. Penanganan internal NUN tidak menjadi OPEN DECISION atau acceptance scope sistem.
-
-
-### Materi kontak resmi untuk konfigurasi frontend — diterima 10 Desember 2026
-
-Owner telah memberikan akun Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, dan email `nalurinegriadventureindonesia@gmail.com`. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia `+6285782002725`) dan diverifikasi oleh Owner sebelum link `wa.me` produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
