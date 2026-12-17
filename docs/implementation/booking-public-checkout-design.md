@@ -98,7 +98,7 @@ Tidak ada endpoint `ktp-upload-intents`, upload completion/status KTP, atau endp
 - Backend menghitung nominal DP; client tidak mengirim nominal DP bebas.
 - Satu PaymentObligation tetap agregat per Booking. Tidak ada PaymentObligation atau status pembayaran individual peserta.
 - Pembayaran awal yang terverifikasi (DP 50% atau FULL 100%) mengubah Booking menjadi `CONFIRMED`; PaymentObligation dapat tetap `PARTIALLY_PAID` sampai saldo lunas.
-- Instruksi pembayaran awal FULL/DEPOSIT berlaku 15 menit sejak berhasil diterbitkan. Expiry mengubah Booking menjadi `EXPIRED`, mencabut instruksi, dan melepas alokasi kapasitas tepat satu kali.
+- Expiry transaksi Midtrans untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response provider yang diverifikasi setelah merchant onboarding. Tidak ada TTL lokal 15 menit; jika provider tidak memberi expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking menjadi `EXPIRED`, instruksi direvoke, dan CapacityAllocation dilepas tepat satu kali hanya setelah expiry provider terkonfirmasi dan status pembayaran direkonsiliasi.
 - Pembayaran terlambat tidak mengaktifkan Booking kembali otomatis; masuk rekonsiliasi Admin dengan timestamp transaksi provider yang terautentikasi.
 - Pelunasan sisa paling lambat H-3. Jika peserta tidak melunasi sampai H-3, peserta terkait, slotnya, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
 
@@ -175,7 +175,7 @@ Jangan menyamakan ketersediaan schema/migration dengan kesiapan runtime checkout
 - Checkout berhasil tanpa unggahan foto/scan KTP atau Restricted Evidence KTP.
 - Booking dibuat atomik dengan price snapshot, PaymentObligation, CapacityAllocation, access grant, audit, Outbox, dan idempotency.
 - DP tepat 50% atau FULL 100% yang terverifikasi mengonfirmasi Booking.
-- Expiry awal 15 menit dan rekonsiliasi pembayaran terlambat mengikuti kontrak.
+- Expiry provider yang terverifikasi dan rekonsiliasi pembayaran terlambat mengikuti kontrak Midtrans; tidak ada TTL lokal 15 menit dan deadline H-3 tetap merupakan aturan bisnis terpisah.
 - Refund, reschedule, pembatalan sebagian peserta, H-3 forfeiture, dan H-0 forfeiture mengikuti kebijakan yang dicatat di register keputusan.
 - Manifest hanya membaca peserta Booking terkonfirmasi dan CapacityAllocation eligible; tidak ada attendance/check-in.
 
