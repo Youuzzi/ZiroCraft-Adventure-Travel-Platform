@@ -296,52 +296,50 @@ Manifest aktif adalah read model dari Booking, BookingParticipant, dan CapacityA
 - Seluruh invariant lintas baris mempunyai transaksi atomik dan reconciliation test.
 
 
-### Status target cleanup SG-001 — artefak upload KTP
+### Provenance SG-001/M1A — cleanup upload KTP
 
-Baris `temporary_restricted_uploads` di atas adalah inventaris historis sebelum M1A, bukan bagian dari schema baseline. Migration M1A menghapus tabel/model Prisma, upload state, scanner metadata, storage reference, claim KTP, serta dependency checkout terkait. Jangan membuat migration cleanup kedua. Target `public_checkout_contexts` dan `checkout_participant_slots` tetap ada tanpa relasi upload.
+Migration M1A menghapus TemporaryRestrictedUpload, upload state, scanner metadata, storage reference, claim KTP, dan dependency checkout terkait. Pada schema sekarang, RestrictedEvidenceRecord tetap generik dengan composite FK participant+Booking; tidak ada KTP_FRONT-specific CHECK/index atau upload dependency. Rincian SQL function, trigger, index, dan populated-database preflight berada pada [Database Design](./DatabaseDesign.md) §12.5. Bagian ini hanya mencatat batas field dictionary saat ini; jangan membuat migration cleanup kedua atau menghapus record/object historis yang masih terikat retensi/Legal Hold.
 
-Pada `restricted_evidence_records`, composite FK umum `(participant_id, booking_id)` tetap dipertahankan untuk mencegah asosiasi lintas Booking. Constraint `restricted_evidence_records_ktp_front_pair_ck` dan `restricted_evidence_records_one_ktp_front_per_participant_uq` telah dihapus oleh M1A karena keduanya KTP-specific. Jangan menghapus tabel generik atau record KTP historis yang masih terikat retensi/Legal Hold; record/object historis harus dipreservasi dan tidak diekspos pada checkout NUN V1. Tidak ada intake KTP_FRONT baru pada NUN V1.
+## 16. Provenance baseline schema
 
-M1A juga telah mengganti deferred guard Booking dan checkout context agar tetap memvalidasi Booker, peserta, dan slot yang benar tanpa menghitung evidence/upload. Jika populated-database preflight klien menemukan artefak historis, hentikan aktivasi dan minta disposition eksplisit; jangan menebak atau menghapusnya otomatis.
+Physical schema ditentukan oleh Prisma schema dan migration chain yang menjadi sumber D4. Exact commit, model/migration inventory, CI/test run, dan verifikasi environment dicatat hanya pada tracker T.
 
-## Target future schema — identity-policy abstraction (future additive schema extension)
+Rincian canonical crew_profiles, departure_crew_roster_entries, expenses, dan finance_adjustments berada pada tabel domain di §6 dan §8. M2E/M3E/M3F adalah provenance migration, bukan blok schema kedua. Finance report export jobs, generic Booking/Participant retention, identity-policy abstraction, dan Finance evidence archive tetap target additive di luar schema baseline.
+
+## 17. Target schema extensions — bukan bagian dari baseline
+
+### 17.1 Identity-policy abstraction
 
 Target reusable Core memisahkan jenis dokumen dari policy instalasi. Field berikut adalah target additive yang dijelaskan pada Schema Design Reconciliation; bukan bagian dari schema baseline Prisma/SQL:
 
 | Target field pada booking_participants | Tipe target | Semantik dan batas |
 |---|---|---|
-| `identity_document_type` | `varchar(32)` | Required untuk intake baru; controlled code seperti `NATIONAL_ID` atau `PASSPORT`, dipilih oleh identity policy instalasi. Tidak boleh mengunci seluruh Core pada NIK. |
-| `identity_issuing_country_code` | `char(2)` | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
-| `registered_address_ciphertext` | `bytea` | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Nama fisik legacy `ktp_address_ciphertext` telah diganti oleh M1A secara forward-only dengan preservasi ciphertext. |
+| identity_document_type | varchar(32) | Required untuk intake baru; controlled code seperti NATIONAL_ID atau PASSPORT, dipilih oleh identity policy instalasi. Tidak boleh mengunci seluruh Core pada NIK. |
+| identity_issuing_country_code | char(2) | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
+| registered_address_ciphertext | bytea | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Nama fisik legacy ktp_address_ciphertext telah diganti oleh M1A secara forward-only dengan preservasi ciphertext. |
 
-`identity_reference_ciphertext` tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan memperlakukan field target sebagai bagian dari physical schema saat ini.
+identity_reference_ciphertext tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan memperlakukan field target sebagai bagian dari physical schema saat ini.
 
+### 17.2 Retention schema extension
 
-### Target Retention schema extension
+Pada schema baseline, retention_subjects masih menggunakan pasangan polymorphic subject_type/subject_id untuk MEDIA_ASSET; retention_assignments dan policy approval saat ini juga merupakan baseline MediaAsset cleanup. Typed participant_id/booking_id, duration snapshot generic Booking/Participant, dan direct typed LegalHold linkage adalah target additive, bukan bagian dari schema baseline.
 
-Pada schema baseline, `retention_subjects` masih menggunakan pasangan polymorphic `subject_type/subject_id` untuk MEDIA_ASSET; `retention_assignments` dan policy approval saat ini juga merupakan baseline MediaAsset cleanup. Typed `participant_id`/`booking_id`, duration value/unit snapshots untuk generic Booking/Participant, dan direct typed LegalHold linkage adalah target additive dan bukan bagian dari schema baseline. Jangan menuliskannya sebagai field fisik saat ini.
-
-| Target physical object | Kolom/relasi utama | Constraint dan scope |
+| Target object/field | Semantik dictionary | Status |
 |---|---|---|
-| Typed RetentionSubject extension | `participant_id` atau `booking_id` sebagai typed source; MediaAsset tetap subject type terpisah | Exactly-one typed source; FK RESTRICT; unique identity per source; bukan bagian dari schema baseline. |
-| RetentionAssignment policy snapshot extension | `retention_duration_value`, `retention_duration_unit`, policy version, action, trusted lifecycle start/due snapshot | DAY/MONTH/YEAR dan kalender dihitung eksplisit; tidak boleh membuat assignment dari upload timestamp atau TTL global; bukan bagian dari schema V1 untuk Booking/Participant. |
-| LegalHoldSubject typed link | direct FK ke RetentionSubject | Legacy polymorphic mapping harus dipreflight dan unresolved/ambiguous mapping fail-closed; direct FK target bukan bagian dari schema baseline. |
+| RetentionSubject.participant_id / booking_id | Typed source untuk Booking atau Participant; MediaAsset tetap subject type terpisah | Future target; tidak ada generic Booking/Participant worker pada NUN V1. |
+| RetentionAssignment.retention_duration_value | Nilai durasi numerik yang disalin sebagai snapshot immutable | DAY/MONTH/YEAR ditetapkan melalui retention_duration_unit; bukan TTL global atau inferred upload timestamp. |
+| RetentionAssignment.retention_duration_unit | Satuan durasi kalender DAY, MONTH, atau YEAR | Future target untuk typed Booking/Participant assignment; MediaAsset cleanup V1 tetap memakai policy/assignment yang disetujui. |
+| LegalHoldSubject.retention_subject_id | Direct typed FK ke RetentionSubject | Future target; legacy polymorphic mapping harus dipreflight dan unresolved/ambiguous mapping fail-closed. |
 
-Keputusan bisnis NUN untuk retensi operasional peserta minimum 12 bulan kalender setelah trip selesai dimiliki D2 decision register; privacy/erasure boundary dimiliki D8; worker dan Legal Hold runtime dimiliki D9. Ini bukan auto-delete date. Durasi dan dasar retensi Finance tetap menunggu keputusan NUN/legal owner; tidak ada durasi atau dasar hukum yang boleh diasumsikan di schema.
+D2 memiliki keputusan kebijakan retensi operasional; D8 memiliki privacy/erasure boundary; D9 memiliki worker dan Legal Hold runtime. Retensi bukan auto-delete date. Durasi dan dasar retensi Finance tidak boleh diasumsikan. Constraint, typed FK, trigger, index, dan migration order untuk target ini dimiliki DatabaseDesign.md.
 
-### Target Finance evidence archive — physical contract
+### 17.3 Finance evidence archive — target future schema
 
-Finance evidence archive adalah target additive dan bukan bagian dari schema baseline. DDL appendix menjadi acuan SQL target lengkap, termasuk nama constraint, composite key, index, deferred trigger, dan migration order.
+Finance evidence archive adalah target additive dan bukan bagian dari schema baseline. Data dictionary mencatat makna objek/field; DDL, constraint, index, deferred trigger, dan migration order hanya dimiliki [Database Design](./DatabaseDesign.md) §§14–15.
 
-| Target table | Kolom/relasi utama | Constraint dan status |
-|---|---|---|
-| `finance_evidence_archives` | `media_asset_id`, `archive_generation`, `archive_storage_key`, `archive_object_version`, `archive_checksum_sha256`, `byte_length`, `mime_type`, `encryption_key_reference`, `source_storage_object_version`, `verification_status`, timestamps | Immutable generations; UNIQUE (`media_asset_id`, `archive_generation`) dan source version/generation; VERIFIED hanya setelah read-back verification; FK MediaAsset ON DELETE RESTRICT. |
-| `finance_evidence_archive_sources` | `finance_evidence_archive_id`, `media_asset_id`, exactly one typed source FK: RefundPayout, RefundPayoutException, PaymentExceptionResolution, atau Expense | Composite FK archive/media identity; typed FK RESTRICT; deferred guard memastikan setiap source menunjuk MediaAsset yang sama dan map sama persis dengan seluruh live Finance FK consumers sebelum VERIFIED. |
+| Target object | Makna data |
+|---|---|
+| finance_evidence_archives | Satu immutable archive generation untuk exact MediaAsset source version; metadata private encrypted object, checksum/length/MIME/key reference, verification status, dan timestamp. Tidak ada public URL. |
+| finance_evidence_archive_sources | Append-only typed source map yang menunjuk tepat satu Finance source (RefundPayout, RefundPayoutException, PaymentExceptionResolution, atau Expense) dan MediaAsset yang sama. |
 
-Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-detach sebagai efek samping archive. MediaAsset row dipertahankan sebagai metadata tombstone; yang dapat dihapus setelah archive VERIFIED hanyalah exact original object version. Archive, source map, Legal Hold, worker ordering, and destructive boundary mengikuti [Media Runtime D9](../runtime/MediaRuntime.md) §§11.2–11.4; detail SQL tetap pada DDL appendix. Sampai source policy, trusted lifecycle event, duration/basis, schema, runtime, dan acceptance disetujui serta tersedia, Finance evidence tetap no-action/quarantine dan tidak boleh dihapus oleh MediaCleanupWorker.
-
-## 16. Provenance baseline schema
-
-Physical schema ditentukan oleh Prisma schema dan migration chain yang menjadi sumber D4. Exact commit, model/migration inventory, CI/test run, dan verifikasi environment dicatat pada tracker T.
-
-Rincian canonical `crew_profiles`, `departure_crew_roster_entries`, `expenses`, dan `finance_adjustments` berada pada tabel domain di §6 dan §8. M2E/M3E/M3F adalah provenance migration, bukan blok schema kedua. Finance report export jobs, generic Booking/Participant retention, identity-policy abstraction, dan Finance evidence archive tetap target additive di luar schema baseline.
+Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-detach sebagai efek samping archive. MediaAsset row dipertahankan sebagai metadata tombstone; yang dapat dihapus setelah archive VERIFIED hanyalah exact original object version. Archive, source map, Legal Hold, worker ordering, dan destructive boundary dimiliki D9 Media Runtime. Sampai source policy, trusted lifecycle event, duration/basis, schema, runtime, dan acceptance disetujui serta tersedia, Finance evidence tetap no-action/quarantine dan tidak dihapus oleh MediaCleanupWorker. Ini bukan scope NUN V1.
