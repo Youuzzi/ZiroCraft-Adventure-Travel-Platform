@@ -1,6 +1,6 @@
 # Rancangan DDL Fisik PostgreSQL V1
 
-> Status: dokumen ini menjelaskan rancangan fisik dan sejarah migration awal 0001–0005 (Prisma baseline, SQL integrity layer, MFA replay/challenge fields, durable rate-limit buckets, dan recovery-code revocation). Target PostgreSQL 18.7. PR #29 dan CI #181/#182 adalah bukti historis untuk tahap awal tersebut. Source `main` terbaru setelah PR #138 memiliki 114 Prisma models/tables dan 28 migration directories pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`; CI post-merge #2659 SUCCESS. Snapshot 100 model/876 kolom/delapan migration adalah baseline historis sebelum M1–M3 terbaru. Gunakan [Schema DDL Audit](schema-implementation-status-and-readiness.md) untuk baseline implementasi terkini. Belum ada production deployment. Dokumen ini tetap menjadi kontrak referensi untuk migration, pengujian, dan evolusi schema.
+> Status: dokumen ini menjelaskan rancangan fisik PostgreSQL 18.7 dan sejarah migration 0001–0005 serta evolusi M1–M3. Baseline `main` terkini adalah 120 Prisma models dan 37 migration directories pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS. Snapshot 100 model/876 kolom/delapan migration dan 114/28 adalah baseline historis. TeamMemberProfile, MediaAsset lifecycle/variants, purpose guards, dan Team Directory publication gates sudah berada pada `main`. Gunakan Schema Implementation Status untuk current physical baseline; belum ada klaim production deployment.
 
 ## 1. Tujuan dan aturan yang tidak boleh berubah
 
