@@ -121,6 +121,8 @@ Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md` (12
 | `sessions` | `user_id → users` | UNIQUE `token_hash`; CHECK `expires_at > created_at`; index `(user_id, expires_at)` |
 | `mfa_credentials` | `user_id → users` | CHECK type IN ('TOTP'); secret_ciphertext wajib dienkripsi pada application layer dan tidak pernah disimpan plaintext; index (user_id, revoked_at) |
 | `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan; `revoked_at` menandai rotation |
+| `user_invitations` | `user_id → users`, `created_by_user_id → users` nullable | UUID PK; UNIQUE `token_hash`; CHECK `expires_at > created_at` dan tidak boleh consumed+revoked sekaligus; partial UNIQUE satu token outstanding per User; index `(user_id, created_at)` dan `expires_at`; semua FK RESTRICT |
+| `password_reset_tokens` | `user_id → users` | UUID PK; UNIQUE `token_hash`; CHECK `expires_at > created_at` dan tidak boleh consumed+revoked sekaligus; partial UNIQUE satu token outstanding per User; index `(user_id, created_at)` dan `expires_at`; FK RESTRICT |
 | `rate_limit_buckets` | — | UNIQUE (`action`, `scope_hash`, `window_started_at`); CHECK `attempt_count >= 0`; tidak menyimpan raw identifier |
 
 ### Batas runtime Article legacy
@@ -540,6 +542,7 @@ Baseline source `main` pada SHA `65e13f52b537bfb7b213f3952837963a36d6e938` beris
 
 Dependency inti: M2D → M3A; M1D → M3B/M3B2 → M3C → M3D; M3B + M3B2 + M4A + M4B + empat Finance source associations → M4C → M4D. M2E roster dan M2F Team Directory adalah aggregate terpisah. SG-003 PRE_TRIP, attendance/check-in, dan CrewAssignment workflow tidak menjadi migration gap V1.
 
+
 ### 12.5 Riwayat cleanup SG-001 — upload KTP (M1A sudah diterapkan)
 
 **Snapshot historis sebelum M1A / PR #128:** migration `20261207100000_booking_public_checkout` pernah membuat `temporary_restricted_uploads`, model Prisma `TemporaryRestrictedUpload`, KTP-specific constraint/index pada RestrictedEvidence, dan deferred completion function yang mewajibkan KTP_FRONT. M1A pada PR #128 telah menghapus artefak KTP-specific tersebut dari schema/migration `main`. Rincian berikut menjelaskan dependency yang dibersihkan dan dipertahankan; ini bukan daftar pekerjaan migration yang masih harus dijalankan:
@@ -553,71 +556,9 @@ Rincian dependency runtime SQL yang harus dipertahankan/diganti:
 - Catalog assertions wajib menghapus ekspektasi upload table/kolom scanner/CHECK, empat index upload, index KTP_FRONT, deferred evidence trigger, dan upload immutable trigger. Pertahankan assertion context expiry index, slot indexes, participant-slot unique, dan tiga completion guards yang masih aktif (Booking, Participant, Context).
 
 
-- Pertahankan PublicCheckoutContext dan CheckoutParticipantSlot sebagai mekanisme anonim dan binding slot; completion hanya memeriksa Booking V1, target/count yang cocok, dan jumlah slot tepat.
-- Pertahankan Booker/participant completeness guard, tetapi hapus seluruh hitungan/join KTP_FRONT, temporary upload, dan RestrictedEvidence dari fungsi tersebut. Drop trigger deferred pada RestrictedEvidence yang hanya dipasang untuk checkout KTP.
-- Drop TemporaryRestrictedUpload, relasi Prisma dari context/slot/evidence, seluruh FK/index/CHECK/trigger/fungsi khusus upload, KTP pair CHECK, dan partial unique KTP_FRONT. Pertahankan composite FK generik participant/Booking.
-- Jalankan preflight row/status/storage/retention/Legal Hold terlebih dahulu. Jika ada row upload atau object legacy yang belum memiliki disposition, hentikan migration; tidak boleh ada penghapusan storage melalui efek samping DROP TABLE. Evidence historis yang harus dipertahankan tetap berada pada RestrictedEvidence dan object privat yang sesuai.
-- Catalog assertion harus menghapus ekspektasi object legacy yang dibuang dan menghitung ulang seluruh jumlah tabel, PK, FK, composite FK, unique/partial/operational index, CHECK, serta trigger dari hasil clean deploy. Jangan mengurangi angka secara perkiraan.
-- Behavior probe wajib membuktikan checkout sukses tanpa upload/evidence, dan tetap menolak peserta tidak lengkap, jumlah salah, slot lintas context, atau Booking/context target mismatch. Upgrade fixture membuktikan data historis tidak hilang.
-
 M1A telah diterapkan melalui migration forward-only pada PR #128; jangan mengedit migration SG-001 historis yang mungkin sudah diterapkan. Sebelum deployment ke database klien, jalankan populated-database preflight dan verifikasi hasilnya. Tidak ada migration cleanup KTP tambahan yang perlu dibuat pada `main`.
 
-## Snapshot historis invariant SG-001 sebelum M1A–M1D dan M2D — 10 Desember 2026
 
-**Snapshot historis sebelum rangkaian migration M1A–M1D dan M2D:** audit source SQL/Prisma pada `main` saat itu menemukan kondisi berikut. Status aktif telah berubah melalui migration setelah snapshot tersebut:
-1. NIK API adalah string 16 digit, sedangkan kolom persistence adalah booking_participants.identity_reference_ciphertext BYTEA, bukan plaintext NIK. SQL hanya memeriksa ciphertext tersedia/nonkosong pada intake versi 1; validasi format dan enkripsi merupakan tanggung jawab aplikasi.
-2. date_of_birth DATE diwajibkan untuk intake versi 1, tetapi SQL belum memiliki CHECK usia minimal 17 tahun. Runtime menghitung usia pada waktu checkout. Gender memiliki CHECK MALE/FEMALE; alamat KTP disimpan sebagai ciphertext teks alamat, bukan foto; emergency contact wajib dan health notes opsional.
-3. **Snapshot historis sebelum M2D:** constraint participant status hanya menerima ACTIVE. M2D kini menyediakan lifecycle ACTIVE/CANCELLED/FORFEITED dan scope pembatalan BOOKING/PARTICIPANT pada schema/migration `main`; runtime tetap dinilai terpisah.
-4. **Snapshot historis sebelum M1B:** SG-001 pernah mengganti constraint equality menjadi rentang `deposit_amount >= ROUND(amount_due * 0.50, 2) AND deposit_amount < amount_due`. M1B telah mengganti guard menjadi equality tepat 50% pada `main`; FULL tetap NULL. Tidak diperlukan migration tambahan untuk batas DP.
-5. M1B pada `main` telah mengganti guard menjadi equality 50%; catalog assertion dan boundary probe fixed-50% telah lulus CI. Preflight populated database tetap menjadi gerbang deployment.
-
-## Catatan presisi catalog assertion SG-001 — 10 Desember 2026
-
-Script `schema_catalog_assertions.sql` menegakkan exact count untuk tabel (100), PK (100), FK (187), FK komposit (33), unique index non-PK (122), partial/expression unique index (25), operational index (48), CHECK (198), dan user trigger (53). Untuk trigger, `IF trigger_count <> 53 THEN RAISE EXCEPTION` adalah assertion eksplisit; pemeriksaan nama trigger kritis juga berjalan terpisah. Sesudah cleanup KTP, hitung ulang semua katalog dari clean deploy dan perbarui angka exact-count serta daftar nama object secara atomik.
-DP catalog probe mengambil definisi CHECK produksi lalu menyalinnya ke temporary table. Pada M1B, accepted set hanya 50.00%; 49.99%, 50.01%, 99.99%, 100%, dan NULL ditolak. Probe ini menguji CHECK DP, bukan deferred Booking/context completion; behavior probe SG-001 dengan transaksi nyata tetap merupakan bukti terpisah. Probe ini hanya menguji CHECK DP, bukan deferred Booking/context completion; behavior probe SG-001 dengan transaksi nyata tetap diperlukan.
-
-
-**Proyeksi katalog cleanup SG-001 (sementara):** dengan asumsi hanya object KTP/upload yang tercantum di atas dihapus dan tidak ada object tambahan berubah, query katalog saat ini menghasilkan kandidat 99 tabel, 99 PK, 184 FK, 32 FK komposit, 117 unique index non-PK, 22 partial/expression unique index, 46 operational index, 188 CHECK, dan 51 trigger. Total unique index turun lima karena `unique_index_count` menghitung semua non-PK unique indexes termasuk tiga partial unique indexes yang dihapus, ditambah dua unique constraint indexes milik upload table. Nilai ini harus dikonfirmasi oleh clean deploy dan query CI sesudah migration final; jangan menyalin proyeksi menjadi assertion final tanpa bukti.
-
-
-## Addendum — DDL staff invitation dan session revocation (diimplementasikan melalui M2B)
-
-M2B telah mengimplementasikan tabel/constraint dan lifecycle invitation/session pada `main`; rincian berikut dipertahankan sebagai kontrak DDL dan perilaku kanonis, bukan migration yang masih harus dibuat.
-
-- Tambahkan `user_invitations` dengan PK UUID, FK `user_id → users(id)` dan nullable `created_by_user_id → users(id)` memakai ON DELETE RESTRICT (NULL hanya untuk BOOTSTRAP actor), `token_hash NOT NULL UNIQUE`, `expires_at > created_at`, serta nullable `consumed_at` dan `revoked_at`.
-- CHECK mencegah invitation sekaligus consumed dan revoked. Partial UNIQUE index memastikan maksimal satu invitation outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`). Expiry tetap divalidasi terhadap waktu server pada setiap acceptance; expiry tidak mengandalkan job cleanup.
-- Token mentah tidak disimpan pada tabel. Notification delivery retry harus menggunakan encrypted short-lived delivery envelope dengan akses terbatas; AuditEvent/telemetry hanya menyimpan invitation ID dan metadata aman.
-- Invitation acceptance mengunci row invitation dan User dengan urutan lock konsisten, memeriksa token hash/expiry/email binding/unused state, lalu mengisi password_hash, email_verified_at, status ACTIVE, consumed_at, dan AuditEvent dalam satu transaksi. Dua acceptance paralel menghasilkan tepat satu sukses.
-- Suspend/disable mengunci User, memvalidasi expected current status, mengubah status, mengisi revoked_at untuk semua Session aktif termasuk MFA_PENDING, dan menulis AuditEvent dalam satu transaksi. Kegagalan AuditEvent membatalkan seluruh mutasi.
-- Revoke-all standalone mengunci User lalu mencabut seluruh Session; tidak menghapus row session. Reactivation hanya mengubah SUSPENDED→ACTIVE dan tidak menyentuh revoked session.
-- Tidak diperlukan auth_epoch pada baseline ini; sessions.revoked_at dan pemeriksaan status User adalah mekanisme invalidasi kanonis. Jangan menambahkan epoch/version invalidation kedua tanpa bukti kebutuhan.
-
-
-## Addendum — DDL password reset dan first Owner bootstrap (PasswordResetToken tersedia melalui M2B)
-
-`PasswordResetToken` dan lifecycle reset telah tersedia pada schema/migration/backend M2B di `main`. First Owner bootstrap command merupakan capability yang telah digabung ke `main` melalui PR #137; status implementasi/runtime tetap dibedakan dari keberadaan schema dan harus mengikuti bukti pada T/D10.
-
-### PasswordResetToken
-
-- M2B telah membuat tabel `password_reset_tokens`: UUID PK, `user_id` FK ke `users(id)` ON DELETE RESTRICT, `token_hash` NOT NULL UNIQUE (SHA-256 digest dari token random 32-byte), `expires_at` NOT NULL, nullable `consumed_at`/`revoked_at`, dan `created_at`.
-- CHECK: `expires_at > created_at`; token tidak boleh sekaligus consumed dan revoked. Partial UNIQUE index untuk satu token outstanding per User (`consumed_at IS NULL AND revoked_at IS NULL`); index tambahan pada `user_id` dan `expires_at`.
-- Token plaintext tidak pernah disimpan. Expiry selalu diperiksa terhadap waktu server pada request, bukan bergantung cleanup job.
-- Reset confirmation mengunci User lalu token (lock order konsisten), memeriksa status ACTIVE, email_verified_at, hash, expiry, unused/revoked; update password_hash + consumed_at + revoke semua Session (termasuk MFA_PENDING) + AuditEvent dalam satu transaksi. Audit failure rollback semua perubahan.
-- Reset request concurrent/resend harus serializable melalui lock User; request baru revoke token outstanding sebelumnya lalu membuat token baru. Confirmation bersamaan hanya satu sukses.
-
-### One-time first Owner bootstrap
-
-- Tidak ada tabel credential/bootstrap secret baru. Gunakan `app_settings` dengan `setting_key='identity.bootstrap.owner.completed'` sebagai durable completion marker dan operation reference; value hanya metadata non-secret (owner user ID, completion timestamp, deployment operation reference).
-- Bootstrap command memperoleh PostgreSQL transaction-scoped advisory lock untuk key identity bootstrap yang tetap, lalu memeriksa marker dan effective Owner grant. Marker dibuat/diubah pada transaksi yang sama dengan User INVITED, invitation token hash, fixed Owner `user_roles` grant, dan BOOTSTRAP AuditEvent.
-- `setting_key` UNIQUE memastikan marker tunggal; bootstrap command menolak bila marker sudah ada atau Owner bootstrap state sudah pernah diselesaikan. Retry operation reference identik idempotent; reference sama dengan payload berbeda ditolak. Dua command paralel hanya satu berhasil.
-- `user_roles.assigned_by_user_id` NULL diperbolehkan hanya untuk grant bootstrap dan harus disertai BOOTSTRAP AuditEvent dengan stable actor_reference; role ID harus berasal dari versioned deployment catalog.
-- Bootstrap command tidak boleh mengeluarkan password, menyimpan invitation plaintext, atau mencetak token/email sensitif ke stdout/stderr/shell history/CI logs. Token dikirim melalui encrypted short-lived delivery envelope.
-- Last privileged operator recovery tidak menggunakan bootstrap completion marker untuk membuka ulang first-owner flow. Recovery hanya melalui runbook break-glass terpisah dengan dua-person approval dan BOOTSTRAP AuditEvent; tidak ada API atau direct SQL credential mutation.
-
-### Password hashing policy
-
-- `users.password_hash` tetap menyimpan encoded password-hasher output, bukan plaintext. Hasher memory-hard dan parameter versioned; parameter update/re-hash harus memiliki compatibility strategy dan tidak boleh melemahkan hash existing.
-- Jangan menambahkan kolom password plaintext, reversible password encryption, atau password/token pada AuditEvent/Outbox/telemetry.
 
 ### Addendum — kompatibilitas Refund legacy dan ledger alokasi peserta
 
@@ -729,6 +670,7 @@ This section defines dependency order and safe rollout gates for the MediaAsset 
 
 
 
+
 ## DDL yang telah direalisasikan pada PR #128 — 12 Desember 2026
 
 M2E menambahkan `departure_crew_roster_entries`, version safeguards pada CrewProfile/roster, FK ke Departure/CrewProfile/User, normalized-role uniqueness, dan CHECK role/version. M3E menambahkan metadata void pada `expenses`, provenance checks/guard, transisi satu arah RECORDED → VOIDED, terminal immutability, dan trigger audit HUMAN atomik. M3F menambahkan relasi self-reference reversal dan IdempotencyRecord pada `finance_adjustments`, unique satu reversal per sumber, serta guard append-only dan validasi reversal penuh. Paket tersebut telah digabung ke `main` melalui rangkaian PR #128–#138; source terkini adalah 120 Prisma models dan 37 migration directories pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS.
@@ -755,19 +697,19 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 Migration Prisma/SQL `20261207150000_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS mengikat upload intent ke PaymentExceptionReturnPayoutAttempt yang dimiliki exception yang sama; typed financial-claim validation dijalankan saat attempt difinalisasi menjadi RETURN_FUNDS resolution setelah tabel attempt/resolution tersedia. Ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
 
-#### 7.2 Proposed V1 purpose vocabulary
+#### 7.2 Vocabulary purpose fisik pada main
 
 | Purpose | Owner and association paths |
 |---|---|
 | `CMS_CONTENT` | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
 | `CATALOG_CONTENT` | ProductMedia, TravelProductRevisionMedia |
-| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id |
+| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id — capability generik untuk instalasi dengan pembayaran manual; tidak digunakan pada NUN V1 Midtrans |
 | `REFUND_PROOF` | RefundPayout.proof_media_asset_id |
 | `EXPENSE_ATTACHMENT` | Expense.attachment_media_asset_id |
 
 CMS and Catalog are intentionally separate. Same binary needed by both domains must be copied to a distinct MediaAsset/storage key; one asset cannot be shared cross-purpose. `OPERATIONAL_PRIVATE` is not included in V1 because no Operations/Crew MediaAsset association exists in the audited schema. Add it only with a concrete future association.
 
-Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across PaymentSubmission, RefundPayout, or Expense; CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
+Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across each typed source. `PAYMENT_PROOF` and `PaymentSubmission` remain generic schema capability for an installation that explicitly uses manual-payment submission; they are not activated for NUN V1 Midtrans, which has no customer payment-proof upload. NUN V1 does not create `PAYMENT_PROOF` MediaAsset/upload intents; refund and return-funds payout evidence uses `REFUND_PROOF` + RESTRICTED for Admin workflows. CMS_CONTENT/CATALOG_CONTENT may be reused only within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
 
 #### 7.3 Runtime and environment gates
 
@@ -779,12 +721,12 @@ Purpose is server-assigned and immutable. Visibility and scan_status remain inde
 
 See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
 
-### 10. Item review schema yang masih tersisa
+### 10. Residual implementation gates (bukan schema gap terbuka)
 
-1. SG-004: turunkan migration roster kru Departure yang tepat (nama field, foreign key, uniqueness, indeks, dan penanganan version opsional) dari spesifikasi roster minimal yang disetujui. Jangan menambahkan katalog CrewRole, status konfirmasi, otomasi overlap/buffer, atau handoff TripExecution.
-2. IDENTITY-001: matangkan policy dokumen identitas generik, model/version persistence, migration kompatibilitas, dan acceptance tests sesuai [Rekonsiliasi Desain Schema Identity dan Roster](../implementation/schema-design-reconciliation-identity-and-roster.md).
-3. API-ACCESS-001: persistence `PublicBookingAccessGrant` telah tersedia melalui M2A; selesaikan route/cookie runtime, security, dan E2E sebelum checkout publik dinyatakan siap.
-4. API-ACCESS-002: persistence `PublicPrivateTripRequestAccessGrant` telah tersedia melalui M2A; selesaikan route/cookie runtime, expiry/revocation behavior, security, dan E2E.
-5. PAY-EXCEPTION-001: persistence M3B/M3B2 telah tersedia pada `main`, termasuk `payment_exception_return_payout_attempt_id` dan binding REFUND_PROOF. Pastikan route/service runtime, upload completion/scanning melalui Media Runtime, security, dan E2E sesuai readiness matrix.
+1. **SG-004 roster — schema CLOSED.** `departure_crew_roster_entries`, FK, uniqueness, role/version checks, dan Departure history snapshot tersedia pada migration M2E di `main`. Tidak ada migration roster tambahan yang perlu dibuat. Runtime tetap mengikuti D2/D6/D7/D10; jangan menambahkan CrewRole catalogue, status konfirmasi, overlap/buffer automation, atau handoff TripExecution.
+2. **IDENTITY-001 — future reusable-Core target, bukan blocker NUN V1.** NUN tetap memakai NIK typed input tanpa foto KTP; identity-policy abstraction generik tetap additive future schema. Jangan menulis target sebagai field yang sudah tersedia di `main`.
+3. **API-ACCESS-001 — persistence tersedia.** `PublicBookingAccessGrant` tersedia melalui M2A. Route/cookie, expiry/revocation, authorization, dan E2E adalah runtime acceptance D5/D8/D10, bukan schema gap.
+4. **API-ACCESS-002 — persistence tersedia.** `PublicPrivateTripRequestAccessGrant` tersedia melalui M2A. Route/cookie, expiry/revocation, authorization, dan E2E adalah runtime acceptance D5/D8/D10, bukan schema gap.
+5. **PAY-EXCEPTION-001 — persistence tersedia.** M3B/M3B2 menyediakan PaymentException, return payout attempt, RefundPayoutException, dan proof binding. Route/service, Media Runtime upload/scan, security, dan E2E adalah runtime acceptance D5/D8/D9/D10, bukan migration schema yang belum dibuat.
 
 Tidak ada keputusan OTP pelanggan, akun pelanggan, participant invitation link, atau pengiriman participant intake yang masih terbuka untuk V1.
