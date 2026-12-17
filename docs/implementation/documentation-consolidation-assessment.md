@@ -684,3 +684,26 @@ Pemeriksaan struktur enam dokumen schema menemukan beberapa generasi rekonsilias
 - Finance evidence archive dan generic Booking/Participant retention adalah target yang belum tersedia pada main; jangan menulisnya sebagai schema/runtime implemented. MediaAsset retention yang ada dibatasi sesuai bukti main.
 
 Status D4: audit struktur selesai pada pass ini; belum ada file D4 yang diubah atau dihapus. Rekonsiliasi field-level memerlukan pemeriksaan Prisma schema dan migration yang sesuai sebelum data dictionary/DDL direvisi.
+## 6.7 Audit awal D5 — Kontrak API dan Integrasi
+
+Pemeriksaan struktur lima dokumen API menemukan bahwa parent API masih mencampur konvensi, overview, kontrak route detail, kebutuhan integrasi generik, dan beberapa blok tambahan Midtrans/Media/Finance. Dokumen appendix domain sudah menjadi tempat utama route/DTO/error/permission yang rinci, tetapi salinan kontrak harus dipisahkan.
+
+| Sumber | Temuan | Pemilik akhir | Tindakan konsolidasi |
+|---|---|---|---|
+| api-contracts-v1.md (651 baris) | Konvensi response/error dan overview API diikuti kelompok route detail publik/CMS/Catalog/Booking/Operations/Finance/Identity, lalu blok persyaratan peserta/pembayaran, Media/Finance archive, API needs/integration qualities, dan Midtrans. Ada duplikasi dengan empat appendix domain. | D5 parent | Jadikan parent sebagai konvensi, authentication/session overview, API grouping, versioning, standard errors, idempotency/security overview, dan daftar appendix. Pindahkan endpoint/DTO/error/permission detail ke appendix domain. Gabungkan Midtrans hanya pada appendix Booking/Payment. Media/Finance archive gate sesuai ownership D8/D9/D10. |
+| api-contracts-booking-payment-v1.md (489 baris) | Kontrak rinci Open Trip, Private Trip, checkout context/slot, Booker access grant, Payment, Midtrans, exception, cancellation/reschedule/refund, izin, error code; bagian akhir mengulang persyaratan peserta/pembayaran dan legacy KTP. | D5 appendix Booking/Payment | Pertahankan seluruh route, DTO, response, error, permission, callback, idempotency, dan access-grant detail. Pindahkan policy ke D2; transaction/ledger ke D3; field/migration ke D4; privacy ke D8; acceptance ke D10. Hapus repeated decision recap/legacy KTP snapshot setelah current main facts terverifikasi. |
+| api-contracts-cms-catalog-scheduling-v1.md (559 baris) | Route CMS, SiteConfiguration, Team Directory, Media, Catalog, Pricing, Meeting Point, add-on, itinerary, Scheduling; ada tambahan MediaAsset deletion-reservation/tombstone gate di bagian akhir. | D5 appendix CMS/Catalog/Scheduling | Pertahankan semua endpoint/DTO/permission/error. Integrasikan Media deletion gate pada section Media yang sesuai dan tautkan D9 untuk lifecycle worker; jangan menyimpan blok media terpisah di akhir. Pastikan CMS Page dan TeamMemberProfile tidak tercampur dengan CrewProfile. |
+| api-contracts-operations-finance-outbox-v1.md (333 baris) | Manifest, TripExecution, checklist, CrewProfile/roster, Departure History, Finance, Outbox/Notification, Audit, Restricted Evidence, Legal Hold, Finance binary read/archive, Media cleanup. | D5 appendix Operations/Finance/Outbox | Pertahankan route/DTO/read/write scopes/error/permission. Business policy ke D2; state ownership ke D3; schema ke D4; privacy/authorization ke D8; worker/runbook/media lifecycle ke D9; acceptance ke D10. Bedakan route yang tersedia pada main dari target contract. |
+| authentication-and-authorization.md (132 baris) | Endpoint autentikasi/MFA yang tersedia, authorization contract, CSRF/Origin, coverage matrix, production gates, business decision boundaries, implementation status. | D5 auth appendix + D8 security parent | API endpoint dan wire contract ke D5; security policy/CSRF/permission enforcement/threat controls ke D8; coverage/test evidence ke D10; runtime status ke T. |
+
+### 6.7.1 Aturan rekonsiliasi API
+
+- Setiap endpoint hanya memiliki satu kontrak kanonis yang mencantumkan method/path, authentication, permission, request DTO, response DTO, error codes, idempotency, side effects, dan acceptance reference yang diperlukan.
+- Parent API tidak menyalin kembali endpoint detail yang sudah dimiliki appendix domain. Parent hanya mengarahkan pembaca ke kontrak pemilik.
+- Nama route, DTO, enum, permission identifier, dan test ID dipertahankan persis. Jangan menyederhanakan tabel endpoint dengan menghilangkan field, error, atau guard.
+- Label CURRENT ON MAIN, TARGET CONTRACT, DEFERRED, dan ENVIRONMENT EVIDENCE REQUIRED harus dibedakan. Endpoint/schema yang tersedia tidak otomatis berarti seluruh workflow atau UI siap.
+- Midtrans hanya satu kontrak integrasi pembayaran pelanggan NUN V1; tidak boleh muncul definisi status/payment flow berbeda pada parent dan appendix.
+- MediaAsset association/deletion gate harus konsisten dengan D9; RestrictedEvidence tetap terpisah dari MediaAsset dan tidak menjadi alur upload KTP NUN.
+- CSRF/Origin/permission policy tidak boleh hanya muncul pada dokumen API; D8 memiliki kontrol security canon, sementara D5 merujuk kontrak wire dan endpoint.
+
+Status D5: audit struktur selesai pada pass ini; belum ada dokumen API yang diubah atau dihapus. Rekonsiliasi route-level akan dilakukan setelah D3/D4 dan D8/D9 canonical owner siap menerima bagian yang bukan kontrak API.
