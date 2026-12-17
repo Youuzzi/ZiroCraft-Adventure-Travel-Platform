@@ -74,7 +74,7 @@
 - `docs/domain/postgresql-data-dictionary.md`
 - `docs/domain/postgresql-ddl-design.md`
 - `docs/domain/schema-implementation-status-and-readiness.md`
-- `docs/implementation/schema-design-reconciliation-identity-and-roster.md`
+- `docs/implementation/schema-design-reconciliation-identity-and-roster.md` — generic identity-document schema policy is a future D4/D8 design target, not NUN V1; roster, Booker integrity, CI note, and status content have been absorbed into canonical parents/T.
 - `docs/implementation/schema-gap-resolution-blueprint.md`
 - Bagian schema/invariant dari `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian schema/constraint dari `docs/implementation/backend-data-traceability.md`
@@ -107,6 +107,7 @@
 ### D8 — Security, privacy, identity, dan authorization
 
 - `docs/implementation/backend-authorization-matrix.md`
+- Identity-document policy privacy/PII implications from `docs/implementation/schema-design-reconciliation-identity-and-roster.md` (future target, not NUN V1 schema/runtime requirement).
 - `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian CSRF/permission dari `docs/api/authentication-and-authorization.md`
 - Temuan security dari audit Identity, CMS/Media, dan Finance.
