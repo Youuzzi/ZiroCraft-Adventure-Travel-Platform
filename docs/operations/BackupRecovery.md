@@ -153,9 +153,9 @@ Batas kontrak tahap pertama: command backup lokal dijalankan secara manual. Sche
 
 Sebelum production launch, Owner/deployment operator menetapkan dan menguji:
 
-- Hosting/VPS dan backup destination off-site.
+- Backup destination off-site; provider hosting/VPS dan deployment topology dimiliki [Kesiapan Operasional dan Deployment](./OperationalReadiness.md).
 - Backup schedule, RPO, RTO, dan backup retention.
-- Encryption/key custody dan prosedur pemulihan key.
+- Encryption/key custody untuk recovery set backup dan prosedur pemulihan key.
 - Database/media backup consistency strategy.
 - Batas akses, otorisasi, dan masa berlaku download export.
 - Alerting untuk backup stale/failed.
