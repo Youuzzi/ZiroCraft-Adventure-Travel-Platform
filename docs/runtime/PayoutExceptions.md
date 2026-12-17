@@ -78,10 +78,7 @@ M3B2 membuat metadata MediaAsset dan upload intent serta memperoleh target uploa
 
 ## 5. Acceptance dan test evidence
 
-- Migration PostgreSQL menambah table, typed proof target, unique/FK/check constraints, dan state guards.
-- Schema catalog assertions memeriksa object M3B2.
-- PostgreSQL behavior test memeriksa duplicate transfer identity, satu active attempt, larangan direct EXTERNAL_DUPLICATE, VERIFIED/REJECTED, terminal immutability, canonical payout tetap tunggal, dan Refund tetap PAID.
-- Service tests memeriksa create, verify, reject, proof upload/read, masked metadata, AuditEvent, dan idempotency paths.
-- Rush CI harus lulus pada exact PR head sebelum merge.
+Test ID dan skenario acceptance untuk exceptional payout dimiliki D10 — [Strategi Testing Backend](../testing/TestingStrategy.md), termasuk PAY-REFUND-020..022 dan traceability Payment/Finance. D9 menetapkan lifecycle runtime dan batas integrasi proof; D10 menetapkan skenario/hasil yang harus dibuktikan, sedangkan status eksekusi, exact SHA, dan CI evidence dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
+
 
 M3C typed reconciliation dan M3D Finance export merupakan paket domain terpisah dari lifecycle RefundPayoutException. SG-008 completion/scanning adalah tanggung jawab shared Media Runtime yang digunakan jalur proof M3B2, bukan implementasi completion/scanning baru di dalam M3B2.
