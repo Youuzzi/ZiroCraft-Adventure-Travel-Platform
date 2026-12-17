@@ -1532,3 +1532,7 @@ backend-data-traceability.md is now retained as a unique D10 appendix, not a tem
 - Generic Booking/Participant retention and Finance archive/original-delete are classified as future scope outside NUN V1; MediaAsset-only retention/Legal Hold remains active D9 scope.
 - API-EDGE row now distinguishes implemented session-bound CSRF token service (CSRF_HMAC_KEY, CsrfTokenService/CsrfGuard, OriginPolicyMiddleware), incomplete Admin mutation guard coverage, and future public capability-bound CSRF runtime.
 D10 §17 links the appendix; docs index and target architecture assign it exclusively to D10.
+
+## 6.59 Midtrans callback source boundary correction
+
+Source tree audit pada `main` tidak menemukan Midtrans/webhook controller atau callback route. Karena itu API-EDGE traceability row kini menyatakan Midtrans callback endpoint/signature verification belum tersedia pada main; PAY-MIDTRANS-023..026 adalah target test identifiers, bukan bukti runtime. D8 §14.2 dan D10 SG-001 baseline sudah menyatakan callback masih target; merchant webhook URL/secret provisioning, signature/replay/idempotency behavior, dan environment E2E tetap implementation/deployment gates. Tidak diperlukan generic multi-provider adapter untuk NUN V1; implementasi yang dibutuhkan adalah Midtrans-specific.
