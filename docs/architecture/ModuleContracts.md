@@ -296,28 +296,28 @@ Payload wajib minimal dan versioned. Jangan memasukkan password, session token, 
 
 | Kondisi | Perilaku |
 |---|---|
-| Source transaction rollback | Outbox row tidak ada; tidak ada delivery |
-| Source transaction commit | Outbox row siap diproses |
-| Worker crash setelah claim | Lease expiry memungkinkan reclaim |
-| Provider timeout/5xx | Retry dengan bounded exponential backoff + jitter |
-| Provider permanent 4xx | Mark failure/dead-letter sesuai taxonomy; alert/manual review |
-| Duplicate event delivery | Consumer/provider idempotency berdasarkan eventId/deduplication key |
-| Consumer schema version tidak dikenal | Reject safely, dead-letter/alert; jangan menafsirkan payload secara spekulatif |
-| Delivery gagal setelah Booking/payment commit | Source state tetap commit; retry tidak mengubah source truth |
-| Poison message | Dead-letter dan alert; replay hanya melalui controlled operation |
+| Rollback transaksi sumber | Baris Outbox tidak dibuat; tidak ada delivery. |
+| Commit transaksi sumber | Baris Outbox siap diproses. |
+| Worker gagal setelah claim | Lease expiry memungkinkan claim ulang. |
+| Provider timeout/5xx | Retry menggunakan exponential backoff berbatas dan jitter. |
+| Provider 4xx permanen | Tandai gagal atau dead-letter sesuai taxonomy; kirim alert untuk pemeriksaan manual. |
+| Delivery event duplikat | Consumer/provider harus idempotent berdasarkan eventId/deduplication key. |
+| Versi schema consumer tidak dikenal | Tolak dengan aman, dead-letter/alert; jangan menafsirkan payload secara spekulatif. |
+| Delivery gagal setelah Booking/payment commit | State sumber tetap commit; retry tidak mengubah sumber kebenaran. |
+| Pesan poison | Dead-letter dan alert; replay hanya melalui operasi terkontrol. |
 
 Semantik delivery adalah **at-least-once**, bukan exactly-once. NotificationDelivery dan NotificationDeliveryAttempt menyimpan state/attempt; setiap retry tidak menghapus histori.
 
 ## 8. Kontrak error dan retry
 
-- Validation/business rejection: tidak di-retry otomatis.
-- Permission/resource-scope denial: tidak di-retry.
-- Idempotency same key + same payload: return hasil awal; same key + different payload: conflict.
-- Unique violation: interpretasikan sesuai business constraint; jangan retry membabi buta.
-- Deadlock/serialization failure: retry seluruh use case terbatas dengan jitter bila idempoten.
-- Provider failure: retry di Outbox worker, bukan pada request transaksi sumber.
-- Audit failure pada operasi fail-closed: rollback operasi sensitif.
-- Media scan failure: media tetap non-publishable; tidak ada fallback public URL.
+- Penolakan validasi/bisnis: tidak di-retry otomatis.
+- Penolakan permission/resource scope: tidak di-retry.
+- Idempotency key dan payload yang sama mengembalikan hasil awal; key yang sama dengan payload berbeda menghasilkan conflict.
+- Unique violation: interpretasikan sesuai constraint bisnis; jangan retry tanpa analisis.
+- Deadlock/serialization failure: retry seluruh use case secara terbatas dengan jitter bila operasi idempotent.
+- Kegagalan provider: retry melalui Outbox worker, bukan pada request transaksi sumber.
+- Kegagalan AuditEvent pada operasi fail-closed: rollback operasi sensitif.
+- Kegagalan pemindaian Media: asset tetap tidak dapat dipublikasikan; tidak ada fallback ke public URL.
 
 
 ## 9. Kepemilikan observability
