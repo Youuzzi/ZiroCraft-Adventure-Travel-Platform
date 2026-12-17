@@ -6,6 +6,8 @@
 
 Pengujian harus membuktikan behavior backend, bukan hanya controller dapat merespons. Setiap use case kritis harus memiliki bukti untuk happy path, negative authorization, invalid transition, failure/rollback, idempotency, concurrency bila relevan, audit, dan data protection.
 
+Nilai komersial yang dipakai sebagai test fixture (payment plan/DP, refund window, reschedule, dan payment deadline) bersumber dari D2 — [Register Keputusan Bisnis](../business/BusinessDecisions.md). D10 hanya menguji penerapan keputusan tersebut; test case tidak menjadi pemilik policy dan tidak boleh membuat nilai berbeda. Jika nilai berubah, D2 diperbarui lebih dahulu lalu fixture/acceptance diselaraskan.
+
 Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau schema validation. Operasi yang mengandalkan PostgreSQL lock, constraint, trigger, dan transaction harus dibuktikan dengan PostgreSQL nyata.
 
 ## 2. Lapisan pengujian
