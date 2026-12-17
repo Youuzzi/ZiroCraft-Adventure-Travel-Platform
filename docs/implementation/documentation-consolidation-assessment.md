@@ -1297,3 +1297,15 @@ Pemeriksaan ini belum menjalankan CI dan belum menyatakan D8/D9 sign-off. Langka
 - Isi teknis tidak dihapus atau dipadatkan. Perubahan ini memperjelas urutan dan membuat heading dapat dirujuk dalam crosswalk berikutnya.
 - Ownership konten tetap perlu dituntaskan: konfigurasi security key/policy berhubungan dengan D8, restore dan Finance archive dengan D9, MediaAsset activation dengan D9/D4/D8, serta API edge/installation boundary dengan D6/D8. Operational Readiness menyimpan prosedur deployment dan bukti go-live, bukan menjadi sumber kebijakan security/domain yang kedua.
 - Link check setelah perubahan struktural D8/D9 pada tujuh dokumen terpilih menemukan nol broken relative links. Pemeriksaan ini belum merupakan validasi seluruh repository atau validasi anchor heading.
+## 6.33 Pemindahan kontrak deployment dari Operational Readiness ke owner kanonis — 18 Desember 2026
+
+Operational Readiness sebelumnya memiliki empat blok teknis setelah §13 yang mengulang atau memperluas kontrak milik domain lain. Konten dipindahkan tanpa mengubah keputusan teknis:
+
+- Environment Identity (`MFA_ENCRYPTION_KEY_*`, `RATE_LIMIT_*`, `TRUST_PROXY`, key rotation/recovery) dipindahkan ke D8 §14.1.
+- Trusted proxy, per-installation host/origin, CSRF capability, dan provider callback security dipindahkan ke D8 §14.2. Go-live evidence tetap berada di Operational Readiness sebagai bukti deployment.
+- In-process SYSTEM_WORKER principal dan installation/tenant deployment boundary dipindahkan ke D6 §1.1.
+- Restore-time erasure/anonymization enforcement dan FinanceEvidenceArchive restore reconciliation dipindahkan ke Backup & Recovery §13 dan §13.1.
+- MediaAsset lifecycle migration dan worker activation gates dipindahkan ke D9 §13.1.
+- Operational Readiness kini §14 hanya menjelaskan owner dokumen dan menunjuk ke kontrak kanonis; prosedur readiness, runbook, dan checklist production §1–§13 tetap dipertahankan.
+
+Validasi pasca-pemindahan menemukan satu duplikasi sementara pada proses penyusunan D8; duplikasi tersebut telah dibersihkan. D8 sekarang memiliki tepat satu §14.1, satu §14.2, satu §15 Perlindungan NIK, dan §16 cross-reference. Tidak ada perubahan pada source `main`, runtime, schema, migration, atau test code. CI tidak dijalankan pada tahap audit ini.
