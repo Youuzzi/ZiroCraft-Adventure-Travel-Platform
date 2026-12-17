@@ -1242,3 +1242,16 @@ D10 dan D9 sudah menjadi owner kanonis; file appendix quality dihapus setelah na
 - Provider hosting, managed database, RPO/RTO, observability provider, dan provisioning automation yang belum diputuskan → D9 operational readiness.
 
 Docs README, target architecture D6/D10, dan D10 readiness reference telah diperbarui. Tidak ada rujukan tersisa pada D6/D9/D10 parent yang memerlukan file ini.
+
+## 6.29 Konsolidasi D6 — arsitektur, use case, integration contract, dan appendix
+
+- D6 parent mempertahankan modular monolith, DB-per-client, module ownership/dependency, application surfaces, technology baseline, code structure, dan batas klaim runtime. Klaim runtime kini terikat pada main SHA `65e13f52b537bfb7b213f3952837963a36d6e938`.
+- `technology-selection.md` dipertahankan sebagai appendix rationale teknologi. Open decision list dikoreksi: Media Runtime V1 local filesystem + ClamAV + safe variants + PostgreSQL-guarded delivery telah dipilih; async work memakai transactional Outbox + in-process worker, bukan external queue. Hosting provider, production managed DB, observability provider, backup RPO/RTO, dan provisioning automation tetap belum ditutup.
+- `backend-use-case-catalog.md` dipertahankan sebagai katalog capability. Bagian keputusan/backlog yang mengulang D2/D10 dihapus; BKG-010 diperbaiki agar provider expiry mengikuti konfigurasi/response Midtrans terverifikasi, tidak memakai TTL lokal 15 menit, dan terpisah dari H-3.
+- `backend-module-integration-contracts.md` dipertahankan sebagai appendix application port/orchestration. PII checkout dirujuk ke D8; retention worker ke D9; lock order ke D3; observability ke D9; integration tests ke D10; MediaAsset lifecycle ke D9/D4. Duplikasi lock-order, test catalog, observability, activation checklist, dan Media lifecycle dipangkas.
+- `backend-module-implementation-blueprint.md` dihapus setelah crosswalk 6.26: standar struktur ke D6, use case ke catalog, invariant ke D3, schema D4, API D5, security D8, runtime D9, acceptance D10, progres T.
+- `deployment-and-data-isolation.md` dihapus setelah crosswalk 6.28: architecture DB-per-client ke D6, security boundary ke D8, provisioning/backup/restore/workload/environment ke D9, release gate ke D10.
+- `engineering-quality-strategy.md` dihapus setelah crosswalk 6.27: CI/quality/PR/test gates ke D10 dan observability ke D9.
+- Docs README, D6 parent, target architecture index, dan D10 readiness references telah diperbarui. Broken crew roster link pada docs README diperbaiki ke `departure-crew-roster-specification.md`.
+
+Tiga appendix D6 yang sudah tidak memiliki konten unik dihapus dari branch. Appendix yang tersisa mempunyai satu owner: technology rationale, use-case catalog, dan application integration contracts.
