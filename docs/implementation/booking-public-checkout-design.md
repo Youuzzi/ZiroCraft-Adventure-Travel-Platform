@@ -187,7 +187,7 @@ Jangan menyamakan ketersediaan schema/migration dengan kesiapan runtime checkout
 - [Rancangan Skema Logis PostgreSQL](../domain/postgresql-logical-schema.md)
 - [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md)
 - [Kontrak Data Identitas Terbatas dan Checkout](identity-security-implementation-specification.md)
-- [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
+- [Katalog Pengujian, Acceptance, dan Release Readiness (D10)](./backend-testing-specification.md); status progres implementasi dicatat pada [Implementation Progress Checklist (T)](./implementation-progress-checklist.md).
 
 
 ## 12. Status final cleanup artefak KTP — M1A / PR #128
