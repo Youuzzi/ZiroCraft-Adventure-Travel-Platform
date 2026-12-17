@@ -1,6 +1,6 @@
 # Arsitektur Dokumentasi Kanonis ZiroCraft Travel
 
-> **Status:** rancangan konsolidasi yang diperbarui berdasarkan audit 17 Desember 2026. Sasaran konsolidasi adalah sekitar 10 dokumen induk domain dan satu tracker implementasi hidup. Jumlah ini bukan batas untuk memangkas detail. Seluruh keputusan bisnis, field, relasi, endpoint, permission, invariant, transaksi, test ID, acceptance criteria, serta batas runtime harus tetap dipertahankan.
+> **Status:** rancangan konsolidasi yang diperbarui berdasarkan audit 17 Desember 2026. Sasaran konsolidasi adalah sekitar 10 keluarga dokumen induk domain dan satu tracker implementasi hidup. Keluarga yang memiliki kontrak teknis sangat rinci boleh mempertahankan appendix khusus, tetapi hanya jika setiap appendix memiliki satu ownership yang jelas dan tidak menduplikasi isi parent. Jumlah ini bukan batas untuk memangkas detail. Seluruh keputusan bisnis, field, relasi, endpoint, permission, invariant, transaksi, test ID, acceptance criteria, serta batas runtime harus tetap dipertahankan.
 
 ## 1. Baseline dan prinsip
 
@@ -34,7 +34,7 @@
 | D2 | `docs/business/business-workflows.md` | Business | Register keputusan, aktor, alur Open Trip/Private Trip, booking, payment, DP/FULL, refund, reschedule, H-3, pembatalan operator, roster, operasi trip, dan prosedur manual/offline. |
 | D3 | `docs/domain/domain-model-and-data-ownership.md` | Domain | Aggregate, entity, ownership, lifecycle, relasi domain, status, state machine, transaction boundary, lock order, idempotency, dan invariant lintas modul. |
 | D4 | `docs/domain/postgresql-data-dictionary.md` | Database | Logical schema, data dictionary, seluruh model/field/enum/FK/index/unique/check/trigger, migration chain, PostgreSQL catalog assertions, preflight, backfill, dan compatibility constraints. |
-| D5 | `docs/api/api-contracts-v1.md` | API | API overview dan seluruh domain contracts, route, method, DTO/request/response, error, permission, CSRF, step-up, idempotency, provider interface, webhook, dan status route aktif vs target. |
+| D5 | `docs/api/api-contracts-v1.md` + appendix kontrak domain | API | API conventions/overview sebagai parent; kontrak Booking/Payment, CMS/Catalog/Scheduling, Operations/Finance/Outbox, dan Authentication tetap menjadi appendix teknis hanya selama masing-masing memuat detail route/DTO/error/permission unik. Tidak boleh ada salinan kontrak yang sama pada dua appendix. |
 | D6 | `docs/architecture/backend-system-architecture.md` | Architecture/Backend | Modular monolith, database-per-client, module ownership, ports/adapters, use-case catalog, events/outbox, integration contracts, technology decisions, dependency DAG, dan backend runtime boundaries. |
 | D7 | `docs/implementation/frontend-integration-specification.md` | Frontend | Public website, Admin, CMS UI, Team Directory UI, login/MFA/session, route/sitemap, design system, API integration, accessibility, SEO, loading/error/empty states, dan browser acceptance. |
 | D8 | `docs/implementation/identity-security-implementation-specification.md` | Security | Identity, session, MFA, RBAC/delegation, CSRF/Origin, trusted proxy, PII/NIK, encryption, audit/redaction, Media purpose isolation, RestrictedEvidence boundary, Retention/Legal Hold, threat model, dan security acceptance. |
