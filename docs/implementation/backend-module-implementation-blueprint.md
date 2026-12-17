@@ -29,10 +29,10 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 |---|---|---|
 | API bootstrap | Composition root, request pipeline, config, error mapping | Fondasi tersedia |
 | Health | Liveness dan readiness | Module tersedia |
-| Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA dan invitation/password-reset tersedia pada `main`; IAM-014 role catalog/assignment + grant/revoke ADMIN dan First Owner bootstrap command berada pada branch PR #137; staff lifecycle/session revoke-all dan production provisioning tetap terpisah |
+| Identity and Access | Staff account, credential, session, RBAC, MFA, step-up | Fondasi Identity/MFA, invitation/password-reset, IAM-014 role catalog/assignment + grant/revoke ADMIN, serta First Owner bootstrap command tersedia pada `main` setelah PR #137 di-merge; staff lifecycle/session revoke-all dan production provisioning tetap terpisah |
 | Database | Prisma client, migrations, PostgreSQL access | Package/schema/migrations tersedia |
-| CMS | Structured content, revisions, publication, navigation/FAQ/gallery, dan direktori profil publik Tim/Pemandu | `main`: runtime CMS belum tersedia. Branch PR #137: CMS Page templates, TeamMemberProfile Admin/Public, dan integrasi Media backend telah tersedia; UI Admin/website serta staging/E2E deployment masih terpisah |
-| Media | MediaAsset/MediaAssetUploadIntent, object storage/version lifecycle, scanner, delivery, public-delivery approval, cleanup | `main`: baseline purpose/intent tersedia, runtime belum ada. Branch PR #137: local filesystem, ClamAV, variants, public delivery, MakeMediaPublic, cleanup dan MediaAsset retention tersedia pada backend; belum merge dan belum dibuktikan di staging/VPS |
+| CMS | Structured content, revisions, publication, navigation/FAQ/gallery, dan direktori profil publik Tim/Pemandu | `main`: CMS Page runtime untuk lima template tetap, TeamMemberProfile Admin/Public, dan integrasi Media tersedia. SiteConfiguration management, navigasi/FAQ/Gallery management API, UI Admin/website, serta staging/E2E deployment masih terpisah |
+| Media | MediaAsset/MediaAssetUploadIntent, object storage/version lifecycle, scanner, delivery, public-delivery approval, cleanup | `main`: Media Runtime lokal tersedia, mencakup filesystem persisten, ClamAV, safe variants, public delivery, MakeMediaPublic, cleanup, serta retention assignment khusus MEDIA_ASSET. Generic Booking/Participant retention, Finance archive, provider mode, UI, dan bukti staging/VPS tetap terpisah |
 | Destination Catalog | Destination, travel product, format/category, facilities, requirements, itinerary | Belum ada runtime module |
 | Pricing | Packages, inclusions, add-ons, Meeting Point pricing, quote/snapshot | Belum ada runtime module |
 | Scheduling | Departure, availability, capacity, allocation/release | Belum ada runtime module |
@@ -360,7 +360,7 @@ Core V1 tidak menyediakan attendance/check-in, status hadir/tidak hadir, actual-
 
 ### 6. Urutan implementasi dan rekonsiliasi status
 
-Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berada pada PR #137, dan bukti deployment yang belum tersedia. Jangan mengulang migration atau schema work yang sudah selesai. Perubahan urutan berikutnya hanya dibenarkan oleh dependensi teknis nyata yang didokumentasikan.
+Urutan ini membedakan runtime yang telah tersedia pada `main`, domain yang masih berupa target, dan bukti deployment yang belum tersedia. Jangan mengulang migration atau schema work yang sudah selesai. Perubahan urutan berikutnya hanya dibenarkan oleh dependensi teknis nyata yang didokumentasikan.
 
 1. **Baseline schema M1A–M3C dan M2E — tersedia pada `main`**
    - M1A menghapus artefak upload KTP dan guard `KTP_FRONT`; NUN V1 tetap input NIK teks.
@@ -372,10 +372,10 @@ Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berad
 2. **Core Foundation**
    - Identity/Access dan provisioning sesuai gap aktual pada Readiness Matrix.
    - Konfigurasi instalasi, audit, security foundation, dan shared infrastructure.
-   - Review Media Runtime SG-008 pada PR #137 dan tutup bukti staging/VPS; jangan membuat ulang storage/scanner worker yang sudah ada di branch.
+   - Verifikasi Media Runtime SG-008 pada `main` terhadap preflight database/storage, konfigurasi filesystem/ClamAV, reverse proxy, dan bukti staging/VPS; jangan membuat ulang storage/scanner worker yang sudah tersedia.
 3. **Content & Catalog**
-   - CMS structured content, revision, preview, publication; backend CMS Page `TEAM_DIRECTORY` dan TeamMemberProfile Admin/Public tersedia pada PR #137, belum masuk `main`.
-   - Direktori profil tim/pemandu menggunakan TeamMemberProfile + revision/media association yang sudah ditambahkan pada PR #137; Admin UI dan website publik tetap pekerjaan repository frontend terpisah.
+   - CMS Page template, revision, preview, publication, serta TeamMemberProfile Admin/Public tersedia pada `main`; SiteConfiguration, navigasi/FAQ/Gallery management API dan integrasi UI masih menjadi gap.
+   - Direktori profil tim/pemandu menggunakan TeamMemberProfile + revision/media association pada `main`; Admin UI dan website publik tetap pekerjaan repository frontend terpisah.
    - TravelProduct, destination, package, media association, dan public catalog.
 4. **Commercial Engine**
    - Pricing, package inclusion, tier/price rules, Meeting Point adjustment, dan add-on.
