@@ -551,8 +551,6 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 
 ## 14. Acceptance ownership
 
-## 11. Acceptance ownership
-
 Frontend acceptance, test ID, browser E2E scenarios, dan release gate dimiliki D10 [Testing Strategy](../testing/TestingStrategy.md). D7 hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
 
 ## 15. Dokumen terkait
