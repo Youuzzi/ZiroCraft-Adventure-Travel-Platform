@@ -1,6 +1,6 @@
 # Model Domain dan Kepemilikan Data
 
-> Status: Model domain kanonis V1 yang direkonsiliasi dengan Logical Schema, Data Dictionary, DDL Design, dan Prisma Schema `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (120 Prisma models, 37 migration directories; CI #3428 SUCCESS). Mencakup CMS Page, TeamMemberProfile, MediaAsset lifecycle/variants, IAM-014, dan paket M1–M3 yang telah digabung. Model ini menjadi acuan kepemilikan dan relasi data; keberadaan tabel tidak berarti use case/API runtime domain sudah diimplementasikan. Kontrak API dan perilaku runtime tetap didefinisikan serta diuji secara terpisah.
+> Model domain kanonis V1 untuk aggregate, entity, lifecycle, relasi, data ownership, dan transaction boundary. Domain Model adalah pemilik makna logis dan hubungan antardomain; Data Dictionary/DDL memiliki physical schema, sedangkan API dan runtime memiliki kontrak terpisah.
 
 ## Tujuan dan batas model
 
@@ -201,7 +201,7 @@ Manifest operasional merupakan query/view dari BookingParticipant yang dialokasi
 | FinanceReportExportJob (target additive) | Job ekspor report dengan snapshot requester/scope/filter/metric immutable, idempotency, DB-time lease/fencing, artifact privat terenkripsi, requester-only access, dan expiry; lifecycle terpisah dari MediaAsset/FinanceEvidenceArchive |
 | FinanceEvidenceArchive (target additive) | Generasi arsip privat terenkripsi dan version-pinned untuk MediaAsset; checksum/byte length/MIME diverifikasi; hanya VERIFIED exact source version yang boleh mendukung proof read/original cleanup; tidak ada public URL |
 | FinanceEvidenceArchiveSource (target additive) | Mapping immutable dengan tepat satu typed Finance source FK (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense); composite identity membuktikan source menunjuk MediaAsset yang sama; ON DELETE RESTRICT |
-| ReconciliationRecord (M3C typed-source refinement tersedia pada `main`) | Snapshot/match append-only dengan tepat satu typed canonical source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line identity unik, cumulative source ceiling, dan full reversal append-only |
+| ReconciliationRecord (M3C typed-source refinement) | Snapshot/match append-only dengan tepat satu typed canonical source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line identity unik, cumulative source ceiling, dan full reversal append-only |
 
 Finance membaca fakta pembayaran melalui kontrak Payment. ReconciliationRecord mengikat tepat satu dari empat typed canonical source: PaymentTransaction untuk inflow, RefundPayout sukses untuk refund outflow normal, RefundPayoutException VERIFIED untuk exceptional refund cash-out, atau PaymentExceptionResolution RETURN_FUNDS finalized untuk exception-return outflow. PaymentException receipt/queue dan payout attempt PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE bukan cash fact. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Pada NUN V1, Midtrans callback/Get Status tervalidasi adalah sumber pengakuan transaksi; tidak ada PaymentSubmission atau PAYMENT_PROOF MediaAsset untuk pelanggan. Refund payout evidence dan Expense attachment tetap merupakan media privat terpisah. Cakupan kas/bank dan rekonsiliasi rinci masih terbuka; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
@@ -321,7 +321,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 
 ## Katalog Status dan Lifecycle Domain V1
 
-> Status: Katalog allowlist, state machine, dan transisi V1 direkonsiliasi terhadap Domain Model, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API contracts, dan batas operasional NUN. Baseline schema terkini adalah 120 Prisma models/37 migration directories pada `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3428 SUCCESS. PR #137 telah merged. Status runtime tetap dibedakan dari schema; generic Booking/Participant retention dan Finance archive belum tersedia.
+> Katalog allowlist, state machine, dan transisi domain V1. Setiap status menyatakan lifecycle aggregate-nya sendiri; kondisi turunan tidak disimpan sebagai status tambahan. Runtime behavior, physical schema, dan acceptance mengikuti D4–D10.
 
 ### 1. Prinsip
 
@@ -441,14 +441,14 @@ Allowlist: ACTIVE, RELEASED.
 - Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta ditetapkan terpisah: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, di bawah H-7 sampai H-0 refund 0% dari nominal yang telah dibayar peserta terkait; lihat Register Keputusan Bisnis.
 
 #### 2.12 BookingParticipant
-Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui (termasuk pembatalan H-0 tanpa refund); `ACTIVE` → `FORFEITED` ketika peserta tidak melunasi sampai H-3. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking dan peserta memiliki lifecycle terpisah: bila seluruh peserta menjadi terminal, status Booking tetap pada status terakhirnya dan tidak otomatis berubah menjadi `CANCELLED` atau masuk workflow penutupan/rekonsiliasi tersendiri. Manifest tidak menampilkan peserta terminal; collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. CapacityAllocation tidak dilepas/diubah otomatis; penyesuaian kapasitas hanya melalui aksi Admin terotorisasi dan diaudit. Booking-level cancellation tetap memerlukan use case scope BOOKING atau operator Departure cancellation yang sah. Lifecycle `ACTIVE/CANCELLED/FORFEITED` telah tersedia pada `main` melalui M2D; tidak diperlukan migration tambahan untuk menambahkan status peserta tersebut.
+Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui (termasuk pembatalan H-0 tanpa refund); `ACTIVE` → `FORFEITED` ketika peserta tidak melunasi sampai H-3. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking dan peserta memiliki lifecycle terpisah: bila seluruh peserta menjadi terminal, status Booking tetap pada status terakhirnya dan tidak otomatis berubah menjadi `CANCELLED` atau masuk workflow penutupan/rekonsiliasi tersendiri. Manifest tidak menampilkan peserta terminal; collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. CapacityAllocation tidak dilepas/diubah otomatis; penyesuaian kapasitas hanya melalui aksi Admin terotorisasi dan diaudit. Booking-level cancellation tetap memerlukan use case scope BOOKING atau operator Departure cancellation yang sah. Lifecycle `ACTIVE/CANCELLED/FORFEITED` merupakan allowlist peserta V1; perubahan lifecycle tidak boleh mengubah status Booking secara otomatis.
 
 #### 2.13 BookingCancellationRequest
-Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope BOOKING wajib memiliki `participant_id = NULL`, sedangkan scope PARTICIPANT wajib membawa `participant_id` yang terikat pada Booking melalui composite FK. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik. Main telah memiliki field scope/participant dan constraint request aktif melalui M2D; runtime harus mengikuti batas scope dan locking yang ditetapkan di bawah.
+Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope BOOKING wajib memiliki `participant_id = NULL`, sedangkan scope PARTICIPANT wajib membawa `participant_id` yang terikat pada Booking melalui composite FK. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik. Scope/participant dan constraint request aktif mengikuti D4; runtime harus mengikuti batas scope dan locking yang ditetapkan di bawah.
 - SUBMITTED → UNDER_REVIEW, APPROVED, REJECTED, atau WITHDRAWN.
 - UNDER_REVIEW → APPROVED atau REJECTED.
 - APPROVED, REJECTED, WITHDRAWN terminal.
-- Schema/migration scope BOOKING/PARTICIPANT dan participant reference telah tersedia pada `main` melalui M2D. Satu request BOOKING aktif diperbolehkan per Booking; satu request PARTICIPANT aktif diperbolehkan per peserta. Peserta berbeda boleh memiliki request aktif bersamaan. Scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan pada Booking yang sama; transaksi mengunci Booking sebelum memeriksa konflik scope.
+- Satu request BOOKING aktif diperbolehkan per Booking; satu request PARTICIPANT aktif diperbolehkan per peserta. Peserta berbeda boleh memiliki request aktif bersamaan. Scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan pada Booking yang sama; transaksi mengunci Booking sebelum memeriksa konflik scope.
 - Approval tidak otomatis menentukan payout, refund amount, atau capacity release; keputusan tersebut tetap workflow terpisah.
 
 ##### 2.13.1 BookingReschedule
@@ -461,7 +461,7 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - APPROVED → PROCESSING atau CANCELLED.
 - PROCESSING → PAID atau CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
-- PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (`refund_payouts_one_success_per_refund_uq`) yang tersedia pada `main` melalui M1D.
+- PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (`refund_payouts_one_success_per_refund_uq`).
 - Failed payout attempt tidak mengubah Refund dari PROCESSING.
 - V1 mendukung refund peserta sesuai policy snapshot: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, dan di bawah H-7 sampai H-0 0% dari nominal yang telah dibayar peserta terkait. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
@@ -504,7 +504,7 @@ V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan
 
 #### 2.20 Roster kru Departure
 
-Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan state machine. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Lihat spesifikasi roster sederhana. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah pada schema `main`, tetapi tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada lifecycle actual/planned assignment dalam scope roster sederhana.
+Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan state machine. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Lihat spesifikasi roster sederhana. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah, tetapi tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada lifecycle actual/planned assignment dalam scope roster sederhana.
 
 #### 2.21 Pemilik CMS dan revision
 Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
@@ -518,7 +518,7 @@ Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycl
 
 ##### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
 
-Schema/migration dan Admin/Public backend lifecycle TeamMemberProfile tersedia pada `main` setelah PR #137 di-merge. UI Admin/website dan staging E2E tetap terpisah. Lifecycle aggregate ini terpisah dari Page, TravelProduct, dan CrewProfile operasional.
+TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelProduct, dan CrewProfile operasional. UI Admin/website mengikuti D7; publication/media runtime mengikuti D9; acceptance mengikuti D10.
 
 - Aggregate status: ACTIVE, INACTIVE, ARCHIVED.
 - Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
@@ -548,7 +548,7 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - Scanner downgrade/risiko setelah publikasi memblokir delivery segera; rescan CLEAN tidak otomatis membuka kembali delivery. Pembukaan ulang memerlukan MakeMediaPublic owner approval dengan permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, AuditEvent, dan Outbox invalidation.
 - `storage_delete_reserved_at` tidak dapat dibersihkan untuk membuka kembali asset; `storage_delete_started_at` ditetapkan setelah final dependency/Legal Hold checks sebelum destructive provider request; `storage_deleted_at` hanya setelah exact pinned object version dipastikan tidak ada. Metadata MediaAsset dipertahankan sebagai tombstone non-deliverable.
 
-#### 2.23.1 MediaAssetUploadIntent — lifecycle yang tersedia pada main
+#### 2.23.1 MediaAssetUploadIntent lifecycle
 Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DELETED.
 - AUTHORIZED → UPLOADED hanya setelah completion mem-pin exact provider object version/checksum dan recheck asset lifecycle latches.
 - UPLOADED → CLAIMED hanya satu kali setelah aggregate pemilik mengikat intent/asset yang tepat; CLAIMED Finance evidence tidak pernah masuk orphan cleanup.
@@ -581,7 +581,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
 #### 2.27 Legal Hold dan retensi
-> Batas implementasi saat ini: `RetentionSubject`/`RetentionAssignment` pada `main` mendukung `MEDIA_ASSET` dan digunakan oleh Media Cleanup Worker. Ini belum menjadi retention worker generik Booking/Participant atau Finance evidence archive. `LegalHoldCase`/`LegalHoldSubject` schema tidak otomatis membuktikan workflow Admin create/close atau enforcement lintas domain sudah tersedia.
+> Batas schema V1: `RetentionSubject`/`RetentionAssignment` mengikat retensi `MEDIA_ASSET`. Generic Booking/Participant retention dan Finance evidence archive bukan scope V1. `LegalHoldCase`/`LegalHoldSubject` schema tidak dengan sendirinya mendefinisikan workflow Admin create/close atau enforcement lintas domain.
 
 - **TARGET state machine, bukan runtime saat ini:** LegalHoldCase OPEN/CLOSED. OPEN menahan RetentionSubject yang tertaut melalui LegalHoldSubject; CLOSED melepas hold setelah proses penutupan tercatat. Create/close target mengunci seluruh RetentionSubject tertaut dalam urutan UUID menaik. Hold yang commit sebelum destructive DB commit menghentikan tindakan; hold setelah DB commit menghentikan propagation eksternal yang belum berjalan, tetapi tidak memulihkan data yang sudah terhapus.
 - DataRetentionPolicy: DRAFT, ACTIVE, RETIRED. ACTIVE wajib memiliki approver, basis, dan canonical `retention_duration_value` + `retention_duration_unit` (`DAY`/`MONTH`/`YEAR`); `retention_days` hanya dipertahankan sebagai legacy compatibility/backfill selama migrasi dan bukan field kontrak policy baru. Perhitungan MONTH/YEAR memakai kalender, bukan konversi tetap 30/365 hari. NUN telah menerima minimum operasional peserta `12 MONTH` kalender setelah trip selesai; legal basis/approver formal serta durasi kategori lain tetap menunggu persetujuan NUN/legal owner. Tidak ada default universal.
@@ -590,7 +590,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 #### 2.28 PublicBookingAccessGrant
 
-Persistence/migration API-ACCESS-001 telah tersedia pada `main` melalui M2A. Runtime cookie, public read/payment routes, expiry/revocation, security, dan E2E masih belum tersedia lengkap. Grant akses Booker merupakan capability browser yang terikat pada satu Booking, bukan akun pelanggan.
+`PublicBookingAccessGrant` adalah capability browser yang terikat pada satu Booking, bukan akun pelanggan. Cookie, public read/payment routes, expiry/revocation, dan security mengikuti kontrak D5/D8/D9; acceptance E2E dimiliki D10.
 - Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
 - Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
 - Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
@@ -611,7 +611,7 @@ Persistence/migration API-ACCESS-001 telah tersedia pada `main` melalui M2A. Run
 
 #### 2.30 PublicPrivateTripRequestAccessGrant
 
-Persistence/migration API-ACCESS-002 telah tersedia pada `main` melalui M2A. Runtime cookie, public read/accept/decline routes, expiry/revocation, security, dan E2E masih belum tersedia lengkap. Grant merupakan capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan.
+`PublicPrivateTripRequestAccessGrant` adalah capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan. Cookie, public read/accept/decline routes, expiry/revocation, dan security mengikuti kontrak D5/D8/D9; acceptance E2E dimiliki D10.
 - Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
 - Dicabut saat Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking memakai `PublicBookingAccessGrant` terpisah.
 - Expiry diturunkan dari timestamp; tidak memerlukan kolom status.
