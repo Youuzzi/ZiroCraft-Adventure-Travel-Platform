@@ -1781,3 +1781,52 @@ Sign-off Docs-First tanggal 16 Desember 2026 berstatus **PASS WITH ACCEPTED GAPS
 - Media Cleanup Worker yang sudah ada dipertahankan secara proporsional. Generic Booking/Participant retention worker dan Finance archive worker tidak menjadi scope V1 tanpa kebutuhan nyata, policy/legal basis, dan persetujuan terpisah.
 - Backup manual create/verify bukan bukti scheduler, off-site, PITR, controlled restore, atau restore drill.
 - Status task, PR, commit, CI, dan evidence per modul dicatat hanya pada `implementation-progress-checklist.md`.
+### 17.5 Dependency sequence dan critical path
+
+| Jalur | Urutan dependency | Gate penting |
+|---|---|---|
+| Foundation | Repository/toolchain → schema/migration verification → Identity/Security | Package boundaries, migration/preflight, CSRF/authorization, key/proxy boundary |
+| Public catalogue | CMS Page/Media → Catalog content/product → Pricing/MeetingPoint/Itinerary → Public Frontend → E2E | Published snapshot, Media purpose/variant, product and price snapshot, public API contract |
+| Paid booking | Foundation → Catalog/Pricing → MeetingPoint/Itinerary → Departure/Capacity → Booking/Participant → Payment/Midtrans → Public Frontend → Integration/E2E → Deployment | Atomic capacity, Booking transaction, access grant, provider signature/replay/idempotency, participant allocation, browser E2E |
+| Private Trip | Identity/security + Pricing/MeetingPoint/Capacity contracts → Request/Offer → acceptance to Booking → Admin/Public UI → race/security E2E | Offer revision, expiry, grant revoke, atomic close, no capacity hold before acceptance |
+| Refund and Finance | Booking/Payment facts → participant allocation/refund calculation → payout exception/provider → Finance reconciliation → Admin UI → E2E | Immutable calculation snapshot, one successful payout, no duplicate cash recognition, proof/media access |
+| Admin operations | Identity/MFA/CSRF → CMS/Team Directory → Crew/Departure/Finance APIs → Admin UI → permission-negative E2E | Permission per action/resource, CSRF token, fresh step-up, audit, sensitive-data masking |
+| Production release | Candidate SHA and all critical E2E → populated DB/storage preflight → staging → backup/restore/monitoring → Owner bootstrap → production | Separate per-client environment, secret/key recovery, provider onboarding, off-site backup and restore drill |
+
+**Critical path booking berbayar:** Foundation/Database → Identity/Security → Catalog/Pricing → MeetingPoint/Itinerary → Departure/Capacity → Booking → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment. Refund penuh menambah participant allocation/refund calculation dan payout workflow sebelum refund dapat ditawarkan. Private Trip dapat dikembangkan setelah shared Pricing/Capacity/Identity ports disepakati, tetapi tidak boleh membuat duplicate Booking/Capacity ownership.
+
+### 17.6 Risk register readiness
+
+| ID | Risiko/gap | Status terkini | Dampak/gate |
+|---|---|---|---|
+| IRP-01 | Integrasi PR #137 | CLOSED untuk status PR-only: PR #137 sudah merged ke main. | Deployment/staging/preflight tetap gate terpisah. Tidak boleh porting ulang runtime yang sudah ada. |
+| IRP-02 | Frontend repository | CLOSED untuk keberadaan repo: repository terpisah ditemukan; implementasi masih scaffold/placeholder. | Public/Admin integration dan browser E2E tetap NOT READY. |
+| IRP-03 | Booking/Payment | BELUM TERSEDIA sebagai runtime lengkap; Midtrans adapter belum ada. | Blocker menerima booking/pembayaran publik. |
+| IRP-04 | CSRF mutation coverage | Belum lengkap pada lima controller mutation dan route-level negative tests belum merata. | Blocker sebelum Admin route terkait diekspos. |
+| IRP-05 | First Owner/IAM-014 | Command dan role delegation tersedia pada main; akun Owner production belum dibuat. | Production bootstrap memerlukan one-time procedure, approver, credential handoff aman, MFA, audit, dan verifikasi. |
+| IRP-06 | Populated database preflight | Migration chain ada; target DB berisi data belum dipreflight. | Blocker sebelum upgrade/migration pada client environment. |
+| IRP-07 | Privacy/retention legal basis | NIK/privacy policy ditetapkan; durasi dan legal basis kategori tertentu masih harus diberikan pemilik legal/operasional. | Jangan aktifkan destructive generic retention tanpa policy, duration, hold, dan recovery evidence. |
+| IRP-08 | Media deployment | Local Media Runtime tersedia pada main; staging/VPS persistent storage, proxy, ClamAV, backup, dan E2E deployment belum dibuktikan. | Blocker sebelum media-backed publish/evidence digunakan production. |
+| IRP-09 | Payment/Finance | Midtrans, full refund orchestration, payout provider, Expense attachment, PaymentException RETURN_FUNDS media flow belum lengkap. | Blocker sebelum pembayaran/refund/Finance evidence workflow diluncurkan. |
+| IRP-10 | CI/test evidence | CI #3428 SUCCESS pada main SHA; branch dokumentasi setelah rekonsiliasi belum menjalani final CI. | CI final hanya pada penutupan docs; setiap release candidate butuh exact SHA/run evidence. |
+| IRP-11 | Observability/recovery | Monitoring/on-call, off-site backup, PITR, restore drill, key recovery belum dibuktikan. | Blocker production readiness. |
+| IRP-12 | Generic retention/Finance archive | Bukan runtime V1; MediaAsset retention saja tersedia. Finance archive worker/generation tidak disetujui sebagai kebutuhan Core V1. | Tidak menjadi blocker V1; jangan mengimplementasikan worker/archive tambahan tanpa kebutuhan dan persetujuan baru. |
+| IRP-13 | API contract alignment | API contracts tersedia, tetapi beberapa route/DTO/error/permission/status masih perlu direkonsiliasi dan dites lintas domain. | Blocker consumer/frontend integration pada contract yang belum stabil. |
+| IRP-14 | Public checkout privacy/abuse | NIK policy dan security design tersedia; checkout runtime/abuse control belum ada. | Blocker sebelum public checkout: server-side validation, encryption, rate limit, log redaction, idempotency, browser E2E. |
+
+### 17.7 Paralelisme yang aman
+
+- Docs crosswalk dan consolidation berjalan per domain tanpa mengubah runtime/schema.
+- Frontend scaffolding dan design exploration boleh berjalan terhadap mock/versioned contract, tetapi tidak boleh diklaim integrated atau mengunci DTO yang belum final.
+- Catalog content and CMS UI dapat disiapkan paralel setelah CMS publication/read ports dan versioned product snapshot contract stabil.
+- Crew UI dapat memakai CrewProfile/CrewRoster M2E API setelah CSRF/authorization gates ditutup; Team Directory tidak menjadi dependency Crew UI.
+- Database/schema work lintas modul tidak boleh diparalelkan tanpa dependency, lock order, migration ordering, dan ownership review.
+- Payment tidak dimulai sebelum Booking/participant allocation contract; refund tidak dimulai sebelum paid-share ledger dan provider transaction facts stabil.
+- Tidak menambah service, worker, queue, role, archive, cache, atau infrastructure baru tanpa kebutuhan terukur dan review least-privilege.
+
+### 17.8 Scope exclusions dan proses Docs-First
+
+- Tidak termasuk V1: customer account/portal/OTP, participant self-service/public link, attendance/check-in, PRE_TRIP readiness/checklist/evidence subsystem, customer payment-proof upload, merchandise, equipment rental, standalone transportation/fleet, payroll/full ERP, multi-tenant SaaS/control-plane, microservices, generic retention worker, dan Finance archive worker.
+- Tahap konsolidasi: section crosswalk → susun D1–D10 → integrity audit → migrasi progres ke T → final documentation integrity check → explicit user sign-off.
+- Implementasi runtime baru hanya setelah final Docs-First sign-off. Persetujuan readiness planning atau konsolidasi dokumen tidak otomatis mengizinkan coding.
+- README/dashboard diperbarui setelah parent docs stabil; CI dijalankan satu kali pada penutupan dokumentasi setelah diff final diperiksa.
