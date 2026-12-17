@@ -1536,3 +1536,12 @@ D10 §17 links the appendix; docs index and target architecture assign it exclus
 ## 6.59 Midtrans callback source boundary correction
 
 Source tree audit pada `main` tidak menemukan Midtrans/webhook controller atau callback route. Karena itu API-EDGE traceability row kini menyatakan Midtrans callback endpoint/signature verification belum tersedia pada main; PAY-MIDTRANS-023..026 adalah target test identifiers, bukan bukti runtime. D8 §14.2 dan D10 SG-001 baseline sudah menyatakan callback masih target; merchant webhook URL/secret provisioning, signature/replay/idempotency behavior, dan environment E2E tetap implementation/deployment gates. Tidak diperlukan generic multi-provider adapter untuk NUN V1; implementasi yang dibutuhkan adalah Midtrans-specific.
+
+## 6.51 D4 composite schema-status source — current baseline and historical provenance separation
+
+D4 parent `schema-implementation-status-and-readiness.md` direkonsiliasi terhadap exact `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` (17 Desember 2026): 120 Prisma models/tables, 37 migration directories; catatan source mencatat CI #3428 SUCCESS, tanpa klaim pemeriksaan populated DB/staging/production.
+- Status aktif §1 dan schema gap register §4 kini menyatakan TeamMemberProfile/CMS Team Directory, SG-008 MediaAsset lifecycle/variants, MediaAsset-only RetentionSubject/Assignment, local Media Runtime dan cleanup tersedia pada `main` setelah PR #137 merged.
+- M3B/M3B2 persistence/exception runtime dan shared Media Runtime proof completion/scanning dinyatakan tersedia pada `main`; Midtrans provider adapter, payout provider integration, populated-data preflight, VPS/staging, E2E dan restore evidence tetap gate yang sesuai.
+- Target masa depan dipisahkan: generic Booking/Participant retention, direct typed Legal Hold linkage, FinanceEvidenceArchive/source-map/original-delete lifecycle, M3D export, serta generic identity-document policy lintas instalasi.
+- Snapshot 6–15 Desember dan source composite DDL/readiness/SG/Identity-Roster diberi supersession/provenance notice. Rincian unik tidak dihapus pada batch ini; file sumber lama belum dihapus dan tetap menunggu final unique-content crosswalk/approval.
+- Expiry Midtrans aktif tetap mengikuti konfigurasi/response provider terverifikasi tanpa TTL lokal 15 menit; H-3 adalah deadline bisnis terpisah. Booking Runtime, Checkout Design dan BKG-010 traceability telah diperiksa dan konsisten.
