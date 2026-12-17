@@ -689,35 +689,9 @@ PR #29 memilih untuk **menghapus index yang tidak digunakan**. Field `challenge_
 
 ### 7. SG-008 — MediaAsset purpose/domain classification
 
-> Rancangan kanonis terperinci: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/cms-media-purpose-isolation-design.md). Bagian ini hanya ringkasan tingkat tinggi; dokumen tersebut menjadi acuan utama untuk inventaris association, peta purpose, tahapan migration, strategi DB trigger, permission akses, penanganan kegagalan, dan pengujian.
+Migration `20261207150000_sg008_media_asset_purpose_isolation` dan follow-up Team Directory/M3B/M3B2 telah diterapkan pada `main`; tidak ada migration SG-008 atau purpose-field migration yang perlu dibuat ulang. Allowlist, typed owner/association mapping, dan hitungan purpose-association trigger kanonis berada pada [Data Dictionary D4 §11](./postgresql-data-dictionary.md). `PAYMENT_PROOF` adalah generic manual-payment extension dan tidak digunakan pada NUN V1 Midtrans. RestrictedEvidence tetap terpisah dari MediaAsset.
 
-#### 7.1 Implemented schema baseline
-
-Migration Prisma/SQL `20261207150000_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS mengikat upload intent ke PaymentExceptionReturnPayoutAttempt yang dimiliki exception yang sama; typed financial-claim validation dijalankan saat attempt difinalisasi menjadi RETURN_FUNDS resolution setelah tabel attempt/resolution tersedia. Ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
-
-#### 7.2 Vocabulary purpose fisik pada main
-
-| Purpose | Owner and association paths |
-|---|---|
-| `CMS_CONTENT` | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
-| `CATALOG_CONTENT` | ProductMedia, TravelProductRevisionMedia |
-| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id — capability generik untuk instalasi dengan pembayaran manual; tidak digunakan pada NUN V1 Midtrans |
-| `REFUND_PROOF` | RefundPayout.proof_media_asset_id |
-| `EXPENSE_ATTACHMENT` | Expense.attachment_media_asset_id |
-
-CMS and Catalog are intentionally separate. Same binary needed by both domains must be copied to a distinct MediaAsset/storage key; one asset cannot be shared cross-purpose. `OPERATIONAL_PRIVATE` is not included in V1 because no Operations/Crew MediaAsset association exists in the audited schema. Add it only with a concrete future association.
-
-Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across each typed source. `PAYMENT_PROOF` and `PaymentSubmission` remain generic schema capability for an installation that explicitly uses manual-payment submission; they are not activated for NUN V1 Midtrans, which has no customer payment-proof upload. NUN V1 does not create `PAYMENT_PROOF` MediaAsset/upload intents; refund and return-funds payout evidence uses `REFUND_PROOF` + RESTRICTED for Admin workflows. CMS_CONTENT/CATALOG_CONTENT may be reused only within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
-
-#### 7.3 Runtime and environment gates
-
-- Jalankan preflight read-only pada setiap target DB/storage yang sudah berisi data; simpan bukti hasil nol baris atau classification manifest yang ditandatangani dan diberi versi. Hentikan proses jika provenance ambigu, object hilang, checksum tidak cocok, atau penggunaan ulang lintas-purpose belum terselesaikan.
-- Implementasikan alur upload/complete/claim/read/delivery yang dibatasi per domain beserta cleanup worker menggunakan schema yang sudah digabung ke main; jangan membuat ulang migration SG-008 atau field purpose.
-- Select and verify storage/scanner/CDN/KMS adapters and staging capabilities before activation.
-- CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only. Financial evidence remains RESTRICTED.
-- RestrictedEvidenceRecord/KTP is outside this matrix and never becomes MediaAsset.
-
-See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
+DDL historis migration dan catalog assertions tetap menjadi bukti SQL yang diterapkan; runtime upload/claim/delivery/cleanup, preflight provider/storage, serta environment activation dimiliki [Media Runtime D9](../implementation/media-runtime-implementation-specification.md) §§8–15. Jangan menyalin purpose matrix atau runtime gate ke appendix ini.
 
 ### 10. Residual implementation gates (bukan schema gap terbuka)
 
