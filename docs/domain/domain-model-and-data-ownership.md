@@ -115,6 +115,8 @@ Cakupan Pricing V1 meliputi harga produk perjalanan, paket, titik kumpul, serta 
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
+V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga standar dibekukan ke BookingPriceSnapshot, sedangkan quotation khusus Private Trip disimpan melalui PrivateTripOffer dan PrivateTripOfferLine yang bertipe. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
+
 AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan khusus dan snapshot transaksi yang telah disetujui. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
 
 ### Scheduling
@@ -362,6 +364,8 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 
 #### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
+- Untuk payment plan DEPOSIT_AND_BALANCE, DP selalu tepat 50%: deposit_amount = ROUND(amount_due * 0.50, 2); nominal pelunasan awal secara matematis adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL 100% menggunakan deposit_amount NULL.
+- Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
 - Status dihitung dari total PaymentTransaction yang diakui terhadap satu PaymentObligation agregat per Booking; tidak ada status pembayaran per peserta.
 - UNPAID → PARTIALLY_PAID setelah pembayaran DEPOSIT agregat diakui.
 - UNPAID → PAID setelah pembayaran FULL diakui.
