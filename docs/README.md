@@ -11,7 +11,7 @@
 | CI | #3428 SUCCESS pada exact main SHA |
 | PR #137 | Merged; CMS Page, Team Directory, Media Runtime, IAM-014, First Owner bootstrap, dan backup lokal manual tersedia di main |
 | Frontend | Repository terpisah ditemukan; scaffold/placeholder, belum integrated dan belum browser E2E |
-| Dokumentasi | 52 file Markdown tersisa setelah penggabungan/penghapusan tujuh dokumen index/assessment lama; sumber lainnya masih dalam proses konsolidasi |
+| Dokumentasi | 48 file Markdown di bawah `docs/` pada branch ini; source composite masih menjalani crosswalk dan disposition |
 | Tracker progres | Satu-satunya tracker hidup: [Implementation Progress Checklist](implementation/implementation-progress-checklist.md) |
 
 CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, staging/production, off-site backup, restore drill, monitoring/on-call, key recovery, dan seluruh V1 workflow belum dibuktikan.
@@ -35,7 +35,6 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 - [PostgreSQL Data Dictionary](domain/postgresql-data-dictionary.md) — physical schema, field, enum, FK, index, unique, dan check.
 - [PostgreSQL DDL Design](domain/postgresql-ddl-design.md) — migration, trigger/function, dan SQL integrity.
 - [PostgreSQL Logical Schema](domain/postgresql-logical-schema.md) — logical relationship/ERD.
-- [Schema Implementation Status](domain/schema-implementation-status-and-readiness.md) — bukti Prisma/migration dan preflight boundaries.
 
 ## D5 — API Contracts dan Integrations
 
@@ -51,12 +50,10 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 - [Technology Selection](architecture/technology-selection.md).
 - [Backend Module Integration Contracts](implementation/backend-module-integration-contracts.md).
 - [Backend Use Case Catalog](implementation/backend-use-case-catalog.md).
-- [Backend Data Traceability](implementation/backend-data-traceability.md).
 
 ## D7 — Frontend Experience dan Integrasi
 
 - [Frontend Integration Specification](implementation/frontend-integration-specification.md) — public/admin routes, checkout, Team Directory, CMS/Media UI, accessibility, SEO, API integration.
-- [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — detail form/checkout flow sampai seluruh UI contract terserap ke D7.
 
 ## D8 — Security, Privacy, Identity, dan Authorization
 
@@ -66,14 +63,13 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 
 ## D9 — Runtime, Operations, Deployment, dan Recovery
 
-- [Media Runtime Specification](implementation/media-runtime-implementation-specification.md).
+- [Media Runtime Specification](implementation/media-runtime-implementation-specification.md) — parent contract MediaAsset lifecycle, upload/scan/variant/delivery/cleanup.
 - [CMS Runtime Specification](implementation/cms-runtime-implementation-specification.md).
 - [Media Runtime Provisioning](operations/media-runtime-provisioning.md).
 - [Backup and Recovery](operations/backup-and-recovery-v1.md).
 - [Finance Reconciliation Importer](operations/finance-reconciliation-importer.md).
 - [Operational Readiness](implementation/operational-readiness-specification.md).
 - [RefundPayoutException Runtime](implementation/refund-payout-exception-runtime-specification.md).
-- [Departure Crew Roster Runtime](implementation/departure-crew-roster-specification.md).
 
 ## D10 — Testing, Acceptance, dan Release Readiness
 
@@ -85,7 +81,18 @@ CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, stag
 
 ## Audit dan bahan rekonsiliasi sementara
 
-- [Matriks Rekonsiliasi 59 Sumber](implementation/documentation-consolidation-assessment.md) — crosswalk section-level D1–D10; dihapus setelah konsolidasi dan final verification selesai.
+Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appendix canonical; isi uniknya sedang dipetakan ke D1–D10. Jangan gunakan sebagai tracker progres atau sumber keputusan kedua.
+
+- [Schema Implementation Status dan Readiness](domain/schema-implementation-status-and-readiness.md) — composite migration/provenance source; current facts sudah diselaraskan, snapshot lama masih menunggu crosswalk/disposition final.
+- [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) — migration dependency dan SG provenance yang sedang diserap ke D2/D3/D4/D10.
+- [Identity dan Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) — field/constraint/permission mapping ke D3/D4/D8/D10.
+- [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — sumber keputusan bisnis yang sudah dipetakan ke D2.
+- [Backend Data Traceability](implementation/backend-data-traceability.md) — source mapping yang sedang diserap ke D3/D4/D5/D10.
+- [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang sedang diserap ke D2/D5/D7.
+- [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — source runtime roster untuk D3/D5/D6/D8/D10; route-level CSRF coverage masih harus direkonsiliasi.
+- [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — provenance implementasi SG-008; kontrak runtime ada pada D9 parent dan progres ada pada T.
+
+- [Matriks Rekonsiliasi Sumber](implementation/documentation-consolidation-assessment.md) — crosswalk section-level D1–D10; bahan sementara yang dihapus setelah konsolidasi dan final verification selesai.
 - [Target Arsitektur Dokumentasi](implementation/target-documentation-architecture.md) — struktur 10 keluarga domain dan appendix teknis.
 - Audit evidence: [CMS/Media](audits/cms-publication-versioning-media-audit.md), [Departure](audits/departure-trip-execution-lifecycle-audit.md), [Finance/Outbox](audits/finance-outbox-reconciliation-audit.md), [Identity/Access](audits/identity-access-audit-trail.md), [Private Trip](audits/private-trip-request-offer-lifecycle-audit.md).
 - [Tigadewa Adventure UX Research](reference-research/tiga-dewa-adventure-analysis.md) — hanya pola UX, bukan requirement atau sumber konten NUN.
