@@ -322,15 +322,7 @@ PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTra
 | POST `/admin/payment-exception-return-payout-attempts/{attemptId}/succeed` | `payment.exception.resolve` + fresh MFA step-up | `payoutReference`, `uploadIntentId`, `paidAt`, `Idempotency-Key` | Attempt SUCCEEDED + PaymentExceptionResolution RETURN_FUNDS | Hanya setelah transfer berhasil; server mengklaim intent REFUND_PROOF yang CLEAN/RESTRICTED dan terikat pada payout attempt yang sama; client tidak mengirim `proofMediaAssetId`. Completion, intent claim, resolution, AuditEvent atomik. |
 | POST `/admin/payment-exception-return-payout-attempts/{attemptId}/fail` | `payment.exception.resolve` + fresh MFA step-up | `failureCode`, `failureReason`, `Idempotency-Key` | Attempt FAILED | Hanya setelah kegagalan transfer terkonfirmasi; tidak membuat resolution RETURN_FUNDS atau cash-out; retry membuat attempt baru. UNKNOWN harus diverifikasi dahulu dan tidak boleh langsung diubah menjadi FAILED tanpa bukti eksternal. |
 
-Aturan:
-- Proof RETURN_FUNDS memakai purpose `REFUND_PROOF` + visibility `RESTRICTED`; field `payment_exception_return_payout_attempt_id` pada MediaAssetUploadIntent mengikat proof ke payout attempt yang tepat sesuai schema D4. RETURN_FUNDS hanya dicatat sebagai resolution setelah payout attempt sukses; payout attempt PENDING/FAILED bukan cash-out.
-- PaymentException tidak membuat PaymentTransaction, tidak mengonfirmasi Booking, tidak mengubah PaymentObligation, dan tidak membuat alokasi peserta secara otomatis.
-- Beberapa receipt exception dapat digabung untuk memenuhi satu tahap. Satu PaymentTransaction tetap unik per obligation/stage dan harus tepat sesuai nominal tahap; setiap receipt dihubungkan melalui PaymentExceptionApplication.
-- Underpayment tetap exception sampai receipt tambahan membuat total tahap tepat. Overpayment hanya menerapkan nominal tahap yang sah; kelebihan dikembalikan atau tetap tercatat sebagai unapplied.
-- Booking EXPIRED/CANCELLED atau kapasitas yang telah dilepas tidak dapat dipulihkan otomatis. Penerapan dana memerlukan use case pemulihan Admin terpisah yang memeriksa dan mengalokasikan kapasitas atomik.
-- Callback signature tidak valid tidak menjadi receipt exception; hanya dicatat sebagai security event.
-- Setiap resolusi memerlukan aktor, alasan, step-up, sumber bukti, idempotency, dan AuditEvent.
-- Total kumulatif receipt yang diaplikasikan ke PaymentTransaction ditambah `resolvedAmount` untuk RETURN_FUNDS tidak boleh melampaui `received_amount`; server mengunci exception dan menolak resolusi/aplikasi yang melebihi sisa dana. CLOSE_DUPLICATE/CLOSE_INVALID tidak boleh digunakan untuk menutup receipt yang masih memiliki dana unapplied.
+Lifecycle PaymentException, source receipt yang eligible, agregasi receipt untuk satu tahap, exact-stage matching, under/overpayment, RETURN_FUNDS, dan metrik kas dimiliki D3 [Transaction Rules](../domain/TransactionRules.md) §§7,13–14. Appendix ini hanya menetapkan route, permission, request, dan response API; route tidak boleh memaksa status paid atau mengubah PaymentObligation secara langsung. Proof, Restricted access, dan audit sensitif mengikuti D8; upload intent dan MediaAsset lifecycle mengikuti D9.
 
 ## 6. Permintaan pembatalan dan reschedule oleh pelanggan
 
