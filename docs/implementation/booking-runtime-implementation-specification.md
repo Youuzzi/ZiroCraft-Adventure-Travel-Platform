@@ -8,7 +8,7 @@ Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pen
 
 Urutan otoritas:
 1. [Desain Booking dan Checkout Publik SG-001](./booking-public-checkout-design.md) yang telah ditetapkan.
-2. [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
+2. [Kontrak Data Identitas dan Checkout](identity-security-implementation-specification.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md).
 4. Prisma schema dan migration yang sudah ada pada `main`.
 5. [Matriks Otorisasi Backend](./backend-authorization-matrix.md), [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md).
@@ -246,7 +246,7 @@ PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permissi
 | Booking/payment expiry dan pembayaran terlambat | Expiry instruksi 15 menit dan rekonsiliasi tanpa reaktivasi otomatis sudah dikonfirmasi; forfeiture H-3 per peserta juga sudah ditetapkan Owner | Implementasikan deadline server, pelepasan kapasitas, rekonsiliasi timestamp provider, dan forfeiture H-3 berdasarkan ledger alokasi peserta |
 | Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat. Tidak diperlukan keputusan bisnis tambahan dari NUN. |
 | Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
-| Retensi data sensitif | Kontrol teknis sudah ditentukan; jadwal retensi bisnis/hukum belum difinalkan | NUN menetapkan durasi retensi, pemicu penghapusan, dan pemilik Legal Hold yang menjadi tanggung jawabnya |
+| Retensi data sensitif | Draft privacy yang diterima menetapkan minimum 12 bulan kalender setelah trip selesai untuk data peserta operasional/audit; ini bukan legal basis final atau bukti generic retention runtime tersedia. Durasi/basis kategori finansial dan jadwal hukum final belum ditetapkan. | Pertahankan minimum draft 12 bulan sebagai input kebijakan; NUN/legal owner menetapkan jadwal kategori dan legal basis final. Jangan menganggap `retention_duration_value/unit`, worker generic Booking/Participant, atau auto-delete telah tersedia di `main` |
 | Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
 
 Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membuka kembali keputusan yang sudah CLOSED. Catat penutupan pada register keputusan aktif melalui perubahan terpisah yang disetujui.
@@ -267,10 +267,10 @@ Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membu
 ## 15. Dokumen terkait
 
 - [Desain SG-001 V1](./booking-public-checkout-design.md)
-- [Kontrak Restricted Evidence dan Unggahan Checkout](./restricted-evidence-and-checkout-upload-contract.md)
+- [Kontrak Restricted Evidence dan Unggahan Checkout](identity-security-implementation-specification.md)
 - [Kontrak API Booking dan Payment](../api/api-contracts-booking-payment-v1.md)
 - [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
 - [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md)
 - [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
 - [Register Keputusan Klien](../business/client-decisions-and-open-items.md)
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](./documentation-and-test-traceability.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md)

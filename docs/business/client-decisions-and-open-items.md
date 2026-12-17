@@ -170,13 +170,13 @@ Tidak ada pertanyaan keputusan bisnis tambahan untuk workflow Core terkait TripE
 - [Business workflows](business-workflows.md)
 - [Domain model and data ownership](../domain/domain-model-and-data-ownership.md)
 - [Transaction specifications](../domain/transaction-specifications.md)
-- [Status and lifecycle catalog](../domain/status-lifecycle-catalog.md)
+- [Status and lifecycle catalog](../domain/domain-model-and-data-ownership.md)
 - [Booking/Payment API contracts](../api/api-contracts-booking-payment-v1.md)
 - [Refund and cancellation contracts](../domain/transaction-specifications.md)
 - [Implementation readiness](../implementation/implementation-readiness-matrix.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/booking-public-checkout-design.md)
-- [Operational Model V1](../implementation/operational-model-v1.md) — aturan operasional V1 untuk PRE_TRIP, manifest, dan roster kru.
-- [SG-004 Minimal Departure Crew Roster](../implementation/departure-crew-roster-specification.md) — kontrak roster sederhana yang sudah ditetapkan; persistence migration dan runtime masih belum diimplementasikan.
+- [Alur Bisnis](./business-workflows.md) — batas operasi manual/Core, PRE_TRIP, manifest, dan roster Departure.
+- [SG-004 Minimal Departure Crew Roster](../implementation/departure-crew-roster-specification.md) — kontrak roster sederhana yang sudah ditetapkan; persistence dan backend CRUD tersedia pada `main` melalui M2E. UI Admin dan verifikasi staging/deployment tetap gerbang terpisah.
 - [SG-008 CMS Media Purpose and Domain Isolation Design](../implementation/cms-media-purpose-isolation-design.md)
 
 
@@ -207,3 +207,48 @@ Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta,
 ### Materi kontak resmi untuk konfigurasi frontend — diterima 10 Desember 2026
 
 Owner telah memberikan akun Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, dan email `nalurinegriadventureindonesia@gmail.com`. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia `+6285782002725`) dan diverifikasi oleh Owner sebelum link `wa.me` produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
+
+## Keputusan SG-001 dan SG-008 yang disetujui
+
+<!-- consolidated-sections: docs/business/nun-schema-gap-decision-brief.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 1. SG-001 — Booking dan Checkout Publik
+
+#### 1.1 Kebijakan kewarganegaraan V1 dan kemungkinan dukungan WNA di masa depan
+
+- **Keputusan V1 yang sudah ditetapkan:** checkout NUN V1 hanya menerima WNI. Jangan menambahkan field `region`, pemilih kewarganegaraan, unggahan paspor, atau alur validasi WNA pada V1.
+- **Arah engineering:** kebijakan WNI-only adalah aturan kelayakan untuk instalasi NUN V1, bukan batas permanen database Core. Representasi identitas peserta harus dipisahkan dari representasi dokumen identitas agar dukungan WNA dapat ditambahkan melalui perubahan terencana di masa depan, misalnya jenis dokumen dan negara penerbit. NIK tidak boleh menjadi kunci identitas universal.
+- **Status:** keputusan WNI-only sudah CONFIRMED dalam Register Keputusan Bisnis. Jangan meminta konfirmasi ulang kepada NUN dan jangan meminta NUN memilih struktur database.
+
+#### 1.2 Usia peserta dan checkout rombongan yang diisi Booker — sudah diputuskan
+
+- **Baseline V1:** peserta harus sudah berusia minimal 17 tahun pada saat checkout dan memiliki KTP. Peserta di bawah 17 tahun serta persetujuan orang tua/wali berada di luar cakupan V1. Usia dihitung di server berdasarkan tanggal lahir pada waktu checkout.
+- **Keputusan:** satu Booker dapat mengisi dan mengirim seluruh data wajib setiap peserta dalam checkout yang sama, termasuk peserta yang tidak hadir secara fisik saat pemesanan. Setiap peserta tetap memiliki record individual dengan data lengkap. Peserta tidak perlu membuka website, login, atau melakukan konfirmasi sendiri.
+- **Tanggung jawab sistem:** menyediakan formulir peserta yang dapat diulang, memvalidasi field wajib setiap peserta, dan mencatat satu pernyataan Booker untuk seluruh data rombongan. Jangan membuat OTP peserta, akun pelanggan, undangan, atau alur konfirmasi mandiri peserta.
+
+#### 1.3 Pilihan gender — sudah diputuskan
+
+- **Keputusan:** gunakan kode terkontrol `MALE` dan `FEMALE`, dengan label UI Bahasa Indonesia **Laki-laki** dan **Perempuan**.
+- **Referensi:** panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male` dan `Female`. Persyaratan izin tujuan tertentu hanya ditinjau jika NUN menunjukkan ketentuan resmi yang benar-benar berlaku.
+
+#### 1.4 Foto KTP — tidak dikumpulkan pada V1
+
+- **Keputusan Owner 9 Desember 2026:** tidak ada upload foto/scan KTP depan maupun belakang. Peserta cukup mengetik NIK 16 digit dan mengisi data identitas lainnya.
+
+### 2. SG-008 — Media CMS
+
+Tidak ada keputusan kebijakan bisnis NUN yang diperlukan untuk desain isolasi tujuan media. ZiroCraft bertanggung jawab menetapkan klasifikasi teknis, batas domain, dan penegakannya.
+
+NUN nantinya menetapkan staf nyata yang perlu memperoleh akses sesuai tanggung jawabnya. ZiroCraft menyediakan permission dan mekanisme pembatasannya. Penetapan staf tidak mengubah batas tujuan media pada database.
+
+## Context and provenance migrated from Ringkasan Keputusan NUN ADVENTURE untuk Rekonsiliasi Kesenjangan Skema
+
+<!-- consolidated-preamble: docs/business/nun-schema-gap-decision-brief.md -->
+
+# Ringkasan Keputusan NUN ADVENTURE untuk Rekonsiliasi Kesenjangan Skema
+
+> Tujuan: ringkasan referensi agar keputusan bisnis yang memang menjadi kewenangan NUN tidak tercampur dengan keputusan teknis ZiroCraft.
+>
+> Register utama keputusan bisnis adalah [Register Keputusan Bisnis NUN ADVENTURE V1](./client-decisions-and-open-items.md). Dokumen ini tidak membuat keputusan baru dan tidak menggantikan register tersebut. Arsitektur teknis, desain database, kontrak API, kontrol keamanan, batas transaksi, serta pilihan implementasi merupakan tanggung jawab ZiroCraft. Pelacakan kehadiran fisik berada di luar Core V1; manifest peserta diturunkan dari Booking terkonfirmasi dan alokasi kapasitas yang memenuhi syarat.

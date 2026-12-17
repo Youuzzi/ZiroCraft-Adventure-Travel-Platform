@@ -138,7 +138,7 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 
 ## 11. Runtime lokal tahap pertama
 
-Command backend awal tersedia melalui `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`.
+Command backend awal tersebut tersedia pada branch PR #137, bukan `origin/main`, melalui `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`. Source `origin/main` tidak memuat `apps/api/src/commands/backup-runtime.ts`; jangan menyatakan command ini tersedia pada baseline `main`.
 
 - `create` menjalankan `pg_dump` format custom untuk database instalasi dan `tar` untuk direktori `MEDIA_STORAGE_ROOT`.
 - Kedua artifact dienkripsi menggunakan AES-256-GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`; manifest memuat installation ID, backup ID, waktu, ukuran, SHA-256 plaintext/ciphertext, nonce, authentication tag, dan HMAC manifest.

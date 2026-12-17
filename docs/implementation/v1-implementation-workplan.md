@@ -2,6 +2,8 @@
 
 > **Gerbang wajib:** pekerjaan runtime modul bisnis belum boleh dimulai sampai audit seluruh dokumentasi selesai, seluruh modul memiliki spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling konsisten, serta dokumen otoritatif disetujui. Rencana ini adalah urutan implementasi setelah tahap Docs-First ditutup; bukan izin untuk mulai coding sekarang.
 
+> **Status tracking:** tabel workstream dan urutan di dokumen ini merupakan rencana/provenance sumber, bukan tracker progres aktif. Status/evidence berjalan berada pada [Implementation Progress Checklist](./implementation-progress-checklist.md). Workplan tetap dipertahankan sebagai sumber sequencing yang dirujuk blueprint; sumber ini tetap `PARTIAL` pada crosswalk.
+
 Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yang sudah ada, kontrak domain/API, dan keputusan bisnis yang telah dikonfirmasi. Keberadaan schema atau dokumen tidak berarti runtime bisnis sudah tersedia.
 
 ## 1. Prinsip pelaksanaan
@@ -14,9 +16,9 @@ Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yan
 - Status rancangan, schema, runtime, CI, staging, dan production harus dilaporkan secara terpisah.
 - Tidak boleh mengklaim fitur tersedia hanya karena model Prisma, migration, endpoint draft, atau dokumen spesifikasi sudah ada.
 
-## 2. Workstream dan status saat ini
+## 2. Snapshot workstream dan status baseline
 
-| Workstream | Schema/kontrak saat ini | Runtime | Pekerjaan berikutnya setelah Docs-First |
+| Workstream | Schema/kontrak pada baseline sumber | Runtime pada baseline sumber | Pekerjaan berikutnya menurut rencana baseline |
 |---|---|---|---|
 | SG-001 Booking / Public Checkout | Checkout context, participant slots, dan data peserta tersedia pada schema; foto/scan KTP serta binding Restricted Evidence bukan kebutuhan checkout NUN V1; DP tepat 50% atau FULL 100% | Belum lengkap | Implementasi checkout, verifikasi pembayaran, enkripsi NIK/validasi usia, dan integrasi Midtrans. Media SG-008 pada NUN V1 hanya digunakan untuk bukti payout refund (`REFUND_PROOF`) dan lampiran biaya (`EXPENSE_ATTACHMENT`); tidak ada customer payment receipt upload atau `PAYMENT_PROOF` pada alur pembayaran Midtrans. |
 | SG-003 PRE_TRIP | Tidak ada persistence PRE_TRIP; panduan peserta merupakan konten CMS/Catalog | Tidak ada PRE_TRIP workflow | Gunakan CMS untuk panduan; koordinasi peserta tetap proses NUN |
@@ -89,7 +91,7 @@ Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berad
 - [Blueprint Resolusi Kesenjangan Schema](./schema-gap-resolution-blueprint.md)
 - [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
 - [Desain Booking dan Checkout Publik SG-001](./booking-public-checkout-design.md)
-- [Model Operasional V1](./operational-model-v1.md)
+- [Model Operasional V1](../business/business-workflows.md)
 - [Spesifikasi Roster Kru Departure Sederhana SG-004](./departure-crew-roster-specification.md)
 - [Desain Isolasi Purpose Media SG-008](./cms-media-purpose-isolation-design.md)
 - [Logical Schema PostgreSQL](../domain/postgresql-logical-schema.md)

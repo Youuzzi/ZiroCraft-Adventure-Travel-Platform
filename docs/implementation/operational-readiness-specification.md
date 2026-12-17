@@ -5,6 +5,8 @@
 
 > Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
 
+> **Batas bukti pada checkpoint Readiness 16 Desember 2026:** `origin/main` SHA `0845c0eb2359f99bc289b1cbee798f85748bb57d` tidak membuktikan deployment production, frontend, Booking/checkout/Midtrans, CMS/Media runtime, backup runtime, restore/PITR, atau drill operasional. Media/CMS/Team Directory serta command backup lokal yang tercantum di bawah berada pada PR #137, bukan baseline `origin/main`. Workflow CI yang ada mendefinisikan pemeriksaan, tetapi bukan bukti run berhasil pada release candidate. Seluruh butir operasional dan production di dokumen ini tetap target/gate sampai evidence environment tersedia.
+
 ## 1. Topologi deployment
 
 Satu instalasi NUN ADVENTURE terdiri dari komponen yang terpisah secara tanggung jawab:
@@ -280,7 +282,7 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - [ ] Kebijakan object storage public/private/restricted dan malware scanning telah diverifikasi; NUN Midtrans tidak mengaktifkan customer payment-proof upload/PAYMENT_PROOF.
 - [ ] Outbox/notification worker dan alert dead-letter beroperasi.
 - [ ] Log/metric/trace telah direduksi dari data sensitif dan routing alert telah diuji.
-- [ ] Retention, Legal Hold, dan propagasi penghapusan beroperasi.
+- [ ] Hanya lifecycle retention/Legal Hold yang telah disetujui, memiliki policy/provenance dan berada dalam scope deployment yang benar-benar aktif yang boleh dijalankan; akses dan penghapusan fail-closed saat hold atau provenance tidak pasti. Generic Booking/Participant/Finance retention belum diklaim tersedia. Durasi dan legal basis tiap kategori harus disetujui pemilik yang berwenang sebelum assignment atau destructive action diaktifkan.
 - [ ] Privacy request via kanal resmi NUN dapat diverifikasi dan dipenuhi secara scoped: access/export dengan permission khusus; erasure request melalui review per kategori, Legal Hold, dan financial dependency; semua keputusan tercatat tanpa bypass worker.
 - [ ] Security test, concurrency test, E2E smoke test, dan use case kritis lulus.
 - [ ] Provisioning Owner dan break-glass access telah diuji.

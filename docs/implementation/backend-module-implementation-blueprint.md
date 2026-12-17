@@ -2,6 +2,8 @@
 
 > Status: spesifikasi implementasi V1. Dokumen ini melengkapi desain domain/schema/API yang sudah ada. Semua endpoint yang belum memiliki controller, DTO, authorization, OpenAPI, dan integration test pada main tetap berstatus rancangan. Tidak ada bagian dokumen ini yang mengklaim modul bisnis sudah berjalan.
 
+> **Status tracking:** peta runtime di §3 dan catatan implementasi/evidence adalah snapshot berdasarkan baseline yang dirujuk. Tracker progres terkini berada pada [Implementation Progress Checklist](./implementation-progress-checklist.md); ownership dan acceptance normatif tetap dimiliki blueprint serta dokumen canonical terkait.
+
 ## 1. Tujuan dan aturan penggunaan
 
 Dokumen ini menjadi jembatan antara rancangan produk dan implementasi NestJS modular monolith. Setiap modul harus mempunyai ownership, use case, public interface, dependensi, batas transaksi, authorization, failure handling, dan acceptance tests.
@@ -37,9 +39,9 @@ Tidak semua folder harus dibuat kosong. Controller tidak menyimpan business logi
 | Booking | Booking, participants, Private Trip Request/Offer, cancellation request | Belum ada runtime module |
 | Payment | PaymentObligation, instruksi Midtrans, callback/Get Status, PaymentTransaction, PaymentException, refund/payout; PaymentSubmission/PaymentVerification hanya generic manual-payment extension | Belum ada runtime module lengkap pada `main`; adapter Midtrans dan orchestration runtime tetap gerbang terpisah |
 | Operations | Participant manifest, TripExecution, checklist, Departure History | Belum ada runtime module |
-| Crew | CrewProfile dan roster administratif Departure | M2E CrewProfile Admin, private-contact audit, DepartureCrewRosterEntry, history snapshot, dan concurrency tests tersedia pada `main`; CrewAssignment tidak digunakan pada NUN V1; Admin UI tetap terpisah |
+| Crew | CrewProfile dan roster administratif Departure | M2E CrewProfile Admin, private-contact audit, DepartureCrewRosterEntry, history snapshot trigger, service tests, dan PostgreSQL behavior test tersedia pada `origin/main`; test yang diperiksa tidak membuktikan race concurrent add/change roster terhadap deactivation; CrewAssignment tidak digunakan pada NUN V1; Admin UI tetap terpisah |
 | Finance | Expense, adjustment, reconciliation matches/reversals, reports | M3C reconciliation, M3E Expense Void, dan M3F FinanceAdjustment create/reversal backend tersedia pada `main`; Finance frontend, M3D export/archive, parser provider, dan production importer provisioning tetap terpisah |
-| Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | Belum ada runtime module |
+| Outbox / Notification | Durable post-commit work, delivery attempts, provider adapters | `origin/main` memiliki `IdentityEmailDeliveryWorker` terbatas untuk invitation/password-reset; dispatcher umum lintas domain, generic NotificationDelivery/provider adapters, serta controlled Admin replay/template workflow belum tersedia sebagai runtime lengkap |
 | Audit | AuditEvent, sensitive-read/disclosure trace, redaction | Fondasi writer awal ada pada Identity; coverage domain belum lengkap |
 
 Status di atas adalah baseline dokumentasi yang harus diverifikasi ulang terhadap `main` pada setiap audit/PR. Perubahan status wajib didukung file runtime, test, authorization, dan CI; tidak boleh disimpulkan dari schema atau dokumen.
@@ -77,7 +79,7 @@ Kasus penggunaan minimum: login/logout/me, session revoke/revoke-all, initial Ow
 - TOTP counter yang diterima harus dikonsumsi atomik; replay dan parallel replay ditolak.
 - Recovery code disimpan sebagai hash dan dikonsumsi single-use secara atomik.
 - Login/MFA/recovery rate limit harus durable lintas instance.
-- Cookie-authenticated mutation wajib memakai synchronizer CSRF token terikat session/capability plus exact Origin dan strict Referer fallback hanya bila Origin tidak ada; missing token atau Origin/Referer tidak valid ditolak. `SameSite`/Fetch Metadata hanya defense-in-depth. `main` saat ini baru mengimplementasikan Origin/Referer middleware; synchronizer token tetap production blocker.
+- Cookie-authenticated mutation wajib memakai synchronizer CSRF token terikat session/capability plus exact Origin dan strict Referer fallback hanya bila Origin tidak ada; missing token atau Origin/Referer tidak valid ditolak. `SameSite`/Fetch Metadata hanya defense-in-depth. `origin/main` menyediakan `CsrfTokenService` dan `CsrfGuard`, mengembalikan token pada login/session response, serta menerapkan guard eksplisit pada route mutasi Identity dan Finance Reconciliation. Controller CrewProfile dan CrewRoster M2E yang diperiksa hanya memasang `SessionAuthGuard`/`PermissionsGuard` dan tidak memasang `CsrfGuard`; tidak ditemukan global `APP_GUARD` CSRF pada AppModule/main. Karena itu, synchronizer-token coverage untuk mutasi Crew M2E belum terbukti dan tidak memenuhi kontrak ini berdasarkan bukti yang diperiksa. Ini gap implementasi `main` untuk ditindaklanjuti pada audit Security/API; audit route lain juga tetap terbuka.
 - `TRUST_PROXY` adalah satu-satunya konfigurasi proxy yang didukung (default trust 0); hanya trusted hop/CIDR yang boleh memasok forwarded headers. Edge strips/re-writes forwarded headers dan direct-to-app access diblokir. TRUSTED_PROXY_HOPS bukan alias yang didukung.
 - Worker memakai principal non-human per workload class dan instalasi, dibentuk dari trusted bootstrap atau authenticated workload channel; queue payload/actor_reference bukan credential. Worker tidak memperoleh Admin session atau privilege lintas instalasi.
 - Sensitive actions memerlukan step-up dan freshness check.
@@ -91,7 +93,7 @@ Uji login/session lifecycle, suspended user, challenge expiry, TOTP replay/race,
 
 ### Ownership dan use case
 
-CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik. CMS juga memiliki katalog profil Tim/Pemandu terstruktur melalui TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; modul ini terpisah dari Crew operasional dan bukan Page generic. MediaModule memiliki MediaAsset/MediaAssetUploadIntent, metadata dan storage lifecycle, object-version pinning, scanner, delivery, serta MakeMediaPublic approval. CMS, Catalog, Payment, Refund, dan Finance mengonsumsi typed Media application ports dan tetap memiliki relasi owner/source mereka sendiri. Rancangan rinci mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](./team-guide-profile-specification.md).
+CMS memiliki Page/PageRevision statis, SiteConfiguration dan revision-nya, Navigation, FAQ, record sumber Gallery, asosiasi media revision, template registry, lifecycle publikasi, dan proyeksi baca CMS publik. CMS juga memiliki katalog profil Tim/Pemandu terstruktur melalui TeamMemberProfile, TeamMemberProfileRevision, dan TeamMemberProfileRevisionMedia; modul ini terpisah dari Crew operasional dan bukan Page generic. MediaModule memiliki MediaAsset/MediaAssetUploadIntent, metadata dan storage lifecycle, object-version pinning, scanner, delivery, serta MakeMediaPublic approval. CMS, Catalog, Payment, Refund, dan Finance mengonsumsi typed Media application ports dan tetap memiliki relasi owner/source mereka sendiri. Rancangan rinci mengikuti [Spesifikasi Modul Profil Tim dan Pemandu](frontend-integration-specification.md).
 
 Catalog memiliki TravelProduct/TravelProductRevision serta seluruh relasi produk/harga/jadwal. Halaman detail Open Trip/Private Trip publik merupakan halaman TravelProduct milik Catalog, bukan Page CMS kedua. CMS boleh menggunakan CatalogPublishedReadPort untuk kartu produk homepage, tetapi tidak boleh menulis tabel Catalog.
 
@@ -306,13 +308,109 @@ API/use-case blueprint mengidentifikasi gap schema yang tidak boleh diselesaikan
 |---|---|---|
 | SG-001 | BookingParticipant direct-checkout persistence audit | Booking / public checkout participant forms |
 | SG-003 | No PRE_TRIP persistence; execution checklist scope limited to ON_TRIP/POST_TRIP | Operations / execution checklist templates |
-| SG-004 | Minimal DepartureCrewRosterEntry | Crew / Departure roster |
-| SG-005 | RateLimitBucket atau durable adapter setara | Identity / abuse protection |
 | SG-006 | Remove or justify challenge expiry index with real cleanup query | Identity / MFA |
 
-Detail field, constraint, transaksi, pengujian, dan keputusan yang belum ditetapkan ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). Persistence roster SG-004 memiliki kontrak target yang sudah ditentukan, tetapi belum ditambahkan ke Prisma atau migration pada `main`; entri lain menjelaskan pengecualian eksplisit atau pekerjaan schema yang sudah selesai.
+Detail field, constraint, transaksi, pengujian, dan keputusan yang belum ditetapkan ada pada [Blueprint Resolusi Schema Gaps V1](./schema-gap-resolution-blueprint.md). SG-004 (Departure crew roster) dan SG-005 (durable rate limit) telah tersedia pada `origin/main`, bukan lagi blocker schema. SG-004 mencakup persistence dan backend CRUD M2E; SG-005 mencakup bucket PostgreSQL dan layanan rate limit. Periksa deployment/configuration dan acceptance evidence pada dokumen terkait sebelum menyatakan kesiapan operasional. SG-006 tetap tercantum sebagai work item sampai query cleanup dan kebutuhan index diverifikasi.
 
 
 ## Urutan implementasi
 
 Gunakan [Matriks Kesiapan Implementasi V1](./implementation-readiness-matrix.md) sebagai gerbang dan urutan resmi setelah audit Docs-First ditutup dan implementasi diotorisasi. Blueprint modul ini menjelaskan target; matriks membedakan target tersebut dari runtime/schema yang benar-benar tersedia pada `main`.
+
+## Durable module sequencing dan dependency principles
+
+<!-- consolidated-sections: docs/implementation/v1-implementation-workplan.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 1. Prinsip pelaksanaan
+
+- `main` adalah sumber kebenaran untuk schema dan implementasi.
+- Implementasi mengikuti kepemilikan domain, kontrak API, batas transaksi, otorisasi, dan pengujian penerimaan.
+- Jangan membangun workflow hanya karena aktivitas tersebut terjadi dalam bisnis. Sistem hanya menangani kebutuhan yang memiliki manfaat dan kebutuhan data yang jelas.
+- Core tidak mengelola SOP NUN yang dapat dilakukan melalui koordinasi langsung.
+- Setiap perubahan schema/runtime harus memperbarui seluruh dokumen terkait dalam satu perubahan yang koheren.
+- Status rancangan, schema, runtime, CI, staging, dan production harus dilaporkan secara terpisah.
+- Tidak boleh mengklaim fitur tersedia hanya karena model Prisma, migration, endpoint draft, atau dokumen spesifikasi sudah ada.
+
+### 3. Panduan peserta dan koordinasi NUN
+
+- Konten paket dan perlengkapan dikelola melalui CMS/Catalog yang sudah tersedia.
+- Tidak ada PRE_TRIP checklist, readiness state, evidence center, approval workflow, atau mandatory READY gate.
+- NUN mengirim pengingat, mengonfirmasi rencana kedatangan, menyampaikan titik kumpul, dan menangani peserta melalui komunikasi personal seperti WhatsApp.
+- NIK, alamat, dan catatan kesehatan peserta dilindungi sebagai PII pada data Booking; tidak dibagikan ke grup komunikasi biasa. Foto/scan KTP tidak dikumpulkan atau diunggah pada NUN V1; dokumen identitas fisik tetap menjadi tanggung jawab peserta dan tidak disimpan oleh Core.
+
+### 4. Manifest peserta Departure
+
+Manifest merupakan read model dari peserta Booking `CONFIRMED` dengan CapacityAllocation yang masih eligible. Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, dan allocation `RELEASED` tidak masuk manifest aktif.
+
+Core V1 tidak menyediakan attendance/check-in, status hadir/tidak hadir, actual-departure tracking, atau attendance correction. Booking confirmation tidak membuat attendance row atau memanggil Operations attendance port. Konfirmasi kehadiran dan koordinasi peserta tetap tanggung jawab NUN.
+
+### 5. Invariant lintas workstream
+
+- ZiroCraft Core tetap brand-neutral; kebijakan khusus NUN merupakan business policy instalasi.
+- Public checkout tidak memerlukan customer account, OTP, participant intake link, atau konfirmasi individual peserta.
+- Payment mengelola kewajiban dan fakta pembayaran; tidak menulis data Operations.
+- Meeting Point dipilih pada alur Booking dari opsi yang dikonfigurasi; pilihan yang disetujui disimpan pada Booking.
+- Restricted Evidence terpisah dari MediaAsset dan tidak pernah menjadi media CMS publik.
+- Departure History menyimpan snapshot Departure, Booking, dan referensi peserta terdaftar; tidak menyatakan kehadiran fisik.
+- TripExecution merepresentasikan pelaksanaan aktual, bukan persiapan PRE_TRIP.
+- Departure crew roster adalah satu-satunya fakta penugasan kru yang dikelola sistem pada NUN V1. `CrewAssignment` execution-bound yang sudah ada pada schema `main` tetap deferred; tidak dibuat/dibaca melalui runtime/API V1 dan tidak ada actual/planned assignment lifecycle atau handoff.
+- Tidak ada klaim kesiapan production tanpa bukti integrasi, keamanan, operasi, backup/restore, dan deployment.
+
+### 6. Urutan implementasi dan rekonsiliasi status
+
+Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berada pada PR #137, dan bukti deployment yang belum tersedia. Jangan mengulang migration atau schema work yang sudah selesai. Perubahan urutan berikutnya hanya dibenarkan oleh dependensi teknis nyata yang didokumentasikan.
+
+1. **Baseline schema M1A–M3C dan M2E — tersedia pada `main`**
+   - M1A menghapus artefak upload KTP dan guard `KTP_FRONT`; NUN V1 tetap input NIK teks.
+   - M1B menegakkan DP tepat 50%; M1C/M1D menutup guard integritas Booker dan one-successful-payout sesuai kontrak.
+   - M2A menyediakan persistence access grant Booker dan Private Trip; M2D menyediakan lifecycle peserta dan cancellation scope; M2E menyediakan persistence roster kru Departure.
+   - M3A menyediakan participant allocation ledger; M3B/M3B2 menyediakan PaymentException dan RefundPayoutException; M3C menyediakan typed reconciliation.
+   - Tidak ada pekerjaan migration/persistence untuk item di atas yang boleh dimasukkan kembali sebagai gap `main`. Generic identity-document policy lintas instalasi tetap gap terpisah dan bukan blocker NUN V1.
+   - Populated-database preflight dan bukti upgrade pada database target tetap merupakan gerbang deployment, bukan alasan menyatakan migration belum tersedia.
+2. **Core Foundation**
+   - Identity/Access dan provisioning sesuai gap aktual pada Readiness Matrix.
+   - Konfigurasi instalasi, audit, security foundation, dan shared infrastructure.
+   - Review Media Runtime SG-008 pada PR #137 dan tutup bukti staging/VPS; jangan membuat ulang storage/scanner worker yang sudah ada di branch.
+3. **Content & Catalog**
+   - CMS structured content, revision, preview, publication; backend CMS Page `TEAM_DIRECTORY` dan TeamMemberProfile Admin/Public tersedia pada PR #137, belum masuk `main`.
+   - Direktori profil tim/pemandu menggunakan TeamMemberProfile + revision/media association yang sudah ditambahkan pada PR #137; Admin UI dan website publik tetap pekerjaan repository frontend terpisah.
+   - TravelProduct, destination, package, media association, dan public catalog.
+4. **Commercial Engine**
+   - Pricing, package inclusion, tier/price rules, Meeting Point adjustment, dan add-on.
+5. **Scheduling**
+   - Departure, availability, CapacityAllocation, locking, dan expiry/reconciliation yang terkait.
+6. **Transaction**
+   - Booking, public checkout, akses Booker/Private Trip Request/Offer, PaymentObligation, integrasi checkout dan webhook Midtrans, pencatatan fakta pembayaran, exception/unapplied receipt, refund, dan idempotency. `PaymentSubmission`/verifikasi bukti manual hanya ekstensi generik untuk instalasi lain dan tidak digunakan pada NUN V1.
+7. **Operations**
+   - Private Trip request/quotation, TripExecution, checklist ON_TRIP/POST_TRIP, manifest read model, Departure History, dan roster kru sederhana.
+8. **Finance & Supporting Services**
+   - Finance operational recordkeeping/reconciliation dan integrasi pendukung sesuai gap runtime aktual. Typed reconciliation persistence M3C sudah tersedia di `main`; Outbox/notification worker dinilai terpisah berdasarkan bukti implementasi.
+9. **Security Hardening & Release Readiness**
+   - Security hardening, integration/concurrency/E2E tests, observability, backup/restore, deployment, incident response, dan release readiness.
+
+### 7. Sumber utama
+
+- [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md)
+- [Register Audit dan Kematangan Dokumentasi](../documentation-audit-register.md)
+- [Blueprint Resolusi Kesenjangan Schema](schema-gap-resolution-blueprint.md)
+- [Matriks Kesiapan Implementasi](implementation-readiness-matrix.md)
+- [Desain Booking dan Checkout Publik SG-001](booking-public-checkout-design.md)
+- [Model Operasional V1](../business/business-workflows.md)
+- [Spesifikasi Roster Kru Departure Sederhana SG-004](departure-crew-roster-specification.md)
+- [Desain Isolasi Purpose Media SG-008](cms-media-purpose-isolation-design.md)
+- [Logical Schema PostgreSQL](../domain/postgresql-logical-schema.md)
+- [Data Dictionary PostgreSQL](../domain/postgresql-data-dictionary.md)
+- [Desain DDL PostgreSQL](../domain/postgresql-ddl-design.md)
+- [Spesifikasi Transaksi](../domain/transaction-specifications.md)
+
+## Context and provenance migrated from Rencana Kerja Implementasi V1 — Schema dan Runtime
+
+<!-- consolidated-preamble: docs/implementation/v1-implementation-workplan.md -->
+
+# Rencana Kerja Implementasi V1 — Schema dan Runtime
+
+> **Gerbang wajib:** pekerjaan runtime modul bisnis belum boleh dimulai sampai audit seluruh dokumentasi selesai, seluruh modul memiliki spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling konsisten, serta dokumen otoritatif disetujui. Rencana ini adalah urutan implementasi setelah tahap Docs-First ditutup; bukan izin untuk mulai coding sekarang.
+
+Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yang sudah ada, kontrak domain/API, dan keputusan bisnis yang telah dikonfirmasi. Keberadaan schema atau dokumen tidak berarti runtime bisnis sudah tersedia.

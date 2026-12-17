@@ -495,3 +495,58 @@ Bagian ini awalnya ditulis sebagai Definition of Ready sebelum runtime PR pertam
 8. No V1 exclusion is reintroduced by an implementation PR.
 
 Setiap PR implementasi CMS wajib memperbarui spesifikasi ini, kontrak API, data traceability, matriks authorization, kontrak integrasi, dan pengujian pada PR yang sama.
+
+## TeamMemberProfile CMS ownership dan Admin lifecycle
+
+<!-- consolidated-sections: docs/implementation/team-guide-profile-specification.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 4. Batas data dan domain
+
+Profil publik anggota tim bukan CrewProfile operasional dan bukan User/Role Identity. Satu orang dapat memiliki profil publik tanpa memiliki akun Admin. Penugasan pada Departure tetap menggunakan CrewProfile dan DepartureCrewRosterEntry sesuai spesifikasi SG-004; data profil publik tidak otomatis menugaskan orang ke suatu Departure.
+
+Untuk menjaga riwayat publikasi dan penggunaan ulang lintas klien, rancangan persistence menggunakan aggregate khusus:
+- `TeamMemberProfile`: identitas stabil, slug, kategori, status aktif/arsip, urutan tampilan, dan pointer draft/published revision.
+- `TeamMemberProfileRevision`: snapshot immutable dari nama tampilan, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, serta referensi media.
+- Relasi media revision menggunakan pola owner/revision media yang eksplisit dan purpose `CMS_CONTENT`; jangan menyimpan binary pada PostgreSQL.
+- Kontak WhatsApp resmi berada pada snapshot `SiteConfigurationRevision` yang sedang dipublikasikan; bukan source/draft SiteConfiguration dan tidak disalin ke setiap profil. Jika belum ada snapshot published atau nomor resmi belum tersedia, API mengembalikan `cta: null`.
+- Sumber heading, pengantar, dan statistik editorial Team Directory ditetapkan pada CMS Page template `TEAM_DIRECTORY` di `PageRevision.contentSnapshot`; tidak disimpan pada SiteConfigurationRevision dan tidak memerlukan aggregate/tabel baru. `GET /public/team-members` hanya mengembalikan kartu profil yang ACTIVE/published. Statistik tidak dihitung dari Booking, Departure, atau Review. Struktur field halaman: `content.title: string` wajib; `content.intro: string | null` opsional; `content.teamSummary: { totalMembers?: integer >= 0, totalTrips?: integer >= 0, averageRating?: number 0..5 } | null` opsional. Semua nilai teamSummary adalah editorial dan tidak otomatis berubah ketika profile/Booking berubah.
+
+#### 4.1 Kontrak field dan sumber kebenaran
+
+`TeamMemberProfile` menyimpan identitas dan lifecycle aggregate:
+- `id`, `slug`, `categoryCode`, `status`, `sortOrder`, `currentDraftRevisionId`, dan `publishedRevisionId`.
+- `categoryCode` hanya menerima `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, atau `ADMIN`; `roleLabel` pada revision adalah label jabatan yang ditulis Admin dan tidak menggantikan kategori.
+- `status` hanya `ACTIVE`, `INACTIVE`, atau `ARCHIVED`. Profil baru dimulai `INACTIVE`; publish draft membuatnya `ACTIVE`; unpublish mengubahnya menjadi `INACTIVE` tanpa menghapus published pointer; archive menjadi `ARCHIVED` dan tidak dapat dipulihkan melalui operasi publish biasa.
+- `sortOrder` berada pada aggregate, bukan di `contentSnapshot`. Nilainya bilangan bulat non-negatif; urutan kategori tetap mengikuti sortOrder global dan filter kategori hanya menyaring hasil.
+
+`TeamMemberProfileRevision.contentSnapshot` adalah JSON terstruktur dengan allowlist berikut:
+- `displayName: string` — wajib, nama yang disetujui untuk publikasi.
+- `roleLabel: string | null` — label jabatan/peran untuk tampilan publik.
+- `biography: string | null` — teks/format terbatas yang disanitasi; bukan HTML bebas.
+- `experienceLabel: string | null` — teks pengalaman editorial, misalnya “18 tahun pengalaman”.
+- `experienceStartYear: integer | null` — tahun mulai pengalaman, tidak boleh di masa depan; tidak digunakan untuk mengubah nilai editorial tanpa revisi.
+- `tripCount: integer | null` — bilangan non-negatif; null berarti tidak ditampilkan, sedangkan nilai 0 yang secara eksplisit dimasukkan Admin adalah data dan boleh ditampilkan.
+- `ratingValue: number | null` dan `reviewCount: integer | null` — pasangan opsional; keduanya null untuk tidak menampilkan rating, atau rating 0–5 dengan reviewCount minimal 1.
+- `specialties: string[]` — daftar spesialisasi yang telah disetujui untuk publikasi.
+- `credentials: { name: string, issuer?: string, year?: integer, displayNote?: string }[]` — kredensial yang telah diperiksa Admin sebelum publish; bukan hasil verifikasi pihak ketiga oleh Core.
+
+Foto utama dan galeri **tidak** disimpan sebagai field/ID dalam JSON snapshot. Sumber kebenarannya hanya `TeamMemberProfileRevisionMedia`, dengan `usageRole` `PORTRAIT` atau `GALLERY_IMAGE`, `sortOrder`, `altText`, dan `caption`. Maksimal satu PORTRAIT per revision; galeri diurutkan berdasarkan sortOrder. Relasi harus menunjuk MediaAsset yang ditemukan dalam database instalasi yang sama dan memiliki purpose `CMS_CONTENT`; ID dari instalasi lain atau purpose lain ditolak sebagai resource tidak ditemukan/tidak valid tanpa membocorkan keberadaannya. Asosiasi media ke revision hanya boleh dibuat setelah asset berstatus `CLEAN`; `PENDING_SCAN`, `REJECTED`, dan `QUARANTINED` ditolak sejak proses attach. Asset `PRIVATE` boleh tetap menjadi draft tetapi tidak dapat dipublikasikan; publish wajib memvalidasi ulang `CLEAN` + `PUBLIC`. Setiap asosiasi draft harus menyimpan `usageRole`, `sortOrder`, `altText`, dan `caption` yang tervalidasi; maksimal satu `PORTRAIT`. Perubahan atau detach asosiasi media pada draft dilakukan dengan membuat revision draft pengganti yang memuat daftar asosiasi terbaru; revision dan association row lama tidak diubah in-place. Melepas asosiasi tidak menghapus MediaAsset/binary yang masih memiliki referensi historis atau relasi lain yang sah. Media yang belum terasosiasi mengikuti kebijakan orphan cleanup SG-008 dan tidak boleh dihapus langsung oleh endpoint profil.
+
+Seluruh revision bersifat immutable. Penyimpanan draft berikutnya membuat revision baru dan menandai draft sebelumnya `DISCARDED`; tidak mengubah snapshot revision lama. Satu profil maksimal memiliki satu revision `DRAFT`. Publish draft mengubah draft terpilih menjadi `PUBLISHED`, revision published sebelumnya menjadi `SUPERSEDED`, dan memperbarui pointer secara atomik. Jika profil `INACTIVE` masih memiliki published pointer dan tidak ada draft baru, publish dengan `expectedRevisionId` yang sama dengan published pointer mengaktifkan kembali revision tersebut tanpa membuat revision baru. Unpublish hanya mengubah status aggregate ke `INACTIVE`; published revision dan histori tetap tersimpan. Profil `ARCHIVED` tidak dapat diaktifkan kembali pada V1. Endpoint publik wajib memeriksa status aggregate `ACTIVE` serta published pointer, bukan publication_state saja.
+
+Nama tabel/field final, FK, unique constraint, index, migration, dan Prisma model sudah ditetapkan secara additive pada PR #137. Pada branch PR #137, service TeamMemberProfile dan route Admin/Public telah diimplementasikan, termasuk preview metadata dan streaming media draft. CMS Page runtime untuk template `TEAM_DIRECTORY` juga tersedia untuk create/draft/preview/publish/unpublish/rename-slug dan public read. Perubahan belum masuk `main`. Yang masih belum tersedia adalah UI Admin/website, verifikasi adapter storage pada staging, role mapping deployment, dan E2E lintas upload–scan–variant–association–publish–public delivery.
+
+### 6. Permission dan audit
+
+Permission target:
+- `cms.team_member.read`
+- `cms.team_member.preview`
+- `cms.team_member.create`
+- `cms.team_member.update`
+- `cms.team_member.publish`
+- `cms.team_member.archive`
+- `cms.team_member.reorder`
+
+Permission `cms.team_member.*` telah didaftarkan melalui migration permission catalog pada branch PR #137. Migration tersebut tidak otomatis memberikan permission kepada role apa pun. Pemetaan ke Owner/Admin harus dilakukan melalui role seed deployment yang dikelola terpisah dan diverifikasi sebelum akses produksi diberikan. Preview dipisahkan dari read: permission read tidak otomatis memberi akses preview draft. Mutasi dan publikasi dicatat dalam AuditEvent dengan actor, resource, revision, waktu, dan hasil. Akses media mengikuti permission/media scope CMS; tidak ada akses binary hanya karena pengguna dapat membaca profil.

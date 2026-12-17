@@ -155,7 +155,7 @@ Kolom umum:
 | `expense_categories` | `id uuid`, `code varchar(64)`, `name varchar(160)`, `is_active boolean`, `created_at timestamptz`, `updated_at timestamptz` | active true | UNIQUE code |
 | `expenses` | `id uuid`, `expense_category_id uuid`, `amount numeric(14,2)`, `currency char(3)`, `occurred_at timestamptz`, `description text`, `status varchar(24)`, `attachment_media_asset_id uuid`, `created_by_user_id uuid`, `created_at timestamptz`, `updated_at timestamptz`, `voided_at timestamptz`, `voided_by_user_id uuid`, `void_reason text`, `void_provenance_status varchar(24)` | attachment/description nullable; provenance NOT_VOIDED saat RECORDED; COMPLETE atau QUARANTINED untuk VOIDED sesuai bukti historis | FK category/media/actor/void actor; CHECK amount > 0; CHECK status/provenance; immutable Expense facts; one-way RECORDED→VOIDED; VOIDED terminal; void metadata immutable; AuditEvent atomik dan idempotency provenance untuk void baru |
 | `finance_adjustments` | `id uuid`, `reference_type varchar(40)`, `reference_id uuid`, `amount numeric(14,2)`, `currency char(3)`, `reason text`, `reversal_of_adjustment_id uuid`, `created_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | actor/reason/idempotency wajib untuk write baru; nullable historis dipertahankan; reversal nullable | FK self-reference/actor/idempotency; amount non-zero signed; UNIQUE(reversal_of_adjustment_id) WHERE NOT NULL; reversal exact negative amount, same currency/reference; allowlist source context BOOKING/PAYMENT_TRANSACTION/REFUND/REFUND_PAYOUT/EXPENSE/PAYMENT_EXCEPTION/RECONCILIATION_RECORD dan source existence guard; append-only; reporting-only, tidak mengubah cash/source facts. |
-| `reconciliation_records` (M3C typed-source refinement tersedia pada `main`) | `id uuid`, `source_type varchar(32)`, four typed nullable source FKs, statement provider/account/line references, `reconciled_amount numeric(14,2)`, `currency char(3)`, `reconciled_at timestamptz`, `reference_note text`, `creation_channel varchar(20)`, `import_batch_reference varchar(180)`, `import_row_reference varchar(180)`, `import_payload_hash varchar(64) SHA-256 hex`, `created_by_workload_id varchar(120)`, `reconciled_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | exactly one typed source; ADMIN requires user actor + non-empty reference_note and NULL import fields; SYSTEM_IMPORT requires workload identity + all import provenance and NULL user actor/reference_note; idempotency always required | M3C typed-source refinement tersedia pada `main`: typed FK ke seluruh empat canonical sources dengan CHECK source/type pairing dan source eligibility; CHECK channel-specific nullability; CHECK reconciled_amount > 0; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference) permanently reserves the line identity; UNIQUE(created_by_workload_id, import_batch_reference, import_row_reference) prevents import-row replay under a different statement-line key; currency equals source; append-only; source ceiling uses net unreversed matches under source-row lock; no source-state mutation |
+| `reconciliation_records` (M3C typed-source refinement tersedia pada `main`) | `id uuid`, `source_type varchar(32)`, four typed nullable source FKs, statement provider/account/line references, `reconciled_amount numeric(14,2)`, `currency char(3)`, `reconciled_at timestamptz`, `reference_note text`, `creation_channel varchar(20)`, `import_batch_reference varchar(180)`, `import_row_reference varchar(180)`, `import_payload_hash varchar(64)` SHA-256 hex, `created_by_workload_id varchar(180)`, `reconciled_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | exactly one typed source; ADMIN requires user actor + non-empty reference_note and NULL import fields; SYSTEM_IMPORT requires workload identity + all import provenance and NULL user actor/reference_note; idempotency always required | M3C typed-source refinement tersedia pada `main`: typed FK ke seluruh empat canonical sources dengan CHECK source/type pairing dan source eligibility; CHECK channel-specific nullability; CHECK reconciled_amount > 0; UNIQUE(statement_provider, settlement_account_reference, statement_line_reference) permanently reserves the line identity; UNIQUE(created_by_workload_id, import_batch_reference, import_row_reference) prevents import-row replay under a different statement-line key; currency equals source; append-only; source ceiling uses net unreversed matches under source-row lock; no source-state mutation. Batas 180 adalah tipe kolom; validasi command importer membatasi input workload ID hingga 160 karakter.
 | `reconciliation_reversals` (M3C tersedia pada `main`) | `id uuid`, `reconciliation_record_id uuid`, `reversed_amount numeric(14,2)`, `reason text`, `evidence_reference varchar(500)`, `reversed_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | one full reversal per original match; amount exactly equals original; reason/evidence/actor/idempotency required | FK original match/user/idempotency; UNIQUE(reconciliation_record_id); CHECK amount > 0; immutable; original match remains; reversal reduces net source ceiling but never releases/reuses statement-line identity; no cash/source fact |
 | `finance_report_export_jobs` (target additive; belum ada di `main`) | `id uuid`, `report_key varchar(80)`, `requested_by_user_id uuid`, `tenant_scope_snapshot jsonb`, `resource_scope_snapshot jsonb`, `normalized_filters jsonb`, `currency_scope jsonb`, `date_basis_snapshot jsonb`, `metric_definition_version varchar(80)`, `output_format varchar(16)`, `status varchar(24)`, `lease_owner varchar(120)`, `lease_token uuid`, `lease_until timestamptz`, `attempt_count integer`, `next_attempt_at timestamptz`, `data_as_of timestamptz`, `row_count bigint`, `storage_key varchar(500)`, `checksum varchar(128)`, `failure_code varchar(80)`, `idempotency_record_id uuid`, `created_at timestamptz`, `started_at timestamptz`, `completed_at timestamptz`, `expires_at timestamptz` | requester, immutable tenant/resource scope/filter/metric snapshots, idempotency, created_at, expires_at required; lease fields only while RUNNING; row_count/data_as_of/storage/checksum only on SUCCEEDED; failure_code only on FAILED; attempt_count >= 0; data_as_of records consistent query snapshot | FK actor/idempotency; UNIQUE idempotency_record_id; UNIQUE storage_key WHERE NOT NULL; CHECK row_count >= 0 and valid status; allowlisted report_key/output_format; private encrypted storage only; no public/signed URL persisted; immutable request/scope snapshots; lease fencing token required for worker completion; retry uses next_attempt_at and bounded policy; requester-only status/download, current permission/resource-scope recheck; expiry enforced in DB authorization boundary; cleanup idempotent; separate private report-artifact lifecycle, never reuse MediaAsset or FinanceEvidenceArchive proof storage |
 
@@ -275,7 +275,7 @@ Runtime penyimpanan/scanner media, preflight database/storage target yang sudah 
 
 SG-003 tidak memiliki kebutuhan persistence operasional PRE_TRIP; jangan menambahkan DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active hanya untuk PRE_TRIP.
 
-SG-004 memerlukan record persistence roster kru Departure yang sederhana. Field dan constraint yang ditetapkan dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md). Migration persistence, pemetaan tabel fisik, indeks, dan implementasi FK masih harus dibuat dan ditinjau. Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah sebagai schema yang sudah ada, tetapi tidak digunakan/dibuat oleh runtime atau API NUN V1; deferred di luar scope roster sederhana.
+Persistence SG-004 untuk roster kru Departure sederhana telah tersedia pada `main` melalui M2E, termasuk `departure_crew_roster_entries`, field/constraint roster, FK Departure/CrewProfile/User, normalized-role uniqueness, dan version safeguard. Tidak diperlukan migration persistence roster tambahan. Field dan kontrak operasional dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md). Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah sebagai schema yang sudah ada, tetapi tidak digunakan/dibuat oleh runtime atau API NUN V1; deferred di luar scope roster sederhana.
 
 ## 13. Kontrak manifest dan riwayat Departure
 
@@ -324,7 +324,7 @@ M1A juga telah mengganti deferred guard Booking dan checkout context agar tetap 
 ## Rekonsiliasi field peserta dan DP terhadap migration main — 10 Desember 2026
 
 - API field nik tidak menjadi kolom plaintext. Prisma memetakan persistence ke booking_participants.identity_reference_ciphertext BYTEA; SG-001 hanya mewajibkan ciphertext nonkosong pada intake versi 1. Format 16 digit dan enkripsi harus divalidasi/dilakukan aplikasi sebelum insert. Tidak ada CHECK SQL yang memvalidasi 16 digit NIK.
-- date_of_birth DATE wajib untuk intake versi 1, tetapi batas usia 17 tahun bukan CHECK database pada migration saat ini. Runtime wajib menghitung usia pada waktu checkout. gender_code dibatasi MALE/FEMALE. `registered_address_ciphertext` adalah nama field legacy untuk alamat sesuai KTP yang diketik dan dienkripsi, bukan image/file KTP; field tetap wajib untuk NUN V1 dan tidak ikut dihapus pada cleanup upload KTP; emergency contact wajib, health notes ciphertext opsional.
+- date_of_birth DATE wajib untuk intake versi 1, tetapi batas usia 17 tahun bukan CHECK database pada migration saat ini. Runtime wajib menghitung usia pada waktu checkout. gender_code dibatasi MALE/FEMALE. `registered_address_ciphertext` adalah nama field canonical untuk alamat terdaftar yang diketik dan dienkripsi, bukan image/file KTP; field tetap wajib untuk NUN V1 dan tidak ikut dihapus pada cleanup upload KTP; emergency contact wajib, health notes ciphertext opsional.
 - Status participant pada `main` telah mencakup ACTIVE/CANCELLED/FORFEITED melalui M2D; cancellation scope peserta dan lifecycle tersebut tidak lagi merupakan gap migration. Runtime checkout/cancellation orchestration tetap harus dibuktikan terpisah.
 - Koreksi DP: M1B pada PR #128 telah mengganti guard legacy menjadi equality tepat 50% pada `main`; `DEPOSIT_AND_BALANCE` menerima hanya `deposit_amount = ROUND(amount_due * 0.50, 2)` dan FULL dengan `deposit_amount IS NULL`. Catalog/behavior probes menolak nilai di bawah maupun di atas 50%. Populated-database preflight tetap fail-closed untuk kewajiban historis yang tidak cocok; jangan mengubah nilai transaksi historis.
 - `schema_catalog_assertions.sql` dan behavior probes pada `main` telah diperbarui melalui M1B untuk menerima hanya 50.00% pada `DEPOSIT_AND_BALANCE`; probe menolak 49.99%, 50.01%, 100%, dan NULL.
@@ -408,20 +408,20 @@ For integrity, add UNIQUE (id, media_asset_id) on archive rows and a composite F
 
 - Field-level target RetentionAssignment (policy composite FK, immutable snapshots, `attempt_count`/`lease_owner`/`lease_until` fencing, propagation counters) cocok dengan Logical Schema, DDL Design, dan Transaction Specifications. Legacy `retention_days` baseline tetap dibedakan dari canonical `duration_value + duration_unit` target; hanya nilai legacy positif yang boleh dipetakan ke DAY.
 - Finance archive fields/nullability/status and typed source-map identity are consistent with DDL Design: required version-pinned archive metadata, `verified_at` iff VERIFIED, immutable archive generations, one typed source per row, composite same-MediaAsset FK, and deferred completeness guard. Source FKs are retained; only original binary deletion is eligible after VERIFIED and final Legal Hold/dependency checks.
-- This is a scoped cross-document check, not a complete audit of all 100 baseline tables or every field/constraint. Document status remains cross-audit partial.
+- This is a scoped cross-document check, not a complete audit of all 114 Prisma models/tables or every field/constraint. Document status remains cross-audit partial.
 
 
 ### Baseline table inventory reconciliation — 12 Desember 2026
 
 - Added the missing baseline `refund_policies` table definition. It exists in Prisma/main as `RefundPolicy` and is referenced by Logical Schema and DDL Design; it is not a target additive table.
-- Marked target-only tables explicitly as absent from Prisma/main: public Private Trip access grants, participant refund transaction source join, typed Finance reconciliation/export, Finance report export jobs, and SG-004 DepartureCrewRosterEntry. PaymentException (PR #123) and RefundPayoutException (PR #133) are now represented in Prisma/migrations; M3B2's proof upload-intent target is also present. Existing tables with only additive target columns remain identified separately in their field descriptions.
+- Catatan inventory di atas adalah snapshot sebelum M2A/M2E/M3A/M3C/M3E/M3F. Status `main` terkini: `PublicBookingAccessGrant` dan `PublicPrivateTripRequestAccessGrant` (M2A), participant refund transaction-source join (M3A), typed Finance reconciliation (M3C), DepartureCrewRosterEntry (M2E), expense void (M3E), dan FinanceAdjustment reversal/idempotency (M3F) sudah tersedia. Finance report export jobs (M3D) tetap target dan belum tersedia di `main`. PaymentException, RefundPayoutException, dan binding proof upload-intent M3B2 tersedia di Prisma/migration `main`.
 - This is a source-inventory correction, not a schema change. All baseline table/field rows still require full cross-audit against SQL types, constraints, indexes, and migration evidence.
 
 ### Target column presence reconciliation against Prisma `main` — 12 Desember 2026
 
-- Existing-table target columns are now explicitly labeled for `booking_cancellation_requests` (`scope_type`, `participant_id`), `refunds` (`booking_participant_id`, `refund_policy_snapshot_id`, and legacy-nullable `payment_transaction_id`), `booking_participants.registered_address_ciphertext`, `expenses` void metadata, `finance_adjustments` reversal/idempotency, and `audit_events` system-actor identity.
-- Direct Prisma inspection confirms these target columns are not present in current `main`; they must not be interpreted as implemented merely because the containing baseline table exists.
-- Kolom dan relasi M2E/M3E/M3F berada pada `main` sejak PR #128; PR #129 melengkapi private-contact, Departure History snapshot, Expense void provenance, FinanceAdjustment source guards, audit request context, dan multi-connection evidence.
+- Snapshot inventory bertanggal 12 Desember 2026 di atas pernah menandai kolom target pada `booking_cancellation_requests`, `refunds`, `booking_participants`, `expenses`, `finance_adjustments`, dan `audit_events` sebagai belum tersedia. Pemeriksaan Prisma serta migration `origin/main` terkini mengonfirmasi kolom/relasi yang dibawa M2D, M3A, M2G, M2E, M3E, dan M3F kini tersedia; catatan historis tersebut bukan status terkini.
+- `registered_address_ciphertext` adalah nama field fisik canonical pada `main`, bukan nama legacy. Nama sebelumnya `ktp_address_ciphertext` adalah nama historis untuk alamat teks terenkripsi dan bukan foto/file KTP.
+- M2E/M3E/M3F dan provenance/riwayat terkait berada pada `main`; data dictionary tetap memerlukan pemeriksaan menyeluruh setiap field, nullability, constraint, index, dan migration. Jangan menganggap kolom `refund_policy_snapshot_id` atau Finance export yang tercantum dalam target sebagai bukti implementasi Prisma `main`.
 
 
 
@@ -439,3 +439,174 @@ Definisi berikut telah menjadi schema pada `main` melalui PR #128. Bagian invent
 M3E menggunakan endpoint `POST /admin/finance/expenses/{expenseId}/void`, permission `finance.expense.void`, step-up 300 detik, dan `Idempotency-Key`. M3F menggunakan `POST /admin/finance/adjustments`, permission `finance.adjustment.create`, step-up 300 detik, dan `Idempotency-Key`; nominal reversal diturunkan server dari adjustment sumber. Semua audit HUMAN yang relevan ditulis atomik dalam transaksi bisnis.
 
 **Snapshot historis setelah PR #129 dan sebelum PR #128–#138 selesai direkonsiliasi:** `main` memiliki 110 Prisma models dan 17 migrations; CI exact-head #48974477328 SUCCESS. Baseline terkini `main` adalah 114 Prisma models/tables dan 28 migration directories pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d`.
+
+## Booker dan participant identity field reconciliation
+
+<!-- consolidated-sections: docs/implementation/schema-design-reconciliation-identity-and-roster.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 4. Integritas nama lengkap Booker
+
+`main` telah menambahkan CHECK `bookers_full_name_nonblank_ck` melalui M1B (`20261212110000_payment_plan_booker_integrity`) untuk menolak `full_name` kosong atau hanya whitespace. Migration melakukan preflight dan gagal jika menemukan nilai historis yang tidak memenuhi aturan; constraint aktif menegakkan `length(btrim(full_name)) > 0`. Field kontak legacy tetap nullable. Tidak diperlukan migration tambahan untuk constraint nama ini.
+
+Validasi aplikasi tetap wajib dan membatasi nama ternormalisasi maksimal 180 karakter. Preflight deployment atas database berisi data tetap diperlukan sesuai prosedur migration; jangan melakukan trim atau menulis ulang nama historis secara otomatis.
+
+
+## SG-001 participant field semantics dan SG-008 purpose vocabulary
+
+<!-- consolidated-sections: docs/implementation/schema-gap-resolution-blueprint.md-fields -->
+
+> Field semantics dipetakan dari sumber schema; business policy tetap dirujuk ke Client Decisions.
+
+### 2. SG-001 — Data peserta pada checkout publik (penyesuaian cakupan)
+
+> Kontrak engineering terperinci: [SG-001 — Booking dan Public Checkout Design V1](../implementation/booking-public-checkout-design.md). Blueprint ini merupakan peta gap tingkat tinggi; persistence field, keamanan checkout session tanpa upload identitas, urutan lock, kompatibilitas migration, dan acceptance criteria dijelaskan pada desain terkait. Baseline schema SG-001 telah digabung ke main melalui PR #40; audit silang API kemudian menemukan `PublicBookingAccessGrant` yang belum memiliki persistence. Runtime tetap menunggu storage/scanner adapter, pengujian keamanan aplikasi, dan gerbang operasional go-live.
+
+#### 2.1 Temuan dan keputusan alur
+
+Desain SG-001 sebelumnya mengusulkan `BookingParticipantIntake` dengan token, delivery channel, expiry, revocation, dan reissue. Proposal tersebut tidak sesuai dengan alur pelanggan yang ditetapkan: seluruh data peserta diisi langsung pada halaman checkout website publik, bukan melalui tautan intake terpisah.
+
+Alur yang menjadi baseline:
+1. Pengunjung memilih trip, paket, Departure, Meeting Point, jumlah peserta, dan add-on pada website publik.
+2. Checkout menampilkan Data Pemesan dan satu form Data Peserta untuk setiap orang.
+3. Setiap peserta mempunyai record tersendiri; Booker dapat mengisi seluruh form dalam satu checkout dan memberikan satu persetujuan untuk seluruh pengajuan.
+4. Seluruh data peserta dikirim bersama checkout Booking dalam satu request; server membuat BookingParticipant records dalam transaksi Booking.
+5. Setelah Booking dibuat, pelanggan tetap berada di website NUN pada halaman pembayaran yang terikat ke Booking. Tidak ada payment link terpisah, external hosted checkout redirect, participant invitation link, OTP, atau reissue link dalam baseline V1.
+
+#### 2.2 Dampak schema
+
+**SG-001 token-intake model dibatalkan.** Jangan membuat tabel `BookingParticipantIntake` untuk menyimpan token atau workflow undangan. Lakukan audit terhadap model `BookingParticipant` yang sudah ada dan cocokkan seluruh field dengan confirmed participant requirements pada [Client Decision Register](../business/client-decisions-and-open-items.md).
+
+Catatan historis: sebelum migration SG-001 melalui PR #40, baseline main hanya memiliki `full_name`, `identity_reference_ciphertext`, `phone`, `emergency_contact_name`, `emergency_contact_phone`, `special_notes`, `status`, dan relasi generik ke `RestrictedEvidenceRecord`. Migration PR #40 sudah menambahkan `date_of_birth`, `gender_code`, `ktp_address_ciphertext`, `hiking_booking_code`, `emergency_contact_relationship`, `health_notes_ciphertext`, `checkout_participant_slot_id`, `intake_schema_version`, serta Booker-level checkout attestation pada Booking. Field tersebut sudah ada pada Prisma/schema main, tetapi belum dideploy ke production.
+
+Keputusan Owner 9 Desember 2026 menetapkan NUN V1 hanya menerima NIK 16 digit sebagai teks; foto/scan KTP tidak dikumpulkan, tidak diunggah, dan tidak disimpan. Relasi generik `RestrictedEvidenceRecord` bukan jalur KTP NUN. M1A pada PR #128 telah menghapus `TemporaryRestrictedUpload` dan guard legacy `KTP_FRONT` dari schema/migration `main`. Field alamat canonical adalah `registered_address_ciphertext`; NIK tetap teks terenkripsi. NIK disimpan melalui `identity_reference_ciphertext` dan dienkripsi sebelum persistence; field nullable dipertahankan untuk kompatibilitas legacy, sedangkan validasi checkout baru wajib menolak NIK kosong/tidak valid. `ktp_address_ciphertext` adalah nama fisik historis untuk alamat terdaftar yang diketik, bukan file KTP. Alamat terdaftar tetap diwajibkan sesuai Privacy Notice NUN. Migration M1A mengganti nama field secara forward-only dengan mempertahankan ciphertext apa adanya dan kompatibilitas intake legacy. Tidak diperlukan migration rename tambahan. Validasi tetap menegakkan kelengkapan alamat hanya pada intake V1 baru; jangan menghapus atau mengubah nilai alamat saat cleanup upload KTP. NIK tidak membuktikan kewarganegaraan. WNI-only adalah eligibility policy NUN V1; verifikasi operasional dilakukan NUN di luar Core dan tidak menambah upload dokumen. Peserta minimal berusia 17 tahun saat checkout; tidak ada guardian attestation atau attestation individual peserta. SG-001 memakai perluasan BookingParticipant dan checkout context/slots, bukan `BookingParticipantIntake` token table.
+
+NIK dan alamat peserta merupakan PII: enkripsi pada application layer, masking pada response/log, permission terpisah untuk akses lengkap, dan AuditEvent untuk sensitive read. Kewajiban ini tidak bergantung pada upload dokumen identitas.
+
+#### 2.3 Pemetaan persistence SG-001 pada main
+
+| Kebutuhan checkout | Prisma/SQL main representation | Status |
+|---|---|---|
+| Full name | `full_name` tersedia | Gunakan field existing |
+| NIK | `identity_reference_ciphertext` tersedia nullable | Pastikan kontrak field ini memang NIK; wajibkan pada validasi Booking baru dan jangan menyimpan plaintext |
+| Phone peserta | `phone` tersedia nullable | Wajibkan pada validasi Booking baru |
+| Emergency contact name/phone | Keduanya tersedia nullable | Wajibkan pada validasi Booking baru |
+| Kebijakan identitas V1 | WNI-only diputuskan; tidak ada field region/nationality di payload V1 | Komunikasikan eligibility WNI-only; jangan klaim NIK/KTP membuktikan kewarganegaraan; tutup prosedur verifikasi operasional sebelum go-live; desain identity-document abstraction untuk ekspansi WNA sebagai perubahan additive |
+| Date of birth | `BookingParticipant.date_of_birth DATE` | Tersedia pada main melalui PR #40; runtime wajib menegakkan usia minimal 17 tahun saat checkout |
+| Gender | `gender_code varchar(24)` | Added; CHECK `MALE`/`FEMALE` |
+| Alamat terdaftar (label UI NUN: alamat sesuai KTP) | `registered_address_ciphertext bytea` telah menjadi nama canonical pada `main` setelah M1A; sebelumnya bernama `ktp_address_ciphertext` dan berisi teks alamat terenkripsi, bukan foto KTP | Tetap wajib untuk NUN V1; M1A mengganti nama field secara forward-only dengan mempertahankan ciphertext dan kompatibilitas intake version 0 |
+| Official hiking/SIMAKSI booking code | `hiking_booking_code varchar(100)` | Added; required for V1 checkout |
+| Emergency contact relationship | `emergency_contact_relationship varchar(80)` | Added; required for V1 checkout |
+| Health/allergy notes | `health_notes_ciphertext bytea` tersedia; legacy `special_notes` dipertahankan | Field baru opsional dan dienkripsi pada application layer |
+| Foto/scan KTP | Tidak ada field atau relasi khusus untuk KTP; relasi `RestrictedEvidenceRecord` bersifat generik | Tidak ada upload KTP, `KTP_FRONT`, `TemporaryRestrictedUpload`, atau RestrictedEvidenceRecord KTP pada NUN V1; NIK adalah PII teks terenkripsi |
+| Booker checkout attestation | `Booking` fields `data_attested_by_booker`, `data_attested_at`, `attestation_text_version`, `checkout_intake_version` | Added; no participant-level attestation field |
+
+Kebijakan WNI-only untuk V1 telah CONFIRMED dan tidak memerlukan sign-off operasional tambahan sebagai keputusan baru. Peserta harus berusia minimal 17 tahun saat checkout; tidak ada persetujuan orang tua/wali. Foto KTP tidak dikumpulkan; NIK diketik manual dan dienkripsi. Satu Booker boleh mengisi seluruh data peserta dalam satu checkout; tidak ada konfirmasi individual peserta. Booker memberikan satu attestation pada tingkat checkout. Gender menggunakan controlled code `MALE`/`FEMALE` dengan label UI `Laki-laki`/`Perempuan`; panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`. Migration telah digabung ke main melalui PR #40. Baris legacy tetap version 0 dan nullable; baris V1 adalah version 1 dan dijaga conditional CHECK constraint serta deferred trigger kelengkapan Booking/peserta tanpa syarat file KTP. M1A telah menghapus guard KTP-specific dari `main`. Field dan tabel ini tersedia pada Prisma schema/migration di main, tetapi belum dideploy ke production. Lihat [Desain SG-001 V1](../implementation/booking-public-checkout-design.md) untuk kontrak field serta detail kegagalan/keamanan.
+
+#### 2.4 Persyaratan transaksi dan API
+
+- `POST /public/bookings` memerlukan checkout context cookie yang cocok dengan Departure target; context ACTIVE dipakai untuk pembuatan pertama dan context COMPLETED hanya boleh dipakai untuk replay idempotent dengan key/payload identik. `participantCount` dan `participants[]` harus sama. Private Trip Offer acceptance memakai context yang terikat pada Offer yang tepat.
+- Setiap elemen peserta berisi field wajib sesuai register keputusan dan satu Booker-level attestation pada checkout. Tidak ada upload KTP, upload intent, TemporaryRestrictedUpload, CLEAN evidence, atau RestrictedEvidenceRecord KTP pada NUN V1.
+- Backend memvalidasi seluruh field peserta, termasuk NIK 16 digit sebagai string, lalu mengenkripsi NIK sebelum persistence. Tidak ada Booking dengan placeholder participant yang belum memiliki data wajib.
+- Booking, seluruh BookingParticipant, snapshot, add-ons, PaymentObligation, CapacityAllocation, `PublicBookingAccessGrant`, history, audit, Outbox, dan idempotency result harus mengikuti transaction boundary Booking.
+- Checkout harus idempotent. Retry request yang sama tidak boleh menggandakan Booking atau participant records.
+- Jika kapasitas tidak tersedia atau satu peserta gagal validasi, seluruh transaksi checkout gagal secara atomik; jangan meninggalkan Booking/slot peserta parsial.
+- Participant PII tidak boleh dikembalikan ke Booker melebihi kebutuhan tampilan dan access scope. Masking dan backend authorization tetap berlaku.
+- Satu attestation Booker pada checkout menyatakan data seluruh peserta yang dikirim benar; ini bukan OTP atau bukti verifikasi identitas terpisah.
+
+##### 2.4.1 API-ACCESS-001 — akses Booker setelah checkout
+
+Audit silang menemukan bahwa `PublicCheckoutContext` memiliki idle timeout 30 menit dan absolute lifetime 2 jam serta menjadi COMPLETED setelah Booking dibuat. Context tersebut tidak dapat menjadi credential untuk membaca instruksi pembayaran sampai H-3. M2A telah menambahkan `PublicBookingAccessGrant` terpisah untuk akses Booker pasca-checkout.
+
+Persistence grant sudah tersedia melalui M2A; kontrak dan gerbang runtime yang harus dipenuhi:
+- Gunakan persistence `PublicBookingAccessGrant` satu record per Booking yang sudah tersedia pada `main`, dengan `access_token_hash`, `expires_at`, `revoked_at`, `last_used_at`, dan timestamp.
+- Token 256-bit hanya diterbitkan melalui cookie host-only Secure/HttpOnly; tidak ada token di JSON, URL, log, atau browser storage.
+- Grant hanya memberi akses ringkasan aman Booking serta instruksi/status pembayaran Midtrans untuk Booking yang sama. Tidak ada upload bukti pelanggan atau PaymentSubmission pada NUN V1.
+- Retry idempotent identik dengan context cookie yang masih valid boleh merotasi token dan mengirim ulang cookie tanpa membuat Booking kedua. Context COMPLETED tetap tidak boleh membuat Booking/upload intent baru.
+- Masa berlaku default 30 hari setelah akhir Departure atau Booking terminal (mana yang lebih akhir), melalui konfigurasi engineering. Reschedule memperbarui expiry.
+- Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
+
+Persistence `PublicBookingAccessGrant` telah tersedia pada schema/migration `main` melalui M2A. Ketersediaan persistence tidak membuktikan cookie/route runtime, rotasi token, security, atau E2E sudah selesai. Migration tidak perlu dibuat ulang; fokus tersisa adalah implementasi dan verifikasi runtime.
+#### 2.5 Batas policy
+
+Kebutuhan field peserta dan alur checkout langsung sudah menjadi baseline. Tidak ada akun pelanggan, OTP pelanggan, participant invitation link, atau endpoint intake terpisah. Engineering menetapkan seluruh field teks wajib harus lengkap dan lolos validasi sebelum Booking dibuat. Tidak ada bukti KTP, Restricted Evidence, upload intent, atau temporary upload context identitas pada checkout NUN V1.
+
+#### 2.6 Pengujian penerimaan
+
+- Checkout satu peserta membuat satu BookingParticipant.
+- Checkout beberapa peserta membuat tepat satu record per peserta dan jumlahnya sama dengan participantCount.
+- Data Peserta tampil langsung pada checkout; satu Booker boleh mengisi semua bagian, dan satu attestation Booker mencakup seluruh pengajuan.
+- Tidak ada participant-intake token, invitation link, OTP, atau endpoint intake terpisah.
+- Checkout gagal atomik bila field wajib salah/tidak lengkap atau kapasitas tidak tersedia.
+- Retry dengan Idempotency-Key sama tidak menggandakan Booking maupun peserta; grant akses dirotasi dan cookie diterbitkan ulang bila context cookie masih valid.
+- NIK lengkap tidak muncul pada log/audit umum; NIK dimasking pada tampilan biasa dan evidence privat dari domain lain tidak dapat diakses publik.
+- Upload authorization satu-object/write-only diuji pada SG-008 untuk bukti payout refund (`REFUND_PROOF`) dan lampiran Finance (`EXPENSE_ATTACHMENT`); `PAYMENT_PROOF` hanya ekstensi manual generik di luar NUN V1. Ini bukan bagian checkout identitas SG-001.
+- Checkout tidak bergantung pada scanner atau claim evidence. Kegagalan scanner diuji pada SG-008 dan tidak boleh membuat asset yang belum CLEAN dapat dipublikasikan/dipakai.
+- Retry/rollback/idempotency checkout mengikuti kontrak SG-001; expiry/cleanup upload privat mengikuti kontrak SG-008 untuk purpose yang memang menggunakannya.
+
+#### 2.7 Artefak upload identitas legacy pada schema SG-001 di main
+
+Migration SG-001 PR #40 menambahkan `PublicCheckoutContext`, `CheckoutParticipantSlot`, dan `TemporaryRestrictedUpload` untuk desain awal pengumpulan foto KTP. Keputusan Owner 9 Desember 2026 menghapus seluruh kebutuhan foto KTP pada NUN V1. Karena itu:
+
+- `PublicCheckoutContext` dan `CheckoutParticipantSlot` tetap digunakan untuk mengikat sesi checkout dan urutan peserta; keduanya bukan credential akun pelanggan.
+- M1A pada PR #128 telah menghapus `TemporaryRestrictedUpload`, field/relasi upload KTP, `KTP_FRONT`, dan deferred guard yang mewajibkan KTP evidence dari schema/migration `main`; tidak ada claim RestrictedEvidence KTP pada checkout NUN V1.
+- Sebelum deployment ke database klien, jalankan populated-database preflight M1A dan pastikan tidak ada data/object historis tanpa disposition yang sah. Tidak ada migration cleanup KTP tambahan yang perlu dibuat pada `main`.
+- BookingParticipant tetap menerima NIK sebagai string 16 digit, divalidasi dan dienkripsi server-side. NIK tidak menjadi primary key; tampilan biasa masked dan akses penuh memerlukan permission PII.
+- Bukti payout refund dan lampiran Finance tetap memakai MediaAsset purpose masing-masing; ini bukan upload KTP dan tidak dihapus oleh keputusan ini. Bukti pembayaran pelanggan Midtrans tidak diunggah; `PAYMENT_PROOF` hanya ekstensi manual generik di luar NUN V1.
+- Checkout attestation Booker tetap berada pada tingkat Booking/checkout; tidak ada attestation peserta individual atau alur wali.
+
+Migration cleanup, Prisma update, catalog assertion, dan pengujian PostgreSQL wajib selesai sebelum runtime checkout diimplementasikan. PR dokumentasi ini tidak mengubah schema/migration.
+
+### 7. SG-008 — MediaAsset purpose/domain classification
+
+> Rancangan kanonis terperinci: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/cms-media-purpose-isolation-design.md). Bagian ini hanya ringkasan tingkat tinggi; dokumen tersebut menjadi acuan utama untuk inventaris association, peta purpose, tahapan migration, strategi DB trigger, permission akses, penanganan kegagalan, dan pengujian.
+
+#### 7.1 Implemented schema baseline
+
+Migration Prisma/SQL `20261207150000_media_asset_purpose_isolation` menambahkan `MediaAsset.purpose`, `MediaAssetUploadIntent`, allowlist lima purpose, typed financial targets, penegakan identitas/purpose immutable, lima purpose-association triggers (gallery, page revision, site configuration revision, product draft media, dan travel-product revision media), financial claim binding, serta pemeriksaan publikasi berbasis purpose. Target `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS mengikat upload intent ke PaymentExceptionReturnPayoutAttempt yang dimiliki exception yang sama; typed financial-claim validation dijalankan saat attempt difinalisasi menjadi RETURN_FUNDS resolution setelah tabel attempt/resolution tersedia. Ini bukan purpose-association trigger. Migration Team Directory menambah satu purpose-association trigger untuk `team_member_profile_revision_media`, sehingga keluarga purpose-association berjumlah enam setelah target tersebut diterapkan. `RestrictedEvidenceRecord` tetap menjadi subsistem penyimpanan terenkripsi yang terpisah dan tidak boleh diubah menjadi `MediaAsset`.
+
+#### 7.2 Proposed V1 purpose vocabulary
+
+| Purpose | Owner and association paths |
+|---|---|
+| `CMS_CONTENT` | GalleryItem, PageRevisionMedia, SiteConfigurationRevisionMedia |
+| `CATALOG_CONTENT` | ProductMedia, TravelProductRevisionMedia |
+| `PAYMENT_PROOF` | PaymentSubmission.proof_media_asset_id |
+| `REFUND_PROOF` | RefundPayout.proof_media_asset_id |
+| `EXPENSE_ATTACHMENT` | Expense.attachment_media_asset_id |
+
+CMS and Catalog are intentionally separate. Same binary needed by both domains must be copied to a distinct MediaAsset/storage key; one asset cannot be shared cross-purpose. `OPERATIONAL_PRIVATE` is not included in V1 because no Operations/Crew MediaAsset association exists in the audited schema. Add it only with a concrete future association.
+
+Purpose is server-assigned and immutable. Visibility and scan_status remain independent. Financial proof/attachment asset references are one-to-one to prevent reusing the same file across PaymentSubmission, RefundPayout, or Expense; CMS_CONTENT/CATALOG_CONTENT may be reused within their own purpose. Public delivery accepts CMS_CONTENT or CATALOG_CONTENT only when CLEAN + PUBLIC + attached to the currently published revision owned by the corresponding domain.
+
+#### 7.3 Runtime and environment gates
+
+- Jalankan preflight read-only pada setiap target DB/storage yang sudah berisi data; simpan bukti hasil nol baris atau classification manifest yang ditandatangani dan diberi versi. Hentikan proses jika provenance ambigu, object hilang, checksum tidak cocok, atau penggunaan ulang lintas-purpose belum terselesaikan.
+- Implementasikan alur upload/complete/claim/read/delivery yang dibatasi per domain beserta cleanup worker menggunakan schema yang sudah digabung ke main; jangan membuat ulang migration SG-008 atau field purpose.
+- Select and verify storage/scanner/CDN/KMS adapters and staging capabilities before activation.
+- CMS list/read/attach sees CMS_CONTENT only; Catalog sees CATALOG_CONTENT only. Financial evidence remains RESTRICTED.
+- RestrictedEvidenceRecord/KTP is outside this matrix and never becomes MediaAsset.
+
+See SG-008 Runtime Implementation Specification for provider-neutral adapter and release requirements.
+
+
+## Booker dan participant identity field reconciliation
+
+<!-- consolidated-sections: docs/implementation/schema-design-reconciliation-identity-and-roster.md-fields -->
+
+> Field semantics dipetakan dari sumber schema; business policy tetap dirujuk ke Client Decisions.
+
+#### 2.2 Target field peserta
+
+Pertahankan enkripsi saat data tersimpan dan hindari identifier plaintext.
+
+| Target field | Tujuan | Aturan |
+|---|---|---|
+| `identity_document_type` | Jenis dokumen terkontrol, misalnya `NATIONAL_ID`, `PASSPORT` | Wajib untuk intake baru; kode tidak mengunci policy satu klien |
+| `identity_issuing_country_code` | Negara penerbit ISO 3166-1 alpha-2 | Wajib bila policy dokumen memerlukan konteks penerbit; nullable untuk data legacy |
+| `identity_reference_ciphertext` | Nomor/referensi dokumen terenkripsi | Pertahankan field yang ada; jangan menambahkan kolom NIK/paspor plaintext |
+| `registered_address_ciphertext` | Alamat terdaftar/tinggal terenkripsi bila diminta | Nama fisik canonical pada `main`; opsional pada level Core dan diwajibkan oleh policy NUN V1 |
+| `date_of_birth`, `gender_code` | Data profil peserta | Pertahankan semantik field saat ini; policy gender dapat dikonfigurasi terpisah bila klien masa depan berbeda |
+
+Jangan menyimpan pernyataan kewarganegaraan yang disimpulkan dari NIK/KTP. Jika kebutuhan bisnis masa depan memerlukan kewarganegaraan, modelkan sebagai atribut yang dikumpulkan dan diverifikasi secara terpisah, lengkap dengan asal/verifikasi datanya. Jenis dokumen atau negara penerbit tidak otomatis membuktikan kewarganegaraan.

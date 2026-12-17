@@ -4,7 +4,7 @@
 
 ## 1. Cara membaca
 
-Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permission, dan pengujian minimum. Detail payload mengikuti [Kontrak API V1](../api/api-contracts-v1.md); urutan lock dan rollback mengikuti [Spesifikasi Transaksi](../domain/transaction-specifications.md); status mengikuti [Katalog Lifecycle](../domain/status-lifecycle-catalog.md).
+Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permission, dan pengujian minimum. Detail payload mengikuti [Kontrak API V1](../api/api-contracts-v1.md); urutan lock dan rollback mengikuti [Spesifikasi Transaksi](../domain/transaction-specifications.md); status mengikuti [Katalog Lifecycle](../domain/domain-model-and-data-ownership.md).
 
 - **Public**: pengunjung/pemesan tanpa akun pelanggan.
 - **Admin**: staf dengan session aktif dan permission backend.
