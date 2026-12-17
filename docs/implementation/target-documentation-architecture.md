@@ -74,7 +74,7 @@
 - `docs/domain/postgresql-data-dictionary.md`
 - `docs/domain/postgresql-ddl-design.md`
 - `docs/domain/schema-implementation-status-and-readiness.md`
-- `docs/implementation/schema-design-reconciliation-identity-and-roster.md` — generic identity-document schema policy is a future D4/D8 design target, not NUN V1; roster, Booker integrity, CI note, and status content have been absorbed into canonical parents/T.
+- `docs/implementation/schema-design-reconciliation-identity-and-roster.md` — provenance source for generic identity-document policy target already incorporated into D4 Data Dictionary/DDL and D8 privacy boundary; roster, Booker integrity, CI note, and status content have been absorbed into canonical parents/T. Not a NUN V1 implementation requirement.
 - `docs/implementation/schema-gap-resolution-blueprint.md`
 - Bagian schema/invariant dari `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian schema/constraint dari `docs/implementation/backend-data-traceability.md`
