@@ -90,7 +90,7 @@ Dokumen berikut adalah sumber transisi/provenance yang belum menjadi parent/appe
 - [Backend Data Traceability](implementation/backend-data-traceability.md) — source mapping yang sedang diserap ke D3/D4/D5/D10.
 - [Booking Public Checkout Design](implementation/booking-public-checkout-design.md) — sumber detail checkout yang kontennya sudah diserap ke D2/D5/D7/D8/D10; tinggal provenance/disposition cleanup.
 - [Departure Crew Roster Specification](implementation/departure-crew-roster-specification.md) — source/provenance roster yang kontennya sudah diserap ke D3/D5/D6/D7/D8/D10; route-level CSRF remediation tetap menjadi blocker yang dilacak di T.
-- [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — provenance implementasi SG-008; kontrak runtime ada pada D9 parent dan progres ada pada T.
+- [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) — urutan implementasi dan activation gates; kontrak runtime ada pada D9 parent dan progres ada pada T.
 
 - [Matriks Rekonsiliasi Sumber](implementation/documentation-consolidation-assessment.md) — crosswalk section-level D1–D10; bahan sementara yang dihapus setelah konsolidasi dan final verification selesai.
 - [Target Arsitektur Dokumentasi](implementation/target-documentation-architecture.md) — struktur 10 keluarga domain dan appendix teknis.
