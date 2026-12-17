@@ -8,10 +8,10 @@ Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas k
 - [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md) — tabel, kolom, relasi, constraint, indeks, dan batas transaksi V1.
 - [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
 - [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
-- [Audit silang skema dan DDL](./schema-ddl-audit.md) — verifikasi cakupan 100 tabel/876 kolom pada main setelah SG-001, SG-003 scope closure, dan SG-008, migration chain, serta PostgreSQL catalog assertions.
-- [Kesiapan DDL dan keputusan terbuka](./ddl-readiness-and-open-decisions.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
-- [Katalog status dan lifecycle domain](./status-lifecycle-catalog.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
-- [Batas transaksi dan konsistensi](./transaction-and-state-boundaries.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
+- [Audit silang skema dan DDL](schema-implementation-status-and-readiness.md) — verifikasi riwayat baseline 100 tabel/876 kolom dan rekonsiliasi baseline `main` terkini (114 Prisma models/tables, 28 migration directories), migration chain, serta PostgreSQL catalog assertions.
+- [Kesiapan DDL dan keputusan terbuka](schema-implementation-status-and-readiness.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
+- [Katalog status dan lifecycle domain](domain-model-and-data-ownership.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
+- [Batas transaksi dan konsistensi](transaction-specifications.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
 - [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md) — urutan operasi atomik untuk Booking, kapasitas, pembayaran, refund, reschedule, expiry, dan Outbox.
 
 ## Blueprint implementasi

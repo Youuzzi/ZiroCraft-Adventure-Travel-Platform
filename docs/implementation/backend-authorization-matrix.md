@@ -24,7 +24,7 @@
 - `legal_hold.manage` hanya mengizinkan pembuatan/penutupan case dan pengaitan subject yang eksplisit. Setiap subject harus berada dalam scope instalasi dan memiliki `RetentionSubject` valid; create/close wajib reason, authority reference bila relevan, fresh step-up, AuditEvent, idempotency, serta transaksi atomik sesuai lock order. Permission ini tidak memberi hak mengubah `RetentionAssignment` atau menjalankan DELETE/ANONYMIZE/ARCHIVE.
 - `retention_policy.manage` hanya mengelola metadata policy melalui DRAFT → ACTIVE → RETIRED. Approval tidak boleh mengubah assignment snapshot yang sudah dibuat. Policy ACTIVE wajib memiliki basis, approver, effective period, action, dan durasi yang disetujui; tidak ada endpoint Admin untuk memaksa due date atau mengubah assignment.
 - `RetentionAssignment` hanya dibuat oleh trusted lifecycle service dari event sumber yang tervalidasi. Public checkout, Booker, CMS, dan Admin tidak boleh mengirim/menentukan `retentionStartedAt`, `dueAt`, `policyVersion`, `retentionBasisSnapshot`, `retentionActionSnapshot`, atau status assignment.
-- Claim, process, retry, resume, dan completion Retention Worker adalah internal workload operations melalui queue/job consumer; tidak ada public/Admin HTTP endpoint untuk menjalankan destructive worker. Workload identity terpisah dari sesi Admin dan hanya diberi akses minimum ke assignment/subject/hold/outbox/audit yang diperlukan.
+- Claim, process, retry, resume, dan completion Retention Worker adalah internal workload operations melalui queue/job consumer; tidak ada public/Admin HTTP endpoint untuk menjalankan destructive worker. Worker memakai principal internal trusted bootstrap per instalasi, terpisah dari sesi Admin, dengan capability khusus untuk handler retention dan akses minimum ke assignment/subject/hold/outbox/audit.
 - Worker wajib fail-closed bila identity, assignment provenance, due timestamp, typed source, atau Legal Hold tidak dapat diverifikasi. Outbox replay umum tidak boleh melewati pemeriksaan Legal Hold pada setiap target eksternal.
 
 ## 2. Actor dan konteks akses
@@ -34,7 +34,7 @@
 | Pengunjung publik | Anonim | Site/Catalog yang telah dipublikasikan, pembacaan ketersediaan, pembuatan Request/Booking publik; akses privat mengikuti capability terpisah |
 | Booker | Cookie `PublicBookingAccessGrant` yang valid untuk satu Booking | Ringkasan aman Booking dan instruksi/status pembayaran Midtrans; tidak memiliki upload bukti, PaymentSubmission, binary evidence, Finance, atau PII peserta |
 | Admin staff | User + session + effective permissions | Hanya resource/action yang diizinkan; scope berdasarkan modul dan konteks resource |
-| System worker | Workload identity | Hanya job/action yang diberikan service permission; tidak menggunakan akun Admin manusia |
+| System worker | Principal internal non-human dari trusted bootstrap per instalasi | Hanya job/action yang diberikan capability handler; tidak menggunakan akun Admin manusia atau identitas dari caller |
 | Payment provider | Verified provider identity/signature | Hanya callback/event yang sesuai integrasi aktif; tidak dapat memilih status internal |
 | Authorized authority recipient | Bukan actor aplikasi | Penerima disclosure; identitas, legal basis, scope dan keputusan dicatat oleh Admin berwenang |
 
@@ -42,7 +42,7 @@
 
 - V1 menjalankan satu backend dan satu database operasional per klien; instalasi adalah security/tenant boundary. Tidak ada cross-installation query atau shared tenant table. Konteks instalasi ditentukan deployment/host routing yang tervalidasi, bukan `tenantId`, `X-Tenant-*`, `installationId`, atau resource ID yang dikirim client.
 - Setiap request tetap memverifikasi resource ownership/relationship terhadap database instalasi aktif. Foreign resource ID, mismatched owner, unknown host, atau resource dari instalasi lain harus menghasilkan deny/not-found tanpa enumeration dan tanpa fallback ke instalasi lain.
-- System worker memakai principal non-human yang berbeda per workload class dan per instalasi. Principal diverifikasi dari trusted bootstrap atau workload authentication; `actor_reference`/queue payload tidak dapat mengautentikasi dirinya sendiri. Hak worker dibatasi capability dan typed resource scope; tidak ada role Admin, impersonation User, atau privilege lintas instalasi.
+- Worker in-process V1 memakai satu principal `SYSTEM_WORKER` non-human stabil per instalasi dari trusted bootstrap. Capability dan typed resource scope tetap dibatasi per handler/job type; `actor_reference`/queue payload tidak mengautentikasi dirinya sendiri. Media Runtime mempertahankan database capability roles sempit yang ditegakkan SQL grants/triggers untuk scan/variant/delivery/public-read/cleanup serta cache invalidation provider-only; ini bukan service deployment terpisah. `media_retention_manager` hanya untuk provisioning assignment retensi yang disetujui. Tidak ada role/credential per job generik lain tanpa kebutuhan privilege yang nyata. Jika kelak worker dipisah menjadi proses/service deployment independen, provision principal tersendiri untuk batas proses tersebut.
 - Payment provider hanya memperoleh kemampuan mengirim callback terautentikasi untuk merchant/environment instalasi yang terikat. Signature/provider identity diverifikasi sebelum event lookup; payload tidak boleh memilih tenant, User, Booking, atau status internal. Callback yang valid secara kriptografis tetapi tidak cocok dengan order/resource lokal dikarantina/ditolak, bukan dicari pada instalasi lain.
 - Jika kelak shared-database multi-tenant ditawarkan, wajib ada ADR terpisah yang menetapkan tenant context propagation, database row-level isolation, tenant-scoped unique/FK constraints, worker/provider scope, backup/restore, dan adversarial cross-tenant tests. Hal itu bukan asumsi atau permission V1.
 
@@ -60,7 +60,7 @@
 - `offerCode` dan `offerReference` hanya locator; keduanya tidak memberi otorisasi tanpa cookie grant yang valid.
 - Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
-- Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. Persistence migration dan runtime grant/read/accept/decline belum tersedia; jangan menyatakan endpoint siap sebelum implementasi dan pengujian.
+- Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. Persistence `PublicPrivateTripRequestAccessGrant` telah tersedia pada schema/migration `main` melalui M2A. Runtime cookie issuance, public read/accept/decline, revocation, dan E2E tetap harus diverifikasi; jangan menyatakan endpoint siap hanya berdasarkan persistence.
 ## 3. Permission catalog dan resource scope
 
 | Domain / permission | Operasi yang diizinkan | Resource scope dan pembatasan |
@@ -193,14 +193,29 @@
 | `evidence.restricted.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
 | `evidence.disclose` | Mengungkapkan Restricted Evidence kepada penerima berwenang bila capability diaktifkan | Opsional; verifikasi kewenangan/dasar hukum, subject scope, dan penerima; audit sebelum/bersamaan disclosure; tidak diaktifkan pada NUN V1 |
 
-### 3.1 Kontrak delegation dan role lifecycle
+### 3.1 Baseline grants Owner dan Admin untuk CMS/Media
+
+ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Role adalah kumpulan permission; setiap request tetap diperiksa oleh backend.
+
+| Role sistem | Grants CMS/Media |
+|---|---|
+| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
+| `ADMIN` | Seluruh permission `cms.page.*` dan `cms.team_member.*`, serta `cms.media.read` dan `cms.media.upload`. Tidak mendapat `cms.media.manage` secara default. |
+
+- `cms.media.manage` mencakup rescan dan persetujuan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC. Aksi ini dipisahkan dari hak mengedit atau menerbitkan konten; baseline hanya memberikannya kepada Owner.
+- Kedua role baseline ini tidak memperoleh permission `booking.*`, `payment.*`, `finance.*`, `scheduling.*`, atau `evidence.*`. Hak operasional, pembayaran, Finance, dan data sensitif harus diberikan melalui role/permission domain tersendiri.
+- `OWNER` adalah Owner pada instalasi klien, bukan Platform Administrator. Owner tidak otomatis memperoleh seluruh hak operasional.
+- Migration hanya membuat katalog permission, role sistem, dan relasi `role_permissions`. Migration tidak membuat akun Owner/Admin dan tidak menambahkan baris `user_roles`; provisioning akun tetap dilakukan melalui jalur bootstrap yang terotorisasi.
+- Role grants dapat diperluas secara eksplisit oleh migration domain berikutnya. Tidak ada pewarisan permission lintas domain hanya berdasarkan nama role.
+
+### 3.2 Kontrak delegation dan role lifecycle
 
 - `identity.role.read` hanya membaca katalog role/permission yang aman dan current grants; tidak menampilkan secret atau data internal.
 - `identity.role.manage` hanya mengelola assignment `user_roles` untuk role yang sudah ada. Role/permission catalog dan `role_permissions` dikelola ZiroCraft melalui deployment seed/migration, bukan Admin runtime.
 - Actor hanya boleh memberikan role yang tercantum dalam delegation allowlist dan seluruh permission efektif role target harus berada di dalam delegation ceiling actor. Permission `identity.role.manage` sendiri tidak berarti boleh mendelegasikan semua role.
 - Grant/revoke ke akun sendiri ditolak. Target harus user yang ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak memperoleh effective permissions.
 - Invitation create/resend/revoke memakai `identity.user.invite`, reason, Idempotency-Key, expiry, single-use token hash, dan audit. Role grant bukan bagian invitation payload.
-- Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING), AuditEvent, dan invalidasi permission cache. Login/MFA/session guard selalu memeriksa status User terkini.
+- Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING) dan AuditEvent. Authenticated request membaca ulang status User dan effective permission dari database; runtime V1 tidak memakai permission cache lintas-request yang memerlukan invalidasi.
 - Reactivate hanya menerima SUSPENDED; session lama tidak pernah dipulihkan. DISABLED terminal.
 - `identity.session.revoke` hanya untuk target user lain dan tidak menggantikan logout self-session. Self-suspend/self-disable ditolak.
 - MFA enrollment, login challenge, step-up, dan recovery-code rotation adalah current-user self-service yang diotorisasi melalui kepemilikan session aktif; tidak memerlukan staff RBAC grant. Recovery rotation tetap memerlukan full session, same-session fresh TOTP step-up, rate limit, dan AuditEvent.
@@ -217,14 +232,14 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Capability | Separation rule |
 |---|---|
 | CMS authoring | Boleh create/update draft; publish dapat dipisahkan sebagai permission tersendiri |
-| Catalog/pricing | Pengelola katalog tidak otomatis mendapat Payment verification atau Finance |
+| Catalog/pricing | Pengelola katalog tidak otomatis mendapat `payment.exception.resolve` atau Finance; tidak ada customer-proof verification pada NUN V1 Midtrans |
 | Booking operations | Booking read/review tidak otomatis memberi PII full identity |
-| Payment verification | Terpisah dari refund approval dan refund payout |
-| Refund approval vs payout | Sebaiknya dipisahkan untuk dual control; jika instalasi memilih satu actor, wajib keputusan eksplisit dan audit tambahan |
+| Pengakuan pembayaran Midtrans | Callback/Get Status tervalidasi dan rekonsiliasi Admin atas dana nyata; tidak memakai verifikasi bukti pelanggan. `PaymentVerification` hanya generic manual-payment extension |
+| Refund approval vs payout | ZiroCraft menetapkan separation melalui permission/RBAC sesuai threat-risk dan kebutuhan audit; bukan keputusan bisnis yang perlu diminta kepada NUN. Identitas aktor berbeda hanya diwajibkan bila kebijakan instalasi menerapkannya |
 | Finance | Tidak memiliki write permission ke Booking/Payment source of truth |
 | Finance reporting | `finance.read`, `finance.report.read`, `finance.report.export`, dan `finance.report.download` adalah capability terpisah; tidak saling memberi akses implisit. Export job status tetap requester/resource-scoped; download memerlukan permission tersendiri dan fresh step-up. |
 | Finance recordkeeping | Expense create/void, FinanceAdjustment create/reversal, reconciliation create/reversal adalah permission terpisah; tidak memberi hak mengubah Booking/Payment/Refund source facts. Void/adjustment/reconciliation wajib reason, step-up sesuai matrix, idempotency, dan AuditEvent. |
-| Finance vs Payment operations | Finance permissions tidak memberi `payment.submission.verify`, `payment.exception.resolve`, `payment.refund.approve`, atau `payment.refund.payout`; Payment permissions juga tidak memberi Finance report/export/download. |
+| Finance vs Payment operations | Finance permissions tidak memberi `payment.submission.verify` (generic manual-payment extension), `payment.exception.resolve`, `payment.refund.approve`, atau `payment.refund.payout`; Payment permissions juga tidak memberi Finance report/export/download. `payment.submission.verify` tidak diberikan pada NUN V1 Midtrans. |
 | Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
 | Identity administration | Role grant terbatas pada delegation boundary; tidak dapat menaikkan privilege sendiri |
 | Restricted evidence | Capability generik opsional dan nonaktif pada NUN V1; jika diaktifkan instalasi lain, search metadata hanya melalui Booking/participant/Departure scope; file access terpisah, subject-scoped, step-up + reason + audit; tidak ada folder global/bulk export |
@@ -285,12 +300,12 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - `finance.read`-only actor mencoba membaca report atau membuat/mengunduh export tanpa permission terpisah → deny.
 - `finance.report.export` actor mencoba download tanpa `finance.report.download`, fresh step-up, requester/resource scope, atau sebelum SUCCEEDED/sebelum expiry → deny.
 - Finance actor mencoba resolve PaymentException, approve/payout refund, atau mengubah source Booking/Payment → deny kecuali capability domain tersebut diberikan secara eksplisit.
-- Payment verifier mencoba approve/payout refund tanpa permission terpisah → deny.
+- Generic manual-payment verifier (bila capability diaktifkan pada instalasi lain) mencoba approve/payout refund tanpa permission terpisah → deny.
 - Manifest reader mencoba full identity/evidence → masked/deny.
 - User mencoba mengubah permission dirinya melewati delegation boundary → deny.
 - Actor mencoba grant role yang tidak dapat didelegasikan atau yang permission set-nya melampaui delegation ceiling → deny.
 - Admin mencoba mengubah role/permission catalog atau role_permissions melalui runtime API → deny.
-- Role revoke harus menghilangkan effective permission pada request berikutnya; stale permission cache tidak boleh mempertahankan akses.
+- Role revoke harus menghilangkan effective permission pada request berikutnya karena assignment dibaca ulang dari database; runtime V1 tidak memakai permission cache lintas-request.
 - Public client mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
 - Worker identity mencoba endpoint Admin manusia atau operasi di luar job scope → deny.
 - Missing/stale step-up pada aksi sensitif → deny.
@@ -328,7 +343,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 ### Isolasi purpose media
 
-> Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [SG-008 Design V1](./sg-008-cms-media-purpose-isolation-design.md).
+> Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [SG-008 Design V1](./cms-media-purpose-isolation-design.md).
 
 
 CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. NUN V1 tidak membuat PAYMENT_PROOF untuk transaksi Midtrans; PAYMENT_PROOF hanya generic manual-payment extension. Refund/PaymentException payout menggunakan REFUND_PROOF, dan Finance expense menggunakan EXPENSE_ATTACHMENT melalui alur server-side. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. Migration SG-008, backfill aman, lima purpose-association trigger baseline dari 13 trigger SG-008, serta trigger keenam untuk Team Directory pada migration target harus diverifikasi sebelum runtime media CMS/Catalog diaktifkan.
@@ -356,7 +371,7 @@ Finance proof read resolution stays source-specific and read-only. Before delete
 
 - Installation scope adalah batas deployment yang dipilih server dari konfigurasi runtime/connection binding yang tervalidasi. Client tidak dapat memilih atau override scope melalui tenantId, installationId, Host, forwarded host, query, cookie tambahan, atau header custom.
 - V1 mengisolasi klien melalui backend/database/secrets/storage/provider credentials terpisah. Tidak ada shared-database tenant partitioning V1. Di dalam satu instalasi, seluruh use case tetap memvalidasi ownership/resource scope dan relasi aggregate; identifier yang valid bukan bukti akses.
-- Workload identity merupakan actor terpisah dari Admin dan Provider. Setiap worker memiliki identity unik, audience dan action scope terbatas, credential berumur pendek/rotatable/revocable, dan DB grants minimum. Tidak ada generic worker identity yang dapat memanggil semua internal command. Outbox event/payload tidak mengautentikasi pengirim.
+- Workload identity merupakan actor terpisah dari Admin dan Provider. Worker in-process V1 memakai principal internal per instalasi dengan capability/action scope terbatas per handler; Outbox event/payload tidak mengautentikasi pengirim. Credential audience-bound, rotatable/revocable, dan principal per proses baru diwajibkan jika worker kelak benar-benar dipisah ke deployment independen. DB/secret access tetap dibatasi pada kebutuhan runtime.
 - Provider actor hanya dapat masuk melalui adapter callback terdaftar dengan provider-specific signature/authentication dan merchant/environment binding. Payload tidak dapat memilih installation, tenant, actor, role, permission, Booking state, atau resource owner. Adapter mencari internal instruction/order binding dan menolak mismatch.
 - Trusted proxy hanya mengubah request context setelah peer lolos konfigurasi trust; X-Forwarded-* dari client langsung diabaikan/ditolak. Canonical host/origin berasal dari allowlist konfigurasi instalasi.
 - Browser cookie mutation wajib memenuhi CSRF token yang terikat session/capability dan Origin/Referer allowlist. Tidak ada bypass berdasarkan public route, login, atau endpoint yang dianggap low risk. Server-to-server routes memakai workload/provider authentication dan tidak menerima cookie session.

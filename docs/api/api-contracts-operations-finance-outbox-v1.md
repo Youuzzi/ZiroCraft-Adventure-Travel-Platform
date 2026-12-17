@@ -2,7 +2,23 @@
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Status per 12 Desember 2026: dokumen ini tetap menjadi kontrak API canonical. Backend M2E, M3E, dan M3F telah 100% selesai dalam scope modul dan merged melalui PR #129. M3B PaymentException telah merged melalui PR #123; M3B2 RefundPayoutException diimplementasikan pada PR #133. M2E memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding; M3F memakai allowlist source context dan source existence guard. Endpoint lain tetap berstatus rancangan sampai implementasi dan pengujiannya tersedia.
+> Status per 15 Desember 2026: dokumen ini tetap menjadi kontrak API canonical. Backend M2E, M3E, dan M3F telah selesai dalam scope modul dan merged melalui PR #129. M3B PaymentException dan M3B2 RefundPayoutException telah tersedia pada `main` melalui PR #123 dan PR #133. M2E memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding; M3F memakai allowlist source context dan source existence guard. Endpoint lain tetap berstatus rancangan sampai implementasi dan pengujiannya tersedia.
+
+**Batas bukti keamanan `main`:** `Origin` middleware global memeriksa origin mutasi, tetapi bukan pengganti synchronizer-token CSRF. `CrewProfilesController`, `CrewRosterController`, `ExpenseVoidController`, `FinanceAdjustmentController`, dan `PaymentExceptionsController` belum memasang `CsrfGuard`, serta tidak ditemukan global CSRF `APP_GUARD`. Ini adalah gap penerapan terhadap persyaratan cookie-authenticated mutation; guard/service CSRF yang tersedia pada route lain tidak membuktikan proteksi controller tersebut. Test route-level CSRF untuk mutasi ini juga belum ditemukan. Temuan ini tidak membuktikan exploit; remediasi dan validasi security dibawa sebagai gap Backend/Security.
+
+### 1.1 Subset route runtime yang diverifikasi pada `origin/main`
+
+Daftar berikut adalah subset controller yang source-nya tersedia, bukan pernyataan bahwa keseluruhan kontrak Operations/Finance telah diimplementasikan:
+
+| Modul | Route pada `main` yang ditemukan | Source pembanding | Batas bukti |
+|---|---|---|---|
+| CrewProfile | `GET/POST /admin/crew`, `GET /admin/crew/:crewProfileId/private-contact`, `PUT /admin/crew/:crewProfileId`, `POST /admin/crew/:crewProfileId/deactivate` | [crew-profiles.controller.ts](../../apps/api/src/modules/operations/crew-profiles/crew-profiles.controller.ts) | Controller memasang session dan permission guards; CSRF belum terpasang. Keberadaan service tidak membuktikan seluruh authorization-negative/E2E behavior. |
+| Crew roster M2E | `GET/POST /admin/operations/departures/:departureId/crew-roster`, `PUT/DELETE /admin/operations/departures/:departureId/crew-roster/:entryId` | [crew-roster.controller.ts](../../apps/api/src/modules/operations/crew-roster/crew-roster.controller.ts) | Controller memasang session dan permission guards; CSRF belum terpasang. Persistence M2E ada di `main`; tidak mencakup attendance atau CrewAssignment. |
+| Expense M3E | `POST /admin/finance/expenses/:expenseId/void` | [expense-void.controller.ts](../../apps/api/src/modules/expense-void/expense-void.controller.ts) | Route void tersedia; daftar/list/create Expense dan lampiran Media runtime bukan bagian controller ini. CSRF belum terpasang. |
+| FinanceAdjustment M3F | `POST /admin/finance/adjustments` | [finance-adjustment.controller.ts](../../apps/api/src/modules/finance-adjustment/finance-adjustment.controller.ts) | Route create append-only tersedia; list/read route yang tercantum dalam kontrak masih target. CSRF belum terpasang. |
+| Finance reconciliation M3C | `GET/POST /admin/finance/reconciliations`, `POST /admin/finance/reconciliations/:reconciliationId/reverse` | [finance-reconciliation.controller.ts](../../apps/api/src/modules/finance-reconciliation/finance-reconciliation.controller.ts) | Route create/reverse memasang `CsrfGuard`; provider statement import dan E2E operasional tetap belum terbukti. |
+| PaymentException | Route list/detail, create return-payout attempt, mark unknown/fail/succeed attempt, dan resolution di bawah `/admin/payment-exceptions` | [payment-exceptions.controller.ts](../../apps/api/src/modules/payment-exceptions/payment-exceptions.controller.ts) | Controller tersedia pada `main`; CSRF belum terpasang. Ini tidak membuktikan integrasi Midtrans atau payout provider. |
+| RefundPayoutException M3B2 | List/create, proof upload intent, verify/reject, dan proof read di bawah `/admin/refunds/:refundId/payout-exceptions` | [refund-payout-exceptions.controller.ts](../../apps/api/src/modules/refund-payout-exceptions/refund-payout-exceptions.controller.ts) | Controller tersedia pada `main` dan memakai CSRF pada mutasi; completion/scanning Media Runtime tetap PR-ONLY, bukan kemampuan `main`. |
 
 ## 1. Prinsip
 
@@ -92,7 +108,7 @@ Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi,
 | PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key`, `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
 | DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key` | Menghapus entri roster aktif; AuditEvent wajib dibuat |
 
-Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md).
 
 ### 4.3 Kru aktual selama eksekusi — di luar NUN V1
 
@@ -289,7 +305,7 @@ Permission code merupakan capability; pemetaan role NUN tetap menjadi konfiguras
 7. Tetapkan Finance metric definitions dan export policy; jangan mengasumsikan accounting formal.
 
 
-SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Backend CRUD roster SG-004, private-contact endpoint, dan Departure History roster snapshot sudah tersedia pada `main` melalui PR #129. M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/sg-004-minimal-departure-crew-roster-specification.md).
+SG-003 tidak memiliki persistence PRE_TRIP; template checklist hanya ON_TRIP/POST_TRIP. Backend CRUD roster SG-004, private-contact endpoint, dan Departure History roster snapshot sudah tersedia pada `main` melalui PR #129. M2E memakai installation scope + exact Departure/entry binding sesuai database terisolasi per client. Lihat [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md).
 
 
 ## 12. Finance attachment binary read and archive resolution

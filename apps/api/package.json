@@ -11,7 +11,9 @@
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "finance:reconciliation:import": "node dist/commands/finance-reconciliation-import.js"
+    "finance:reconciliation:import": "node dist/commands/finance-reconciliation-import.js",
+    "identity:bootstrap:first-owner": "node dist/commands/first-owner-bootstrap.js",
+    "backup:runtime": "node dist/commands/backup-runtime.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
@@ -23,7 +25,9 @@
     "class-validator": "0.14.3",
     "helmet": "8.1.0",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
   },
   "devDependencies": {
     "@nestjs/cli": "12.0.15",

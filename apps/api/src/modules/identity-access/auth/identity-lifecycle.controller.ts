@@ -1,5 +1,6 @@
 import {
   Body,
+  Get,
   Controller,
   Headers,
   Header,
@@ -27,6 +28,7 @@ import { CsrfGuard } from '../security/csrf.guard.js';
 import { IdentityLifecycleService } from './identity-lifecycle.service.js';
 import {
   AcceptIdentityInvitationDto,
+  IdentityRoleAssignmentDto,
   ConfirmPasswordResetDto,
   CreateIdentityInvitationDto,
   IdentityLifecycleReasonDto,
@@ -39,6 +41,56 @@ export class IdentityLifecycleController {
     private readonly lifecycle: IdentityLifecycleService,
     private readonly rateLimit: RateLimitService,
   ) {}
+
+  @Get('admin/roles')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, PermissionsGuard)
+  @RequirePermissions('identity.role.read')
+  async getRoleCatalog() {
+    return this.lifecycle.getRoleCatalog();
+  }
+
+  @Get('admin/users/:userId/roles')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, PermissionsGuard)
+  @RequirePermissions('identity.role.read')
+  async getUserRoleAssignments(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.lifecycle.getUserRoleAssignments(userId);
+  }
+
+  @Post('admin/users/:userId/roles/:roleCode/grant')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.role.manage')
+  @RequireStepUp(300)
+  async grantRole(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('roleCode') roleCode: string,
+    @Body() body: IdentityRoleAssignmentDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.grantRole(userId, roleCode, body.reason, key, user.userId, auditRequestContext(request));
+  }
+
+  @Post('admin/users/:userId/roles/:roleCode/revoke')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.role.manage')
+  @RequireStepUp(300)
+  async revokeRole(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('roleCode') roleCode: string,
+    @Body() body: IdentityRoleAssignmentDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.revokeRole(userId, roleCode, body.reason, key, user.userId, auditRequestContext(request));
+  }
 
   @Post('admin/users/invitations')
   @Header('Cache-Control', 'no-store')

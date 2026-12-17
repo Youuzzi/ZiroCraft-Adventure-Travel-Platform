@@ -57,14 +57,14 @@ Contoh: satu pemesan memilih tiga peserta.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
 8. Pemesan memilih FULL 100% atau DEPOSIT_AND_BALANCE dengan satu DP agregat pada tingkat Booking tepat 50%, lalu satu pelunasan collectibleBalance peserta ACTIVE; semua produk Open Trip dan Private Trip mendukung DP. Jika peserta CANCELLED, unpaid remainingAmount langsung dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share mengikuti refund policy snapshot. Metode target QRIS, Virtual Account, dan e-Wallet melalui Midtrans. Metode hanya ditampilkan setelah akun merchant NUN diverifikasi, dikonfigurasi, dan diuji. Frontend hanya menawarkan DP tetap 50%; backend menghitung nominal DP dari total Booking. Tidak ada persentase DP lain atau nominal bebas.
 9. Setelah Booking dibuat, pemesan tetap berada di website NUN dan diarahkan ke halaman pembayaran internal website yang terhubung ke Booking. Di halaman tersebut pemesan melihat instruksi/metode Midtrans, melakukan pembayaran melalui metode yang tersedia pada akun merchant, lalu memeriksa status pembayaran. NUN V1 tidak menyediakan input referensi transfer manual, upload bukti pelanggan, PaymentSubmission, atau PAYMENT_PROOF. Tidak ada payment link terpisah atau redirect ke halaman pembayaran eksternal sebagai alur V1.
-10. Sistem menampilkan status pembayaran (misalnya menunggu verifikasi) di website. Pelunasan wajib paling lambat H-3 sebelum keberangkatan. Admin memverifikasi melalui Admin Dashboard.
+10. Sistem menampilkan status pembayaran di website. Status transaksi diperbarui dari callback Midtrans tervalidasi dan rekonsiliasi Get Status server-to-server. Admin hanya melakukan rekonsiliasi manual bila transaksi nyata belum tercermin atau terdapat exception; bukan verifikasi rutin atas bukti pembayaran pelanggan. Pelunasan wajib paling lambat H-3 sebelum keberangkatan.
 11. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
 Jika transaksi gagal, semua perubahan harus dibatalkan. Jika kuota berubah sebelum commit, permintaan ditolak dan pemesan diminta memilih ulang. Tidak boleh terjadi kelebihan kapasitas.
 
 ## 4. Pemesanan Private Trip
 
-Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam paket One Day Trip/Tektok maupun Camping, termasuk dicantumkan dalam harga paket atau quotation jika sesuai itinerary. Ini tidak berarti NUN ADVENTURE membuka layanan rental kendaraan mandiri. Penginapan dapat dicantumkan sebagai komponen quotation Private Trip Camping bila diperlukan itinerary; pengelolaan inventaris/reservasi penginapan mandiri tetap di luar V1. One Day Trip dan Tektok adalah dua label untuk format perjalanan yang sama, bukan dua jenis produk dengan aturan berbeda.
+Transportasi dapat disediakan sebagai fasilitas atau komponen layanan dalam paket One Day Trip maupun Camping, termasuk dicantumkan dalam harga paket atau quotation jika sesuai itinerary. Ini tidak berarti NUN ADVENTURE membuka layanan rental kendaraan mandiri. Penginapan dapat dicantumkan sebagai komponen quotation Private Trip Camping bila diperlukan itinerary; pengelolaan inventaris/reservasi penginapan mandiri tetap di luar V1. Nama resmi format perjalanan satu hari adalah One Day Trip. Istilah atau label alternatif lain tidak digunakan sebagai nama produk.
 
 1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta/rombongan, dan titik kumpul.
 2. Jika kebutuhan sesuai paket standar publik dan jadwal tersedia, pelanggan dapat melanjutkan pemesanan dengan harga yang ditampilkan.
@@ -121,6 +121,16 @@ Pembatalan Departure oleh NUN sebelum trip dimulai karena cuaca/force majeure/ku
 7. Setelah perjalanan, petugas mencatat penyelesaian dan catatan operasional relevan.
 8. Penyelesaian perjalanan tidak mengubah fakta pembayaran secara implisit.
 
+### 7.1 Batas operating model V1
+
+Core menyediakan hanya kemampuan yang memerlukan dukungan sistem; aktivitas yang dapat ditangani NUN melalui komunikasi dan SOP tetap manual. Konten dan keputusan operasional khusus NUN tetap menjadi tanggung jawab NUN, sedangkan Core menyediakan struktur, validasi, penyimpanan, dan penyajian yang telah ditetapkan pada kontrak masing-masing. Panduan packing/perlengkapan adalah konten editorial paket/CMS yang sudah ada; jangan membuat modul CMS kedua, inventaris perlengkapan, assignment per barang, pengadaan, fulfillment, atau surcharge perlengkapan.
+
+Koordinasi PRE_TRIP dilakukan NUN melalui WhatsApp/telepon dan SOP offline. Core tidak menyediakan checklist atau readiness state PRE_TRIP, konfirmasi wajib, upload center persiapan biasa, approval/reopen workflow, pengingat otomatis, atau otomasi WhatsApp. NUN menghubungi peserta, mengirim pengingat, menyampaikan titik kumpul/jadwal, mengonfirmasi rencana kedatangan, dan menangani keterlambatan/ketidakhadiran. Data identitas sensitif, NIK, alamat, dan kesehatan tidak dibagikan pada grup komunikasi. NUN V1 mengumpulkan NIK sebagai teks pada checkout; tidak ada foto/scan KTP atau upload identitas melalui Restricted Evidence.
+
+Manifest Departure adalah read model peserta terdaftar dari Booking `CONFIRMED` dan `CapacityAllocation` eligible. Manifest bukan bukti kehadiran; Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, dan allocation `RELEASED` tidak masuk manifest aktif. Tidak ada attendance/check-in, present/absent, actual-departure, attendance row, atau Operations attendance port. Departure History hanya menyimpan snapshot referensi peserta terdaftar dan tidak menyatakan hadir/berangkat.
+
+Roster adalah catatan administratif kru yang direncanakan NUN per Departure: Admin memilih `CrewProfile` aktif, mengisi `role_label` teks bebas yang dapat diedit, dan catatan opsional non-sensitif. Roster dibatasi scope Departure Admin dan tunduk pada permission/audit. Tidak ada kru self-service/acceptance, state PLANNED/CONFIRMED/ACTUALIZED/WITHDRAWN/CANCELLED, katalog role wajib, multi-role/overlap/buffer engine, notifikasi otomatis, atau handoff ke `TripExecution`. Konfirmasi, ketersediaan, penggantian, dan komunikasi kru dilakukan Admin secara offline. `CrewAssignment` tetap fakta kru aktual yang terikat pada `TripExecution`, deferred, dan tidak digunakan/dibuat/diekspose pada NUN V1. Konten CMS, Booking, Scheduling, Operations, dan Payment tetap dimiliki domain masing-masing; Payment tidak menulis data Operations.
+
 ## 8. Pengelolaan konten
 1. Content Editor membuat atau mengubah Page statis dan SiteConfiguration melalui template/field yang diizinkan; mengelola FAQ, navigasi, galeri, dan media sesuai kontrak.
 2. Profil tim/pemandu dikelola sebagai aggregate/revision CMS khusus `TeamMemberProfile`, terpisah dari Page statis dan `CrewProfile` operasional; Article bukan bagian CMS V1.
@@ -132,7 +142,7 @@ Pembatalan Departure oleh NUN sebelum trip dimulai karena cuaca/force majeure/ku
 
 ## 9. Finance
 
-Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/subdomain tersendiri pada V1. Aksesnya menggunakan permission Finance yang independen dari permission CMS. Rincian origin dan batas akses berada di [arsitektur website publik, admin, dan Finance](../architecture/public-admin-finance-architecture.md).
+Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/subdomain tersendiri pada V1. Aksesnya menggunakan permission Finance yang independen dari permission CMS. Rincian origin dan batas akses berada di [arsitektur website publik, admin, dan Finance](../architecture/backend-system-architecture.md).
 1. Finance membaca transaksi dan pembayaran sesuai izin.
 2. Finance mencatat biaya operasional beserta kategori, tanggal, nominal, catatan, dan lampiran bila dibutuhkan.
 3. Sistem menyajikan ringkasan pemasukan, pengeluaran, dan selisih per periode.
@@ -151,7 +161,7 @@ Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/
 
 ## 11. Ringkasan status domain
 
-Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/status-lifecycle-catalog.md). Dokumen ini hanya ringkasan alur; keputusan bisnis yang telah dikonfirmasi harus mengikuti [Register Keputusan Bisnis](./client-decisions-and-open-items.md), sedangkan detail atribusi pembayaran per peserta mengikuti spesifikasi transaksi dan Data Dictionary.
+Allowlist teknis dan state machine baseline ditetapkan pada [Katalog Status dan Lifecycle](../domain/domain-model-and-data-ownership.md). Dokumen ini hanya ringkasan alur; keputusan bisnis yang telah dikonfirmasi harus mengikuti [Register Keputusan Bisnis](./client-decisions-and-open-items.md), sedangkan detail atribusi pembayaran per peserta mengikuti spesifikasi transaksi dan Data Dictionary.
 
 ### Pemesanan
 - PENDING_PAYMENT — menunggu pembayaran sesuai skema yang dipilih.
@@ -195,3 +205,151 @@ Setiap alur akan memiliki diagram transisi dan pengujian jalur berhasil, validas
 ## 13. Referensi keputusan klien
 
 Keputusan bisnis V1 yang CONFIRMED serta item onboarding/konfigurasi non-blocking dirangkum pada [Register Keputusan Bisnis NUN ADVENTURE V1](client-decisions-and-open-items.md). Tidak ada OPEN DECISION bisnis yang saat ini menahan desain Core V1; register tersebut menjadi acuan untuk mencegah pertanyaan ulang atas hal yang sudah diputuskan.
+
+## Operating model V1: Manual/Core, PRE_TRIP, manifest, roster
+
+<!-- consolidated-source: docs/implementation/operational-model-v1.md -->
+
+> Dipindahkan dari `docs/implementation/operational-model-v1.md`. Detail yang sudah identik dengan bagian target dilewati; sumber dipertahankan sementara untuk crosswalk dan pemeriksaan AC-MAP.
+
+## Model Operasional V1 — Konten Peserta dan Roster Kru
+
+Dokumen ini menetapkan batas operasional V1 ZiroCraft Core untuk panduan peserta sebelum perjalanan, koordinasi NUN, dan pencatatan roster kru per Departure.
+
+### 1. Prinsip
+
+- Core menyediakan kemampuan yang benar-benar membutuhkan dukungan sistem.
+- Aktivitas operasional yang dapat ditangani NUN melalui komunikasi dan SOP tidak perlu diubah menjadi workflow aplikasi.
+- Konten yang ditulis NUN tetap menjadi tanggung jawab NUN; Core menyediakan struktur, validasi, penyimpanan, dan penyajian.
+- Core tetap brand-neutral. Kebijakan dan konten khusus NUN tidak boleh menjadi asumsi permanen dalam shared domain model.
+
+### 2. Panduan peserta dan persiapan PRE_TRIP
+
+#### 2.1 Konten paket
+
+- NUN mengelola nama paket, deskripsi, harga, inclusions, fasilitas, dan informasi peserta melalui kemampuan CMS/Catalog yang sudah tersedia.
+- Gunakan konten paket yang sudah ada. Jangan membuat modul CMS kedua untuk paket, inclusion, perlengkapan, atau instruksi peserta.
+- Panduan packing/perlengkapan merupakan konten editorial yang dapat ditampilkan pada halaman paket atau halaman informasi perjalanan.
+- Frontend bertanggung jawab menyajikan konten tersebut dengan bahasa dan layout yang mudah dipahami. Backend menyimpan dan menyajikan konten sesuai kontrak CMS/Catalog.
+- Core tidak mengelola inventaris perlengkapan, kepemilikan barang, assignment per item, pengadaan, fulfillment, atau kalkulasi surcharge perlengkapan.
+
+#### 2.2 Koordinasi peserta
+
+NUN mengelola komunikasi dan persiapan peserta secara langsung, misalnya melalui WhatsApp atau telepon. Core tidak menyediakan:
+- PRE_TRIP checklist atau readiness state.
+- Tombol wajib konfirmasi kesiapan.
+- Upload center untuk bukti persiapan biasa.
+- Approval/reopen workflow persiapan.
+- Otomatisasi pengingat atau koordinasi WhatsApp.
+- Attendance/check-in, status hadir/tidak hadir, atau status benar-benar berangkat.
+
+NUN bertanggung jawab menghubungi peserta, mengirim pengingat, menyampaikan titik kumpul dan jadwal, mengonfirmasi rencana kedatangan, serta menangani peserta yang terlambat atau tidak hadir.
+
+Data sensitif seperti dokumen identitas fisik, NIK, alamat, dan informasi kesehatan tidak boleh dibagikan ke grup komunikasi biasa. NUN V1 hanya mengumpulkan NIK sebagai teks pada form Booking dan melindunginya sebagai PII; foto/scan KTP tidak dikumpulkan, tidak diunggah, dan tidak disimpan melalui Restricted Evidence.
+
+### 3. Manifest peserta dan Departure
+
+- Manifest Departure merupakan read model dari Booking yang berstatus `CONFIRMED` dan CapacityAllocation yang masih eligible.
+- Manifest menampilkan peserta terdaftar untuk Departure, bukan bukti kehadiran fisik.
+- Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, dan allocation yang sudah `RELEASED` tidak masuk manifest aktif.
+- Booking confirmation tidak membuat attendance row dan tidak memanggil Operations attendance port.
+- Core V1 tidak menyimpan hasil konfirmasi kehadiran, check-in, present/absent, atau actual-departure.
+- NUN menangani semua konfirmasi dan koordinasi kehadiran secara personal melalui kanal operasionalnya.
+- Departure History dapat menyimpan snapshot referensi Booking/peserta terdaftar dan informasi Departure yang relevan. Snapshot tersebut tidak menyatakan peserta hadir atau benar-benar berangkat.
+
+### 4. Roster kru per Departure
+
+V1 menyediakan pencatatan administratif sederhana untuk menunjukkan kru yang direncanakan NUN pada suatu Departure.
+
+#### 4.1 Data roster
+
+- Admin memilih `CrewProfile` yang sudah tersedia.
+- Admin mengisi role label sebagai teks bebas yang dapat diedit.
+- Catatan tambahan bersifat opsional dan tidak boleh menjadi tempat menyimpan data sensitif yang tidak diperlukan.
+- Admin dapat melihat, menambahkan, mengubah, dan menghapus entri roster sesuai permission dan audit yang berlaku.
+- Roster dibatasi pada Departure yang menjadi scope akses Admin.
+
+#### 4.2 Batas roster
+
+Roster bukan workflow konfirmasi atau availability kru. V1 tidak membutuhkan:
+- Crew self-service account atau acceptance.
+- Status PLANNED/CONFIRMED/ACTUALIZED/WITHDRAWN/CANCELLED.
+- Katalog role wajib yang ditentukan Core.
+- Validasi multi-role otomatis.
+- Pemeriksaan overlap, buffer, atau ketersediaan otomatis.
+- Notifikasi atau komunikasi kru otomatis.
+- Handoff roster ke TripExecution.
+
+Konfirmasi, penggantian, ketersediaan, dan komunikasi kru tetap ditangani Admin NUN secara offline.
+
+#### 4.3 TripExecution dan riwayat
+
+- `departure_crew_roster_entries` telah tersedia pada schema/migration dan backend `main` melalui M2E untuk roster administratif: satu row per Departure, CrewProfile, dan normalized role label; creator/updater actor dan timestamps disimpan untuk audit. CrewProfile harus ACTIVE saat dipilih.
+- `CrewAssignment` yang terikat pada `TripExecution` merupakan model fakta kru aktual yang sudah ada pada schema `main`, tetapi deferred dan tidak digunakan/dibuat/diekspose pada NUN V1.
+- Tidak ada actual/planned crew assignment lifecycle, permission/API, automatic handoff, atau source link dari Departure roster ke CrewAssignment.
+- Departure History menyimpan snapshot display name dan role label yang diperlukan untuk rekam Departure; private phone tidak disalin.
+- Snapshot peserta menyimpan referensi peserta/Booking, bukan attendance atau bukti keberangkatan.
+
+### 5. Kontrak lintas domain
+
+- CMS/Catalog memiliki konten paket dan panduan peserta.
+- Booking memiliki data pemesan, peserta, pilihan paket, Departure, dan Meeting Point yang dipilih.
+- Scheduling memiliki Departure, jadwal, kapasitas, dan opsi Meeting Point yang dikonfigurasi.
+- Operations menyediakan manifest peserta dan fitur pelaksanaan perjalanan yang memang diperlukan, termasuk TripExecution, checklist ON_TRIP/POST_TRIP, catatan operasional, serta roster kru sederhana.
+- Payment hanya mengelola kewajiban dan fakta pembayaran. Payment tidak menulis data Operations.
+- NUN mengelola komunikasi peserta dan kru, konfirmasi kehadiran, keterlambatan, dan SOP lapangan.
+
+### 6. Kriteria penerimaan V1
+
+1. Konten paket dan panduan peserta dapat dikelola melalui CMS/Catalog yang sudah tersedia tanpa fitur duplikat.
+2. Tidak ada PRE_TRIP readiness/checklist persistence atau workflow persiapan.
+3. Manifest hanya memuat peserta dari Booking CONFIRMED dengan allocation eligible.
+4. Tidak ada attendance/check-in/present-absent/actual-departure API, tabel, permission, atau workflow.
+5. Booking confirmation tidak membuat attendance row dan tidak memerlukan Operations attendance port.
+6. Admin dapat mengelola roster kru sederhana per Departure sesuai permission.
+7. TripExecution tidak bergantung pada konfirmasi roster atau handoff otomatis.
+8. NIK, alamat, dan informasi identitas sensitif dilindungi sebagai PII pada data Booking dengan enkripsi, masking, kontrol akses, dan audit. Foto/scan KTP tidak dikumpulkan pada NUN V1; Restricted Evidence generik bukan bagian dari alur checkout identitas NUN.
+
+## Manifest, PRE_TRIP, dan roster: batas bisnis NUN
+
+<!-- consolidated-sections: docs/business/nun-schema-gap-decision-brief.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 3. Manifest peserta Departure
+
+Core menyediakan manifest baca-saja yang diturunkan dari Booking terkonfirmasi dan record `CapacityAllocation` yang memenuhi syarat. Core tidak menyediakan attendance/check-in, status hadir/tidak hadir, pelacakan keberangkatan aktual, atau koreksi kehadiran.
+
+NUN bertanggung jawab mengonfirmasi kehadiran peserta, mengirim pengingat, menangani keterlambatan, dan mengoordinasikan peserta melalui kanal operasionalnya sendiri, misalnya WhatsApp. Aktivitas tersebut bukan kebutuhan skema/API Core dan tidak membuka keputusan SG-002 baru.
+
+### 4. Model operasional PRE_TRIP
+
+Model operasional V1 yang sudah disepakati:
+
+- Panduan perlengkapan dan persiapan peserta merupakan konten biasa pada kemampuan pengelolaan konten paket di CMS.
+- NUN mengoordinasikan peserta dan kru internal secara offline melalui proses WhatsApp/telepon yang sudah digunakan.
+- V1 tidak memiliki `DeparturePreparation`, template/record checklist PRE_TRIP, status readiness, pusat pengumpulan bukti, alur approval, atau gerbang `TripExecution READY`.
+- NIK, alamat terdaftar, dan catatan kesehatan/alergi yang dikumpulkan disimpan sebagai PII pada data Booking dengan enkripsi, masking, permission, dan audit yang sesuai; tidak dikirim melalui WhatsApp atau Media CMS. Foto/scan KTP tidak dikumpulkan atau diunggah pada NUN V1. Restricted Evidence generik bukan bagian dari alur checkout/identitas NUN V1 dan hanya dapat diaktifkan untuk use case instalasi lain yang sah.
+
+Jangan meminta NUN menentukan penerapan template, status READY wajib, atau bukti per item untuk fitur yang sudah dikeluarkan dari V1.
+
+### 5. Roster kru sederhana per Departure
+
+Arah V1 yang sudah disepakati adalah roster kru sederhana yang dikelola Admin untuk setiap Departure:
+
+- Admin memilih `CrewProfile` yang sudah ada, lalu mencatat label peran berupa teks bebas yang dapat diedit dan catatan operasional opsional.
+- Ketersediaan, konfirmasi, dan penggantian kru tetap dikoordinasikan Admin secara offline.
+- V1 tidak memiliki katalog `CrewRole`, penerimaan mandiri oleh kru, status konfirmasi, validasi multi-peran, mesin overlap/buffer, lifecycle planned/actual, atau handoff otomatis ke `TripExecution`.
+- Departure History menyimpan snapshot nama tampilan dan label peran, bukan nomor telepon pribadi.
+
+Kosakata peran NUN bukan penghambat karena label peran berupa teks bebas yang dapat diedit. Jangan menanyakan validasi multi-peran, semantik konfirmasi, atau buffer jadwal untuk otomasi yang sudah dikeluarkan dari V1.
+
+## Materi terkonsolidasi: Blueprint Resolusi Schema Gaps V1 (schema-gap-resolution-blueprint.md)
+
+<!-- consolidated-sections: docs/implementation/schema-gap-resolution-blueprint.md -->
+
+> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
+
+### 3. SG-003 — model operasional PRE_TRIP yang disederhanakan
+
+SG-003 tidak lagi membuat subsystem checklist/readiness PRE_TRIP internal. NUN menerbitkan panduan perlengkapan/persiapan peserta melalui kemampuan konten paket CMS yang sudah ada dan mengoordinasikan peserta/kru secara offline. Tidak diperlukan tabel DeparturePreparation, snapshot checklist, readiness state, workflow evidence, atau TripExecution READY gate. Lihat [Model Operasional V1](business-workflows.md).

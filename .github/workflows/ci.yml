@@ -72,53 +72,74 @@ jobs:
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_catalog_assertions.sql
 
       - name: Run M3A read-only legacy allocation preflight
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_preflight.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_payment_allocation_preflight.sql
 
       - name: Run SG-008 read-only media data preflight
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/media_asset_purpose_preflight.sql
 
       - name: Assert SG-008 media purpose behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/sg008_media_purpose_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/media_purpose_behavior.sql
+
+      - name: Assert SG-008 media runtime lifecycle boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/media_runtime_lifecycle_behavior.sql
+
+      - name: Assert SG-008 concurrent scanner and publication locking
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/media_runtime_concurrency.sql
+
+      - name: Assert SG-008 safe media variant boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/safe_media_variants_behavior.sql
+
+      - name: Assert Team Directory profile, revision and media boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/team_member_profile_behavior.sql
+
+      - name: Assert CMS Page revision and slug invariants
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/cms_page_runtime_behavior.sql
+
+      - name: Assert CMS and Media Owner/Admin permission boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/cms_media_role_permissions_behavior.sql
+
+      - name: Assert SG-008 approved media retention assignments
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/media_retention_assignments_behavior.sql
 
       - name: Assert M1 schema integrity behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m1_schema_integrity_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_integrity_behavior.sql
 
       - name: Assert M2G AuditEvent actor provenance behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2g_audit_actor_provenance_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/audit_actor_provenance_behavior.sql
 
       - name: Assert M2A public access grant behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2a_public_access_grants_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/public_access_grants_behavior.sql
 
       - name: Assert M2D participant lifecycle behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2d_participant_lifecycle_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_lifecycle_behavior.sql
 
       - name: Assert M3A participant payment allocation behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3a_participant_payment_allocation_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_payment_allocation_behavior.sql
 
       - name: Assert M3B PaymentException lifecycle behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3b_payment_exception_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/payment_exception_behavior.sql
 
       - name: Assert M3B2 RefundPayoutException behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3b2_refund_payout_exception_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/refund_payout_exception_behavior.sql
 
       - name: Assert M3C typed Finance reconciliation behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3c_typed_reconciliation_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/typed_reconciliation_behavior.sql
 
       - name: Assert M3C concurrent canonical source locking
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3c_typed_reconciliation_concurrency.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/typed_reconciliation_concurrency.sql
 
 
       - name: Assert M2E Departure crew roster behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2e_departure_crew_roster_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/departure_crew_roster_behavior.sql
 
       - name: Assert M2B identity token persistence behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m2b_identity_token_persistence_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/identity_token_persistence_behavior.sql
 
       - name: Assert M3E Expense void lifecycle behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3e_expense_void_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/expense_void_behavior.sql
 
       - name: Assert M3F FinanceAdjustment reversal behavior
-        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3f_finance_adjustment_behavior.sql
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_adjustment_behavior.sql
 
       - name: Lint all Rush projects
         run: rush lint
@@ -131,22 +152,73 @@ jobs:
           IMPORT_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$IMPORT_PASSWORD"
           echo "M3C_IMPORTER_PASSWORD=$IMPORT_PASSWORD" >> "$GITHUB_ENV"
-          psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -v importer_password="$IMPORT_PASSWORD" -f packages/database/prisma/tests/m3c_importer_integration_setup.sql
+          psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -v importer_password="$IMPORT_PASSWORD" -f packages/database/prisma/tests/finance_reconciliation_import_setup.sql
 
       - name: Exercise trusted Finance reconciliation import command
         run: |
           export FINANCE_RECONCILIATION_IMPORT_DATABASE_URL="postgresql://finance_reconciliation_importer:${M3C_IMPORTER_PASSWORD}@localhost:5432/zirocraft_travel"
           export FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID="ci-finance-reconciliation-importer"
           cd apps/api
-          rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/m3c_import_batch.json
-          rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/m3c_import_batch.json
-          sed 's/"reconciledAmount": "50.00"/"reconciledAmount": "51.00"/' ../../packages/database/prisma/tests/fixtures/m3c_import_batch.json > "$RUNNER_TEMP/m3c-import-conflict.json"
+          rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/finance_reconciliation_import_batch.json
+          rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/finance_reconciliation_import_batch.json
+          sed 's/"reconciledAmount": "50.00"/"reconciledAmount": "51.00"/' ../../packages/database/prisma/tests/fixtures/finance_reconciliation_import_batch.json > "$RUNNER_TEMP/m3c-import-conflict.json"
           if rushx finance:reconciliation:import "$RUNNER_TEMP/m3c-import-conflict.json"; then
             echo "Expected an idempotency conflict, but the changed payload was imported." >&2
             exit 1
           fi
           cd ../..
-          psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/m3c_importer_integration_assert.sql
+          psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_reconciliation_import_assert.sql
+
+      - name: Exercise encrypted PostgreSQL and media backup runtime
+        run: |
+          BACKUP_ROOT="$RUNNER_TEMP/zirocraft-backup-test"
+          MEDIA_ROOT="$RUNNER_TEMP/zirocraft-media-test"
+          mkdir -p "$BACKUP_ROOT" "$MEDIA_ROOT/private/quarantine/fixture"
+          printf 'synthetic-media-fixture' > "$MEDIA_ROOT/private/quarantine/fixture/sample.bin"
+          trap 'rm -rf "$BACKUP_ROOT" "$MEDIA_ROOT"' EXIT
+          export BACKUP_STORAGE_ROOT="$BACKUP_ROOT"
+          export MEDIA_STORAGE_ROOT="$MEDIA_ROOT"
+          export BACKUP_INSTALLATION_ID="ci-backup-test"
+          export BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          unset BACKUP_MAINTENANCE_CONFIRMED
+          cd apps/api
+          if node dist/commands/backup-runtime.js create; then
+            echo "Backup creation must reject a missing maintenance confirmation." >&2
+            exit 1
+          fi
+          export BACKUP_MAINTENANCE_CONFIRMED="true"
+          TEMP_UPLOAD_SYMLINK="$MEDIA_ROOT/private/quarantine/fixture/.upload-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tmp"
+          ln -s /etc/hosts "$TEMP_UPLOAD_SYMLINK"
+          if node dist/commands/backup-runtime.js create; then
+            echo "Backup preflight must reject a symlink disguised as a temporary upload." >&2
+            exit 1
+          fi
+          rm "$TEMP_UPLOAD_SYMLINK"
+          BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
+          echo "$BACKUP_OUTPUT"
+          BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
+          if [ -e "$BACKUP_SET/database.dump" ] || [ -e "$BACKUP_SET/media.tar.gz" ]; then
+            echo "Backup recovery set must not retain plaintext database or media artifacts." >&2
+            exit 1
+          fi
+          BACKUP_FILE_COUNT="$(find "$BACKUP_SET" -maxdepth 1 -type f | wc -l)"
+          if [ "$BACKUP_FILE_COUNT" -ne 3 ]; then
+            echo "Backup recovery set must contain exactly three files; found $BACKUP_FILE_COUNT." >&2
+            exit 1
+          fi
+          node dist/commands/backup-runtime.js verify "$BACKUP_SET"
+          printf 'plaintext' > "$BACKUP_SET/database.dump"
+          if node dist/commands/backup-runtime.js verify "$BACKUP_SET"; then
+            echo "Backup verification must reject extra plaintext files in a recovery set." >&2
+            exit 1
+          fi
+          rm "$BACKUP_SET/database.dump"
+          node dist/commands/backup-runtime.js verify "$BACKUP_SET"
+          printf 'tamper' >> "$BACKUP_SET/database.dump.enc"
+          if node dist/commands/backup-runtime.js verify "$BACKUP_SET"; then
+            echo "Backup verification must reject a modified encrypted artifact." >&2
+            exit 1
+          fi
 
       - name: Typecheck all Rush projects
         run: rush typecheck

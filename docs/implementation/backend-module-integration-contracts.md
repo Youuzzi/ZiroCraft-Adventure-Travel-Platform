@@ -48,9 +48,9 @@ Setiap interface memiliki owner, input/output typed, actor context, resource sco
 
 ## 2.1 Installation and internal workload boundary
 
-- Setiap installation memiliki database, runtime secrets, worker principals, provider credentials, and callback ingress sendiri. Internal application interfaces tidak menjadi jalur lintas instalasi.
-- Worker identity dibentuk oleh trusted deployment bootstrap/platform identity dan diverifikasi pada internal consumer boundary. Principal memiliki stable workload subject, installation binding, dan capability allowlist; bila melintasi proses/network, gunakan authenticated channel (mTLS atau signed short-lived audience-bound credential) dengan expiry/revocation/rotation.
-- Satu workload class tidak boleh memakai identity superuser bersama. Outbox, media scan, retention, payment reconciliation, notification, dan recovery-journal workload memperoleh capability minimum sesuai tugasnya. In-process worker menerima principal hanya dari trusted bootstrap, bukan HTTP/queue metadata.
+- Setiap installation memiliki database, runtime secrets, satu principal worker in-process dari trusted bootstrap, provider credentials, dan callback ingress sendiri. Internal application interfaces tidak menjadi jalur lintas instalasi.
+- Worker in-process V1 menerima satu principal `SYSTEM_WORKER` stabil per instalasi hanya dari trusted application bootstrap; setiap handler/job type tetap dibatasi capability dan resource scope. Media Runtime mempertahankan database capability roles sempit untuk scan/variant/delivery/public-read/cleanup dan cache invalidation provider-only karena SQL grants/triggers menegakkan batas mutasi tersebut; ini bukan service deployment terpisah. `media_retention_manager` hanya digunakan untuk provisioning assignment yang disetujui. Jangan menambah role per job generik tanpa kebutuhan privilege yang nyata.
+- Jika worker kelak dipisah menjadi proses/service deployment independen, principal dan authenticated channel (mTLS atau signed short-lived audience-bound credential dengan expiry/revocation/rotation) dibuat per batas proses tersebut. Principal tidak pernah berasal dari HTTP/queue metadata.
 - Semua internal command mengikat principal ke installation lokal dan memuat ulang target/resource dari database. Payload/`actor_reference` hanya metadata, bukan credential. Unknown/expired/revoked/wrong-audience principal atau resource scope mismatch ditolak fail-closed.
 
 ## 3. Pola application interface
@@ -140,7 +140,7 @@ Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi 
 
 Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, CapacityAllocation, access grant, AuditEvent, dan OutboxMessage harus di-rollback. Checkout identitas tidak membuat upload atau evidence claim. Jangan memanggil email/payment provider sebelum commit.
 
-> Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./sg-001-booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
+> Kontrak detail dan gerbang desain saat ini: [SG-001 Design V1](./booking-public-checkout-design.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
 #### 4.2.2 Konfirmasi Booking dan manifest Departure
 
@@ -174,7 +174,7 @@ Jangan memanggil provider/notifikasi saat lock masih dipegang. Outbox baru dikir
 1. Payment adapter memvalidasi callback Midtrans di luar transaksi bisnis: signature/authenticity, provider, order/reference, nominal, currency, status sukses yang diakui, dan timestamp transaksi. Callback tidak valid ditolak dan dicatat sebagai security event tanpa membuat PaymentTransaction/PaymentException.
 2. Klaim IdempotencyRecord/provider-event key sebelum transaksi bisnis. Baca `departure_id` Booking tanpa lock, kunci Departure, lalu Booking dan validasi ulang relasinya. Setelah itu kunci PaymentObligation dan validasi stage/instruction/provider reference; jangan mengunci PaymentSubmission pada NUN V1.
 3. Callback duplikat mengembalikan hasil pertama. Callback valid yang amount/currency/stage-nya cocok menghasilkan tepat satu PaymentTransaction agregat dengan unique provider transaction reference; tidak ada PaymentSubmission atau PaymentVerification manual.
-4. Buat PaymentTransactionParticipantAllocation immutable untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran. Jumlah seluruh alokasi wajib sama persis dengan nominal PaymentTransaction.
+4. Buat PaymentTransactionParticipantAllocation immutable untuk seluruh peserta berdasarkan price snapshot dan tahap pembayaran dengan stable largest-remainder allocation serta tie-break deterministik sesuai kontrak alokasi kanonis. Jumlah seluruh alokasi wajib sama persis dengan nominal PaymentTransaction; `PaymentObligation` dan transaksi provider tetap agregat per Booking, bukan per peserta.
 5. Hitung ulang status/nominal PaymentObligation agregat dan paid-share/saldo peserta dari ledger alokasi.
 6. Minta BookingPaymentTransitionPort menerapkan transisi Booking yang diizinkan berdasarkan fakta provider yang tervalidasi. Booking menjadi CONFIRMED setelah pembayaran awal DP/FULL yang dipilih berhasil diakui.
 7. Simpan PaymentTransaction, alokasi peserta, perubahan PaymentObligation/Booking, idempotency result, AuditEvent, dan OutboxMessage dalam satu transaction boundary. Tidak ada Operations registration port atau attendance write.
@@ -210,7 +210,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 
 - `RetentionAssignment` dibuat hanya oleh trusted lifecycle service setelah source lifecycle event kategori tervalidasi dan policy version yang berlaku dapat dipilih. Client payload, Booker, CMS, dan Admin tidak dapat menentukan start/due/action/basis snapshot atau membuat assignment langsung.
 - Admin API hanya menyediakan scoped Legal Hold management dan retention policy metadata management. `legal_hold.manage` tidak memberi akses ke assignment mutation atau destructive execution; `retention_policy.manage` tidak dapat mengubah assignment yang sudah memiliki snapshot immutable.
-- Retention Worker berjalan sebagai workload identity khusus melalui internal queue/job consumer. Tidak ada public/Admin HTTP endpoint untuk claim, process, retry, resume, atau complete. Worker hanya memiliki hak minimum untuk membaca/claim assignment, mengunci typed subject dan Legal Hold, melakukan mutasi sumber yang diizinkan, menulis AuditEvent/Outbox, dan memperbarui status/lease.
+- Retention Worker berjalan melalui internal queue/job consumer menggunakan principal in-process dari trusted bootstrap per instalasi dan capability khusus retention. Tidak ada public/Admin HTTP endpoint untuk claim, process, retry, resume, atau complete. Handler hanya memiliki hak minimum untuk membaca/claim assignment, mengunci typed subject dan Legal Hold, melakukan mutasi sumber yang diizinkan, menulis AuditEvent/Outbox, dan memperbarui status/lease.
 - Claim lease/`SKIP LOCKED` dilakukan pada transaksi singkat. Transaksi destructive berikutnya mengunci RetentionSubject → LegalHoldSubject → LegalHoldCase, memvalidasi ulang policy snapshot, due timestamp database-side, source pointer, dependency preflight, dan hold; DB mutation + audit + Outbox intent atomik. Tidak ada storage/provider I/O saat lock ditahan.
 - Setiap Outbox target diproses oleh consumer terautentikasi yang mengulang pemeriksaan subject dan Legal Hold sebelum efek eksternal. Admin `outbox.replay` tidak dapat melewati guard tersebut. Hold uncertainty atau dependency uncertainty berarti no-action/ON_HOLD; partial propagation tetap retryable dan tidak boleh menandai assignment COMPLETED.
 
@@ -235,7 +235,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 
 
 
- > Kontrak SG-004 saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./sg-004-minimal-departure-crew-roster-specification.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
+ > Kontrak SG-004 saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./departure-crew-roster-specification.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
 
  > Kontrak SG-003 saat ini: tidak ada persistence operasional PRE_TRIP atau gerbang readiness. Panduan peserta merupakan konten editorial CMS yang sudah tersedia; koordinasi offline tetap menjadi proses NUN.
 
@@ -310,6 +310,9 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate menjadi INACTIVE |
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate menjadi ARCHIVED |
 | `cms.team_member.reordered.v1` | CMS Team Profile | sortOrder/directory generation commit |
+| `media.asset.upload_authorized.v1` | Media | CMS/Catalog server-authorized private upload intent, MediaAsset, IdempotencyRecord, AuditEvent, and Outbox commit atomically before a create-only upload capability is issued |
+| `media.asset.cleanup_candidate.requested.v1` | Media | Upload target issuance fails after intent commit; consumer reloads revoked intent and performs no-reference/no-hold preflight before reserving cleanup; it is not yet an orphan-delete reservation |
+| `media.asset.scan_requested.v1` | Media | Verified upload completion pins exact object version, transitions UploadIntent AUTHORIZED→UPLOADED, and inserts Outbox atomically; consumer reloads authoritative asset metadata and scans only the pinned version |
 | `media.asset.scan_state_changed.v1` | Media | Authenticated scanner commits a terminal scan-state transition and provenance |
 | `media.asset.public_delivery_approved.v1` | Media | Authorized MakeMediaPublic command commits PRIVATE→PUBLIC or clears `public_delivery_blocked_at` after purpose/CLEAN/owner-association checks, with AuditEvent and Outbox atomically |
 | `finance.evidence.archive.requested.v1` | Finance/Retention | Finance archive reservation + complete typed source-map snapshot commit; archive copy is a separate worker stage |
@@ -388,20 +391,21 @@ Setiap request/command/event membawa correlation ID. Log terstruktur mencatat mo
 - Test bahwa public API tidak dapat mengakses draft, PII, payment evidence, Finance, Audit atau Restricted Evidence.
 - Test provider outage tidak membatalkan transaksi bisnis yang sudah commit.
 
-## 11. Pekerjaan engineering dan dependensi integrasi yang belum selesai
+## 11. Dependency dan batas aktivasi lintas modul
 
-- Midtrans telah dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet; pekerjaan tersisa adalah onboarding merchant, konfigurasi credential/webhook, dan implementasi integrasi.
-- Kontrak `PublicBookingAccessGrant` dan cookie capability telah ditetapkan; migration additive, persistence, runtime cookie, dan pengujian masih harus dibuat sebelum API Booking dinyatakan siap. Context checkout yang COMPLETED tidak boleh dipakai sebagai akses pasca-checkout.
-- API-ACCESS-002: kontrak `PublicPrivateTripRequestAccessGrant` hash-only dan request-scoped serta endpoint public read/accept/decline Request/Offer telah ditetapkan. Migration additive, runtime grant/cookie, endpoint, dan pengujian masih harus dibuat. `offerReference` bukan credential; tidak ada akun pelanggan, OTP, magic link, atau participant-intake link.
-- PAY-EXCEPTION-001: kontrak `PaymentException`, `PaymentExceptionApplication`, `PaymentExceptionResolution`, status, rekonsiliasi, dan proof RETURN_FUNDS telah ditetapkan. Migration PaymentException/PaymentExceptionReturnPayoutAttempt serta target `MediaAssetUploadIntent.payment_exception_return_payout_attempt_id`, runtime, locking, dan pengujian masih harus dibuat.
-- Pemilihan provider email, template, konfigurasi consent, dan delivery policy. Koordinasi WhatsApp operasional NUN tetap manual pada V1.
-- Penentuan kanal notifikasi otomatis yang benar-benar diperlukan pada V1 berdasarkan kontrak produk dan biaya operasional.
-- Durasi retensi Outbox, NotificationDelivery, NotificationDeliveryAttempt, dan idempotency record sebagai keputusan teknis dengan mempertimbangkan kebutuhan audit/retensi yang berlaku.
-- Event bus eksternal hanya dievaluasi jika ada kebutuhan skala/arsitektur di masa depan; bukan prasyarat modular monolith V1.
+Bagian ini menetapkan dependency arsitektur yang harus dipatuhi oleh implementasi; status pekerjaan dan bukti deployment dicatat pada Audit Register dan Implementation Readiness Matrix, bukan dijadikan checklist dalam kontrak integrasi.
+
+- `DECISION`: Midtrans adalah arah pembayaran otomatis NUN V1. Adapter, merchant binding, callback authentication, idempotency, dan reconciliation harus mengikuti §4.4; endpoint provider tidak menjadi jalur cookie/Admin dan tidak boleh diaktifkan tanpa konfigurasi per instalasi serta acceptance security.
+- `MAIN`: `PublicBookingAccessGrant` dan `PublicPrivateTripRequestAccessGrant` memiliki persistence hash-only. Cookie issuance/rotation, public read/accept/decline routes, expiry/revocation runtime, serta integrasi browser tetap merupakan kontrak target pada §4.2–4.3; checkout context yang COMPLETED bukan credential akses Booking.
+- `MAIN`: subset PaymentException/RefundPayoutException persistence, lifecycle, dan test tersedia sesuai M3B/M3B2. Upload proof completion/scanning menggunakan port Media; implementasi Media Runtime yang dibutuhkan untuk port tersebut pada baseline ini hanya tersedia di PR #137. Tidak ada customer payment proof upload untuk NUN V1.
+- Email/provider delivery hanya dilakukan sebagai efek setelah commit melalui Outbox apabila use case memang memerlukan delivery otomatis. Koordinasi operasional WhatsApp NUN tetap manual; kontrak ini tidak mewajibkan event bus, queue service terpisah, atau worker/service tambahan.
+- Generic Booking/Participant/Finance retention dan Finance evidence archive tetap target terpisah dari lifecycle MediaAsset. Retention/destructive consumer tidak boleh diaktifkan tanpa policy/provenance yang disetujui, typed source/hold safeguards, serta bukti restore yang relevan.
+- Urutan dependency berarti invariant yang harus tersedia sebelum use case konsumen diaktifkan, bukan progres checklist: Booking memerlukan query/quote/availability/capacity ports pemilik; payment recognition memerlukan provider-authenticated fact; Finance tetap read-only terhadap source facts; publikasi konten hanya mengonsumsi projection yang sudah dipublikasikan.
+- Event bus eksternal bukan prasyarat modular monolith V1. Efek eksternal yang perlu dijamin memakai transactional Outbox yang sudah dimiliki sistem; adopsi infrastruktur lain memerlukan kebutuhan dan keputusan arsitektur terpisah.
 
 
 
-Kesenjangan schema untuk persistence peserta pada checkout langsung, pembersihan artefak upload KTP legacy, klasifikasi purpose MediaAsset, dan roster kru Departure sederhana dikonsolidasikan pada [Blueprint Resolusi Kesenjangan Schema V1](./schema-gap-resolution-blueprint.md), [Kontrak Data Identitas dan Checkout](./restricted-evidence-and-checkout-upload-contract.md), serta [Spesifikasi Roster Kru Departure Sederhana SG-004](./sg-004-minimal-departure-crew-roster-specification.md). Tidak ada unggahan Restricted Evidence yang terikat checkout pada NUN V1. Peta purpose/owner MediaAsset, sembilan association/reference paths, lima purpose-association triggers dari 13 trigger SG-008 baseline, binding sumber `MediaAssetUploadIntent`, dan rencana backfill dijelaskan pada [Desain SG-008 V1](./sg-008-cms-media-purpose-isolation-design.md); jangan membuat workaround attach media generik lintas domain. Kontrak integrasi tidak boleh menggunakan workaround yang melanggar batas tersebut.
+Kesenjangan schema untuk persistence peserta pada checkout langsung, pembersihan artefak upload KTP legacy, klasifikasi purpose MediaAsset, dan roster kru Departure sederhana dikonsolidasikan pada [Blueprint Resolusi Kesenjangan Schema V1](./schema-gap-resolution-blueprint.md), [Kontrak Data Identitas dan Checkout](identity-security-implementation-specification.md), serta [Spesifikasi Roster Kru Departure Sederhana SG-004](./departure-crew-roster-specification.md). Tidak ada unggahan Restricted Evidence yang terikat checkout pada NUN V1. Peta purpose/owner MediaAsset, sembilan association/reference paths, lima purpose-association triggers dari 13 trigger SG-008 baseline, binding sumber `MediaAssetUploadIntent`, dan rencana backfill dijelaskan pada [Desain SG-008 V1](./cms-media-purpose-isolation-design.md); jangan membuat workaround attach media generik lintas domain. Kontrak integrasi tidak boleh menggunakan workaround yang melanggar batas tersebut.
 
 
 ## 12. MediaAsset lifecycle integration contract
@@ -433,4 +437,4 @@ All three are internal worker commands, never public/Admin endpoints. Payload co
 
 ### 12.4 Acceptance and implementation status
 
-Required acceptance: MEDIA-CLEANUP-006..007 and RETENTION-MEDIA-009, plus MEDIA-CLEANUP-001..005 and RETENTION-MEDIA-003..008. The contracts are design-only: schema/migration, Outbox producer/consumers, provider adapter, archive resolver, executable concurrency/security tests, and restore drill remain implementation/deployment gates.
+Required acceptance: MEDIA-CLEANUP-006..007 and RETENTION-MEDIA-009, plus MEDIA-CLEANUP-001..005 and RETENTION-MEDIA-003..008. Status dibedakan per baseline: `origin/main` memiliki purpose/association schema dan guards dasar, tetapi tidak memiliki lifecycle migration/worker Media Runtime pada §12; branch PR #137 memuat migration lifecycle MediaAsset dan subset local Media Runtime/test source, tetapi bukan bagian dari `main` dan belum membuktikan staging/deployment atau seluruh acceptance. Finance archive/source-map, generic typed Booking/Participant retention, archive resolver, original-delete stages, serta restore drill tetap `TARGET`/`OPERATIONAL EVIDENCE REQUIRED`. Daftar status ini bersifat konteks implementasi, bukan progres acceptance; setiap gate hanya dianggap terpenuhi setelah source, test, dan/atau bukti operasional yang relevan diverifikasi.

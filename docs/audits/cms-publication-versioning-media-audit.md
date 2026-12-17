@@ -1,6 +1,6 @@
 # Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile merupakan target additive yang belum tersedia pada Prisma/migration/runtime main; aturan targetnya dirinci terpisah di bawah. Persyaratan runtime dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
+> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile schema/migration serta Admin/Public backend lifecycle tersedia pada branch PR #137, belum pada `main` sebelum merge; aturan dan batasnya dirinci terpisah di bawah. Persyaratan UI, staging, dan E2E dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
 
 ## 1. Model dan ownership yang berlaku
 
@@ -56,7 +56,7 @@
 
 ## 5. Lifecycle media dan paparan publik
 
-> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/sg-008-cms-media-purpose-isolation-design.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
+> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/cms-media-purpose-isolation-design.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
 
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
@@ -76,7 +76,7 @@
 4. Rich text menggunakan restricted representation + sanitizer; raw HTML/CSS/JS tidak diizinkan.
 5. MIME/size/dimension allowlist, image variants, CDN cache, signed/public delivery, orphan cleanup, dan retention window harus ditetapkan.
 6. Public product page tetap Catalog-owned; CMS hanya memakai CatalogPublishedReadPort untuk product cards/selection.
-7. Backfill purpose SG-008, immutability trigger, dan association-purpose guard database sudah digabung dan tercakup dalam PostgreSQL CI (PR #46). Sebelum runtime media CMS dibuat, jalankan pemeriksaan awal database/storage pada target yang sudah berisi data dan verifikasi adapter storage/scanner/CDN yang dipilih; jangan membuat ulang migration.
+7. Backfill purpose SG-008, immutability trigger, dan association-purpose guard database sudah digabung dan tercakup dalam PostgreSQL CI (PR #46). PR #137 menambahkan migration additive dan runtime lokal; jangan membuat ulang migration. Sebelum aktivasi deployment, jalankan preflight database/storage pada target berisi data dan verifikasi persistent filesystem, ClamAV, reverse proxy/no-store, serta E2E upload sampai public delivery. Provider/CDN eksternal hanya diverifikasi bila mode tersebut dipilih.
 
 Tidak ada kebijakan NUN yang belum diputuskan untuk menetapkan batas ownership dan publication model ini. NUN mengelola nilai konten dan pilihan publikasi; ZiroCraft memiliki template, validation, revision engine, storage abstraction, media security, dan transaction contract.
 
@@ -86,9 +86,9 @@ Tidak ada kebijakan NUN yang belum diputuskan untuk menetapkan batas ownership d
 - Gap PRIVATE→PUBLIC kini ditutup pada level kontrak melalui `POST /admin/cms/media/{mediaAssetId}/make-public` (`cms.media.manage`) dan `POST /admin/catalog/media/{mediaAssetId}/make-public` (`catalog.product.media.manage`). Keduanya memerlukan fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, purpose domain yang tepat, scan CLEAN, owner association valid, dan AuditEvent atomik. Upload-intent tetap tidak menerima visibility; asset awal PRIVATE.
 - Untuk mempertahankan keputusan bahwa CLEAN rescan tidak otomatis membuka delivery, target additive `media_assets.public_delivery_blocked_at` ditetapkan sebagai revocation latch. Scanner mengisinya saat downgrade CLEAN→REJECTED/QUARANTINED pada asset yang pernah public/published; re-scan CLEAN tidak menghapusnya. MakeMediaPublic mempromosikan visibility PUBLIC dan menghapus latch setelah policy checks.
 - Public delivery mensyaratkan purpose tepat, CLEAN, PUBLIC, latch NULL, published revision association, owner/published pointer, dan usage role. PUBLIC saja tidak menghasilkan URL. MakeMediaPublic tidak mengekspos storage key atau binary.
-- API, CMS runtime, SG-008 design/runtime, Data Dictionary, DDL target, Authorization Matrix, Use Case Catalog (CMS-019/CAT-011), Data Traceability, Module Integration Contracts, dan MEDIA-PUBLIC-001..006 acceptance scenarios telah diselaraskan. Ini kontrak/target schema saja; latch migration, provider/scanner runtime, target data preflight, dan frontend/media runtime tetap outstanding. Tidak ada klaim bahwa CMS/Catalog sudah Ready.
+- API, CMS runtime, SG-008 design/runtime, Data Dictionary, DDL target, Authorization Matrix, Use Case Catalog (CMS-019/CAT-011), Data Traceability, Module Integration Contracts, dan MEDIA-PUBLIC-001..006 acceptance scenarios telah diselaraskan. PR #137 kini membawa migration latch dan backend runtime lokal, tetapi belum masuk main dan belum membuktikan target data preflight, staging/VPS, reverse proxy, frontend, atau E2E penuh. Provider/scanner gateway eksternal bukan prasyarat mode lokal. Tidak ada klaim bahwa CMS/Catalog sudah Ready.
 
 
 ### Implementasi kontrak media approval — version dan event
 
-MakeMediaPublic menggunakan target additive `MediaAsset.updated_at` sebagai optimistic-concurrency version untuk `expectedUpdatedAt`. Scanner dan command visibility/latch sama-sama memperbarui version tersebut. Promosi/clear latch wajib menulis AuditEvent dan OutboxMessage `media.asset.public_delivery_approved.v1` dalam transaksi yang sama agar cache/derived variants diinvalidasi; kegagalan audit/outbox membatalkan perubahan visibility/latch. Kedua field target (`public_delivery_blocked_at` dan `updated_at`) belum ada pada main dan memerlukan migration additive sebelum runtime.
+MakeMediaPublic menggunakan target additive `MediaAsset.updated_at` sebagai optimistic-concurrency version untuk `expectedUpdatedAt`. Scanner dan command visibility/latch sama-sama memperbarui version tersebut. Promosi/clear latch wajib menulis AuditEvent dan OutboxMessage `media.asset.public_delivery_approved.v1` dalam transaksi yang sama agar cache/derived variants diinvalidasi; kegagalan audit/outbox membatalkan perubahan visibility/latch. Pada baseline main kedua field target (`public_delivery_blocked_at` dan `updated_at`) belum tersedia; migration additive untuk keduanya berada pada PR #137 bersama implementasi runtime yang menggunakannya. Sampai PR digabung dan target deployment lolos preflight, jangan menganggap main atau production telah siap.

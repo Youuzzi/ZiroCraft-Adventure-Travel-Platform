@@ -1,6 +1,6 @@
 # Audit Siklus Hidup Departure dan Trip Execution
 
-> Otoritas saat ini: migration schema SG-001 dan SG-008 telah digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi; CrewAssignment adalah schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../implementation/operational-model-v1.md).
+> Otoritas saat ini: schema SG-001 dan baseline purpose isolation SG-008 telah tersedia pada `main`. Penambahan Media Runtime dan Team Directory pada PR #137 masih berada di branch PR dan belum digabung. Persiapan PRE_TRIP V1 ditangani melalui panduan peserta di CMS dan koordinasi offline oleh NUN; tidak diperlukan subsystem readiness. Manifest Departure diturunkan dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat, tanpa workflow kehadiran/check-in fisik. Roster kru Departure sederhana terpisah dari CrewAssignment yang terikat pada eksekusi; CrewAssignment adalah schema existing yang deferred dan tidak digunakan/dibuat/diekspose pada NUN V1. Aturan operasional saat ini dijelaskan pada [Model Operasional V1](../business/business-workflows.md).
 
 ## Cakupan
 
@@ -82,7 +82,7 @@ DDL sebelumnya mendefinisikan `capacity_allocations(booking_id, departure_id) �
 - Departure History difinalisasi setelah Departure terminal; operator-cancelled Departure menunggu semua resolution terminal. History adalah snapshot referensi pendaftaran, bukan attendance. Koreksi revision append-only.
 - TripExecution start hanya untuk Departure PUBLISHED. Complete/abort mengunci Departure → Booking → allocation → participant → TripExecution dan menutup Departure/Booking sesuai hasil execution secara atomik; History difinalisasi melalui use case Admin terpisah setelah terminal.
 - Setiap perubahan status Booking oleh FULL_REFUND atau TripExecution complete juga menulis BookingStatusHistory atomik.
-- Ditambahkan acceptance tests SCH-RESCHEDULE-001..008, SCH-CANCEL-007..015, BKG-PRIVATE-OFFER-017..023, OPS-MANIFEST-015..016, OPS-HISTORY-011..016, OPS-EXEC-001..005, dan SCH-CAPACITY-015..017.
+- Skenario acceptance SCH-RESCHEDULE-001..008, SCH-CANCEL-007..015, BKG-PRIVATE-OFFER-017..023, OPS-MANIFEST-015..016, OPS-HISTORY-011..016, OPS-EXEC-001..005, dan SCH-CAPACITY-015..017 tercatat pada dokumentasi traceability. Skenario tersebut bukan bukti executable test: pencarian source `origin/main` tidak menemukan ID ini atau test/controller TripExecution dan Departure History.
 - Perubahan docs-only; tidak ada Prisma, migration SQL, runtime, database, atau Rush/tooling changes.
 
 ### Penegasan sumber snapshot History
@@ -95,9 +95,9 @@ Audit membedakan operator cancellation sebelum mulai (`Departure.CANCELLED`, den
 
 ### Verifikasi baseline Prisma dan migration `main`
 
-Pemeriksaan langsung terhadap `packages/database/prisma/schema.prisma` menunjukkan `CapacityAllocation` sudah memiliki dua relasi FK independen: `booking_id → Booking.id` dan `departure_id → Departure.id`. Namun migration SQL `20261205090000_integrity_constraints` menambahkan FK komposit ekstra bernama `capacity_allocations_booking_departure_fkey` pada `(booking_id, departure_id) → bookings(id, departure_id)`. Ini adalah ketidaksinkronan antara Prisma model dan SQL migration yang menjadi penyebab reschedule historis tidak mungkin.
+Pemeriksaan terkini terhadap Prisma dan migration `main` menunjukkan `CapacityAllocation` memakai dua FK independen: `booking_id → Booking.id` dan `departure_id → Departure.id`. FK komposit historis `capacity_allocations_booking_departure_fkey` telah dihapus secara forward-only melalui M1C pada PR #128; mismatch tersebut tidak lagi menjadi blocker reschedule pada `main`.
 
-Target migration additive: preflight memastikan setiap allocation memiliki Booking dan Departure valid serta allocation ACTIVE cocok dengan `Booking.departure_id`; lalu drop hanya `capacity_allocations_booking_departure_fkey`, pertahankan FK independen yang sudah ada, dan uji reschedule sequence 1 RELEASED + sequence 2 ACTIVE. Jangan mengubah data atau menghapus allocation historis.
+Tidak diperlukan migration tambahan untuk menghapus FK komposit tersebut. Invariant yang tetap wajib ditegakkan runtime adalah allocation ACTIVE harus menunjuk `Booking.departure_id`, sedangkan allocation RELEASED boleh menunjuk Departure historis. Reschedule harus mempertahankan sequence 1 RELEASED dan membuat sequence 2 ACTIVE secara atomik, tanpa menghapus allocation historis.
 
 ### Klarifikasi pemisahan execution close dan History finalization
 
@@ -107,15 +107,15 @@ Kontrak API menyediakan endpoint Admin `POST /admin/operations/departures/{depar
 
 Reschedule normal yang diajukan Booker hanya berlaku dari Departure PUBLISHED dan harus memenuhi batas H-7 sebelum jadwal asal. Operator-cancellation resolution boleh memindahkan Booking dari Departure CANCELLED, tetapi hanya jika ada event/resolution PENDING yang sah; jalur khusus ini tidak melonggarkan batas H-7 untuk permintaan pelanggan. Kedua jalur berbagi one-time allocation sequence 1→2, target compatibility/capacity guard, dan transaksi atomic yang sama.
 
-- Finalisasi History mengunci CrewProfile dan DepartureCrewRosterEntry dalam urutan stabil sebelum revision dibuat; roster yang berubah paralel tidak menghasilkan snapshot campuran. Test OPS-HISTORY-016 menutup race ini.
+- Kontrak finalisasi History mengharuskan CrewProfile dan DepartureCrewRosterEntry dikunci dalam urutan stabil sebelum revision dibuat agar perubahan roster paralel tidak menghasilkan snapshot campuran. OPS-HISTORY-016 adalah acceptance scenario dokumenter; belum ditemukan executable test atau endpoint History pada source `origin/main`.
 
 ### Reschedule mempertahankan lifecycle peserta
 
-Reschedule memindahkan Booking secara keseluruhan tetapi tidak mengubah status BookingParticipant. Peserta CANCELLED/FORFEITED tetap terminal dan tidak direaktivasi; capacity_units serta participant_count snapshot dibawa dari allocation sumber. Manifest Departure tujuan tetap hanya menampilkan peserta ACTIVE. Test SCH-RESCHEDULE-010 menutup regresi reaktivasi/kapasitas.
+Reschedule memindahkan Booking secara keseluruhan tetapi tidak mengubah status BookingParticipant. Peserta CANCELLED/FORFEITED tetap terminal dan tidak direaktivasi; capacity_units serta participant_count snapshot dibawa dari allocation sumber. Manifest Departure tujuan tetap hanya menampilkan peserta ACTIVE. SCH-RESCHEDULE-010 adalah acceptance scenario dokumenter; belum ditemukan executable test runtime reschedule di `origin/main`.
 
 ### Unique index pendukung composite FK
 
-Prisma `main` juga mendeklarasikan `Booking @@unique([id, departure_id])`; initial migration membuat unique index `bookings_id_departure_id_key`, dan integrity migration memakai index tersebut sebagai target `capacity_allocations_booking_departure_fkey`. Karena tidak ada relasi lain yang membutuhkan pasangan itu pada target schema, migration forward-only harus menghapus FK komposit terlebih dahulu lalu unique index pendukung, serta menghapus deklarasi `@@unique([id, departure_id])` dari Prisma schema. Jangan menghapus unique index sebelum semua FK dependennya dilepas.
+**Snapshot historis sebelum M1C / PR #128:** Prisma `main` saat itu mendeklarasikan `Booking @@unique([id, departure_id])`; initial migration membuat unique index `bookings_id_departure_id_key`, dan integrity migration memakainya sebagai target `capacity_allocations_booking_departure_fkey`. M1C melalui PR #128 telah menghapus FK komposit dan unique index pendukung serta deklarasi `@@unique([id, departure_id])` secara forward-only; dua FK independen Booking dan Departure tetap dipertahankan.
 
 ### Refund payout fan-in untuk operator cancellation
 
@@ -125,5 +125,5 @@ Satu DepartureCancellationResolution dapat memiliki beberapa Refund peserta/sumb
 ## Audit lanjutan — endpoint koreksi Departure History — 11 Desember 2026
 
 - Kontrak menyatakan History immutable setelah finalisasi dan koreksi harus membuat revision baru, sementara API hanya menyediakan satu endpoint `POST /admin/operations/departures/{departureId}/history/finalize`. Endpoint yang sama kini ditegaskan membuat revision 1 saat finalisasi pertama dan revision N+1 saat koreksi; tidak ada update/delete revision lama.
-- Koreksi memerlukan `expectedUpdatedAt` revision terkini, reason, Idempotency-Key, permission `operations.departure_history.finalize`, fresh step-up, dan AuditEvent. Data Traceability serta acceptance OPS-HISTORY-017 menguji replay, stale revision, serta immutability snapshot peserta lama.
-- Error code `HISTORY_ALREADY_FINALIZED` yang berpotensi menyiratkan koreksi ditolak diganti menjadi `HISTORY_REVISION_IMMUTABLE` untuk percobaan mutasi/penghapusan revision historis; koreksi dilakukan dengan membuat revision baru. Tidak ada perubahan schema/runtime; migration, runtime, dan test execution tetap belum tersedia.
+- Koreksi memerlukan `expectedUpdatedAt` revision terkini, reason, Idempotency-Key, permission `operations.departure_history.finalize`, fresh step-up, dan AuditEvent. Data Traceability serta OPS-HISTORY-017 mendefinisikan skenario replay, stale revision, serta immutability snapshot peserta lama; skenario tersebut belum dibuktikan oleh executable test pada `origin/main`.
+- Error code `HISTORY_ALREADY_FINALIZED` yang berpotensi menyiratkan koreksi ditolak diganti menjadi `HISTORY_REVISION_IMMUTABLE` untuk percobaan mutasi/penghapusan revision historis; koreksi dilakukan dengan membuat revision baru. Pada `origin/main`, persistence M2E dan controller/service CrewProfile/CrewRoster tersedia. Namun pencarian controller/source tidak menemukan runtime TripExecution atau Departure History; test service M2E yang ada tidak membuktikan endpoint History atau skenario OPS-HISTORY. Kontrak History dan Execution tetap TARGET dan membutuhkan implementasi serta test tersendiri.

@@ -68,6 +68,23 @@ export class RefundPayoutExceptionsController {
     );
   }
 
+  @Post(':exceptionId/proof-upload-intents/:uploadIntentId/complete')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('payment.refund.payout.exception.manage')
+  @RequireStepUp(300)
+  completeProofUpload(
+    @Param('refundId', ParseUUIDPipe) refundId: string,
+    @Param('exceptionId', ParseUUIDPipe) exceptionId: string,
+    @Param('uploadIntentId', ParseUUIDPipe) uploadIntentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.exceptions.completeProofUpload(
+      refundId, exceptionId, uploadIntentId, user.userId, auditRequestContext(request),
+    );
+  }
+
   @Post(':exceptionId/verify')
   @UseGuards(CsrfGuard)
   @RequirePermissions('payment.refund.payout.exception.manage')

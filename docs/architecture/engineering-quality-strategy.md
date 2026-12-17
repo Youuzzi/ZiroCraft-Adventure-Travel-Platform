@@ -22,7 +22,7 @@ Kualitas tidak diukur dari jumlah alat yang dipasang. Setiap pemeriksaan harus m
 - Dua atau lebih request mencoba mengambil sisa kapasitas yang sama.
 - Request booking diulang karena timeout atau retry.
 - Webhook pembayaran diterima lebih dari satu kali.
-- Bukti pembayaran dikirim untuk booking yang sudah tidak valid.
+- Callback provider atau hasil rekonsiliasi melaporkan dana untuk Booking yang sudah tidak valid; event tersebut harus masuk exception/reconciliation dan tidak mengaktifkan ulang Booking secara otomatis.
 - Perubahan harga setelah booking dibuat tidak mengubah snapshot transaksi.
 - Finance tidak dapat mengubah status domain Payment atau Booking tanpa alur resmi.
 - User tanpa permission tidak dapat mengakses endpoint walaupun mengetahui URL.
@@ -36,7 +36,7 @@ Kualitas tidak diukur dari jumlah alat yang dipasang. Setiap pemeriksaan harus m
 
 Workflow `.github/workflows/ci.yml` menjalankan pemeriksaan berikut secara berurutan:
 
-1. Instalasi dependency workspace dengan lockfile.
+1. Instalasi dependency melalui `rush install` menggunakan lockfile Rush/PNPM yang dipin.
 2. Validasi Prisma schema.
 3. Generate Prisma Client.
 4. Deploy seluruh migration ke PostgreSQL 18.7 kosong.
@@ -48,7 +48,7 @@ Pemeriksaan yang bergantung pada langkah sebelumnya akan dilewati jika langkah t
 ### Pemeriksaan lanjutan yang direncanakan
 
 Fondasi teknologi yang dipilih:
-- Node.js 26 LTS dan PNPM Workspace.
+- Node.js 26 LTS, Microsoft Rush 5.182.1 sebagai orchestrator, dan PNPM 10.27.0 sebagai package manager.
 - TypeScript dengan NestJS 12.
 - Vitest untuk unit dan integration test awal.
 - PostgreSQL sebagai database pengujian integrasi dan target deployment.
@@ -82,7 +82,7 @@ Pengujian integrasi wajib menggunakan PostgreSQL yang sama dengan database targe
 ## Kriteria siap implementasi
 
 Fondasi repository baru boleh digunakan untuk implementasi domain setelah:
-- Konfigurasi Node.js, PNPM, NestJS, TypeScript, dan Prisma tervalidasi.
+- Konfigurasi Node.js, Rush, PNPM, NestJS, TypeScript, dan Prisma tervalidasi.
 - Struktur package dan batas modul disepakati.
 - Strategi API dan kontrak ditentukan.
 - Strategi deployment dan isolasi data dapat dijalankan.

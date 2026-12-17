@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -71,6 +72,262 @@ export class IdentityLifecycleService {
     private readonly audit: AuditService,
     private readonly passwordHasher: PasswordHasher,
   ) {}
+
+  async getRoleCatalog() {
+    const roles = await this.prisma.$queryRaw<Array<{ code: string; name: string; description: string | null; is_system: boolean; permission_codes: string[] }>>`
+      SELECT role.code, role.name, role.description, role.is_system,
+        COALESCE(array_agg(permission.code ORDER BY permission.code)
+          FILTER (WHERE permission.code IS NOT NULL), ARRAY[]::varchar[]) AS permission_codes
+      FROM roles role
+      LEFT JOIN role_permissions grant_row ON grant_row.role_id = role.id
+      LEFT JOIN permissions permission ON permission.id = grant_row.permission_id
+      GROUP BY role.id, role.code, role.name, role.description, role.is_system
+      ORDER BY role.code
+    `;
+    return roles.map((role) => ({
+      code: role.code, name: role.name, description: role.description,
+      isSystem: role.is_system, delegable: role.code === 'ADMIN',
+      permissions: role.permission_codes,
+    }));
+  }
+
+  async getUserRoleAssignments(userId: string) {
+    const users = await this.prisma.$queryRaw<Array<{ id: string; status: string }>>`
+      SELECT id, status FROM users WHERE id = ${userId}::uuid
+    `;
+    const user = users[0];
+    if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+    const roles = await this.prisma.$queryRaw<Array<{ code: string; name: string; assigned_at: Date }>>`
+      SELECT role.code, role.name, assignment.created_at AS assigned_at
+      FROM user_roles assignment
+      INNER JOIN roles role ON role.id = assignment.role_id
+      WHERE assignment.user_id = ${userId}::uuid
+      ORDER BY role.code
+    `;
+    return {
+      userId: user.id, status: user.status,
+      roles: roles.map((role) => ({ code: role.code, name: role.name, assignedAt: role.assigned_at })),
+    };
+  }
+
+  async grantRole(userId: string, roleCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    const code = this.requireDelegableRoleCode(roleCode);
+    const normalizedReason = reason.trim();
+    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_ROLE_REASON_INVALID' });
+    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_ROLE_SELF_TARGET_DENIED' });
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = `identity.role.grant:${actorId}`;
+    const requestHash = digest({ userId, roleCode: code, reason: normalizedReason });
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const authority = await this.assertRoleDelegationAuthority(tx, actorId, userId, code);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { userId: replay.response_reference, roleCode: code, granted: true };
+      const inserted = await tx.$queryRaw<Array<{ user_id: string }>>`
+        INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
+        VALUES (${userId}::uuid, ${authority.roleId}::uuid, ${actorId}::uuid, NOW())
+        ON CONFLICT (user_id, role_id) DO NOTHING
+        RETURNING user_id
+      `;
+      if (inserted[0]) {
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_GRANTED',
+          entityType: 'USER', entityId: userId, outcome: 'SUCCESS',
+          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          reason: normalizedReason, metadata: { roleCode: code },
+        });
+      }
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+      return { userId, roleCode: code, granted: true };
+    });
+  }
+
+  async revokeRole(userId: string, roleCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    const code = this.requireDelegableRoleCode(roleCode);
+    const normalizedReason = reason.trim();
+    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_ROLE_REASON_INVALID' });
+    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_ROLE_SELF_TARGET_DENIED' });
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = `identity.role.revoke:${actorId}`;
+    const requestHash = digest({ userId, roleCode: code, reason: normalizedReason });
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const authority = await this.assertRoleDelegationAuthority(tx, actorId, userId, code);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { userId: replay.response_reference, roleCode: code, revoked: true };
+      const deleted = await tx.$queryRaw<Array<{ user_id: string }>>`
+        DELETE FROM user_roles
+        WHERE user_id = ${userId}::uuid AND role_id = ${authority.roleId}::uuid
+        RETURNING user_id
+      `;
+      if (!deleted[0]) throw new ConflictException({ code: 'IDENTITY_ROLE_GRANT_NOT_FOUND' });
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_REVOKED',
+        entityType: 'USER', entityId: userId, outcome: 'SUCCESS',
+        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        reason: normalizedReason, metadata: { roleCode: code },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+      return { userId, roleCode: code, revoked: true };
+    });
+  }
+
+  private requireDelegableRoleCode(roleCode: string): string {
+    const code = roleCode.trim().toUpperCase();
+    if (code !== 'ADMIN') throw new BadRequestException({ code: 'IDENTITY_ROLE_NOT_DELEGABLE' });
+    return code;
+  }
+
+  private async assertRoleDelegationAuthority(tx: IdentityTransaction, actorId: string, targetUserId: string, roleCode: string): Promise<{ roleId: string }> {
+    const actors = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM users WHERE id = ${actorId}::uuid AND status = 'ACTIVE' FOR SHARE
+    `;
+    if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_ROLE_ACTOR_NOT_ACTIVE' });
+    const targets = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+      SELECT id, status FROM users WHERE id = ${targetUserId}::uuid FOR UPDATE
+    `;
+    if (!targets[0]) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+    if (targets[0].status !== 'INVITED' && targets[0].status !== 'ACTIVE') {
+      throw new ConflictException({ code: 'IDENTITY_ROLE_TARGET_NOT_ASSIGNABLE' });
+    }
+    const roles = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM roles WHERE code = ${roleCode} AND is_system = true FOR SHARE
+    `;
+    const role = roles[0];
+    if (!role) throw new ConflictException({ code: 'IDENTITY_ROLE_NOT_PROVISIONED' });
+    const actorPermissions = await tx.$queryRaw<Array<{ code: string }>>`
+      SELECT DISTINCT permission.code
+      FROM user_roles assignment
+      INNER JOIN role_permissions grant_row ON grant_row.role_id = assignment.role_id
+      INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+      WHERE assignment.user_id = ${actorId}::uuid
+    `;
+    const actorCodes = new Set(actorPermissions.map((row) => row.code));
+    if (!actorCodes.has('identity.role.manage')) {
+      throw new ForbiddenException({ code: 'IDENTITY_ROLE_MANAGE_REQUIRED' });
+    }
+    const targetPermissions = await tx.$queryRaw<Array<{ code: string }>>`
+      SELECT permission.code
+      FROM role_permissions grant_row
+      INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+      WHERE grant_row.role_id = ${role.id}::uuid
+    `;
+    if (targetPermissions.some((permission) => !actorCodes.has(permission.code))) {
+      throw new ForbiddenException({ code: 'IDENTITY_ROLE_DELEGATION_CEILING_EXCEEDED' });
+    }
+    return { roleId: role.id };
+  }
+
+  async bootstrapFirstOwner(input: {
+    email: string;
+    displayName: string;
+    reason: string;
+    operationReference: string;
+    installationReference: string;
+    actorReference: string;
+  }) {
+    const email = input.email.trim();
+    const normalizedEmail = email.toLowerCase();
+    const displayName = input.displayName.trim();
+    const reason = input.reason.trim();
+    const operationReference = input.operationReference.trim();
+    const installationReference = input.installationReference.trim();
+    const actorReference = input.actorReference.trim();
+    const emailParts = email.split('@');
+    const emailDomain = emailParts[1] ?? '';
+    if (emailParts.length !== 2 || !emailParts[0] || !emailDomain.includes('.')
+      || emailDomain.startsWith('.') || emailDomain.endsWith('.') || email.length > 320
+      || !displayName || displayName.length > 160 || !reason || reason.length > 240
+      || !/^[A-Za-z0-9._:-]{8,160}$/.test(operationReference)
+      || !/^[A-Za-z0-9._:-]{2,120}$/.test(installationReference)
+      || !/^[A-Za-z0-9._:-]{2,160}$/.test(actorReference)) {
+      throw new BadRequestException({ code: 'FIRST_OWNER_BOOTSTRAP_INPUT_INVALID' });
+    }
+    this.assertEmailDeliveryConfigured();
+
+    const scope = 'identity.first_owner.bootstrap';
+    const requestHash = digest({ normalizedEmail, displayName, reason, installationReference });
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, operationReference);
+      const replay = await this.findIdempotency(tx, scope, operationReference, requestHash);
+      if (replay) return this.readInvitation(tx, replay.response_reference);
+
+      await tx.$queryRaw<Array<{ locked: number }>>`
+        SELECT pg_advisory_xact_lock(hashtextextended('zirocraft:first-owner-bootstrap:v1', 0)) AS locked
+      `;
+      const previousBootstrap = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM audit_events
+        WHERE actor_type = 'BOOTSTRAP'
+          AND action = 'IDENTITY_FIRST_OWNER_BOOTSTRAPPED'
+        LIMIT 1
+      `;
+      if (previousBootstrap[0]) {
+        throw new ConflictException({ code: 'FIRST_OWNER_ALREADY_BOOTSTRAPPED' });
+      }
+
+      const ownerRoles = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM roles WHERE code = 'OWNER' AND is_system = true FOR UPDATE
+      `;
+      const ownerRole = ownerRoles[0];
+      if (!ownerRole) throw new ConflictException({ code: 'OWNER_SYSTEM_ROLE_NOT_PROVISIONED' });
+
+      const existingOwners = await tx.$queryRaw<Array<{ user_id: string }>>`
+        SELECT ur.user_id
+        FROM user_roles ur INNER JOIN roles r ON r.id = ur.role_id
+        WHERE r.code = 'OWNER' AND r.is_system = true
+        LIMIT 1
+      `;
+      if (existingOwners[0]) {
+        throw new ConflictException({ code: 'FIRST_OWNER_ALREADY_ASSIGNED' });
+      }
+
+      const existingUsers = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM users WHERE normalized_email = ${normalizedEmail} LIMIT 1
+      `;
+      if (existingUsers[0]) throw new ConflictException({ code: 'IDENTITY_EMAIL_ALREADY_REGISTERED' });
+
+      const users = await tx.$queryRaw<IdentityUserRow[]>`
+        INSERT INTO users (email, normalized_email, display_name, password_hash, status, created_at, updated_at)
+        VALUES (${email}, ${normalizedEmail}, ${displayName}, '!', 'INVITED', NOW(), NOW())
+        RETURNING id, email, normalized_email, display_name, status
+      `;
+      const user = users[0];
+      if (!user) throw new ConflictException({ code: 'FIRST_OWNER_CREATE_FAILED' });
+
+      await tx.$executeRaw`
+        INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
+        VALUES (${user.id}::uuid, ${ownerRole.id}::uuid, NULL, NOW())
+      `;
+      const invitation = await this.issueInvitation(tx, user, null);
+      await this.audit.record(tx, {
+        actorType: 'BOOTSTRAP',
+        actorReference,
+        action: 'IDENTITY_FIRST_OWNER_BOOTSTRAPPED',
+        entityType: 'USER',
+        entityId: user.id,
+        outcome: 'SUCCESS',
+        requestId: randomUUID(),
+        reason,
+        metadata: {
+          roleCode: 'OWNER',
+          invitationId: invitation.id,
+          expiresAt: invitation.expiresAt.toISOString(),
+          operationRef: operationReference,
+          installationReference,
+        },
+      });
+      await this.saveIdempotency(tx, scope, operationReference, requestHash, invitation.id);
+      return {
+        id: user.id,
+        email: user.email,
+        displayName: user.display_name,
+        status: user.status,
+        invitationExpiresAt: invitation.expiresAt,
+      };
+    });
+  }
 
   async createInvitation(
     input: { email: string; displayName?: string; reason: string },
@@ -394,7 +651,7 @@ export class IdentityLifecycleService {
     }
   }
 
-  private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string) {
+  private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string | null) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
     const rows = await tx.$queryRaw<Array<{ id: string }>>`

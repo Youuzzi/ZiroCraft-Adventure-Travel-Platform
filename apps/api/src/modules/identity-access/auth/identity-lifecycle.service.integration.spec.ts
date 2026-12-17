@@ -59,6 +59,12 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       RETURNING id
     `;
     actorId = users[0]!.id;
+    await firstDb.$executeRaw`
+      INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
+      SELECT ${actorId}::uuid, id, NULL, NOW() FROM roles
+      WHERE code = 'OWNER' AND is_system = true
+      ON CONFLICT (user_id, role_id) DO NOTHING
+    `;
     const audit = new AuditService();
     const hasher = new PasswordHasher();
     first = new IdentityLifecycleService(firstDb, audit, hasher);
@@ -75,6 +81,67 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     if (originalRateLimitKey === undefined) delete process.env.RATE_LIMIT_HMAC_KEY;
     else process.env.RATE_LIMIT_HMAC_KEY = originalRateLimitKey;
   });
+
+  it('grants and revokes only delegable Admin roles with atomic audit and idempotency', async () => {
+    const email = `m2b-role-target-${randomUUID()}@example.invalid`;
+    const users = await firstDb.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO users (email, normalized_email, display_name, password_hash, status)
+      VALUES (${email}, ${email.toLowerCase()}, 'Role Target', '!', 'INVITED') RETURNING id
+    `;
+    const targetId = users[0]!.id;
+    const grantKey = `m2b-role-grant-${randomUUID()}`;
+    const granted = await first.grantRole(targetId, 'ADMIN', 'Penugasan Admin CMS untuk staf.', grantKey, actorId, context());
+    expect(granted).toEqual({ userId: targetId, roleCode: 'ADMIN', granted: true });
+    expect(await first.grantRole(targetId, 'ADMIN', 'Penugasan Admin CMS untuk staf.', grantKey, actorId, context())).toEqual(granted);
+    const assignment = await firstDb.$queryRaw<Array<{ code: string }>>`
+      SELECT role.code FROM user_roles assignment INNER JOIN roles role ON role.id = assignment.role_id
+      WHERE assignment.user_id = ${targetId}::uuid AND role.code = 'ADMIN'
+    `;
+    expect(assignment).toHaveLength(1);
+    expect((await first.getRoleCatalog()).find((role) => role.code === 'ADMIN')).toMatchObject({ delegable: true });
+    expect((await first.getUserRoleAssignments(targetId)).roles.map((role) => role.code)).toContain('ADMIN');
+    const grantAudits = await firstDb.$queryRaw<Array<{ count: bigint }>>`
+      SELECT COUNT(*)::bigint AS count FROM audit_events WHERE entity_id = ${targetId}::uuid AND action = 'IDENTITY_ROLE_GRANTED'
+    `;
+    expect(Number(grantAudits[0]?.count ?? 0)).toBe(1);
+    await expect(first.grantRole(targetId, 'ADMIN', 'Reason berbeda untuk key sama.', grantKey, actorId, context())).rejects.toThrow();
+    await expect(first.grantRole(targetId, 'OWNER', 'Tidak boleh memberikan Owner.', `m2b-role-owner-${randomUUID()}`, actorId, context())).rejects.toThrow();
+
+    const revokeKey = `m2b-role-revoke-${randomUUID()}`;
+    const revoked = await first.revokeRole(targetId, 'ADMIN', 'Pencabutan akses Admin staf.', revokeKey, actorId, context());
+    expect(revoked).toEqual({ userId: targetId, roleCode: 'ADMIN', revoked: true });
+    expect(await first.revokeRole(targetId, 'ADMIN', 'Pencabutan akses Admin staf.', revokeKey, actorId, context())).toEqual(revoked);
+    const remaining = await firstDb.$queryRaw<Array<{ user_id: string }>>`
+      SELECT user_id FROM user_roles WHERE user_id = ${targetId}::uuid AND role_id = (SELECT id FROM roles WHERE code = 'ADMIN')
+    `;
+    expect(remaining).toHaveLength(0);
+    const roleAudits = await firstDb.$queryRaw<Array<{ action: string }>>`
+      SELECT action FROM audit_events WHERE entity_id = ${targetId}::uuid
+        AND action IN ('IDENTITY_ROLE_GRANTED', 'IDENTITY_ROLE_REVOKED') ORDER BY action
+    `;
+    expect(roleAudits.map((row) => row.action).sort()).toEqual(['IDENTITY_ROLE_GRANTED', 'IDENTITY_ROLE_REVOKED']);
+  }, 30_000);
+
+  it('denies self-targeting, non-privileged actors, and non-assignable users', async () => {
+    await expect(first.grantRole(actorId, 'ADMIN', 'Self assignment is denied.', `m2b-role-self-${randomUUID()}`, actorId, context())).rejects.toThrow();
+    const nonOwnerEmail = `m2b-role-noauth-${randomUUID()}@example.invalid`;
+    const nonOwners = await firstDb.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO users (email, normalized_email, display_name, password_hash, status)
+      VALUES (${nonOwnerEmail}, ${nonOwnerEmail.toLowerCase()}, 'No Role Authority', '!', 'ACTIVE') RETURNING id
+    `;
+    const targetEmail = `m2b-role-target2-${randomUUID()}@example.invalid`;
+    const targets = await firstDb.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO users (email, normalized_email, display_name, password_hash, status)
+      VALUES (${targetEmail}, ${targetEmail.toLowerCase()}, 'Second Role Target', '!', 'ACTIVE') RETURNING id
+    `;
+    await expect(first.grantRole(targets[0]!.id, 'ADMIN', 'Unauthorized role grant.', `m2b-role-denied-${randomUUID()}`, nonOwners[0]!.id, context())).rejects.toThrow();
+    const suspendedEmail = `m2b-role-suspended-${randomUUID()}@example.invalid`;
+    const suspended = await firstDb.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO users (email, normalized_email, display_name, password_hash, status)
+      VALUES (${suspendedEmail}, ${suspendedEmail.toLowerCase()}, 'Suspended Target', '!', 'SUSPENDED') RETURNING id
+    `;
+    await expect(first.grantRole(suspended[0]!.id, 'ADMIN', 'Suspended target is denied.', `m2b-role-suspended-key-${randomUUID()}`, actorId, context())).rejects.toThrow();
+  }, 30_000);
 
   it('accepts an invitation once, rolls back on audit failure, and keeps delivery token encrypted', async () => {
     const email = `m2b-invite-${randomUUID()}@example.invalid`;
