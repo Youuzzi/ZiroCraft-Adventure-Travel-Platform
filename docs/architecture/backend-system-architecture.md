@@ -1,6 +1,6 @@
 # Arsitektur Sistem Backend
 
-> Status: Baseline arsitektur backend V1 telah direkonsiliasi terhadap Domain Ownership, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API/Module Blueprint, Operational Model, Deployment and Data Isolation, serta Implementation Readiness Matrix. `origin/main` pada exact commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memiliki 114 Prisma models/tables dan 28 migration directories. Catatan sebelumnya merekam CI post-merge #2659 SUCCESS pada SHA tersebut; log run tidak tersedia di working tree dan tidak diverifikasi ulang pada checkpoint ini. Daftar PR dokumentasi-only yang lebih lama adalah histori dan tidak lagi menjadi dasar hitungan schema terkini. Runtime `main` mencakup bootstrap API, Health, database package, shared request context, fondasi Identity/Access, serta subset Operations M2E, Finance M3E/M3F, dan PaymentException M3B/M3B2. Booking/checkout/Midtrans dan domain bisnis lainnya belum tersedia sebagai runtime lengkap. Production/provider/restore readiness tetap mengikuti gerbang operasional tersendiri.
+> Status: Baseline arsitektur backend V1 direkonsiliasi terhadap Domain Ownership, Logical Schema, Data Dictionary, DDL, Transaction Specifications, API/Module Blueprint, Operational Model, Deployment and Data Isolation, serta Implementation Readiness Matrix. `main` exact SHA `65e13f52b537bfb7b213f3952837963a36d6e938` memiliki 120 Prisma models dan 37 migration directories; CI #3428 SUCCESS. PR #137 telah merged. Runtime `main` mencakup API bootstrap, Health, Database, Identity/MFA, IAM-014, First Owner bootstrap, CMS Page, Team Directory, Media Runtime lokal, Backup manual, Crew roster, dan subset Finance/Outbox/PaymentException/RefundPayoutException. Booking/checkout/Midtrans, Catalog product/Pricing/Scheduling, dan beberapa Finance workflows belum tersedia sebagai runtime V1 lengkap. Production/provider/restore readiness tetap mengikuti gerbang operasional tersendiri.
 
 ## Gaya arsitektur
 
@@ -70,7 +70,7 @@ Struktur berikut adalah peta target arsitektur. Keberadaan schema/database model
 - apps/api/src/modules/health: liveness/readiness sudah tersedia.
 - apps/api/src/modules/identity-access: fondasi Identity/Access tersedia pada main; detail kemampuan dan production hardening mengikuti status implementasi terbaru.
 - packages/database: Prisma schema, client, dan migration sudah tersedia.
-- media, cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang; `main` hanya memiliki subset runtime yang disebutkan di atas, bukan implementasi lengkap seluruh domain. `cms`, `catalog`, dan `media` beserta Team Directory runtime tersedia pada branch PR #137, bukan pada `main`.
+- media, cms, catalog, pricing, scheduling, booking, payment, operations, crew, finance, notification, dan audit: batas domain telah dirancang; `main` hanya memiliki subset runtime yang disebutkan di atas, bukan implementasi lengkap seluruh domain. `cms` (CMS Page dan Team Directory), `media`, serta subset Catalog Media runtime sudah tersedia pada `main`; Catalog product/Pricing/Scheduling belum menjadi runtime lengkap.
 
 Peta package target:
 
@@ -235,7 +235,7 @@ Contoh pemisahan permission berikut memakai identifier dari Authorization Matrix
 - Finance: `finance.read`, `finance.expense.read`, `finance.expense.create`, `finance.expense.void`, `finance.reconciliation.read`, `finance.reconciliation.create`, `finance.reconciliation.reverse`, `finance.report.read`, `finance.report.export`.
 - Security: permission pengelolaan akun, role, sesi, MFA, dan audit sesuai batas sensitif.
 
-`payment.submission.*` adalah ekstensi generik pembayaran manual dan tidak diberikan untuk alur pembayaran NUN V1 Midtrans. Permission `cms.team_member.*` dan kemampuan Media Runtime tertentu terdapat pada branch PR #137; keberadaannya di kontrak desain tidak berarti sudah tersedia pada `main`.
+`payment.submission.*` adalah ekstensi generik pembayaran manual dan tidak diberikan untuk alur pembayaran NUN V1 Midtrans. Permission `cms.team_member.*` dan kemampuan Media Runtime yang sudah masuk PR #137 tersedia pada `main`; keberadaan permission tetap tidak membuktikan seluruh UI/Admin workflow atau production deployment sudah tersedia.
 
 Nama permission merupakan kontrak desain yang diselesaikan ZiroCraft dan harus direkonsiliasi dengan katalog permission kanonis. Role hanya mengelompokkan permission; backend tetap memeriksa permission dan konteks objek. NUN menetapkan staf nyata yang menerima akses sesuai tugasnya. Hak CMS tidak otomatis memberikan hak Finance. Hak membaca transaksi untuk Finance tidak otomatis memberikan hak memverifikasi pembayaran atau mengubah Booking.
 
