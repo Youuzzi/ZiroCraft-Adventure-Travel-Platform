@@ -527,32 +527,6 @@ Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menj
 | `RESOLUTION_TARGET_UNAVAILABLE` | 409 | Target tidak memiliki kapasitas; transaksi rollback dan resolution tetap PENDING | SCH-CANCEL-010; SCH-CANCEL-018 |
 | `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made | SCH-RESCHEDULE-002; SCH-DEPARTURE-010; SCH-CANCEL-018 |
 
-## 10. Daftar periksa kelengkapan kontrak
+## 10. Acceptance dan release evidence
 
-Sebelum implementasi CMS/Catalog/Scheduling dinyatakan Siap:
-
-- [x] Template registry dan validasi schema versi untuk seluruh template Page V1 tersedia pada `main`.
-- [ ] TravelProduct content snapshot field registry is versioned and mapped to public renderer.
-- [ ] SiteConfiguration snapshot covers header/footer, navigation, FAQ and global SEO.
-- [ ] Article remains excluded from V1; no public Article endpoint.
-- [x] Migration schema MediaAsset.purpose dan purpose mismatch guard SG-008 sudah digabung (PR #46); runtime masih menunggu preflight target serta verifikasi provider/scanner.
-- [x] Kontrak upload Media, allowlist MIME, batas ukuran, dan integrasi scan/variant telah tersedia pada runtime `main`; verifikasi adapter dan konfigurasi deployment tetap menjadi gerbang operasional.
-- [x] Static Page template registry dan version envelope dimiliki kode; template halaman produk tetap dimiliki Catalog.
-- [x] Media delivery mewajibkan CLEAN + PUBLIC + asosiasi revision terbit; `storage_key` tidak pernah dikirim melalui API publik.
-- [ ] Package A/B/C and package inclusion semantics match the V1 decisions.
-- Penyesuaian harga Meeting Point default adalah nol. Jika NUN kelak menetapkan biaya tambahan untuk Meeting Point tertentu, Admin mengonfigurasikan nominal pada data Meeting Point; mekanisme harus menyimpan nilai snapshot pada Booking. Tidak ada keputusan harga tambahan yang diasumsikan untuk V1.
-- [ ] Itinerary/Meeting Point/Departure compatibility rules are represented in request validation and tests.
-- [ ] Public endpoints only query immutable published snapshots.
-- [ ] OpenAPI request/response/error schemas and integration tests match these tables.
-
-Public CMS response DTO projections untuk Site, Page, Media, dan Team sudah ditetapkan pada §2.6; item checklist ini tetap terbuka untuk seluruh Admin/Catalog/Pricing/Scheduling DTO, machine-readable OpenAPI, dan integration-test evidence.
-- [x] Permission catalog entries `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*` telah didaftarkan melalui migration PR #137 yang sekarang sudah merged ke `main`.
-- [ ] Verifikasi `role_permissions` untuk Owner/Admin pada deployment seed. Permission catalog migration tidak otomatis memberi akses kepada role; repository branch ini belum membuktikan mapping role instalasi NUN.
-- [ ] Negative authorization tests untuk seluruh CMS/Catalog permission dan resource scope. Test controller/HTTP integration pada `main` telah mencakup pemeriksaan permission dan CSRF untuk CMS Page, Team Directory, serta CMS Media; Team Directory juga menguji penolakan `cms.team_member.read` untuk preview. Cakupan menyeluruh seluruh permission, resource scope, Catalog/Pricing/Scheduling, dan browser E2E masih perlu dilengkapi.
-
-
-#### 3.1.3 MediaAsset deletion-reservation and tombstone gate
-
-All CMS/Catalog media operations that complete upload, attach media to a draft/revision, publish a revision, promote visibility, or resolve public delivery must recheck `storage_delete_reserved_at`, `storage_delete_started_at`, and `storage_deleted_at` under the MediaAsset row lock after the owning aggregate/revision and (for upload) MediaAssetUploadIntent locks. Any non-null field rejects new attachment, publication, MakeMediaPublic, and public delivery. Upload completion also rejects these fields before AUTHORIZED → UPLOADED. No API or scanner path may clear them. MakeMediaPublic clears only `public_delivery_blocked_at`; the deletion latch is independent and irreversible.
-
-CMS/Catalog list/detail expose safe metadata only. A reserved/DELETING/tombstoned asset cannot be attached or published and is not publicly delivered, even if scan status is CLEAN and visibility PUBLIC. Draft historical references remain immutable; cleanup must not delete an asset still referenced by a current or historical revision. The same gate applies to TeamMemberProfile, Gallery, Page, SiteConfiguration, and TravelProduct media association/publish paths.
+Acceptance scenario, test ID, negative authorization coverage, OpenAPI completeness, dan release gate CMS/Catalog/Scheduling dimiliki D10. Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki D9. Appendix ini menjadi sumber route, DTO, permission, dan API behavior; jangan menyalin checklist readiness atau lifecycle worker ke sini.
