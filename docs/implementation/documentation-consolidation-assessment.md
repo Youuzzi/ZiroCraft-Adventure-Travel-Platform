@@ -883,3 +883,30 @@ Catatan: pemeriksaan ini membandingkan nama tabel dan scalar field Prisma terhad
 - Urutan migration kini menyatakan Team Directory dan MediaAsset/RetentionSubject/RetentionAssignment MediaAsset cleanup telah berada pada main; generic typed Booking/Participant retention, direct Legal Hold FK, dan canonical policy duration masih target additive.
 
 Status D4 saat ini: Data Dictionary scalar-field inventory telah cocok dengan 120 model Prisma; delapan ketidaksesuaian diperbaiki. DDL stale branch/current-status claims juga diperbaiki. Logical Schema, schema readiness, dan schema-gap blueprint masih mengandung duplikasi serta snapshot historis yang perlu dipisahkan; pemeriksaan tipe/default/nullability, SQL trigger/index, dan migration dependency belum final.
+
+## 6.13 Konsolidasi konten D5 — Parent Kontrak API V1
+
+Parent `docs/api/api-contracts-v1.md` telah direstrukturisasi dari 651 menjadi 164 baris. Konten lintas domain yang benar-benar shared dipertahankan pada parent; route, DTO, permission per operasi, domain error, dan alur integrasi rinci diarahkan ke appendix pemiliknya.
+
+| Materi lama | Lokasi kanonis setelah konsolidasi | Hasil |
+|---|---|---|
+| Konvensi JSON, UUID, timestamp, uang, pagination, requestId/correlation ID, public/private read boundary | D5 §§1–2 | Dipertahankan sebagai satu standar lintas domain. |
+| Success envelope, collection envelope, error envelope, HTTP semantics | D5 §§3–4 | Dipertahankan utuh; detail error domain tetap pada appendix. |
+| Daftar route Login/MFA/Identity yang berulang pada parent | `authentication-and-authorization.md`; security policy pada D8 | Parent tidak lagi menjadi daftar route autentikasi kedua. |
+| Route public Booking/checkout, Private Trip, payment instructions, Midtrans, cancellation/refund | `api-contracts-booking-payment-v1.md`; kebijakan bisnis D2 | Seluruh detail operasi tetap pada appendix Booking/Payment. |
+| Route CMS/Media/Catalog/Pricing/Scheduling/Team Directory | `api-contracts-cms-catalog-scheduling-v1.md` | Appendix menjadi satu-satunya pemilik route/DTO domain tersebut. |
+| Route Operations/Crew/Finance/Outbox/Audit/Legal Hold | `api-contracts-operations-finance-outbox-v1.md` | Appendix menjadi satu-satunya pemilik route/DTO domain tersebut. |
+| Permission catalog lintas domain dan CSRF/Origin/session security | Authorization matrix dan Identity/Security D8; endpoint binding tetap pada appendix D5 | Tidak ada katalog permission kedua pada parent; D5 merujuk policy kanonis D8. |
+| Idempotency, hash payload, conflict semantics, optimistic concurrency, database concurrency | D5 §6; lock order dan transaction boundary pada D3 | Shared API semantics dipertahankan, implementasi domain tidak diduplikasi. |
+| API consumer, API acceptance, integration qualities, OpenAPI, status runtime | D5 §§7–9 dan D10 | Consumer/domain contract map, operation checklist, evidence boundary, dan OpenAPI gate dipertahankan. |
+| Kebijakan H-3, refund, DP, Midtrans, TripExecution ABORTED, kapasitas hangus | D2; D5 §10 hanya menyatakan ownership/reference | Keputusan bisnis tidak lagi didefinisikan ulang di API parent. |
+
+### 6.13.1 Pemeriksaan kehilangan konten
+
+- Seluruh empat appendix telah diperiksa heading dan konten kunci: Booking/Payment mencakup Midtrans, checkout context, participant payload, cancellation/refund; CMS/Catalog mencakup Team Directory, Media wire runtime, deletion/tombstone gate; Operations/Finance mencakup runtime evidence, CSRF gap, Finance, Outbox; Auth appendix mencakup login, MFA, invitation/reset, CSRF token dan coverage.
+- Parent mempertahankan standar response/error, HTTP semantics, idempotency, optimistic concurrency, API operation checklist, status runtime boundary, serta link ke seluruh appendix. Detail endpoint tidak dihapus dari keluarga D5; hanya dipindahkan dari parent duplikatif ke appendix pemilik.
+- D5 parent tetap menyebut status runtime secara agregat dan menegaskan subset implemented tidak menjadikan satu domain sepenuhnya implemented. Exact route/controller evidence tetap ada pada appendix domain.
+- Permission catalog lengkap dikelola D8; endpoint appendix tetap menyebut permission yang diperlukan per operasi. Ini menghindari dua definisi permission yang dapat drift.
+- Business policy tidak disalin ke API parent; D2 adalah source of truth. D5 hanya menjelaskan implikasi kontrak transport.
+
+Status D5: parent telah dikonsolidasikan dan link appendix diverifikasi pada branch. Appendix detail belum dihapus; semuanya tetap dibutuhkan sebagai bagian keluarga D5. Perlu final link/heading consistency pass setelah D8 dan D10 stabil.
