@@ -33,9 +33,9 @@ Ringkasan ini mempertahankan cakupan paket dari audit Prisma/schema. Setiap bari
 | M2F | `TeamMemberProfile`, revision/media associations, CMS Page `TEAM_DIRECTORY`, dan Admin/Public backend routes tersedia pada `main` setelah PR #137. | Admin/public frontend integration, role mapping deployment, populated-data preflight, publication/media E2E dan staging validation. Bukan `CrewProfile` atau `DepartureCrewRosterEntry`. |
 | M2G | Audit actor provenance HUMAN/SYSTEM_WORKER/PROVIDER/BOOTSTRAP. | Pemakaian konsisten pada use case runtime. |
 | M3A | Immutable participant allocation, append-only zero-sum adjustment, Refund participant/source pointers dan DP/BALANCE sources. | Runtime allocation/refund orchestration, lock dan legacy attribution preflight. |
-| M3B | `PaymentException`, applications, return-payout attempts dan resolution persistence/lifecycle. | Provider, Admin flow, proof runtime dan E2E tetap scope terpisah. |
-| M3B2 | Payment-owned `RefundPayoutException`, one-to-one attempt binding dan verified-only exceptional cash-out. | Provider/proof runtime dan environment evidence. |
-| M3C | Typed Finance reconciliation sources dan append-only reversal. | Real statement import, populated-data dan deployment evidence. |
+| M3B | `PaymentException`, applications, return-payout attempts dan resolution persistence/lifecycle tersedia pada `main`; exception service/runtime routes tersedia sesuai M3B scope. | Midtrans provider adapter, production payout provider, staging/VPS, dan end-to-end deployment evidence tetap terpisah. |
+| M3B2 | Payment-owned `RefundPayoutException`, one-to-one attempt binding, verified-only exceptional cash-out, dan proof lifecycle melalui shared Media Runtime tersedia pada `main`. | Provider payout integration/sandbox, staging/VPS, dan E2E deployment evidence tetap gate. |
+| M3C | Typed Finance reconciliation sources, append-only reversal, service/importer command, dan importer fixture tersedia pada `main`. | Production statement-source mapping/credentials, populated-data reconciliation, dan deployment evidence tetap gate. |
 | M3E/M3F | Expense void, FinanceAdjustment reversal/idempotency. | UI/operational integration evidence. |
 | M3D | Finance report export persistence belum dinyatakan tersedia pada baseline yang diaudit. | Paket implementasi dan migration tersendiri setelah dependency ditetapkan. |
 
