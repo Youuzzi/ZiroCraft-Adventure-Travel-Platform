@@ -39,7 +39,7 @@ CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion
 | FaqItem | Mutable source/editing record; bukan public source langsung |
 | NavigationMenu, NavigationItem | Mutable source/editing records; bukan public source langsung |
 | GalleryAlbum, GalleryItem | Source/editing records; tidak punya standalone immutable publication owner |
-| MediaAsset | Media-owned file metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state, object-version and delivery/deletion lifecycle; CMS consumes it through Media application ports; SG-008 purpose schema is merged via PR #46 |
+| MediaAsset | Media-owned file metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state, object-version and delivery/deletion lifecycle; CMS consumes it through Media application ports; SG-008 purpose schema and association guards are defined by the Media Purpose Isolation contract |
 | TravelProduct, TravelProductRevision | Catalog-owned product identity dan content snapshot |
 | TravelProductRevisionMedia | Media associations milik satu product revision |
 | ProductMedia | Mutable Catalog editing relation; bukan public source langsung |
