@@ -1,16 +1,16 @@
 # Spesifikasi Runtime Booking
 
-> Status: **baseline dokumentasi — runtime belum diimplementasikan.** Dokumen ini merupakan spesifikasi implementasi yang dapat diperbarui. Isinya mengoperasionalkan, tetapi tidak menggantikan atau mengubah, desain SG-001 yang telah ditetapkan, kontrak Restricted Evidence, kontrak API, schema database, matriks otorisasi, dan spesifikasi pengujian.
+> Spesifikasi kontrak runtime Booking V1. Dokumen ini mengoperasionalkan desain SG-001 tanpa menggantikan atau mengubah business rules, kontrak API, schema database, matriks otorisasi, security rules, atau acceptance testing.
 
 ## 1. Tujuan dan otoritas
 
 Dokumen ini menjabarkan rencana backend SG-001 untuk checkout publik anonim, pengisian data peserta dan perlindungan NIK sebagai PII, pembuatan Booking, inisialisasi tahap pembayaran, dan konfirmasi Booking.
 
 Urutan otoritas:
-1. [Desain Booking dan Checkout Publik SG-001](./BookingRuntime.md) yang telah ditetapkan.
+1. [Alur Booking dan Checkout](../business/BusinessRules.md) yang telah ditetapkan.
 2. [Kontrak Data Identitas dan Checkout](../security/SecurityRules.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/BookingPaymentAPI.md).
-4. Prisma schema dan migration yang sudah ada pada `main`.
+4. [Data Dictionary](../database/DataDictionary.md) dan [Database Design](../database/DatabaseDesign.md).
 5. [Matriks Otorisasi Backend](../security/AccessControl.md), [Kontrak Integrasi Modul Backend](../architecture/ModuleContracts.md), dan [Spesifikasi Pengujian Backend](../testing/TestingStrategy.md).
 6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan traceability.
 
@@ -220,22 +220,9 @@ Catat correlation ID, referensi context/Booking, transisi state aman, jumlah ret
 
 Runbook SG-001 harus mencakup: penyalahgunaan context, kunci enkripsi NIK tidak tersedia/rotasi, Outbox backlog, konflik kapasitas, webhook Midtrans tertunda/invalid, Get Status reconciliation, PaymentException, serta kegagalan query/read manifest dan rollback transaksi Booking/Payment. Gangguan storage/scanner, upload macet, dan penghapusan asset ditangani melalui runbook media SG-008; Restricted Evidence generik bukan prasyarat checkout NUN V1. Threshold alert dan kepemilikan on-call harus ditetapkan sebelum production.
 
-## 12. Urutan implementasi dan Kriteria Kesiapan
+## 12. Kepemilikan dependency implementasi
 
-Urutan berikut hanya boleh dimulai setelah audit Docs-First seluruh modul dan spesifikasi lintas modul ditutup serta implementasi runtime mendapat otorisasi.
-
-1. Verifikasi materi onboarding dan konfigurasi aktivasi yang relevan pada §13; item tersebut bukan keputusan desain bisnis yang masih terbuka.
-2. Verifikasi kontrak schema/API/permission yang telah ditetapkan terhadap `main`; jangan mengubahnya secara diam-diam.
-3. Provisioning dan verifikasi enkripsi/key management untuk NIK/PII serta secret/cookie checkout. Restricted Evidence storage/scanner bukan prasyarat SG-001 NUN V1.
-4. Implementasikan checkout context dan participant-slot application service untuk pengumpulan data peserta langsung dalam satu sesi; tidak ada participant-intake token, invitation link, atau upload identitas.
-5. Tidak ada adapter/worker Restricted Evidence pada checkout SG-001. NUN V1 tidak memiliki upload bukti pembayaran pelanggan; MediaAsset SG-008 digunakan untuk proof payout Refund dan lampiran Finance melalui alur Admin yang terpisah.
-6. Implementasikan transaksi checkout Open Trip.
-7. Implementasikan penerimaan Private Trip Offer dengan invariant yang sama.
-8. Implementasikan integrasi Midtrans (payment instruction, callback terautentikasi, Get Status reconciliation, PaymentException) dan read model manifest Booking terkonfirmasi. `PaymentSubmission` hanya ekstensi generik pembayaran manual di luar NUN V1.
-9. Implementasikan observability, worker rekonsiliasi, dan runbook operasional.
-10. Selesaikan unit test, PostgreSQL, adapter, API, security, concurrency, browser, dan E2E sebelum aktivasi.
-
-PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permission ID, schema constraint, error code, perilaku audit/outbox, pengujian, dan rollback yang diimplementasikannya secara tepat.
+Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti eksekusi dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md). Runtime prerequisites dan deployment procedure dimiliki D9; acceptance/test ID dimiliki D10. Bagian ini tidak menyimpan checklist atau snapshot progres.
 
 ## 13. Gerbang NUN / pemilik produk — jangan diasumsikan
 
@@ -246,23 +233,14 @@ PR runtime baru Siap jika merujuk route/DTO API, urutan transaksi/lock, permissi
 | Booking/payment expiry dan pembayaran terlambat | Expiry transaksi Midtrans mengikuti konfigurasi/response provider yang diverifikasi; tidak ada TTL lokal 15 menit. Forfeiture H-3 per peserta telah ditetapkan Owner | Implementasikan persistence expiry provider, Get Status/callback reconciliation, pelepasan kapasitas hanya setelah expiry provider terkonfirmasi, dan forfeiture H-3 berdasarkan ledger alokasi peserta |
 | Pelunasan DP H-3 | Tidak lunas sampai H-3 menyebabkan peserta, slot, dan dana yang telah dibayarkan hangus tanpa refund | Implementasikan forfeiture peserta dan rekonsiliasi kapasitas; gunakan ledger alokasi nominal internal per peserta yang merekonsiliasi transaksi agregat. Tidak diperlukan keputusan bisnis tambahan dari NUN. |
 | Pemetaan SIMAKSI tujuan | Kosakata kode gender telah ditetapkan | Periksa persyaratan form izin spesifik tujuan dan format kode booking yang benar-benar diwajibkan |
-| Retensi data sensitif | Draft privacy yang diterima menetapkan minimum 12 bulan kalender setelah trip selesai untuk data peserta operasional/audit; ini bukan legal basis final atau bukti generic retention runtime tersedia. Durasi/basis kategori finansial dan jadwal hukum final belum ditetapkan. | Pertahankan minimum draft 12 bulan sebagai input kebijakan; NUN/legal owner menetapkan jadwal kategori dan legal basis final. Jangan menganggap `retention_duration_value/unit`, worker generic Booking/Participant, atau auto-delete telah tersedia di `main` |
+| Retensi data sensitif | Draft privacy yang diterima menetapkan minimum 12 bulan kalender setelah trip selesai untuk data peserta operasional/audit; angka ini bukan legal basis final. NUN/legal owner menetapkan durasi dan basis hukum per kategori, termasuk kategori finansial, sebelum deployment. | Pertahankan minimum draft 12 bulan sebagai input kebijakan; NUN/legal owner menetapkan jadwal kategori dan legal basis final. Jangan memasukkan `retention_duration_value/unit`, generic Booking/Participant worker, atau auto-delete ke scope V1 tanpa keputusan policy, schema, runtime, dan acceptance tersendiri |
 | Dukungan pelanggan setelah checkout | API memerlukan verified access context; mekanisme pemulihan akses harus mengikuti kontrak API dan tidak menambah OTP atau participant intake link | Kanal dukungan pelanggan mengikuti kontak resmi dan prosedur operasional NUN; bukan alasan menambah akun/OTP |
 
 Gerbang tersebut tidak memberi izin untuk mengarang field schema baru atau membuka kembali keputusan yang sudah CLOSED. Catat penutupan pada register keputusan aktif melalui perubahan terpisah yang disetujui.
 
-## 14. Bukti penerimaan wajib sebelum rilis
+## 14. Acceptance ownership
 
-- Validasi jumlah peserta dan field wajib secara tepat, termasuk batas usia dan pelestarian angka nol NIK di depan.
-- Timestamp/versi Booker attestation dari server dan penolakan manipulasi.
-- Pengujian cookie context, Origin/CSRF, rate limit, expiry, slot binding, dan kasus negatif lintas context.
-- Validasi dan enkripsi NIK; tidak ada claim evidence KTP.
-- Bukti enkripsi/dekripsi, masking, pemisahan permission, reason/step-up, redaksi audit, rotasi dan pemulihan kunci.
-- Pengujian PostgreSQL untuk rollback transaksi, race kapasitas, idempotency, request duplikat, race claim/cleanup evidence, dan urutan lock.
-- Pengujian end-to-end penerimaan Open Trip dan Private Trip Offer.
-- Pengujian batas tahap/nominal pembayaran, callback Midtrans duplikat/terlambat, exception receipt under/overpayment, serta rollback atomik konfirmasi Booking/pembayaran; tidak ada pengujian customer PaymentSubmission pada NUN V1.
-- Latihan Outbox/worker retry, rekonsiliasi, retensi/Legal Hold, dan runbook operasional.
-- Tidak ada klaim kesiapan production sampai bukti provider aktual, database target, keamanan, dan operasi tersedia.
+Test ID, positive/negative scenario, concurrency checks, security acceptance, dan release gate dimiliki [Testing Strategy](../testing/TestingStrategy.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md).
 
 ## 15. Dokumen terkait
 
