@@ -443,7 +443,10 @@ Durable PostgreSQL rate limiting dan MFA challenge-expiry behavior sudah menjadi
 
 
 
-## 17. Batas keamanan deployment dan provider callback
+
+
+
+### 14.2 Batas keamanan deployment dan provider callback
 
 - TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai malformed/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. `main` saat ini membaca TRUST_PROXY tetapi belum memiliki startup schema validation lengkap untuk seluruh nilai. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
 - APP_PUBLIC_HOSTS dan Origin allowlists adalah konfigurasi per instalasi. Host/origin tidak boleh dipilih oleh request header. HTTPS termination, canonical host, cookie domain/path, dan redirect policy harus diuji pada topologi nyata.
@@ -469,6 +472,27 @@ Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `open
 
 Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
 
+## 15. Perlindungan NIK dan identitas peserta NUN V1
+
+> Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
+
+### 15.1 Keputusan V1
+
+- Formulir peserta meminta NIK 16 digit sebagai string, nama sesuai KTP, tanggal lahir, gender, nomor WhatsApp, alamat sesuai KTP untuk kebutuhan SIMAKSI, kode booking pendakian/SIMAKSI, dan data kontak darurat.
+- Peserta mengetik NIK secara langsung. Website **tidak menyediakan unggahan foto/scan KTP**, baik sisi depan maupun belakang.
+- V1 tidak membuat `TemporaryRestrictedUpload`, KTP upload intent, upload URL, proses scanner KTP, atau `RestrictedEvidenceRecord` untuk foto KTP.
+- Bukti refund dan lampiran Finance menggunakan MediaAsset privat dengan purpose yang sesuai. NUN V1 memakai Midtrans dan tidak menyediakan customer payment-proof upload/PaymentSubmission/PAYMENT_PROOF; manual-payment proof upload hanya ekstensi generik untuk instalasi lain, bukan alur checkout NUN.
+
+### 15.2 Perlindungan NIK
+
+- NIK diperlakukan sebagai data identitas sensitif: simpan sebagai string, validasi 16 digit sesuai kebijakan NUN WNI-only, enkripsi saat tersimpan, masking pada tampilan, dan batasi pembacaan berdasarkan permission serta scope.
+- Jangan gunakan NIK sebagai primary key, business identifier publik, URL, DOM ID, analytics property, atau idempotency key.
+- Jangan mencatat NIK lengkap pada application log, audit event biasa, tracing, telemetry, atau laporan error.
+- Akses baca NIK harus memiliki alasan dan jejak audit sesuai kebijakan akses PII. Ekspor massal NIK tidak tersedia pada V1.
+
+### 15.3 Batas Core reusable
+
+Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis identitas. Policy identitas dikonfigurasi per instalasi. NUN V1 memilih NIK; instalasi lain dapat memilih dokumen identitas lain sesuai kebutuhan dan hukum setempat. Mekanisme abstraksi identitas tidak berarti Core harus menyediakan upload dokumen jika policy instala
 ## 15. Perlindungan NIK dan identitas peserta NUN V1
 
 > Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
@@ -524,7 +548,7 @@ Tiga path yang pernah diusulkan sebagai dokumen Security standalone tidak ada di
 |---|---|---|---|
 | Threat/risk assessment | [Kontrak Autentikasi dan Otorisasi Admin API](../api/authentication-and-authorization.md), [Matriks Authorization Backend](./backend-authorization-matrix.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md) | Security bersama Backend dan Testing | Tidak ditemukan dokumen threat model standalone; pastikan threat/risk coverage lintas domain ditautkan ke invariant dan test yang relevan. |
 | Incident response | [Spesifikasi Kesiapan Operasional Teknis dan Deployment V1](./operational-readiness-specification.md) §10 dan [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) | Readiness/Operations | Runbook, penanggung jawab deployment, latihan, dan bukti incident readiness belum terverifikasi sebagai kegiatan operasional. |
-| Retention, privacy, deletion, dan Legal Hold | [Audit Identity, Access Control, Audit Trail, dan Perlindungan Data](../audits/identity-access-audit-trail.md) §5–8, [§16 Perlindungan NIK dan Identitas Peserta](#16-perlindungan-nik-dan-identitas-peserta-nun-v1), serta [Kontrak API Detail V1 — Operations, Kru, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) §8.3–8.4 | Business/legal untuk dasar kebijakan; Schema/API/Operations untuk kontrak dan runtime | Tidak ditemukan dokumen privacy/retention standalone pada path yang diusulkan. Draft retensi minimal 12 bulan kalender tetap draft, bukan jadwal legal final; generic retention runtime Booking/Participant/Finance belum terbukti. |
+| Retention, privacy, deletion, dan Legal Hold | [Audit Identity, Access Control, Audit Trail, dan Perlindungan Data](../audits/identity-access-audit-trail.md) §5–8, [§16 Perlindungan NIK dan Identitas Peserta](#15-perlindungan-nik-dan-identitas-peserta-nun-v1), serta [Kontrak API Detail V1 — Operations, Kru, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) §8.3–8.4 | Business/legal untuk dasar kebijakan; Schema/API/Operations untuk kontrak dan runtime | Tidak ditemukan dokumen privacy/retention standalone pada path yang diusulkan. Draft retensi minimal 12 bulan kalender tetap draft, bukan jadwal legal final; generic retention runtime Booking/Participant/Finance belum terbukti. |
 | Encryption, key custody, rotation, dan PII | §9 dokumen ini, kontrak Restricted Evidence di atas, dan [Spesifikasi Implementasi Runtime Media SG-008 V1](./media-runtime-implementation-specification.md) §12 | Security/Backend untuk kontrol; Operations/Readiness untuk provisioning dan recovery | Implementasi enkripsi MFA tidak membuktikan custody/rotation/recovery key operasional atau enkripsi end-to-end NIK/alamat pada alur Booking. |
 | Backup/recovery dan secret management | [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md), [Arsitektur Backend dan isolasi database per instalasi](../architecture/backend-system-architecture.md) serta [Media Runtime Provisioning](../operations/media-runtime-provisioning.md), dan Operational Readiness §3, §9–10 | Operations, Architecture, dan Readiness | Backup produksi/off-site, PITR/restore drill, key recovery, dan verifikasi konfigurasi deployment masih memerlukan bukti operasional. |
 
