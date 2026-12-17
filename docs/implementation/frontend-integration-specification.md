@@ -162,7 +162,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh menghilangkan data dalam memori, UI boleh memulai ulang checkout context; UI tidak boleh mengarang recovery token atau menyimpan credential context pada storage yang dapat dibaca JavaScript.
 
-## 6. Integrasi CMS Team & Guide Profile
+## 6. Integrasi wire CMS Team Directory dan Media
 
 ### 6.1 Website publik
 
@@ -319,7 +319,7 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md)
 
 
-## 13. Integrasi frontend Admin — autentikasi dan pemulihan akun staf
+## 13. Ringkasan UI autentikasi dan pemulihan akun staf
 
 Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang tercantum pada Kontrak API V1 menggunakan base path `/api/v1`; frontend wajib memakai route, DTO, permission, dan error dari kontrak tersebut, bukan menurunkan endpoint dari nama tombol atau halaman.
 
@@ -372,13 +372,8 @@ Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang terca
 - Bootstrap dan last-operator recovery tidak memiliki HTTP/frontend entry point.
 - Test UI/API harus menautkan IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, dan IAM-MFA-ADMIN-001..006 sesuai perilaku yang diuji. Definisi ID backend bukan bukti bahwa browser E2E telah tersedia atau lulus.
 
-## Integrasi frontend Admin Identity dan lifecycle staf
 
-<!-- consolidated-source: docs/implementation/admin-identity-frontend-integration-specification.md -->
-
-> Dipindahkan dari `docs/implementation/admin-identity-frontend-integration-specification.md`. Detail yang sudah identik dengan bagian target dilewati; sumber dipertahankan sementara untuk crosswalk dan pemeriksaan AC-MAP.
-
-## Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1
+## 14. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
 
 > Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
@@ -525,13 +520,8 @@ Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS, 
 
 Invitation/password reset dan IAM-014 role assignment telah tersedia pada backend `main`; password change, staff directory, suspend/reactivate/disable, dan session revoke-all tetap target sampai route, authorization, audit, dan integration tests tersedia. First Owner bootstrap adalah deployment command, bukan UI Admin route. Repository frontend belum mengimplementasikan UI atau integrasi protected-session untuk kemampuan tersebut.
 
-## Sitemap, URL, SEO, dan route acceptance
 
-<!-- consolidated-source: docs/website/public-website-information-architecture.md -->
-
-> Dipindahkan dari `docs/website/public-website-information-architecture.md`. Detail yang sudah identik dengan bagian target dilewati; sumber dipertahankan sementara untuk crosswalk dan pemeriksaan AC-MAP.
-
-## Sitemap dan Spesifikasi URL Website
+## 15. Sitemap, URL, SEO, dan navigasi
 
 > Status: rancangan arsitektur informasi V1 untuk frontend terpisah. Dokumen ini bukan implementasi frontend atau kontrak endpoint kanonis.
 >
@@ -656,9 +646,8 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 - Semua tindakan memiliki hasil API yang didefinisikan.
 - Sitemap dan kontrak API diperbarui bersama saat rute/fitur berubah.
 
-## Team Directory public dan Admin acceptance
+## 16. Team Directory: pengalaman publik dan Admin
 
-<!-- consolidated-sections: docs/implementation/team-guide-profile-specification.md -->
 
 > Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
 
@@ -796,11 +785,3 @@ Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Applicatio
 - Jangan membuat asumsi bahwa Page CMS generic otomatis memenuhi kebutuhan profil terstruktur, filter, urutan, dan revision lifecycle.
 - Migration additive dan Prisma model TeamMemberProfile telah berada pada `main` melalui PR #137; CI harus membuktikan schema, FK, trigger, dan SQL behavior pada exact HEAD.
 - Runtime Admin/Public, revision lifecycle, preview, asosiasi media, public delivery gate, cache invalidation event, permission catalog, audit, dan CMS Page `TEAM_DIRECTORY` backend telah tersedia pada `main` setelah PR #137 di-merge. Sisa acceptance mencakup role mapping deployment yang diverifikasi, UI Admin/website, E2E upload-to-public-delivery, serta bukti provider/staging. PR tidak boleh dinyatakan selesai hanya berdasarkan unit test, PostgreSQL lifecycle integration, dan SQL behavior assertions.
-
-## Context and provenance migrated from Spesifikasi Modul Profil Tim dan Pemandu — V1
-
-<!-- consolidated-preamble: docs/implementation/team-guide-profile-specification.md -->
-
-# Spesifikasi Modul Profil Tim dan Pemandu — V1
-
-> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Pada `main` setelah PR #137 di-merge sudah tersedia schema/migration additive, TeamMemberProfile service dan endpoint Admin/Public, validasi revision, asosiasi media, publish lifecycle, public safe-media delivery, serta cache invalidation event. Preview metadata dan endpoint streaming binary safe variant yang tetap terikat session/permission Admin sudah ditambahkan. Kontrak adapter storage untuk streaming exact derived object version sudah ditetapkan, tetapi bukti provider/staging belum tersedia. UI dan E2E upload-to-public-delivery masih harus dituntaskan. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
