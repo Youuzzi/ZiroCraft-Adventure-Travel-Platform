@@ -1,6 +1,6 @@
-# SG-001 / SG-008 — Spesifikasi Integrasi Frontend V1
+# Spesifikasi Integrasi Frontend V1 — Website Publik dan Admin Dashboard
 
-> Status: **kontrak integrasi frontend; aplikasi UI berada pada repository terpisah** `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `main` SHA `2f1201ed1ccfa298602e6f9f37af457de4df3ae4`. Repository tersebut menggunakan Next.js 15.5/React 19 dan saat ini baru memiliki shell Home, Destinations, Packages, Dashboard placeholder, serta halaman Login. Belum ada halaman Team Directory, CMS Admin, Booking/Checkout, Catalog API integration, Finance workflow, automated test, atau browser E2E. Backend CMS Page/Media dan Team Directory runtime sudah tersedia pada `main` repository backend setelah PR #137 di-merge. Keberadaan scaffold frontend maupun backend runtime tidak membuktikan fitur V1 telah terintegrasi atau siap produksi.
+> Status: **kontrak integrasi frontend; aplikasi UI berada pada repository terpisah** `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `main` SHA `2f1201ed1ccfa298602e6f9f37af457de4df3ae4` (diperiksa ulang 18 Desember 2026; SHA belum berubah). Repository tersebut menggunakan Next.js 15.5/React 19 dan saat ini baru memiliki shell Home, Destinations, Packages, Dashboard placeholder, serta halaman Login. Belum ada halaman Team Directory, CMS Admin, Booking/Checkout, Catalog API integration, Finance workflow, automated test, atau browser E2E. Backend CMS Page/Media dan Team Directory runtime sudah tersedia pada `main` repository backend setelah PR #137 di-merge. Keberadaan scaffold frontend maupun backend runtime tidak membuktikan fitur V1 telah terintegrasi atau siap produksi.
 >
 > Arah presentasi website NUN ADVENTURE adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI. Hindari terracotta, gradient, dan desain yang didominasi rounded card generik. Ini arah visual, bukan token atau spesifikasi layout. NUN ADVENTURE adalah identitas produk; ZiroCraft hanya tampil sebagai watermark/identitas teknologi secara halus. Referensi pengalaman pengguna TigaDewa Adventure tidak menggantikan identitas, suara, atau konten NUN. Konten editorial publik yang perlu dikelola berasal dari resource CMS yang telah dipublikasikan; produk, paket, itinerary, dan data perjalanan menggunakan sumber terkelola pada Catalog/API terkait. Frontend tidak menanam salinan konten operasional atau editorial sebagai sumber kebenaran.
 
@@ -134,7 +134,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Tampilkan nominal tahap yang diharapkan, jumlah agregat yang diterima/terverifikasi, saldo Booking, dan tanggal jatuh tempo hanya jika dikembalikan server. Jangan menampilkan atau menyimpulkan status pembayaran per peserta.
 - Tampilkan lifecycle Booking dan status PaymentObligation secara terpisah. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai sisa saldo dilunasi maksimal H-3. `UNPAID`, `PARTIALLY_PAID`, dan `PAID` menjelaskan kewajiban agregat Booking, bukan peserta individual.
 - Tampilkan hanya dua pilihan: FULL 100% atau DP 50%. Tidak ada pemilih persentase DP. Kirim `paymentPlan` saja; jangan mengirim `depositPercentage` atau `depositAmount`. Tampilkan nominal DP dan sisa saldo hasil kalkulasi backend.
-- Untuk instruksi pembayaran awal `FULL`/`DEPOSIT`, tampilkan timestamp `validUntil` dari server dan hitung mundur 15 menit darinya. `validUntil` adalah nilai ISO 8601 UTC dari server; hitung mundur hanya untuk tampilan dan tidak dapat memperpanjang atau menentukan tenggat. Penerbitan ulang instruksi/pemilihan metode pembayaran tidak boleh mengatur ulang tenggat. Aturan 15 menit tidak berlaku untuk instruksi `BALANCE` berikutnya.
+- Tampilkan `providerExpiresAt` hanya bila server mengembalikan expiry Midtrans yang telah diverifikasi. Countdown browser hanya presentasi dan tidak dapat memperpanjang, menentukan, atau mengarang tenggat. Jangan hardcode TTL 15 menit; bila provider tidak memberikan expiry, jangan tampilkan timer palsu. Expiry provider untuk tahap `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi/response provider, sedangkan deadline pelunasan H-3 adalah kebijakan peserta yang terpisah.
 - Jika tenggat tercapai tanpa pembayaran tepat waktu yang terverifikasi, hentikan tampilan instruksi sebagai instruksi yang masih dapat dibayar, muat ulang status Booking/pembayaran dari API, dan tampilkan state kedaluwarsa dengan arahan mulai ulang/menghubungi dukungan. Jangan membuat instruksi baru, mengambil kapasitas kembali, atau mengaktifkan ulang Booking kedaluwarsa dari browser.
 - Saat tenggat lewat, muat ulang state instruksi pembayaran/Booking. Tampilkan `bookingStatus=EXPIRED` tanpa instruksi aktif hanya jika server mengembalikannya; jangan menyimpulkan expiry secara lokal. Callback provider dapat diterima setelah tenggat yang terlihat di layar: tampilkan state rekonsiliasi/konfirmasi otoritatif dari backend dan jangan menyimpulkan keterlambatan hanya dari waktu webhook diterima. Timestamp transfer yang dimasukkan pelanggan bukan bukti otoritatif.
 - Pembayaran pelanggan NUN V1 diproses melalui Midtrans; frontend tidak menyediakan upload bukti pembayaran atau PaymentSubmission.
@@ -284,17 +284,21 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - Checkout hanya bergantung pada kelengkapan/validitas field peserta dan validasi server; tidak ada evidence identitas atau status scanner sebagai prasyarat checkout.
 - Booker attestation merupakan satu pernyataan untuk seluruh rombongan.
 - Pengiriman idempoten tidak membuat Booking duplikat saat retry.
-- Pembayaran tetap first-party; bukti yang menunggu verifikasi tidak pernah ditampilkan sebagai lunas/confirmed.
+- Pembayaran tetap first-party; transaksi/provider event yang belum diakui tidak pernah ditampilkan sebagai lunas/confirmed.
 - Total dan status kewajiban/pembayaran provider ditampilkan pada tingkat Booking. Ledger alokasi internal per peserta dipakai Admin/Finance untuk menghitung share, refund, dan forfeiture; tidak ada PaymentObligation atau transaksi provider individual per peserta.
 - DP tepat 50% yang terverifikasi dapat menghasilkan Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`; UI tidak boleh menganggap kombinasi ini inkonsisten.
 - Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
 
 ### CMS Team & Guide Directory
-- `/team` menggabungkan PublicPageResponse TEAM_DIRECTORY dan PublicTeamMemberCard[] dari `GET /public/team-members`; heading/intro/teamSummary berasal dari PageRevision, sedangkan profile cards hanya dari TeamMemberProfile ACTIVE/published. Gunakan `meta.page`, `pageSize`, `totalItems`, `totalPages`, dan `requestId` dari envelope standar.
-- Editorial teamSummary (`totalMembers`, `totalTrips`, `averageRating`) tidak dihitung dari Booking/Departure/Review dan tidak berubah otomatis ketika profil diperbarui.
-- Page unpublish menghasilkan 404; perubahan profil tidak memutasi PageRevision; cache page dan profile list mengikuti versi/invalidation masing-masing.
-- `/team/:slug` tetap membaca satu PublicTeamMemberDetail dan CTA WhatsApp server-computed; frontend tidak menyusun ulang nomor/pesan.
-- PublicMediaRef hanya memakai delivery URL/reference dari MediaDeliveryService; UI tidak boleh membaca storage key, object version, provider ID, archive locator, atau URL bucket.
+- `/team` menggabungkan published Page `TEAM_DIRECTORY` dan `GET /public/team-members` sebagai sumber terpisah; heading/intro/teamSummary berasal dari PageRevision, profile cards dari TeamMemberProfile ACTIVE/PUBLISHED. Gunakan pagination envelope dari server; kategori tanpa profil aktif tidak perlu ditampilkan.
+- `teamSummary` bersifat editorial/manual dan tidak dihitung dari Booking/Departure/Review atau berubah otomatis saat profil diedit.
+- Page belum published menghasilkan 404; perubahan profil tidak memutasi PageRevision; cache page/list/detail mengikuti revision/version masing-masing.
+- `/team/:slug` menampilkan hanya allowlisted published detail. Field null disembunyikan; tripCount 0 sah; ratingValue/reviewCount harus sama-sama null atau rating 0–5 dan reviewCount minimal 1; pengalaman/tahun mulai divalidasi server; tidak ada agregasi otomatis.
+- CTA berlabel “Konsultasi Private Trip” memakai `cta` server-computed dari published profile dan published SiteConfigurationRevision; pesan menyebut nama profil saja, tidak menyertakan role label, dan tidak membuat Booking/Offer/capacity/payment/assignment. Jika `cta` null, sembunyikan tanpa fallback.
+- PublicMediaRef hanya memakai delivery reference dari MediaDeliveryService; UI tidak boleh membaca storage key, object version, provider ID, archive locator, atau URL bucket. Foto harus CLEAN/PUBLIC/CMS_CONTENT dan terikat revision published dari profil ACTIVE.
+- Admin preview memerlukan `cms.team_member.preview`, exact revision scope, binary preview terotorisasi, dan `Cache-Control: no-store`; draft tidak masuk public cache/CDN atau menghasilkan URL media publik.
+- Publish/unpublish/archive/reorder dan perubahan kontak resmi menginvalidasi cache terkait secara idempoten; unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan menyajikan cache lama.
+- Profil tidak mengungkap data pribadi, tidak membuat akun/role Identity, dan tidak menjadi CrewProfile/DepartureCrewRosterEntry.
 
 ### SG-008
 - Pustaka media CMS dan Catalog terisolasi.
@@ -319,65 +323,11 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md)
 
 
-## 13. Ringkasan UI autentikasi dan pemulihan akun staf
-
-Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang tercantum pada Kontrak API V1 menggunakan base path `/api/v1`; frontend wajib memakai route, DTO, permission, dan error dari kontrak tersebut, bukan menurunkan endpoint dari nama tombol atau halaman.
-
-### 13.1 Login dan MFA
-
-- Form login mengirim email dan password melalui HTTPS ke `POST /api/v1/auth/login`. Password hanya berada di memory selama submit; jangan simpan di browser storage, query cache, analytics, atau telemetry.
-- Jika server mengembalikan MFA challenge, UI mempertahankan alur challenge melalui cookie HttpOnly dan hanya menampilkan input TOTP/recovery sesuai endpoint `/auth/mfa/verify` atau `/auth/mfa/recovery`. Jangan menganggap login berhasil atau membuka Admin routes sebelum server mengonfirmasi session penuh.
-- Enrollment TOTP memakai `/auth/mfa/enroll` lalu `/auth/mfa/enroll/verify`. Secret/otpauth URI hanya ditampilkan pada layar enrollment yang terautentikasi; recovery codes ditampilkan sekali dan pengguna diminta menyimpannya secara aman. Jangan mengirim nilai tersebut ke analytics, log, clipboard otomatis, atau telemetry.
-- Fresh step-up menggunakan `/auth/mfa/step-up`; UI tidak membuat timestamp/freshness sendiri dan mengikuti hasil server. MFA recovery-code rotation memakai `/auth/mfa/recovery/rotate` dan memerlukan step-up pada session yang sama.
-- Setelah Owner pertama menerima invitation dan login, UI hanya boleh membuka enrollment/verification MFA, logout, dan endpoint sesi yang diizinkan. Jangan menampilkan dashboard atau business/admin navigation sebelum server mengonfirmasi TOTP verified dan permission efektif.
-
-### 13.2 Self-service password reset
-
-- Halaman request mengirim email ke `POST /api/v1/auth/password/reset/request`. Selalu tampilkan pesan generik yang sama untuk alamat yang terdaftar maupun tidak; jangan menampilkan account existence, status User, atau status delivery.
-- Link email membawa token pada URL fragment, bukan query string. Client membaca token satu kali, segera menghapus fragment dari address bar/history sebelum memuat resource pihak ketiga, dan tidak menyimpan token pada localStorage/sessionStorage, analytics, logs, error reports, atau referrer.
-- Halaman konfirmasi mengirim hanya `token` dan `newPassword` melalui HTTPS POST ke `POST /api/v1/auth/password/reset/confirm`. Jangan menaruh token pada path/query, request header yang dicatat, atau URL navigasi setelah submit.
-- Validasi UI untuk kenyamanan tidak menggantikan policy backend. Jangan melakukan silent truncation atau mengirim password ke layanan pihak ketiga untuk pemeriksaan breached-password.
-- Saat berhasil, tampilkan instruksi login ulang. Reset tidak membuat session otomatis dan tidak menghapus TOTP/recovery codes; user MFA-enabled tetap harus menyelesaikan MFA pada login berikutnya.
-- Token invalid/expired/consumed/revoked menghasilkan pesan aman dan CTA meminta link baru; UI tidak membedakan apakah email memiliki akun aktif. Jangan retry otomatis dengan token baru atau mengubah token lama.
-
-### 13.3 Ganti password dari sesi aktif — TARGET
-
-`POST /api/v1/auth/password/change` yang dirujuk di bagian ini belum tersedia pada `main`; lihat status IAM-020 pada kontrak/traceability. Jangan menampilkan alur ini sebagai kemampuan yang sudah aktif sampai endpoint dan test backend tersedia.
-
-- Form mengirim `currentPassword`, `newPassword`, dan `Idempotency-Key` ke `POST /api/v1/auth/password/change`.
-- Bila MFA aktif, minta fresh TOTP step-up pada session yang sama sesuai response server; jangan menerima freshness dari session/tab lain.
-- Setelah berhasil, hapus state sensitif dari memory, hormati cookie clear dari server, kosongkan cache data Admin yang terautentikasi, lalu arahkan user ke login. Semua session lama dicabut; UI tidak boleh menganggap tab/perangkat lain masih aktif.
-- Tidak ada UI atau endpoint Admin untuk menetapkan/reset password milik staf lain.
-
-### 13.4 Invitation dan lifecycle staf
-
-- Penerimaan invitation memakai `POST /api/v1/auth/invitations/accept`; token diperlakukan seperti credential reset: tidak disimpan, tidak dicatat, dan hanya dikirim melalui HTTPS POST. Invitation acceptance menetapkan password, memverifikasi email, dan mengaktifkan User sesuai hasil server.
-- `GET /api/v1/admin/users` serta endpoint suspend/reactivate/disable dan revoke-all session adalah `TARGET` dan belum tersedia pada `main`. Endpoint invitation create/resend/revoke dan acceptance tersedia pada `main`; hal itu tidak membuktikan halaman Admin staff atau frontend invitation terintegrasi. Action hanya ditampilkan berdasarkan permission dari server, tetapi backend tetap menjadi otoritas authorization.
-- Mutasi staff menampilkan konfirmasi alasan dan mengikuti fresh step-up, Idempotency-Key, scope, serta response status server. Setelah suspend/disable/revoke-all, UI memperbarui daftar/session state; jangan menganggap menyembunyikan tombol atau menghapus cache sebagai pencabutan akses.
-- Self-suspend/self-disable tidak ditawarkan. DISABLED terminal; reactivation hanya untuk SUSPENDED dan tidak memulihkan session lama.
-
-### 13.5 Batas Owner bootstrap
-
-- First Owner bootstrap bukan halaman, form, atau endpoint Admin/public. Tidak ada tombol “create Owner”, public signup, atau pengaturan role Owner dari frontend.
-- First Owner dibuat oleh ZiroCraft melalui deployment/bootstrap command. Setelah invitation acceptance, frontend hanya memandu MFA enrollment sampai server menyatakan privileged access aktif.
-- Last privileged operator recovery tidak memiliki UI self-service/Admin. Proses hanya melalui two-person deployment break-glass runbook yang disetujui; frontend tidak menyediakan bypass, temporary password, atau MFA reset darurat.
-
-### 13.6 Kriteria penerimaan frontend identity
-
-- Request password reset selalu memberi pesan generik; tidak ada account enumeration melalui copy, status, atau timing UI.
-- Reset/invitation token tidak pernah berada pada query string, browser storage, analytics, log, referrer, atau telemetry; fragment dihapus sebelum resource eksternal dimuat.
-- Reset sukses tidak auto-login dan tidak menonaktifkan MFA; seluruh session lama dianggap revoked.
-- Password change meminta current password dan same-session step-up bila MFA aktif, lalu membersihkan cookie/cache dan meminta login ulang.
-- MFA_PENDING tidak dapat mengakses Admin route; first Owner tidak dapat membuka privileged UI sebelum TOTP terverifikasi.
-- Bootstrap dan last-operator recovery tidak memiliki HTTP/frontend entry point.
-- Test UI/API harus menautkan IAM-PASS-001..014, IAM-BOOT-001..012, IAM-LIFE-001..014, IAM-SESSION-001..008, dan IAM-MFA-ADMIN-001..006 sesuai perilaku yang diuji. Definisi ID backend bukan bukti bahwa browser E2E telah tersedia atau lulus.
-
-
-## 14. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
+## 13. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
 
 > Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
-### 1. Otoritas dan batas
+### 13.1 Otoritas dan batas
 
 - [Kontrak API V1](../api/api-contracts-v1.md)
 - [Kontrak Autentikasi dan Otorisasi Admin API](../api/authentication-and-authorization.md)
@@ -390,7 +340,7 @@ Frontend hanya menyajikan aksi yang diizinkan oleh effective permission dari `GE
 
 Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memberi otorisasi implementasi runtime.
 
-### 2. Prinsip integrasi bersama
+### 13.2 Prinsip integrasi bersama
 
 - Gunakan first-party HttpOnly, Secure, SameSite session cookie; jangan membaca atau menyimpan session token pada JavaScript, localStorage, sessionStorage, analytics, atau error reporting.
 - Setiap mutasi cookie-authenticated wajib mengirim credentials, header `X-CSRF-Token`, dan exact Origin/Referer allowlist. `POST /auth/login` mengembalikan `csrfToken` no-store yang terikat pada cookie session baru (full atau `MFA_PENDING`). TOTP/recovery challenge mengirim token tersebut; setelah sukses, server merotasi/mempromosikan session cookie dan mengembalikan token baru. `GET /auth/me` mengembalikan token aktif no-store agar UI dapat pulih setelah reload. Token disimpan hanya di memory dan konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan; jangan menaruh token di URL, persistent storage, analytics, logs, atau error reporting. Jangan menggunakan token lintas session.
@@ -400,9 +350,9 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Tampilkan hasil hanya setelah server mengonfirmasi. Tangani 401, 403, 409, 422, dan 429 sesuai error envelope standar tanpa menampilkan stack trace/provider detail.
 - Setelah password change/reset atau revoke session, jangan menganggap session lama masih berlaku. Bersihkan state UI lokal dan minta login kembali bila response menyatakan session saat ini dicabut.
 
-### 3. Login, MFA, dan session
+### 13.3 Login, MFA, dan session
 
-#### 3.1 Login
+#### 13.3.1 Login
 
 1. Form login mengirim email dan password ke `POST /api/v1/auth/login` dengan credentials dan exact Origin; tidak ada `X-CSRF-Token` sebelum session ada.
 2. Response no-store menetapkan HttpOnly session cookie dan mengembalikan `csrfToken` yang terikat pada cookie tersebut, termasuk jika statusnya `MFA_PENDING`; simpan token hanya di memory.
@@ -411,7 +361,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 5. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.
 6. Setelah reload, panggil `GET /api/v1/auth/me` dan ambil `csrfToken` no-store untuk cookie session yang sedang aktif.
 
-#### 3.2 MFA challenge
+#### 13.3.2 MFA challenge
 
 - TOTP dikirim ke `POST /api/v1/auth/mfa/verify`; recovery code ke `POST /api/v1/auth/mfa/recovery`; keduanya menyertakan `X-CSRF-Token` dari response login.
 - Challenge terikat pada session `MFA_PENDING`; UI tidak menyimpan secret atau recovery code setelah submit.
@@ -419,7 +369,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Recovery code bersifat single-use. Setelah digunakan, tampilkan hasil server tanpa mengungkap ulang kode.
 - Rate limit 429 dan `Retry-After` harus ditampilkan sebagai batas percobaan, bukan alasan untuk melakukan retry otomatis.
 
-#### 3.3 MFA enrollment dan step-up
+#### 13.3.3 MFA enrollment dan step-up
 
 - Enrollment memanggil `POST /api/v1/auth/mfa/enroll`, lalu verifikasi melalui `POST /api/v1/auth/mfa/enroll/verify`.
 - Secret/otpauth URI hanya ditampilkan pada proses enrollment saat server mengembalikannya; beri instruksi penyimpanan aman dan jangan kirim ke telemetry.
@@ -427,9 +377,9 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Rotation dilakukan oleh current user melalui `POST /api/v1/auth/mfa/recovery/rotate`; UI meminta fresh TOTP step-up pada session yang sama, menampilkan set baru hanya sekali setelah server sukses, dan memperingatkan bahwa semua recovery code lama yang belum dipakai langsung tidak berlaku. Tidak ada target user ID atau aksi Admin untuk merotasi recovery code orang lain.
 - Aksi yang memerlukan fresh TOTP step-up meminta kode melalui `POST /api/v1/auth/mfa/step-up` pada session yang sama. Step-up tidak boleh disubstitusi oleh flag frontend atau autentikasi ulang yang tidak sesuai kontrak.
 
-### 4. Password recovery dan change
+### 13.4 Password recovery dan change
 
-#### 4.1 Self-service reset
+#### 13.4.1 Self-service reset
 
 1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/request`.
 2. Selalu tampilkan pesan generik yang sama, terlepas dari apakah akun ditemukan, aktif, atau memenuhi syarat. Jangan mengungkap keberadaan akun.
@@ -441,23 +391,25 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 
 Token delivery dan handoff browser harus memakai mekanisme secure delivery yang ditetapkan backend; jangan membuat pola URL/token alternatif di frontend.
 
-#### 4.2 Change own password
+#### 13.4.2 Change own password — TARGET
+
+Endpoint `POST /api/v1/auth/password/change` belum tersedia pada baseline backend `main`; UI tidak boleh menampilkan alur ini sebagai kemampuan aktif sampai route, authorization, audit, dan integration test tersedia.
 
 - Hanya tersedia untuk current user pada session aktif; tidak ada UI atau endpoint untuk mengganti password staf lain.
 - Kirim `currentPassword`, `newPassword`, dan Idempotency-Key ke `POST /api/v1/auth/password/change`.
 - Bila MFA aktif, minta fresh TOTP step-up dari session yang sama.
 - Setelah berhasil, seluruh session user dicabut dan cookie saat ini dibersihkan; UI kembali ke halaman login.
 
-### 5. Staff directory dan invitation
+### 13.5 Staff directory dan invitation
 
-#### 5.1 Staff directory
+#### 13.5.1 Staff directory
 
 - `GET /api/v1/admin/users` hanya dipanggil jika effective permission memuat `identity.user.read`.
 - Filter dan pagination harus menggunakan allowlist server; tampilkan data minimum seperti identitas kerja, status, dan metadata yang memang diizinkan.
 - Jangan menampilkan password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau detail credential.
 - Status yang ditampilkan mengikuti enum lifecycle: `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`.
 
-#### 5.2 Create, resend, dan revoke invitation
+#### 13.5.2 Create, resend, dan revoke invitation
 
 - Create: `POST /api/v1/admin/users/invitations` dengan `email`, optional `displayName`, `reason`, dan Idempotency-Key.
 - Resend: `POST /api/v1/admin/users/{userId}/invitations/resend` dengan `reason` dan Idempotency-Key.
@@ -467,7 +419,7 @@ Token delivery dan handoff browser harus memakai mekanisme secure delivery yang 
 - Resend menggugurkan invitation outstanding sebelumnya. UI harus menampilkan hasil token/delivery secara aman tanpa pernah menampilkan token plaintext kepada Admin.
 - Invitation acceptance: penerima mengirim token dan password ke `POST /api/v1/auth/invitations/accept`. Token single-use, expiry-bound, dan email-bound. Sukses mengaktifkan User setelah password setup dan verifikasi email dalam transaksi server.
 
-### 6. Staff lifecycle dan session revocation
+### 13.6 Staff lifecycle dan session revocation
 
 Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up dari session actor yang sama, permission, scope, dan konfirmasi UI yang jelas.
 
@@ -483,7 +435,7 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - Setelah mutasi sukses, refresh staff record dan permission-aware view dari server.
 - UI tidak boleh menjanjikan pemulihan session, cookie, MFA challenge, atau device lama setelah reactivation.
 
-### 7. RBAC grant/revoke
+### 13.7 RBAC grant/revoke
 
 - Baca katalog melalui `GET /api/v1/admin/roles` dan grant aktif melalui `GET /api/v1/admin/users/{userId}/roles`.
 - Grant/revoke memakai endpoint `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` dan `/revoke`.
@@ -491,14 +443,14 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - UI tidak boleh menyediakan editor role catalog atau role-permission mapping. Keduanya deployment-managed.
 - Setelah revoke, refresh effective permission dan tampilkan perubahan berdasarkan response server; backend wajib membuat revoke efektif pada request berikutnya.
 
-### 8. Owner bootstrap dan recovery privileged terakhir
+### 13.8 Owner bootstrap dan recovery privileged terakhir
 
 - First Owner tidak dibuat dari UI publik, Admin Dashboard, atau generic invitation form. Bootstrap dilakukan melalui deployment command ZiroCraft tanpa HTTP endpoint.
 - Setelah invitation diterima, Owner hanya dapat mengakses enrollment/verifikasi MFA dan session/logout sampai TOTP terverifikasi; privileged access tetap ditolak sebelum MFA aktif.
 - Last privileged operator recovery adalah prosedur deployment break-glass dua orang yang disetujui terpisah; bukan tombol Admin, API, password reset, atau MFA bypass.
 - Admin-assisted MFA recovery tetap policy gate; jangan menampilkan aksi reset MFA staf sampai kebijakan independen dan endpoint disetujui.
 
-### 9. Acceptance checklist frontend
+### 13.9 Acceptance checklist frontend
 
 | ID | Skenario | Hasil wajib |
 |---|---|---|
@@ -514,20 +466,51 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 | FEA-IAM-010 | 401/403/409/422/429 | Error aman, dapat ditindaklanjuti, tanpa secret/PII mentah |
 | FEA-IAM-011 | Staff directory read | Filter/pagination allowlist; lifecycle status tampil; credential dan PII tidak perlu tidak pernah dirender |
 
-Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS, IAM-BOOT, IAM-LIFE, IAM-SESSION, IAM-RBAC, dan IAM-MFA-ADMIN.
+Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS, IAM-BOOT, IAM-LIFE, IAM-SESSION, IAM-RBAC, dan IAM-MFA-ADMIN. Browser E2E untuk seluruh alur Admin Identity belum tersedia pada baseline frontend.
 
-### 10. Batas implementasi
+### 13.10 Batas implementasi
 
 Invitation/password reset dan IAM-014 role assignment telah tersedia pada backend `main`; password change, staff directory, suspend/reactivate/disable, dan session revoke-all tetap target sampai route, authorization, audit, dan integration tests tersedia. First Owner bootstrap adalah deployment command, bukan UI Admin route. Repository frontend belum mengimplementasikan UI atau integrasi protected-session untuk kemampuan tersebut.
 
 
-## 15. Sitemap, URL, SEO, dan navigasi
+
+### 6.4 Pengalaman publik dan aturan konten Team Directory
+
+Team Directory adalah katalog profil profesional publik, bukan HR, akun kru, penjadwalan ketersediaan, booking, atau assignment guide. Kategori penyimpanan kanonis adalah `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI dapat dilokalkan melalui registry terkontrol. Kategori tanpa profil ACTIVE/PUBLISHED tidak perlu ditampilkan sebagai filter.
+
+Kartu profil dapat menampilkan foto utama, nama, role label, ringkasan pengalaman, trip count, spesialisasi, serta rating/review jika tersedia. Detail profil dapat memuat galeri, biografi terbatas, area operasi, pengalaman/tahun mulai, trip count, kredensial/sertifikasi yang telah ditinjau Admin, dan CTA konsultasi. Semua field opsional kecuali nama. Field null disembunyikan; angka nol yang diinput eksplisit tetap sah. `ratingValue` dan `reviewCount` harus sama-sama null bila tidak ditampilkan; jika diisi, rating 0–5 dan reviewCount integer minimal 1. Trip count integer non-negatif; tahun mulai pengalaman valid dan tidak di masa depan. Rating, review, pengalaman, dan trip count adalah klaim editorial/manual, bukan agregasi otomatis dari Booking/Departure/Review.
+
+Heading, intro, dan `teamSummary` (totalMembers/totalTrips/averageRating) berasal dari published CMS PageRevision `TEAM_DIRECTORY`, sedangkan profile cards berasal dari TeamMemberProfile ACTIVE/PUBLISHED. Perubahan profil tidak mengubah snapshot statistik Page secara otomatis. Admin memeriksa kebenaran klaim dan izin publikasi foto/biodata sebelum publish.
+
+### 6.5 CTA WhatsApp — bukan booking
+
+Label CTA V1 adalah **“Konsultasi Private Trip”**. CTA membuka WhatsApp resmi NUN dengan pesan yang dibentuk server dari profil published yang sedang dibuka. Nomor tujuan hanya berasal dari `contact.whatsappNumber` pada published SiteConfigurationRevision, diverifikasi saat onboarding dan disimpan E.164. Jika kontak resmi tidak tersedia, `cta: null` dan UI menyembunyikan CTA; tidak ada fallback ke nomor profil/staf, source, draft, query string, atau nomor contoh.
+
+Template pesan awal V1:
+
+> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
+>
+> Berikut gambaran perjalanan yang ingin saya rencanakan:
+> - Tujuan/gunung:
+> - Tanggal rencana:
+> - Jumlah peserta:
+> - Durasi perjalanan:
+>
+> Mohon arahan dan informasi lebih lanjut. Terima kasih!
+
+Server membentuk URL `https://wa.me/{internationalDigits}?text={urlEncodedMessage}`; nomor berasal dari E.164 dengan tanda `+` dihapus dan pesan di-URL-encode UTF-8. Nama diisi dari profil published; role label tidak dimasukkan. CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity hold, pembayaran, penugasan guide, webhook, atau delivery/read receipt.
+
+### 6.6 Di luar cakupan Team Directory V1
+
+Tidak termasuk customer-submitted rating/review, statistik otomatis dari transaksi, kalender ketersediaan/shift/absensi, HR/payroll, booking atau assignment guide, komisi, chat internal, WhatsApp API automation/delivery receipt, verifikasi sertifikasi pihak ketiga, atau portal akun publik bagi guide.
+
+## 14. Sitemap, URL, SEO, dan navigasi
 
 > Status: rancangan arsitektur informasi V1 untuk frontend terpisah. Dokumen ini bukan implementasi frontend atau kontrak endpoint kanonis.
 >
 > **Batas V1:** UI/UX dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
-### 1. Pembagian aplikasi dan domain
+### 14.1 Pembagian aplikasi dan domain
 Contoh domain untuk implementasi NUN ADVENTURE:
 - Website publik: https://nunadventure.com
 - Portal internal: https://admin.nunadventure.com
@@ -538,7 +521,7 @@ Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan 
 
 Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
 
-### 2. Sitemap website publik
+### 14.2 Sitemap website publik
 
 | URL | Halaman | Sumber data |
 |---|---|---|
@@ -569,14 +552,14 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 
 Rute /booking/:reference dirancang memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; persistence grant tersedia pada `main` melalui M2A, tetapi cookie issuance/rotation, public read/payment routes, expiry/revocation, security, dan E2E belum lengkap. Reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip di atas merupakan target UI; persistence `PublicPrivateTripRequestAccessGrant` juga tersedia pada `main` melalui M2A, tetapi cookie/route runtime untuk public Request/Offer read, accept/decline, expiry/revocation, security, dan E2E masih harus diselesaikan sebelum UI diaktifkan. Cookie/context hanya berlaku pada browser yang mengajukan Request; kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
 
-### 3. Sitemap portal internal
+### 14.3 Sitemap portal internal
 
 | URL | Area | Cakupan |
 |---|---|---|
 | /login | Autentikasi | Login dan aktivasi/pemulihan yang diizinkan |
 | / | Dashboard | Ringkasan sesuai izin |
 | /bookings | Pemesanan | Daftar, detail, peserta, pembatalan, ringkasan total pembayaran/saldo pada tingkat Booking |
-| /payments | Pembayaran | Kewajiban agregat per Booking, total diterima, saldo, bukti, verifikasi, refund; tanpa status pembayaran per peserta |
+| /payments | Pembayaran | Kewajiban agregat per Booking, transaksi provider, saldo, PaymentException/unapplied receipt, refund, dan payout; tanpa customer payment-proof upload atau status pembayaran per peserta |
 | /destinations | Destinasi | Pengelolaan destinasi |
 | /trips | Produk perjalanan | Produk, tipe, kategori pengalaman |
 | /schedules | Jadwal | Keberangkatan dan kapasitas |
@@ -601,7 +584,7 @@ Rute /booking/:reference dirancang memakai `PublicBookingAccessGrant` cookie yan
 
 Rute portal bukan kontrak otorisasi. Semua operasi tetap diperiksa backend.
 
-### 4. Aturan URL
+### 14.4 Aturan URL
 - Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
 - URL dapat dibagikan, dimuat ulang, dan dibuka langsung.
 - Perubahan slug harus mempertahankan tautan lama melalui pengalihan atau pemetaan slug.
@@ -612,7 +595,7 @@ Rute portal bukan kontrak otorisasi. Semua operasi tetap diperiksa backend.
 - Halaman privat dan portal internal tidak boleh diindeks mesin pencari.
 - API publik hanya menyediakan data terbit dan aman untuk publik.
 
-### 5. Perilaku navigasi dan tindakan
+### 14.5 Perilaku navigasi dan tindakan
 Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 - Navigasi menuju rute valid.
 - Kartu perjalanan menuju detail berdasarkan slug.
@@ -624,16 +607,16 @@ Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 
 Tidak boleh ada tombol dekoratif yang tampak aktif tetapi tidak memiliki aksi.
 
-### 6. Kebutuhan SEO dan berbagi
+### 14.6 Kebutuhan SEO dan berbagi
 API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
 
-### 7. Hubungan URL dengan API
+### 14.7 Hubungan URL dengan API
 Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
 Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/api-contracts-cms-catalog-scheduling-v1.md) dan [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md). Contoh kelompok endpoint meliputi `GET /public/site`, `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
 Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
 
-### 8. Kriteria penerimaan
+### 14.8 Kriteria penerimaan
 - Semua URL publik memiliki definisi halaman dan sumber data.
 - Halaman detail menggunakan slug stabil, termasuk detail profil Tim/Pemandu.
 - Direktori Tim/Pemandu hanya menyajikan profil ACTIVE + PUBLISHED; halaman detail tidak membocorkan draft atau data pribadi.
@@ -645,143 +628,3 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 - Tidak ada data privat yang bocor melalui URL atau API publik.
 - Semua tindakan memiliki hasil API yang didefinisikan.
 - Sitemap dan kontrak API diperbarui bersama saat rute/fitur berubah.
-
-## 16. Team Directory: pengalaman publik dan Admin
-
-
-> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
-
-### 1. Tujuan
-
-Modul Profil Tim dan Pemandu menyediakan direktori publik anggota tim operator perjalanan beserta halaman detail profil. Pengunjung dapat mengenali orang yang mendampingi perjalanan, melihat pengalaman/keahlian/kredensial yang dipublikasikan, lalu menghubungi NUN untuk berkonsultasi mengenai rencana Private Trip bersama anggota tim yang dipilih.
-
-Modul ini adalah katalog profil publik dan konten terstruktur yang dikelola melalui Admin Dashboard. Modul bukan sistem HR, bukan akun kru, bukan penjadwalan ketersediaan, dan bukan sistem pemesanan/penugasan guide.
-
-### 2. Cakupan V1
-
-#### 2.1 Halaman publik daftar tim
-
-Kode kategori kanonis: `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI Bahasa Indonesia/brand dapat diubah melalui registry terkontrol tanpa mengubah kode penyimpanan.
-
-- Halaman daftar tim menggunakan CMS Page dengan template code-owned `TEAM_DIRECTORY` dan slug yang dikonfigurasi NUN. Judul, pengantar, dan ringkasan statistik editorial disimpan pada `PageRevision.contentSnapshot` dan dikelola melalui CMS Page editor yang sudah ada.
-- Daftar kartu profil merupakan sumber terpisah dari aggregate `TeamMemberProfile`; frontend mengambil konten halaman melalui `GET /public/pages/{slug}` dan kartu/filter/pagination melalui `GET /public/team-members`. Endpoint profil tidak mengembalikan ulang heading, intro, atau ringkasan statistik halaman.
-- Kategori/filter awal: Guide, Asisten, Porter, Dokumenter, dan Admin. Kategori yang tidak memiliki profil aktif/published tidak perlu ditampilkan sebagai filter yang dapat dipilih.
-- Kartu profil menampilkan foto utama, nama, label jabatan/peran, ringkasan pengalaman (tahun atau durasi sesuai format tampilan), jumlah trip yang ditangani, dan rating/ringkasan ulasan jika diisi.
-- Kartu dapat menampilkan spesialisasi ringkas dan membuka halaman detail berdasarkan slug.
-- Urutan tampilan ditentukan Admin. Profil nonaktif, draft, atau unpublished tidak muncul di halaman publik.
-- Angka agregat tim seperti total anggota, total trip, dan rata-rata rating merupakan nilai editorial yang diinput Admin pada `TEAM_DIRECTORY` PageRevision V1, bukan hasil agregasi transaksi atau review otomatis. Perubahan profil tidak mengubah snapshot statistik halaman secara otomatis.
-
-#### 2.2 Halaman detail profil
-
-Detail profil dapat memuat:
-- Foto utama dan galeri foto opsional.
-- Nama lengkap dan label jabatan/peran (contoh: Guide | Owner).
-- Rating dan jumlah review sebagai angka editorial opsional.
-- Lama pengalaman atau tahun mulai aktif; contoh tampilan “18 tahun pengalaman (sejak 2008)”.
-- Jumlah trip yang pernah ditangani.
-- Ringkasan spesialisasi/daerah operasi.
-- Biografi/tentang anggota tim dengan teks terformat terbatas.
-- Sertifikasi, keanggotaan asosiasi, atau kredensial yang telah diverifikasi oleh Admin.
-- CTA **Konsultasi Private Trip** untuk menghubungi NUN bersama anggota tim tersebut.
-
-Semua field konten bersifat opsional kecuali nama. UI menyembunyikan field bernilai null/kosong; nilai nol yang secara eksplisit dimasukkan Admin tetap merupakan data editorial yang sah untuk trip count dan statistik numerik lain yang mengizinkannya. `ratingValue` dan `reviewCount` harus sama-sama null bila statistik review tidak ditampilkan; jika diisi, rating berada pada rentang 0–5 dan reviewCount adalah integer minimal 1. Trip count adalah integer non-negatif sehingga nilai 0 tetap sah. Tahun mulai pengalaman harus valid dan tidak berada di masa depan. Backend tidak menghitung rating atau pengalaman dari transaksi.
-
-#### 2.3 Pengelolaan melalui Admin Dashboard
-
-- Admin yang berizin dapat membuat, mengedit, mengurutkan, memublikasikan, menurunkan publikasi, mengarsipkan, dan mengaktifkan/menonaktifkan profil.
-- Form memakai field terstruktur; bukan page builder dan bukan arbitrary HTML.
-- Perubahan profil mengikuti draft/published revision agar perubahan konten tidak mengubah halaman publik sebelum dipublikasikan.
-- Admin mengunggah foto melalui Media SG-008 dengan purpose CMS_CONTENT. Media harus CLEAN, PUBLIC, dan terikat ke revision profil sebelum tampil publik.
-- Admin bertanggung jawab atas kebenaran klaim pengalaman, jumlah trip, rating, ulasan, sertifikasi, keanggotaan, dan izin publikasi foto/biodata.
-- Nomor WhatsApp tujuan berasal dari `contact.whatsappNumber` pada SiteConfigurationRevision yang dipublikasikan, bukan nomor pribadi anggota tim atau data source/draft. Nomor kontak tidak disediakan oleh input profil publik.
-
-### 3. CTA WhatsApp — bukan booking
-
-Tombol pada halaman detail menggunakan label berbahasa NUN, **“Konsultasi Private Trip”**. CTA membuka WhatsApp ke nomor resmi NUN dengan pesan awal yang dibuat Core dan disesuaikan dengan identitas profil yang sedang dibuka.
-
-Pesan awal V1 (template awal milik NUN; bukan salinan referensi):
-
-> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
->
-> Berikut gambaran perjalanan yang ingin saya rencanakan:
-> - Tujuan/gunung:
-> - Tanggal rencana:
-> - Jumlah peserta:
-> - Durasi perjalanan:
->
-> Mohon arahan dan informasi lebih lanjut. Terima kasih!
-
-Ketentuan:
-- Nama anggota tim diisi dari profil published yang sedang dibuka. Jabatan/peran tetap ditampilkan pada profil, tetapi tidak ditambahkan ke template WhatsApp.
-- Teks pesan merupakan template milik ZiroCraft/NUN, bukan salinan teks operator referensi. Perubahan template dilakukan melalui konfigurasi versi yang dikontrol, bukan parameter bebas dari URL.
-- Nomor WhatsApp adalah `contact.whatsappNumber` pada SiteConfigurationRevision published, kontak resmi NUN yang telah diverifikasi saat onboarding dan disimpan dalam format E.164.
-- URL WhatsApp dibentuk server sebagai `https://wa.me/{internationalDigits}?text={urlEncodedMessage}`; `internationalDigits` berasal dari nomor E.164 dengan tanda `+` dihapus. Parameter pesan di-URL-encode UTF-8; nomor tujuan dan isi pesan tidak boleh berasal dari input query pengunjung.
-- CTA hanya membuka aplikasi/situs WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, capacity hold, pembayaran, atau penugasan guide.
-- Tidak ada webhook atau callback yang menganggap pesan WhatsApp telah dikirim/dibaca/diterima.
-- Jika nomor resmi belum dikonfigurasi atau belum ada SiteConfigurationRevision published, API mengembalikan `cta: null`; jangan membuat fallback, nomor contoh, atau membaca nomor dari source/draft.
-
-### 5. Kontrak API target
-
-Path berikut telah diimplementasikan pada backend `main` setelah PR #137 di-merge dan menjadi kontrak runtime yang harus direkonsiliasi dengan OpenAPI/API contract. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan, atau ID published pointer yang sama untuk mengaktifkan kembali profil INACTIVE; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
-- `GET /public/pages/{teamDirectorySlug}`: snapshot Page published dengan `templateKey=TEAM_DIRECTORY`, heading, intro, dan teamSummary editorial.
-- `GET /public/team-members`: kartu profil ACTIVE/published saja, filter kategori, pagination, dan urutan tampilan; tidak mengembalikan header/intro/teamSummary.
-
-Admin mengubah heading/intro/teamSummary melalui CMS Page create/draft/publish yang sudah ada; Admin mengubah kartu melalui TeamMemberProfile endpoints. Tidak ada endpoint atau aggregate konfigurasi direktori baru.
-- `GET /public/team-members/{slug}`: detail profil published beserta safe media delivery reference dan CTA metadata.
-- `GET /admin/team-members`: daftar sumber/draft/published sesuai permission.
-- `POST /admin/team-members/{id}/preview`: merender revision ID eksplisit untuk actor CMS berizin `cms.team_member.preview`; wajib session, resource-scope check, dan `Cache-Control: no-store`. Draft media hanya dapat dilihat melalui MediaDeliveryService Admin yang terotorisasi, berumur pendek, dan no-store; preview tidak menerbitkan URL media publik, storage key, atau tautan anonim/shareable.
-- `POST /admin/team-members`: membuat profil dan revision draft.
-- `PUT /admin/team-members/{id}/draft`: membuat/memperbarui draft dengan `expectedRevisionId` dan optimistic concurrency.
-- `POST /admin/team-members/{id}/publish`: memublikasikan revision setelah validasi field dan media.
-- `POST /admin/team-members/{id}/unpublish`: menerima `expectedPublishedRevisionId`, mengubah status aggregate menjadi INACTIVE, dan menghentikan paparan publik tanpa menghapus published pointer/histori.
-- `POST /admin/team-members/{id}/archive`: menerima alasan dan expected version, mengubah status menjadi ARCHIVED tanpa menghapus revision/audit; status ARCHIVED terminal pada V1.
-- `PUT /admin/team-members/order`: menyimpan `sortOrder` pada aggregate secara tervalidasi dan idempoten; tidak membuat revision konten.
-
-Semua endpoint Admin memerlukan session dan permission eksplisit. Public endpoint hanya mengembalikan published snapshot; tidak pernah mengembalikan draft, private phone, data staf internal, audit metadata, atau storage key.
-
-### 7. Keamanan, privasi, dan konten
-
-- Hanya data profesional yang memang disetujui untuk publikasi boleh masuk published snapshot.
-- Jangan memasukkan NIK, alamat rumah, tanggal lahir, nomor telepon pribadi, data kesehatan, kontak darurat, dokumen identitas, atau informasi sensitif lain.
-- Klaim APGI/asosiasi, sertifikasi, gelar, jabatan akademik, pengalaman, trip count, rating, dan review harus diperiksa Admin sebelum publikasi.
-- Rating/review V1 adalah editorial/manual. Tidak ada review submission pelanggan, verifikasi transaksi, moderasi review, atau perhitungan rating otomatis.
-- Rich text dibatasi pada format aman yang di-allowlist; sanitasi saat penyimpanan/rendering; tidak menerima script, embed arbitrer, atau HTML bebas.
-- Foto memakai pipeline upload quarantine, validasi MIME/ukuran, scanner, CLEAN state, dan public delivery revision-bound dari SG-008.
-- Slug unik dan aman; output memakai encoding; filter/search tidak boleh membocorkan draft.
-- Unpublish/arsip menghapus paparan publik dan memicu cache invalidation, tetapi tidak menghapus histori audit/revision yang masih direferensikan.
-
-### 8. Acceptance criteria V1
-
-1. Pengunjung dapat melihat daftar profil published dan memfilter kategori yang memiliki profil.
-2. Pengunjung dapat membuka detail profil berdasarkan slug.
-3. Field opsional kosong disembunyikan; klaim/statistik tidak dibuat otomatis.
-4. Admin dapat membuat, mengubah, mengurutkan, publish, unpublish, dan archive profil melalui Admin Dashboard sesuai permission.
-5. Draft tidak dapat diakses melalui endpoint publik atau cache publik.
-6. Foto hanya tampil jika MediaAsset CLEAN, PUBLIC, purpose CMS_CONTENT, dan terikat pada TeamMemberProfileRevision published yang ditunjuk published pointer dari profil ACTIVE. URL delivery tidak boleh diterbitkan untuk draft, inactive, archived, atau revision superseded.
-7. CTA menggunakan nomor resmi NUN dan pesan khas NUN yang menyebut nama profil aktif saja; `roleLabel` tidak dimasukkan ke pesan WhatsApp.
-8. CTA hanya membuka WhatsApp; tidak membuat booking, request record, capacity allocation, payment, atau assignment.
-9. Profil publik tidak mengungkap data pribadi dan tidak menciptakan akun/role Identity.
-10. CrewProfile/DepartureCrewRosterEntry tetap menjadi sumber data roster operasional dan tidak digabung dengan katalog profil publik.
-11. Perubahan publish/unpublish, pengurutan, dan pengelolaan profil tercatat audit dan aman terhadap concurrent edit. Reorder menginvalidasi cache direktori; publish/unpublish/archive menginvalidasi cache direktori dan detail terkait. Perubahan SiteConfiguration yang mengganti nomor WhatsApp resmi juga menginvalidasi cache detail profil karena CTA bergantung pada published SiteConfigurationRevision.
-12. Preview revision hanya tersedia untuk actor terautentikasi dengan permission preview dan selalu `no-store`; draft tidak boleh masuk CDN/public cache atau menghasilkan public media URL.
-13. Cache publik menggunakan revision TeamMemberProfile yang dipublikasikan serta versi direktori untuk hasil list; cache detail juga memperhitungkan revision SiteConfiguration yang memasok kontak CTA. Publish/unpublish/archive/reorder dan publish SiteConfiguration mengirim Outbox event untuk invalidasi idempoten; unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan menyajikan cache lama.
-14. Test meliputi permission deny, draft isolation, media rejection, slug collision, XSS/rich-text sanitization, invalid WhatsApp configuration, URL encoding, dan tidak adanya efek samping Booking.
-15. TEAM_DIRECTORY title/intro/teamSummary berasal dari published CMS PageRevision, sedangkan GET /public/team-members hanya mengembalikan profile cards; kedua published sources tidak saling mengubah.
-
-### 9. Di luar V1
-
-- Rating dan review yang dikirim pelanggan.
-- Statistik trip/review otomatis dari Booking atau Departure.
-- Kalender ketersediaan guide, shift, absensi, atau pengelolaan SDM.
-- Booking/request guide di dalam Core, pemilihan guide sebagai resource capacity, assignment otomatis, dan komisi.
-- Chat internal, WhatsApp API automation, delivery/read receipt, atau notifikasi otomatis.
-- Verifikasi sertifikasi melalui integrasi pihak ketiga.
-- Portal akun publik bagi guide untuk mengelola profil sendiri.
-
-### 10. Dependensi dan status implementasi
-
-Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Application, Authorization, Media, Frontend integration, Testing, dan Readiness. Schema `main` kini memiliki aggregate profil publik berversi `TeamMemberProfile` yang terpisah dari CrewProfile operasional setelah PR #137 di-merge. Karena itu:
-- Jangan menyimpan profil publik langsung ke CrewProfile hanya demi menghindari migration.
-- Jangan membuat asumsi bahwa Page CMS generic otomatis memenuhi kebutuhan profil terstruktur, filter, urutan, dan revision lifecycle.
-- Migration additive dan Prisma model TeamMemberProfile telah berada pada `main` melalui PR #137; CI harus membuktikan schema, FK, trigger, dan SQL behavior pada exact HEAD.
-- Runtime Admin/Public, revision lifecycle, preview, asosiasi media, public delivery gate, cache invalidation event, permission catalog, audit, dan CMS Page `TEAM_DIRECTORY` backend telah tersedia pada `main` setelah PR #137 di-merge. Sisa acceptance mencakup role mapping deployment yang diverifikasi, UI Admin/website, E2E upload-to-public-delivery, serta bukti provider/staging. PR tidak boleh dinyatakan selesai hanya berdasarkan unit test, PostgreSQL lifecycle integration, dan SQL behavior assertions.
