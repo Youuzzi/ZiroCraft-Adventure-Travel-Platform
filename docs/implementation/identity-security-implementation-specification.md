@@ -449,139 +449,55 @@ Tiga path yang pernah diusulkan sebagai dokumen Security standalone tidak ada di
 |---|---|---|---|
 | Threat/risk assessment | [Kontrak Autentikasi dan Otorisasi Admin API](../api/authentication-and-authorization.md), [Matriks Authorization Backend](./backend-authorization-matrix.md), dan [Spesifikasi Pengujian Backend](./backend-testing-specification.md) | Security bersama Backend dan Testing | Tidak ditemukan dokumen threat model standalone; pastikan threat/risk coverage lintas domain ditautkan ke invariant dan test yang relevan. |
 | Incident response | [Spesifikasi Kesiapan Operasional Teknis dan Deployment V1](./operational-readiness-specification.md) §10 dan [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) | Readiness/Operations | Runbook, penanggung jawab deployment, latihan, dan bukti incident readiness belum terverifikasi sebagai kegiatan operasional. |
-| Retention, privacy, deletion, dan Legal Hold | [Audit Identity, Access Control, Audit Trail, dan Perlindungan Data](../audits/identity-access-audit-trail.md) §5–8, [Kontrak Input NIK dan Perlindungan Identitas](identity-security-implementation-specification.md), serta [Kontrak API Detail V1 — Operations, Kru, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) §8.3–8.4 | Business/legal untuk dasar kebijakan; Schema/API/Operations untuk kontrak dan runtime | Tidak ditemukan dokumen privacy/retention standalone pada path yang diusulkan. Draft retensi minimal 12 bulan kalender tetap draft, bukan jadwal legal final; generic retention runtime Booking/Participant/Finance belum terbukti. |
+| Retention, privacy, deletion, dan Legal Hold | [Audit Identity, Access Control, Audit Trail, dan Perlindungan Data](../audits/identity-access-audit-trail.md) §5–8, [§16 Perlindungan NIK dan Identitas Peserta](#16-perlindungan-nik-dan-identitas-peserta-nun-v1), serta [Kontrak API Detail V1 — Operations, Kru, Finance, Outbox, dan Audit](../api/api-contracts-operations-finance-outbox-v1.md) §8.3–8.4 | Business/legal untuk dasar kebijakan; Schema/API/Operations untuk kontrak dan runtime | Tidak ditemukan dokumen privacy/retention standalone pada path yang diusulkan. Draft retensi minimal 12 bulan kalender tetap draft, bukan jadwal legal final; generic retention runtime Booking/Participant/Finance belum terbukti. |
 | Encryption, key custody, rotation, dan PII | §9 dokumen ini, kontrak Restricted Evidence di atas, dan [Spesifikasi Implementasi Runtime Media SG-008 V1](./media-runtime-implementation-specification.md) §12 | Security/Backend untuk kontrol; Operations/Readiness untuk provisioning dan recovery | Implementasi enkripsi MFA tidak membuktikan custody/rotation/recovery key operasional atau enkripsi end-to-end NIK/alamat pada alur Booking. |
 | Backup/recovery dan secret management | [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md), [Deployment dan Isolasi Data Klien](../architecture/deployment-and-data-isolation.md), dan Operational Readiness §3, §9–10 | Operations, Architecture, dan Readiness | Backup produksi/off-site, PITR/restore drill, key recovery, dan verifikasi konfigurasi deployment masih memerlukan bukti operasional. |
 
 Nama path yang tidak tersedia dan tidak dibuat: `docs/implementation/security-threat-model.md`, `docs/operations/security-incident-response.md`, dan `docs/operations/data-retention-and-privacy.md`.
 
-## Materi terkonsolidasi: Kontrak Input NIK dan Perlindungan Identitas — NUN ADVENTURE V1
-
-<!-- consolidated-source: docs/implementation/restricted-evidence-and-checkout-upload-contract.md -->
-
-> Dipindahkan dari `docs/implementation/restricted-evidence-and-checkout-upload-contract.md`. Detail yang sudah identik dengan bagian target dilewati; sumber dipertahankan sementara untuk crosswalk dan pemeriksaan AC-MAP.
-
-## Kontrak Input NIK dan Perlindungan Identitas — NUN ADVENTURE V1
+## 16. Perlindungan NIK dan identitas peserta NUN V1
 
 > Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
 
-### 1. Keputusan V1
+### 16.1 Keputusan V1
 
 - Formulir peserta meminta NIK 16 digit sebagai string, nama sesuai KTP, tanggal lahir, gender, nomor WhatsApp, alamat sesuai KTP untuk kebutuhan SIMAKSI, kode booking pendakian/SIMAKSI, dan data kontak darurat.
 - Peserta mengetik NIK secara langsung. Website **tidak menyediakan unggahan foto/scan KTP**, baik sisi depan maupun belakang.
 - V1 tidak membuat `TemporaryRestrictedUpload`, KTP upload intent, upload URL, proses scanner KTP, atau `RestrictedEvidenceRecord` untuk foto KTP.
 - Bukti refund dan lampiran Finance menggunakan MediaAsset privat dengan purpose yang sesuai. NUN V1 memakai Midtrans dan tidak menyediakan customer payment-proof upload/PaymentSubmission/PAYMENT_PROOF; manual-payment proof upload hanya ekstensi generik untuk instalasi lain, bukan alur checkout NUN.
 
-### 2. Perlindungan NIK
+### 16.2 Perlindungan NIK
 
 - NIK diperlakukan sebagai data identitas sensitif: simpan sebagai string, validasi 16 digit sesuai kebijakan NUN WNI-only, enkripsi saat tersimpan, masking pada tampilan, dan batasi pembacaan berdasarkan permission serta scope.
 - Jangan gunakan NIK sebagai primary key, business identifier publik, URL, DOM ID, analytics property, atau idempotency key.
 - Jangan mencatat NIK lengkap pada application log, audit event biasa, tracing, telemetry, atau laporan error.
 - Akses baca NIK harus memiliki alasan dan jejak audit sesuai kebijakan akses PII. Ekspor massal NIK tidak tersedia pada V1.
 
-### 3. Batas Core reusable
+### 16.3 Batas Core reusable
 
 Core tidak boleh mengunci semua instalasi pada NIK sebagai satu-satunya jenis identitas. Policy identitas dikonfigurasi per instalasi. NUN V1 memilih NIK; instalasi lain dapat memilih dokumen identitas lain sesuai kebutuhan dan hukum setempat. Mekanisme abstraksi identitas tidak berarti Core harus menyediakan upload dokumen jika policy instalasi tidak memerlukannya.
 
 Restricted Evidence adalah capability generik opsional yang terpisah dari MediaAsset. Capability ini tidak aktif pada NUN V1 dan tidak menjadi bagian checkout, tidak menerima foto KTP, serta tidak menjadi prasyarat Booking. Jika instalasi lain memiliki kebutuhan sah untuk mengaktifkannya, storage, permission, retention, dan audit harus ditetapkan melalui kontrak terpisah.
 
-### 4. Data historis KTP dan Restricted Evidence
+### 16.4 Data historis KTP dan Restricted Evidence
 
 - `KTP_FRONT` yang mungkin sudah tersimpan dari implementasi/migrasi historis bukan kebutuhan intake baru dan tidak boleh diminta, dibuat, atau dijadikan syarat checkout NUN V1.
 - M1A pada `main` telah menghapus `TemporaryRestrictedUpload` dan guard/constraint KTP-specific dari schema serta deferred checkout path. Tidak boleh dibuat migration cleanup kedua hanya untuk mengulang perubahan tersebut. Record atau object historis yang mungkin masih berada pada penyimpanan eksternal tidak otomatis dihapus; keberadaan dan disposition-nya diverifikasi melalui populated-database/provider-object preflight sebelum deployment atau cleanup operasional.
 - Data historis yang masih wajib disimpan dipertahankan sesuai retention/Legal Hold; penghapusan object yang memang telah disetujui dilakukan melalui workflow storage terpisah dan terverifikasi, bukan efek samping `DROP TABLE`.
 - Tidak ada migration yang boleh mengubah atau mengenkripsi ulang NIK historis sebagai bagian dari cleanup KTP.
 
-### 5. Kriteria penerimaan
+### 16.5 Kriteria penerimaan
 
 - Checkout dapat diselesaikan tanpa mengunggah file identitas apa pun.
 - Tidak ada endpoint, model runtime, UI, atau permission untuk unggah foto KTP pada alur Booking NUN V1.
 - NIK tetap dienkripsi, dimasking, dan tidak muncul di log/analytics.
 - Penghapusan upload KTP tidak menghapus upload bukti pembayaran, refund, atau lampiran biaya yang memiliki kontrak terpisah.
 
-### 6. Dokumen terkait
+### 16.6 Dokumen terkait
 
 - [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md)
 - [Kontrak API Booking dan Pembayaran](../api/api-contracts-booking-payment-v1.md)
 - [Desain Checkout SG-001](booking-public-checkout-design.md)
 - [Spesifikasi Keamanan Identitas](identity-security-implementation-specification.md)
 
-## Materi terkonsolidasi: Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas (schema-design-reconciliation-identity-and-roster.md)
-
-<!-- consolidated-sections: docs/implementation/schema-design-reconciliation-identity-and-roster.md -->
-
-> Dipetakan dari sumber dengan pemilihan section menurut ownership arsitektur. Provenance dan source tetap dipertahankan sampai AC-MAP/AC-REM diverifikasi.
-
-### 1. Temuan dan keputusan desain
-
-Schema saat ini merupakan baseline implementasi NUN V1 yang valid, tetapi belum sepenuhnya menjadi desain dokumen identitas yang reusable dan netral merek:
-
-- `BookingParticipant.identity_reference_ciphertext` sudah generik secara fisik; policy NUN V1 menafsirkannya sebagai NIK 16 digit. Migration SG-001 lama pernah menambahkan dependency `KTP_FRONT` pada deferred checkout guard dan temporary upload. M1A melalui PR #128 telah menghapus dependency KTP-specific tersebut dari schema/migration `main`; NUN V1 tetap tidak mengumpulkan foto KTP.
-- `ktp_address_ciphertext` adalah nama fisik historis untuk alamat terdaftar yang diketik lalu dienkripsi; bukan file/foto KTP. M1A melalui PR #128 telah mengganti nama field menjadi `registered_address_ciphertext` secara forward-only dengan preservasi ciphertext. Field tetap dipertahankan dan tidak dihapus bersama cleanup upload KTP.
-- Register keputusan klien telah menetapkan bahwa WNI-only adalah kebijakan instalasi NUN, bukan aturan universal Core. Karena itu, constraint fisik perlu direkonsiliasi melalui migration aditif sebelum Core digunakan oleh klien dengan kebijakan dokumen identitas berbeda.
-
-Roster kru Departure telah memiliki persistence `DepartureCrewRosterEntry` dan `CrewProfile` pada `main` melalui M2E. `CrewAssignment` yang ada terikat dengan benar pada `TripExecution` dan tidak boleh digunakan ulang sebagai roster Departure.
-
-### 2. Abstraksi dokumen identitas
-
-#### 2.1 Kepemilikan dan batas
-
-Dokumen identitas peserta dan file buktinya tetap menjadi bagian domain Restricted Evidence. Data ini tidak boleh direpresentasikan sebagai `MediaAsset`, ditampilkan melalui API publik, atau disalin ke payload audit/event biasa.
-
-Core bersama harus menyimpan referensi identitas yang netral terhadap jenis dokumen serta tipe evidence. Setiap instalasi klien menyediakan checkout policy berversi. Karena deployment menggunakan database-per-client, policy merupakan konfigurasi instalasi; jangan menambahkan tabel bersama `Tenant` atau kolom `tenant_id`.
-
-#### 2.2 Target field peserta
-
-Pertahankan enkripsi saat data tersimpan dan hindari identifier plaintext.
-
-| Target field | Tujuan | Aturan |
-|---|---|---|
-| `identity_document_type` | Jenis dokumen terkontrol, misalnya `NATIONAL_ID`, `PASSPORT` | Wajib untuk intake baru; kode tidak mengunci policy satu klien |
-| `identity_issuing_country_code` | Negara penerbit ISO 3166-1 alpha-2 | Wajib bila policy dokumen memerlukan konteks penerbit; nullable untuk data legacy |
-| `identity_reference_ciphertext` | Nomor/referensi dokumen terenkripsi | Pertahankan field yang ada; jangan menambahkan kolom NIK/paspor plaintext |
-| `registered_address_ciphertext` | Alamat terdaftar/tinggal terenkripsi bila diminta | Nama fisik canonical pada `main`; opsional pada level Core dan diwajibkan oleh policy NUN V1 |
-| `date_of_birth`, `gender_code` | Data profil peserta | Pertahankan semantik field saat ini; policy gender dapat dikonfigurasi terpisah bila klien masa depan berbeda |
-
-Jangan menyimpan pernyataan kewarganegaraan yang disimpulkan dari NIK/KTP. Jika kebutuhan bisnis masa depan memerlukan kewarganegaraan, modelkan sebagai atribut yang dikumpulkan dan diverifikasi secara terpisah, lengkap dengan asal/verifikasi datanya. Jenis dokumen atau negara penerbit tidak otomatis membuktikan kewarganegaraan.
-
-#### 2.3 Target evidence dan unggahan checkout
-
-- M1A pada `main` telah menghapus kewajiban `KTP_FRONT` dan seluruh temporary upload KTP dari checkout NUN V1. Core boleh mempertahankan abstraksi dokumen identitas generik untuk instalasi lain, tetapi tidak boleh memaksakan upload bila policy instalasi tidak memerlukannya.
-- Subsystem Restricted Evidence harus dapat menyimpan kode evidence yang didukung tanpa mengunci seluruh Core pada KTP. Setiap record evidence tetap terikat tepat pada satu peserta dan satu Booking.
-- Tidak ada temporary upload subsystem atau upload-intent yang menjadi bagian dari kontrak identity Core/NUN V1. Jika instalasi lain kelak membutuhkan pengumpulan file identitas, itu memerlukan desain capability upload terpisah dengan lifecycle, scanner, storage, retention, dan kontrol aksesnya sendiri; kebutuhan itu tidak boleh menghidupkan kembali `TemporaryRestrictedUpload` atau menjadi dependency checkout NUN.
-- Policy NUN V1 mewajibkan Booker mengetik NIK 16 digit dan alamat terdaftar yang dibutuhkan untuk SIMAKSI. Tidak ada foto/scan KTP, `KTP_FRONT`, upload intent, scanner, atau RestrictedEvidenceRecord KTP. Persyaratan NIK/alamat ditegakkan melalui validasi checkout dan policy NUN yang berversi.
-- Policy paspor di instalasi masa depan dapat meminta halaman biodata paspor dan negara penerbit; policy tersebut tidak boleh mewajibkan NIK atau alamat KTP.
-
-#### 2.4 Desain penegakan aturan
-
-Gunakan checkout identity policy berversi pada level instalasi yang direferensikan oleh Booking/intake context. Policy menentukan:
-
-1. Jenis dokumen identitas yang diizinkan.
-2. Profil validasi referensi terenkripsi yang diwajibkan.
-3. Apakah jenis evidence generik diperlukan oleh policy instalasi; default NUN V1 adalah tidak ada evidence identitas.
-4. Apakah alamat terdaftar diwajibkan.
-5. Apakah negara penerbit diwajibkan.
-
-Application layer memiliki validasi format khusus dokumen dan enkripsi. Constraint database menegakkan integritas struktural: nilai terenkripsi wajib tidak kosong, referensi/versi policy valid, dan pengikatan peserta/Booking/slot. Jika policy instalasi lain memerlukan evidence generik, record evidence harus terikat pada peserta/Booking yang tepat. Tidak ada temporary upload claim atau evidence upload wajib pada checkout NUN V1. Jangan menanam panjang NIK universal atau literal `KTP_FRONT` pada deferred trigger Core bersama. NUN V1 memvalidasi NIK 16 digit pada application policy; tidak ada file identitas.
-
-Untuk instalasi NUN saat ini, policy mewajibkan NIK 16 digit dan alamat terdaftar; tidak ada upload foto KTP. Tidak ada alur WNA yang ditambahkan pada NUN V1.
-
-#### 2.5 Urutan migration yang aman — implementasi masa depan
-
-1. **Preflight saja:** inventarisasi versi intake, tipe evidence dokumen, evidence yatim/tidak cocok, duplikasi record KTP, serta nilai populated/legacy. Hentikan proses jika ada baris ambigu; jangan mengklasifikasikan dokumen yang tidak diketahui secara otomatis.
-2. Tambahkan field generik jenis dokumen/issuer/alamat yang nullable dan record policy/versi instalasi. Pertahankan byte ciphertext serta referensi objek evidence yang sudah ada.
-3. Backfill peserta NUN V1 sebagai policy NIK-only sesuai kontrak instalasi yang telah dikonfirmasi. Jangan membuat atau mengasumsikan evidence KTP dari NIK ciphertext atau field alamat yang ada.
-4. Pertahankan relasi RestrictedEvidence generik dan composite FK peserta+Booking; jangan membuat dependency checkout baru terhadap evidence. Jika instalasi lain membutuhkan upload/evidence intake, desain dan migrasikan capability tersebut secara terpisah, tanpa mengubah guard checkout NUN.
-5. M1A telah melakukan fail-closed preflight dan menghapus artefak KTP-specific dari schema/migration `main`. Sebelum deployment pada database klien, jalankan populated-database preflight dan pastikan tidak ada data/object historis tanpa disposition yang sah; jangan mengarang atau memigrasikan data evidence.
-6. Validasi constraint dan hasil cleanup M1A setelah populated-database preflight. Penghapusan constraint KTP-specific dan dependency upload checkout telah dilakukan oleh M1A pada `main`; jangan membuat migration cleanup kedua atau mengulang perubahan yang sama. Pertahankan record/object historis sesuai manifest, retention, dan Legal Hold.
-7. Jika masih ditemukan artefak KTP-specific pada database klien, perlakukan sebagai temuan preflight yang memerlukan disposition eksplisit; jangan menebak atau menghapusnya otomatis. Desain identity policy generik untuk instalasi lain adalah perubahan terpisah dan tidak boleh menunda atau mengaburkan penghapusan dependency KTP legacy NUN.
-
-Rollback harus berorientasi aditif/forward-fix: jangan membuang metadata baru atau menulis ulang evidence terenkripsi. Migration tidak boleh dijalankan pada database target berisi data sebelum preflight data nyata dan rencana backup/restore lulus.
-
-### 5. Koreksi komentar CI
-
-Workflow CI sudah menggunakan `pnpm install --frozen-lockfile` dan `pnpm-lock.yaml` yang telah dikomit. Komentar bootstrap lama sudah tidak sesuai dan perlu dihapus. Perubahan ini hanya pada komentar; tidak mengubah perilaku instalasi atau keputusan PNPM workspace.
-
-### 7. Hal yang tidak berubah
-
-Tidak ada model tenant pada database bersama; tidak ada field/workflow attendance/check-in; tidak ada perubahan keputusan DP/pembayaran; tidak ada akun pelanggan/OTP; tidak ada workflow readiness PRE_TRIP; tidak ada migration/deployment production pada tahap desain ini; tidak ada migrasi package manager/Rush. PNPM Workspace tetap menjadi pilihan repository.
+Materi schema abstraction yang sebelumnya tercantum setelah bagian ini telah dipindahkan ke pemilik yang tepat: model/ownership roster ke D3 `domain-model-and-data-ownership.md`; field target, physical schema, migration preflight, dan status CURRENT/TARGET ke D4 `postgresql-data-dictionary.md` serta `postgresql-ddl-design.md`. D8 tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Tidak ada field target yang dinyatakan sudah tersedia pada `main` hanya karena tercantum dalam desain.
