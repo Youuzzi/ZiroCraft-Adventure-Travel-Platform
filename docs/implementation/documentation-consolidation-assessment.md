@@ -11,7 +11,7 @@
 | Schema | 120 Prisma models, 37 migration directories |
 | CI | #3428 SUCCESS pada exact main SHA |
 | PR #137 | Merged ke `main` pada 17 Desember 2026 |
-| Markdown inventory | Baseline awal: 58 file di `docs/` + root `README.md` = 59 file. Setelah tujuh file index/assessment/workplan dikonsolidasikan dan dihapus: 51 file di `docs/` + root `README.md` = 52 file saat ini. |
+| Markdown inventory | Snapshot inventory branch pada checkpoint rekonsiliasi 18 Desember 2026: 48 file Markdown di `docs/` (termasuk `docs/README.md`) + root `README.md` = 49 file Markdown. Angka ini adalah inventory file yang benar-benar ada pada branch, bukan jumlah sumber historis pada tabel crosswalk. |
 | Frontend repository | `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `2f1201ed1ccfa298602e6f9f37af457de4df3ae4` |
 | Tracker progres | `docs/implementation/implementation-progress-checklist.md` |
 
