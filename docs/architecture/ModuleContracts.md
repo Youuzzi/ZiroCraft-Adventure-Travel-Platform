@@ -46,7 +46,7 @@
 
 Setiap interface memiliki owner, input/output typed, actor context, resource scope, transaction behavior, error taxonomy, dan test contract. Untuk TeamMemberProfile, CMS memiliki seluruh operasi draft/publish/archive/reorder dan asosiasi media; website publik hanya membaca published projection. CTA WhatsApp dibentuk server-side oleh PublishedTeamDirectoryQuery dari published profile revision dan `SiteConfigurationRevision` kontak resmi; frontend hanya merender URL yang dikembalikan. Tidak ada command ke Booking, Scheduling, Payment, atau Crew.
 
-### 2.1 Installation and internal workload boundary
+### 2.1 Batas instalasi dan workload internal
 
 - Setiap installation memiliki database, runtime secrets, satu principal worker in-process dari trusted bootstrap, provider credentials, dan callback ingress sendiri. Internal application interfaces tidak menjadi jalur lintas instalasi.
 - Worker in-process V1 menerima satu principal `SYSTEM_WORKER` stabil per instalasi hanya dari trusted application bootstrap; setiap handler/job type tetap dibatasi capability dan resource scope. Media Runtime mempertahankan database capability roles sempit untuk scan/variant/delivery/public-read/cleanup dan cache invalidation provider-only karena SQL grants/triggers menegakkan batas mutasi tersebut; ini bukan service deployment terpisah. `media_retention_manager` hanya digunakan untuk provisioning assignment yang disetujui. Jangan menambah role per job generik tanpa kebutuhan privilege yang nyata.
@@ -240,14 +240,14 @@ Departure History dimiliki Operations dan difinalisasi melalui Admin use case te
 Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, RefundPayoutException VERIFIED, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` finalized adalah canonical exception-return cash-out source terpisah dari successful RefundPayout; `RefundPayoutException VERIFIED` adalah exceptional refund cash-out source terpisah. Finance menulis Expense, FinanceAdjustment, ReconciliationRecord, dan ReconciliationReversal. ReconciliationReversal hanya melakukan full unmatch append-only, memakai source/original-match lock, alasan/bukti/idempotency/AuditEvent, tidak membebaskan statement-line identity, dan menghitung ulang net source ceiling tanpa mengubah data sumber Payment/Booking. SYSTEM_IMPORT berjalan hanya melalui internal workload command dengan provenance batch/row/hash/workload dan idempotency wajib.
 
 
-## 5. Transaction boundary and lock-order ownership
+## 5. Batas transaksi dan kepemilikan urutan lock
 
-Canonical transaction boundary, lock order, isolation, concurrency, retry, and rollback are owned by [Transaction Specifications D3](../domain/TransactionRules.md). This appendix defines only cross-module application ports/orchestration; it must not publish a second lock-order list. Any new orchestration that changes lock ownership must update D3 first and add acceptance coverage in D10.
-## 6. Outbox event envelope
+Batas transaksi kanonis, urutan lock, isolation, concurrency, retry, dan rollback dimiliki [Spesifikasi Transaksi D3](../domain/TransactionRules.md). Lampiran ini hanya menetapkan application port dan orkestrasi lintas modul; tidak boleh menerbitkan daftar lock order kedua. Orkestrasi baru yang mengubah kepemilikan lock harus memperbarui D3 terlebih dahulu dan menambahkan acceptance pada D10.
+## 6. Envelope event Outbox
 
 Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi:
 
-| Event type | Owner | Dipublikasikan setelah |
+| Jenis event | Pemilik | Diterbitkan setelah |
 |---|---|---|
 | `cms.content.published.v1` | CMS Page/SiteConfiguration | Published Page or SiteConfiguration revision commit |
 | `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner changes to UNPUBLISHED while published revision/history is retained |
@@ -292,7 +292,7 @@ Envelope minimum:
 
 Payload wajib minimal dan versioned. Jangan memasukkan password, session token, MFA/recovery secret, full NIK, evidence binary, payment proof, atau participant PII yang tidak dibutuhkan consumer. Consumer mengambil detail melalui owner query contract dengan workload authorization.
 
-## 7. Delivery, retry, dan failure policy
+## 7. Delivery, retry, dan kebijakan kegagalan
 
 | Kondisi | Perilaku |
 |---|---|
@@ -308,7 +308,7 @@ Payload wajib minimal dan versioned. Jangan memasukkan password, session token, 
 
 Semantik delivery adalah **at-least-once**, bukan exactly-once. NotificationDelivery dan NotificationDeliveryAttempt menyimpan state/attempt; setiap retry tidak menghapus histori.
 
-## 8. Error dan retry contract
+## 8. Kontrak error dan retry
 
 - Validation/business rejection: tidak di-retry otomatis.
 - Permission/resource-scope denial: tidak di-retry.
@@ -320,17 +320,17 @@ Semantik delivery adalah **at-least-once**, bukan exactly-once. NotificationDeli
 - Media scan failure: media tetap non-publishable; tidak ada fallback public URL.
 
 
-## 9. Observability ownership
+## 9. Kepemilikan observability
 
-Cross-request/event correlation, structured logging, metrics, tracing, redaction, alerting, and incident response are owned by D9. This appendix does not define a parallel observability standard; application interfaces only propagate correlation/request context required by the D9 contract.
+Korelasi lintas request/event, structured logging, metrics, tracing, redaction, alerting, dan incident response dimiliki D9. Lampiran ini tidak menetapkan standar observability kedua; application interface hanya meneruskan correlation/request context yang diwajibkan kontrak D9.
 
-## 10. Integration acceptance ownership
+## 10. Kepemilikan acceptance integrasi
 
-Cross-module rollback, transaction context, concurrency, Outbox delivery, provider failure, authorization-negative, and event redaction tests are owned by D10. This appendix identifies the interaction boundaries that those tests must exercise; it does not maintain a second test catalog.
+Pengujian rollback lintas modul, transaction context, concurrency, Outbox delivery, provider failure, authorization-negative, dan event redaction dimiliki D10. Lampiran ini hanya menunjukkan batas interaksi yang harus diuji; tidak memelihara katalog test kedua.
 
-## 11. Dependency and activation ownership
+## 11. Kepemilikan dependency dan aktivasi
 
-Module ownership and dependency direction are defined by [Backend System Architecture D6](./SystemArchitecture.md). Business workflow dependencies are D2/D3; API capability/status is D5; security gates are D8; provider/worker/environment activation is D9; acceptance and release gates are D10. This appendix only defines application ports and orchestration behavior, not a separate readiness list or implementation tracker.
-## 12. MediaAsset lifecycle ownership
+Kepemilikan modul dan arah dependency ditetapkan oleh [Arsitektur Sistem Backend D6](./SystemArchitecture.md). Dependency workflow bisnis dimiliki D2/D3; capability/status API dimiliki D5; security gate dimiliki D8; aktivasi provider/worker/environment dimiliki D9; acceptance dan release gate dimiliki D10. Lampiran ini hanya menetapkan application port dan perilaku orkestrasi, bukan daftar readiness atau tracker implementasi kedua.
+## 12. Kepemilikan lifecycle MediaAsset
 
-MediaAsset purpose, upload/claim, scan, delivery, cleanup, retention, Legal Hold, Finance archive, lock order, and worker/Outbox lifecycle are defined by [Media Runtime D9](../runtime/MediaRuntime.md), with physical purpose/association/DDL constraints in D4. This appendix does not duplicate Media lifecycle APIs or worker stages; cross-module domains use typed Media application ports described in D9.
+Purpose MediaAsset, upload/claim, scan, delivery, cleanup, retention, Legal Hold, Finance archive, lock order, dan lifecycle worker/Outbox ditetapkan oleh [Media Runtime D9](../runtime/MediaRuntime.md), sedangkan constraint physical purpose/association/DDL dimiliki D4. Lampiran ini tidak menggandakan API atau tahapan worker Media; domain lintas modul menggunakan typed Media application port yang dijelaskan pada D9.
