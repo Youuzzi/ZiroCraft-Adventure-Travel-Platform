@@ -531,3 +531,33 @@ D10 menjadi satu-satunya pemilik test catalog, executable test evidence, CI gate
 - Tidak ada production deployment evidence, populated target DB migration preflight, off-site backup, PITR, controlled restore, restore drill, monitoring/on-call, key recovery, or production provider onboarding evidence.
 - Documentation readiness belum PASS: seluruh D1–D10 parent/appendix harus selesai direkonsiliasi, duplicate/stale source docs dibersihkan, README/index diperbarui, dan final Docs-First sign-off diberikan.
 - Jangan jalankan CI berulang selama drafting. Satu CI final dijalankan setelah konsolidasi, link/heading checks, test traceability, dan diff review selesai.
+## 17. Crosswalk section-level — Product Vision dan Scope V1 (D1)
+
+D1 menjadi satu-satunya pemilik product vision, tujuan, persona, value proposition, target deployment model, V1 scope/non-goals, brand direction, dan product-level acceptance. Keputusan operasional yang rinci tetap dimiliki D2.
+
+| Sumber | Heading/section sumber | Konten unik yang wajib dipertahankan | Tujuan D1 | Tindakan rekonsiliasi |
+|---|---|---|---|---|
+| `product-vision-and-requirements.md` | §1–§2 | Ringkasan, tujuan, value proposition, user outcomes, product success | D1 — Vision and goals | Jadikan bagian pembuka; hindari menyalin business workflow detail. |
+| `product-vision-and-requirements.md` | §3–§3.2 | Per-client deployment, one Owner, CMS content ownership, ZiroCraft vs NUN responsibility | D1 — Product ownership model | Pertahankan reusable per-client deployment dengan isolated DB; bukan multi-tenant SaaS/control-plane. NUN memiliki brand/konten dan mengelolanya melalui CMS. |
+| `product-vision-and-requirements.md` | §4–§5 | User roles, public visitor/Booker, Admin roles, CMS/Catalog/Booking/Operations/Finance capability map | D1 — Personas and capability map | Pertahankan role-level capability summary; detailed workflow/permission di D2/D8. |
+| `product-vision-and-requirements.md` | §6–§8 | Domain principles, architecture boundaries, non-functional requirements | D1/D6 | Product-level constraints ke D1; technical architecture and NFR implementation ke D6/D10. |
+| `product-vision-and-requirements.md` | §9 | V1 non-goals and line-of-business boundaries | D1 — Non-goals | Pertahankan no rental/merchandise/transportation/blog/marketplace/participant portal and other out-of-scope lines as approved. |
+| `product-vision-and-requirements.md` | §10–§13 | Document acceptance and canonical references | D1/D10 | Product acceptance ke D1; documentation/release sign-off ke D10. |
+| `product-vision-and-requirements.md` | §143–§189 | V1 feature scope, feature matrix, capability statuses | D1 — V1 scope | Satukan dengan §5; jangan memiliki dua matriks fitur yang bertentangan. |
+| `product-vision-and-requirements.md` | §191–§231 | CMS/catalog/booking/operations/finance scope detail | D1/D2/D7 | Product boundaries ke D1; business flow ke D2; UI behavior ke D7. |
+| `product-vision-and-requirements.md` | §232–§257 | Data ownership, module peer boundaries, public/Admin/API origins, release criteria | D1/D6/D7/D9/D10 | Ownership principles ke D1; module boundaries D6; origins/UI D7; deployment D9; release criteria D10. |
+| `product-vision-and-requirements.md` | §258–§284 | Confirmed decisions and client onboarding summary | D2/D9 | Decision register ke D2; merchant/domain/hosting onboarding to D9; hapus duplicated decision recap. |
+| `tiga-dewa-adventure-analysis.md` | §1–§8 | Public navigation, trip catalogue/detail, trust content, team profiles, FAQ/gallery/legal patterns | D1/D7 | Ambil pola UX yang relevan saja; bukan audit backend atau dasar untuk menyalin content/brand. |
+| `tiga-dewa-adventure-analysis.md` | §9–§11 | Applied UX recommendations, pages reviewed, verification limits | D1/D7 | Pertahankan ringkasan pola yang benar-benar digunakan; hapus daftar halaman/URL yang tidak memengaruhi keputusan desain NUN. |
+| `README.md` | product summary and project positioning | Public product name, short description, technology branding | D1/D6 | Ringkasan produk ke D1; dashboard links/status baru diperbarui setelah seluruh parent stabil. |
+
+### 17.1 Product scope yang wajib konsisten
+
+- Produk publik bernama NUN ADVENTURE; ZiroCraft hanya identitas teknologi/watermark yang halus, bukan brand utama.
+- Open Trip dan Private Trip adalah model partisipasi; Camping dan One Day Trip adalah format/pengalaman perjalanan.
+- Public pages, destinations, packages, itineraries, vision/mission, Team Directory, FAQ, gallery, contact, and policy content dimiliki NUN dan CMS-managed; jangan hardcode sebagai sumber kebenaran.
+- CMS V1 adalah structured content dengan fixed templates, bukan page builder; blog/article publik tidak termasuk V1.
+- Team Directory termasuk scope V1: Guide, Asisten, Porter, Dokumenter, Admin; profil editorial, detail, kategori/filter, dan WhatsApp CTA; bukan HR, rating/review, availability, atau guide assignment.
+- Admin Dashboard adalah aplikasi internal dengan modul peer; Finance berada dalam Admin, bukan subdomain/aplikasi terpisah.
+- Satu deployment/backend dan database terisolasi per client; bukan shared multi-tenant SaaS/control-plane.
+- Tigadewa hanya UX reference; tidak boleh menyalin nama, copy, package, price, destination, policy, logo, photography, atau konten.
