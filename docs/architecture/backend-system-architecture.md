@@ -116,7 +116,7 @@ Detail URL/sitemap, UI navigation, CMS-managed content, public page acceptance, 
 
 ## 7. Teknologi utama
 
-Keputusan teknologi berikut menjadi baseline implementasi; versi dan status implementasinya harus tetap dipin pada repository/CI dan diperbarui melalui perubahan terdokumentasi.
+Keputusan teknologi berikut menjadi baseline implementasi; versi toolchain dan konfigurasi harus dipin pada repository/CI dan diperbarui melalui perubahan terdokumentasi.
 
 | Area | Keputusan baseline | Batas/ketentuan |
 |---|---|---|
