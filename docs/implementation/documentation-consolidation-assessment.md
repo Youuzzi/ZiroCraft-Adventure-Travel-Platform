@@ -707,3 +707,27 @@ Pemeriksaan struktur lima dokumen API menemukan bahwa parent API masih mencampur
 - CSRF/Origin/permission policy tidak boleh hanya muncul pada dokumen API; D8 memiliki kontrol security canon, sementara D5 merujuk kontrak wire dan endpoint.
 
 Status D5: audit struktur selesai pada pass ini; belum ada dokumen API yang diubah atau dihapus. Rekonsiliasi route-level akan dilakukan setelah D3/D4 dan D8/D9 canonical owner siap menerima bagian yang bukan kontrak API.
+## 6.8 Audit awal D6 — Arsitektur Sistem dan Backend
+
+Pemeriksaan enam dokumen arsitektur/backend menemukan overlap antara arsitektur sistem, deployment, technology decision, blueprint implementasi modul, use-case catalog, dan integration contracts. D6 perlu menjadi satu kontrak arsitektur modular monolith yang konsisten; detail operasional deployment dipisahkan ke D9 dan progres ke T.
+
+| Sumber | Temuan | Pemilik akhir | Tindakan konsolidasi |
+|---|---|---|---|
+| backend-system-architecture.md (277 baris) | Gaya arsitektur, module ownership, cross-domain rules, code map/status, request flow, transaction, engineering gates, lalu blok kedua Public/Admin/Finance application surfaces. | D6 parent | Pertahankan modular monolith, module boundaries, dependency direction, ports/adapters, request flow, transaction coordination, and one Admin Dashboard. Gabungkan §§150–269 ke bagian utama tanpa dua definisi arsitektur surface. Status implementasi ke T. |
+| deployment-and-data-isolation.md (89 baris) | Model instalasi, konfigurasi client, provisioning, origins/cookie, backup/restore, migration/release, infrastructure decisions, API edge/workload identity. | D6/D9 | Model DB-per-client dan isolation principle ke D6; provisioning, origin configuration, backup/restore, release, environment, API edge operations ke D9. Pertahankan runbook detail sebagai appendix hanya jika unik. |
+| technology-selection.md (156 baris) | Keputusan runtime, language/framework, workspace/monorepo, ORM, PostgreSQL, migration, API, build/quality/testing, dan beberapa open technology items. | D6/D10 | Integrasikan keputusan teknologi final beserta rationale/constraint ke D6. Build/test/CI gates ke D10. Pertahankan decision appendix hanya jika analisis kandidat dan trade-off masih diperlukan sebagai provenance; jangan ada keputusan teknologi tandingan. |
+| backend-module-implementation-blueprint.md (417 baris) | Struktur modul NestJS, peta modul dan status, ownership/use case/invariant/test per modul, readiness, sequencing, lalu appended durable module sequencing/workplan dan provenance. | D6/D3/D5/D8/D10/T | Module boundaries, application use case, dependency order, and implementation pattern ke D6; ownership/invariant ke D3; API ke D5; security ke D8; acceptance/readiness ke D10; live progress ke T. Hapus duplicate workplan snapshot setelah seluruh unique sequence/gates dipindahkan. |
+| backend-module-integration-contracts.md (441 baris) | Application interfaces, ownership, cross-domain orchestration, transaction context/lock order, Outbox envelope, retry/failure, observability, integration tests, dependency activation, appended MediaAsset lifecycle. | D6/D3/D5/D8/D9/D10 | Pertahankan interface, dependency DAG, orchestration, event envelope, retry/failure and cross-module rules yang unik di D6 atau appendix integrasi. Lock order/transaction invariant ke D3; routes ke D5; authorization/privacy ke D8; Media runtime/worker behavior ke D9; integration tests ke D10. |
+| backend-use-case-catalog.md (231 baris) | Use case per domain, actor, command/query, orchestration, confirmed decisions, engineering status. | D6/D3/D5/T | Gunakan sebagai sumber inventaris untuk application/use-case catalog pada D6. Ownership/entity ke D3; route ke D5; status/progres ke T. Hilangkan pengulangan katalog yang sama di blueprint dan parent. |
+
+### 6.8.1 Aturan rekonsiliasi D6
+
+- Arsitektur target tetap modular monolith, deployment dan database terisolasi per klien, tanpa shared multi-tenant operational database atau SaaS control plane.
+- Setiap domain memiliki owner; domain lain berkomunikasi melalui application interface/port atau event yang ditetapkan. Tidak ada direct cross-module Prisma writes atau direct object-storage calls.
+- Dependency DAG harus satu dan konsisten. Tidak boleh ada circular dependency atau dua daftar sequencing dengan urutan berbeda.
+- Backend architecture menjelaskan struktur sistem dan batas modul, bukan menyalin semua route/DTO (D5), field schema (D4), security matrix (D8), atau runbook (D9).
+- Semua worker, role, database login, service, adapter, dan infrastructure harus dibuktikan sebagai kebutuhan nyata dan proporsional; pertahankan MediaScanWorker, MediaVariantWorker, dan MediaCleanupWorker sesuai keputusan, jangan menambah komponen tanpa alasan.
+- Pisahkan target architecture dari fakta repository/runtime. Code map, PR status, migration status, dan readiness yang berubah harus berada di T/D10 dengan exact SHA.
+- Deployment model tetap satu aplikasi Admin internal dengan modul peer termasuk Finance; Finance bukan subdomain/aplikasi terpisah pada V1.
+
+Status D6: audit struktur selesai pada pass ini; belum ada dokumen D6 yang diubah atau dihapus. Konsolidasi parent dan dependency DAG dilakukan setelah D3/D5/D8/D9 ownership selesai dipetakan.
