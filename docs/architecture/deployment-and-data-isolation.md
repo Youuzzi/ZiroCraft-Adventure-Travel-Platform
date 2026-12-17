@@ -1,6 +1,6 @@
 # Deployment dan Isolasi Data Klien
 
-> Status: Prinsip arsitektur telah disepakati; detail infrastruktur dan provisioning belum dipilih.
+> Status baseline: model instalasi per klien, database terisolasi, origin/cookie boundary, dan identitas workload internal telah ditetapkan. Provider hosting, managed database, off-site backup, RPO/RTO, observability provider, serta otomasi provisioning production tetap merupakan keputusan operasional yang harus ditutup sebelum go-live.
 
 ## Model instalasi
 
@@ -43,7 +43,7 @@ Alur checkout anonim dan akses Booking menggunakan cookie host-only Secure/HttpO
 
 ## Backup dan pemulihan
 
-Kontrak target V1 dirinci dalam [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md).
+Kontrak operasional kanonis berada pada [Spesifikasi Backup dan Recovery V1](../operations/backup-and-recovery-v1.md) dan D9. Bagian ini hanya menetapkan batas arsitektur isolasi backup per instalasi; RPO/RTO, provider off-site, key custody, dan restore drill belum dianggap selesai sebelum bukti environment tersedia.
 
 - Automatic backup PostgreSQL dan Media Storage dilakukan per instalasi, terenkripsi, diverifikasi, dan memiliki salinan off-site di luar failure domain VPS utama.
 - Owner dapat meminta manual database export melalui Admin CMS; export bukan pengganti backup otomatis.
@@ -63,8 +63,8 @@ Kontrak target V1 dirinci dalam [Spesifikasi Backup dan Recovery V1](../operatio
 ## Infrastruktur yang belum diputuskan
 
 - Penyedia hosting/container runtime.
-- Managed database atau database yang dikelola sendiri. PostgreSQL telah ditetapkan; penyedia dan model operasionalnya belum dipilih.
-- Object storage untuk media dan bukti pembayaran.
+- Penyedia/model operasional PostgreSQL managed atau self-hosted untuk production.
+- Provider managed/object storage bukan prasyarat V1; runtime media saat ini memakai persistent local filesystem privat. Pilihan provider eksternal hanya dibuka bila ada kebutuhan migrasi dari baseline lokal yang disetujui.
 - Secret manager.
 - Domain, TLS, DNS, dan reverse proxy.
 - Observability, alerting, dan log retention.
