@@ -301,61 +301,13 @@ Peluncuran production diblokir sampai seluruh hal berikut terpenuhi:
 - Platform monitoring/logging/tracing dan kebijakan retensinya.
 - RPO, RTO, SLO, jam dukungan, eskalasi alert, dan anggaran operasional.
 
-## 14. Konfigurasi environment keamanan Identity V1
+## 14. Batas dokumen dan referensi operasional
 
-Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar lapisan container image:
-
-| Variable | Contract | Notes |
-|---|---|---|
-| `MFA_ENCRYPTION_KEY_V1` | Base64 of exactly 32 random bytes | Retain while V1 ciphertext exists |
-| `MFA_ENCRYPTION_KEY_V2` | Base64 of exactly 32 random bytes | Provision before selecting V2 as active writer |
-| `MFA_ENCRYPTION_ACTIVE_KEY_VERSION` | `v1` or `v2`; default `v1` | Reader accepts both versions while keys remain provisioned |
-| `RATE_LIMIT_HMAC_KEY` | Base64 of exactly 32 random bytes | Separate from MFA encryption keys; current implementation has single-key rotation semantics |
-| `RATE_LIMIT_WINDOW_SECONDS` | 60–3600; default 300 | Shared fixed window |
-| `RATE_LIMIT_MAX_ATTEMPTS` | 2–50; default 5 | Counts all requests for each action/account and action/IP bucket |
-| `RATE_LIMIT_BLOCK_SECONDS` | 60–3600; default 300 | Block duration |
-| `TRUST_PROXY` | Exact trusted hop count or trusted proxy CIDRs; default `0` | Never set to `true`; `request.ip` is used for rate-limit IP scope |
-
-Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
-
-Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
-
-
-## 15. Restore-time enforcement untuk erasure dan anonymization
-
-Backup/PITR dan object versioning memiliki expiry schedule tersendiri; penghapusan dari database aktif tidak berarti seluruh backup langsung terhapus. Setiap erasure/anonymization tetap harus mengikuti policy dan lifecycle backup yang disetujui. V1 tidak memiliki deletion journal independen yang dapat merekonstruksi otomatis seluruh tindakan setelah restore point.
-
-Setelah restore database atau Media Storage, instalasi wajib masuk quarantine/non-public mode dan seluruh autentikasi Admin/public session establishment serta worker bisnis/destruktif tetap ditutup. Operator memverifikasi titik restore, seluruh session hasil restore dianggap tidak tepercaya dan harus diinvalidasi sebelum autentikasi dibuka, lalu status Owner/Identity/RBAC/MFA, AuditEvent/Outbox, MediaAsset/object version, Legal Hold/retention, dan provider side effect direkonsiliasi menggunakan sumber operasional tepercaya yang tersedia. Snapshot lama tidak membuktikan bahwa session revoke, password/MFA change, RBAC revoke, Legal Hold, atau erasure yang terjadi setelah snapshot tidak pernah ada. Jika status hold/penghapusan tidak dapat dipastikan, tahan subject/target terkait dan nonaktifkan destructive worker sampai review selesai. Jika status privileged identity tidak dapat dipastikan, autentikasi privileged tetap ditutup sampai pemulihan akun dilakukan melalui prosedur deployment terverifikasi. Outbox PROCESSED dari snapshot tidak membuktikan target eksternal saat ini masih bersih; operator harus memeriksa provider/target state sebelum replay agar tidak membuat duplicate side effect. Split-point database/media restore wajib diverifikasi per target. Hanya setelah pemeriksaan dan persetujuan operator, layanan dapat dibuka. V1 tidak menjanjikan automatic replay atas semua perubahan pasca-backup atau immediate purge dari backup immutable; RPO/RTO, backup TTL, PITR window, object version expiry, dan sumber rekonsiliasi ditetapkan saat deployment.
-
-
-### 15.1 Finance evidence archive restore reconciliation
-
-A restore involving FinanceEvidenceArchive is not ready for traffic merely because generic deletion tombstones were replayed. While the installation remains quarantine/non-public, reconciliation must compare (a) MediaAsset tombstone and pinned original object version, (b) FinanceEvidenceArchive metadata and exact archive object version/checksum/byte length/MIME/encryption-key reference, (c) complete typed FinanceEvidenceArchiveSource mappings against live Finance source FKs, and (d) Legal Hold state including unresolved legacy subject mappings. VERIFIED metadata with a missing or mismatched archive object is a hard quarantine; an archive object with missing/uncommitted metadata or source mappings is also quarantine. If a deleted original object reappears from backup, deny direct delivery and reapply the tombstone; do not remove a valid archive. If a valid archive is missing from a split-point restore, Finance binary reads remain unavailable until integrity is re-established from a trusted copy. Preserve both copies when hold is active or uncertain. Reconcile per target and audit before opening traffic; no storage key or binary enters logs. Provider-specific archive backup/versioning, expiry, key recovery, and restore drill remain deployment gates; no immediate purge from immutable backup is promised.
-
-
-## 16. MediaAsset lifecycle migration dan worker activation gates
-
-For the MediaAsset retention/archive target, the generic release sequence in §4.1 is expanded into independent, ordered gates:
-
-1. Run M0 read-only inventory of MediaAsset/UploadIntent, CMS/Catalog associations, every Finance source FK consumer, Outbox, Retention/Legal Hold, provider object versions, and backup metadata. Record quarantined/unresolved rows; no mutation.
-2. Apply additive expand migration for nullable object-version/lifecycle fields, UploadIntent state/timestamps, typed Retention foundations, and archive/source-map tables only after their source dependencies exist. Reuse the existing Outbox table. Keep all new producers and workers disabled.
-3. Validate the upgrade path against a populated copy of the supported prior schema, not only an empty PostgreSQL database. Run catalog assertions for every field, nullability, FK/delete action, composite FK, CHECK, partial index, trigger, and function dependency. Resolve violations only through deterministic approved mapping; otherwise quarantine.
-4. Deploy compatible API code that rejects missing/unverified lifecycle provenance and enforces asset-wide latches. Verify upload/association/publish/MakeMediaPublic/public-delivery races before enabling API reservation producers.
-5. Prove provider object-version pinning, private ACL, encryption/key reference and recovery, checksum/read-back, exact-version absence, and restore reconciliation. Unversioned legacy objects remain no-action.
-6. Enable orphan-cleanup and Finance archive-copy producers/consumers independently with small allowlists, bounded concurrency, alerts, and dead-letter review. Never bundle original-object deletion into the first activation.
-7. Enable Finance proof resolution from VERIFIED archive only after exact source-map completeness, source-specific authorization/MFA/reason/audit, and RETENTION-MEDIA-009 pass.
-8. Enable original-object deletion only as a separate approval after archive verification, Legal Hold race tests, split-point restore drill, and exact-version provider deletion/absence proof. Set irreversible delete-start only after the final DB guard and immediately before external I/O.
-9. After each stage, reconcile DB rows against object storage and Outbox states, record migration/artifact/commit/operator/outcome, and preserve quarantine on ambiguity.
-
-A schema migration passing on an empty CI database does not prove populated-client safety. Rollback is forward recovery: never clear a committed asset deletion latch, delete a verified archive, detach Finance source FKs, or remove MediaAsset tombstones to restore an earlier application version.
-
-
-## 17. API edge, workload, dan tenant deployment boundary
-
-- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; default 0. Deployment boleh menetapkan exact trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai malformed/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. `main` saat ini membaca TRUST_PROXY tetapi belum memiliki startup schema validation lengkap untuk seluruh nilai. Edge proxy menghapus forwarded headers dari client dan menulis ulang header yang dipercaya.
-- APP_PUBLIC_HOSTS dan Origin allowlists adalah konfigurasi per instalasi. Host/origin tidak boleh dipilih oleh request header. HTTPS termination, canonical host, cookie domain/path, dan redirect policy harus diuji pada topologi nyata.
-- Admin dan public cookie-capability mutation menggunakan `X-CSRF-Token` HMAC-bound ke session/capability cookie, ditambah exact Origin/Referer validation. Token issuance berasal dari login/MFA promotion/`auth.me`, Open Trip checkout-context bootstrap, dan PrivateTripRequest create/current sesuai API contract; response token no-store, token memory-only, dan per-installation `CSRF_HMAC_KEY_V1` disimpan di secret manager. Token tidak masuk URL/log/analytics; SameSite cookie dan Fetch Metadata hanya defense-in-depth. Browser route E2E wajib membuktikan bootstrap Origin-only, cross-site form/fetch, login-CSRF, missing token, invalid token, cookie rotation/revocation, dan token dari session/capability lain ditolak.
-- Worker in-process V1 memakai principal internal stabil per instalasi dari trusted bootstrap dan capability/action allowlist per handler; tidak memakai Admin session atau identitas dari caller-supplied header. Internal queue/outbox payload bukan bukti autentikasi. Principal/credential terpisah per service, audience-bound, rotatable, dan revocable baru diwajibkan bila worker benar-benar dipisah ke proses/service deployment independen. Database grants dan secret access tetap least-privilege sesuai kebutuhan runtime.
-- Provider callback memiliki provider-specific authentication (signature/secret per merchant + environment), HTTPS-only transport, constant-time comparison, bounded timestamp/replay window bila didukung, stable event identity/idempotency, payload canonicalization, dan secret rotation/revocation. IP allowlist hanya defense-in-depth. Callback tidak boleh mengubah tenant/install context atau status domain dari payload tanpa lookup internal dan invariant validation.
-- Tenant isolation V1 adalah deployment boundary: satu klien = satu backend, database, secret set, provider credentials, storage namespace, dan backup/recovery domain. Installation context berasal dari konfigurasi/deployment binding yang tervalidasi, bukan tenantId, installationId, Host, atau header yang dikirim client. Di dalam instalasi, setiap query/command tetap melakukan resource/aggregate ownership scope check; UUID bukan authorization. Shared-database multi-tenant hosting bukan bagian V1 dan memerlukan threat model + desain terpisah.
+- Variabel environment Identity, trusted proxy, Origin/CSRF, dan provider callback security dimiliki D8 — Spesifikasi Implementasi Identitas dan Keamanan.
+- Installation/workload boundary dan isolasi deployment per klien dimiliki D6 — Arsitektur Sistem Backend.
+- Restore-time enforcement, Finance evidence archive reconciliation, dan batas backup immutable dimiliki Spesifikasi Backup dan Recovery.
+- Urutan migration serta aktivasi MediaAsset/worker dimiliki D9 — Spesifikasi Implementasi Runtime Media.
+- Butir go-live evidence berikut tetap menjadi bukti deployment yang harus dikumpulkan sebelum traffic dibuka:
 - Go-live evidence: proxy spoof tests pada jalur langsung dan melalui trusted proxy; CSRF browser E2E; trusted `SYSTEM_WORKER` bootstrap, caller-supplied principal rejection, capability/resource scope per handler, dan Media SQL capability grants; provider signature/secret rotation; negative cross-installation access; serta verifikasi DB/storage/secret isolation antar dua instalasi synthetic. CI unit tests saja bukan bukti bahwa seluruh kontrol ini tersedia.
+
+Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya mengatur urutan deployment, pemeriksaan operasional, dan bukti kesiapan.
