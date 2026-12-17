@@ -102,7 +102,7 @@ Dependency details:
 
 - CapacityAllocation M1C preflight checks dependencies on `bookings_id_departure_id_key` before dropping only the blocking composite FK and supporting unique key; independent Booking/Departure FKs remain.
 - M1A preflights zero `temporary_restricted_uploads` and KTP_FRONT evidence, replaces deferred completion functions, removes only KTP-specific table/check/index/dependencies, and renames address ciphertext forward-only without decrypting or re-encrypting. Preserve checkout context/slots, generic RestrictedEvidence, identity/version/slot guards and intake-version monotonicity. Populated database/object inventory requires independent disposition.
-- SG-008 baseline has five association guards for gallery, PageRevision, SiteConfigurationRevision, Product and TravelProductRevision. Team Directory adds a sixth guard on its PR-only path; do not re-count existing guards or claim that branch is main.
+- SG-008 baseline has five association guards for gallery, PageRevision, SiteConfigurationRevision, Product and TravelProductRevision. Team Directory adds a sixth purpose-association guard, now available on `main` after PR #137; do not re-count existing guards.
 - M1D precedes M3B/M3B2 and M3A payout source invariants; M3B and M3B2 precede M3C. M3C → M3D. M4A + M4B + all required typed Finance sources → M4C; M4C → M4D. M3D export is independent from Media archive.
 - M2E roster and M2F Team Directory are independent. TeamMemberProfile does not replace CrewProfile/DepartureCrewRosterEntry.
 - No migration package exists for PRE_TRIP or attendance/check-in in NUN V1.
