@@ -1,27 +1,12 @@
 # Spesifikasi Implementasi Identitas dan Keamanan V1
 
-> Status: kontrak keamanan untuk implementasi Identity & Access. IAM-014 role catalog/assignment dan First Owner bootstrap sudah tersedia pada `main` setelah PR #137 di-merge. Dokumen ini memisahkan runtime yang sudah tersedia, persyaratan yang belum dipenuhi, serta gerbang deployment/production. Tidak ada klaim bahwa MFA/security foundation sudah siap produksi.
+> Dokumen ini menetapkan kontrak keamanan Identity & Access untuk instalasi per klien: session, MFA, recovery, CSRF/Origin, rate limit, secret/key custody, audit, staff lifecycle, dan perlindungan PII/NIK. Status implementasi, exact SHA, PR/CI, test evidence, dan verifikasi environment hanya dicatat pada tracker T.
 
 ## 1. Tujuan dan batas
 
 Identity & Access bertanggung jawab atas login, session, logout, MFA TOTP enrollment/login challenge/recovery/step-up, staff lifecycle, role/permission grants, session revocation, authentication context, dan security audit.
 
 Domain lain tidak boleh membaca password hash, session token, MFA secret, recovery code, atau menulis tabel Identity secara langsung. Mereka menggunakan AuthenticatedUser, permission policy, RequireStepUp, dan application interfaces milik Identity.
-
-## 2. Status implementasi saat ini
-
-- Main memiliki fondasi Identity/Access awal, session authentication, user/role/permission relations dan AuditEvent.
-- CI PR #29 run #181 dan CI `main` run #182 berhasil: Prisma validation/client generation, PostgreSQL 18.7 migrations/catalog assertions, lint, typecheck, tests, dan build.
-- Main sekarang memiliki matched TOTP counter + conditional update atomik, strict Origin/Referer middleware, PostgreSQL durable rate limit, recovery rotation, dan versioned encryption key reader/writer.
-- PostgreSQL integration suite membuktikan TOTP replay hanya satu sukses lintas dua koneksi, MFA_PENDING isolation, expired challenge, recovery rotation/single-use/rollback, dan shared rate limit lintas dua Prisma clients. Origin middleware policy dan Express middleware juga memiliki unit tests.
-- PR #131 telah merged ke `main` dan menambahkan runtime invitation create/resend/revoke/accept serta password reset request/confirm. Mutasi Admin memakai `identity.user.invite`, fresh TOTP step-up, session-bound `X-CSRF-Token`, reason, Idempotency-Key, rate limit, dan AuditEvent transaksional. Login, `GET /auth/me`, dan MFA challenge success/recovery menerbitkan atau memperbarui CSRF token HMAC yang terikat pada nama cookie + session secret; keberhasilan MFA juga merotasi session token. Token dibandingkan constant-time dan tidak disimpan di DB.
-- IAM-014 role catalog/assignment read dan grant/revoke role `ADMIN` dengan delegation ceiling, self-target denial, fresh TOTP step-up 300 detik, reason, Idempotency-Key, dan AuditEvent atomik, serta First Owner bootstrap command satu kali dengan fixed OWNER grant dan encrypted invitation Outbox telah tersedia pada `main` setelah PR #137 di-merge. Bootstrap production tetap deployment procedure. Effective permissions dibaca langsung dari database pada setiap autentikasi request, sehingga V1 tidak memperkenalkan permission cache/invalidation layer.
-- Token invitation/reset berasal dari 32 random bytes; database hanya menyimpan SHA-256 digest. Invitation acceptance mengikat User/email, mengonsumsi token satu kali, mengaktifkan akun, menetapkan password, dan memverifikasi email dalam satu transaksi. Password reset generik untuk mencegah enumerasi; konfirmasi mengubah password, mengonsumsi token, mencabut semua session termasuk MFA_PENDING, dan mengaudit dalam satu transaksi. MFA credential tetap dipertahankan.
-- Delivery email menggunakan encrypted AES-256-GCM envelope (key version v1/v2) di Outbox; payload Outbox tidak memuat token plaintext. Worker mengirim ke adapter HTTPS provider-neutral, memakai idempotency key Outbox, menolak redirect, dan melakukan retry eksponensial hingga dead-letter. Saat pesan superseded oleh resend/revoke/reset baru, queued delivery dibatalkan dan worker memeriksa kembali token aktif sebelum mengirim. Payload Outbox bersifat immutable; envelope tetap terenkripsi dan token tidak pernah disimpan plaintext. Token memiliki TTL pendek, sedangkan retensi ciphertext mengikuti kebijakan retensi Outbox dan pengelolaan/rotasi kunci.
-- Konfigurasi CSRF: `CSRF_HMAC_KEY` (base64 32-byte secret per installation). Login, `GET /auth/me`, serta MFA verify/recovery menerbitkan atau memperbarui token; cookie-backed mutation di Identity/MFA wajib mengirim `X-CSRF-Token`. Response token memakai `Cache-Control: no-store` dan `Vary: Cookie, Origin`. Konfigurasi delivery: `IDENTITY_DELIVERY_ENCRYPTION_KEY_V1`, `IDENTITY_DELIVERY_ENCRYPTION_KEY_V2`, `IDENTITY_DELIVERY_ACTIVE_KEY_VERSION`, `IDENTITY_EMAIL_DELIVERY_URL`, dan `IDENTITY_EMAIL_DELIVERY_API_KEY`. Di production, create/resend invitation dan reset request fail-closed sebelum mutasi bila endpoint/API key belum tersedia; worker berhenti dan pesan yang sudah terlanjur queued tetap terenkripsi berstatus pending. Di non-production worker dapat dijeda untuk pengujian. Pengiriman aktual hanya diklaim setelah provider endpoint dikonfigurasi.
-- Invitation TTL default 72 jam (konfigurasi 1–168 jam); reset token default 15 menit (konfigurasi 5–60 menit); password baru 12–128 karakter. Endpoint publik menggunakan durable rate limit, Origin policy global, dan Cache-Control no-store.
-- PR #131 merged dengan exact-head CI #48992834489 SUCCESS pada `0df80f4c482fef7e632d45031faf8824f392a299`; post-merge CI #48993046908 juga SUCCESS pada main commit `1b1eae5d6ad0b97d53106c0ce98eee5159ed441a`. Pipeline memvalidasi migration PostgreSQL, schema catalog, behavior tests, concurrency/rollback, delivery adapter, Rush lint, typecheck, build, dan seluruh test. Bootstrap Owner tetap merupakan deployment command terpisah, bukan endpoint public/admin invitation.
-- Full browser/E2E route verification, session revocation lifecycle tambahan, deployment secret runbook, dan restore/key rotation drill tetap production hardening gates.
 
 ## 3. Kontrak sesi dan cookie
 
@@ -62,7 +47,7 @@ Replacement branch memakai __Host-zc_admin_session untuk production dan zc_admin
 - Challenge expired harus ditolak server-side; revoke session/clear cookie sesuai lifecycle.
 - Challenge tidak boleh mengembalikan permission list atau data Admin sebelum MFA selesai.
 
-PR #29 menambahkan challenge expiry field dan query checks pada challenge service; CI #181/#182 lulus. PostgreSQL integration test membuktikan MFA_PENDING ditolak oleh normal authentication dan expired challenge tidak dapat dipromosikan.
+MFA challenge wajib memiliki expiry yang diperiksa secara atomik; normal authentication menolak session MFA_PENDING dan challenge expired tidak dapat dipromosikan.
 
 ## 4. Verifikasi TOTP dan anti-replay
 
@@ -107,7 +92,7 @@ Dua request paralel dengan code/time-step yang sama tidak boleh sama-sama berhas
 - Credential replacement/revocation memicu session revocation sesuai policy.
 - Clock source server harus tersinkronisasi; waktu browser tidak dipercaya.
 
-Implementasi tersebut telah merged ke `main` melalui PR #29. `TotpService` mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. PostgreSQL integration suite membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen; CI #181/#182 lulus.
+`TotpService` mengembalikan matched counter dan melakukan conditional update `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada enrollment confirmation, login challenge, dan step-up. Acceptance PostgreSQL membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen.
 
 ## 5. Lifecycle recovery code
 
@@ -131,7 +116,7 @@ Requirements:
 6. Concurrent rotation requests harus menghasilkan satu hasil valid; request kedua ditolak/retry idempoten.
 7. Rotation tidak boleh mengubah TOTP secret atau mematikan MFA.
 
-Main melalui PR #29 menyediakan `POST /auth/mfa/recovery/rotate`, protected by authenticated self-session and fresh TOTP step-up (recovery-code login tidak cukup), dengan `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. PostgreSQL concurrency/rollback tests passed in CI #181/#182. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
+Kontrak `POST /auth/mfa/recovery/rotate` dibatasi pada authenticated self-session dan fresh TOTP step-up (recovery-code login tidak cukup), memakai `recovery_codes.revoked_at`; set lama direvoke dan set baru dibuat dalam transaksi yang sama. Freshness dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. Recovery reset oleh Admin (misalnya user kehilangan authenticator dan semua recovery codes) adalah workflow berbeda yang memerlukan verifikasi identitas kuat, dual control/policy, audit dan session revocation.
 
 ## 6. Autentikasi step-up
 
@@ -183,17 +168,17 @@ Kontrak CSRF V1 untuk current session-cookie browser mutation mewajibkan synchro
 - Private Trip: `POST /public/private-trip-requests` adalah origin-only bootstrap; response dan `GET /public/private-trip-requests/current` mengembalikan token no-store yang terikat pada `PublicPrivateTripRequestAccessGrant`. Checkout-context creation untuk Offer, accept, dan decline memakai token Request grant; accept juga memerlukan checkout context cookie yang terikat pada Offer. Setelah conversion, Request grant dicabut dan Booking grant V1 hanya read-only.
 - Invitation acceptance dan password reset request/confirm tidak memiliki cookie session; gunakan exact Origin/Referer, one-time operation-bound token, rate limit, dan no-store, bukan synchronizer token.
 
-Login, logout, MFA enrollment/challenge, recovery, dan step-up tetap dilindungi terhadap login-CSRF sesuai kontrol yang dipasang pada masing-masing route. CORS bukan CSRF defense; `Sec-Fetch-Site` dan `SameSite=Lax` hanya defense-in-depth. Tidak ada global CSRF `APP_GUARD` pada `AppModule`. `main` menyediakan `CsrfGuard` eksplisit pada route Identity/MFA berbasis cookie, IAM-014 role grant/revoke, Finance Reconciliation, RefundPayoutException, CMS Page, Team Directory, serta CMS/Catalog Media. HTTP integration tests CMS Page/Team Directory dan CMS Media membuktikan penolakan token hilang serta penerimaan token valid pada jalur yang diuji; Catalog Media belum memiliki test HTTP khusus. Route-level token behavior IAM-014, Finance Reconciliation, dan RefundPayoutException masih perlu dibuktikan. Invitation acceptance/password reset tidak memakai cookie session dan mengandalkan Origin global serta token operasi. `main.ts` memasang Origin middleware global untuk semua unsafe methods. CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentException tidak memasang `CsrfGuard`; Origin middleware memberi mitigasi cross-origin, tetapi route tersebut belum memenuhi kontrak synchronizer-token. Pemeriksaan source tidak membuktikan bypass cross-origin; ini adalah control coverage gap, bukan kerentanan CSRF terkonfirmasi. Booking/checkout belum memiliki runtime pada `main`. Matriks route dan test ada pada [Kontrak Autentikasi dan Otorisasi Admin API](../api/authentication-and-authorization.md). Cakupan route lengkap dan browser E2E tetap menjadi gerbang production.
+Login, logout, MFA enrollment/challenge, recovery, dan step-up tetap dilindungi terhadap login-CSRF sesuai kontrol yang dipasang pada masing-masing route. CORS bukan CSRF defense; `Sec-Fetch-Site` dan `SameSite=Lax` hanya defense-in-depth. Tidak ada global CSRF `APP_GUARD` pada `AppModule`. Setiap unsafe cookie-authenticated browser mutation wajib memakai synchronizer-token `CsrfGuard` yang terikat pada session/capability authority; Origin middleware, CORS, `Sec-Fetch-Site`, dan `SameSite=Lax` hanya defense-in-depth. Invitation acceptance/password reset yang tidak memakai session cookie menggunakan exact Origin/Referer, token operasi, dan rate limit. Provider callback merupakan machine-to-machine boundary terpisah dan tidak boleh mewarisi Admin session/cookie guard. Route inventory, positive/negative test ID, dan release acceptance dimiliki D10; status guard/test aktual per route hanya dicatat pada T.
 
 Trusted proxy contract: aplikasi hanya mempercayai forwarded headers dari proxy ingress yang secara eksplisit dikonfigurasi melalui canonical `TRUST_PROXY`. Default `0` berarti tidak mempercayai forwarded headers. Nilai boolean `true` dilarang. Proxy edge menghapus header forwarded dari client dan menulis ulang nilai tepercaya; jalur langsung ke aplikasi diblokir. `request.ip`, secure-scheme, host, redirect, cookie/security decisions, dan rate-limit IP scope tidak boleh dipengaruhi header spoofed dari internet. Host/origin tetap dibandingkan dengan allowlist konfigurasi instalasi.
 
-Route classification: middleware Origin saat ini dipasang global pada `main` dan menolak unsafe request tanpa Origin/Referer. Belum ada provider callback route pada `main`. Sebelum Midtrans callback diimplementasikan, refactor middleware agar browser cookie/capability routes tetap diwajibkan Origin + CSRF, sedangkan hanya exact machine-to-machine callback route yang terdaftar dikecualikan dari browser-origin check dan langsung diwajibkan provider signature/merchant/environment authentication. Callback tidak boleh memiliki cookie session, tidak boleh memakai CORS credential, dan tidak boleh mengakses Admin guard. Invalid signature tetap ditolak walaupun route termasuk allowlist callback. Jangan mengecualikan semua `/webhooks/*` atau semua POST.
+Route classification: browser cookie/capability routes wajib exact Origin/Referer + CSRF. Hanya exact machine-to-machine callback route yang terdaftar dapat dikecualikan dari browser-origin check dan wajib memakai provider signature/merchant/environment authentication. Callback tidak boleh memiliki cookie session, tidak boleh memakai CORS credential, dan tidak boleh mengakses Admin guard. Invalid signature tetap ditolak walaupun route termasuk allowlist callback. Jangan mengecualikan semua `/webhooks/*` atau semua POST.
 
 Workload auth V1 mengikuti batas modular monolith: worker in-process memakai satu principal `SYSTEM_WORKER` internal stabil per instalasi yang hanya dibuat oleh trusted application bootstrap. Setiap handler/job type tetap dibatasi capability dan resource scope; caller tidak dapat memasok principal melalui header/body/queue payload. Media Runtime mempertahankan database capability roles sempit yang ditegakkan SQL grants/triggers untuk scanner, variant processor, delivery manager, public delivery, cleanup, dan cache invalidation provider-only; ini adalah pembatasan mutasi DB, bukan deployment worker/service terpisah. `media_retention_manager` hanya untuk provisioning assignment retensi yang disetujui. Jangan membuat service account, signed token, mTLS, atau role DB per kelas untuk worker generik lain tanpa kebutuhan privilege yang nyata. Jika kelak worker dipisah menjadi proses/service deployment independen, setiap batas proses tersebut wajib memiliki principal/credential sendiri dengan installation binding dan validasi issuer/audience/expiry atau peer identity mTLS. Audit `actor_reference` hanya merekam principal internal yang dibuat trusted bootstrap. Provider callback tetap memakai adapter identity dan signature/provider authentication, bukan workload token Admin atau pengecualian cookie/Origin.
 
 ### Trusted proxy, cookie CSRF, dan request-origin boundary
 
-- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung untuk Express/Nest proxy trust. Nilainya harus berupa exact hop count atau explicit trusted proxy CIDR set; default 0. TRUSTED_PROXY_HOPS bukan alias yang didukung dan harus ditolak oleh deployment config validation. Main saat ini hanya membaca TRUST_PROXY; hard-fail validation untuk nilai malformed/boolean true, wildcard, dan trust-all masih merupakan deployment/runtime hardening gate.
+- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung untuk Express/Nest proxy trust. Nilainya harus berupa exact hop count atau explicit trusted proxy CIDR set; default 0. TRUSTED_PROXY_HOPS bukan alias yang didukung dan harus ditolak oleh deployment config validation. Startup/deployment validation wajib menolak nilai malformed, boolean true, wildcard, dan trust-all; silent fallback tidak diizinkan.
 - Edge proxy wajib menghapus client-supplied Forwarded/X-Forwarded-* lalu menulis ulang nilai canonical. App hanya menerima forwarded host/proto/client IP dari peer proxy yang berada pada trust set; canonical public host berasal dari konfigurasi instalasi, bukan Host/forwarded host request.
 - Origin/Referer exact allowlist tetap wajib untuk unsafe cookie-authenticated methods. Browser cookie mutation juga wajib menggunakan synchronizer CSRF token yang terikat pada session aktif (tidak di URL; response Cache-Control: no-store; perbandingan constant-time). Missing/mismatch token ditolak. SameSite cookie dan Sec-Fetch-Site hanya defense-in-depth. Login, logout, enrollment, recovery, dan step-up memiliki perlindungan login-CSRF yang setara.
 - Public Booking/PrivateTripRequest cookie-capability mutation juga memerlukan token yang terikat capability, ditambah Origin validation. Tidak ada pengecualian hanya karena endpoint tidak memakai akun customer.
@@ -225,7 +210,7 @@ Required actions:
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (default 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (default 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
-PR #29 telah menambahkan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, audit event, dan cleanup job; implementasi tersebut sudah berada di main. Login dan seluruh MFA verification/rotation endpoints memanggil limiter. Unit tests mencakup account/IP buckets, fail-closed key configuration, 429/audit, serta StepUpGuard yang menolak recovery-code proof; PostgreSQL integration test memakai dua Prisma clients untuk membuktikan shared counter.
+Rate limiting durable menggunakan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, AuditEvent, dan cleanup job. Login serta seluruh MFA verification/rotation endpoints wajib memanggil limiter. Acceptance mencakup account/IP buckets, fail-closed key configuration, 429/audit, StepUpGuard yang menolak recovery-code proof, dan shared counter pada dua koneksi PostgreSQL independen.
 
 ## 9. Enkripsi secret MFA dan manajemen key
 
@@ -328,7 +313,7 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | POST /admin/users/{userId}/disable | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | ACTIVE/SUSPENDED→DISABLED + revoke all sessions atomically |
 | POST /admin/users/{userId}/sessions/revoke-all | Full session + `identity.session.revoke` + fresh step-up | `reason`, `Idempotency-Key` | Revoke all target sessions, including MFA_PENDING; idempotent |
 
-Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-user self scope dan fresh TOTP step-up.
+Recovery rotation dibatasi ke current-user self scope dan fresh TOTP step-up.
 
 ### 11.1 Batas role catalog dan grant lifecycle
 
@@ -374,7 +359,7 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 - Password reset tidak menghapus, mengganti, atau menonaktifkan MFA credential/recovery codes. User MFA-enabled wajib menyelesaikan MFA pada login berikutnya. Kehilangan authenticator dan seluruh recovery code tetap melalui Admin-assisted MFA recovery policy gate, bukan password reset.
 - Reset request/confirm memakai durable rate limit per account HMAC dan trusted client IP, response generik, anti-CSRF/Origin, no-store, token hash, dan single-use race protection. Tidak ada permanent account lockout.
 - Password change dari session aktif memerlukan verifikasi current password; jika MFA enabled, fresh same-session TOTP step-up. Password change mencabut seluruh session; response harus clear cookie, lalu user login kembali.
-- Baseline pada main: `PasswordHasher` memakai Node.js scrypt dengan N=32768, r=8, p=1, maxmem=64 MiB, salt random 16 byte, derived key 64 byte, dan timing-safe compare. Implementasi saat ini hanya menolak password kosong; minimum/maximum length, breached-password screening, dan reset/change flow belum tersedia.
+- `PasswordHasher` memakai Node.js scrypt dengan N=32768, r=8, p=1, maxmem 64 MiB, salt random 16 byte, derived key 64 byte, dan timing-safe compare. Kebijakan password 12–128 karakter ditetapkan pada kontrak IAM; password policy dan lifecycle reset/change tetap harus diuji pada service/API boundary. Breached-password screening bukan prasyarat V1.
 - Target password policy: minimum 12 karakter, maximum 128 karakter, tidak boleh dipotong diam-diam, blokir password umum/terkompromi bila breach-check tersedia tanpa mengirim plaintext ke pihak ketiga; tidak ada aturan komposisi wajib atau rotasi periodik paksa. Pertahankan scrypt baseline dengan parameter terkelola/versioned untuk reset/change V1; bila algoritma/parameter berubah, gunakan encoded-hash versioning dan rehash-on-success/controlled migration tanpa melemahkan hash existing.
 - Audit action: PASSWORD_RESET_REQUESTED, PASSWORD_RESET_COMPLETED, PASSWORD_CHANGED, PASSWORD_RESET_DENIED. Anonymous request dicatat sebagai SYSTEM_WORKER dengan stable identity reference dan HMAC email scope tanpa membedakan account match; hanya successful confirmation yang boleh mengikat subject User. Payload tidak pernah memuat password, password hash, token, atau email plaintext.
 - Password reset Outbox delivery menyimpan hanya encrypted short-lived secret envelope yang dibuka oleh delivery worker terotorisasi; template, retry metadata, DLQ, dan audit tidak boleh menyimpan token plaintext.
@@ -420,13 +405,11 @@ Recovery rotation tersedia pada main sejak PR #29; endpoint dibatasi ke current-
 
 Mocks/unit tests alone do not satisfy replay, recovery concurrency, session revocation, durable rate limiting, transaction rollback, or challenge expiry requirements. PostgreSQL-backed tests now cover TOTP replay, recovery rotation/single-use/rollback, challenge expiry, MFA_PENDING isolation, and shared rate limits. Full NestJS/browser E2E, broader session revocation lifecycle, and operational restore drills remain.
 
-## 13. Bukti implementasi keamanan
+## 13. Status dan bukti implementasi
 
-`main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` memuat fondasi Identity/Security, IAM-014, First Owner bootstrap, invitation/password-reset lifecycle, Origin middleware, dan CSRF guard pada route tertentu. Baseline database adalah 120 Prisma models dan 37 migration directories; CI #3428 pada SHA tersebut berstatus SUCCESS. Kontrak yang belum tersedia mencakup password change, staff lifecycle/session revoke-all lengkap, route-wide synchronizer-token coverage, serta key/restore operations. Source test mencakup unit test token service, Origin helper/middleware, dan PostgreSQL integration untuk perilaku Identity/MFA/rate-limit. HTTP integration tests CMS Page/Team Directory dan CMS Media membuktikan sebagian route CSRF; coverage Catalog Media, IAM-014, Finance Reconciliation, RefundPayoutException, dan browser E2E tetap belum lengkap. Audit ini tidak menjalankan test atau CI baru.
+Status pekerjaan, source evidence, exact SHA, workflow run, hasil test, dan verifikasi environment berada hanya pada tracker T. D10 menetapkan test ID dan acceptance yang diwajibkan; bagian ini tidak menyimpan snapshot hasil implementasi.
 
-Sebelum aktivasi production, selesaikan cakupan E2E NestJS/browser, pengujian lifecycle pencabutan session, runbook pengelolaan secret/key, latihan rotasi key dan restore, serta verifikasi keamanan khusus deployment.
-
-## 14. Keputusan deployment dan engineering yang masih terbuka
+## 14. Keputusan deployment dan engineering
 
 Butir berikut merupakan keputusan desain keamanan/deployment ZiroCraft, bukan pertanyaan untuk NUN:
 
@@ -465,7 +448,7 @@ Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar la
 | `RATE_LIMIT_BLOCK_SECONDS` | 60–3600; default 300 | Block duration |
 | `TRUST_PROXY` | Exact trusted hop count or trusted proxy CIDRs; default `0` | Never set to `true`; `request.ip` is used for rate-limit IP scope |
 
-Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. `CSRF_HMAC_KEY` harus dibuat terpisah dari MFA encryption key dan rate-limit HMAC key. Mengganti key ini membuat token CSRF yang telah diterbitkan tidak valid; session cookie tetap ada dan client harus mengambil token baru melalui `GET /auth/me` atau login. Implementasi saat ini hanya mendukung satu key aktif, tanpa dual-key read. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
+Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. `CSRF_HMAC_KEY` harus dibuat terpisah dari MFA encryption key dan rate-limit HMAC key. Mengganti key ini membuat token CSRF yang telah diterbitkan tidak valid; session cookie tetap ada dan client harus mengambil token baru melalui `GET /auth/me` atau login. Kontrak V1 mendukung satu key aktif, tanpa dual-key read. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
 
 Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
 
@@ -483,7 +466,7 @@ Jangan menyatakan kesiapan production selesai sebelum provisioning secret, topol
 
 ## 15. Perlindungan NIK dan identitas peserta NUN V1
 
-> Status: kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
+> Kontrak input NIK dan perlindungan PII untuk checkout NUN V1. Foto/scan KTP tidak dikumpulkan. Dokumen ini bukan spesifikasi aktivasi capability Restricted Evidence generik.
 
 ### 15.1 Keputusan V1
 
@@ -508,7 +491,7 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 ### 15.4 Data historis KTP dan Restricted Evidence
 
 - `KTP_FRONT` yang mungkin sudah tersimpan dari implementasi/migrasi historis bukan kebutuhan intake baru dan tidak boleh diminta, dibuat, atau dijadikan syarat checkout NUN V1.
-- M1A pada `main` telah menghapus `TemporaryRestrictedUpload` dan guard/constraint KTP-specific dari schema serta deferred checkout path. Tidak boleh dibuat migration cleanup kedua hanya untuk mengulang perubahan tersebut. Record atau object historis yang mungkin masih berada pada penyimpanan eksternal tidak otomatis dihapus; keberadaan dan disposition-nya diverifikasi melalui populated-database/provider-object preflight sebelum deployment atau cleanup operasional.
+- Schema NUN V1 tidak menggunakan `TemporaryRestrictedUpload` atau guard/constraint KTP-specific pada checkout. Tidak boleh dibuat migration cleanup kedua hanya untuk mengulang perubahan tersebut. Record atau object historis yang mungkin masih berada pada penyimpanan eksternal tidak otomatis dihapus; keberadaan dan disposition-nya diverifikasi melalui populated-database/provider-object preflight sebelum deployment atau cleanup operasional.
 - Data historis yang masih wajib disimpan dipertahankan sesuai retention/Legal Hold; penghapusan object yang memang telah disetujui dilakukan melalui workflow storage terpisah dan terverifikasi, bukan efek samping `DROP TABLE`.
 - Tidak ada migration yang boleh mengubah atau mengenkripsi ulang NIK historis sebagai bagian dari cleanup KTP.
 
@@ -526,7 +509,7 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 - [Desain Checkout SG-001](booking-public-checkout-design.md)
 - [Spesifikasi Keamanan Identitas](identity-security-implementation-specification.md)
 
-Materi schema abstraction yang sebelumnya tercantum setelah bagian ini telah dipindahkan ke pemilik yang tepat: model/ownership roster ke D3 `domain-model-and-data-ownership.md`; field target, physical schema, migration preflight, dan status CURRENT/TARGET ke D4 `postgresql-data-dictionary.md` serta `postgresql-ddl-design.md`. D8 tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Tidak ada field target yang dinyatakan sudah tersedia pada `main` hanya karena tercantum dalam desain.
+Materi schema abstraction memiliki pemilik terpisah: model/ownership roster di D3; field, physical schema, dan migration preflight di D4. D8 tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Desain field tidak boleh ditafsirkan sebagai bukti implementasi; status source dan environment berada pada T.
 
 ## 16. Security cross-reference dan pemilik tindak lanjut
 
