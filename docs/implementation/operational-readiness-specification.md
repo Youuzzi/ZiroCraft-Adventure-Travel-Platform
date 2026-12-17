@@ -3,9 +3,7 @@
 > **Batas operasional V1:** panduan peserta PRE_TRIP diterbitkan melalui CMS. Koordinasi peserta dan kru internal ditangani NUN di luar Core. Jangan mewajibkan checklist kesiapan PRE_TRIP, pengumpulan bukti, approval, atau gerbang kesiapan. Penugasan kru hanya berupa roster Departure sederhana yang dikelola Admin; konfirmasi, ketersediaan, penggantian, dan komunikasi tetap dilakukan secara offline. Kehadiran/check-in fisik bukan workflow Core V1.
 
 
-> Status: target operasional dan deployment contract. Infrastruktur/provider, target availability, RPO/RTO, dan biaya deployment belum dipilih. Dokumen ini tidak menyatakan production environment sudah tersedia.
-
-> **Batas bukti pada checkpoint terbaru:** `main` SHA `65e13f52b537bfb7b213f3952837963a36d6e938` memiliki 120 Prisma models dan 37 migration directories; CI #3428 pada SHA tersebut SUCCESS. CMS Page, Team Directory, Media Runtime lokal, Media Cleanup Worker, dan command backup manual lokal sudah tersedia pada backend `main`. Repository frontend terpisah memiliki scaffold, tetapi belum terintegrasi; Booking/checkout/Midtrans, Catalog/Pricing/Scheduling penuh, generic Booking/Participant retention, Finance archive, restore/PITR, dan production deployment belum terbukti. Keberadaan runtime dan CI tidak menggantikan populated-database preflight, staging, restore drill, atau production evidence. Seluruh butir operasional dan production di dokumen ini tetap target/gate sampai evidence environment tersedia.
+> Batas dokumen: spesifikasi ini menetapkan persyaratan deployment, konfigurasi, keamanan operasional, observability, backup/recovery, dan runbook untuk instalasi per klien. Pilihan provider, availability target, RPO/RTO, dan biaya deployment harus ditetapkan melalui keputusan deployment yang disetujui. Dokumen ini mendefinisikan gate; status pemenuhan dan bukti per environment hanya dicatat pada Implementation Progress.
 
 ## 1. Topologi deployment
 
