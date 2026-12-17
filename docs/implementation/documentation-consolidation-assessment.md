@@ -1333,3 +1333,24 @@ Audit menemukan Operational Readiness masih menyebut TTL lokal 15 menit untuk ex
 - D10 §18 tetap menjadi owner acceptance/release gate/risk; tracker T menjadi satu-satunya owner status progres aktual.
 
 Audit ini merupakan crosswalk dokumentasi dan pemeriksaan keberadaan source test, bukan sign-off D9/D10 atau production readiness.
+
+## 6.35 D10 test-suite hierarchy dan D9 implementation-plan reconciliation
+
+### D10 — struktur suite pengujian
+
+- Tiga suite SG-001/SG-003/SG-004 yang sebelumnya muncul sebagai heading top-level tanpa nomor kini dikelompokkan di bawah §5A.
+- PAY-RECON, FIN-RECON, FIN-OVERVIEW, FIN-EXPENSE, FIN-ADJUSTMENT, FIN-REPORT, rangkaian lintas domain, dan API security/deployment acceptance kini dikelompokkan di bawah §15A.
+- Perubahan hanya memperbaiki hierarki heading dan menambahkan pengantar kelompok. Isi skenario, assertion, test ID, dan traceability tidak dipindahkan atau dihapus.
+- Pemeriksaan inventory identifier dengan pola yang sama sebelum/sesudah perubahan menghasilkan jumlah unique token yang sama (912); ini adalah pemeriksaan preservasi teks ID, bukan bukti test dijalankan atau lulus.
+- Heading level berubah tanpa mengubah teks heading suite lama, sehingga slug internal suite yang sudah ada tetap stabil.
+
+### D9 — implementation plan dan tracker
+
+- media-runtime-implementation-plan.md masih memuat provenance implementasi SG-008, urutan aktivasi, serta status snapshot PR #137. Tracker T sudah memuat milestone PR #137 dan status workstream Media, sedangkan D9 parent/provisioning memegang kontrak teknis yang stabil.
+- Satu kalimat lama pada plan yang menyebut branch PR #137 belum di-merge bertentangan dengan bagian lain yang benar. Kalimat tersebut telah dikoreksi: PR #137 sudah merged dan baseline runtime tersebut tersedia pada main.
+- Plan belum dihapus. Disposition finalnya harus menunggu crosswalk baris demi baris terhadap D9 parent, provisioning, D10, dan T; tidak ada penghapusan file tambahan pada batch ini.
+
+### Finance importer — source parity
+
+- finance-reconciliation-importer.md kini mencatat batas validasi dan normalisasi yang diverifikasi terhadap finance-reconciliation-import.ts: batas panjang, format provider/account/statement line, nominal positif dan canonical two-decimal, currency, timestamp tidak di masa depan, workload identity, dan duplikasi row reference.
+- Pemeriksaan service test memperlihatkan skenario typed source/filter, bound SQL parameter, actor-bound idempotency, payload conflict, source lock, full reversal, dan audit. Pemeriksaan ini tidak menjalankan test dan tidak menggantikan exact-SHA CI evidence.
