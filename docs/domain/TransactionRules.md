@@ -526,7 +526,7 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 - Model aggregate, pemilik status, invariants lintas domain, dan batas transaction context berada pada [Model Domain dan Kepemilikan Data D3](./DomainModel.md). Dokumen ini memegang detail locking, isolation, idempotency, rollback, dan concurrency.
 - Physical schema, FK/unique/check/trigger, dan migration evidence berada pada D4. Route, DTO, error, dan permission contract berada pada D5. Privacy/security controls berada pada D8; worker/storage/deployment runtime berada pada D9.
 - PrivateTripRequest/Offer tidak menahan kapasitas. GROUP allocation dibuat saat Offer diterima dan Booking dikonversi dalam satu transaction context.
-- Expiry transaksi awal FULL/DEPOSIT dan BALANCE mengikuti expiry Midtrans yang dikonfigurasi dan diverifikasi setelah onboarding; tidak ada TTL 15 menit yang diwariskan dari rancangan transfer manual lama. Masa berlaku/reissue harus mengikuti kontrak provider dan tidak boleh memperpanjang atau mengubah kewajiban bisnis H-3.
+- Expiry transaksi awal dan BALANCE mengikuti expiry Midtrans yang dikonfigurasi/diverifikasi; expiry provider tidak boleh memperpanjang atau mengubah business deadline D2. Detail keputusan expiry dan deadline dimiliki D2 §2.9.
 - Tidak ada panggilan provider, HTTP, email/WhatsApp, scanner, atau object storage saat transaction lock PostgreSQL masih ditahan. Outbox mencatat efek lanjutan yang harus dijalankan setelah commit.
 
 ## 16. Acceptance dan bukti
