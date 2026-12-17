@@ -1354,3 +1354,12 @@ Audit ini merupakan crosswalk dokumentasi dan pemeriksaan keberadaan source test
 
 - finance-reconciliation-importer.md kini mencatat batas validasi dan normalisasi yang diverifikasi terhadap finance-reconciliation-import.ts: batas panjang, format provider/account/statement line, nominal positif dan canonical two-decimal, currency, timestamp tidak di masa depan, workload identity, dan duplikasi row reference.
 - Pemeriksaan service test memperlihatkan skenario typed source/filter, bound SQL parameter, actor-bound idempotency, payload conflict, source lock, full reversal, dan audit. Pemeriksaan ini tidak menjalankan test dan tidak menggantikan exact-SHA CI evidence.
+
+## 6.36 D10 scope guard — generic retention bukan V1 release gate
+
+Audit D10 menemukan RETENTION-POLICY/WORKER/AUTH serta race tests generic ditempatkan bersama critical acceptance tanpa batas scope yang cukup tegas. Ini berisiko dibaca sebagai backlog wajib atau otorisasi untuk membangun generic Booking/Participant retention.
+
+- D10 §4.4 dan §5 kini menyatakan secara eksplisit bahwa RETENTION-* generic adalah acceptance design bersyarat untuk kemungkinan typed subject masa depan, bukan implementation/release gate NUN V1.
+- Baseline aktif NUN V1 hanya mencakup RetentionSubject/Assignment bertipe MEDIA_ASSET, MediaCleanupWorker, dan SQL behavior tests yang sesuai.
+- Generic Booking/Participant retention, Finance evidence archive/source mapping, dan provider propagation tetap tidak aktif serta dikecualikan dari V1 sesuai D10 §18.7 dan D9 §11.3–§11.4.
+- Tidak ada worker, role, archive, queue, atau infrastruktur tambahan yang harus dibuat untuk menutup Docs-First. MediaAsset retention/Legal Hold tetap mengikuti kontrak D9 dan policy/approval nyata.
