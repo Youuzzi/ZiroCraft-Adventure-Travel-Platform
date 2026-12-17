@@ -1728,3 +1728,56 @@ Snapshot ini menggambarkan assertion sebelum M1A–M3C. `schema_catalog_assertio
 Probe DP M1B pada `m1_schema_integrity_behavior.sql` kini memverifikasi definisi equality 50% dan menolak 49.99%, 50.01%, serta NULL. Ini membuktikan CHECK behavior, bukan full deferred Booking checkout transaction.
 
 **Expected catalog 99 tabel pada snapshot sebelum M1A adalah perkiraan historis yang sudah tidak berlaku setelah M1A–M3C. Jangan gunakan angka tersebut untuk migration baru atau readiness; jalankan clean deploy pada baseline 37 migration terkini dan verifikasi katalog aktual menggunakan `schema_catalog_assertions.sql`.
+
+## 17. Readiness snapshot V1 — 17 Desember 2026
+
+### 17.1 Baseline dan status keseluruhan
+
+| Item | Status/evidence |
+|---|---|
+| Backend main | `65e13f52b537bfb7b213f3952837963a36d6e938` |
+| Prisma/schema | 120 Prisma models, 37 migration directories |
+| CI | #3428 SUCCESS pada exact main SHA |
+| Frontend | Repository terpisah ditemukan; scaffold/placeholder, belum integrated dan belum memiliki browser E2E |
+| Documentation | Crosswalk section-level D1–D10 selesai; isi parent/appendix belum seluruhnya dikonsolidasikan; final Docs-First sign-off belum diberikan |
+| Implementation readiness | NOT READY untuk memulai implementasi modul bisnis berikutnya |
+| Production readiness | NOT READY; populated DB preflight, staging, production, restore drill, monitoring, dan key recovery belum dibuktikan |
+
+Sign-off Docs-First tanggal 16 Desember 2026 berstatus **PASS WITH ACCEPTED GAPS** untuk snapshot dokumen saat itu. Sign-off tersebut bukan implementation sign-off atau production sign-off dan tidak otomatis berlaku untuk hasil rekonsiliasi 17 Desember. Audit terbaru menemukan baseline/status duplikat dan kontradiksi yang harus ditutup sebelum sign-off baru.
+
+### 17.2 Kesiapan per workstream
+
+| No. | Workstream | Status | Evidence yang tersedia | Syarat keluar dari status saat ini |
+|---:|---|---|---|---|
+| 1 | Docs-First dan konsolidasi | PARTIAL | Audit 9 kelompok dan crosswalk section-level D1–D10 selesai; 59 file sumber dipetakan | Isi parent/appendix final, duplikasi/kontradiksi diselesaikan, source lama dibersihkan, README/index final, final sign-off |
+| 2 | Identity, Security, Owner Bootstrap | PARTIAL | Session/MFA, RBAC baseline, IAM-014, First Owner bootstrap, AuditEvent, durable rate limit tersedia | CsrfGuard lima controller mutation, route-level negative tests, key custody/recovery, staff lifecycle/session revoke-all, production bootstrap procedure |
+| 3 | CMS Page dan Team Directory | PARTIAL | CMS Page lima template, TeamMemberProfile Admin/Public, revision/media association, publication gates tersedia di main | Admin UI, public UI integration, SiteConfiguration/Navigation/FAQ/Gallery management APIs, populated DB/staging E2E |
+| 4 | Media Runtime | PARTIAL | Local filesystem, ClamAV, safe variants, public delivery, MediaScan/Variant/Cleanup workers, MediaAsset retention assignment, local E2E tersedia | VPS persistent volume, proxy/no-store, populated storage preflight, Finance/PaymentException attachment integrations, staging E2E |
+| 5 | Catalog dan konten perjalanan | NOT READY | Catalog Media subset tersedia; schema/design dan API target terdokumentasi | Destination/TravelProduct/package/inclusion/exclusion/gallery/navigation/FAQ CRUD, public projection, CMS UI, tests |
+| 6 | Pricing dan MeetingPoint | NOT READY | Business/domain/schema contracts tersedia sebagian | Pricing calculation, package snapshot, meeting point variant, add-on, quote, API/UI, concurrency/acceptance tests |
+| 7 | Scheduling dan Capacity | NOT READY | Schema/constraint dan design tersedia | Departure schedule, availability, atomic capacity allocation/release, expiry, race tests, API/UI |
+| 8 | Booking dan public checkout | NOT READY | Schema, business rules, API design, test scenarios tersedia | Booker checkout, participant form, Booking creation, access grants, capacity integration, idempotency, browser E2E |
+| 9 | Payment dan Midtrans | NOT READY | PaymentObligation/transactions/allocation/exception schema dan subset runtime tersedia | Midtrans adapter, QRIS/VA/e-wallet, webhook signature/replay, Get Status, one balance payment, reconciliation, provider E2E |
+| 10 | Cancellation, Refund, Reschedule | NOT READY | Policy snapshot/schema dan RefundPayoutException subset tersedia | Participant-level refund calculation, H-14/H-13..H-7/H-6..H-0, one-time reschedule, payout orchestration, failure/retry, tests |
+| 11 | Departure Manifest dan Crew Roster | PARTIAL | CrewProfile/CrewRoster CRUD dan schema tersedia; TeamMemberProfile terpisah | Manifest read integration dengan Booking/Capacity, roster UI, history/TripExecution hanya sesuai approved scope; no attendance/check-in |
+| 12 | Finance, Outbox, Exceptions | PARTIAL | Finance reconciliation/adjustment/ExpenseVoid, Outbox subset, PaymentException/RefundPayoutException tersedia | Expense attachment, PaymentException RETURN_FUNDS media flow, complete payout orchestration, reports/exports, UI, route-level CSRF tests |
+| 13 | Public Frontend | NOT READY | Frontend repository scaffold dengan Home/Destinations/Packages shells | CMS/Catalog API integration, public content, Team Directory, Booking/Checkout, responsive/accessibility/SEO, browser E2E |
+| 14 | Admin Frontend | NOT READY | Dashboard/Login shell/placeholder | Protected session/MFA/CSRF, CMS/Media/Team Directory, Booking/Finance/Operations UI, permission denial, browser E2E |
+| 15 | Testing dan Quality | PARTIAL | 54 TS test files, 25 SQL test files, 2 dedicated preflight scripts, CI #3428 SUCCESS | Route-level CSRF negative tests, API contract tests, frontend browser E2E, complete V1 scenarios, populated DB/storage/staging evidence |
+| 16 | Deployment, Backup, Recovery, Production Ops | NOT READY | Manual local encrypted backup create/verify; deployment and recovery specifications | Persistent VPS, secrets/key recovery, off-site backup, PITR/controlled restore, restore drill, monitoring/on-call, incident ownership, production smoke/E2E |
+
+### 17.3 Security gaps yang menjadi blocker
+
+- `CsrfGuard` belum dipasang pada mutation controllers CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentException.
+- Catalog Media memiliki CsrfGuard tetapi belum memiliki HTTP integration test khusus.
+- IAM-014, Finance Reconciliation, dan RefundPayoutException memerlukan route-level synchronizer-token negative tests khusus.
+- Origin/CORS middleware tidak menggantikan synchronizer-token CSRF.
+- Nama konfigurasi aktual adalah `CSRF_HMAC_KEY` dan `CORS_ORIGINS`.
+
+### 17.4 Batas implementasi dan release
+
+- Tidak ada implementasi modul bisnis baru sebelum D1–D10 stabil dan final Docs-First sign-off diberikan.
+- Schema readiness tidak berarti runtime readiness; backend runtime tidak berarti frontend integrated; CI success tidak berarti production ready.
+- Media Cleanup Worker yang sudah ada dipertahankan secara proporsional. Generic Booking/Participant retention worker dan Finance archive worker tidak menjadi scope V1 tanpa kebutuhan nyata, policy/legal basis, dan persetujuan terpisah.
+- Backup manual create/verify bukan bukti scheduler, off-site, PITR, controlled restore, atau restore drill.
+- Status task, PR, commit, CI, dan evidence per modul dicatat hanya pada `implementation-progress-checklist.md`.
