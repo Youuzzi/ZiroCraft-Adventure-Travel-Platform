@@ -25,11 +25,11 @@ Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yan
 | SG-004 Departure crew roster | Persistence `CrewProfile` dan `DepartureCrewRosterEntry` serta migration telah tersedia pada `main` melalui M2E | Status runtime/API/test harus mengikuti bukti M2E terbaru; jangan mengulang pekerjaan schema/migration yang sudah masuk `main` | Tutup hanya gap runtime, UI, deployment, atau acceptance yang masih tercatat pada Readiness Matrix; pertahankan pemisahan TeamMemberProfile CMS dari CrewProfile operasional |
 | SG-005 Durable rate limiting | Fondasi durable rate-limit berbasis PostgreSQL tersedia | Fondasi tersedia | Pertahankan pengujian multi-instance, observability, dan threshold konfigurasi |
 | SG-006 MFA challenge expiry | Challenge expiry menggunakan row lookup dan TTL; unused index tidak diperlukan | Fondasi tersedia | Pertahankan pengujian expiry dan security regression |
-| SG-008 Media purpose isolation | Purpose classification, upload intents, dan association guards tersedia pada schema | Runtime lokal tersedia pada branch PR #137: persistent filesystem, ClamAV, local image variants, backend public delivery, dan cleanup worker; belum masuk main dan belum diverifikasi di staging | Selesaikan review kode/kontrak, jalankan CI pada head final, lalu verifikasi deployment preflight, filesystem, scanner, reverse proxy/no-store, upload-to-public-delivery E2E, cleanup, monitoring, dan bukti rilis di VPS. Provider/CDN eksternal bukan prasyarat NUN V1 |
+| SG-008 Media purpose isolation | Purpose classification, upload intents, dan association guards tersedia pada schema | Runtime lokal tersedia pada `main` setelah PR #137 di-merge: persistent filesystem, ClamAV, local image variants, backend public delivery, dan cleanup worker; populated-database/storage preflight dan staging belum diverifikasi | Selesaikan review kode/kontrak, jalankan CI pada head final, lalu verifikasi deployment preflight, filesystem, scanner, reverse proxy/no-store, upload-to-public-delivery E2E, cleanup, monitoring, dan bukti rilis di VPS. Provider/CDN eksternal bukan prasyarat NUN V1 |
 
 ## 3. Panduan peserta dan koordinasi NUN
 
-- Konten paket dan perlengkapan dikelola melalui CMS/Catalog yang sudah tersedia.
+- Konten paket, destinasi, itinerary, dan perlengkapan harus dikelola melalui CMS/Catalog; CMS Page runtime untuk lima template dan Team Directory sudah tersedia pada `main`, tetapi Catalog product/package/destination management belum memiliki runtime lengkap.
 - Tidak ada PRE_TRIP checklist, readiness state, evidence center, approval workflow, atau mandatory READY gate.
 - NUN mengirim pengingat, mengonfirmasi rencana kedatangan, menyampaikan titik kumpul, dan menangani peserta melalui komunikasi personal seperti WhatsApp.
 - NIK, alamat, dan catatan kesehatan peserta dilindungi sebagai PII pada data Booking; tidak dibagikan ke grup komunikasi biasa. Foto/scan KTP tidak dikumpulkan atau diunggah pada NUN V1; dokumen identitas fisik tetap menjadi tanggung jawab peserta dan tidak disimpan oleh Core.
@@ -54,7 +54,7 @@ Core V1 tidak menyediakan attendance/check-in, status hadir/tidak hadir, actual-
 
 ## 6. Urutan implementasi dan rekonsiliasi status
 
-Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berada pada PR #137, dan bukti deployment yang belum tersedia. Jangan mengulang migration atau schema work yang sudah selesai. Perubahan urutan berikutnya hanya dibenarkan oleh dependensi teknis nyata yang didokumentasikan.
+Urutan ini membedakan runtime yang sudah tersedia pada `main`, domain yang masih berupa target, dan bukti deployment yang belum tersedia. PR #137 sudah merged; jangan memperlakukan komponen runtime tersebut sebagai PR-only. Jangan mengulang migration atau schema work yang sudah selesai. Perubahan urutan berikutnya hanya dibenarkan oleh dependensi teknis nyata yang didokumentasikan.
 
 1. **Baseline schema M1A–M3C dan M2E — tersedia pada `main`**
    - M1A menghapus artefak upload KTP dan guard `KTP_FRONT`; NUN V1 tetap input NIK teks.
@@ -66,10 +66,10 @@ Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berad
 2. **Core Foundation**
    - Identity/Access dan provisioning sesuai gap aktual pada Readiness Matrix.
    - Konfigurasi instalasi, audit, security foundation, dan shared infrastructure.
-   - Review Media Runtime SG-008 pada PR #137 dan tutup bukti staging/VPS; jangan membuat ulang storage/scanner worker yang sudah ada di branch.
+   - Verifikasi Media Runtime SG-008 yang sudah berada pada `main` terhadap populated-database/storage preflight, ClamAV, reverse proxy/no-store, cleanup retry, dan bukti staging/VPS; jangan membuat ulang storage/scanner worker yang sudah tersedia.
 3. **Content & Catalog**
-   - CMS structured content, revision, preview, publication; backend CMS Page `TEAM_DIRECTORY` dan TeamMemberProfile Admin/Public tersedia pada PR #137, belum masuk `main`.
-   - Direktori profil tim/pemandu menggunakan TeamMemberProfile + revision/media association yang sudah ditambahkan pada PR #137; Admin UI dan website publik tetap pekerjaan repository frontend terpisah.
+   - CMS Page structured content, revision, preview, dan publication untuk lima template tetap serta TeamMemberProfile Admin/Public tersedia pada `main` setelah PR #137 di-merge. SiteConfiguration, navigasi, FAQ, Gallery management API, dan frontend CMS Admin tetap belum tersedia.
+   - Direktori profil tim/pemandu menggunakan TeamMemberProfile + revision/media association yang sudah tersedia pada `main`; Admin UI dan website publik tetap pekerjaan repository frontend terpisah dan belum terintegrasi.
    - TravelProduct, destination, package, media association, dan public catalog.
 4. **Commercial Engine**
    - Pricing, package inclusion, tier/price rules, Meeting Point adjustment, dan add-on.
