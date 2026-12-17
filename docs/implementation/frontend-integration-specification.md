@@ -618,7 +618,7 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 - Semua tindakan memiliki hasil API yang didefinisikan.
 - Sitemap dan kontrak API diperbarui bersama saat rute/fitur berubah.
 
-## 12. Dokumen terkait
+## 15. Dokumen terkait
 
 - [Spesifikasi Implementasi Runtime SG-001](./booking-runtime-implementation-specification.md)
 - [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md)
