@@ -590,3 +590,31 @@ Pemeriksaan heading dan struktur juga menemukan bahwa tiga keluarga terakhir bel
 - **D10 — Testing/Readiness:** `backend-testing-specification.md` saat ini sangat panjang dan mencampur test suites per domain, batch final sweep, audit snapshots historis, requirement-to-test traceability, dan readiness snapshot. Susun ulang berdasarkan lapisan dan domain pengujian; pertahankan seluruh test ID, skenario, assertion, bukti historis yang masih relevan, dan acceptance criteria. Readiness gate/risk/critical path menjadi bagian D10 yang jelas terpisah dari katalog test. `engineering-quality-strategy.md` hanya appendix bila standar CI/quality yang unik belum tercakup.
 
 Kesimpulan: target D1–D10 sudah terdefinisi, tetapi statusnya masih **konsolidasi berlangsung**. Tidak ada dasar untuk menyatakan sepuluh dokumen induk telah final hanya karena crosswalk atau indeksnya sudah dibuat.
+
+## 6.3 Konsolidasi lanjutan D2 — Business dan Keputusan Klien
+
+Pemeriksaan penuh terhadap business-workflows.md, client-decisions-and-open-items.md, nun-schema-gap-decision-brief.md, dan booking-public-checkout-design.md menghasilkan pemisahan berikut:
+
+| Sumber | Temuan | Tujuan kanonis | Status rekonsiliasi |
+|---|---|---|---|
+| business-workflows.md §§1–13 | Alur katalog, Team Directory, Open Trip, Private Trip, pembayaran, pembatalan, operasi, CMS, Finance, keamanan, status domain, dan skenario gagal merupakan alur bisnis utama. | D2 — business-workflows.md | Dipertahankan sebagai alur utama. |
+| business-workflows.md appended operating model/manifest/PRE_TRIP/roster | Blok tambahan di bagian akhir mengulang batas PRE_TRIP manual, manifest tanpa attendance, roster sederhana, dan kontrak lintas domain yang sudah dijelaskan pada §§2.1, 7, 7.1, 8, dan 11. | D2 §§2.1, 7, 7.1, 8, 11–12; status implementasi ke T/D10 | 148 baris duplikasi dibersihkan pada commit 0f0f53e8f9f645205bd2d755473ffc3b99c51be8; dokumen berubah dari 356 menjadi 208 baris. Detail schema/runtime M2E tetap dilacak pada tracker dan dokumen domain/schema, bukan sebagai aturan bisnis. |
+| client-decisions-and-open-items.md §§1–4 | Register keputusan CONFIRMED, batas kewenangan Owner/NUN/ZiroCraft, pembayaran, refund, H-3, identitas, dan tanggung jawab engineering. | D2 — client-decisions-and-open-items.md | Dipertahankan. |
+| client-decisions-and-open-items.md appended SG-001/SG-008 | SG-001 mengulang keputusan WNI, usia, gender, Booker, dan tanpa foto KTP yang sudah berada pada §2.4. SG-008 menjelaskan pembagian tanggung jawab media antara NUN dan ZiroCraft. | SG-001 ke §2.4; SG-008 ke §2.2; detail teknis ke D8/D9 | 44 baris duplikasi appendix dibersihkan pada commit 259a07f1267c51c2b18a644bc87c7c593076874f; dokumen berubah dari 255 menjadi 211 baris. Batas tanggung jawab SG-008 dipindahkan ke §2.2. |
+| client-decisions-and-open-items.md keputusan tambahan 10 Desember | Team Directory, unpaid share peserta CANCELLED, Departure ABORTED, dan kontak resmi adalah keputusan/konteks unik. | D2 — register keputusan | Dipertahankan; penataan heading dan penempatan ke kelompok keputusan utama masih perlu dirapikan pada pass berikutnya. |
+| nun-schema-gap-decision-brief.md §§1–6 | WNI-only, usia, gender, no KTP photo, tanggung jawab media, manifest, PRE_TRIP, roster, dan batas kewenangan engineering. | D2 §§2.2, 2.4, 4; alur operasi di business-workflows.md; teknis ke D3/D4/D8/D9 | Seluruh pokok bisnis telah ditemukan pada dokumen induk. File sumber belum dihapus; penghapusan menunggu crosswalk akhir dan verifikasi referensi. |
+| booking-public-checkout-design.md §§1–12 | Mencampur keputusan bisnis dengan detail checkout context/token, access grant, route/API, transaksi, locking/idempotency, privasi, migration, acceptance, dan CI evidence. | Ringkasan policy ke D2; UI/form ke D7; route/DTO ke D5; transaction/ledger ke D3; schema/migration ke D4; privacy ke D8; acceptance/evidence ke D10 | Tidak dipindahkan atau dihapus secara wholesale. Pertahankan sebagai sumber teknis sementara; setiap bagian unik harus direkonsiliasi ke owner sebelum disposition final. |
+
+### 6.3.1 Batas keputusan bisnis yang ditegaskan
+
+- Pilihan pembayaran NUN V1 hanya FULL 100% atau DP tepat 50%; satu PaymentObligation tetap agregat per Booking. Detail alokasi peserta dan algoritme ledger bukan keputusan bisnis baru.
+- Semua produk Open Trip dan Private Trip mendukung DP 50%; tidak ada DP persentase lain atau nominal bebas.
+- Booker mengisi seluruh data peserta dalam satu checkout; tidak ada akun pelanggan, OTP peserta, participant intake link, atau konfirmasi individual peserta.
+- Kebijakan WNI-only dan usia minimum 17 tahun berlaku pada checkout NUN V1; bukan constraint universal shared Core.
+- Foto/scan KTP tidak dikumpulkan. NIK diketik sebagai teks dan dilindungi sebagai PII.
+- PRE_TRIP dan koordinasi kehadiran tetap manual/offline; manifest adalah daftar peserta terdaftar, bukan attendance/check-in.
+- Roster kru V1 adalah catatan administratif sederhana per Departure; availability/confirmation offline, tanpa CrewAssignment handoff.
+- Team Directory publik adalah CMS aggregate terpisah dari CrewProfile/CrewRoster operasional.
+- Keputusan Team Directory, unpaid share saat peserta CANCELLED, dan batas Departure ABORTED tetap dipertahankan sebagai keputusan/konteks D2 dan tidak boleh hilang ketika register ditata ulang.
+
+Status D2 setelah pass ini: dua dokumen induk D2 telah dibersihkan dari dua blok duplikasi utama, tetapi register keputusan masih memerlukan penataan heading/addenda dan cross-check final terhadap sumber checkout. nun-schema-gap-decision-brief.md serta booking-public-checkout-design.md belum dihapus. Tidak ada file sumber yang dihapus pada pass ini.
