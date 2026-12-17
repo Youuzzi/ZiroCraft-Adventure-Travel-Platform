@@ -1428,7 +1428,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 
 Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant API/schema ke test ID, lapisan pengujian minimum, serta bentuk bukti penerimaan. Test ID adalah spesifikasi skenario; pencantuman ID tidak menyatakan bahwa kode test tersedia atau pernah dijalankan. Keberadaan file test, hasil CI, status branch, dan bukti environment dicatat hanya pada Implementation Progress.
 
-### 4. Matriks traceability pengujian SG-001
+### 3. Matriks traceability pengujian SG-001
 
 ID `SG001-*` dan `SG008-*` pada matriks ini adalah ID kebutuhan/acceptance tingkat SG, bukan ID kasus rinci yang harus muncul identik pada spesifikasi pengujian backend. Kasus rinci yang menjadi rujukan pelaksanaan berada pada [Spesifikasi Pengujian Backend V1](backend-testing-specification.md). Crosswalk keluarga utama:
 
@@ -1487,7 +1487,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | SG001-PRIV-001 | Enkripsi, masking, pencarian terbatas, permission metadata/file, redaksi audit | Keamanan + integrasi | Least privilege; tidak ada kebocoran PII/evidence |
 | SG001-FE-001 | Checkout browser, tampilan instruksi Midtrans, return/redirect, status pembayaran provider, dan pemulihan setelah callback terlambat | Browser E2E + provider sandbox | Booker hanya melihat instruksi yang terikat Booking; tidak ada customer receipt upload/PaymentSubmission/PAYMENT_PROOF untuk NUN Midtrans; redirect tidak mengonfirmasi paid; UI mengikuti status API dan rekonsiliasi provider |
 
-### 5. Matriks traceability pengujian SG-008
+### 4. Matriks traceability pengujian SG-008
 
 | ID Pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|---|
@@ -1520,14 +1520,14 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | SG008-FE-001 | Unggah CMS/Catalog, status scan, attach, publish, retry | Browser E2E | UI terisolasi per domain mengikuti state server |
 | SG008-FE-002 | Bukti/attachment keuangan dan akses terbatas | Browser E2E | Tidak ada URL publik; permission dan binding sumber tepat |
 
-### 6. Tahapan eksekusi pengujian
+### 5. Tahapan eksekusi pengujian
 
 1. **Persiapan kontrak:** pastikan requirement, keputusan bisnis, invariant API/schema, test ID, dan acceptance criteria saling tertaut.
 2. **Pengujian implementasi:** jalankan unit, PostgreSQL integration, adapter contract, API authorization/CSRF, frontend component/accessibility, serta browser E2E sesuai risiko dan cakupan modul.
 3. **Verifikasi rilis:** jalankan pengujian wajib pada exact release-candidate SHA dan konfigurasi environment yang relevan; catat workflow run, versi provider/environment, laporan, serta waiver yang disetujui pada Implementation Progress.
 4. **Batas klaim:** hasil hanya berlaku untuk commit dan environment yang benar-benar diuji. E2E tidak menjadi syarat kelengkapan dokumentasi, tetapi menjadi gate runtime untuk workflow yang memerlukannya.
 
-### 8. Perbedaan dokumentasi lengkap dan implementasi lengkap
+### 6. Perbedaan dokumentasi lengkap dan implementasi lengkap
 
 #### Dokumentasi lengkap
 
@@ -1549,7 +1549,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 
 Kedua milestone ini tidak boleh disamakan. Kelengkapan spesifikasi tidak membuktikan implementasi, dan keberadaan source code tidak membuktikan kelengkapan dokumentasi maupun kesiapan deployment.
 
-### 9. Kriteria kesiapan PR implementasi di masa depan
+### 7. Kriteria kesiapan PR implementasi di masa depan
 
 PR runtime di masa depan wajib:
 - Menyebut SG dan klausul/kontrak yang ditetapkan secara spesifik.
@@ -1559,7 +1559,7 @@ PR runtime di masa depan wajib:
 - Menyertakan observability operasional serta perilaku rollback/pemulihan.
 - Tidak menyatakan seluruh SG selesai hanya berdasarkan satu PR modul parsial.
 
-### 10. Pelacak terkait
+### 8. Pelacak terkait
 
 - [Spesifikasi Implementasi Runtime SG-001](booking-runtime-implementation-specification.md)
 - [Spesifikasi Implementasi Runtime Media SG-008](media-runtime-implementation-specification.md)
@@ -1567,7 +1567,7 @@ PR runtime di masa depan wajib:
 - [Rencana Aktivasi Runtime Media](media-runtime-implementation-plan.md)
 - [Implementation Progress](implementation-progress-checklist.md) — satu-satunya sumber status implementasi dan evidence aktual.
 
-### 11. Traceability keputusan Owner — 9 Desember 2026
+### 9. Traceability keputusan Owner — 9 Desember 2026
 
 | ID uji | Domain | Skenario wajib | Bukti penerimaan |
 |---|---|---|---|
@@ -1583,7 +1583,7 @@ PR runtime di masa depan wajib:
 
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
 
-### 12. SG-001 migration dan runtime acceptance gate
+### 10. SG-001 migration dan runtime acceptance gate
 
 Pengujian migration wajib membuktikan invariant schema yang relevan, termasuk tidak adanya artefak upload KTP, field alamat terenkripsi, DP tepat 50%, integritas CapacityAllocation, dan satu payout sukses per Refund. Rujukan SQL behavior/catalog test harus dipertahankan pada traceability evidence yang sesuai; status ketersediaan file dan hasil eksekusinya dicatat hanya pada Implementation Progress.
 
