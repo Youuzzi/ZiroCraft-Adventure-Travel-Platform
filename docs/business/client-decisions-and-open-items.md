@@ -179,7 +179,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - [Status and lifecycle catalog](../domain/domain-model-and-data-ownership.md)
 - [Booking/Payment API contracts](../api/api-contracts-booking-payment-v1.md)
 - [Refund and cancellation contracts](../domain/transaction-specifications.md)
-- [Implementation readiness](../implementation/implementation-readiness-matrix.md)
+- [Implementation readiness](../implementation/backend-testing-specification.md)
 - [SG-001 Booking and Public Checkout Design](../implementation/booking-public-checkout-design.md)
 - [Alur Bisnis](./business-workflows.md) — batas operasi manual/Core, PRE_TRIP, manifest, dan roster Departure.
 - [SG-004 Minimal Departure Crew Roster](../implementation/departure-crew-roster-specification.md) — kontrak roster sederhana yang sudah ditetapkan; persistence dan backend CRUD tersedia pada `main` melalui M2E. UI Admin dan verifikasi staging/deployment tetap gerbang terpisah.
