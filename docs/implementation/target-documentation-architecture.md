@@ -111,7 +111,7 @@
 - `docs/implementation/cms-media-purpose-isolation-design.md`
 - Bagian CSRF/permission dari `docs/api/authentication-and-authorization.md`
 - Temuan security dari audit Identity, CMS/Media, dan Finance.
-- D8 dan D10 kini mencatat exact CrewProfile/CrewRoster mutating routes yang belum memasang `CsrfGuard`, route-level positive/negative test requirements, dan release gate; T workstream 03 melacak remediation. `SessionAuthGuard`/`PermissionsGuard` serta Origin middleware bukan bukti synchronizer-token coverage.
+- D8 dan D10 kini mencatat exact mutating routes pada CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentExceptions yang belum memasang `CsrfGuard`, route-level positive/negative test requirements, dan release gate; T workstream 03 melacak remediation. `SessionAuthGuard`/`PermissionsGuard` serta Origin middleware bukan bukti synchronizer-token coverage.
 
 ### D9 — Runtime, operasi, deployment, dan recovery
 
