@@ -1600,6 +1600,7 @@ Nilai ini dicatat pada D9 provisioning sebagai default source, bukan environment
 | Root README dan docs index | Diperbarui pada commit `ae63613bef81a31b2469cef23755eb702005ce47` dan `ceec1814d3bb04dbb100e9f90574bbd8fc826094` |
 | Relative Markdown links | 34 file Markdown diperiksa; 0 link file relatif yang rusak |
 | Frontend acceptance | 11 ID `FEA-IAM-001..011` dipindahkan dari D7 ke D10; D7 kini hanya memuat UI/consumer contract | 
+| D10 test ID inventory | 903 identifier unik dengan pola strict tiga bagian; termasuk 11 ID frontend `FEA-IAM-001..011` | 
 | CI | Belum dijalankan; menunggu final diff, heading, content-owner, dan anchor review |
 | Main | Tidak diubah; seluruh pekerjaan berada pada branch dokumentasi |
 
