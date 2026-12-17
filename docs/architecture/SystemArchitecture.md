@@ -212,7 +212,7 @@ Dokumen arsitektur ini menetapkan target sistem dan batas teknis. Keberadaan mod
 
 - Keberadaan Prisma model/migration tidak membuktikan application use case, controller, API contract, authorization, frontend, atau production workflow sudah tersedia.
 - Subset runtime pada suatu domain tidak menjadikan seluruh domain implemented.
-- Setiap capability harus menyebut exact source/test/CI evidence dan environment limitation pada appendix teknis atau D10.
+- Setiap capability harus memiliki acceptance dan jenis evidence yang diwajibkan pada D10; exact source/test/CI evidence dan hasil environment dicatat pada T.
 - Runtime/deployment readiness, worker identities, storage/provider behavior, backup/restore, monitoring, dan incident runbook menjadi owner D9.
 - Test catalog, acceptance criteria, release gate, residual risk, dan sign-off evidence menjadi owner D10.
 - Status PR, commit SHA, CI run, module checkbox, dan verification date yang berubah disimpan hanya pada tracker T.
