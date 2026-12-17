@@ -484,16 +484,9 @@ Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Event c
 
 Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
 
-## 8. Penambahan katalog permission
+## 8. Permission dan authorization
 
-Katalog permission CMS/Media/Team Directory dan Catalog Media mencakup identifier `cms.team_member.*`, `cms.media.*`, dan `catalog.product.media.*`. Permission lain pada daftar berikut harus menjadi bagian deployment-managed permission catalog sebelum endpoint terkait digunakan:
-
-- CMS: `cms.team_member.read`, `cms.team_member.preview`, `cms.team_member.create`, `cms.team_member.update`, `cms.team_member.publish`, `cms.team_member.archive`, `cms.team_member.reorder`, `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, `cms.navigation.manage`, `cms.faq.read`, `cms.faq.manage`, `cms.gallery.read`, `cms.gallery.manage`, `cms.media.manage`.
-- Catalog: `catalog.experience_category.read`, `catalog.experience_category.manage`, `catalog.itinerary.read`, `catalog.itinerary.manage`, `catalog.product.media.read`, `catalog.product.media.upload`, `catalog.product.media.manage`.
-- Pricing: `pricing.meeting_point.read`, `pricing.meeting_point.manage`, `pricing.add_on.read`, `pricing.add_on.manage`.
-- Scheduling: `scheduling.departure.meeting_point.manage`, `scheduling.departure.cancel`.
-
-Ini adalah kapabilitas permission, bukan nama role. Pemetaan role NUN tetap menjadi konfigurasi instalasi yang terpisah.
+Katalog permission, resource scope, step-up, dan pemetaan role dimiliki D8 [Access Control](../security/AccessControl.md). Route table pada appendix ini hanya menyatakan capability yang dibutuhkan tiap operasi; tidak membuat permission catalog atau role mapping kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada D8 sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
 
 ## 9. Kesalahan kontrak API
 
