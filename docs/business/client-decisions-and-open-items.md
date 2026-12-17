@@ -140,41 +140,24 @@ Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta,
 
 Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia, WhatsApp 085782002725, dan email nalurinegriadventureindonesia@gmail.com. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia +6285782002725) dan diverifikasi oleh Owner sebelum link wa.me produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
 
-## 3. STATUS SETELAH PERTEMUAN OWNER — 9 DESEMBER 2026
+## 3. Informasi onboarding dan batas non-blocking
 
-**Tidak ada keputusan bisnis V1 yang saat ini menahan desain sistem.** Penanganan peserta ketika perjalanan yang sudah dimulai dihentikan (`Departure ABORTED`) merupakan urusan operasional/internal NUN di luar workflow Core V1. Perlakuan unpaid share peserta CANCELLED telah dikonfirmasi Owner pada 10 Desember 2026 dan dicatat sebagai keputusan CLOSED. Butir administratif dan pekerjaan engineering lain tidak perlu dibuka ulang.
+Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut merupakan materi onboarding, konfigurasi, atau gerbang operasional; bukan alasan untuk membuka ulang keputusan CONFIRMED.
 
-### 3.1 Keputusan pembatalan peserta dan refund — CONFIRMED
-- Mengikuti kebijakan Tigadewa Adventure: H-14 atau lebih awal refund 100%; H-13 sampai H-7 refund 50%; di bawah H-7 sampai H-0 refund 0%.
-- Persentase dihitung dari nominal yang telah dibayarkan untuk peserta yang membatalkan, bukan total harga Booking.
-- Nominal eligible Refund dihitung backend dari policy snapshot dan paid-share peserta. Admin hanya dapat menyetujui nominal hasil perhitungan tersebut atau menolak pengajuan; Admin tidak dapat mengurangi/menentukan nominal secara discretionary. Jika policy menghasilkan 0%, tidak dibuat Refund payout/reservation bernilai nol.
-- Pembatalan satu peserta dalam Booking rombongan hanya berlaku untuk peserta tersebut. Slotnya hangus dan tidak dialihkan otomatis. Perlakuan penjualan kembali kapasitas yang tersisa merupakan keputusan operasional NUN.
-- Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum jadwal awal, tanpa biaya tambahan, mengikuti ketersediaan, dan harga jadwal pengganti sama.
-- Refund pada rentang H-13 sampai H-7 adalah 50% dari nominal yang telah dibayar peserta terkait. Satu Refund memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak termasuk V1.
-- Pembatalan H-0 tidak mendapat refund dan slot peserta hangus.
-- Pada pembatalan Departure oleh NUN sebelum trip dimulai, Booker dihubungi melalui kanal operasional resmi; pilihan FULL_REFUND/RESCHEDULE disampaikan ke NUN dan dicatat oleh Admin berwenang. Tidak ada customer account, OTP, customer portal, atau public resolution endpoint.
-
-### 3.2 Pelunasan H-3 — CONFIRMED
-- Jika sisa pembayaran peserta tidak dilunasi sampai H-3, peserta tersebut hangus, slotnya hangus, dan seluruh dana yang telah dibayarkan untuk peserta tersebut hangus tanpa refund. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi.
-- Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin.
-- Aturan ini berbeda dari expiry 15 menit untuk instruksi pembayaran awal FULL/DEPOSIT.
-
-### 3.3 Onboarding dan informasi administratif — bukan keputusan desain
-- Akun merchant Midtrans NUN belum tersedia. Pendaftaran dan verifikasi merchant dilakukan menggunakan identitas/dokumen usaha Owner; rekening pencairan menggunakan rekening atas nama Owner.
-- Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati, dengan metode pembayaran mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN. Biaya transaksi/provider ditanggung NUN.
-- Domain dan hosting **di luar** harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN.
-- Kontak resmi untuk frontend telah diterima Owner pada 10 Desember 2026: Instagram `nunadventure`, TikTok `nunadventureindonesia`, WhatsApp `085782002725`, dan email `nalurinegriadventureindonesia@gmail.com`. Nilai tersebut menjadi seed `SiteConfiguration`/CMS, bukan konstanta backend; normalisasi WhatsApp ke E.164 dan verifikasi kanal dilakukan sebelum publish produksi. Alamat publik masih perlu dikonfirmasi bila ingin ditampilkan.
-- Identitas brand final, logo, dan aset brand dikumpulkan sebagai materi onboarding. UI/UX dan struktur website dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi.
+### 3.1 Onboarding merchant dan deployment
+- Akun merchant Midtrans NUN belum tersedia pada baseline keputusan ini. Pendaftaran/verifikasi merchant menggunakan identitas dan dokumen usaha Owner; rekening settlement menggunakan rekening atas nama Owner.
+- Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati. Metode yang dapat digunakan mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN; biaya transaksi/provider ditanggung NUN. Metode tidak boleh ditampilkan sebagai aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
+- Domain dan hosting berada di luar harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN. Domain resmi final dikonfirmasi pada onboarding deployment.
+- Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure hanya menjadi referensi arah UI/UX, bukan sumber konten atau identitas NUN.
 - Konten halaman, foto/video, paket, destinasi, itinerary, inclusions/exclusions, galeri, profil perusahaan, dan informasi bisnis dikelola NUN melalui CMS/Catalog setelah sistem tersedia.
+- Alamat publik NUN belum dikonfirmasi dan tidak boleh ditampilkan sebagai alamat resmi sebelum Owner menyetujuinya.
 
-### 3.4 Hal yang tidak memblokir desain atau dokumentasi V1
-- SLA pengembalian dana tidak dijanjikan sebagai komitmen publik sampai NUN menentukan target. Finance V1 tetap dapat mencatat persetujuan dan payout aktual tanpa mengotomatisasi janji SLA.
-- Penyesuaian harga Meeting Point dikonfigurasi oleh ZiroCraft. Jika NUN tidak menetapkan biaya khusus untuk pilihan Meeting Point, nilai awal tetap nol; konfirmasi nilai dapat dilakukan saat konfigurasi katalog tanpa menghambat desain.
-- Retensi mengikuti kewajiban hukum yang berlaku dan kebijakan retensi yang dapat dikonfigurasi. Kewajiban khusus dari NUN dicatat saat onboarding/legal review; NUN tidak diminta merancang mekanisme teknis retensi.
-- Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi spesifik. Tidak ada upload foto KTP pada V1; peserta cukup memasukkan NIK.
-
-### 3.5 Kesimpulan untuk pertemuan Owner
-Tidak ada pertanyaan keputusan bisnis tambahan untuk workflow Core terkait TripExecution ABORTED. Penanganan peserta dan konsekuensi komersial saat perjalanan yang sudah dimulai dihentikan tetap menjadi SOP/internal NUN, di luar otomasi Core V1. Perlakuan unpaid share peserta CANCELLED sebelum H-3 telah CLOSED pada 10 Desember 2026. Kontak sosial/WhatsApp/email telah diterima sebagai seed konfigurasi frontend; brand asset, dokumen merchant, alamat publik (jika digunakan), serta detail domain/hosting tetap materi onboarding/administrasi.
+### 3.2 Informasi operasional yang tidak memblokir desain
+- SLA pengembalian dana tidak dijanjikan sebagai komitmen publik sampai NUN menentukan target. Finance V1 tetap mencatat persetujuan dan payout aktual tanpa mengotomatisasi janji SLA.
+- Penyesuaian harga Meeting Point dikonfigurasi ZiroCraft. Jika NUN belum menetapkan biaya khusus, nilai awal adalah nol; konfirmasi nilai dilakukan saat konfigurasi katalog dan tidak menghambat desain.
+- NUN telah menetapkan retensi operasional data peserta sekurang-kurangnya 12 bulan kalender setelah trip selesai. Dasar hukum formal, kategori retensi finansial, dan pengecualian lain perlu diverifikasi oleh NUN/legal owner sebelum policy terkait diaktifkan. Retensi bukan perintah penghapusan otomatis tepat pada bulan ke-12.
+- Persyaratan dokumen khusus gunung/izin hanya ditambahkan jika NUN menyampaikan ketentuan resmi yang benar-benar berlaku. Tidak ada upload foto KTP pada V1; peserta mengisi NIK sebagai teks.
+- Penanganan peserta dan remedy komersial jika perjalanan yang sudah dimulai dihentikan (Departure ABORTED) merupakan SOP/internal NUN di luar workflow Core V1; bukan keputusan bisnis terbuka atau acceptance scope sistem.
 
 ## 4. Tanggung jawab engineering ZiroCraft
 
