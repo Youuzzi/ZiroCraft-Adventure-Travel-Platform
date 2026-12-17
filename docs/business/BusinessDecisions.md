@@ -156,21 +156,9 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Persyaratan dokumen khusus gunung/izin mengikuti §2.4.2 dan hanya ditambahkan bila ketentuan resmi tujuan telah diverifikasi.
 
 
-## 4. Tanggung jawab engineering ZiroCraft
+## 4. Batas keputusan bisnis dan tanggung jawab engineering
 
-- Membangun satu alur website publik dari detail perjalanan → pemilihan paket/Departure/Meeting Point/peserta/add-on → checkout → pembayaran di website → status Booking. Jangan membuat payment link atau participant intake link terpisah.
-- Menampilkan formulir setiap peserta secara terpisah pada checkout; seluruh formulir boleh diisi Booker. Setiap peserta memperoleh record sendiri dan satu attestation Booker mencakup seluruh data yang dikirim. Tidak ada konfirmasi individual peserta.
-- OTP bukan kebutuhan checkout pelanggan. MFA/TOTP untuk akun staf/Admin dan tindakan internal sensitif merupakan kontrol keamanan terpisah; jangan menjadikannya hambatan pendaftaran pelanggan.
-- Menentukan model data, migration, kontrak API, transaction boundary, locking, idempotency, Outbox, implementasi transisi state, katalog RBAC/permission, authorization guard, MFA/step-up, enkripsi, masking, redaksi audit, isolasi storage, malware scanning, backup/restore, monitoring, CI, pengujian, deployment, dan rollback.
-- Schema V1 mempertahankan NIK dan alamat terdaftar sebagai data teks terenkripsi; foto/scan KTP tidak dikumpulkan. Abstraksi identity-document policy generik lintas instalasi tetap menjadi extensibility Core sebelum digunakan untuk kebutuhan dokumen identitas klien lain.
-- Roster V1 memakai `DepartureCrewRosterEntry` sebagai catatan administratif sederhana; jangan menggunakan ulang `CrewAssignment` yang terikat pada eksekusi. Guard nama Booker wajib menolak string kosong/whitespace.
-- Menetapkan allowlist status teknis. Transisi yang bergantung pada policy harus diberi parameter/guard dan tidak boleh menyimpulkan hasil bisnis yang belum diputuskan.
-- Checkout/API hanya menerima pilihan `paymentPlan=FULL` atau `paymentPlan=DEPOSIT_AND_BALANCE`. Untuk DEPOSIT_AND_BALANCE, backend otomatis menghitung `depositAmount` tepat 50% dari total Booking tepercaya. Client tidak mengirim `depositPercentage` maupun `depositAmount`; FULL tetap membayar 100%.
-- Admin UI tidak boleh mengandalkan tombol tersembunyi sebagai otorisasi. Backend menegakkan permission pada setiap request.
-- Permukaan publik tidak boleh mengekspos PII peserta, draft, bukti pembayaran/refund, record Finance, data privat kru, atau catatan internal.
-- Manifest peserta menampilkan peserta terdaftar dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Konfirmasi kehadiran fisik dan koordinasi peserta tetap menjadi tanggung jawab operasional NUN di luar Core. Departure History dan Restricted Evidence Archive tetap terpisah dari data operasional dan audit biasa.
-- ID stabil bersifat opaque UUID; NIK tidak pernah menjadi key.
-- Retensi operasional minimum ditetapkan pada §2.4.1. Dasar hukum formal dan kategori retensi finansial/pengecualian harus disetujui legal owner sebelum policy terkait diaktifkan; mekanisme enforcement dimiliki D8/D9.
+Register ini hanya menjadi sumber keputusan klien, kebijakan bisnis, dan informasi onboarding NUN. Detail implementasi teknis tidak didefinisikan ulang di sini: arsitektur dan module boundary dimiliki D6; route/DTO D5; schema/migration D4; model dan transaksi D3; frontend D7; permission/privacy D8; runtime/operasi D9; test ID, acceptance, dan release gate D10. Engineering harus menerapkan keputusan CONFIRMED tanpa mengubahnya secara sepihak. Status pekerjaan dan evidence aktual hanya dicatat pada T.
 
 ## 5. Dokumen kanonis terkait
 
