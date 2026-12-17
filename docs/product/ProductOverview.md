@@ -55,7 +55,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Arah visual yang disetujui adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI.
 - Hindari terracotta/clay, gradient dekoratif, serta layout yang didominasi rounded card generik.
 - Website publik harus terasa editorial, terpercaya, dan berorientasi perjalanan: navigasi yang jelas, katalog dan detail perjalanan yang mudah dipahami, profil tim/pemandu, FAQ, galeri, kebijakan, dan kontak.
-- NUN memiliki dan mengelola konten bisnis: visi/misi, profil perusahaan, destinasi, paket, itinerary, inclusion/exclusion, foto/video, profil tim, FAQ, dan kebijakan. Seluruhnya harus bersumber dari CMS/Catalog, bukan hardcoded sebagai sumber kebenaran.
+- Kepemilikan dan pengelolaan konten bisnis mengikuti §3.2; website publik hanya menampilkan konten CMS/Catalog yang telah dipublikasikan.
 - Tidak ada tombol Login pada navigasi website publik. Akses Admin menggunakan entry point/subdomain internal yang terpisah; website publik bukan portal pelanggan.
 - Tigadewa Adventure hanya referensi pola UX/navigation/content discovery. Dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
 - Artikel/blog publik, rental, merchandise, dan lini bisnis lain yang tidak disetujui tetap di luar V1 meskipun tersedia pada situs referensi.
