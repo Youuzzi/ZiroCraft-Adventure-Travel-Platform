@@ -1180,3 +1180,16 @@ Audit lanjutan menemukan D4 Data Dictionary, DDL appendix, dan D9 Media Runtime 
 - Tidak ada schema/migration baru dibuat. Generic RetentionSubject/Assignment Booking/Participant dan Finance evidence archive tetap target additive, belum tersedia pada main.
 
 D4 kini berfungsi sebagai Data Dictionary/physical status; DDL sebagai SQL-specific constraints/migration; D9 sebagai runtime lifecycle. Ini menghindari tiga dokumen menjadi sumber kebenaran paralel.
+
+## 6.24 Konsolidasi D5 API — contract vs readiness/runtime
+
+D5 parent tetap menjadi standar transport/envelope/error/idempotency dan menunjuk appendix domain sebagai satu-satunya pemilik route/DTO/permission. Audit menemukan checklist dan readiness narrative berulang pada appendix, serta Outbox/Media runtime detail yang sebenarnya dimiliki D9.
+
+- Booking/Payment appendix: §11 yang mengulang runtime gap, keputusan refund, provider onboarding, akses capability, dan status acceptance dipadatkan menjadi rujukan D10/T. Endpoint status tetap dibaca per operasi. Keputusan bisnis tetap D2; provider integration runtime D9; acceptance/test ID D10.
+- CMS/Catalog/Scheduling appendix: checklist readiness §10 dipindahkan secara ownership ke D10. MediaAsset deletion-reservation/tombstone narrative tidak lagi disalin sebagai subbagian API; runtime lifecycle dimiliki D9. Route, DTO, permission, dan API behavior tetap pada appendix.
+- Operations/Finance appendix: stale gap statement yang masih menyebut persistence roster belum dibuat dihapus; M2E roster schema/runtime evidence telah tersedia pada main. Expense attachment upload/claim/binary-read routes ditandai target karena subset runtime main hanya membuktikan Expense void route; D10 tetap memiliki FIN-EXPENSE attachment binding/read acceptance. Outbox/archive worker narrative diarahkan ke D9, sedangkan DDL event schema ke D4. Endpoint Finance attachment tetap menjadi kontrak API di §6.1; tidak ada endpoint archive terpisah.
+- Authentication appendix: endpoint login/session/MFA/IAM dan CSRF route coverage tetap dipertahankan karena diperlukan untuk API integration. Detail security policy dan privileged recovery diarahkan ke D8; acceptance ke D10; status progres ke T. Duplicate production-gate/status paragraphs dihapus.
+- D5 Ops subset route inventory dipindahkan menjadi §1.1 di bawah §1 Prinsip agar struktur heading tidak menggantung sebelum parent section.
+- D10 telah memiliki acceptance untuk CMS/Catalog/Pricing/Scheduling, CSRF/authorization, Expense attachment claim/read, Outbox retry/dead-letter, Finance export, dan provider-channel activation; tidak ada test ID yang dipindahkan tanpa cross-reference.
+
+D5 appendix sekarang lebih fokus pada kontrak API yang stabil. Checklist/production readiness tidak menjadi status harian di appendix; perubahan implementasi dicatat pada T, sedangkan exit criteria dan evidence tetap pada D10.
