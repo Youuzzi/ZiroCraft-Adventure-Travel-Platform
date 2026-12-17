@@ -308,9 +308,7 @@ Target reusable Core memisahkan jenis dokumen dari policy instalasi. Field berik
 |---|---|---|
 | identity_document_type | varchar(32) | Required untuk intake baru; controlled code seperti NATIONAL_ID atau PASSPORT, dipilih oleh identity policy instalasi. Tidak boleh mengunci seluruh Core pada NIK. |
 | identity_issuing_country_code | char(2) | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
-| registered_address_ciphertext | bytea | Alamat terdaftar terenkripsi; opsional pada level Core dan diwajibkan oleh policy NUN V1. Nama fisik legacy ktp_address_ciphertext telah diganti oleh M1A secara forward-only dengan preservasi ciphertext. |
-
-identity_reference_ciphertext tetap menjadi ciphertext generik untuk nomor/referensi dokumen; tidak ada kolom NIK atau nomor paspor plaintext. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan memperlakukan field target sebagai bagian dari physical schema saat ini.
+Pada schema baseline, `identity_reference_ciphertext bytea` dan `registered_address_ciphertext bytea` sudah tersedia sebagai ciphertext generik/referensi dokumen dan alamat terdaftar. M1A mengganti nama fisik legacy `ktp_address_ciphertext` menjadi `registered_address_ciphertext` secara forward-only dengan preservasi ciphertext byte-for-byte; tidak ada kolom plaintext NIK atau nomor paspor. Keduanya bukan target kolom additive. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah preflight serta policy mapping eksplisit; jangan memperlakukan field target sebagai bagian dari physical schema saat ini.
 
 ### 17.2 Retention schema extension
 
