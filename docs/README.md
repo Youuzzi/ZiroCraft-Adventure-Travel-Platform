@@ -11,7 +11,7 @@
 | CI | #3428 SUCCESS pada exact main SHA |
 | PR #137 | Merged; CMS Page, Team Directory, Media Runtime, IAM-014, First Owner bootstrap, dan backup lokal manual tersedia di main |
 | Frontend | Repository terpisah ditemukan; scaffold/placeholder, belum integrated dan belum browser E2E |
-| Dokumentasi | 55 file Markdown tersisa setelah penggabungan/penghapusan empat dokumen assessment lama; sumber lainnya masih dalam proses konsolidasi |
+| Dokumentasi | 52 file Markdown tersisa setelah penggabungan/penghapusan tujuh dokumen index/assessment lama; sumber lainnya masih dalam proses konsolidasi |
 | Tracker progres | Satu-satunya tracker hidup: [Implementation Progress Checklist](implementation/implementation-progress-checklist.md) |
 
 CI SUCCESS bukan bukti production readiness. Populated-client DB preflight, staging/production, off-site backup, restore drill, monitoring/on-call, key recovery, dan seluruh V1 workflow belum dibuktikan.
