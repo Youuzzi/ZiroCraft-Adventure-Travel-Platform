@@ -381,3 +381,38 @@ D6 menjadi satu-satunya pemilik system topology, modular-monolith boundaries, pe
 - Finance `SYSTEM_IMPORT` adalah CLI principal khusus yang dibuktikan kebutuhan SQL/session_user; jangan menggeneralisasi role terpisah untuk semua worker.
 - Outbox adalah durable delivery mechanism; bukan sumber kebenaran domain atau credential.
 - Frontend repository terpisah; backend API readiness tidak sama dengan frontend readiness.
+## 13. Crosswalk section-level — Frontend Experience dan Integrasi (D7)
+
+D7 adalah kontrak frontend untuk repository terpisah. D7 tidak menyatakan halaman UI tersedia hanya karena backend route ada. Setiap status backend MAIN, frontend SCAFFOLD, frontend INTEGRATED, browser-test PASS, dan staging evidence harus dibedakan.
+
+| Sumber | Heading/section sumber | Konten unik yang wajib dipertahankan | Tujuan D7 | Tindakan rekonsiliasi |
+|---|---|---|---|---|
+| `frontend-integration-specification.md` | §1–§2 | Repository frontend terpisah, authority, route baseline, design direction, shared UI/API principles | D7 — Frontend baseline | Jadikan parent; pertahankan exact frontend SHA dan status scaffold; jangan menyamakan backend readiness dengan UI readiness. |
+| `frontend-integration-specification.md` | §3–§5 | Checkout context, Booker/participant form, NIK text-only, attestation, Open Trip/Private Trip flow, payment, error/retry/idempotency | D7 — Public checkout UX | Pertahankan flow/field/error/loading/recovery; no customer account/OTP/public participant link; API DTO tetap otoritatif di D5. |
+| `frontend-integration-specification.md` | §6–§6.3 | Public Team Directory, Admin `/cms/team-members`, TeamMemberProfile wire contract, revision/media associations, preview/publish | D7 — Team Directory UI | Backend runtime MAIN; frontend UI belum ada. Pertahankan envelope berbeda CMS/Team Directory vs Media API, CSRF, no-store, safe preview, role permissions. |
+| `frontend-integration-specification.md` | §7–§8 | CMS/Catalog Media Library, upload intent, raw bytes, complete/rescan/make-public, variant states, private/public delivery | D7 — Media UI | Backend CMS/Catalog Media MAIN; frontend uploader/library belum terintegrasi. Jangan gunakan CMS media endpoint lintas purpose/domain. |
+| `frontend-integration-specification.md` | §7.3 | Payment, Refund, Finance attachment | D7 — Finance evidence UI | RefundPayoutException proof flow tersedia pada backend; Expense attachment dan PaymentException RETURN_FUNDS upload/claim/read belum tersedia. UI tidak boleh mengarang route. |
+| `frontend-integration-specification.md` | §9–§10 | Accessibility, privacy, CSRF/cookie, browser storage, component boundaries, frontend state ownership | D7/D8 | UI implementation rules di D7; security policy di D8. Tidak ada business calculation/authority di browser. |
+| `frontend-integration-specification.md` | §11 | Acceptance checklist per checkout, Team Directory, Media | D7/D10 | UI behavior/visual/accessibility criteria di D7; automated test IDs and release evidence di D10. |
+| `frontend-integration-specification.md` | §13 dan duplicate headings §375–§527 | Login/MFA, reset/change password, staff invitation/lifecycle, session revoke, RBAC grant/revoke, Owner bootstrap | D7/D8/D10 | Gabungkan seluruh versi menjadi satu identity Admin section; hapus duplicate append sections; UI flow di D7, security contract di D8, test IDs di D10. |
+| `frontend-integration-specification.md` | §528–§807 | Sitemap, URL, SEO, route acceptance, public/admin origins, responsive and metadata requirements | D7 | Gabungkan duplicate sitemap/URL sections; pertahankan route, canonical URL, SEO metadata source, admin separation, accessibility. |
+| `booking-public-checkout-design.md` | checkout form and participant UI sections | Booker/participant input, slot selection, NIK text-only, validation, DP/FULL selection, error recovery | D7/D2/D5/D8 | UX and form behavior ke D7; business policy ke D2; DTO/error ke D5; privacy ke D8. Hapus salinan kontrak API yang sama. |
+| `product-vision-and-requirements.md` | §3.2, §5, §9, V1 feature matrix | CMS content ownership, public website capabilities, Team Directory, admin route, design/non-goal boundaries | D1/D7 | Product requirement ke D1; route/UI acceptance ke D7. Public pages harus CMS-managed; jangan hardcode NUN packages/destinations/vision content. |
+| `tiga-dewa-adventure-analysis.md` | §2–§8 | Public navigation patterns, trip catalogue/detail, trust content, team profiles, FAQ/gallery/legal pages | D1/D7 | Ambil pola UX yang relevan saja; jangan menyalin copy, brand, package, prices, content, business lines, or workflow. |
+| `tiga-dewa-adventure-analysis.md` | §9–§11 | Recommendation summary and pages reviewed | D1/D7 | Simpan hanya pola UX yang dipakai dan batas verifikasi; hapus URL/copy reference yang tidak memengaruhi desain NUN. |
+| `api-contracts-cms-catalog-scheduling-v1.md` | Team Directory/CMS/Media routes | Request/response DTO, pagination, envelope, media association, publish | D5/D7 | API contract di D5; UI consumption and rendering states di D7. |
+| `api-contracts-booking-payment-v1.md` | Checkout/Booking/Payment/Private Trip routes | Request/response, access grants, idempotency, payment status | D5/D7 | D5 owns wire contract; D7 owns user journey and client-side handling only. |
+| `identity-security-implementation-specification.md` | session/MFA/CSRF/privacy controls | Session and MFA authority, sensitive data masking, cookie/CSRF rules | D8/D7 | Security requirements di D8; frontend interaction and user messaging di D7. |
+| `cms-publication-versioning-media-audit.md` | Team Directory publication and media preview sections | Revision preview, publication safety, private draft media, public variants | D5/D7/D8/D9 | UI behavior ke D7; API contract D5; permission D8; variant/runtime D9. |
+
+### 13.1 Frontend readiness yang wajib konsisten
+
+- Frontend repository terpisah: `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `2f1201ed1ccfa298602e6f9f37af457de4df3ae4`.
+- Route yang ditemukan: `/`, `/destinations`, `/packages`, `/dashboard`, `/dashboard/[section]`, `/login`; Home/Destinations/Packages masih statis/empty-state, Dashboard placeholder, Login belum menyelesaikan MFA/session.
+- Belum ada CMS Admin, Team Directory UI, Media Library/uploader, Booking/Checkout, Finance, Crew/Operations UI, automated test files, atau browser E2E.
+- Public website tidak menampilkan Login. `/login` adalah entry point Admin terpisah; tidak ada customer login, OTP, participant portal, atau public participant link.
+- Semua konten NUN (vision, destination, package, itinerary, team) harus berasal dari CMS/Catalog; jangan gunakan hardcoded content sebagai fallback sumber kebenaran.
+- Admin mutation memakai cookie credentials dan `X-CSRF-Token` dari session yang sama; token hanya di memory, tidak localStorage/sessionStorage/query cache/URL/log.
+- Response envelope CMS/Team Directory berbeda dari Media Library; parser API harus mengikuti kontrak tiap domain.
+- Arah visual: Premium Adventure Editorial; charcoal/black-white, forest green, gold, warm neutral; serif headings dan sans-serif UI; tanpa terracotta/clay, gradient, atau generic rounded-card-heavy layout.
+- Accessibility, keyboard interaction, responsive, SEO metadata dari published CMS snapshot, error/loading/empty states, dan browser E2E adalah release acceptance, bukan nice-to-have.
