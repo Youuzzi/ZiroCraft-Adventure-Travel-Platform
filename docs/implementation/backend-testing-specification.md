@@ -1400,7 +1400,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 |---|---|---|
 | Desain kanonis | [Business Workflow NUN V1](../business/business-workflows.md) | [Desain SG-008 V1](cms-media-purpose-isolation-design.md) |
 | Kontrak data/storage khusus | [Kontrak Input NIK dan Perlindungan Identitas](identity-security-implementation-specification.md) | Desain SG-008 §4–9 |
-| Implementasi runtime | [Spesifikasi Implementasi Runtime SG-001](booking-runtime-implementation-specification.md) | [Spesifikasi Runtime Media SG-008](media-runtime-implementation-specification.md) dan [Rencana Runtime SG-008](media-runtime-implementation-specification.md) |
+| Implementasi runtime | [Spesifikasi Implementasi Runtime SG-001](booking-runtime-implementation-specification.md) | [Spesifikasi Runtime Media SG-008](media-runtime-implementation-specification.md); provenance rencana/aktivasi SG-008: [Rencana Runtime SG-008](media-runtime-implementation-plan.md) |
 | Kontrak expiry transaksi provider | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) §4.1–4.3 dan [Spesifikasi Runtime SG-001](booking-runtime-implementation-specification.md) | Tidak berlaku |
 | Kontrak API | [API Booking/Payment](../api/api-contracts-booking-payment-v1.md) | [API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md); tidak ada customer payment-proof endpoint atau `PAYMENT_PROOF` pada NUN V1 Midtrans |
 | Kontrak frontend | [Spesifikasi Integrasi Frontend](frontend-integration-specification.md) | Sama |
