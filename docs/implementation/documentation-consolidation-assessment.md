@@ -942,3 +942,29 @@ Parent `docs/architecture/backend-system-architecture.md` telah direstrukturisas
 - Tidak ada worker, role, service, adapter, package, atau infrastructure baru yang ditambahkan hanya demi pemisahan abstrak.
 
 Status D6: parent telah dikonsolidasikan pada branch. Tiga appendix backend tetap dipertahankan karena memiliki detail teknis unik; belum ada penghapusan sumber D6. D6 memerlukan final consistency pass setelah D8/D9/D10 diselesaikan.
+
+## 6.15 Konsolidasi konten D8 — Identity, Privacy, dan Authorization
+
+Parent `identity-security-implementation-specification.md` telah direstrukturisasi dari 588 menjadi 504 baris. Materi input NIK yang sebelumnya berada di bagian akhir kini menjadi §16 pada parent D8; blok rekonsiliasi schema/roster yang bercampur ownership telah dikeluarkan dari D8.
+
+| Materi | Pemilik kanonis | Hasil |
+|---|---|---|
+| Session/cookie, MFA/TOTP/recovery, step-up, anti-replay, CSRF/Origin/trusted proxy, durable rate limit, key management, AuditEvent, staff lifecycle, password reset, First Owner bootstrap | D8 parent §§1–15 | Dipertahankan pada satu struktur security implementation. |
+| NIK 16 digit, typed-only/no KTP photo, encryption/masking, no plaintext log/analytics, PII read audit, identity privacy boundary, RestrictedEvidence vs MediaAsset | D8 parent §16 | Diintegrasikan ke parent; sumber temp upload/KTP legacy tidak lagi menjadi blok appendix kedua. |
+| Identity document abstraction, target fields, issuer country, registered address ciphertext, identity policy version, migration sequence | D4 Data Dictionary/DDL | D8 tidak lagi menjadi pemilik schema target; field tetap diberi label TARGET bila belum ada pada main. |
+| CrewProfile, DepartureCrewRosterEntry, CrewAssignment ownership dan lifecycle | D3 Domain Model | Roster operasional tetap terpisah dari TeamMemberProfile CMS dan Identity User. |
+| Permission catalog, actor/resource scope, delegation, step-up matrix, authorization algorithm, negative authorization cases | `backend-authorization-matrix.md` appendix D8 | Tetap menjadi appendix karena rincian permission dan deny matrix unik. |
+| CMS Media purpose, visibility, association and access policy | `cms-media-purpose-isolation-design.md` appendix lintas D8/D4/D5/D9/D10 | Tetap menjadi appendix untuk purpose/security matrix; schema/migration ke D4, route ke D5, worker/storage runtime ke D9, test evidence ke D10. |
+| Retention/Legal Hold, Finance evidence, media deletion | D8 untuk security/privacy/hold control; D4 untuk schema; D9 untuk worker/runtime; D10 untuk acceptance | Tidak boleh menganggap generic Booking/Participant/Finance retention atau Finance archive sudah tersedia pada main. |
+| Threat, incident, privacy legal basis, retention duration | D8 controls; D2/business/legal owner; D9 runbook; D10 gates | Tidak dibuat dokumen baru tanpa kebutuhan. Tidak mengarang legal basis/durasi. |
+
+### 6.15.1 Konsistensi security dan business policy
+
+- NUN V1 meminta NIK 16 digit sebagai string yang diketik peserta; tidak mengumpulkan foto/scan KTP dan tidak mengaktifkan TemporaryRestrictedUpload/KTP_FRONT.
+- NIK disimpan terenkripsi, dimasking pada UI, tidak dipakai sebagai primary/public identifier, dan tidak muncul pada log, tracing, analytics, telemetry, atau error payload.
+- WNI-only adalah policy instalasi NUN, bukan constraint universal Core. Core tidak boleh menyimpulkan kewarganegaraan dari jenis dokumen atau issuing country.
+- RestrictedEvidence dan MediaAsset tetap capability terpisah. Tidak ada foto KTP pada alur checkout NUN V1; bukti Refund/Finance menggunakan MediaAsset private dengan purpose/association yang tepat.
+- D8 parent owns security controls and privacy; D2 owns business decision; D3 owns aggregate/roster; D4 owns physical field/migration; D5 owns API wire contract; D9 owns runtime/worker; D10 owns test/release evidence.
+- Schema reconciliation identity/roster yang sebelumnya ditempel di D8 telah dipindahkan ke D3/D4. Tidak ada schema field target yang dinyatakan current tanpa bukti Prisma/migration main.
+
+Status D8: parent identity/security telah dikonsolidasikan; authorization matrix dan CMS media purpose design tetap dipertahankan sebagai appendix teknis yang unik. Final review masih perlu memeriksa stale cross-references, permission identifier consistency, dan status runtime/evidence setelah D9/D10 selesai.
