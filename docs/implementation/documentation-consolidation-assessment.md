@@ -1193,3 +1193,11 @@ D5 parent tetap menjadi standar transport/envelope/error/idempotency dan menunju
 - D10 telah memiliki acceptance untuk CMS/Catalog/Pricing/Scheduling, CSRF/authorization, Expense attachment claim/read, Outbox retry/dead-letter, Finance export, dan provider-channel activation; tidak ada test ID yang dipindahkan tanpa cross-reference.
 
 D5 appendix sekarang lebih fokus pada kontrak API yang stabil. Checklist/production readiness tidak menjadi status harian di appendix; perubahan implementasi dicatat pada T, sedangkan exit criteria dan evidence tetap pada D10.
+
+## 6.25 D5 API integrity pass
+
+- Broken in-document reference pada payload peserta yang sebelumnya menunjuk §9.1 telah diarahkan ke §2.3 (record peserta/checkout).
+- D10 expiry traceability diarahkan ke D5 §4.1–§4.3 agar mencakup provider expiry, payment instruction, dan Midtrans callback/reconciliation; checklist lama yang hanya menunjuk §4.1 diperbarui.
+- D5 parent dan appendix yang menyebut runtime `main` kini mengikat status pada baseline SHA `65e13f52b537bfb7b213f3952837963a36d6e938` tanggal 18 Desember 2026, bukan tanggal audit yang lebih lama.
+- D5 Ops membedakan route Expense M3E yang tersedia (`POST .../void`) dari attachment upload/claim/binary-read yang tetap target; D10 FIN-EXPENSE-009..011 tetap menjadi acceptance untuk binding/read/race.
+- Pemeriksaan link internal D5 parent dan empat appendix: tidak ada target link yang hilang pada branch checkpoint ini. Checklist CMS dan gap lists Booking/Operations tidak lagi disimpan sebagai status paralel pada API contract.
