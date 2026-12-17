@@ -342,19 +342,6 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - Permission metadata dan binary read dibedakan.
 - Perilaku expiry, retry, penghapusan, dan cache invalidation mengikuti response server.
 
-## 12. Dokumen terkait
-
-- [Spesifikasi Implementasi Runtime SG-001](./booking-runtime-implementation-specification.md)
-- [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md)
-- [Desain SG-001 V1](./booking-public-checkout-design.md)
-- [Desain SG-008 V1](./cms-media-purpose-isolation-design.md)
-- [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
-- [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
-- [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
-- [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
-- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md)
-
-
 ## 13. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
 
 > Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
@@ -630,3 +617,15 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 - Tidak ada data privat yang bocor melalui URL atau API publik.
 - Semua tindakan memiliki hasil API yang didefinisikan.
 - Sitemap dan kontrak API diperbarui bersama saat rute/fitur berubah.
+
+## 12. Dokumen terkait
+
+- [Spesifikasi Implementasi Runtime SG-001](./booking-runtime-implementation-specification.md)
+- [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md)
+- [Desain SG-001 V1](./booking-public-checkout-design.md)
+- [Desain SG-008 V1](./cms-media-purpose-isolation-design.md)
+- [Kontrak API Booking/Payment](../api/api-contracts-booking-payment-v1.md)
+- [Kontrak API CMS/Catalog](../api/api-contracts-cms-catalog-scheduling-v1.md)
+- [Matriks Otorisasi Backend](./backend-authorization-matrix.md)
+- [Spesifikasi Pengujian Backend](./backend-testing-specification.md)
+- [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md)
