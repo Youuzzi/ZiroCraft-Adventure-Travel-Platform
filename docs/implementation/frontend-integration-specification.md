@@ -1,6 +1,6 @@
 # SG-001 / SG-008 — Spesifikasi Integrasi Frontend V1
 
-> Status: **kontrak integrasi frontend; implementasi UI tidak ditemukan pada repository ini.** `origin/main` dan branch PR #137 memuat `apps/api`, tetapi tidak memuat aplikasi web/Admin atau komponen UI; klaim ketersediaan kerangka frontend pada repository terpisah belum dapat diverifikasi dari source yang tersedia dalam audit ini. Backend CMS Page/Media dan Team Directory runtime berada pada branch PR #137, bukan `main`; UI dan integrasi end-to-end tetap belum dibuktikan di repository ini. Dokumen ini menetapkan perilaku pengguna dan interaksi API yang diwajibkan; keberadaan shell/rute placeholder di repository lain, bila ada, bukan bukti bahwa fitur telah terintegrasi.
+> Status: **kontrak integrasi frontend; aplikasi UI berada pada repository terpisah** `Youuzzi/ZiroCraft-Travel-Frontend`, baseline `main` SHA `2f1201ed1ccfa298602e6f9f37af457de4df3ae4`. Repository tersebut menggunakan Next.js 15.5/React 19 dan saat ini baru memiliki shell Home, Destinations, Packages, Dashboard placeholder, serta halaman Login. Belum ada halaman Team Directory, CMS Admin, Booking/Checkout, Catalog API integration, Finance workflow, automated test, atau browser E2E. Backend CMS Page/Media dan Team Directory runtime sudah tersedia pada `main` repository backend setelah PR #137 di-merge. Keberadaan scaffold frontend maupun backend runtime tidak membuktikan fitur V1 telah terintegrasi atau siap produksi.
 >
 > Arah presentasi website NUN ADVENTURE adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI. Hindari terracotta, gradient, dan desain yang didominasi rounded card generik. Ini arah visual, bukan token atau spesifikasi layout. NUN ADVENTURE adalah identitas produk; ZiroCraft hanya tampil sebagai watermark/identitas teknologi secara halus. Referensi pengalaman pengguna TigaDewa Adventure tidak menggantikan identitas, suara, atau konten NUN. Konten editorial publik yang perlu dikelola berasal dari resource CMS yang telah dipublikasikan; produk, paket, itinerary, dan data perjalanan menggunakan sumber terkelola pada Catalog/API terkait. Frontend tidak menanam salinan konten operasional atau editorial sebagai sumber kebenaran.
 
@@ -19,19 +19,19 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 ### 1.1 Status bukti implementasi pada baseline audit
 
-Spesifikasi ini mendefinisikan target integrasi. Pemeriksaan `origin/main` pada baseline audit tidak menemukan source aplikasi website/Admin, komponen UI, test frontend, atau browser E2E. Karena itu, tidak ada halaman, route UI, integrasi frontend-backend, atau perilaku browser yang dapat dinyatakan sudah tersedia atau teruji dari repository ini.
+Spesifikasi ini mendefinisikan target integrasi. Audit repository frontend terpisah menemukan route `/`, `/destinations`, `/packages`, `/dashboard`, `/dashboard/[section]`, dan `/login`. Home masih memakai konten editorial/tiles statis, katalog menampilkan empty state, Dashboard berisi placeholder, dan Login baru mengirim request dasar ke `/auth/login`. Belum ditemukan integrasi fitur CMS, Team Directory, Booking/Checkout, Catalog/Pricing/Scheduling, Finance, proteksi route Dashboard, alur MFA, automated test, atau browser E2E.
 
 | Fitur | Bukti API/backend | Status frontend |
 |---|---|---|
-| Booking, checkout, Payment/Midtrans, dan Private Trip Request/Offer | Tidak ditemukan controller/runtime checkout atau Request/Offer pada `origin/main`; schema Request/Offer bukan bukti workflow runtime | `TARGET`; tidak ada source frontend untuk diverifikasi |
-| Catalog produk, Pricing, dan Scheduling | Runtime product/catalog/scheduling tidak ditemukan pada `origin/main` | `TARGET`; tidak ada source frontend untuk diverifikasi |
-| CMS Page, Media Runtime, dan Team Directory | Backend CMS/Media dan Team Directory ada pada branch PR #137, bukan `origin/main` | `PR-ONLY` untuk API backend terkait; UI/integrasi belum tersedia atau terbukti di repository ini |
-| Identity Admin | `origin/main` memiliki login/session/MFA dan subset invitation/password-reset; staff directory, staff suspend/reactivate/disable, revoke-all, serta password-change yang disebut dalam kontrak belum seluruhnya tersedia | API subset tersedia tidak membuktikan UI atau integrasi frontend; keduanya belum dapat diverifikasi |
-| Crew dan Finance | `origin/main` memiliki CrewProfile/CrewRoster dan subset Finance/reconciliation/exception routes | Tidak ada UI atau integrasi frontend yang dapat diverifikasi; workflow lengkap tidak terbukti |
+| Booking, checkout, Payment/Midtrans, dan Private Trip Request/Offer | Tidak ditemukan controller/runtime checkout atau Request/Offer pada `main`; schema Request/Offer bukan bukti workflow runtime | `TARGET`; repository frontend hanya memiliki shell dan placeholder, belum ada UI checkout/Booking/Private Trip atau integrasi API |
+| Catalog produk, Pricing, dan Scheduling | Runtime product/catalog/scheduling tidak ditemukan pada `main` | `TARGET`; halaman katalog hanya empty state, belum ada integrasi Catalog/Pricing/Scheduling API |
+| CMS Page, Media Runtime, dan Team Directory | Backend CMS Page, Media, dan Team Directory runtime tersedia pada `main` | Backend `MAIN`; frontend belum memiliki route `/team`, CMS Admin, media uploader, atau integrasi publikasi |
+| Identity Admin | `main` backend memiliki login/session/MFA, invitation/password-reset, IAM-014 role assignment, dan First Owner bootstrap; staff directory, suspend/reactivate/disable, revoke-all, serta password-change belum seluruhnya tersedia | Frontend memiliki halaman Login dasar, tetapi belum menangani MFA challenge/session verification, belum melindungi route Dashboard, dan belum memiliki UI staff management |
+| Crew dan Finance | `main` backend memiliki CrewProfile/CrewRoster dan subset Finance/reconciliation/exception routes | Frontend hanya memiliki Dashboard placeholder; tidak ada workflow UI Crew/Finance atau integrasi data terverifikasi |
 
-Label `MAIN`, `PR-ONLY`, dan `TARGET` pada tabel ini menunjukkan bukti backend, bukan status rilis fitur frontend. Keberadaan kontrak atau route backend tidak membuktikan halaman, otorisasi UI, atau browser flow telah berjalan.
+Label `MAIN` dan `TARGET` menunjukkan bukti backend; status frontend dicatat terpisah sebagai scaffold, placeholder, atau belum terintegrasi. Keberadaan kontrak atau route backend tidak membuktikan halaman, otorisasi UI, atau browser flow telah berjalan. CI frontend saat ini hanya menjalankan lint, format check, typecheck, dependency audit, dan build; tidak ada test/browser E2E step.
 
-Temuan keamanan lintas kelompok: controller mutasi CrewProfile dan CrewRoster M2E pada `origin/main` tidak memasang `CsrfGuard`, dan tidak ditemukan global CSRF guard. Route mutasi Expense Void, FinanceAdjustment, dan PaymentException yang dicatat pada checkpoint API juga tetap memerlukan verifikasi route-level. Origin policy bukan bukti synchronizer-token coverage; tindak lanjut berada pada kelompok Security/API dan Testing. UI tidak boleh memperlakukan CSRF sebagai selesai hanya karena token service atau guard tersedia di backend.
+Temuan keamanan lintas kelompok pada `main`: controller mutasi CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, dan PaymentException tidak memasang `CsrfGuard`; tidak ditemukan global CSRF guard. Sebaliknya, mutasi CMS Page, Team Directory, CMS/Catalog Media, RefundPayoutException, dan IAM role grant/revoke memasang CSRF guard. Origin policy bukan bukti synchronizer-token coverage; route-level negative tests tetap harus diverifikasi. UI tidak boleh memperlakukan CSRF sebagai selesai hanya karena token service tersedia.
 
 ## 2. Prinsip frontend bersama
 
@@ -157,13 +157,13 @@ Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh 
 ### 6.1 Website publik
 
 - `/team` memanggil `GET /public/pages/{teamDirectorySlug}` untuk published Page template `TEAM_DIRECTORY` (title, intro, editorial teamSummary), dan `GET /public/team-members` secara terpisah untuk kartu profil ACTIVE/published, filter kategori, dan pagination. Profile-list response tidak mengulang heading/intro/teamSummary; kedua sumber memiliki cache/version lifecycle masing-masing. Jika Page TEAM_DIRECTORY tidak published, halaman direktori menghasilkan 404 meskipun endpoint profil tetap merupakan resource list terpisah.
-- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Pada runtime PR #137, CTA WhatsApp dibentuk backend dari nomor pada published SiteConfigurationRevision `PRIMARY`; endpoint publik generik untuk membaca seluruh Site Configuration (termasuk tautan Instagram/TikTok/email) belum tersedia dan tidak boleh diasumsikan ada. Jangan menambahkan request ke `/public/site` sampai kontrak dan runtime Site Configuration tersedia.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. Pada runtime `main`, CTA WhatsApp dibentuk backend dari nomor pada published SiteConfigurationRevision `PRIMARY`; endpoint publik generik untuk membaca seluruh Site Configuration (termasuk tautan Instagram/TikTok/email) belum tersedia dan tidak boleh diasumsikan ada. Jangan menambahkan request ke `/public/site` sampai kontrak dan runtime Site Configuration tersedia.
 - Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
 
 ### 6.2 Admin `/cms/team-members`
 
-Alur dan endpoint pada subsection ini adalah kontrak target dengan backend Team Directory yang `PR-ONLY` pada PR #137. Backend tersebut belum menjadi implementasi `origin/main`, dan tidak ada UI Admin yang dapat diverifikasi pada repository ini.
+Alur dan endpoint pada subsection ini adalah kontrak integrasi dengan backend Team Directory yang sudah tersedia pada `main`. Repository frontend terpisah belum memiliki UI Admin `/cms/team-members` atau integrasi publik Team Directory.
 
 - Daftar, create, edit, reorder, publish, unpublish, dan archive memakai endpoint serta permission eksplisit pada kontrak API. Hide/disable action di UI hanya affordance; backend tetap wajib menegakkan authorization.
 - Draft disimpan sebagai revision immutable baru dengan `expectedRevisionId`; konflik ditampilkan sebagai concurrency conflict dan tidak boleh overwrite diam-diam.
@@ -171,7 +171,7 @@ Alur dan endpoint pada subsection ini adalah kontrak target dengan backend Team 
 - Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya asset CLEAN dapat di-attach. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima storage key/URL dari user.
 - `roleLabel`, statistik, credentials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan credentials terverifikasi oleh platform.
 
-### 6.3 Kontrak wire runtime Team Directory pada PR #137
+### 6.3 Kontrak wire runtime Team Directory pada `main`
 
 - Gunakan kontrak aktual di [Kontrak API CMS/Catalog, bagian wire runtime CMS–Media](../api/api-contracts-cms-catalog-scheduling-v1.md). Semua Admin route menggunakan session cookie; browser request harus menyertakan `credentials: include`. Ambil `csrfToken` dari `GET /api/v1/auth/me` setelah sesi aktif dan simpan hanya di memory; mutasi wajib menyertakan `X-CSRF-Token` dari sesi Admin yang sama. Jangan menyimpan session cookie/token di localStorage atau sessionStorage.
 - Envelope Team Directory dan CMS Page adalah `{ data, meta }`; collection Team Directory memakai `meta.page`, `meta.pageSize`, `meta.totalItems`, `meta.totalPages`, dan `meta.requestId`. CMS Media mengembalikan object/list langsung tanpa envelope `data/meta`. Jangan menggunakan satu parser response yang mengasumsikan semua domain punya envelope identik.
@@ -185,7 +185,7 @@ Alur dan endpoint pada subsection ini adalah kontrak target dengan backend Team 
 
 ## 7. Integrasi media Admin SG-008
 
-Route CMS/Catalog Media yang dicantumkan pada bagian ini tersedia pada backend PR #137, bukan `origin/main`. Bagian ini adalah kontrak integrasi target; ia tidak membuktikan runtime Media atau uploader frontend tersedia pada `main`.
+Route CMS/Catalog Media yang dicantumkan pada bagian ini tersedia pada backend `main` setelah PR #137 di-merge. Repository frontend terpisah belum memiliki Media Library Admin atau uploader yang terintegrasi; bagian ini tetap menjadi kontrak implementasi UI.
 
 ### 7.1 Pustaka media CMS
 
@@ -207,7 +207,7 @@ Route CMS/Catalog Media yang dicantumkan pada bagian ini tersedia pada backend P
 ### 7.3 Lampiran Payment, Refund, dan Finance
 
 - Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.
-- Pada `origin/main`, M3B2 menyediakan subset route RefundPayoutException termasuk pembuatan proof upload intent, keputusan, dan pembacaan proof; route penyelesaian upload (`complete`) berada pada PR #137. Backend Finance/reconciliation juga hanya subset dan tidak membuktikan dashboard Finance atau integrasi UI.
+- Pada `main`, M3B2 menyediakan route RefundPayoutException termasuk pembuatan proof upload intent, penyelesaian upload (`complete`), keputusan, dan pembacaan proof melalui Media Runtime. Backend Finance/reconciliation tetap subset dan tidak membuktikan dashboard Finance atau integrasi UI.
 - Pada NUN V1, Refund menggunakan REFUND_PROOF dan Finance menggunakan EXPENSE_ATTACHMENT; purpose dan visibility RESTRICTED ditetapkan server. PAYMENT_PROOF merupakan ekstensi generic pembayaran manual dan tidak aktif untuk pembayaran pelanggan NUN V1 yang memakai Midtrans.
 - UI menampilkan metadata aman dan status scan, bukan preview publik atau URL permanen.
 - Pembacaan binary memerlukan permission dan resource scope khusus. Hak melihat metadata tidak otomatis memberi hak membaca file.
@@ -370,7 +370,7 @@ Bagian ini melengkapi kontrak website publik/Admin. Endpoint identity yang terca
 
 ## Spesifikasi Integrasi Frontend Admin — Identity, Session, dan Staff Lifecycle V1
 
-> Status: kontrak integrasi frontend target; Admin frontend belum dianggap tersedia pada baseline `main`. Invitation/password-reset backend tersedia pada `main` melalui PR #131; IAM-014 role catalog/assignment read dan grant/revoke ADMIN serta First Owner bootstrap command berada pada branch PR #137 dan belum merge. UI Admin, provisioning deployment, serta E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
+ > Status: kontrak integrasi frontend target; repository frontend terpisah memiliki halaman Login dan shell Dashboard, tetapi belum memiliki alur Admin terproteksi atau UI staff management. Backend `main` memiliki invitation/password-reset, IAM-014 role catalog/assignment read dan grant/revoke ADMIN, serta First Owner bootstrap command setelah PR #137 di-merge. Provisioning deployment dan E2E tetap pekerjaan terpisah. Dokumen ini mendefinisikan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` yang ditetapkan pada Kontrak API V1. Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
 
 ### 1. Otoritas dan batas
 
@@ -513,7 +513,7 @@ Acceptance checklist ini melengkapi, bukan menggantikan, backend test IAM-PASS, 
 
 ### 10. Batas implementasi
 
-Seluruh route invitation, password recovery/change, staff lifecycle, session revoke-all, dan Admin RBAC yang belum tersedia pada `main` tetap target contract. UI tidak boleh menganggapnya dapat dipanggil sebelum backend, migration, secure delivery, authorization, audit, dan integration tests tersedia. Dokumen ini tidak mengubah baseline runtime.
+Invitation/password reset dan IAM-014 role assignment telah tersedia pada backend `main`; password change, staff directory, suspend/reactivate/disable, dan session revoke-all tetap target sampai route, authorization, audit, dan integration tests tersedia. First Owner bootstrap adalah deployment command, bukan UI Admin route. Repository frontend belum mengimplementasikan UI atau integrasi protected-session untuk kemampuan tersebut.
 
 ## Sitemap, URL, SEO, dan route acceptance
 
@@ -723,7 +723,7 @@ Ketentuan:
 
 ### 5. Kontrak API target
 
-Path berikut telah diimplementasikan pada branch PR #137 dan menjadi kontrak runtime yang harus direkonsiliasi dengan OpenAPI/API contract. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan, atau ID published pointer yang sama untuk mengaktifkan kembali profil INACTIVE; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
+Path berikut telah diimplementasikan pada backend `main` setelah PR #137 di-merge dan menjadi kontrak runtime yang harus direkonsiliasi dengan OpenAPI/API contract. Setiap save draft membuat revision immutable baru; `expectedRevisionId` harus sama dengan current draft pointer (null jika belum ada draft). Publish memakai ID draft yang akan dipublikasikan, atau ID published pointer yang sama untuk mengaktifkan kembali profil INACTIVE; unpublish memakai `expectedPublishedRevisionId` agar tidak menurunkan revision yang sudah berubah.
 - `GET /public/pages/{teamDirectorySlug}`: snapshot Page published dengan `templateKey=TEAM_DIRECTORY`, heading, intro, dan teamSummary editorial.
 - `GET /public/team-members`: kartu profil ACTIVE/published saja, filter kategori, pagination, dan urutan tampilan; tidak mengembalikan header/intro/teamSummary.
 
@@ -781,11 +781,11 @@ Semua endpoint Admin memerlukan session dan permission eksplisit. Public endpoin
 
 ### 10. Dependensi dan status implementasi
 
-Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Application, Authorization, Media, Frontend integration, Testing, dan Readiness. Schema `main` sebelumnya hanya memiliki CrewProfile operasional; PR #137 kini menambahkan aggregate profil publik berversi secara additive. Karena itu:
+Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Application, Authorization, Media, Frontend integration, Testing, dan Readiness. Schema `main` kini memiliki aggregate profil publik berversi `TeamMemberProfile` yang terpisah dari CrewProfile operasional setelah PR #137 di-merge. Karena itu:
 - Jangan menyimpan profil publik langsung ke CrewProfile hanya demi menghindari migration.
 - Jangan membuat asumsi bahwa Page CMS generic otomatis memenuhi kebutuhan profil terstruktur, filter, urutan, dan revision lifecycle.
-- Migration additive dan Prisma model berada di PR #137; CI harus membuktikan schema, FK, trigger, dan SQL behavior pada exact HEAD.
-- Runtime Admin/Public, revision lifecycle, preview, asosiasi media, public delivery gate, cache invalidation event, permission catalog, audit, dan CMS Page `TEAM_DIRECTORY` backend telah tersedia pada branch PR #137. Sisa acceptance mencakup role mapping deployment yang diverifikasi, UI Admin/website, E2E upload-to-public-delivery, serta bukti provider/staging. PR tidak boleh dinyatakan selesai hanya berdasarkan unit test, PostgreSQL lifecycle integration, dan SQL behavior assertions.
+- Migration additive dan Prisma model TeamMemberProfile telah berada pada `main` melalui PR #137; CI harus membuktikan schema, FK, trigger, dan SQL behavior pada exact HEAD.
+- Runtime Admin/Public, revision lifecycle, preview, asosiasi media, public delivery gate, cache invalidation event, permission catalog, audit, dan CMS Page `TEAM_DIRECTORY` backend telah tersedia pada `main` setelah PR #137 di-merge. Sisa acceptance mencakup role mapping deployment yang diverifikasi, UI Admin/website, E2E upload-to-public-delivery, serta bukti provider/staging. PR tidak boleh dinyatakan selesai hanya berdasarkan unit test, PostgreSQL lifecycle integration, dan SQL behavior assertions.
 
 ## Context and provenance migrated from Spesifikasi Modul Profil Tim dan Pemandu — V1
 
@@ -793,4 +793,4 @@ Modul memerlukan perubahan lintas Product, Domain, Database, API, CMS Applicatio
 
 # Spesifikasi Modul Profil Tim dan Pemandu — V1
 
-> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Pada PR #137 sudah tersedia schema/migration additive, TeamMemberProfile service dan endpoint Admin/Public, validasi revision, asosiasi media, publish lifecycle, public safe-media delivery, serta cache invalidation event. Perubahan belum di-merge. Preview metadata dan endpoint streaming binary safe variant yang tetap terikat session/permission Admin sudah ditambahkan. Kontrak adapter storage untuk streaming exact derived object version sudah ditetapkan, tetapi bukti provider/staging belum tersedia. UI dan E2E upload-to-public-delivery masih harus dituntaskan. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
+> Status: tambahan scope V1 yang disetujui Owner untuk ZiroCraft Core / NUN ADVENTURE pada 10 Desember 2026. Pada `main` setelah PR #137 di-merge sudah tersedia schema/migration additive, TeamMemberProfile service dan endpoint Admin/Public, validasi revision, asosiasi media, publish lifecycle, public safe-media delivery, serta cache invalidation event. Preview metadata dan endpoint streaming binary safe variant yang tetap terikat session/permission Admin sudah ditambahkan. Kontrak adapter storage untuk streaming exact derived object version sudah ditetapkan, tetapi bukti provider/staging belum tersedia. UI dan E2E upload-to-public-delivery masih harus dituntaskan. Tidak mengubah keputusan operasional bahwa roster penugasan kru per Departure tetap sederhana dan koordinasinya dilakukan di luar Core.
