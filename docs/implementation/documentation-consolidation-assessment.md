@@ -1483,3 +1483,13 @@ schema-design-reconciliation-identity-and-roster.md has been compared against D3
 - Roster aggregate/constraints/permission/CSRF/acceptance/status have been absorbed into D3/D4/D5/D6/D7/D8/D10/T.
 - Booker nonblank integrity check is in D4 DDL; CI/status note is provenance, not a new schema contract.
 The standalone file contains no identified unique active contract beyond already absorbed D4/D8 target design; it remains only as provenance pending approved source cleanup.
+
+## 6.55 Media Runtime implementation plan consolidation
+
+media-runtime-implementation-plan.md sebelumnya mengulang runtime architecture, API routes, file/storage policy, current PR #137 status, dan outstanding runtime checklist yang sudah dimiliki D9 parent, D5, D10, dan T. Dokumen ini dipadatkan dari 141 menjadi 51 baris menjadi implementation sequence dan per-environment activation gates saja:
+- D9 parent menjadi satu-satunya runtime contract.
+- D5 menjadi satu-satunya route/DTO contract.
+- D10 memiliki acceptance/release evidence.
+- T memiliki progress/blocker/PR/commit/test status.
+- Implementation plan mempertahankan urutan preflight, local runtime verification, domain integration, Finance/Refund scope, frontend, dan per-environment activation.
+- Scope NUN V1 diperjelas: tidak ada customer payment-proof upload/PaymentSubmission, generic Booking/Participant retention, Finance archive/original-delete worker, atau generic Legal Hold runtime. MediaAsset-only RetentionSubject/Assignment, cleanup, dan Legal Hold tetap berlaku sesuai D9 parent.
