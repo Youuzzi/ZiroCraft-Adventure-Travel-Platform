@@ -99,7 +99,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 
 ### 4.3 Gerbang CI dan rilis
 
-Workflow CI wajib memvalidasi install/toolchain, Prisma schema/client, migration dan catalog assertions, PostgreSQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, typecheck, test, serta build sesuai pipeline repository. Cakupan aktual workflow, exact SHA, dan hasil run dicatat pada Implementation Progress. CI yang lulus adalah syarat merge, bukan bukti bahwa deployment production sudah siap.
+Kriteria quality/CI dan acceptance release dimiliki D10 — [Strategi Testing Backend](../testing/TestingStrategy.md). Setiap merge tetap mensyaratkan CI lulus pada exact candidate SHA sesuai kebijakan repository; hasil run, cakupan, PR, dan SHA dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md). Kelulusan CI bukan bukti deployment production siap.
 
 ## 5. Health dan perilaku runtime
 
