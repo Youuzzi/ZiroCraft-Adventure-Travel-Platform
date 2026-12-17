@@ -225,55 +225,22 @@ Legal Hold hanya menangguhkan deletion pada subject tertaut selama case aktif. B
 | `audit_events` | `id uuid`, `actor_type varchar(24)`, `actor_user_id uuid`, `actor_reference varchar(160)`, `action varchar(120)`, `entity_type varchar(80)`, `entity_id uuid`, `subject_type varchar(40)`, `subject_id uuid`, `request_id varchar(128)`, `outcome varchar(16)`, `reason text`, `legal_basis_reference varchar(240)`, `source_ip inet`, `user_agent text`, `before_data jsonb`, `after_data jsonb`, `metadata jsonb`, `created_at timestamptz` | actor_type/outcome/action/created_at wajib; HUMAN mewajibkan actor_user_id dan actor_reference NULL; SYSTEM_WORKER/PROVIDER/BOOTSTRAP mewajibkan actor_user_id NULL dan actor_reference terisi; subject pair nullable tetapi harus berpasangan; request_id nullable untuk non-HTTP event dengan correlation reference pada metadata | append-only; SUCCESS/DENIED/FAILED; payload allowlist per action, redaksi PII/secrets; metadata tidak boleh menyimpan credential, full PII, evidence, storage key atau raw provider payload |
 | `app_settings` | `id uuid`, `setting_key varchar(120)`, `setting_value jsonb`, `updated_by_user_id uuid`, `updated_at timestamptz` | actor nullable saat bootstrap | UNIQUE setting_key; tidak menyimpan secret; `identity.bootstrap.owner.completed` hanya marker non-secret + operation reference, bukan credential |
 
-## 9. Keputusan desain skema dan input aktivasi
+## 9. Ownership keputusan dan batas input eksternal
 
-### Keputusan yang sudah ditetapkan
+D2 adalah satu-satunya sumber keputusan bisnis NUN; D3 memiliki aggregate, lifecycle, relasi, dan invariant domain; D4 hanya menetapkan representasi fisik serta batas jaminan PostgreSQL. Identitas/PII dan Legal Hold policy dimiliki D8; runtime retention, MediaAsset, dan provider/storage gates dimiliki D9.
 
-1. **Package untuk Departure:** `price_package_id` wajib untuk Departure standar dan boleh null hanya untuk Departure Private Trip khusus yang sumber harganya adalah PrivateTripOffer pada Booking.
-2. **Composite FK:** gunakan FK komposit untuk pasangan ID/produk, package, Booking, dan Offer jika relasi harus selalu cocok. Untuk CapacityAllocation gunakan FK independen ke Booking dan Departure; allocation RELEASED adalah histori lintas Departure. Kecocokan Departure hanya diwajibkan bagi allocation ACTIVE melalui transaksi yang mengubah Booking dan allocation secara atomik.
-3. **Sumber harga Booking:** CHECK tepat satu dari `price_package_id` atau `private_trip_offer_id`; validasi transaksi memastikan tipe produk, pemilik, status offer, dan jadwal cocok.
-4. **Jumlah peserta:** `Booking.participant_count` adalah snapshot jumlah BookingParticipant yang dibuat saat checkout dan tidak berkurang ketika peserta menjadi CANCELLED atau FORFEITED. Status peserta menentukan eligibility operasional. `CapacityAllocation.capacity_units` dipisahkan dari snapshot jumlah peserta dan hanya dapat disesuaikan melalui aksi Admin terotorisasi serta audit; tidak ada transfer slot otomatis. Reconciliation memeriksa konsistensi snapshot Booking, status peserta, dan allocation tanpa mengubah jumlah awal Booking.
-5. **Aritmetika uang:** CHECK lokal digunakan untuk nilai/rumus per baris; penjumlahan lintas baris snapshot/offer dijaga use case dan reconciliation.
-6. **Payment stages:** FULL eksklusif dari DEPOSIT/BALANCE. Lock PaymentObligation dan validasi himpunan tahap tetap diperlukan selain unique index.
-7. **Refund ceiling:** persetujuan mengunci PaymentObligation dan PaymentTransaction sumber. Total refund yang sudah disetujui/selesai dibatasi terhadap pembayaran bersih pada tingkat kewajiban dan tidak boleh melampaui transaksi sumber.
-8. **Rentang kebijakan:** validasi tumpang tindih dilakukan saat aktivasi kebijakan dengan lock pada policy; belum memerlukan extension PostgreSQL tambahan.
-9. **Notification retry:** `notification_deliveries` adalah parent satu delivery per pesan/penerima/kanal; setiap percobaan disimpan append-only pada `notification_delivery_attempts`.
-10. **Idempotensi:** gunakan `idempotency_records` lintas use case mutatif, dengan scope operasi + identitas pemanggil dan UNIQUE (scope, idempotency_key).
-11. **Offer revision:** `revision_number` unik per `private_trip_request_id`; hanya satu revisi pada satu request boleh berstatus ACCEPTED. Offer yang telah diterima tidak boleh diedit; perubahan material membuat revisi baru.
-12. **Operator cancellation:** `departure_cancellation_events` dan `departure_cancellation_resolutions` mencatat pembatalan oleh NUN serta pilihan per Booking: FULL_REFUND atau RESCHEDULE tanpa biaya tambahan.
-13. **Manifest:** query/view aktif hanya untuk operasi; saat Departure ditutup dibuat immutable `departure_history_records` + `departure_history_participants`, menyimpan referensi peserta terdaftar.
-14. **Identifier:** Booking/Participant/Payment Transaction/Departure Reference terpisah; UUID internal + reference unik/stabil; payment bukan participant identity.
-15. **Storage/retention:** operational DB, departure history, restricted evidence archive terpisah; Legal Hold menangguhkan deletion hanya untuk subject yang tercakup.
+Keputusan DP/FULL, refund, reschedule, H-3, peserta WNI-only, dan operasi manifest tidak didefinisikan ulang di D4. D4 hanya mencatat CHECK/FK/index yang benar-benar tersedia serta target additive yang sudah diberi label. Retention minimum 12 bulan kalender setelah trip selesai adalah keputusan D2; dasar hukum dan kategori retensi finansial tetap harus disetujui NUN/legal owner sebelum policy terkait diaktifkan. Detail merchant/provider Midtrans adalah input onboarding runtime dan tidak membuktikan integrasi sudah tersedia pada schema atau deployment.
 
-### Input eksternal yang belum memblokir desain skema
+## 10. Provenance perubahan schema SG-001 pada main
 
-1. Durasi retensi per kategori PII/evidence serta dasar hukum dan kewenangan Legal Hold yang wajib dipenuhi NUN sebelum policy retensi production diaktifkan.
-2. Persyaratan dokumen/data peserta tambahan untuk tujuan atau izin tertentu, hanya jika NUN menunjukkan ketentuan resmi spesifik dari otoritas terkait.
-3. Materi onboarding yang bukan keputusan schema: redaksi final kebijakan refund untuk CMS, kontak resmi, identitas visual/logo, dan dokumen merchant Midtrans.
+Migration SG-001 dan follow-up M1A/M1B telah digabung ke `main`; ini bukan klaim production deployment. Rincian field terkini berada pada tabel kanonis §5–§7. Perubahan penting yang harus tetap terbaca pada baseline:
 
-Kebijakan komersial DP/FULL, refund, reschedule, H-3, identitas peserta, dan batas operasional NUN dimiliki oleh [Register Keputusan Bisnis D2](../business/client-decisions-and-open-items.md). D4 hanya mencatat konsekuensi physical schema yang sudah tersedia atau target additive yang disetujui; jangan mengubah keputusan bisnis menjadi CHECK universal jika policy tersebut hanya berlaku pada instalasi NUN. Invariant aggregate dan transaction boundary berada pada [D3](./domain-model-and-data-ownership.md), sedangkan kontrol PII/identity berada pada D8.
-
-## 10. Perubahan schema SG-001 pada main
-
-> Bagian ini menjelaskan migration Prisma/SQL SG-001 yang telah digabung ke main melalui PR #40; ini bukan klaim bahwa migration telah diterapkan pada production. Rincian kanonis: [Business Workflow D2](../business/business-workflows.md), [Domain Model D3](./domain-model-and-data-ownership.md), [Kontrak API D5](../api/api-contracts-booking-payment-v1.md), dan [Identity/Security D8](../implementation/identity-security-implementation-specification.md).
-
-### Perluasan tabel yang sudah ada
-
-| Tabel | Field/perubahan SG-001 pada main | Catatan |
-|---|---|---|
-| `bookers` | Field `email` dan `phone` tetap nullable secara fisik untuk kompatibilitas data legacy | Deferred guard checkout V1 mewajibkan keduanya tidak kosong; jangan mengarang data kontak legacy |
-| `bookings` | `checkout_intake_version smallint`, `data_attested_by_booker boolean`, `data_attested_at timestamptz`, `attestation_text_version varchar(40)` | Versi legacy 0; versi V1 1 mewajibkan satu attestation tingkat Booker. Aktor berasal dari `booker_id`; timestamp dan versi teks dibuat server |
-| `booking_participants` | `checkout_participant_slot_id uuid`, `date_of_birth date`, `gender_code varchar(24)`, `registered_address_ciphertext bytea`, `hiking_booking_code varchar(100)`, `emergency_contact_relationship varchar(80)`, `health_notes_ciphertext bytea` (nullable), `intake_schema_version smallint` | Versi legacy 0 tetap nullable; versi V1 1 mewajibkan slot, NIK/alamat terenkripsi, DOB, gender MALE/FEMALE, hiking code, dan emergency contact. Tidak ada attestation peserta atau field nationality |
-| `restricted_evidence_records` | Composite FK `(participant_id, booking_id)` → `booking_participants(id, booking_id)`; constraint pasangan/unique KTP_FRONT telah dihapus melalui M1A; jangan membuat ulang dependency KTP pada checkout NUN; tidak ada evidence foto KTP per peserta | Mencegah asosiasi evidence lintas Booking; tidak ada evidence KTP_FRONT untuk peserta NUN V1 |
-
-### Tabel checkout dan peserta
-
-| Tabel | Tujuan dan field utama | Constraint wajib |
-|---|---|---|
-| `public_checkout_contexts` | `id uuid`, `context_token_hash bytea`, `checkout_kind varchar(32)`, `departure_id uuid`, `private_trip_offer_id uuid`, `booking_id uuid`, `participant_count integer`, `status varchar(24)`, `expires_at timestamptz`, `absolute_expires_at timestamptz`, `last_activity_at timestamptz`, `completed_at timestamptz`, `created_at timestamptz`, `updated_at timestamptz` | departure/offer/booking/completed_at nullable sesuai lifecycle; tepat satu typed target; UNIQUE token hash dan Booking; tepat satu target; target/count/token/absolute expiry immutable; status completed/Booking binding/completed_at immutable; completion guard memvalidasi Booking V1 yang sesuai dan jumlah slot peserta; tidak mensyaratkan upload atau evidence claim |
-| `checkout_participant_slots` | `id uuid`, `checkout_context_id uuid`, `slot_number integer`, `created_at timestamptz` | NOT NULL; UNIQUE(context,slot), UNIQUE(id,context); tanpa PII; immutable setelah diterbitkan; satu BookingParticipant dapat merujuk setiap slot |
-
-**Catatan historis SG-001 sebelum M1A/M1B:** migration awal pernah menambahkan deferred evidence/context guards dan CHECK rentang DP yang luas. M1A telah menghapus dependency evidence/KTP dari checkout; M1B telah mengganti rentang DP dengan CHECK equality tepat 50%. Kondisi aktif `main` tidak mensyaratkan upload/evidence dan hanya menerima DP 50% atau FULL 100%.
+- `bookers.email` dan `phone` tetap nullable secara fisik untuk data legacy; deferred checkout guard mewajibkan keduanya tersedia untuk checkout V1.
+- `bookings` memiliki `checkout_intake_version`, `data_attested_by_booker`, `data_attested_at`, dan `attestation_text_version`; attestation dilakukan satu kali oleh Booker, timestamp/versi teks ditetapkan server.
+- `booking_participants` memiliki `checkout_participant_slot_id`, DOB, gender, encrypted NIK/reference, `registered_address_ciphertext`, hiking/SIMAKSI code, emergency contact, optional encrypted health notes, dan `intake_schema_version`. NIK/address tidak disimpan plaintext; tidak ada nationality field atau foto KTP.
+- `restricted_evidence_records` mempertahankan composite FK participant+Booking untuk mencegah asosiasi lintas Booking. M1A menghapus KTP_FRONT-specific CHECK/index dan upload dependency; generic RestrictedEvidence tetap terpisah dari checkout.
+- `public_checkout_contexts` dan `checkout_participant_slots` tetap merupakan binding anonim dan slot peserta. Deferred completion guard hanya memvalidasi Booking target/count, Booker/participant completeness, dan jumlah slot tepat; tidak mensyaratkan upload atau evidence claim.
+- Populated-database preflight M1A harus mengklasifikasikan artefak KTP/upload historis, retention, dan Legal Hold sebelum deployment klien. Jangan menghapus object historis otomatis atau membuat migration cleanup KTP kedua.
 
 ## 11. Baseline purpose MediaAsset SG-008 yang sudah diimplementasikan — digabung ke main
 
@@ -291,18 +258,14 @@ Model Prisma dan penegakan SQL SG-008 telah diimplementasikan pada `main` melalu
 
 Runtime penyimpanan/scanner media, preflight database/storage target yang sudah terisi, konfigurasi akun dan webhook Midtrans, bukti kemampuan staging, serta aktivasi produksi masih menjadi gerbang yang harus dipenuhi.
 
-## 12. Keputusan schema SG-003 / SG-004 saat ini
+## 12. Status fisik SG-003 dan SG-004
 
-SG-003 tidak memiliki kebutuhan persistence operasional PRE_TRIP; jangan menambahkan DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active hanya untuk PRE_TRIP.
+- SG-003 tidak menambahkan persistence PRE_TRIP. Jangan membuat DeparturePreparation, DeparturePreparationChecklistRecord, atau ChecklistItem.is_active untuk menghidupkan workflow PRE_TRIP yang tidak digunakan pada Core V1.
+- Roster kru Departure sederhana telah tersedia di `main` melalui M2E: `departure_crew_roster_entries`, FK ke Departure/CrewProfile/User, normalized-role uniqueness, role/version checks, dan history snapshot. Tidak diperlukan migration roster tambahan. Kontrak operasi sederhana dan batas tanpa crew confirmation/overlap automation dimiliki D2/D3; detail runtime/UI dimiliki D7/D9.
 
-Persistence SG-004 untuk roster kru Departure sederhana telah tersedia pada `main` melalui M2E, termasuk `departure_crew_roster_entries`, field/constraint roster, FK Departure/CrewProfile/User, normalized-role uniqueness, dan version safeguard. Tidak diperlukan migration persistence roster tambahan. Field dan kontrak operasional dijelaskan pada [Spesifikasi Roster Kru Departure Sederhana](../implementation/departure-crew-roster-specification.md). Jangan menambahkan state lifecycle DepartureCrewAssignment, katalog CrewRole, metadata trigger overlap, atau source link dari rencana ke fakta aktual. `crew_assignments` yang terikat pada eksekusi tetap terpisah sebagai schema yang sudah ada, tetapi tidak digunakan/dibuat oleh runtime atau API NUN V1; deferred di luar scope roster sederhana.
+## 13. Manifest dan Departure History — physical boundary
 
-## 13. Kontrak manifest dan riwayat Departure
-
-Manifest aktif merupakan read model dari Booking yang telah dikonfirmasi, BookingParticipant terkait, dan CapacityAllocation yang eligible. Manifest tidak memerlukan tabel attendance terpisah. Core V1 tidak mencatat check-in, hadir/tidak hadir, atau hasil keberangkatan aktual. NUN menangani konfirmasi kehadiran personal dan koordinasi peserta di luar Core.
-
-Kolom nullable `was_present`, `actually_departed`, dan `attendance_recorded_at` yang sudah ada pada `departure_history_participants` tetap menjadi bagian dari schema fisik saat ini. Kolom tersebut tidak diisi oleh manifest V1 atau alur konfirmasi Booking dan bukan kontrak attendance aktif. Jangan menambahkan tabel attendance operasional atau migration baru terkait attendance.
-
+Manifest aktif adalah read model dari Booking, BookingParticipant, dan CapacityAllocation eligible; tidak ada tabel attendance operasional pada Core V1. Kolom nullable legacy `was_present`, `actually_departed`, dan `attendance_recorded_at` tetap ada pada `departure_history_participants`, tetapi tidak diisi oleh manifest/Booking confirmation dan bukan kontrak attendance aktif. Jangan menambah attendance migration; SOP konfirmasi kehadiran tetap di luar Core.
 
 ## 14. Batas jaminan PostgreSQL dan lapisan aplikasi
 
