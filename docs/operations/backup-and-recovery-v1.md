@@ -1,6 +1,6 @@
 # Spesifikasi Backup dan Recovery V1
 
-> Status: kontrak target V1. PR #137 menambahkan perintah backup lokal manual `backup:runtime create` dan `verify` untuk recovery set PostgreSQL + Media Storage terenkripsi, dengan maintenance confirmation dan pemeriksaan integritas artifact. Ini belum merupakan backup production lengkap: scheduler, off-site replication, CMS backup history/manual export, controlled restore automation, PITR, dan restore drill belum tersedia. Provider hosting, penyimpanan off-site, jadwal final, retensi backup, RPO, dan RTO belum dipilih.
+> Status: kontrak backup/recovery V1. `main` setelah PR #137 di-merge menyediakan perintah backup lokal manual `backup:runtime create` dan `verify` untuk recovery set PostgreSQL + Media Storage terenkripsi, dengan maintenance confirmation dan pemeriksaan integritas artifact. Ini belum merupakan backup production lengkap: scheduler, off-site replication, CMS backup history/manual export, controlled restore automation, PITR, dan restore drill belum tersedia. Provider hosting, penyimpanan off-site, jadwal final, retensi backup, RPO, dan RTO belum dipilih.
 
 ## 1. Tujuan dan batas
 
@@ -138,7 +138,7 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 
 ## 11. Runtime lokal tahap pertama
 
-Command backend awal tersebut tersedia pada branch PR #137, bukan `origin/main`, melalui `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`. Source `origin/main` tidak memuat `apps/api/src/commands/backup-runtime.ts`; jangan menyatakan command ini tersedia pada baseline `main`.
+Command backend awal tersedia pada `main` melalui `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`. Source `apps/api/src/commands/backup-runtime.ts` dan pemeriksaan CI backup runtime telah berada pada `main` setelah PR #137 di-merge.
 
 - `create` menjalankan `pg_dump` format custom untuk database instalasi dan `tar` untuk direktori `MEDIA_STORAGE_ROOT`.
 - Kedua artifact dienkripsi menggunakan AES-256-GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`; manifest memuat installation ID, backup ID, waktu, ukuran, SHA-256 plaintext/ciphertext, nonce, authentication tag, dan HMAC manifest.
