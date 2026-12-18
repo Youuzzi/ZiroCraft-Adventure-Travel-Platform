@@ -5,7 +5,7 @@
 
 > Status: **rekonsiliasi desain dan status implementasi.** M1A KTP cleanup, M1B Booker non-blank CHECK, dan M2E Departure Crew Roster telah tersedia pada `main`; bagian roster mendokumentasikan model/kontrak yang sudah diterapkan, bukan migration target baru. Generic identity-document policy lintas instalasi tetap menjadi target engineering terpisah. Dokumen ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production.
 
-> **Status tracking:** PR/migration/test references di sini adalah provenance untuk keputusan dan implementasi schema/roster yang dinyatakan; status progres lintas modul terkini berada pada [Implementation Progress Checklist](./implementation-progress-checklist.md). Dokumen ini tetap canonical untuk rincian rekonsiliasi identity/roster, dan sumber ini tetap `PARTIAL` pada crosswalk sampai catatan yang ditahan selesai ditangani sesuai tahapnya.
+> **Status tracking:** PR/migration/test references di sini adalah provenance untuk keputusan dan implementasi schema/roster yang dinyatakan; status progres lintas modul terkini berada pada [Implementation Progress Checklist](./ImplementationProgress.md). Dokumen ini tetap canonical untuk rincian rekonsiliasi identity/roster, dan sumber ini tetap `PARTIAL` pada crosswalk sampai catatan yang ditahan selesai ditangani sesuai tahapnya.
 
 ## 1. Temuan dan keputusan desain
 
