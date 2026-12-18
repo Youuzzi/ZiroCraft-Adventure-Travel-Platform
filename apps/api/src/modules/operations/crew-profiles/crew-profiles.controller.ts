@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from '../../identity-access/auth/auth.types.js
 import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
+import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
 import { CreateCrewProfileDto } from './dto/create-crew-profile.dto.js';
 import { DeactivateCrewProfileDto } from './dto/deactivate-crew-profile.dto.js';
 import { UpdateCrewProfileDto } from './dto/update-crew-profile.dto.js';
@@ -45,6 +46,7 @@ export class CrewProfilesController {
   }
 
   @Post()
+  @UseGuards(CsrfGuard)
   @RequirePermissions('crew.manage')
   create(
     @Body() body: CreateCrewProfileDto,
@@ -56,6 +58,7 @@ export class CrewProfilesController {
   }
 
   @Put(':crewProfileId')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('crew.manage')
   update(
     @Param('crewProfileId', ParseUUIDPipe) id: string,
@@ -68,6 +71,7 @@ export class CrewProfilesController {
   }
 
   @Post(':crewProfileId/deactivate')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('crew.manage')
   deactivate(
     @Param('crewProfileId', ParseUUIDPipe) id: string,
