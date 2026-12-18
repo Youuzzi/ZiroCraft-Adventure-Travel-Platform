@@ -1,5 +1,8 @@
 # Rencana Kerja Implementasi V1 — Schema dan Runtime
 
+> **Status sumber:** dipulihkan dari baseline `main` untuk crosswalk dan provenance. Urutan implementasi V1 dan dependency sequencing setelah Docs-First. Dokumen ini bukan sumber status implementasi terkini dan tidak boleh mengesampingkan D1–D10 atau T. Untuk status/evidence terbaru, gunakan [Implementation Progress](./ImplementationProgress.md).
+
+
 > **Gerbang wajib:** pekerjaan runtime modul bisnis belum boleh dimulai sampai audit seluruh dokumentasi selesai, seluruh modul memiliki spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling konsisten, serta dokumen otoritatif disetujui. Rencana ini adalah urutan implementasi setelah tahap Docs-First ditutup; bukan izin untuk mulai coding sekarang.
 
 > **Status tracking:** tabel workstream dan urutan di dokumen ini merupakan rencana/provenance sumber, bukan tracker progres aktif. Status/evidence berjalan berada pada [Implementation Progress Checklist](./implementation-progress-checklist.md). Workplan tetap dipertahankan sebagai sumber sequencing yang dirujuk blueprint; sumber ini tetap `PARTIAL` pada crosswalk.
