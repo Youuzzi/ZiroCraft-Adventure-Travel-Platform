@@ -8,6 +8,7 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
 import { FinanceAdjustmentService } from './finance-adjustment.service.js';
 
@@ -17,6 +18,7 @@ export class FinanceAdjustmentController {
   constructor(private readonly adjustments: FinanceAdjustmentService) {}
 
   @Post()
+  @UseGuards(CsrfGuard)
   @RequirePermissions('finance.adjustment.create')
   @RequireStepUp(300)
   create(
