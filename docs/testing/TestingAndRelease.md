@@ -752,7 +752,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 ### Skenario penerimaan Outbox dan Notifikasi
 
 | Area | Acceptance criteria |
-|---|---|---|
+|---|---|
 | API + PostgreSQL | Source business mutation and OutboxMessage commit in one transaction; rollback leaves neither source mutation nor Outbox row; no worker can observe uncommitted event |
 | PostgreSQL concurrency | `FOR UPDATE SKIP LOCKED`/equivalent lease claim prevents two workers holding the same active lease; parallel workers can claim different eligible rows without starvation |
 | Worker + PostgreSQL | Crashed worker lease expires; another worker safely reclaims row; stale lease owner cannot mark a reclaimed row processed |
@@ -1641,7 +1641,7 @@ Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [Implem
 ### 18.5 Daftar risiko dan kriteria penutupan
 
 | Risiko | Exit criteria |
-|---|---|---|
+|---|---|
 | Runtime/schema existing tidak terintegrasi ke consumer | Reuse runtime yang sudah ada; bukti API/UI/E2E harus menunjukkan consumer benar-benar terhubung. |
 | Frontend repository terpisah dan scaffold belum tentu integrated | Public/Admin API integration, protected session, responsive/accessibility, dan browser E2E pada exact frontend commit. |
 | Booking/Payment/Midtrans belum menjadi workflow end-to-end | Checkout, capacity, Booking transaction, provider sandbox/webhook, reconciliation, participant allocation, and browser E2E lulus. |
