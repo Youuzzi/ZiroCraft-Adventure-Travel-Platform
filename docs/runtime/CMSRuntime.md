@@ -340,7 +340,7 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 
 ## 6. API and authorization contract
 
-Path endpoint pada api-contracts-cms-catalog-scheduling-v1.md tetap menjadi acuan kanonis. Spesifikasi ini menambahkan persyaratan implementasi:
+Route, request/response, dan DTO CMS/Catalog/Scheduling yang kanonis berada pada CMSCatalogAPI.md. Spesifikasi ini menambahkan persyaratan implementasi:
 
 - Setiap route Admin menggunakan SessionAuthGuard + resource permission guard; kepemilikan resource dan revision diperiksa di sisi server.
 - cms.page.preview terpisah dari read dan selalu menggunakan no-store.
