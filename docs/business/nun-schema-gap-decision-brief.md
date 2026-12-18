@@ -2,7 +2,7 @@
 
 > Tujuan: ringkasan referensi agar keputusan bisnis yang memang menjadi kewenangan NUN tidak tercampur dengan keputusan teknis ZiroCraft.
 >
-> Register utama keputusan bisnis adalah [Register Keputusan Bisnis NUN ADVENTURE V1](./client-decisions-and-open-items.md). Dokumen ini tidak membuat keputusan baru dan tidak menggantikan register tersebut. Arsitektur teknis, desain database, kontrak API, kontrol keamanan, batas transaksi, serta pilihan implementasi merupakan tanggung jawab ZiroCraft. Pelacakan kehadiran fisik berada di luar Core V1; manifest peserta diturunkan dari Booking terkonfirmasi dan alokasi kapasitas yang memenuhi syarat.
+> Register utama keputusan bisnis adalah [Register Keputusan Bisnis NUN ADVENTURE V1](./BusinessDecisions.md). Dokumen ini tidak membuat keputusan baru dan tidak menggantikan register tersebut. Arsitektur teknis, desain database, kontrak API, kontrol keamanan, batas transaksi, serta pilihan implementasi merupakan tanggung jawab ZiroCraft. Pelacakan kehadiran fisik berada di luar Core V1; manifest peserta diturunkan dari Booking terkonfirmasi dan alokasi kapasitas yang memenuhi syarat.
 
 ## 1. SG-001 — Booking dan Checkout Publik
 
