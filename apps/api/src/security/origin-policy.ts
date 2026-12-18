@@ -47,3 +47,40 @@ export function createOriginPolicyMiddleware(allowedOrigins: readonly string[]) 
     next();
   };
 }
+
+
+/**
+ * Parse a comma-separated CORS allowlist as concrete serialized HTTP(S) origins.
+ * Paths, credentials, wildcard entries, opaque "null" origins, and non-HTTP schemes
+ * are rejected so a production deployment cannot accidentally widen the trust boundary.
+ */
+export function parseCorsOrigins(value: string | undefined): string[] {
+  const origins = (value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  for (const origin of origins) {
+    if (origin === 'null' || origin.includes('*')) {
+      throw new Error('CORS_ORIGINS entries must be exact HTTP(S) origins; wildcard and null are not allowed');
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(origin);
+    } catch {
+      throw new Error('CORS_ORIGINS entries must be valid exact HTTP(S) origins');
+    }
+
+    if (
+      (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+      parsed.username !== '' ||
+      parsed.password !== '' ||
+      parsed.origin !== origin
+    ) {
+      throw new Error('CORS_ORIGINS entries must be exact HTTP(S) origins without credentials, paths, query, or fragments');
+    }
+  }
+
+  return origins;
+}
