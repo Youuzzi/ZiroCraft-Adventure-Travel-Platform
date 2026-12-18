@@ -277,7 +277,6 @@ Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged rec
 | POST `/public/checkout/contexts` | Publik; dibatasi rate | Header `Idempotency-Key`; `checkoutKind`, typed target (`departureId` atau `privateTripOfferId`), `participantCount`; bila target Private Trip, Request grant cookie + `X-CSRF-Token` | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly dan mengembalikan `csrfToken` hanya untuk Open Trip bootstrap | Open Trip tanpa cookie capability sebelumnya adalah origin-only bootstrap; token terikat cookie context. Private Trip Offer memerlukan Request grant dan token yang terikat pada grant tersebut. Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
 | Tidak ada endpoint input NIK | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1; NIK dikirim sebagai field teks pada payload peserta |
 
-
 Checkout context adalah state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang tidak dapat diubah; perubahan salah satunya mewajibkan pencabutan context lama dan pembuatan context baru. Credential cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Open Trip context bootstrap yang belum memiliki cookie authority sebelumnya memakai exact Origin/Referer, rate limit, anti-abuse, dan Idempotency-Key; response no-store mengembalikan `csrfToken` yang terikat pada cookie context. `POST /public/bookings` mengirim token itu melalui `X-CSRF-Token`. Untuk Private Trip Offer, context creation dan acceptance memakai `X-CSRF-Token` yang terikat pada `PublicPrivateTripRequestAccessGrant`, karena grant Request adalah capability utama; checkout context tetap wajib sebagai binding Offer/participant slots. Semua mutasi cookie-capability memvalidasi token + Origin/Referer. Penerimaan Private Trip juga memerlukan akses penerima Offer yang telah diverifikasi; cookie context saja tidak memberi wewenang menerima Offer.
 
 Lifecycle checkout context hanya mengelola context dan slot peserta. Tidak ada proses unggah, pemindaian, atau penyimpanan foto KTP pada V1.
@@ -490,7 +489,6 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 - Countdown pada browser hanya presentasi; status provider, timestamp provider, dan state backend adalah sumber kebenaran. Browser tidak dapat mengirim timestamp atau status expiry sebagai bukti pembayaran.
 - Status `PaymentObligation` diturunkan dari agregat `PaymentTransaction` yang diakui terhadap gross `amount_due` snapshot; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah gross `amount_due`; `PAID` berarti agregat dana yang diakui telah memenuhi gross `amount_due`. Status ini bukan ukuran `collectibleBalance` setelah lifecycle peserta berubah. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
 
-
 #### 4.1.1 Gross obligation vs collectible balance
 
 `PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal instruksi dan transaksi BALANCE harus sama persis dengan collectibleBalance saat ini. Instruksi lama harus direvoke/supersede bila nilai berubah.
@@ -660,7 +658,6 @@ skenario penerimaan, acceptance scenario, dependency, residual risk, dan release
 
 ### 1. Konvensi domain
 
-- Semua operasi mengikuti standar idempotensi dan optimistic concurrency pada §6; kebutuhan header dan perilaku spesifik tetap dinyatakan pada kontrak setiap endpoint.
 - `expectedRevisionId`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
 
 - Public read hanya mengambil published revision/snapshot. Admin read dapat melihat draft sesuai permission.
@@ -1194,7 +1191,6 @@ Semua cookie-authenticated mutation wajib mengikuti synchronizer-token CSRF cont
 - AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
 - Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
 
-
 ### 2. Operations — Manifest Peserta
 
 #### 2.1 Manifest
@@ -1211,7 +1207,6 @@ Aturan manifest:
 - Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta dilakukan NUN secara personal melalui kanal operasional seperti WhatsApp.
 - Manifest response field allowlist V1 hanya `participantReference`, `bookingReference`, `fullName`, `phoneMasked` (last 4 digits), dan non-PII intake completeness; nomor telepon mentah hanya tersedia melalui scoped participant PII use case terpisah. DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact name/relationship/phone, health/allergy notes, dan free-text special notes tidak boleh muncul pada manifest, list projection, export operasi, atau cache manifest.
 - Full NIK/identity untuk verifikasi offline tidak menjadi field manifest; gunakan use case identitas terpisah dengan `participant.identity.read_full`, fresh MFA step-up, reason, scope Booking/Participant, dan AuditEvent. Manifest tidak menampilkan Restricted Evidence.
-
 
 ### 3. TripExecution dan checklist eksekusi
 
@@ -1299,7 +1294,6 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 | POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | Target; route tidak ditemukan pada subset runtime main | File metadata | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; short-lived upload target; no client purpose |
 | PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | Target; route tidak ditemukan pada subset runtime main | `uploadIntentId` | Intent wajib CLEAN, purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
 | GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` + fresh MFA step-up | Target; route tidak ditemukan pada subset runtime main | Purpose/reason | Exact Expense scope + AuditEvent; private binary no-store; no storage key, archive locator, or permanent URL |
-
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
