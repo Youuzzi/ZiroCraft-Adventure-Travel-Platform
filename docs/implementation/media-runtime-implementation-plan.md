@@ -5,7 +5,7 @@
 
 > Status: **runtime sudah berjalan pada branch PR #137, tetapi belum masuk main dan belum memenuhi seluruh acceptance SG-008.** Database foundation tetap berada di main; PR #137 sedang mengimplementasikan shared Media runtime. Dokumen ini mencatat rencana dan status aktual tanpa mengubah kontrak kanonis purpose, schema, batas API, invariant keamanan, atau kriteria penerimaan.
 
-> **Status tracking:** rincian status PR, test, dan environment di dokumen ini adalah provenance snapshot untuk branch yang disebut; progres implementasi aktif dicatat pada [Implementation Progress Checklist](./implementation-progress-checklist.md). PR #137 tetap terpisah dari `origin/main`; checklist tidak mengubah keputusan integrasi atau acceptance SG-008.
+> **Status tracking:** rincian status PR, test, dan environment di dokumen ini adalah provenance snapshot untuk branch yang disebut; progres implementasi aktif dicatat pada [Implementation Progress Checklist](./ImplementationProgress.md). PR #137 tetap terpisah dari `origin/main`; checklist tidak mengubah keputusan integrasi atau acceptance SG-008.
 >
 > Implementasi runtime telah mendapat otorisasi. Perubahan yang bertentangan dengan kontrak kanonis tetap harus diajukan sebagai discrepancy terpisah dengan bukti dan dampak.
 
@@ -13,14 +13,14 @@
 
 Spesifikasi kanonis yang mengatur implementasi:
 
-- [Desain Isolasi Purpose Media CMS SG-008 V1](./cms-media-purpose-isolation-design.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
-- [Spesifikasi Implementasi Runtime CMS](./cms-runtime-implementation-specification.md) — perilaku publikasi CMS, revision, media, dan delivery publik.
-- [Kontrak API CMS/Catalog/Scheduling V1](../api/api-contracts-cms-catalog-scheduling-v1.md) — route, DTO, response, permission, dan error kanonis.
-- [Matriks Otorisasi Backend](./backend-authorization-matrix.md) — penegakan permission dan resource scope.
-- [Kontrak Integrasi Modul Backend](./backend-module-integration-contracts.md) — kepemilikan modul, port, transaction context, Outbox, dan penanganan kegagalan.
-- [Spesifikasi Pengujian Backend](./backend-testing-specification.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
-- [Spesifikasi Implementasi Runtime Media SG-008](./media-runtime-implementation-specification.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
-- [Spesifikasi Integrasi Frontend SG-001 / SG-008](./frontend-integration-specification.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
+- [Desain Isolasi Purpose Media CMS SG-008 V1](../security/MediaAccessRules.md) — taksonomi purpose, schema, state machine, target binding, locking, migration, keamanan, cleanup, dan penerimaan.
+- [Spesifikasi Implementasi Runtime CMS](../runtime/CMSRuntime.md) — perilaku publikasi CMS, revision, media, dan delivery publik.
+- [Kontrak API CMS/Catalog/Scheduling V1](../api/CMSCatalogAPI.md) — route, DTO, response, permission, dan error kanonis.
+- [Matriks Otorisasi Backend](../security/AccessControl.md) — penegakan permission dan resource scope.
+- [Kontrak Integrasi Modul Backend](../architecture/ModuleContracts.md) — kepemilikan modul, port, transaction context, Outbox, dan penanganan kegagalan.
+- [Spesifikasi Pengujian Backend](../testing/TestingStrategy.md) — bukti unit, PostgreSQL, API, security, concurrency, dan E2E yang diwajibkan.
+- [Spesifikasi Implementasi Runtime Media SG-008](../runtime/MediaRuntime.md) — lifecycle storage/scanner/delivery netral vendor, integrasi API domain, cleanup, keamanan, dan bukti aktivasi.
+- [Spesifikasi Integrasi Frontend SG-001 / SG-008](../frontend/FrontendGuide.md) — perilaku UI/API untuk checkout anonim dengan input NIK tanpa upload KTP, pembayaran, media CMS/Catalog, dan lampiran terbatas.
 - [Traceability Dokumentasi dan Pengujian SG-001 / SG-008](backend-testing-specification.md) — ID skenario pengujian, bukti rilis, serta kriteria perbedaan penyelesaian dokumentasi dan implementasi.
 
 Selama tahap Docs-First, dokumen kanonis boleh direvisi melalui PR dokumentasi yang ditinjau untuk memperbaiki konflik, keputusan baru, atau bukti yang terverifikasi. Setelah kontrak disetujui sebagai baseline implementasi, PR runtime tidak boleh mengubahnya secara diam-diam. Jika kode menunjukkan kontradiksi/kebutuhan baru, hentikan pekerjaan terkait dan ajukan perubahan terpisah dengan bukti, dampak, dan persetujuan.
