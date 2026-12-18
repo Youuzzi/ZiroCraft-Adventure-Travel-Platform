@@ -8,6 +8,10 @@ Identity & Access bertanggung jawab atas login, session, logout, MFA TOTP enroll
 
 Domain lain tidak boleh membaca password hash, session token, MFA secret, recovery code, atau menulis tabel Identity secara langsung. Mereka menggunakan AuthenticatedUser, permission policy, RequireStepUp, dan application interfaces milik Identity.
 
+## 2. Batas ownership dan trust
+
+Identity & Access menjadi satu-satunya pemilik autentikasi, session, MFA, credential, dan role/permission assignment. Domain lain hanya mengonsumsi authenticated context serta authorization interface; domain tidak membaca atau menulis tabel credential/session secara langsung. Trust terhadap proxy, origin, cookie, dan worker mengikuti kontrol eksplisit pada bagian berikutnya dan tidak boleh berasal dari caller-controlled header/body/queue payload.
+
 ## 3. Kontrak sesi dan cookie
 
 ### 3.1 Session token
