@@ -1828,7 +1828,7 @@ Empat sumber baseline diperiksa terhadap D7, D8, D5, dan D10. Sumber-sumber ini 
 | docs/implementation/identity-security-implementation-specification.md (588 baris) | Session/cookie, MFA TOTP/replay, recovery code, step-up, Origin/CORS/CSRF, durable rate limit, key custody, audit, staff lifecycle, password recovery, Owner bootstrap, NIK privacy dan schema reconciliation | D8 SecurityRules.md §§1–15; D8 AccessControl.md; D5 AuthenticationAPI.md; D4 DatabaseDesign.md/DataDictionary.md; D7 FrontendGuide.md §11; D10 TestingStrategy.md §§6–7, 9, 14–15, 19 | Policy, cryptographic/security boundary, permission dan deployment control dimiliki D8; HTTP contract D5; physical facts D4; UX D7; acceptance D10. Materi NIK disatukan di SecurityRules §14, tidak diulang sebagai dokumen security kedua. |
 | docs/implementation/backend-authorization-matrix.md (380 baris) | Actor/principal, installation boundary, public capability access, permission catalog, resource scope, delegation, step-up, decision algorithm, negative authorization, Legal Hold/Retention, Media purpose, Finance | D8 AccessControl.md; D8 SecurityRules.md/MediaAccessRules.md; D5 API; D9 MediaRuntime.md/CMSRuntime.md/PayoutExceptions.md; D10 TestingStrategy.md | Permission/resource scope dan decision algorithm ada pada AccessControl; session/CSRF/MFA/audit pada SecurityRules; media purpose pada MediaAccessRules; route/consumer contract D5/D9; negative acceptance D10. |
 
-### Hasil pemeriksaan detail
+### Detail pemeriksaan frontend, checkout, dan security
 
 - FrontendGuide mencakup checkout context dan slot, Booker/participant form, NIK text-only/no KTP upload, Booker attestation, Open Trip submit, Private Trip Offer acceptance, Midtrans payment journey, error/recovery, Team Directory public/Admin, CMS/Media UI, staff Identity/MFA/RBAC, CrewProfile/Departure Roster, dan sitemap/URL/SEO.
 - D7 secara eksplisit memisahkan consumer behavior dari otoritas API/security dan menempatkan acceptance ownership pada D10. D10 §19 memuat acceptance frontend SG-001, Team Directory, SG-008, Admin Identity, CrewProfile/Roster, dan sitemap.
@@ -1857,7 +1857,7 @@ Delapan sumber baseline diperiksa terhadap target D9 dan owner lintas domain. Op
 | docs/operations/finance-reconciliation-importer.md (78 baris) | D9 FinanceImporter.md; D4; D8; D10 | Dedicated login finance_reconciliation_importer, session_user trigger boundary, 1–1000 rows, normalized input, per-row transaction, idempotency dan audit tercakup. Tidak mengklaim bank/provider parser atau HTTP endpoint. |
 | docs/implementation/operational-readiness-specification.md (362 baris) | D9 OperationalReadiness.md; D9 RuntimeSetup/BackupRecovery/MediaRuntime/BookingRuntime; D8; D10; T | Topologi, environment/secret, DB credentials, migration/release, health, workers, provider callback, storage, observability, backup/restore, incident/runbook dan production gates dipertahankan. Detail kontrak khusus dirujuk ke appendices D9, acceptance ke D10, status/evidence ke T. |
 
-### Hasil pemeriksaan detail
+### Detail pemeriksaan runtime, provisioning, dan operations
 
 - MediaRuntime.md mempertahankan lifecycle media dan kontrak cleanup, asset deletion latch, RetentionSubject/Assignment, Legal Hold, Finance archive boundary, serta gerbang aktivasi. RuntimeSetup.md memegang identitas DB/privilege dan nilai default worker; OperationalReadiness.md tidak mengulang konfigurasi worker per detail.
 - Default Media Runtime yang dicatat pada RuntimeSetup adalah source-derived: MediaScanWorker batch 10/lease 45 detik, MediaVariantWorker batch 5/lease 90 detik, MediaCleanupWorker batch 3/lease 120 detik, maksimum 8 attempts; ClamAV default 127.0.0.1:3310 dengan timeout 30 detik. Nilai tersebut tidak boleh dicampur dengan generic Outbox retry default.
@@ -1916,7 +1916,7 @@ Lima sumber baseline dibandingkan dengan D10, D4, D6, D9, dan tracker T. Pemisah
 | docs/domain/schema-implementation-status-and-readiness.md (940 baris) | D4 DatabaseDesign.md/DataDictionary.md; D10 §§17–18; T; D9 untuk environment gates | Physical schema/migration provenance dan baseline-vs-target berada di D4; acceptance/readiness dan release risk di D10; exact branch/PR/CI/environment status di T. Konten historis yang mengulang blueprint/schema crosswalk tidak menjadi parent tambahan. |
 | docs/implementation/v1-implementation-workplan.md (101 baris) | D6 SystemArchitecture.md/BackendUseCases.md; D10 §18; T | Prinsip modular implementation dan dependency arsitektur dipindahkan ke D6; dependency/release critical path di D10; status workstream di T. Snapshot status PR/schema dan tautan sumber lama tidak dipertahankan sebagai workplan aktif kedua. |
 
-### Hasil pemeriksaan detail
+### Detail pemeriksaan governance, tracker, dan referensi
 
 - TestingStrategy.md mengelompokkan acceptance menjadi 19 bagian: otoritas dan lapisan test, ID/traceability, PostgreSQL, concurrency, Identity/security, data/audit, CMS/Catalog/Media, Booking/Payment/Scheduling, Operations/History, release quality, Finance dan keputusan bisnis, traceability, release readiness, serta frontend acceptance.
 - Materi acceptance yang dahulu tersebar sebagai append-only SG/final-sweep sections telah dipetakan ke suite D10 berdasarkan domain dan layer. Test ID tidak boleh diduplikasi di parent D1–D9.
