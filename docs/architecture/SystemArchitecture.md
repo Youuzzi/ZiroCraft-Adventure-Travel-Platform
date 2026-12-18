@@ -228,7 +228,7 @@ Dokumen arsitektur ini menetapkan target sistem dan batas teknis. Keberadaan mod
 - [Kontrak Integrasi Antar Modul](./SystemArchitecture.md#kontrak-integrasi-antar-modul) — port dan batas komunikasi.
 - [Katalog Use Case](./SystemArchitecture.md#katalog-use-case-backend) — daftar kemampuan aplikasi.
 
-## Kontrak Arsitektur, Use Case, dan Kepemilikan Data
+### Kontrak Arsitektur, Use Case, dan Kepemilikan Data
 
 ## Kontrak Integrasi Antar Modul
 
@@ -770,7 +770,7 @@ Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainMo
 
 ### 13. Otoritas keputusan dan acceptance
 
-Katalog ini memetakan capability, aktor, hasil, invariant, dan acceptance minimum; katalog ini bukan sumber keputusan bisnis, readiness matrix, backlog, atau tracker progres. Pemilik normatif keputusan dan kontrak lintas domain ditetapkan pada [[Pengujian dan Rilis](../testing/TestingAndRelease.md) §17.2.1 — Pemilik keputusan dan kontrak lintas domain](../testing/TestingAndRelease.md). [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md) tetap memiliki keputusan/kontrak pada domain masing-masing; [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario pengujian, acceptance, release gate, dan residual risk; T memiliki satu-satunya status progres dan evidence aktual.
+Katalog ini memetakan capability, aktor, hasil, invariant, dan acceptance minimum; katalog ini bukan sumber keputusan bisnis, tracker progres, backlog, atau tracker progres. Pemilik normatif keputusan dan kontrak lintas domain ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md) §17.2.1 — Pemilik keputusan dan kontrak lintas domain](../testing/TestingAndRelease.md). [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md) tetap memiliki keputusan/kontrak pada domain masing-masing; [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario pengujian, acceptance, release gate, dan residual risk; T memiliki satu-satunya status progres dan evidence aktual.
 
 Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Setiap acceptance minimum harus dapat ditelusuri ke skenario pengujian dan bukti penerimaan [Pengujian dan Rilis](../testing/TestingAndRelease.md); hasil eksekusi aktual dicatat pada `ImplementationProgress.md`.
 
