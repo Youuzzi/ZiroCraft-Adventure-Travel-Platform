@@ -111,7 +111,7 @@ Core menyediakan hanya kemampuan yang memerlukan dukungan sistem; aktivitas yang
 
 PRE_TRIP tetap koordinasi manual sesuai §12.2.10; Core tidak menyediakan checklist/readiness state, approval/reopen, upload center persiapan, pengingat otomatis, atau otomasi WhatsApp. Penanganan NIK dan identitas sensitif mengikuti §12.2.4 dan [Keamanan](../security/SecuritySpecification.md); tidak ada foto/scan KTP atau upload identitas melalui Restricted Evidence pada V1.
 
-Manifest Departure adalah read model peserta terdaftar dari Booking `CONFIRMED` dan `CapacityAllocation` eligible sesuai [Model Domain](../domain/DomainModel.md); manifest bukan bukti kehadiran. Kelayakan peserta terminal/allocation mengikuti lifecycle [Model Domain](../domain/DomainModel.md). Tidak ada attendance/check-in atau present/absent workflow sesuai keputusan §12.2.10. Departure History hanya menyimpan snapshot referensi peserta terdaftar.
+Manifest Departure adalah read model peserta terdaftar dari Booking `CONFIRMED` dan `CapacityAllocation` eligible sesuai [Model Domain](../domain/DomainModel.md); manifest bukan bukti kehadiran. Kelayakan peserta terminal/allocation mengikuti lifecycle [Model Domain](../domain/DomainModel.md). Tidak ada attendance/check-in atau present/absent workflow sesuai keputusan §12.2.10. Departure History menyimpan snapshot referensi peserta terdaftar tanpa nama/NIK/dokumen atau status kehadiran; snapshot roster kru terpisah menyimpan nama tampilan dan label peran, bukan nomor telepon pribadi.
 
 Roster kru mengikuti scope sederhana §12.2.10 dan model [Model Domain](../domain/DomainModel.md): Admin mengelola CrewProfile/role label/catatan pada Departure; konfirmasi, availability, dan penggantian tetap offline. Tidak ada crew self-service, role catalogue wajib, assignment/overlap engine, atau handoff otomatis. `CrewAssignment` aktual tetap deferred dan bukan bagian NUN V1. Konten CMS, Booking, Scheduling, Operations, dan Payment tetap dimiliki domain masing-masing; Payment tidak menulis data Operations.
 
@@ -254,7 +254,8 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 
 #### 12.2.10 Operasional PRE_TRIP dan roster kru
 - operasional PRE_TRIP V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
-- roster kru V1 menyediakan pencatatan roster kru sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
+- Roster kru V1 menyediakan pencatatan sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan operasional opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
+- Departure History dapat menyimpan snapshot nama tampilan kru dan label peran untuk kebutuhan catatan, tetapi tidak menyimpan nomor telepon pribadi. Snapshot peserta tetap hanya menyimpan referensi peserta terdaftar tanpa nama/NIK/dokumen atau status kehadiran.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
 #### 12.2.11 Direktori Tim dan Pemandu
