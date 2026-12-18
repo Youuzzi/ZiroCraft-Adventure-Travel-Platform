@@ -79,7 +79,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - perubahan/detach media draft menghasilkan revision draft pengganti; revision dan association row lama tidak berubah, dan MediaAsset/binary tidak dihapus bila masih direferensikan.
 - publish-versus-scan-state transition mengunci MediaAsset secara konsisten; scan downgrade menetapkan `public_delivery_blocked_at` dan langsung menolak delivery. Mode lokal membuktikan live PostgreSQL check + `no-store` tanpa cache purge; mode provider membuktikan invalidasi cache eksternal melalui Outbox dengan retry idempoten. CLEAN rescan tidak menghapus latch, dan owner harus melakukan MakeMediaPublic lagi.
 
-### 4.2 Acceptance media public visibility dan delivery revocation
+### 4.2 Visibilitas publik media dan pencabutan delivery
 
 - **Persetujuan pemilik yang eksplisit:** PRIVATE→PUBLIC hanya melalui MakeMediaPublic endpoint pada media domain yang tepat; wajib permission manager, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, dan AuditEvent. Upload-intent tidak menerima visibility.
 - **Pemeriksaan tujuan, hasil scan, dan asosiasi:** hanya CMS_CONTENT atau CATALOG_CONTENT yang CLEAN dan memiliki owner association valid dapat dipromosikan; financial/restricted/wrong-purpose/orphan asset ditolak. PUBLIC tanpa published revision association tetap tidak menghasilkan delivery URL.
@@ -95,7 +95,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 - perubahan draft contact/social tanpa publish tidak mengubah `/public/site` atau Team CTA.
 - publish atau penghapusan kanal memperbarui public response atomik; local public read menggunakan published snapshot PostgreSQL + `no-store`, provider/cache mode menginvalidasi cache Team CTA; tidak ada fallback ke kontak pribadi/staf.
 
-### 4.4 Legal Hold dan Data Retention acceptance
+### 4.4 Legal Hold dan retensi data
 
 **Batas scope NUN V1:** persistence RetentionSubject/Assignment dan cleanup worker yang tersedia pada baseline hanya mencakup `MEDIA_ASSET`. skenario pengujian generik di bawah mempertahankan acceptance design bersyarat untuk kemungkinan typed subject lain pada perubahan scope di masa depan; test tersebut bukan persyaratan implementasi atau release gate NUN V1. Jangan membuat generic Booking/Participant retention worker, Finance archive worker, role, atau infrastruktur tambahan berdasarkan katalog pengujian ini. Kriteria penerimaan V1 MediaAsset mengikuti kontrak [Operasional Runtime](../runtime/RuntimeOperations.md) dan test media yang secara eksplisit terikat pada purpose tersebut.
 
@@ -127,7 +127,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 
 **Batas scope:** skenario `skenario retensi generik` pada bagian ini adalah acceptance design bersyarat untuk typed retention lintas subject pada scope masa depan, bukan backlog wajib NUN V1. NUN V1 hanya mencakup lifecycle retensi MediaAsset sesuai [Operasional Runtime](../runtime/RuntimeOperations.md) §11.3; generic Booking/Participant retention, Finance evidence archive/source mapping, dan provider propagation dikecualikan dari V1. Tidak ada kewajiban membangun generic worker atau Finance archive worker untuk menutup Docs-First.
 
-## 5. Pengujian kritis: concurrency dan acceptance workstream
+## 5. Pengujian kritis: konkurensi dan kriteria penerimaan lintas domain
 
 **Catatan scope:** baris `skenario retensi generik` dalam tabel ini adalah race/locking acceptance bersyarat untuk generic retention di masa depan, bukan gerbang V1. Untuk NUN V1, hanya lifecycle `MEDIA_ASSET` yang aktif; jangan menafsirkan baris ini sebagai persetujuan untuk mengaktifkan Booking/Participant retention atau Finance archive.
 
@@ -240,13 +240,13 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
 | IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
 
-### 5.1 Acceptance Booking, PRE_TRIP, dan roster Departure
+### 5.1 Kriteria penerimaan Booking, PRE_TRIP, dan roster Departure
 
 Bagian ini memuat skenario penerimaan terperinci per workstream. Suite tersebut melengkapi pengujian konkurensi §5 dan tidak menyatakan kode pengujian yang dapat dijalankan telah dijalankan.
 
 ### Skenario penerimaan checkout publik
 
-Kelulusan migration/persistence migrasi penghapusan upload KTP–migrasi satu payout sukses per Refund tidak menggantikan acceptance runtime checkout. Sebelum rilis runtime Booking, jalankan pengujian PostgreSQL/API/keamanan berikut. Pengujian ini tidak mencakup upload KTP atau bukti pembayaran pelanggan; pengujian Media Runtime dan proof finansial berada pada suite isolasi tujuan media/Payment terpisah.
+Kelulusan migration dan persistence untuk penghapusan unggahan KTP dan pembatasan satu payout sukses per Refund tidak menggantikan kriteria penerimaan runtime checkout. Sebelum rilis runtime Booking, jalankan pengujian PostgreSQL/API/keamanan berikut. Pengujian ini tidak mencakup upload KTP atau bukti pembayaran pelanggan; pengujian Media Runtime dan proof finansial berada pada suite isolasi tujuan media/Payment terpisah.
 
 - Context harus terikat pada target yang benar: Open Trip ke Departure, Private Trip ke Offer yang diterima; context expired/revoked/completed, cookie salah, Origin/CSRF salah, dan slot lintas context ditolak.
 - Slot peserta duplikat/hilang, urutan kartu UI berubah, jumlah slot tidak sama dengan `participantCount`, atau peserta wajib tidak lengkap harus ditolak sebelum commit.
@@ -297,7 +297,7 @@ Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katal
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
-### 6.1 Login, MFA challenge, recovery, logout, dan current-user acceptance
+### 6.1 Kriteria penerimaan login, MFA challenge, recovery, logout, dan current-user
 
 #### Login
 - **Kredensial aktif:** User ACTIVE dengan kredensial valid memperoleh session server-side dan cookie HttpOnly; token tidak berada pada response body, URL, atau log.
@@ -749,7 +749,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **quarantine and operator sign-off:** API/authentication dan worker sensitif tidak dibuka sebelum checklist restore, bukti verifikasi, pengecualian, dan persetujuan operator tercatat. Missing/ambiguous evidence mempertahankan quarantine; tidak ada automatic journal replay.
 - **key recovery:** backup encryption key dan MFA envelope V1/V2 hanya digunakan dengan key version yang sah. Missing key, tampered ciphertext, atau premature key retirement tidak memiliki plaintext/bypass fallback. V1 tidak memiliki journal signing key.
 
-### Outbox dan Notifikasi — Outbox and Notification skenario penerimaan
+### Skenario penerimaan Outbox dan Notifikasi
 
 | Area | Acceptance criteria |
 |---|---|---|
@@ -825,7 +825,7 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 - **Restricted binary uses encrypted restricted storage and is never delivered through MediaAsset public URL, CMS/Catalog library, public API, or ordinary Finance/Operations response.:**
 - **Retention and Legal Hold apply to Restricted Evidence:** missing policy/provenance or uncertain hold state blocks destructive action, and historical KTP records are handled only through audited legacy disposition—not new intake.
 
-### Kebijakan Identitas — installation-bound identity policy acceptance
+### Kebijakan Identitas yang terikat pada instalasi
 - **Versioned policy binding:** Checkout context and resulting Booking bind the exact installation policy version; later policy edits do not silently reinterpret existing participant identity data or historical Booking snapshots.
 - **Aturan jenis dan penerbit dokumen:** hanya jenis dokumen yang diaktifkan oleh kebijakan instalasi yang diterima; negara penerbit wajib menggunakan kode ISO 3166-1 alpha-2 yang valid bila diwajibkan; jenis yang tidak didukung atau negara penerbit wajib yang tidak tersedia harus ditolak.
 - **Generic encrypted identity reference:** Identity reference is stored only as non-empty ciphertext with policy/version provenance; plaintext NIK/passport is never persisted, logged, exposed as a public identifier, or used to infer citizenship.
@@ -953,7 +953,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 
 Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 dengan keterlacakan Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
 
-### Rekonsiliasi Pembayaran — Payment source reconciliation skenario penerimaan
+### Rekonsiliasi Pembayaran
 - **canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException receipt/application queue as a standalone source, and unapplied receipt. A finalized PaymentExceptionResolution RETURN_FUNDS is accepted only through the separate PAYMENT_EXCEPTION_RETURN source type, never as inflow.
 - **canonical outgoing sources:** accept successful RefundPayout for normal refund outflow, VERIFIED RefundPayoutException for exceptional refund cash-out, and finalized PaymentExceptionResolution RETURN_FUNDS for exception-return outflow; reject PENDING/FAILED/UNKNOWN/EXTERNAL_DUPLICATE attempts without a VERIFIED exception, PENDING_REVIEW/REJECTED RefundPayoutException, non-return resolutions, and duplicate counting of linked attempt/source facts.
 - **typed source identity:** require exactly one source type/FK pair; reject mismatched type, both FKs, neither FK, missing source, and cross-installation/source scope.
@@ -969,7 +969,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **full reversal only:** append one immutable reversal for the exact original amount under source/original-match locks; partial, duplicate, stale-scope, or missing reason/evidence/idempotency reversal is rejected.
 - **statement-line identity remains reserved:** reversal does not free provider/account/line tuple; rematch requires a new statement-line identity and cannot mutate/delete original.
 
-### Rekonsiliasi Keuangan — Finance reconciliation skenario penerimaan
+### Rekonsiliasi Keuangan
 - **source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, VERIFIED RefundPayoutException exceptional refund cash-outs, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
 - **exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
 - **statement reference deduplication:** provider + settlement account + statement line is unique and protected against concurrent claims.
@@ -987,7 +987,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **import provenance:** system import is workload-only and requires batch/row reference, canonical payload hash, workload identity, and idempotency; missing/partial provenance or Admin invocation is denied. Acceptance harus menyiapkan dedicated importer login pada test environment, mengimpor fixture ternormalisasi, replay batch yang sama secara idempoten, menolak row identity yang sama dengan nominal berubah sebagai idempotency conflict, lalu menjalankan SQL assertions. This does not prove production credential provisioning or a real bank/provider file parser.
 - **permanent line identity:** reversal never releases statement-line uniqueness; corrected rematch uses a new line identity.
 
-### Ringkasan Keuangan — Finance overview skenario penerimaan
+### Ringkasan Keuangan
 - **Booking value is not cash:** Booking value uses Booking price snapshot and selected Booking status scope; never label it as revenue or add it to recognized inflow.
 - **recognized inflow:** count each committed PaymentTransaction exactly once using received_at; exclude PaymentSubmission, PaymentException receipt, raw provider event, and ReconciliationRecord.
 - **successful refund outflow:** count each RefundPayout exactly once using paid_at; exclude Refund requested/approved amount and every non-successful RefundPayoutAttempt state (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE). Show VERIFIED RefundPayoutException separately using transferred_at and finalized PaymentException RETURN_FUNDS separately using resolved_at; exclude PENDING_REVIEW/REJECTED exceptions and non-finalized return attempts.
@@ -997,7 +997,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **Antrean PaymentException:** tampilkan jumlah dan nominal menurut status terkini. Antrean OPEN/UNDER_REVIEW bukan arus kas; resolusi terminal CLOSE_DUPLICATE/CLOSE_INVALID tidak boleh salah diklasifikasikan sebagai dana belum terselesaikan atau arus keluar.
 - **currency/date/join safety:** group by currency, apply each metric's own date basis, and aggregate one-to-many sources before joins so allocations/attachments/reconciliation matches cannot multiply source amounts.
 
-### Siklus Biaya — Expense lifecycle skenario penerimaan
+### Siklus Biaya
 - **create validation:** require active category, positive amount, explicit ISO currency, occurred_at, and valid description length; reject inactive/missing category.
 - **idempotent creation:** same Idempotency-Key and payload returns the original Expense; changed payload conflicts and creates no duplicate.
 - **immutable expense facts:** amount, currency, category, occurred_at, description, creator, and attachment identity cannot be silently edited after creation.
@@ -1010,7 +1010,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, requires fresh MFA step-up and purpose/reason, and is audited; source-specific access remains available for audit while retained.
 - **attachment-claim/void race:** concurrent upload-intent claim and void serialize on the Expense row; claim succeeds only if it commits while Expense is RECORDED; after VOIDED, new claim is rejected; a previously claimed attachment remains bound and private.
 
-### Penyesuaian Keuangan — FinanceAdjustment skenario penerimaan
+### Penyesuaian Keuangan
 - **signed non-zero amount:** accept positive/negative non-zero amount with explicit currency; reject zero and unsupported precision/range.
 - **actor and reason:** require authorized actor and non-empty reason; record immutable created_at and AuditEvent.
 - **reporting-only isolation:** adjustment never creates or changes PaymentTransaction, RefundPayout, Refund, Expense, Booking, PaymentException, or ReconciliationRecord and never affects recognized cash/expense totals.
@@ -1022,7 +1022,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **concurrent reversal serialization:** lock original FinanceAdjustment before eligibility check; two concurrent reversals yield exactly one immutable opposite row and one AuditEvent; second request returns the existing result only for an exact idempotent replay, otherwise conflicts; no source row is mutated.
 - **mandatory idempotency:** reject create/reversal without Idempotency-Key; same key+payload returns the first row, changed payload conflicts; no system-import exemption exists in V1.
 
-### Laporan dan Ekspor Keuangan — Finance reporting/export skenario penerimaan
+### Laporan dan Ekspor Keuangan
 - **report key/filter allowlist:** reject unknown report keys, unsupported filters, raw SQL/query fragments, and unbounded export requests.
 - **Dasar tanggal metrik:** setiap metrik memakai timestamp miliknya sendiri: `Booking.created_at`, `PaymentTransaction.received_at`, `RefundPayout.paid_at`, `RefundPayoutException.transferred_at`, `PaymentExceptionResolution.resolved_at`, `PaymentException.received_at`/status terkini, dasar tanggal jatuh tempo `PaymentObligation`, `Expense.occurred_at`, `FinanceAdjustment.created_at`, dan `ReconciliationRecord.reconciled_at`. `date_basis_snapshot` pada ekspor harus mempertahankan definisi tersebut.
 - **currency isolation:** report groups by currency and never sums unlike currencies or applies implicit FX.
@@ -1035,7 +1035,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **step-up and download scope:** sensitive export requires policy step-up/approval; download is separately authorized and scoped.
 - **Siklus audit:** catat pembuatan ekspor, persetujuan, hasil pembuatan, dan unduhan; kegagalan pembuatan tidak boleh membocorkan keluaran parsial.
 
-#### Additional  export-job persistence tests
+#### Pengujian persistence job ekspor tambahan
 - **persisted export job:** create FinanceReportExportJob with immutable normalized filter/date/currency/report/format snapshot; job status transitions QUEUED→RUNNING→SUCCEEDED/FAILED and expiry is recorded.
 - **private artifact lifecycle:** output stored only in private encrypted storage; no public URL; only SUCCEEDED, unexpired, requester/scope-authorized job can issue short-lived download URL; expired/failed/foreign job download is denied and audited.
 - **export worker lease/fencing:** parallel workers cannot publish the same job; stale/expired lease owner cannot complete, replace, or expose an artifact after a newer lease is claimed; DB locks are released before storage/query I/O.
@@ -1080,7 +1080,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **no customer account:** Booker menyampaikan pilihan melalui kanal NUN; hanya Admin berwenang yang dapat mencatat keputusan, dengan actor/reason/audit. Tidak ada public endpoint, OTP, atau customer login.
 - **module ownership:** Scheduling menulis event/resolution/allocation, Booking.CancelByOperator menulis Booking/BookingStatusHistory, dan Payment.CreateOperatorRefunds menulis Refund/source rows melalui command ports; tidak ada cross-module direct write.
 
-### Private Trip Offer acceptance dan expiry race
+### Penerimaan Private Trip Offer dan perlombaan expiry
 - **acceptance vs expiry:** acceptance mengevaluasi `valid_until` menggunakan database time di dalam transaksi yang mengunci Request → access grant (bila dipakai) → Offer. Tidak diperlukan expiry worker untuk menandai Offer expired; Offer yang melewati `valid_until` ditolak dan tidak dapat dikonversi. Hanya satu hasil terminal.
 - **accepted atomicity:** Departure, Booking, participants, snapshots, PaymentObligation, allocation GROUP, Request CONVERTED, Offer ACCEPTED/accepted_at, access-grant revocation, AuditEvent, dan Outbox commit bersama atau seluruhnya rollback.
 - **request scope race:** dua Offer revisions dari Request sama diterima bersamaan; tepat satu accepted/Booking dan partial unique index tetap menjadi pertahanan terakhir.
@@ -1088,7 +1088,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **immutable commercial snapshot:** perubahan master product/Meeting Point/itinerary setelah SENT tidak mengubah Offer; Booking mengambil nilai persis dari Offer accepted.
 - **request closure:** close/cancel Request mencabut grant aktif dan menolak acceptance bersamaan tanpa Booking atau capacity allocation parsial.
 
-### Manifest, execution, dan Departure History
+### Manifest, eksekusi, dan riwayat Departure
 - **active participant filter:** manifest hanya memasukkan Booking CONFIRMED, allocation ACTIVE yang cocok dengan Booking.departure_id, dan BookingParticipant ACTIVE; CANCELLED/FORFEITED tidak ditampilkan.
 - **reschedule visibility:** setelah reschedule commit, peserta hilang dari manifest Departure asal dan muncul pada manifest Departure tujuan tanpa duplikasi.
 - **participant privacy field allowlist:** manifest/list/export operasi hanya mengembalikan participantReference, bookingReference, fullName, phoneMasked(last 4), dan non-PII intake completeness; DOB, gender, NIK, address, hiking code, emergency contacts, health/allergy notes, dan specialNotes tidak pernah muncul. Full identity memerlukan use case terpisah, permission, fresh MFA step-up, reason, dan AuditEvent.
@@ -1112,7 +1112,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **multi-refund payout completion:** resolution tetap PROCESSING sampai seluruh Refund yang terikat ke `departure_cancellation_resolution_id` berstatus PAID; event `refund.payout.succeeded.v1` diproses idempoten, event duplikat tidak menyelesaikan ulang resolution.
 - **Admin resolution API contract:** event-create endpoint creates the complete PENDING resolution set; decision endpoint addresses `resolutionId`, requires Idempotency-Key + expectedUpdatedAt + fresh step-up, and records offline Booker choice. Target-capacity conflict returns 409 while leaving resolution PENDING; no public resolution route exists; terminal resolution returns HTTP 409 `CANCELLATION_RESOLUTION_NOT_PENDING`; stale expectedUpdatedAt returns HTTP 409 `CANCELLATION_RESOLUTION_STALE`; full target returns HTTP 409 `RESOLUTION_TARGET_UNAVAILABLE`.
 
-### Backup Runtime CLI acceptance
+### Kriteria penerimaan CLI backup runtime
 
 Acceptance CLI `backup:runtime create/verify` harus menjalankan pemeriksaan berikut; ini bukan restore drill atau bukti backup production lengkap.
 - **maintenance confirmation:** `create` harus gagal bila `BACKUP_MAINTENANCE_CONFIRMED=true` tidak diset; tidak boleh memulai dump/copy tanpa operator memastikan ingress, API, worker, dan proses tulis dihentikan.
@@ -1123,7 +1123,7 @@ Acceptance CLI `backup:runtime create/verify` harus menjalankan pemeriksaan beri
 
 Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak membuktikan backup set atomik lintas PostgreSQL/filesystem, scheduler/off-site/PITR, atau restore drill; semua itu tetap deployment gates pada [Operasional Runtime](../runtime/RuntimeOperations.md). Exact CI/run evidence dicatat pada Progress Implementasi.
 
-### Retention cross-domain skenario penerimaan
+### Skenario penerimaan retensi lintas domain
 - **participant with immutable finance references:** saat Participant telah jatuh tempo tetapi masih direferensikan PaymentTransactionParticipantAllocation/Refund/history, worker melakukan ANONYMIZE terhadap atribut PII yang disetujui, mempertahankan row/FK opaque minimum, tidak menghapus ledger atau fakta uang, dan melepas RetentionSubject source pointer hanya setelah commit.
 - **hard-delete dependency gate:** DELETE ditolak/fail-closed jika masih ada FK, ledger, history, financial source, media association, atau Legal Hold yang memerlukan row; tidak ada cascade deletion.
 - **booking financial preservation:** erasure PII Booking tidak mengubah BookingPriceSnapshot, PaymentObligation/Transaction, participant allocation, Refund/Payout, Expense, FinanceAdjustment, atau ReconciliationRecord yang wajib dipertahankan.
@@ -1163,9 +1163,9 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 - **Integritas perintah Outbox:** assert each orphan/archive/original-delete reservation and its versioned Outbox event commit atomically; payloads contain opaque IDs only; worker reloads authoritative scope/version/hold/source-map from DB; duplicate delivery is idempotent; stale fencing token cannot complete; retry/dead-letter/replay cannot clear latches or bypass guards.
 - **Pembacaan bukti selama fase pengarsipan/penghapusan:** before delete-start, only exact pinned live object may be read; once delete-start exists, only VERIFIED archive matching the same source version may be read; absent/mismatched archive fails closed; after tombstone no live fallback. Verify all four typed Finance sources with their existing permissions/MFA/reason/AuditEvent and no mutation/PII/storage locator exposure.
 
-### API security dan deployment-boundary acceptance
+### Keamanan API dan batas deployment
 
-### Trusted proxy dan canonical host
+### Trusted proxy dan host kanonis
 
 - **Skenario tambahan:** Direct client spoofing: forged Forwarded/X-Forwarded-* tidak dapat mengubah client IP, scheme, host, secure-cookie decision, redirect, rate-limit identity, atau audit request context.
 - **Skenario tambahan:** Trusted proxy chain: `TRUST_PROXY` adalah satu-satunya konfigurasi yang didukung (default trust zero); `TRUSTED_PROXY_HOPS` tidak didukung dan harus ditolak oleh deployment config validation, bukan dipakai sebagai fallback. Hanya peer/hop/CIDR yang dikonfigurasi dapat memasok forwarded metadata; malformed value/chain, extra hop, wrong peer, boolean true/trust-all, atau direct-to-app path fail closed.
@@ -1179,7 +1179,7 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 - **Sinkronisasi token capability publik:** sebelum Open Trip checkout-context atau PrivateTripRequest capability runtime diaktifkan, implementasikan token service/guard yang benar-benar terikat pada capability cookie/authority (bukan session-only `CsrfGuard`). Target issuance: Open Trip context bootstrap mengembalikan context cookie + token; PrivateTripRequest create bootstrap mengembalikan Request grant + token; `GET /public/private-trip-requests/current` mengembalikan token no-store untuk reload. Checkout-context creation/accept/decline memakai Request-grant-bound token; accept juga memerlukan Offer-bound checkout context. Missing/invalid/expired/other-capability token dan cookie dari Request/Booking/context lain ditolak; conversion mencabut Request grant dan Booking grant V1 tetap read-only. Implementasi dan browser tests wajib tersedia sebelum public capability mutation dirilis.
 - **Skenario tambahan:** No state-changing safe method: GET/HEAD/OPTIONS tidak memiliki side effect; SameSite dan Fetch Metadata hanya defense-in-depth. CSRF/Origin enforcement berlaku pada browser cookie/capability routes; machine-to-machine callback tidak masuk jalur ini dan wajib memakai provider authentication tersendiri.
 
-### Workload dan provider identity
+### Identitas workload dan provider
 
 - **Skenario tambahan:** Worker separation: setiap workload class memiliki authenticated principal berbeda per instalasi/environment; principal berasal dari trusted bootstrap/platform identity (mTLS atau signed short-lived audience-bound credential untuk lintas proses). Admin session, browser cookie, queue payload, actor_reference, dan caller-supplied identity header tidak dapat mengautentikasi worker.
 - **Skenario tambahan:** Audience/action scope: wrong audience, unknown workload, revoked/expired credential, wrong environment, atau unauthorized command/resource ditolak dan diaudit tanpa processing.
@@ -1189,7 +1189,7 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 - **Skenario tambahan:** Callback secret rotation: active/overlap secret behavior eksplisit; secret lama ditolak setelah revoke/cutover; secret tidak muncul di log/audit/error/artifact.
 - **Skenario tambahan:** Callback network independence: source IP allowlist bukan authentication factor; forged callback tanpa signature valid ditolak dari IP mana pun. Callback sah tanpa Origin/Referer tetap harus lolos signature/merchant binding; broad Origin middleware bypass tidak diperbolehkan.
 
-### Installation dan resource isolation
+### Isolasi instalasi dan resource
 
 - **Skenario tambahan:** Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/Forwarded/X-Forwarded-* atau header lain tidak dapat memilih installation lain; edge proxy strips/replaces forwarded headers.
 - **Skenario tambahan:** Two-installation isolation: synthetic clients A/B memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup terpisah; credential/object reference A tidak dapat membaca/menulis B.
@@ -1198,7 +1198,7 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 - **Skenario tambahan:** Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
 - **Skenario tambahan:** Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, Media Storage, off-site backup, backup encryption keys, atau sessions installation lain; proses restore tidak boleh memakai backup artifact/credential lintas instalasi.
 
-## 16. Acceptance Booking, Private Trip, Scheduling, dan Payment
+## 16. Kriteria penerimaan Booking, Private Trip, Scheduling, dan Payment
 
 Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belum dijelaskan secara utuh. Skenario generic manual-payment hanya berlaku untuk instalasi yang mengaktifkannya; seluruhnya nonaktif untuk NUN V1 Midtrans. Skenario ini adalah spesifikasi, bukan klaim bahwa runtime test telah dieksekusi.
 
@@ -1237,7 +1237,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Cookie Booking A hanya dapat membaca Booking A:** reference Booking B tidak memperluas scope.
 - **Grant revoked/expired/rotated tidak dapat digunakan:** replay dan cross-installation access ditolak.
 
-### NIK privacy and encryption
+### Privasi dan enkripsi NIK
 - **NIK menerima tepat 16 digit ASCII:** whitespace, separator, huruf, Unicode lookalike, dan panjang lain ditolak.
 - **Leading zero dipertahankan pada validasi, enkripsi, dekripsi terotorisasi, dan tampilan masked.:**
 - **Ciphertext disimpan dengan key version/nonce/tag yang dibutuhkan dan tidak ada fallback plaintext.:**
@@ -1406,7 +1406,7 @@ Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan
 | Session, MFA, CSRF/Origin, permission/resource scope, sensitive data, Media purpose, RestrictedEvidence boundary | [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Spesifikasi Keamanan](../security/SecuritySpecification.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md) sesuai subdomain | [Database Schema](../database/DatabaseSchema.md) schema guard; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) consumer; [Operasional Runtime](../runtime/RuntimeOperations.md) enforcement; dokumen ini security tests |
 | Expiry transaksi provider dan rekonsiliasi callback terlambat; provider expiry memakai `provider_expires_at`, sedangkan H-3 adalah business deadline terpisah | [Operasional Runtime](../runtime/RuntimeOperations.md) [Operasional Runtime](../runtime/RuntimeOperations.md) | [Aturan Bisnis](../business/BusinessRules.md) H-3 policy; [Database Schema](../database/DatabaseSchema.md) legacy `valid_until` vs provider field; [Kontrak API](../api/APIContracts.md) payment API; dokumen ini provider/late-event tests |
 | Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | [Operasional Runtime](../runtime/RuntimeOperations.md) — dokumen [Runtime](../runtime/RuntimeOperations.md), [CMS](../runtime/RuntimeOperations.md), [Media](../runtime/RuntimeOperations.md), [Operasional Runtime](../runtime/RuntimeOperations.md), serta [Operations](../runtime/RuntimeOperations.md) | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md)/[Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md) owner policy/field/API/security; dokumen ini acceptance; `ImplementationProgress.md` untuk bukti eksekusi aktual |
-| skenario pengujian, lapisan pengujian, scenario, acceptance, requirement keterlacakan, CI quality gate dan release criteria | dokumen ini — [Pengujian dan Rilis](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; `ImplementationProgress.md` untuk hasil eksekusi aktual |
+| skenario pengujian, lapisan pengujian, keterlacakan kebutuhan, gerbang kualitas CI, dan kriteria rilis | dokumen ini — [Pengujian dan Rilis](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; `ImplementationProgress.md` untuk hasil eksekusi aktual |
 | Status implementasi, checkbox, dependency, PR/commit/SHA, hasil CI, blocker, dan tanggal verifikasi | [ImplementationProgress.md](../implementation/ImplementationProgress.md) | Tidak boleh diduplikasi sebagai status aktif di dokumen ini atau README |
 
 ### 17.3 Prinsip pemetaan bukti
@@ -1512,7 +1512,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 3. **Verifikasi rilis:** jalankan pengujian wajib pada exact release-candidate SHA dan konfigurasi environment yang relevan; catat workflow run, versi provider/environment, laporan, serta waiver yang disetujui pada Progress Implementasi.
 4. **Batas klaim:** hasil hanya berlaku untuk commit dan environment yang benar-benar diuji. E2E tidak menjadi syarat kelengkapan dokumentasi, tetapi menjadi gate runtime untuk workflow yang memerlukannya.
 
-### 17.7 Perbedaan dokumentasi lengkap dan implementasi lengkap
+### 17.7 Perbedaan kelengkapan dokumentasi dan implementasi
 
 #### Dokumentasi lengkap
 
