@@ -1423,7 +1423,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Kontrak frontend | [Spesifikasi Integrasi Frontend](../frontend/FrontendSpecification.md) | Sama |
 | Otorisasi | [Matriks Otorisasi Backend](../security/SecuritySpecification.md) | Sama |
 | Integrasi modul | [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md) | Sama |
-| Strategi pengujian | [Spesifikasi Pengujian Backend](./TestingStrategy.md) | Sama |
+| Strategi pengujian | [Spesifikasi Pengujian Backend](./TestingAndRelease.md) | Sama |
 | Traceability lintas domain (use case → model owner → API/permission → test evidence) | [Backend Data Traceability](../architecture/SystemArchitecture.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/BusinessRules.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
@@ -1433,7 +1433,7 @@ Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan
 
 | Keputusan atau kontrak | Dokumen pemilik | Dokumen lain hanya merujuk untuk |
 |---|---|---|
-| Product vision, scope NUN ADVENTURE, deployment reusable per klien, dan V1 non-goals |  — [Product Overview](../product/ProductOverview.md) | [Aturan Bisnis](../business/BusinessRules.md) business policy; [Arsitektur Sistem](../architecture/SystemArchitecture.md) deployment architecture; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) user experience |
+| Product vision, scope NUN ADVENTURE, deployment reusable per klien, dan V1 non-goals |  — [Product Overview](../product/ProductRequirements.md) | [Aturan Bisnis](../business/BusinessRules.md) business policy; [Arsitektur Sistem](../architecture/SystemArchitecture.md) deployment architecture; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) user experience |
 | Modular monolith, satu backend dan database terisolasi per instalasi, tanpa multi-tenant SaaS/control plane | [Arsitektur Sistem](../architecture/SystemArchitecture.md) — [System Architecture](../architecture/SystemArchitecture.md) |  product model; [Operasional Runtime](../runtime/RuntimeOperations.md) deployment/runbook |
 | Open Trip/Private Trip, Camping/One Day Trip, WNI-only, no customer account/OTP/public participant link | [Aturan Bisnis](../business/BusinessRules.md) — [Business Decisions](../business/BusinessRules.md) |  scope; [Model Domain](../domain/DomainModel.md) model; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) UI; [Spesifikasi Keamanan](../security/SecuritySpecification.md) privacy |
 | Participant intake identity policy: WNI-only V1, NIK 16 digit typed-only, minimum age 17 saat checkout, tanpa foto/scan KTP | [Aturan Bisnis](../business/BusinessRules.md) — [Business Decisions](../business/BusinessRules.md) §2.4–§2.4.1 | [Model Domain](../domain/DomainModel.md) participant model; [Database Schema](../database/DatabaseSchema.md) physical fields; [Kontrak API](../api/APIContracts.md) DTO; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) form behavior; [Spesifikasi Keamanan](../security/SecuritySpecification.md) encryption/masking; dokumen ini acceptance |
@@ -1455,7 +1455,7 @@ Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan
 | Session, MFA, CSRF/Origin, permission/resource scope, sensitive data, Media purpose, RestrictedEvidence boundary | [Spesifikasi Keamanan](../security/SecuritySpecification.md) — [Access Control](../security/SecuritySpecification.md), [Security Rules](../security/SecuritySpecification.md), [Media Access Rules](../security/SecuritySpecification.md) sesuai subdomain | [Database Schema](../database/DatabaseSchema.md) schema guard; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) consumer; [Operasional Runtime](../runtime/RuntimeOperations.md) enforcement; dokumen ini security tests |
 | Expiry transaksi provider dan rekonsiliasi callback terlambat; provider expiry memakai `provider_expires_at`, sedangkan H-3 adalah business deadline terpisah | [Operasional Runtime](../runtime/RuntimeOperations.md) — [Booking Runtime](../runtime/RuntimeOperations.md) | [Aturan Bisnis](../business/BusinessRules.md) H-3 policy; [Database Schema](../database/DatabaseSchema.md) legacy `valid_until` vs provider field; [Kontrak API](../api/APIContracts.md) payment API; dokumen ini provider/late-event tests |
 | Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | [Operasional Runtime](../runtime/RuntimeOperations.md) — dokumen [Runtime](../runtime/RuntimeOperations.md), [CMS](../runtime/RuntimeOperations.md), [Media](../runtime/RuntimeOperations.md), [Payout Exceptions](../runtime/RuntimeOperations.md), serta [Operations](../runtime/RuntimeOperations.md) | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md)/[Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md) owner policy/field/API/security; dokumen ini acceptance; T actual execution evidence |
-| skenario pengujian, test layer, scenario, acceptance, requirement traceability, CI quality gate dan release criteria | dokumen ini — [Testing Strategy](./TestingStrategy.md) | dokumen induk domain requirement/contract owners; T actual run results |
+| skenario pengujian, test layer, scenario, acceptance, requirement traceability, CI quality gate dan release criteria | dokumen ini — [Testing Strategy](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; T actual run results |
 | Status implementasi, checkbox, dependency progress, PR/commit/SHA, CI result, blocker dan verification date | T — [Implementation Progress](../implementation/ImplementationProgress.md) | Tidak boleh diduplikasi sebagai status aktif di –dokumen ini atau README |
 
 ### 17.3 Prinsip pemetaan bukti
@@ -1464,7 +1464,7 @@ Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant AP
 
 ### 17.4 Keterlacakan Checkout Publik
 
-ID `-*` dan `-*` pada matriks ini adalah ID kebutuhan/acceptance tingkat SG, bukan ID kasus rinci yang harus muncul identik pada spesifikasi pengujian backend. Kasus rinci yang menjadi rujukan pelaksanaan berada pada [Spesifikasi Pengujian Backend V1](./TestingStrategy.md). Crosswalk keluarga utama:
+ID `-*` dan `-*` pada matriks ini adalah ID kebutuhan/acceptance tingkat SG, bukan ID kasus rinci yang harus muncul identik pada spesifikasi pengujian backend. Kasus rinci yang menjadi rujukan pelaksanaan berada pada [Spesifikasi Pengujian Backend V1](./TestingAndRelease.md). Crosswalk keluarga utama:
 
 | Kebutuhan traceability | Rujukan kasus rinci |
 |---|---|
