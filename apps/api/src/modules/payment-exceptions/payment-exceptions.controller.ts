@@ -10,6 +10,7 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { ClosePaymentExceptionDto } from './dto/close-payment-exception.dto.js';
 import { CreateReturnPayoutAttemptDto } from './dto/create-return-payout-attempt.dto.js';
 import { FailReturnPayoutAttemptDto } from './dto/fail-return-payout-attempt.dto.js';
@@ -46,6 +47,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exceptions/:exceptionId/return-payout-attempts')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
   createReturnAttempt(
@@ -61,6 +63,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exception-return-payout-attempts/:attemptId/unknown')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
   markAttemptUnknown(
@@ -76,6 +79,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exception-return-payout-attempts/:attemptId/fail')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
   failAttempt(
@@ -91,6 +95,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exception-return-payout-attempts/:attemptId/succeed')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
   succeedAttempt(
@@ -104,6 +109,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exceptions/:exceptionId/resolutions')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
   close(
