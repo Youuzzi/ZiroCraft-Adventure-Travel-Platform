@@ -1281,7 +1281,7 @@ NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk m
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | — | Immutable history revisions |
-| GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
+| GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot peserta terdaftar dan roster kru (nama tampilan + label peran; tanpa nomor telepon pribadi) |
 | POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt` current revision (or null for first finalize), reason, Idempotency-Key | Creates revision 1 on first finalization; creates revision N+1 for an authorized correction; never updates/deletes an existing revision |
 
 Finalisasi adalah use case Admin terpisah dan hanya dapat dilakukan setelah Departure terminal; untuk Departure CANCELLED oleh operator, event harus CLOSED dan seluruh resolution terminal. Complete/abort tidak membuat history otomatis. Snapshot riwayat mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED karena reschedule/operator cancellation. Snapshot ini tidak merepresentasikan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
