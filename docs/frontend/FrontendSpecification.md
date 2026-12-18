@@ -1,0 +1,566 @@
+# Spesifikasi Frontend ZiroCraft Adventure Travel Platform
+
+> Dokumen ini menetapkan kontrak integrasi frontend V1 untuk repository terpisah `Youuzzi/ZiroCraft-Travel-Frontend`. Spesifikasi ini memisahkan pengalaman UI, consumer behavior, dan browser constraints dari API/domain/security contract yang dimiliki dokumen domain terkait. Status implementasi frontend/backend, exact SHA, pengujian/CI, dan bukti environment hanya dicatat pada tracker `ImplementationProgress.md`.
+>
+> Arah presentasi website NUN ADVENTURE adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI. Hindari terracotta, gradient, dan desain yang didominasi rounded card generik. Ini arah visual, bukan token atau spesifikasi layout. NUN ADVENTURE adalah identitas produk; ZiroCraft hanya tampil sebagai watermark/identitas teknologi secara halus. Referensi pengalaman pengguna TigaDewa Adventure tidak menggantikan identitas, suara, atau konten NUN. Konten editorial publik yang perlu dikelola berasal dari resource CMS yang telah dipublikasikan; produk, paket, itinerary, dan data perjalanan menggunakan sumber terkelola pada Catalog/API terkait. Frontend tidak menanam salinan konten operasional atau editorial sebagai sumber kebenaran.
+
+## 1. Otoritas dan cakupan
+
+Dokumen ini tunduk pada:
+- [Desain checkout dan identitas peserta V1](../runtime/RuntimeOperations.md)
+- [Kontrak Input NIK dan Perlindungan Identitas](../security/SecuritySpecification.md)
+- [Desain pengelolaan media V1](../security/SecuritySpecification.md)
+- [Kontrak API Booking/Payment](../api/APIContracts.md)
+- [Kontrak API CMS/Catalog](../api/APIContracts.md)
+- [Matriks Otorisasi Backend](../security/SecuritySpecification.md)
+- [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
+
+Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error code. UI tidak boleh mengarang endpoint atau aturan bisnis sisi client yang bertentangan dengan kontrak tersebut.
+
+## 2. Prinsip frontend bersama
+
+- Branding website publik NUN dan perjalanan pelanggan tetap first-party. Jangan mengarahkan pelanggan ke payment link terpisah atau participant intake link.
+- Halaman publik tidak menampilkan tombol login. Area Admin memakai entry point terpisah dan tidak mengubah halaman publik menjadi portal pelanggan.
+- Kategori produk publik memakai nama resmi Open Trip, Private Trip, Camping, dan One Day Trip. Kategori/label produk berasal dari sumber Catalog terkelola; `Tektok`/`Tek Tok` bukan kategori produk.
+- Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
+- Jangan menyimpan PII peserta, NIK, file identitas, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
+- Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
+- Semua mutasi cookie-capability mengirim `X-CSRF-Token` terikat pada capability utama yang mengotorisasi request, plus credentials dan exact Origin/Referer. Untuk Open Trip, `POST /public/checkout/contexts` tanpa cookie context adalah origin-only bootstrap dan response no-store mengembalikan token terikat pada cookie context; `POST /public/bookings` memakai token tersebut. Untuk Private Trip, `POST /public/private-trip-requests` adalah origin-only bootstrap dan response mengembalikan token terikat pada `PublicPrivateTripRequestAccessGrant`; `GET /public/private-trip-requests/current` mengembalikan token yang sama no-store untuk reload. Checkout-context creation/accept/decline pada Private Trip memakai token Request grant, sementara checkout context tetap wajib sebagai binding Offer. Token disimpan hanya di memory dan tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
+- Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
+- Pertahankan ID slot/resource stabil dari server ketika kartu atau baris diurutkan ulang.
+- Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
+- Jangan menampilkan keberhasilan sebelum server mengonfirmasikannya. Scan unggahan yang masih pending, verifikasi pembayaran yang masih pending, dan konfirmasi Booking merupakan state yang berbeda.
+
+## 3. Alur Checkout Publik
+
+### 3.1 Masuk dan membuat checkout context
+
+1. Pelanggan memilih Departure Open Trip yang memenuhi syarat atau masuk ke perjalanan penerimaan Private Trip Offer yang valid.
+2. Website menampilkan jumlah peserta otoritatif dan rincian checkout yang diwajibkan.
+3. Untuk Open Trip, frontend memanggil `POST /public/checkout/contexts` sebagai origin-only bootstrap (belum ada cookie context) dengan tepat satu typed target dan jumlah peserta. Untuk Private Trip Offer, request harus menyertakan `PublicPrivateTripRequestAccessGrant` dan `X-CSRF-Token` yang diperoleh dari Request.
+4. Server menetapkan cookie checkout context yang dilindungi dan mengembalikan identifier context/slot yang opaque; Open Trip response juga mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip tetap memakai token Request grant.
+5. Frontend menyimpan ID slot hanya pada state checkout dalam memori dan menghubungkan setiap kartu formulir ke slot tersebut. Pengurutan ulang kartu tidak boleh mengubah binding.
+6. Jika target atau jumlah peserta berubah, buang context lama melalui lifecycle yang didokumentasikan dan buat context baru. Jangan mengubah target/jumlah context lama hanya di sisi client.
+
+#### 3.1.1 Akses Booking setelah checkout
+
+- Setelah `POST /public/bookings` atau penerimaan Private Trip Offer berhasil, server menerbitkan cookie `PublicBookingAccessGrant` melalui `Set-Cookie`. Browser mengirim cookie otomatis pada request dengan credentials yang diizinkan.
+- Cookie bersifat host-only, Secure, HttpOnly, SameSite=Lax, dan dibatasi path untuk satu Booking. JavaScript tidak membaca, menyimpan, menyalin, atau mengirim nilai cookie secara manual.
+- `bookingReference` hanya locator; frontend tidak boleh menganggap reference sebagai credential.
+- Halaman ringkasan Booking dan instruksi/status pembayaran Midtrans hanya dapat diakses dengan cookie grant yang valid. NUN V1 tidak menyediakan upload bukti pembayaran pelanggan atau PaymentSubmission; kemampuan tersebut tidak boleh ditampilkan pada frontend. Jangan menampilkan PII lengkap peserta kepada Booker.
+- Jika response checkout hilang, frontend boleh mengulang request dengan Idempotency-Key dan payload yang sama selama checkout context cookie masih valid; backend dapat menerbitkan ulang cookie tanpa membuat Booking kedua.
+- Jika cookie hilang/kedaluwarsa, tampilkan instruksi untuk menghubungi kanal resmi NUN. Jangan membuat OTP, magic link, password, atau public recovery flow.
+### 3.2 Form Booker
+
+Kumpulkan nama lengkap sesuai KTP, nomor WhatsApp, dan email. Tampilkan panduan format serta validasi langsung, tetapi kirim nilai kanonis sesuai kontrak API. Booker adalah orang yang melakukan pemesanan; jangan menggabungkan field Booker ke record peserta.
+
+### 3.3 Form peserta
+
+Tampilkan satu bagian formulir terpisah untuk setiap participant slot. Kumpulkan seluruh field wajib sebelum pengiriman:
+
+- Nama lengkap sesuai KTP.
+- Tanggal lahir (format tampilan Indonesia DD/MM/YYYY; format tanggal API mengikuti kontrak).
+- NIK sebagai input teks, bukan input angka; pertahankan angka nol di depan dan cegah notasi ilmiah.
+- Pilihan gender ditampilkan sebagai `Laki-laki` dan `Perempuan`, lalu dikirim sebagai `MALE` dan `FEMALE`.
+- Nomor WhatsApp peserta, alamat terdaftar yang diperlukan untuk SIMAKSI, dan kode booking pendakian/SIMAKSI resmi. WhatsApp/email Booker dikumpulkan secara terpisah.
+- Nama, hubungan, dan nomor telepon kontak darurat.
+- Catatan kesehatan/alergi opsional sesuai kontrak kanonis.
+
+Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman akhir. Jangan menambahkan pemilih kewarganegaraan, field paspor, alur wali/minor, atau konfirmasi mandiri peserta. Jangan menyebut NIK/KTP sebagai verifikasi kewarganegaraan otomatis.
+
+### 3.4 Input NIK tanpa unggahan KTP
+
+- Sediakan input NIK sebagai teks untuk setiap peserta; jangan gunakan input numerik yang mengubah angka nol di depan atau notasi ilmiah.
+- Validasi format 16 digit di frontend untuk umpan balik awal dan ulangi validasi otoritatif di backend.
+- Tidak ada kontrol unggah, preview, upload intent, temporary object, scanner, status CLEAN, atau pemanggilan Restricted Evidence untuk KTP.
+- Masking NIK pada tampilan setelah disimpan; jangan menampilkan nilai penuh kecuali melalui alur permission PII yang memang diperlukan.
+- NUN V1 menggunakan Midtrans untuk pembayaran pelanggan. Tidak ada kontrol unggah bukti transfer, PAYMENT_PROOF upload intent, scan, atau PaymentSubmission pada checkout maupun halaman pembayaran pelanggan. Tampilkan instruksi dan status pembayaran yang dikembalikan server.
+
+### 3.5 Booker attestation dan pemeriksaan akhir
+
+- Tampilkan teks/versi Booker-level attestation kanonis yang disediakan kontrak produk/API.
+- Wajibkan tindakan persetujuan eksplisit sebelum pengiriman.
+- Jangan meminta setiap peserta melakukan konfirmasi sendiri.
+- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, trip/package/add-on yang dipilih, dan harga dari server. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
+- Frontend tidak membuat timestamp atau nilai versi attestation.
+
+### 3.6 Pengiriman Open Trip
+
+- Kirim satu `POST /public/bookings` dengan Idempotency-Key dan `X-CSRF-Token` yang sesuai cookie authority, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, boolean attestation, dan payment plan sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
+- Cegah pengiriman ganda yang tidak disengaja saat request berjalan, tetapi tetap andalkan idempotency server untuk retry/reload.
+- Jika response hilang, ulangi dengan idempotency key, payload logis, cookie authority, dan `X-CSRF-Token` yang sama; jangan membuat key baru untuk pengiriman yang hasilnya belum diketahui.
+- Jika berhasil, arahkan ke halaman Booking/pembayaran first-party menggunakan route/reference aman dari response dan verified access context yang ditetapkan backend.
+- Tampilkan Booking sebagai PENDING_PAYMENT sampai server menyatakan status lain. Checkout berhasil tidak berarti Booking otomatis CONFIRMED.
+
+### 3.7 Penerimaan Private Trip Offer
+
+- Pertahankan konteks penerima Offer yang telah diverifikasi. `GET /public/private-trip-requests/current` mengembalikan `csrfToken` no-store yang terikat pada Request grant; token disimpan di memory dan dikirim melalui `X-CSRF-Token` pada create checkout context, accept, atau decline. Ikat checkout context pada Offer yang tepat.
+- Tampilkan terms, jadwal, harga, jumlah peserta, dan expiry Offer yang immutable dari server.
+- Kumpulkan data Booker, satu formulir setiap peserta termasuk NIK, dan satu Booker-level attestation.
+- Kirim melalui endpoint penerimaan Offer kanonis dengan `X-CSRF-Token` Request grant, checkout context cookie yang sesuai, dan perilaku idempotency yang sama.
+- Jangan membuat Request atau Booking publik terpisah sebelum penerimaan berhasil. Tampilkan hasil konversi hanya setelah server mengonfirmasi keberhasilan.
+
+## 4. Alur Pembayaran
+
+- Pembayaran tetap berlangsung dalam pengalaman Booking pada website NUN.
+- Tampilkan instruksi pembayaran hanya berdasarkan verified Booking access context dan response server; jangan membuka konfigurasi rekening kepada pemanggil yang belum terverifikasi.
+- Dukung dua payment plan yang ditetapkan [Aturan Bisnis](../business/BusinessRules.md) §12.2.5 tanpa membuat pilihan persentase atau nominal bebas. Tampilan pelanggan hanya menyajikan status dan nominal agregat Booking; ledger alokasi internal per peserta tetap digunakan backend untuk paid-share, saldo, refund, dan forfeiture, tetapi tidak diekspos sebagai status pembayaran individual kepada pelanggan.
+- Tampilkan nominal tahap yang diharapkan, jumlah agregat yang diterima/terverifikasi, saldo Booking, dan tanggal jatuh tempo hanya jika dikembalikan server. Jangan menampilkan atau menyimpulkan status pembayaran per peserta.
+- Tampilkan lifecycle Booking dan status PaymentObligation secara terpisah. Booking dapat berstatus `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai sisa saldo dilunasi sesuai deadline bisnis [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. `UNPAID`, `PARTIALLY_PAID`, dan `PAID` menjelaskan kewajiban agregat Booking, bukan peserta individual.
+- Tampilkan hanya dua pilihan payment plan sesuai [Aturan Bisnis](../business/BusinessRules.md) §12.2.5. Tidak ada pemilih persentase DP. Kirim `paymentPlan` saja; jangan mengirim `depositPercentage` atau `depositAmount`. Tampilkan nominal tahap pembayaran dan sisa saldo hasil kalkulasi backend.
+- Tampilkan `providerExpiresAt` hanya bila server mengembalikan expiry Midtrans yang telah diverifikasi. Countdown browser hanya presentasi dan tidak dapat memperpanjang, menentukan, atau mengarang tenggat. Bila provider tidak memberikan expiry, jangan tampilkan timer palsu. Expiry provider mengikuti [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`, sedangkan deadline bisnis pelunasan mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9.
+- Jika tenggat tercapai tanpa pembayaran tepat waktu yang terverifikasi, hentikan tampilan instruksi sebagai instruksi yang masih dapat dibayar, muat ulang status Booking/pembayaran dari API, dan tampilkan state kedaluwarsa dengan arahan mulai ulang/menghubungi dukungan. Jangan membuat instruksi baru, mengambil kapasitas kembali, atau mengaktifkan ulang Booking kedaluwarsa dari browser.
+- Saat tenggat lewat, muat ulang state instruksi pembayaran/Booking. Tampilkan `bookingStatus=EXPIRED` tanpa instruksi aktif hanya jika server mengembalikannya; jangan menyimpulkan expiry secara lokal. Callback provider dapat diterima setelah tenggat yang terlihat di layar: tampilkan state rekonsiliasi/konfirmasi otoritatif dari backend dan jangan menyimpulkan keterlambatan hanya dari waktu webhook diterima. Timestamp transfer yang dimasukkan pelanggan bukan bukti otoritatif.
+- Pembayaran pelanggan NUN V1 diproses melalui Midtrans; frontend tidak menyediakan upload bukti pembayaran atau PaymentSubmission.
+- Bedakan instruksi pembayaran, status provider, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
+- Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya Operations attendance registration; peserta terkonfirmasi menjadi sumber read model manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
+- Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
+- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Refund/reschedule policy dan eligibility ditentukan [Aturan Bisnis](../business/BusinessRules.md) §12.2.6–§12.2.7.
+
+## 5. Penanganan Kesalahan dan Pemulihan Checkout
+
+| Hasil API/domain | Perilaku UI |
+|---|---|
+| Context kedaluwarsa/dicabut | Jelaskan checkout kedaluwarsa; mulai ulang context dan masukkan kembali data wajib secara aman |
+| Context/slot tidak cocok | Hentikan pengiriman; jangan memetakan ulang data formulir peserta ke slot lain secara diam-diam |
+| Error validasi peserta | Hubungkan error field ke slot yang tepat; pertahankan state formulir non-sensitif di memori |
+| Usia tidak memenuhi syarat | Jelaskan aturan usia V1 tanpa membuka detail internal server |
+| NIK tidak valid | Tampilkan validasi format 16 digit pada peserta yang tepat; jangan mengirim payload sampai diperbaiki |
+| Rate limited | Ikuti Retry-After bila diberikan; hindari retry agresif |
+| Kapasitas/harga berubah | Muat ulang ketersediaan/quote otoritatif dan minta pelanggan meninjau perubahan |
+| Konflik idempotency | Hentikan retry otomatis; tampilkan error dukungan yang dapat ditindaklanjuti |
+| Pembayaran menunggu verifikasi | Tampilkan terkirim/menunggu, bukan lunas |
+| Instruksi pembayaran kedaluwarsa | Hentikan CTA pembayaran untuk instruksi itu; muat ulang status otoritatif dan tampilkan arahan kedaluwarsa/mulai ulang tanpa mengaktifkan Booking otomatis |
+| Pembayaran provider terlambat/ambigu | Tampilkan state rekonsiliasi/dukungan dari server; jangan menampilkan lunas/confirmed hanya berdasarkan timer client atau klaim transfer |
+| Error server umum | Tampilkan correlation reference; jangan mengulang PII atau error provider mentah |
+
+Jangan menyimpan nilai formulir sensitif melewati restart browser. Jika refresh menghilangkan data dalam memori, UI boleh memulai ulang checkout context; UI tidak boleh mengarang recovery token atau menyimpan credential context pada storage yang dapat dibaca JavaScript.
+
+## 6. Integrasi wire CMS Team Directory dan Media
+
+### 6.1 Website publik
+
+- `/team` memanggil `GET /public/pages/{teamDirectorySlug}` untuk published Page template `TEAM_DIRECTORY` (title, intro, editorial teamSummary), dan `GET /public/team-members` secara terpisah untuk kartu profil ACTIVE/published, filter kategori, dan pagination. Profile-list response tidak mengulang heading/intro/teamSummary; kedua sumber memiliki cache/version lifecycle masing-masing. Jika Page TEAM_DIRECTORY tidak published, halaman direktori menghasilkan 404 meskipun endpoint profil tetap merupakan resource list terpisah.
+- `/team/:slug` memanggil `GET /public/team-members/{slug}` dan hanya merender allowlisted PublicTeamMemberDetail: published snapshot, PublicMediaRef yang sah, dan `cta` server-computed. Frontend tidak menyusun nomor atau pesan WhatsApp sendiri. CTA WhatsApp dibentuk backend dari nomor pada published SiteConfigurationRevision `PRIMARY`; frontend tidak menyusun nomor/pesan sendiri. Integrasi informasi sosial/email mengikuti kontrak SiteConfiguration pada [Kontrak API](../api/APIContracts.md) dan tidak boleh mengarang endpoint.
+- Jika `cta` null, sembunyikan CTA tanpa fallback ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
+- Setelah publish/unpublish/archive/reorder atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan response privat/stale lintas sesi.
+
+### 6.2 Admin `/cms/team-members`
+
+Alur dan endpoint pada subsection ini adalah kontrak integrasi Team Directory. Repository frontend mengimplementasikan UI Admin `/cms/team-members` dan integrasi publik sesuai acceptance [Pengujian dan Rilis](../testing/TestingAndRelease.md).
+
+- Daftar, create, edit, reorder, publish, unpublish, dan archive memakai endpoint serta permission eksplisit pada kontrak API. Hide/disable action di UI hanya affordance; backend tetap wajib menegakkan authorization.
+- Draft disimpan sebagai revision immutable baru dengan `expectedRevisionId`; konflik ditampilkan sebagai concurrency conflict dan tidak boleh overwrite diam-diam.
+- Preview memanggil `POST /admin/team-members/{id}/preview` dengan `revisionId`; memerlukan `cms.team_member.preview`, authenticated session, dan tidak membuka preview publik/shareable. Response `no-store`; UI tidak boleh memasukkan preview ke cache query publik. Foto draft hanya dirender melalui authorized Admin media preview reference berumur pendek; jangan menggunakan public delivery URL, storage key, atau URL bucket.
+- Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya asset CLEAN dapat di-attach. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima storage key/URL dari user.
+- `roleLabel`, statistik, credentials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan credentials terverifikasi oleh platform.
+
+### 6.3 Consumer behavior dan transfer media
+
+- Route, DTO, permission, response envelope, dan error mengikuti bagian CMS/Catalog pada [Kontrak API](../api/APIContracts.md); frontend tidak membuat endpoint atau menebak bentuk response.
+- Admin request memakai `credentials: include`. Ambil `csrfToken` dari session Admin yang sama dan simpan hanya di memory; setiap mutation mengirim `X-CSRF-Token`. Jangan menyimpan session cookie/token di localStorage atau sessionStorage.
+- Draft Team Directory mengirim `expectedRevisionId`, `contentSnapshot`, dan `mediaAssociations` sebagai satu kontrak revision update. Gunakan array kosong jika semua gambar dilepas; jangan membuat endpoint attach terpisah.
+- Untuk preview binary draft gunakan authorized preview-media endpoint dengan session/permission yang sama, response `no-store`, object URL sementara, dan revoke object URL saat komponen/gambar dilepas. Jangan memakai public URL, storage key, atau bucket URL.
+- Upload mengikuti `uploadTarget.method`, URL, seluruh headers, dan expiry yang dikembalikan server. Kirim raw File bytes (bukan multipart/form-data) dengan `credentials: omit` dan redirect error; jangan mengirim session cookie atau CSRF token ke capability URL. Setelah transfer, panggil complete dengan body sesuai kontrak [Kontrak API](../api/APIContracts.md) dan refresh metadata sampai state scan final.
+- Jangan menampilkan upload sebagai siap-publikasi hanya karena transfer selesai. Status scan, visibility, safe variants, dan delivery eligibility selalu berasal dari response server.
+- Frontend tidak menyusun public image URL dari `mediaAssetId`, object key, object version, atau upload capability. Render hanya PublicMediaRef/delivery reference yang disediakan response publik.
+
+### 6.4 Pengalaman publik dan aturan konten Team Directory
+
+Team Directory adalah katalog profil profesional publik, bukan HR, akun kru, penjadwalan ketersediaan, booking, atau assignment guide. Kategori penyimpanan kanonis adalah `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, dan `ADMIN`; label UI dapat dilokalkan melalui registry terkontrol. Kategori tanpa profil ACTIVE/PUBLISHED tidak perlu ditampilkan sebagai filter.
+
+Kartu profil dapat menampilkan foto utama, nama, role label, ringkasan pengalaman, trip count, spesialisasi, serta rating/review jika tersedia. Detail profil dapat memuat galeri, biografi terbatas, area operasi, pengalaman/tahun mulai, trip count, kredensial/sertifikasi yang telah ditinjau Admin, dan CTA konsultasi. Semua field opsional kecuali nama. Field null disembunyikan; angka nol yang diinput eksplisit tetap sah. `ratingValue` dan `reviewCount` harus sama-sama null bila tidak ditampilkan; jika diisi, rating 0–5 dan reviewCount integer minimal 1. Trip count integer non-negatif; tahun mulai pengalaman valid dan tidak di masa depan. Rating, review, pengalaman, dan trip count adalah klaim editorial/manual, bukan agregasi otomatis dari Booking/Departure/Review.
+
+Heading, intro, dan `teamSummary` (totalMembers/totalTrips/averageRating) berasal dari published CMS PageRevision `TEAM_DIRECTORY`, sedangkan profile cards berasal dari TeamMemberProfile ACTIVE/PUBLISHED. Perubahan profil tidak mengubah snapshot statistik Page secara otomatis. Admin memeriksa kebenaran klaim dan izin publikasi foto/biodata sebelum publish.
+
+### 6.5 CTA WhatsApp — bukan booking
+
+Label CTA V1 adalah **“Konsultasi Private Trip”**. CTA membuka WhatsApp resmi NUN dengan pesan yang dibentuk server dari profil published yang sedang dibuka. Nomor tujuan hanya berasal dari `contact.whatsappNumber` pada published SiteConfigurationRevision, diverifikasi saat onboarding dan disimpan E.164. Jika kontak resmi tidak tersedia, `cta: null` dan UI menyembunyikan CTA; tidak ada fallback ke nomor profil/staf, source, draft, query string, atau nomor contoh.
+
+Template pesan awal V1:
+
+> Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
+>
+> Berikut gambaran perjalanan yang ingin saya rencanakan:
+> - Tujuan/gunung:
+> - Tanggal rencana:
+> - Jumlah peserta:
+> - Durasi perjalanan:
+>
+> Mohon arahan dan informasi lebih lanjut. Terima kasih!
+
+Server membentuk URL `https://wa.me/{internationalDigits}?text={urlEncodedMessage}`; nomor berasal dari E.164 dengan tanda `+` dihapus dan pesan di-URL-encode UTF-8. Nama diisi dari profil published; role label tidak dimasukkan. CTA hanya membuka WhatsApp dan tidak membuat Booking, PrivateTripRequest, Offer, capacity hold, pembayaran, penugasan guide, webhook, atau delivery/read receipt.
+
+### 6.6 Di luar cakupan Team Directory V1
+
+Tidak termasuk customer-submitted rating/review, statistik otomatis dari transaksi, kalender ketersediaan/shift/absensi, HR/payroll, booking atau assignment guide, komisi, chat internal, WhatsApp API automation/delivery receipt, verifikasi sertifikasi pihak ketiga, atau portal akun publik bagi guide.
+
+
+## 7. Pengelolaan Media di Admin
+
+Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, DTO, dan permission mengikuti [Kontrak API](../api/APIContracts.md); status integrasi UI dan upload E2E dicatat pada tracker `ImplementationProgress.md`.
+
+### 7.1 Pustaka media CMS
+
+- UI media CMS hanya memanggil route khusus CMS yang tersedia: `GET /admin/cms/media`, `GET /admin/cms/media/{mediaAssetId}`, `POST /admin/cms/media/upload-intents`, `POST /admin/cms/media/{mediaAssetId}/complete`, `POST /admin/cms/media/{mediaAssetId}/rescan`, dan `POST /admin/cms/media/{mediaAssetId}/make-public`. Tidak ada endpoint attach terpisah; asosiasi media Team Directory dikirim melalui `PUT /admin/team-members/{profileId}/draft` pada field `mediaAssociations`.
+- Server menetapkan `CMS_CONTENT`; UI tidak mengirim purpose atau visibility sebagai field tepercaya.
+- Tampilkan hanya asset yang dikembalikan untuk actor CMS sesuai permission dan resource scope.
+- Unggah JPEG/PNG sesuai policy dari server. Tampilkan progress, verifikasi, status scan, dan error yang dapat ditindaklanjuti.
+- Asset CLEAN masih dapat berstatus PRIVATE atau belum terhubung; CLEAN tidak sama dengan dapat dipublikasikan/diakses publik.
+- Preview menggunakan response delivery berotorisasi dan berumur pendek, bukan storage key atau URL bucket permanen.
+- Hubungkan media hanya melalui workflow resource/revision CMS. Tampilkan usage role dan status publikasi dari server.
+
+### 7.2 Pustaka media Catalog
+
+- Catalog menggunakan route khusus Catalog dan hanya menerima `CATALOG_CONTENT`.
+- Jangan menggunakan ulang endpoint list CMS atau mengizinkan pemilihan lintas domain.
+- Hubungkan ke entity/revision Catalog dan usage role yang tepat.
+- Ketersediaan publik bergantung pada CLEAN + PUBLIC + revision publikasi aktif dan usage role yang diizinkan.
+
+### 7.3 Lampiran Payment, Refund, dan Finance
+
+- Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.
+- RefundPayoutException menggunakan route proof upload intent/complete/decision/read yang didefinisikan pada [Kontrak API](../api/APIContracts.md) dan [Operasional Runtime](../runtime/RuntimeOperations.md). Backend Finance/reconciliation dan UI Finance memiliki acceptance terpisah; akses metadata tidak memberi akses binary.
+- Pada NUN V1, Refund menggunakan REFUND_PROOF dan Finance menggunakan EXPENSE_ATTACHMENT; purpose dan visibility RESTRICTED ditetapkan server. PAYMENT_PROOF merupakan ekstensi generic pembayaran manual dan tidak aktif untuk pembayaran pelanggan NUN V1 yang memakai Midtrans.
+- UI menampilkan metadata aman dan status scan, bukan preview publik atau URL permanen.
+- Pembacaan binary memerlukan permission dan resource scope khusus. Hak melihat metadata tidak otomatis memberi hak membaca file.
+- Asosiasi sumber belum boleh ditampilkan selesai sampai server mengonfirmasi claim satu kali.
+- Restricted Evidence/KTP bukan bagian dari pemilih MediaAsset atau pustaka media mana pun.
+
+## 8. Status Unggahan dan Penyajian Media
+
+| State | Perilaku UI |
+|---|---|
+| AUTHORIZED | Target unggah tersedia; tampilkan hitung mundur expiry bila diberikan |
+| UPLOADED / PENDING_SCAN | Tampilkan proses; cegah attach/publish/klaim keuangan jika kontrak mensyaratkan CLEAN |
+| CLEAN | Tampilkan terverifikasi/bersih; lanjut hanya jika purpose, owner, visibility, dan state resource mengizinkan |
+| REJECTED | Blokir penggunaan; jelaskan perbaikan yang aman; jangan sediakan bypass |
+| QUARANTINED | Blokir penggunaan dan delivery publik; tampilkan state administratif terbatas |
+| EXPIRED / REVOKED | Nonaktifkan target lama; buat intent baru melalui route domain jika masih diizinkan |
+| DELETING / DELETED | Perlakukan sebagai tidak tersedia; jangan pulihkan menjadi asset yang dapat di-claim |
+| MEDIA_SCAN_PENDING | Retry/poll sesuai arahan server; jangan membuat asosiasi sumber |
+| Authorization denied | Jangan mengungkap apakah asset domain lain tersedia |
+
+Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Jangan menyimpan asset privat atau superseded pada cache publik client. Saat publish/unpublish atau penggantian media, ikuti perilaku cache invalidation/version dari server.
+
+## 9. Aksesibilitas, privasi, dan keamanan
+
+- Label dan instruksi harus mengidentifikasi setiap participant slot tanpa menampilkan NIK pada DOM ID, analytics, atau telemetry.
+- Umumkan state unggahan/pemindaian asinkron kepada screen reader.
+- Sediakan pengurutan peserta, penghapusan/koreksi isian, dan pemeriksaan akhir yang dapat digunakan melalui keyboard. Media CMS/Catalog mengikuti kontrol unggah domain masing-masing; checkout tidak mengunggah evidence identitas atau bukti pembayaran pelanggan.
+- Jangan menyampaikan status hanya melalui warna.
+- Untuk komponen upload media, hapus object URL sementara dan referensi file ketika komponen dilepas atau file berubah.
+- Jangan mengirim nilai peserta, metadata identitas, data pembayaran, atau detail asset terbatas ke analytics/session replay.
+- Jangan mencatat request body atau melampirkan payload response API mentah pada laporan error client.
+- Lindungi tab lama: expiry context server dan idempotency tetap menjadi otoritas.
+- Jangan melewati otorisasi API dengan menganggap tombol tersembunyi sudah cukup sebagai kontrol keamanan.
+- Ikuti permission dan error dari server; pembatasan UI hanya untuk kemudahan penggunaan.
+- Perilaku responsive lintas ukuran layar dan penerusan metadata SEO dari snapshot CMS/Catalog yang published wajib memiliki acceptance serta browser-test evidence sebelum sign-off. Jangan membuat metadata dari draft atau konten hardcoded sebagai fallback sumber kebenaran.
+
+## 10. Batas komponen dan state frontend
+
+Unit UI logis yang disarankan:
+- CheckoutContextController
+- BookerForm
+- ParticipantSlotList / ParticipantForm
+- ParticipantNikField
+- BookerAttestation
+- CheckoutReview
+- PaymentStagePanel (status dan instruksi Midtrans dari server; tanpa PaymentProofUpload)
+- CmsMediaLibrary / CmsMediaUploader
+- CatalogMediaLibrary / CatalogMediaUploader
+- AttachmentPanel khusus domain yang memang memiliki kontrak lampiran privat; tidak ada panel Restricted Evidence pada checkout NUN V1
+
+Simpan state formulir per slot. Pisahkan state formulir sensitif dalam memori dari state navigasi non-sensitif. Checkout peserta tidak memiliki state upload intent atau evidence slot. Upload media dikunci berdasarkan domain + resource + purpose + asset ID, bukan hanya nama file.
+
+Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih string purpose. Widget transfer tingkat rendah bersama boleh menerima domain intent dan policy yang sudah diotorisasi, tetapi domain pemilik harus membuat dan menyelesaikan intent tersebut.
+
+## 11. Integrasi Admin — Staff Directory, Lifecycle, dan RBAC
+
+> Bagian ini menetapkan perilaku UI untuk autentikasi staf dan pengelolaan identitas. Semua route di bawah menggunakan base path `/api/v1` pada [Kontrak API](../api/APIContracts.md). Kontrak API, security specification, authorization matrix, dan use-case catalog tetap menjadi sumber kebenaran untuk DTO, permission, state transition, serta transaksi.
+
+### 11.1 Otoritas dan batas
+
+- [Kontrak API V1](../api/APIContracts.md)
+- [Kontrak Autentikasi dan Otorisasi Admin API](../api/APIContracts.md)
+- [Spesifikasi Implementasi Identity dan Security V1](../security/SecuritySpecification.md)
+- [Matriks Otorisasi Backend](../security/SecuritySpecification.md)
+- [Katalog Use Case Backend](../architecture/SystemArchitecture.md)
+- [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
+
+Frontend hanya menyajikan aksi yang diizinkan oleh effective permission dari `GET /api/v1/auth/me`. Menyembunyikan tombol bukan kontrol keamanan; backend tetap memvalidasi session, status User, permission, target scope, step-up, dan state transition.
+
+Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memberi otorisasi implementasi runtime.
+
+### 11.2 Prinsip integrasi bersama
+
+- Gunakan first-party HttpOnly, Secure, SameSite session cookie; jangan membaca atau menyimpan session token pada JavaScript, localStorage, sessionStorage, analytics, atau error reporting.
+- Setiap mutasi cookie-authenticated wajib mengirim credentials, header `X-CSRF-Token`, dan exact Origin/Referer allowlist. `POST /auth/login` mengembalikan `csrfToken` no-store yang terikat pada cookie session baru (full atau `MFA_PENDING`). TOTP/recovery challenge mengirim token tersebut; setelah sukses, server merotasi/mempromosikan session cookie dan mengembalikan token baru. `GET /auth/me` mengembalikan token aktif no-store agar UI dapat pulih setelah reload. Token disimpan hanya di memory dan konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan; jangan menaruh token di URL, persistent storage, analytics, logs, atau error reporting. Jangan menggunakan token lintas session.
+- Gunakan response server sebagai sumber kebenaran untuk session, MFA state, effective permissions, status User, invitation state, dan hasil mutasi.
+- Jangan menyimpan password, invitation token, reset token, TOTP secret, recovery code, atau response sensitif pada log, analytics, browser storage, telemetry, atau URL yang menetap.
+- Semua mutasi menggunakan Idempotency-Key bila diwajibkan kontrak. Retry hanya memakai key dan payload logis yang sama; key sama dengan payload berbeda harus ditampilkan sebagai konflik, bukan diulang otomatis.
+- Tampilkan hasil hanya setelah server mengonfirmasi. Tangani 401, 403, 409, 422, dan 429 sesuai error envelope standar tanpa menampilkan stack trace/provider detail.
+- Setelah password change/reset atau revoke session, jangan menganggap session lama masih berlaku. Bersihkan state UI lokal dan minta login kembali bila response menyatakan session saat ini dicabut.
+
+### 11.3 Login, MFA, dan session
+
+#### 11.3.1 Login
+
+1. Form login mengirim email dan password ke `POST /api/v1/auth/login` dengan credentials dan exact Origin; tidak ada `X-CSRF-Token` sebelum session ada.
+2. Response no-store menetapkan HttpOnly session cookie dan mengembalikan `csrfToken` yang terikat pada cookie tersebut, termasuk jika statusnya `MFA_PENDING`; simpan token hanya di memory.
+3. Bila server mengembalikan status MFA challenge, UI hanya menampilkan langkah verifikasi MFA dan tidak membuka Admin Dashboard.
+4. Bila MFA tidak diwajibkan untuk akun tersebut, UI mengikuti status autentikasi yang diberikan server.
+5. Jangan mengasumsikan login berhasil hanya karena kredensial telah dikirim.
+6. Setelah reload, panggil `GET /api/v1/auth/me` dan ambil `csrfToken` no-store untuk cookie session yang sedang aktif.
+
+#### 11.3.2 MFA challenge
+
+- TOTP dikirim ke `POST /api/v1/auth/mfa/verify`; recovery code ke `POST /api/v1/auth/mfa/recovery`; keduanya menyertakan `X-CSRF-Token` dari response login.
+- Challenge terikat pada session `MFA_PENDING`; UI tidak menyimpan secret atau recovery code setelah submit.
+- Response sukses merotasi/mempromosikan session cookie dan mengembalikan `csrfToken` baru untuk full session; ganti token memory secara atomik sebelum memanggil Admin APIs.
+- Recovery code bersifat single-use. Setelah digunakan, tampilkan hasil server tanpa mengungkap ulang kode.
+- Rate limit 429 dan `Retry-After` harus ditampilkan sebagai batas percobaan, bukan alasan untuk melakukan retry otomatis.
+
+#### 11.3.3 MFA enrollment dan step-up
+
+- Enrollment memanggil `POST /api/v1/auth/mfa/enroll`, lalu verifikasi melalui `POST /api/v1/auth/mfa/enroll/verify`.
+- Secret/otpauth URI hanya ditampilkan pada proses enrollment saat server mengembalikannya; beri instruksi penyimpanan aman dan jangan kirim ke telemetry.
+- Recovery codes hanya ditampilkan sekali setelah enrollment berhasil. UI harus memperingatkan bahwa kode tidak dapat diminta ulang.
+- Rotation dilakukan oleh current user melalui `POST /api/v1/auth/mfa/recovery/rotate`; UI meminta fresh TOTP step-up pada session yang sama, menampilkan set baru hanya sekali setelah server sukses, dan memperingatkan bahwa semua recovery code lama yang belum dipakai langsung tidak berlaku. Tidak ada target user ID atau aksi Admin untuk merotasi recovery code orang lain.
+- Aksi yang memerlukan fresh TOTP step-up meminta kode melalui `POST /api/v1/auth/mfa/step-up` pada session yang sama. Step-up tidak boleh disubstitusi oleh flag frontend atau autentikasi ulang yang tidak sesuai kontrak.
+
+### 11.4 Password recovery dan change
+
+#### 11.4.1 Self-service reset
+
+1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/request`.
+2. Selalu tampilkan pesan generik yang sama, terlepas dari apakah akun ditemukan, aktif, atau memenuhi syarat. Jangan mengungkap keberadaan akun.
+3. Email reset hanya dikirim untuk User ACTIVE dengan email terverifikasi; UI tidak mengirim password melalui email.
+4. Link email membawa token pada URL fragment (bukan query string). Halaman membaca token dari fragment, segera membersihkan fragment dari address bar/history, lalu mengirim `token` serta `newPassword` ke `POST /api/v1/auth/password/reset/confirm` melalui HTTPS POST body.
+5. Token tidak boleh dimasukkan ke analytics, log, error report, referrer, atau persistent browser storage. Jangan meneruskan token ke URL baru atau third-party origin.
+6. Validasi client untuk kenyamanan harus mengikuti kebijakan server: panjang 12–128 karakter, tanpa pemotongan diam-diam. Server tetap otoritatif.
+7. Setelah sukses, seluruh session dicabut, MFA tetap aktif, dan UI mengarahkan pengguna untuk login ulang. Jangan melakukan auto-login.
+
+Token delivery dan handoff browser harus memakai mekanisme secure delivery yang ditetapkan backend; jangan membuat pola URL/token alternatif di frontend.
+
+#### 11.4.2 Change own password — TARGET
+
+Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). UI hanya boleh mengaktifkan alur ini setelah endpoint, authorization, audit, dan acceptance browser terkait memenuhi kontraknya.
+
+- Hanya tersedia untuk current user pada session aktif; tidak ada UI atau endpoint untuk mengganti password staf lain.
+- Kirim `currentPassword`, `newPassword`, dan Idempotency-Key ke `POST /api/v1/auth/password/change`.
+- Bila MFA aktif, minta fresh TOTP step-up dari session yang sama.
+- Setelah berhasil, seluruh session user dicabut dan cookie saat ini dibersihkan; UI kembali ke halaman login.
+
+### 11.5 Staff directory dan invitation
+
+#### 11.5.1 Staff directory
+
+- `GET /api/v1/admin/users` hanya dipanggil jika effective permission memuat `identity.user.read`.
+- Filter dan pagination harus menggunakan allowlist server; tampilkan data minimum seperti identitas kerja, status, dan metadata yang memang diizinkan.
+- Jangan menampilkan password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau detail credential.
+- Status yang ditampilkan mengikuti enum lifecycle: `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`.
+
+#### 11.5.2 Create, resend, dan revoke invitation
+
+- Create: `POST /api/v1/admin/users/invitations` dengan `email`, optional `displayName`, `reason`, dan Idempotency-Key.
+- Resend: `POST /api/v1/admin/users/{userId}/invitations/resend` dengan `reason` dan Idempotency-Key.
+- Revoke: `POST /api/v1/admin/users/{userId}/invitations/revoke` dengan `reason` dan Idempotency-Key.
+- Ketiga operasi memerlukan `identity.user.invite` dan fresh TOTP step-up. UI tidak boleh mengirim role atau arbitrary permissions pada invitation payload.
+- Role grant adalah alur terpisah. UI hanya menawarkan role yang backend izinkan melalui delegation policy; jangan menebak dari nama role.
+- Resend menggugurkan invitation outstanding sebelumnya. UI harus menampilkan hasil token/delivery secara aman tanpa pernah menampilkan token plaintext kepada Admin.
+- Invitation acceptance: penerima mengirim token dan password ke `POST /api/v1/auth/invitations/accept`. Token single-use, expiry-bound, dan email-bound. Sukses mengaktifkan User setelah password setup dan verifikasi email dalam transaksi server.
+
+### 11.6 Staff lifecycle dan session revocation
+
+Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up dari session actor yang sama, permission, scope, dan konfirmasi UI yang jelas.
+
+| Aksi | Endpoint | Permission | Perilaku yang harus ditampilkan |
+|---|---|---|---|
+| Suspend | `POST /api/v1/admin/users/{userId}/suspend` | `identity.user.manage` | ACTIVE→SUSPENDED; semua session target termasuk MFA_PENDING dicabut |
+| Reactivate | `POST /api/v1/admin/users/{userId}/reactivate` | `identity.user.manage` | Hanya SUSPENDED→ACTIVE; session lama tidak dipulihkan |
+| Disable | `POST /api/v1/admin/users/{userId}/disable` | `identity.user.manage` | ACTIVE/SUSPENDED→DISABLED terminal; semua session dicabut |
+| Revoke all sessions | `POST /api/v1/admin/users/{userId}/sessions/revoke-all` | `identity.session.revoke` | Mencabut semua session target user lain, termasuk MFA_PENDING |
+
+- Jangan tampilkan aksi suspend/disable untuk current user; backend tetap menolak self-suspend/self-disable.
+- Jangan tampilkan reactivation untuk DISABLED; status DISABLED terminal.
+- Setelah mutasi sukses, refresh staff record dan permission-aware view dari server.
+- UI tidak boleh menjanjikan pemulihan session, cookie, MFA challenge, atau device lama setelah reactivation.
+
+### 11.7 RBAC grant/revoke
+
+- Baca katalog melalui `GET /api/v1/admin/roles` dan grant aktif melalui `GET /api/v1/admin/users/{userId}/roles`.
+- Grant/revoke memakai endpoint `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` dan `/revoke`.
+- Memerlukan `identity.role.manage`, fresh step-up, reason, Idempotency-Key, target user lain, role delegable, dan delegation ceiling yang diperiksa backend.
+- UI tidak boleh menyediakan editor role catalog atau role-permission mapping. Keduanya deployment-managed.
+- Setelah revoke, refresh effective permission dan tampilkan perubahan berdasarkan response server; backend wajib membuat revoke efektif pada request berikutnya.
+
+### 11.8 Owner bootstrap dan recovery privileged terakhir
+
+- First Owner tidak dibuat dari UI publik, Admin Dashboard, atau generic invitation form. Bootstrap dilakukan melalui deployment command ZiroCraft tanpa HTTP endpoint.
+- Setelah invitation diterima, Owner hanya dapat mengakses enrollment/verifikasi MFA dan session/logout sampai TOTP terverifikasi; privileged access tetap ditolak sebelum MFA aktif.
+- Last privileged operator recovery adalah prosedur deployment break-glass dua orang yang disetujui terpisah; bukan tombol Admin, API, password reset, atau MFA bypass.
+- Admin-assisted MFA recovery tetap policy gate; jangan menampilkan aksi reset MFA staf sampai kebijakan independen dan endpoint disetujui.
+
+### 11.9 Batas implementasi
+
+UI Identity harus mengonsumsi endpoint invitation/password reset, role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware affordance, CSRF, MFA step-up, dan browser acceptance.
+
+
+
+## 12. Integrasi Admin — CrewProfile dan Departure Crew Roster
+
+Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster administratif per Departure. Kontrak domain/route ada pada [Model Domain](../domain/DomainModel.md)/[Kontrak API](../api/APIContracts.md)/[Arsitektur Sistem](../architecture/SystemArchitecture.md); security controls pada [Spesifikasi Keamanan](../security/SecuritySpecification.md); acceptance pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
+
+### 12.1 Halaman CrewProfile
+
+- Area internal `/crew` menampilkan daftar CrewProfile dengan nama tampilan, status ACTIVE/INACTIVE/ARCHIVED, pencarian, dan pagination dari server.
+- Admin yang memiliki `crew.manage` dapat membuat, mengubah, dan menonaktifkan CrewProfile. Perubahan memakai `Idempotency-Key`; update memakai `expectedVersion`.
+- Form hanya mengumpulkan data yang diperlukan untuk identitas operasional kru. `phone_private` tidak ditampilkan dalam list/detail umum; akses kontak privat memakai aksi terpisah dengan `crew.pii.read`, exact Departure scope, alasan akses, dan audit.
+- CrewProfile bukan User/Admin account dan tidak memiliki login, invitation, atau permission Identity.
+
+### 12.2 Panel Crew Roster pada detail Departure
+
+1. Admin membuka detail Departure dan panel **Crew Roster**.
+2. Admin memilih CrewProfile berstatus ACTIVE dari data server.
+3. Admin memasukkan label peran teks bebas (maksimal 80 karakter, tidak kosong setelah trim) dan catatan operasional singkat yang tidak sensitif.
+4. UI menampilkan nama tampilan, label peran, dan catatan opsional; jangan menampilkan `phone_private`.
+5. Admin dapat menambah, mengubah, atau menghapus baris. Update mengirim `expectedVersion`; semua mutasi mengirim `Idempotency-Key`.
+6. Konflik versi, duplicate row, CrewProfile nonaktif, scope Departure tidak cocok, atau permission ditolak ditampilkan sebagai error terstruktur tanpa retry otomatis dengan payload/key berbeda.
+7. Penyimpanan hanya mencatat roster administratif. Konfirmasi ketersediaan, koordinasi perubahan, dan komunikasi kru tetap dilakukan NUN secara offline melalui WhatsApp/telepon.
+
+### 12.3 Batas UX dan keamanan
+
+- Tidak ada status konfirmasi kru, availability automation, role catalogue, validasi multi-peran, overlap/buffer, planned-to-actual lifecycle, handoff ke TripExecution, atau CrewAssignment UI.
+- Roster kosong/belum dikonfirmasi tidak boleh memblokir start TripExecution.
+- Snapshot Departure History menampilkan nama dan label peran yang sudah difinalisasi; jangan menyimpan nomor telepon privat atau credential pada snapshot.
+- Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Origin middleware bukan pengganti CSRF; workflow Admin hanya dapat diaktifkan setelah [Spesifikasi Keamanan](../security/SecuritySpecification.md)/[Pengujian dan Rilis](../testing/TestingAndRelease.md) CSRF release gate lulus.
+- Menyembunyikan tombol bukan kontrol keamanan; backend tetap menjadi otoritas untuk status CrewProfile, permission, scope, idempotency, dan optimistic concurrency.
+
+## 13. Sitemap, URL, SEO, dan navigasi
+
+> Kontrak sitemap, URL, SEO, dan navigasi V1 untuk frontend terpisah. API/domain contract tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md)–[Kontrak API](../api/APIContracts.md); dokumen ini hanya menetapkan consumer experience dan information architecture.
+>
+> **Batas V1:** UI/UX dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
+
+### 13.1 Pembagian aplikasi dan domain
+Contoh domain untuk implementasi NUN ADVENTURE:
+- Website publik: https://nunadventure.com
+- Portal internal: https://admin.nunadventure.com
+- Area Finance berada di dalam portal yang sama, misalnya /finance.
+- API backend: https://api.nunadventure.com.
+
+Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan aplikasi/subdomain terpisah pada V1. Origin di atas merupakan konfigurasi deployment NUN ADVENTURE, bukan domain yang diasumsikan sudah aktif. Rincian batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/SystemArchitecture.md).
+
+Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
+
+### 13.2 Sitemap website publik
+
+| URL | Halaman | Sumber data |
+|---|---|---|
+| / | Beranda | CMS, destinasi unggulan, perjalanan unggulan |
+| /destinations | Daftar destinasi | Katalog destinasi |
+| /destination/:slug | Detail destinasi | Destinasi dan perjalanan terkait |
+| /trips | Katalog perjalanan | Produk, kategori, jadwal, filter |
+| /trip/:slug | Detail perjalanan | Produk, paket, harga, jadwal, fasilitas |
+| /trip/open-trip | Penjelasan Open Trip | CMS dan katalog |
+| /trip/private-trip | Penjelasan Private Trip | CMS dan katalog |
+| /experience/:slug | Kategori pengalaman seperti Camping/One Day Trip | Taksonomi pengalaman |
+| /about | Tentang perusahaan | CMS |
+| /team | Direktori Tim dan Pemandu | TeamMemberProfile published; filter kategori dan urutan CMS |
+| /team/:slug | Detail profil anggota tim/pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
+| /gallery | Galeri | Page CMS yang dipublikasikan dengan snapshot/relasi galeri tertanam; bukan endpoint Gallery mandiri |
+| /contact | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
+| /faq | Pertanyaan umum | CMS |
+| /terms | Syarat dan ketentuan | CMS |
+| /privacy | Kebijakan privasi | CMS |
+| /refund | Kebijakan pembatalan/refund | CMS |
+| /booking | Ringkasan atau langkah pemesanan | Pemesanan |
+| /booking/success | Hasil pembuatan Booking (belum otomatis berarti CONFIRMED) | Pemesanan |
+| /booking/check | Pemeriksaan status pemesanan | Pemesanan dan verifikasi |
+| /booking/:reference | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya locator |
+| /private-trip/request | Pengajuan Private Trip | PrivateTripRequest; akses browser context dibuat sebelum pengiriman |
+| /private-trip/request/:requestReference | Status Request dan penawaran | Request-scoped access grant; reference hanya locator |
+| /private-trip/offer/:offerCode | Detail Offer, terima atau tolak | Offer access grant; `offerCode` hanya locator, bukan credential |
+
+Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip memakai `PublicPrivateTripRequestAccessGrant` yang terikat pada Request; cookie/context hanya berlaku pada browser yang mengajukan Request. Kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
+
+### 13.3 Sitemap portal internal
+
+| URL | Area | Cakupan |
+|---|---|---|
+| /login | Autentikasi | Login dan aktivasi/pemulihan yang diizinkan |
+| / | Dashboard | Ringkasan sesuai izin |
+| /bookings | Pemesanan | Daftar, detail, peserta, pembatalan, ringkasan total pembayaran/saldo pada tingkat Booking |
+| /payments | Pembayaran | Kewajiban agregat per Booking, transaksi provider, saldo, PaymentException/unapplied receipt, refund, dan payout; tanpa customer payment-proof upload atau status pembayaran per peserta |
+| /destinations | Destinasi | Pengelolaan destinasi |
+| /trips | Produk perjalanan | Produk, tipe, kategori pengalaman |
+| /schedules | Jadwal | Keberangkatan dan kapasitas |
+| /operations | Operasional | Manifest, checklist, pelaksanaan |
+| /crew | Kru | CrewProfile dan roster sederhana per Departure; konfirmasi/availability offline, tanpa lifecycle planned-to-actual |
+| /cms/pages | CMS | Halaman |
+| /cms/media | CMS | Media |
+| /cms/navigation | CMS | Navigasi |
+| /cms/team-members | CMS | Direktori profil Tim/Pemandu: draft, media, detail, preview terotorisasi, publikasi, arsip, kategori, dan urutan |
+| /finance/dashboard | Finance | Ringkasan keuangan |
+| /finance/transactions | Finance | Referensi transaksi dan pembayaran yang diakui |
+| /finance/income | Finance | Pemasukan dan klasifikasi laporan |
+| /finance/expenses | Finance | Biaya |
+| /finance/refunds | Finance | Pemantauan refund dan payout |
+| /finance/reports | Finance | Laporan periode/kategori |
+| /finance/reconciliation | Finance | Rekonsiliasi transaksi dan kas/bank |
+| /team/users | Pengguna | Akun pengguna |
+| /team/roles | Akses | Peran dan izin |
+| /settings | Pengaturan | Konfigurasi instalasi |
+| /security | Keamanan | MFA dan sesi |
+| /audit-logs | Audit | Jejak aktivitas |
+
+Rute portal bukan kontrak otorisasi. Semua operasi tetap diperiksa backend.
+
+### 13.4 Aturan URL
+- Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
+- URL dapat dibagikan, dimuat ulang, dan dibuka langsung.
+- Perubahan slug harus mempertahankan tautan lama melalui pengalihan atau pemetaan slug.
+- Filter dapat direproduksi melalui query string, misalnya /trips?type=open-trip&destination=bromo.
+- Jangan menaruh data pribadi, nomor telepon, token rahasia, atau kredensial pada URL.
+- Normalisasi huruf, garis miring, karakter khusus, dan URL kanonis harus konsisten.
+- URL tidak dikenal menghasilkan status yang sesuai; jangan mengalihkan semuanya ke beranda.
+- Halaman privat dan portal internal tidak boleh diindeks mesin pencari.
+- API publik hanya menyediakan data terbit dan aman untuk publik.
+
+### 13.5 Perilaku navigasi dan tindakan
+Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
+- Navigasi menuju rute valid.
+- Kartu perjalanan menuju detail berdasarkan slug.
+- Pilihan jadwal menuju langkah pemesanan dengan konteks jadwal.
+- Pengiriman pemesanan memanggil API dan menampilkan hasil nyata.
+- Unggah media CMS/Catalog atau lampiran Finance memanggil API unggahan aman sesuai permission; tidak ada upload bukti pembayaran pelanggan NUN V1.
+- Pemeriksaan status menjalankan verifikasi yang disyaratkan.
+- Menu admin ditampilkan sesuai izin; endpoint tetap memeriksa izin.
+
+Tidak boleh ada tombol dekoratif yang tampak aktif tetapi tidak memiliki aksi.
+
+### 13.6 Kebutuhan SEO dan berbagi
+API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
+
+### 13.7 Hubungan URL dengan API
+Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
+Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/APIContracts.md) dan [Kontrak API Booking/Payment](../api/APIContracts.md). Contoh kelompok endpoint meliputi `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
+
+Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
+
+## 14. Kriteria Penerimaan dan Kepemilikan
+
+Penerimaan frontend dan skenario pengujian, browser E2E scenarios, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) [Testing Strategy](../testing/TestingAndRelease.md). dokumen ini hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
+
+## 15. Dokumen induk terkait:
+
+- [Aturan Bisnis](../business/BusinessRules.md)
+- [Model Domain](../domain/DomainModel.md)
+- [Database Schema](../database/DatabaseSchema.md)
+- [Kontrak API](../api/APIContracts.md)
+- [Arsitektur Sistem](../architecture/SystemArchitecture.md)
+- [Spesifikasi Keamanan](../security/SecuritySpecification.md)
+- [Operasional Runtime](../runtime/RuntimeOperations.md)
+- [Pengujian dan Rilis](../testing/TestingAndRelease.md)
+- [Progress Implementasi](../implementation/ImplementationProgress.md)
