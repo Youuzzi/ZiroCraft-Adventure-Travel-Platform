@@ -626,7 +626,7 @@ Aturan:
 
 ### 8. Permission dan akses data sensitif
 
-Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table di appendix ini hanya merujuk capability yang diperlukan oleh setiap endpoint. NUN V1 menggunakan Midtrans otomatis; permission `payment.submission.*` dan alur customer payment-proof tidak diberikan. Pembacaan identitas lengkap, payout proof, dan PaymentException evidence tetap memerlukan permission terpisah, scope resource, step-up, dan AuditEvent sesuai [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Route table di appendix ini hanya merujuk capability yang diperlukan oleh setiap endpoint. NUN V1 menggunakan Midtrans otomatis; permission `payment.submission.*` dan alur customer payment-proof tidak diberikan. Pembacaan identitas lengkap, payout proof, dan PaymentException evidence tetap memerlukan permission terpisah, scope resource, step-up, dan AuditEvent sesuai [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
 ### 9. Kode kesalahan domain
 
@@ -1146,28 +1146,28 @@ Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifi
 
 ### 9. Kesalahan kontrak API
 
-| Kode kesalahan | HTTP | Kondisi | Acceptance test |
-|---|---:|---|---|
-| `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key sama pada scope operasi/resource yang sama tetapi canonical payload berbeda | ; ; |
-| `REVISION_CONFLICT` | 409 | expectedRevisionId/expectedUpdatedAt tidak lagi current | ; ; ; ; |
-| `INVALID_TEMPLATE` | 422 | templateKey tidak terdaftar | |
-| `INVALID_CONTENT_SCHEMA` | 422 | contentSnapshot memiliki field/component/schemaVersion yang tidak didukung | ; |
-| `MEDIA_NOT_PUBLISHABLE` | 422 | referenced media bukan CLEAN/PUBLIC | ; |
-| `RESOURCE_ALREADY_REFERENCED` | 409 | Reserved: tidak ada route CMS/Catalog/Pricing/Scheduling V1 saat ini yang melakukan hard-delete atau operasi yang mengeluarkan kode ini; jangan emit sebelum route + acceptance test didefinisikan | Reserved; no active V1 test |
-| `PACKAGE_SLOT_LIMIT` | 409 | lebih dari tiga slot A/B/C atau slot code duplikat per TravelProduct | |
-| `PACKAGE_NOT_BOOKABLE` | 422 | package inactive, unpublished, atau di luar validity window | |
-| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point tidak eligible untuk package/Departure | ; |
-| `ITINERARY_INCOMPATIBLE` | 422 | itinerary variant tidak cocok dengan product/package/Meeting Point mapping | ; |
-| `CURRENCY_MISMATCH` | 422 | package, override, adjustment, atau add-on currency mismatch | ; ; |
-| `PRICE_CONFIGURATION_INCOMPLETE` | 422 | required pricing basis belum ditentukan atau invalid | ; |
-| `DEPARTURE_NOT_BOOKABLE` | 409 | Departure status atau booking window tidak lagi mengizinkan Booking | ; |
-| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking telah menggunakan satu kali pemindahan Departure yang diizinkan | |
-| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | target Departure tidak kompatibel dengan Booking/Meeting Point snapshot | |
-| `DEPARTURE_EXECUTION_ALREADY_STARTED` | 409 | TripExecution sudah IN_PROGRESS; pre-trip cancellation ditolak, gunakan abort flow | ; |
-| `CANCELLATION_RESOLUTION_NOT_PENDING` | 409 | Resolution sudah diproses atau terminal | |
-| `CANCELLATION_RESOLUTION_STALE` | 409 | expectedUpdatedAt tidak cocok; refresh resolution sebelum retry | |
-| `RESOLUTION_TARGET_UNAVAILABLE` | 409 | Target tidak memiliki kapasitas; transaksi rollback dan resolution tetap PENDING | ; |
-| `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made | ; ; |
+| Kode kesalahan | HTTP | Kondisi | Kriteria penerimaan 
+|---|---:|---|---
+| `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key sama pada scope operasi/resource yang sama tetapi canonical payload berbeda | ; ; 
+| `REVISION_CONFLICT` | 409 | expectedRevisionId/expectedUpdatedAt tidak lagi current | ; ; ; ; 
+| `INVALID_TEMPLATE` | 422 | templateKey tidak terdaftar | 
+| `INVALID_CONTENT_SCHEMA` | 422 | contentSnapshot memiliki field/component/schemaVersion yang tidak didukung | ; 
+| `MEDIA_NOT_PUBLISHABLE` | 422 | referenced media bukan CLEAN/PUBLIC | ; 
+| `RESOURCE_ALREADY_REFERENCED` | 409 | Reserved: tidak ada route CMS/Catalog/Pricing/Scheduling V1 saat ini yang melakukan hard-delete atau operasi yang mengeluarkan kode ini; jangan gunakan sebelum route terkait disetujui dan dikontrak | Reserved; belum digunakan pada V1 
+| `PACKAGE_SLOT_LIMIT` | 409 | lebih dari tiga slot A/B/C atau slot code duplikat per TravelProduct | 
+| `PACKAGE_NOT_BOOKABLE` | 422 | package inactive, unpublished, atau di luar validity window | 
+| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point tidak eligible untuk package/Departure | ; 
+| `ITINERARY_INCOMPATIBLE` | 422 | itinerary variant tidak cocok dengan product/package/Meeting Point mapping | ; 
+| `CURRENCY_MISMATCH` | 422 | package, override, adjustment, atau add-on currency mismatch | ; ; 
+| `PRICE_CONFIGURATION_INCOMPLETE` | 422 | required pricing basis belum ditentukan atau invalid | ; 
+| `DEPARTURE_NOT_BOOKABLE` | 409 | Departure status atau booking window tidak lagi mengizinkan Booking | ; 
+| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking telah menggunakan satu kali pemindahan Departure yang diizinkan | 
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | target Departure tidak kompatibel dengan Booking/Meeting Point snapshot | 
+| `DEPARTURE_EXECUTION_ALREADY_STARTED` | 409 | TripExecution sudah IN_PROGRESS; pre-trip cancellation ditolak, gunakan abort flow | ; 
+| `CANCELLATION_RESOLUTION_NOT_PENDING` | 409 | Resolution sudah diproses atau terminal | 
+| `CANCELLATION_RESOLUTION_STALE` | 409 | expectedUpdatedAt tidak cocok; refresh resolution sebelum retry | 
+| `RESOLUTION_TARGET_UNAVAILABLE` | 409 | Target tidak memiliki kapasitas; transaksi rollback dan resolution tetap PENDING | ; 
+| `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made | ; ; 
 
 ### 10. Acceptance dan release evidence
 
