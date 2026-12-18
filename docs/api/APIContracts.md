@@ -650,7 +650,7 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 | `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
 
-### 10. Acceptance ownership
+### 10. Pemilik kriteria penerimaan
 
 skenario penerimaan, acceptance scenario, dependency, residual risk, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md) dan tidak dibuka kembali pada bagian dokumen API.
 
@@ -995,7 +995,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 
 #### 3.2 Gate asosiasi dan publikasi media
 
-Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object version; respons tetap `PENDING_SCAN` sampai scanner terautentikasi menyelesaikan proses. Lifecycle scan, variant generation, cleanup reservation, tombstone, dan provider I/O dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Media Runtime](../runtime/RuntimeOperations.md).
+Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object version; respons tetap `PENDING_SCAN` sampai scanner terautentikasi menyelesaikan proses. Lifecycle scan, variant generation, cleanup reservation, tombstone, dan provider I/O dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Operasional Runtime](../runtime/RuntimeOperations.md).
 
 Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). bagian dokumen ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker [Operasional Runtime](../runtime/RuntimeOperations.md).
 
@@ -1005,7 +1005,7 @@ Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association 
 |---|---|---|---|---|
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
-| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Item berurutan dengan `mediaAssetId`, `sortOrder`, `caption?` | Daftar item galeri tervalidasi | Gallery item hanya record sumber CMS; media CMS_CONTENT dapat disalin ke Page/SiteConfiguration revisions. If the same binary is needed by a TravelProduct, Catalog must create a separate CATALOG_CONTENT asset copy before attaching it to a product revision. |
+| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Item berurutan dengan `mediaAssetId`, `sortOrder`, `caption?` | Daftar item galeri tervalidasi | Gallery item hanya record sumber CMS; media CMS_CONTENT dapat disalin ke Page/SiteConfiguration revisions. Jika binary yang sama diperlukan oleh TravelProduct, Catalog harus membuat salinan asset `CATALOG_CONTENT` terpisah sebelum mengaitkannya ke revision produk. |
 
 Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem; belum tersedia pemilik revision immutable yang berdiri sendiri. Karena itu, output galeri publik harus ditanamkan/dirujuk melalui snapshot Page, SiteConfiguration, atau TravelProduct yang telah dipublikasikan. Tidak ada endpoint publikasi galeri tersendiri maupun endpoint publik yang membaca tabel sumber `/gallery` secara langsung.
 
@@ -1115,7 +1115,7 @@ Rules:
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.read` | Query: `packageId`, `isActive` | Itinerary variants | Scoped to product |
-| POST `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.manage` | `packageId`, `title`, `summary?`, `durationDays`, `days[]` | Variant with day/item tree | Package must belong to product |
+| POST `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.manage` | `packageId`, `title`, `summary?`, `durationDays`, `days[]` | Variant dengan struktur hari dan item | Package harus menjadi bagian dari product yang sama |
 | PUT `/admin/catalog/itineraries/{variantId}` | `catalog.itinerary.manage` | `expectedUpdatedAt`, title/summary/duration/days/items | Updated variant | Existing Booking snapshots unchanged |
 | POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Cannot remove referenced historical variant |
 | PUT `/admin/scheduling/departures/{departureId}/meeting-points` | `scheduling.departure.meeting_point.manage` | `items[]`: `meetingPointId`, `itineraryVariantId?`, `priceAdjustment`, `currency` | Departure Meeting Point mapping | Open Trip only; product/package/Meeting Point/itinerary compatibility validated |
@@ -1142,7 +1142,7 @@ Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PA
 
 ### 8. Permission dan authorization
 
-Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table pada bagian dokumen ini hanya menyatakan capability yang dibutuhkan tiap operasi; tidak membuat permission catalog atau role mapping kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
+Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Tabel route pada dokumen ini hanya menyatakan capability yang dibutuhkan tiap operasi; tabel ini tidak membuat katalog permission atau pemetaan role kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
 
 ### 9. Kesalahan kontrak API
 
@@ -1185,7 +1185,7 @@ Semua cookie-authenticated mutation wajib mengikuti synchronizer-token CSRF cont
 
 - Semua mutasi yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
 - `expectedVersion`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
-- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi source of truth untuk pemesanan dan uang.
+- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi sumber kebenaran untuk pemesanan dan uang.
 - Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
 - Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
 - CrewProfile adalah data kru operasional, bukan akun User/Admin.
@@ -1340,7 +1340,7 @@ Definisi metrik, basis tanggal, currency grouping, snapshot konsisten, serta Fin
 
 #### 7.1 Batas worker
 
-Outbox event envelope, at-least-once delivery, retry/dead-letter semantics, idempotency, dan dependency antar-modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) [Module Contracts](../architecture/SystemArchitecture.md) §§6–8. Lease, worker claim, provider I/O, observability, alert, dan recovery runbook dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). bagian dokumen API ini hanya mendefinisikan endpoint pemantauan/replay Admin dan template Notification; replay tidak boleh melewati domain guard atau consumer idempotency.
+Envelope event Outbox, pengiriman at-least-once, aturan retry/dead-letter, idempotency, dan dependency antarmodul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) §§6–8. Lease, worker claim, provider I/O, observability, alert, dan recovery runbook dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). bagian API ini hanya mendefinisikan endpoint pemantauan/replay Admin dan template Notification; replay tidak boleh melewati domain guard atau consumer idempotency.
 
 #### 7.2 Endpoint pemantauan Admin dan template
 
@@ -1366,7 +1366,7 @@ Kosakata channel pada schema/API adalah EMAIL, WHATSAPP, SMS, IN_APP, tetapi all
 |---|---|---|---|
 | GET `/admin/audit-events` | `audit.read` | Filter actor/action/entity/outcome/date/requestId; pagination | Sanitized immutable events |
 
-AuditEvent bersifat append-only; tidak ada endpoint create/update/delete untuk Admin. AuditRecordPort, fail-closed behavior, dan security-access telemetry dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Security Rules](../security/SecuritySpecification.md). Route di sini hanya menyediakan pembacaan metadata yang tersanitasi dan tidak mengembalikan payload/PII/secret.
+AuditEvent bersifat append-only; tidak ada endpoint create/update/delete untuk Admin. AuditRecordPort, perilaku fail-closed, dan telemetry akses keamanan dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Route di sini hanya menyediakan pembacaan metadata yang tersanitasi dan tidak mengembalikan payload/PII/secret.
 
 #### 8.2 Restricted Evidence (opsional per instalasi; tidak diaktifkan untuk NUN V1)
 
@@ -1377,7 +1377,7 @@ AuditEvent bersifat append-only; tidak ada endpoint create/update/delete untuk A
 | POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | `Idempotency-Key`, purpose/reason, subject scope | Akses file berumur pendek; otorisasi diperiksa ulang dan diaudit; tidak ada URL permanen |
 | POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | `Idempotency-Key`, recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
 
-RestrictedEvidence adalah domain terpisah dari MediaAsset. Purpose, klasifikasi, storage boundary, step-up, disclosure, dan audit access dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Media Access Rules](../security/SecuritySpecification.md). Capability ini opsional per instalasi dan tidak diaktifkan untuk NUN V1; checkout tidak membuat RestrictedEvidenceRecord dan tidak mengumpulkan foto KTP.
+RestrictedEvidence adalah domain terpisah dari MediaAsset. Purpose, klasifikasi, batas penyimpanan, step-up, disclosure, dan audit akses dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Capability ini opsional per instalasi dan tidak diaktifkan untuk NUN V1; checkout tidak membuat RestrictedEvidenceRecord dan tidak mengumpulkan foto KTP.
 
 #### 8.3 Pemenuhan hak privasi peserta
 
@@ -1408,7 +1408,7 @@ Policy dan Legal Hold hanya dapat diubah oleh Admin dengan permission serta step
 
 ### 9. Permission dan authorization
 
-Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table pada bagian dokumen ini hanya memetakan capability ke endpoint; tidak membuat permission catalog kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Database Schema](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
+Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Tabel route pada dokumen ini hanya memetakan capability ke endpoint; tabel ini tidak membuat katalog permission kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Database Schema](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
 
 ### 10. Kesalahan domain
 
