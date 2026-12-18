@@ -172,7 +172,7 @@ Tidak ada parameter `purpose` generik yang dikendalikan client. Domain owner mem
 
 Setiap upload intent dibuat melalui API/use case yang dibatasi pada domain tertentu. Tidak ada endpoint generik yang memungkinkan client memilih purpose.
 
-| Domain | Proposed upload intent boundary | Purpose assigned by server |
+| Domain | Domain upload intent boundary | Purpose assigned by server |
 |---|---|---|
 | CMS | `POST /admin/cms/media/upload-intents` | CMS_CONTENT |
 | Catalog | `POST /admin/catalog/media/upload-intents` | CATALOG_CONTENT |
