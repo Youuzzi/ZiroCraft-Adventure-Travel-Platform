@@ -345,7 +345,7 @@ Token delivery dan handoff browser harus memakai mekanisme secure delivery yang 
 
 #### 11.4.2 Change own password — TARGET
 
-Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak IAM-020 pada [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). UI hanya boleh mengaktifkan alur ini setelah endpoint, authorization, audit, dan acceptance browser terkait memenuhi kontraknya.
+Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). UI hanya boleh mengaktifkan alur ini setelah endpoint, authorization, audit, dan acceptance browser terkait memenuhi kontraknya.
 
 - Hanya tersedia untuk current user pada session aktif; tidak ada UI atau endpoint untuk mengganti password staf lain.
 - Kirim `currentPassword`, `newPassword`, dan Idempotency-Key ke `POST /api/v1/auth/password/change`.
@@ -404,7 +404,7 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 
 ### 11.9 Batas implementasi
 
-UI Identity harus mengonsumsi endpoint invitation/password reset, IAM-014 role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware affordance, CSRF, MFA step-up, dan browser acceptance.
+UI Identity harus mengonsumsi endpoint invitation/password reset, role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware affordance, CSRF, MFA step-up, dan browser acceptance.
 
 
 
