@@ -73,7 +73,17 @@ Sumber berikut dipertahankan untuk provenance atau crosswalk; sumber ini bukan d
 - [Audit reports](audits/README.md) — lima laporan audit lintas domain sebagai evidence historis.
 - [Tiga Dewa Adventure Research](reference-research/tiga-dewa-adventure-analysis.md) — referensi pendukung, bukan requirement produk.
 - [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — konteks historis gap schema, keputusan aktif tetap dimiliki D2/D3/D4.
-- Sumber PARTIAL yang dipulihkan untuk crosswalk: [Implementation Readiness Matrix](implementation/implementation-readiness-matrix.md), [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md), [Identity and Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md), [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md), dan [V1 Implementation Workplan](implementation/v1-implementation-workplan.md). Snapshot status di dalamnya bersifat historis; status implementasi terkini hanya dicatat pada T.
+- Sumber PARTIAL yang dipulihkan untuk crosswalk:
+
+| Sumber | Pemilik konten setelah konsolidasi | Disposition |
+|---|---|---|
+| [Implementation Readiness Matrix](implementation/implementation-readiness-matrix.md) | D10 untuk kriteria readiness/release; T untuk status, blocker, dependency progres, dan evidence aktual | Snapshot readiness historis; bukan tracker aktif. |
+| [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md) | D9 untuk runtime/provisioning; D10 untuk acceptance; T untuk PR/SHA/test/environment evidence | Detail teknis unik harus dipastikan terserap sebelum sumber dihapus. |
+| [Identity and Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md) | D3/D4 untuk model dan field; D5 untuk route; D8 untuk policy identity; D10 untuk acceptance | Generic identity-document policy adalah target future; roster M2E adalah fakta implementasi main, bukan gap schema. |
+| [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md) | D3/D4 untuk gap dan migration; D5 untuk API; D6 untuk dependency; D8/D9 untuk security/runtime; D10 untuk acceptance; T untuk progres | Riwayat gap dan dependency perlu diverifikasi per item terhadap baseline main terkini. |
+| [V1 Implementation Workplan](implementation/v1-implementation-workplan.md) | D6 untuk dependency/sequence arsitektur; D10 untuk release gates; T untuk status workstream | Rencana sequencing historis, bukan tracker kedua. |
+
+Snapshot status di kelima sumber bersifat historis. Belum boleh dihapus dari branch sampai crosswalk konten unik selesai diverifikasi dan disposition final disetujui; status implementasi terkini hanya dicatat pada T.
 
 Folder README domain/implementation/audits dipertahankan sebagai indeks lokal dan harus menunjuk ke dokumen yang masih ada. Penghapusannya memerlukan disposition tersendiri; jangan menghapusnya otomatis saat konsolidasi.
 
