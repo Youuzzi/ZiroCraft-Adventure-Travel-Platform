@@ -875,7 +875,7 @@ PostgreSQL identity integration tests harus memakai dua koneksi Prisma independe
 
 Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/CrewRoster dan membuktikan synchronizer-token coverage; Origin policy global bukan pengganti CSRF route guard. Booking checkout, Midtrans webhook, refund policy calculator, dan alokasi pembayaran end-to-end memerlukan runtime test path tersendiri. SQL behavior probe harus memeriksa constraint DP tepat 50%; migrasi alokasi peserta SQL probes memeriksa constraint/trigger, invariant alokasi agregat, adjustment/refund reservation, dan snapshot. Uji numerik pembulatan/hari bukan eksekusi algoritme stable largest-remainder, API checkout, atau kalkulator refund. Acceptance route-level juga wajib untuk CMS Page/Team Directory, CMS Media, Catalog Media, Finance Reconciliation, RefundPayoutException, dan seluruh kelompok mutasi Admin.
 
-## 15. Acceptance keputusan bisnis lintas domain
+## 15. Kriteria penerimaan keputusan bisnis lintas domain
 
 ### 15.1 Refund peserta dan pembatalan sebagian rombongan
 - Booking berisi lima peserta dengan pembayaran agregat harus dapat membatalkan satu peserta tanpa mengubah status empat peserta lain.
