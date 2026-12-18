@@ -21,7 +21,7 @@
 
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
-| GET `/admin/cms/pages` | `cms.page.read` | Query: `page`, `pageSize`, `status`, `templateKey`, `search` | Paginated page summaries + current draft/published revision IDs | Draft visibility Admin-only |
+| GET `/admin/cms/pages` | `cms.page.read` | No query filters in the current V1 route | Page summaries + current draft/published revision IDs; current runtime returns TEAM_DIRECTORY pages | Draft visibility Admin-only; pagination/filter parameters are not part of this route until separately implemented and accepted |
 | POST `/admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, `contentSnapshot` (schemaVersion + templateVersion + fixed content fields), `mediaAssociations[]?` | Page + initial draft revision | Static Page only; slug unique; code-owned template allowlist; media associations validated separately |
 | GET `/admin/cms/pages/{pageId}` | `cms.page.read` | — | Page identity, pointers, draft and published revision metadata | Content access follows permission |
 | PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `contentSnapshot`, `mediaAssociations[]?` | New draft revision + revision number | Optimistic concurrency; template/schema version validated; immutable prior published revision |
