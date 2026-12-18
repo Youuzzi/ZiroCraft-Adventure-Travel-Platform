@@ -779,7 +779,7 @@ Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-databa
 - [Spesifikasi Runtime Booking](../runtime/RuntimeOperations.md)
 - [Spesifikasi Runtime CMS](../runtime/RuntimeOperations.md)
 - [Aturan Keamanan dan Identity](../security/SecuritySpecification.md)
-- [Finance Reconciliation Importer](../operations/RuntimeOperations.md)
+- [Finance Reconciliation Importer](../runtime/RuntimeOperations.md)
 - [Domain Model dan Kepemilikan Data](../domain/DomainModel.md)
 - [Data dictionary PostgreSQL V1](./DatabaseSchema.md)
 - Dokumen ini memegang detail DDL dan migration.
