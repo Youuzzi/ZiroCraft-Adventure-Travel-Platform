@@ -1183,7 +1183,7 @@ Semua cookie-authenticated mutation wajib mengikuti synchronizer-token CSRF cont
 
 ### 1. Prinsip
 
-- Semua mutasi yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- Semua operasi mengikuti standar idempotensi dan optimistic concurrency pada §6; kebutuhan header dan perilaku spesifik tetap dinyatakan pada kontrak setiap endpoint.
 - `expectedVersion`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
 - Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi sumber kebenaran untuk pemesanan dan uang.
 - Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
