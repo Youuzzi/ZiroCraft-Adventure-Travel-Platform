@@ -157,7 +157,7 @@ Alur dan endpoint pada subsection ini adalah kontrak integrasi Team Directory. R
 
 ### 6.3 Consumer behavior dan transfer media
 
-- Route, DTO, permission, response envelope, dan error mengikuti appendix CMS/Catalog API pada [Kontrak API](../api/APIContracts.md); frontend tidak membuat endpoint atau menebak bentuk response.
+- Route, DTO, permission, response envelope, dan error mengikuti bagian CMS/Catalog pada [Kontrak API](../api/APIContracts.md); frontend tidak membuat endpoint atau menebak bentuk response.
 - Admin request memakai `credentials: include`. Ambil `csrfToken` dari session Admin yang sama dan simpan hanya di memory; setiap mutation mengirim `X-CSRF-Token`. Jangan menyimpan session cookie/token di localStorage atau sessionStorage.
 - Draft Team Directory mengirim `expectedRevisionId`, `contentSnapshot`, dan `mediaAssociations` sebagai satu kontrak revision update. Gunakan array kosong jika semua gambar dilepas; jangan membuat endpoint attach terpisah.
 - Untuk preview binary draft gunakan authorized preview-media endpoint dengan session/permission yang sama, response `no-store`, object URL sementara, dan revoke object URL saat komponen/gambar dilepas. Jangan memakai public URL, storage key, atau bucket URL.
