@@ -872,7 +872,7 @@ Finance evidence archive adalah target additive, bukan bagian dari schema baseli
 - Archive status guard mengizinkan COPY_PENDING → VERIFY_PENDING → VERIFIED, atau status non-VERIFIED → QUARANTINED. VERIFIED dan QUARANTINED adalah terminal. Archive key/version/checksum dan metadata VERIFIED bersifat immutable.
 - Keunikan `finance_evidence_archive_sources` berlaku per archive generation dan typed source identity. Tepat satu typed source FK harus non-null. Tambahkan UNIQUE (`id, media_asset_id`) pada archive dan composite FK (`finance_evidence_archive_id, media_asset_id`) → archive (`id, media_asset_id`).
 - Deferred constraint trigger harus membuktikan bahwa `proof_media_asset_id`/`attachment_media_asset_id` pada source row yang dipilih sama dengan archive `media_asset_id`, serta typed map sama persis dengan seluruh live Finance FK consumer sebelum archive menjadi VERIFIED. CHECK exactly-one atau preflight tanpa lock saja tidak cukup. Mapping row immutable dan tidak dapat dihapus.
-- Setiap write asosiasi Finance source memerlukan database guard yang terserialisasi terhadap row MediaAsset target dan menolak bila `storage_delete_reserved_at`, `storage_delete_started_at`, atau `storage_deleted_at` non-null. Urutan lock operasional dan perilaku race dimiliki [Media Runtime [Operasional Runtime](../runtime/RuntimeOperations.md)](../runtime/MediaRuntime.md) §§11.2–11.4, bukan disalin kedua kali pada DDL ini.
+- Setiap write asosiasi Finance source memerlukan database guard yang terserialisasi terhadap row MediaAsset target dan menolak bila `storage_delete_reserved_at`, `storage_delete_started_at`, atau `storage_deleted_at` non-null. Urutan lock operasional dan perilaku race dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) §§11.2–11.4, bukan disalin kedua kali pada DDL ini.
 
 #### 13.2 Kolom destructive reservation MediaAsset
 
@@ -880,7 +880,7 @@ Kolom MediaAsset yang sudah ada — `storage_delete_reserved_at`, `storage_delet
 
 #### 13.3 Batas fisik Outbox untuk lifecycle MediaAsset
 
-Tidak ada event table khusus baru. Gunakan `outbox_messages` yang sudah menjadi baseline; dokumen ini hanya memiliki struktur fisik, key, dan constraint tabel tersebut. Nama event, `event_version`, aggregate identity, deterministic deduplication key, payload allowlist, serta delivery/retry semantics dimiliki [Module Contracts [Arsitektur Sistem](../architecture/SystemArchitecture.md)](../architecture/ModuleContracts.md) §§6–8. Aktivasi Finance archive/original-delete adalah future target dan tidak menambah event family V1.
+Tidak ada event table khusus baru. Gunakan `outbox_messages` yang sudah menjadi baseline; dokumen ini hanya memiliki struktur fisik, key, dan constraint tabel tersebut. Nama event, `event_version`, aggregate identity, deterministic deduplication key, payload allowlist, serta delivery/retry semantics dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) §§6–8. Aktivasi Finance archive/original-delete adalah future target dan tidak menambah event family V1.
 
 ### 14. Migration execution plan — MediaAsset retention/archive (future target)
 
