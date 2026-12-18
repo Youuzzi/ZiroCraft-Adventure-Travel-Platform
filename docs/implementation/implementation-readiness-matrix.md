@@ -1,5 +1,8 @@
 # Matriks Kesiapan Dokumentasi, Skema, Runtime, dan Implementasi V1
 
+> **Status sumber:** dipulihkan dari baseline `main` untuk crosswalk dan provenance. Matriks kesiapan modul dan release gate; snapshot status bertanggal 16 Desember 2026. Dokumen ini bukan sumber status implementasi terkini dan tidak boleh mengesampingkan D1–D10 atau T. Untuk status/evidence terbaru, gunakan [Implementation Progress](./ImplementationProgress.md).
+
+
 > **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](../business/business-workflows.md).
 
 > Status: penilaian ulang 16 Desember 2026. `origin/main` pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memuat 114 Prisma models/tables dan 28 migration directories. Dokumen sebelumnya mencatat CI post-merge #2659 SUCCESS pada SHA tersebut; log run tidak tersimpan di working tree dan klaim itu tidak diverifikasi ulang pada checkpoint ini. Branch `origin/feat/sg008-media-runtime-rush-main` (PR #137) tetap terpisah dari `origin/main`; source/fiturnya bukan bukti implementasi baseline. M1A–M1D, M2A, M2B, M2D, M2E, M2G, M3A, M3B, M3B2, M3C, M3E, dan M3F tersedia pada `origin/main` sesuai scope masing-masing. Global documentation sign-off dan production-readiness tetap gerbang terpisah.
