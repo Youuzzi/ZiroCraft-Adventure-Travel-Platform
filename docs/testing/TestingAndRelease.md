@@ -800,6 +800,7 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 
 ### Riwayat Keberangkatan
 - **History read requires operations.departure_history.read and authorized Departure scope:** another Departure's history cannot be enumerated.
+- **Snapshot roster kru pada Departure History:** finalisasi menyimpan nama tampilan dan label peran kru, tidak menyimpan nomor telepon pribadi; snapshot peserta hanya menyimpan referensi peserta terdaftar tanpa nama/NIK/dokumen atau status kehadiran; revision lama immutable dan koreksi membuat revision baru.
 - **History detail lookup verifies the history record belongs to the requested/authorized Departure and does not treat historyId as a credential.:**
 - **First finalization is allowed only after Departure reaches a terminal state and the relevant operator-cancellation event/resolutions are terminal.:**
 - **First finalization creates revision 1 atomically with immutable Departure, product, schedule, Meeting Point, itinerary, roster, Booking, and registered-participant references.:**
