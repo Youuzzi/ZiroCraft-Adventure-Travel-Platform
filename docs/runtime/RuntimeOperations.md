@@ -16,7 +16,7 @@ Urutan otoritas:
 3. [Kontrak API Booking dan Payment](../api/APIContracts.md).
 4. [Data Dictionary](../database/DatabaseSchema.md) dan [Database Design](../database/DatabaseSchema.md).
 5. [Matriks Otorisasi Backend](../security/SecuritySpecification.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
-6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan traceability.
+6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan keterlacakan.
 
 Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan pekerjaan yang terdampak dan catat discrepancy. Jangan mengubah spesifikasi yang telah ditetapkan secara diam-diam.
 
@@ -189,7 +189,7 @@ Deadline H-3 adalah business deadline [Aturan Bisnis](../business/BusinessRules.
 - Lifecycle peserta, AuditEvent, dan OutboxMessage dicatat atomik. Retry/parallel run/cancellation/payment verification harus idempoten dan menghasilkan satu state terminal; worker tidak boleh mengubah peserta lain dalam Booking yang sama.
 - Job ini berbeda dari payment-expiry worker: tidak memeriksa atau mengarang expiry Midtrans, tidak mengubah Booking menjadi EXPIRED, dan tidak melepas CapacityAllocation Departure secara otomatis.
 
-Kriteria transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md); acceptance dan race tests dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); status implementasi/evidence processor dicatat pada T.
+Kriteria transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md); acceptance dan race tests dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); status implementasi/evidence processor dicatat pada `ImplementationProgress.md`.
 
 ### 8. Batas konfirmasi pembayaran dan Booking
 
@@ -239,7 +239,7 @@ Runbook checkout dan identitas peserta harus mencakup: penyalahgunaan context, k
 
 ### 12. Kepemilikan dependency implementasi
 
-Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti eksekusi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md). Runtime prerequisites dan deployment procedure dimiliki dokumen ini; acceptance/ID skenario pengujian dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Bagian ini tidak menyimpan checklist atau snapshot progres.
+Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti eksekusi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md). Runtime prerequisites dan deployment procedure dimiliki dokumen ini; acceptance/skenario pengujian dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Bagian ini tidak menyimpan checklist atau snapshot progres.
 
 ### 13. Owner inputs dan deployment boundary
 
@@ -249,7 +249,7 @@ Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring
 
 ### 14. Acceptance ownership
 
-ID skenario pengujian, positive/negative scenario, concurrency checks, security acceptance, dan release gate dimiliki [Testing Strategy](../testing/TestingAndRelease.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
+skenario pengujian, positive/negative scenario, concurrency checks, security acceptance, dan release gate dimiliki [Testing Strategy](../testing/TestingAndRelease.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ### 15. Dokumen terkait
 
@@ -260,7 +260,7 @@ ID skenario pengujian, positive/negative scenario, concurrency checks, security 
 - [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md)
 - [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
 - [Register Keputusan Klien](../business/BusinessRules.md)
-- [Traceability Dokumentasi dan Pengujian checkout dan identitas peserta / isolasi tujuan media](../testing/TestingAndRelease.md)
+- [Keterlacakan Kebutuhan dan Pengujian checkout dan identitas peserta / isolasi tujuan media](../testing/TestingAndRelease.md)
 
 ## Runtime CMS dan Publikasi Konten
 
@@ -652,9 +652,9 @@ Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi
 
 ### 8. Acceptance dan bukti pengujian
 
-ID skenario pengujian, skenario, assertion, negative case, dan traceability CMS/Catalog/Media dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), khususnya suite CMS, Team Directory, Catalog, dan Media serta matriks traceability. Dokumen ini tetap menjadi pemilik behavior runtime dan batas aktivasi; skenario pengujian tidak disalin ke dokumen ini agar tidak ada dua katalog acceptance.
+skenario pengujian, skenario, assertion, negative case, dan keterlacakan CMS/Catalog/Media dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), khususnya suite CMS, Team Directory, Catalog, dan Media serta matriks keterlacakan. Dokumen ini tetap menjadi pemilik behavior runtime dan batas aktivasi; skenario pengujian tidak disalin ke dokumen ini agar tidak ada dua katalog acceptance.
 
-Sebelum CMS runtime diaktifkan, bukti yang relevan harus mencakup revision/publish transaction, permission dan resource scope, purpose/scan/visibility association, rollback/audit/Outbox, serta public delivery dan cache behavior sesuai mode deployment. Kriteria dan ID pengujiannya mengikuti [Pengujian dan Rilis](../testing/TestingAndRelease.md); status hasil eksekusi dan exact SHA dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
+Sebelum CMS runtime diaktifkan, bukti yang relevan harus mencakup revision/publish transaction, permission dan resource scope, purpose/scan/visibility association, rollback/audit/Outbox, serta public delivery dan cache behavior sesuai mode deployment. Kriteria dan skenario pengujiannya mengikuti [Pengujian dan Rilis](../testing/TestingAndRelease.md); status hasil eksekusi dan exact SHA dicatat hanya pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ### 9. Explicit V1 exclusions
 
@@ -684,17 +684,17 @@ NUN mengisi nilai konten, naskah, gambar, detail paket/produk melalui CMS/Catalo
 
 ### 11. Gerbang sebelum CMS V1 digunakan
 
-Daftar berikut menetapkan prasyarat kontrak, integrasi, staging, dan aktivasi deployment. Ini adalah gate aktivasi CMS, bukan katalog test kedua: ID skenario pengujian dan acceptance scenario terperinci dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), sedangkan hasil eksekusi dan bukti per environment dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md). Kelulusan salah satu komponen backend tidak dengan sendirinya berarti CMS V1 siap digunakan:
+Daftar berikut menetapkan prasyarat kontrak, integrasi, staging, dan aktivasi deployment. Ini adalah gate aktivasi CMS, bukan katalog test kedua: skenario pengujian dan acceptance scenario terperinci dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), sedangkan hasil eksekusi dan bukti per environment dicatat pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md). Kelulusan salah satu komponen backend tidak dengan sendirinya berarti CMS V1 siap digunakan:
 1. Sebelum membuka scope implementasi bisnis/CMS berikutnya, audit Docs-First seluruh modul yang relevan harus ditutup dan spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance terkait telah disetujui.
 2. Template registry key CMS dan versioning envelope disepakati bersama frontend renderer.
 3. Page vs TravelProduct ownership is reflected in Admin navigation and API routing.
 4. Sebelum aktivasi pada deployment, jalankan preflight database/storage pada target berisi data dan verifikasi filesystem, ClamAV, reverse proxy, serta public delivery. **Jangan membuat migration duplikat untuk kontrak isolasi tujuan media yang telah ditetapkan.**
 5. Kontrak storage adapter, alur quarantine/scan, dan kebijakan public delivery ditetapkan pada tingkat interface yang netral terhadap provider.
-6. Matriks permission dan data traceability memetakan setiap use case CMS ke owner model, service, endpoint/worker, permission, dan test.
+6. Matriks permission dan data keterlacakan memetakan setiap use case CMS ke owner model, service, endpoint/worker, permission, dan test.
 7. PostgreSQL tests are defined for revision pointer, one-draft, publish concurrency, media purpose isolation, and publication gates.
 8. No V1 exclusion is reintroduced by an implementation PR.
 
-PR implementasi hanya memperbarui dokumen kanonis yang benar-benar terdampak bila ada perubahan keputusan, kontrak API/data/permission, desain, acceptance, atau defect yang terverifikasi. Status progres, PR/commit, hasil CI, dan bukti environment dicatat pada tracker T; [Pengujian dan Rilis](../testing/TestingAndRelease.md) diperbarui hanya bila acceptance atau release gate berubah. Dokumen desain yang telah disetujui tidak perlu disentuh untuk setiap perubahan implementasi yang tidak mengubah kontraknya.
+PR implementasi hanya memperbarui dokumen kanonis yang benar-benar terdampak bila ada perubahan keputusan, kontrak API/data/permission, desain, acceptance, atau defect yang terverifikasi. Status progres, PR/commit, hasil CI, dan bukti environment dicatat pada tracker `ImplementationProgress.md`; [Pengujian dan Rilis](../testing/TestingAndRelease.md) diperbarui hanya bila acceptance atau release gate berubah. Dokumen desain yang telah disetujui tidak perlu disentuh untuk setiap perubahan implementasi yang tidak mengubah kontraknya.
 
 ## Runtime Media dan Penyimpanan
 
@@ -995,7 +995,7 @@ Finance archive dan typed source map merupakan target additive yang memerlukan s
 
 ### 13. Urutan verifikasi dan aktivasi
 
-Urutan berikut adalah dependency dan acceptance sequence, bukan checklist progres. Gunakan kembali komponen shared Media Runtime yang memenuhi kontrak; jangan membuat adapter, worker, migration, atau service duplikat. Status implementasi dan bukti per environment dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
+Urutan berikut adalah dependency dan acceptance sequence, bukan checklist progres. Gunakan kembali komponen shared Media Runtime yang memenuhi kontrak; jangan membuat adapter, worker, migration, atau service duplikat. Status implementasi dan bukti per environment dicatat hanya pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 1. Jalankan preflight read-only database target berisi data dan buat manifest storage berversi; karantina atau hentikan proses untuk objek hilang, checksum mismatch, versi ambigu, atau provenance tidak diketahui.
 2. Verifikasi adapter contract tests untuk mode lokal yang dipilih. Adapter provider storage/scanner/CDN hanya dibangun dan diuji jika instalasi secara eksplisit memilih mode provider.
@@ -1027,7 +1027,7 @@ A schema migration passing on an empty CI database does not prove populated-clie
 
 ### 14. Preflight operasional dan bukti aktivasi
 
-Daftar ini menetapkan pemeriksaan teknis per environment sebelum Media Runtime diaktifkan; ini bukan katalog ID skenario pengujian kedua. ID skenario pengujian, skenario terperinci, dan release acceptance dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md). Status eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
+Daftar ini menetapkan pemeriksaan teknis per environment sebelum Media Runtime diaktifkan; ini bukan katalog skenario pengujian kedua. skenario pengujian, skenario terperinci, dan release acceptance dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md). Status eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat hanya pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 - Preflight read-only pada setiap DB target berisi data dan inventaris storage berversi.
 - Storage adapter test untuk upload write-only, akses private, versi immutable, verifikasi byte aktual, read/delete versi tepat, penghapusan idempoten, dan perilaku outage.
@@ -1068,7 +1068,7 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 
 ## Refund dan Pengecualian Payout
 
-> Batas kontrak: dokumen ini menetapkan lifecycle RefundPayoutException dan integrasi bukti privat melalui shared Media Runtime. Dokumen ini tidak mengubah ownership Payment  / ..022 atau kontrak Finance read-only; deployment, UI, dan environment evidence mengikuti pemilik masing-masing.
+> Batas kontrak: dokumen ini menetapkan lifecycle RefundPayoutException dan integrasi bukti privat melalui shared Media Runtime. Dokumen ini tidak mengubah ownership Payment  /  atau kontrak Finance read-only; deployment, UI, dan environment evidence mengikuti pemilik masing-masing.
 
 ### 1. Batas domain
 
@@ -1146,7 +1146,7 @@ migrasi pengecualian payout refund membuat metadata MediaAsset dan upload intent
 
 ### 5. Acceptance dan test evidence
 
-ID skenario pengujian dan skenario acceptance untuk exceptional payout dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), termasuk ..022 dan traceability Payment/Finance. dokumen ini menetapkan lifecycle runtime dan batas integrasi proof; [Pengujian dan Rilis](../testing/TestingAndRelease.md) menetapkan skenario/hasil yang harus dibuktikan, sedangkan status eksekusi, exact SHA, dan CI evidence dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
+skenario pengujian dan skenario acceptance untuk exceptional payout dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), termasuk  dan keterlacakan Payment/Finance. dokumen ini menetapkan lifecycle runtime dan batas integrasi proof; [Pengujian dan Rilis](../testing/TestingAndRelease.md) menetapkan skenario/hasil yang harus dibuktikan, sedangkan status eksekusi, exact SHA, dan CI evidence dicatat pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 
 migrasi rekonsiliasi Finance typed reconciliation dan rencana ekspor Finance Finance export merupakan paket domain terpisah dari lifecycle RefundPayoutException. isolasi tujuan media completion/scanning adalah tanggung jawab shared Media Runtime yang digunakan jalur proof migrasi pengecualian payout refund, bukan implementasi completion/scanning baru di dalam migrasi pengecualian payout refund.
@@ -1528,7 +1528,7 @@ Nilai berikut ditetapkan oleh Owner/deployment operator untuk setiap instalasi s
 - Restore drill, operator, approver, dan bukti hasil.
 - Sumber operasional tepercaya untuk verifikasi perubahan Owner/Identity/RBAC, Legal Hold, retention, dan provider side effect setelah backup point.
 
-Tidak ada provider AWS, VPS kedua, jadwal, biaya, RPO/RTO, atau durasi retensi yang diasumsikan telah dipilih. Kriteria acceptance backup CLI dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing](../testing/TestingAndRelease.md); status eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada T — [Progress Implementasi](../implementation/ImplementationProgress.md).
+Tidak ada provider AWS, VPS kedua, jadwal, biaya, RPO/RTO, atau durasi retensi yang diasumsikan telah dipilih. Kriteria acceptance backup CLI dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing](../testing/TestingAndRelease.md); status eksekusi, exact SHA, environment, dan tanggal verifikasi hanya dicatat pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ### 13. Restore-time enforcement untuk erasure dan anonymization
 
@@ -1731,7 +1731,7 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 
 #### 4.3 Gerbang CI dan rilis
 
-Kriteria quality/CI dan acceptance release dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md). Setiap merge tetap mensyaratkan CI lulus pada exact candidate SHA sesuai kebijakan repository; hasil run, cakupan, PR, dan SHA dicatat hanya pada T — [Progress Implementasi](../implementation/ImplementationProgress.md). Kelulusan CI bukan bukti deployment production siap.
+Kriteria quality/CI dan acceptance release dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md). Setiap merge tetap mensyaratkan CI lulus pada exact candidate SHA sesuai kebijakan repository; hasil run, cakupan, PR, dan SHA dicatat hanya pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md). Kelulusan CI bukan bukti deployment production siap.
 
 ### 5. Health dan perilaku runtime
 
