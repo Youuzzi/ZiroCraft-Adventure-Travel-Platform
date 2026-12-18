@@ -397,9 +397,9 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - Expiry otorisasi upload memblokir upload terlambat; setelah object diverifikasi UPLOADED, expiry otorisasi saja tidak memblokir claim; cleanup menunggu RetentionAssignment `MEDIA_ASSET`/`DELETE` yang disetujui mencapai `retained_until` dan memastikan tidak ada asosiasi/Legal Hold.
 **Batas scope V1 untuk retensi:** acceptance MediaAsset orphan cleanup dan MediaAsset-only retention assignment mengikuti [Operasional Runtime](../runtime/RuntimeOperations.md). Finance archive reservation/copy, archive-backed proof read, source-map, atau original-object deletion adalah target masa depan, bukan release gate NUN V1 dan bukan alasan membangun Finance archive worker. Jalur Finance proof tetap live/private dan no-action sampai retention/archive target memiliki policy, schema, approval, serta acceptance yang sah. Default poll/batch/lease/retry MediaScan/Variant/Cleanup/Cache worker adalah konfigurasi spesifik Media Runtime pada [Operasional Runtime](../runtime/RuntimeOperations.md) Provisioning; jangan menerapkan default generic Outbox retry 12 attempts ke worker media yang memiliki batas retry 8 attempts.
 - **Kesetaraan state dan schema:** cleanup hanya menerima EXPIRED/REVOKED intent; reservation atomik mengubahnya menjadi DELETING dengan delete_reserved_at; retry mempertahankan DELETING; konfirmasi exact-version absence mengubahnya menjadi DELETED dengan deleted_at dan MediaAsset.storage_deleted_at; state/timestamp CHECK dan transition trigger menolak kombinasi tidak valid.
-- **Urutan lock terpadu:** concurrent upload completion, Expense/Refund claim, CMS/Catalog association, orphan cleanup, Finance archive reservation, and Legal Hold create/release use the documented lock orders; assert no reverse-order deadlock, no writer can bypass MediaAsset FOR UPDATE, and every committed pre-reservation association appears in the snapshot.
+- **Urutan lock terpadu:** penyelesaian upload, claim Expense/Refund, asosiasi CMS/Catalog, pembersihan orphan, reservasi arsip Finance, serta pembuatan/penutupan Legal Hold yang berjalan bersamaan harus mengikuti urutan lock terdokumentasi; pastikan tidak ada deadlock akibat urutan terbalik, tidak ada penulis yang melewati `MediaAsset FOR UPDATE`, dan setiap asosiasi yang dikomit sebelum reservasi tercakup dalam snapshot.
 - **Reservation dan retry yang tidak dapat dibatalkan:** once MediaAsset.storage_delete_reserved_at and Outbox reservation commit, reject cancellation/claim/association; ambiguous provider response retains intent DELETING and both reservation markers; retry targets the same pinned object version; only confirmed exact-version absence may set DELETED/storage_deleted_at; restore cannot clear either marker.
-- **Batas Legal Hold sebelum penghapusan:** a hold committed before storage_delete_started_at prevents destructive I/O; a hold created during archive copy is detected after copy and preserves both copies; final hold check and delete-start marker serialize with hold creation; a later hold preserves verified archive and prevents any subsequent destructive target; missing/ambiguous legacy hold mapping is quarantine/no-action.
+- **Batas Legal Hold sebelum penghapusan:** hold yang dikomit sebelum `storage_delete_started_at` mencegah I/O destruktif; hold yang dibuat selama penyalinan arsip harus terdeteksi setelah penyalinan dan mempertahankan kedua salinan; pemeriksaan hold terakhir dan penanda `delete-start` diserialisasi terhadap pembuatan hold; hold yang dibuat kemudian mempertahankan arsip terverifikasi dan mencegah target destruktif berikutnya; pemetaan hold legacy yang hilang/tidak jelas menyebabkan karantina tanpa tindakan.
 - **Kondisi bersamaan claim/asosiasi/Legal Hold:** claim atau CMS/Catalog association yang commit lebih dahulu membuat cleanup reservation gagal; reservation DELETING untuk orphan cleanup yang commit lebih dahulu menolak claim/association/read/delivery; Finance archive reservation tetap mengizinkan source-scoped proof read dari exact pinned live object sampai storage_delete_started_at, lalu hanya dari VERIFIED archive; CLAIMED Finance evidence tidak pernah masuk orphan cleanup; Legal Hold aktif atau tidak dapat diverifikasi membuat cleanup no-action/quarantine.
 - Reuse asset lintas purpose ditolak; migration preflight menandai asset ambigu/tidak terasosiasi dan split-copy mempertahankan checksum serta idempotency.
 - Slug collision/redirect diuji.
@@ -472,7 +472,7 @@ Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otor
 - **Unsupported schemaVersion/templateVersion is rejected or routed through an explicit version migration:** no silent reinterpretation; returns HTTP 422 `INVALID_CONTENT_SCHEMA`.
 
 ### Revisi CMS
-- **Draft update with stale expectedRevisionId returns conflict and does not move owner pointers.:** Draft update with stale expectedRevisionId returns conflict and does not move owner pointers; returns HTTP 409 `REVISION_CONFLICT`.
+- **Pembaruan draft dengan `expectedRevisionId` usang ditolak:** pointer pemilik tidak berubah dan server mengembalikan HTTP 409 `REVISION_CONFLICT`.
 - **Concurrent draft saves against the same expected revision yield one winner:** losing write leaves no orphan/current pointer corruption; losing write returns HTTP 409 `REVISION_CONFLICT`; same Idempotency-Key with changed canonical payload returns HTTP 409 `IDEMPOTENCY_CONFLICT`.
 - **Editing after publication creates a new immutable DRAFT while the published snapshot and public response remain unchanged.:**
 
@@ -511,42 +511,42 @@ Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otor
 
 ### Direktori Tim
 - **Create profile requires unique safe slug, allowlisted category code, displayName, and fixed structured snapshot:** duplicate slug/unknown category is rejected.
-- **Profile content accepts only allowlisted fields:** raw HTML/script/arbitrary component and unknown fields are rejected or sanitized by the defined restricted representation.
+- **Konten profil hanya menerima field yang diizinkan:** HTML/script mentah, komponen bebas, dan field yang tidak dikenal ditolak atau disanitasi sesuai representasi terbatas yang ditetapkan.
 - **Draft save uses expectedRevisionId:** stale save conflicts and old draft/revision snapshots remain immutable.
 - **Two concurrent draft saves against the same profile revision yield one winner and one conflict.:**
-- **Public directory lists only ACTIVE profiles with a valid published pointer:** DRAFT, INACTIVE, ARCHIVED, and missing-pointer profiles are excluded.
-- **Category filter accepts only canonical category codes and hides categories with no published active profiles.:**
+- **Direktori publik hanya menampilkan profil `ACTIVE` dengan pointer publikasi yang valid:** profil `DRAFT`, `INACTIVE`, `ARCHIVED`, dan profil tanpa pointer dikecualikan.
+- **Filter kategori hanya menerima kode kategori kanonis dan menyembunyikan kategori tanpa profil aktif yang telah dipublikasikan.**
 - **Public profile detail resolves by published slug only:** unknown, draft, inactive, archived, or stale slug returns not found without revealing private profile state.
-- **Optional null/empty editorial fields are omitted:** explicitly stored zero tripCount remains visible and is not treated as missing.
+- **Field editorial opsional yang bernilai null/kosong tidak ditampilkan:** nilai `tripCount` nol yang disimpan secara eksplisit tetap ditampilkan dan tidak dianggap sebagai data yang hilang.
 - **ratingValue dan reviewCount harus sama-sama NULL atau membentuk pasangan valid:** rating berada pada rentang 0–5 dan reviewCount minimal satu.
 - **experienceStartYear tidak boleh berada di masa depan:** tripCount harus berupa bilangan bulat non-negatif; nilai tidak valid ditolak.
-- **Credentials, specialties, rating, reviewCount, and experience are editorial claims only:** no automatic derivation from Booking, reviews, or crew assignment occurs.
+- **Kredensial, spesialisasi, rating, reviewCount, dan pengalaman hanya merupakan klaim editorial:** tidak ada penghitungan otomatis dari Booking, ulasan, atau penugasan kru.
 - **Media association accepts only same-installation CMS_CONTENT assets in CLEAN state:** foreign-installation, Catalog, private evidence, unscanned, rejected, and quarantined assets are denied.
 - **At most one PORTRAIT may exist per revision:** GALLERY_IMAGE may repeat with deterministic sortOrder and safe altText/caption.
 - **Draft may retain PRIVATE CLEAN media, but publish requires CLEAN + PUBLIC + unblocked + valid revision association for every media slot.:**
 - **Publish of a DRAFT atomically promotes revision and profile ACTIVE pointer:** prior published revision becomes SUPERSEDED.
-- **Reactivation of INACTIVE profile requires the same valid published pointer and revalidates media:** it does not create a duplicate revision.
+- **Pengaktifan kembali profil `INACTIVE` mewajibkan pointer publikasi yang sama dan valid serta memvalidasi ulang media:** tindakan ini tidak membuat revision duplikat.
 - **Unpublish changes profile to INACTIVE and retains published pointer/history:** public detail/list segera menolak profile INACTIVE berdasarkan PostgreSQL state; local mode no-store, provider cache invalidation hanya bila external cache diaktifkan.
 - **Archive requires reason and expected version, becomes terminal ARCHIVED, retains revisions/audit, and cannot be reactivated through ordinary publish.:**
 - **Reorder accepts only unique profile IDs within the installation scope:** stale version or foreign/duplicate/missing IDs are rejected.
-- **Reorder changes aggregate sortOrder only and does not create content revision:** provider/cache mode increments directory cache generation idempotently; local public read uses current PostgreSQL sortOrder and `no-store`.
+- **Pengurutan ulang hanya mengubah `sortOrder` aggregate dan tidak membuat content revision:** mode provider/cache menaikkan generasi cache direktori secara idempoten; pembacaan publik lokal menggunakan `sortOrder` PostgreSQL terkini dan `no-store`.
 - **Preview requires authenticated session, cms.team_member.preview, owner/revision scope, and no-store:** no anonymous/shareable preview or public media URL is issued.
 - **Public CTA is null when no published SiteConfiguration or official WhatsApp number exists:** no source/draft/private staff number fallback is allowed.
 - **CTA URL is server-generated from official E.164 contact and published profile displayName:** message is URL-encoded and excludes roleLabel and visitor-controlled destination/message.
 - **CTA WhatsApp hanya membuka kanal komunikasi:** tidak membuat Booking, Private Trip Request, Offer, alokasi kapasitas, kewajiban pembayaran, penugasan pemandu, atau webhook.
-- **Profile publish/unpublish/archive/reorder and SiteConfiguration contact change:** local public read uses live PostgreSQL state + no-store; durable Outbox cache invalidation is provider/cache-mode only and retries are idempotent; stale CDN content cannot survive lifecycle changes when external cache is enabled.
-- **TEAM_DIRECTORY page content and TeamMemberProfile list use separate published sources:** Published PageRevision supplies required `content.title`, optional `content.intro`, and optional editorial `content.teamSummary` (`totalMembers` integer ≥0, `totalTrips` integer ≥0, `averageRating` number 0–5); `GET /public/team-members` returns ACTIVE/published profile cards and pagination only; profile changes do not mutate Page snapshot or auto-recalculate editorial stats from Booking/Departure/Review.
+- **Perubahan publish/unpublish/archive/reorder profil dan kontak SiteConfiguration:** pembacaan publik lokal menggunakan state PostgreSQL langsung dan `no-store`; invalidasi cache Outbox durable hanya digunakan pada mode provider/cache dan retry bersifat idempoten; konten CDN usang tidak boleh bertahan setelah perubahan lifecycle saat cache eksternal diaktifkan.
+- **Konten halaman TEAM_DIRECTORY dan daftar TeamMemberProfile memakai sumber publikasi terpisah:** PageRevision terpublikasi menyediakan `content.title` wajib, `content.intro` opsional, dan `content.teamSummary` editorial opsional (`totalMembers` integer ≥0, `totalTrips` integer ≥0, `averageRating` angka 0–5); `GET /public/team-members` hanya mengembalikan kartu profil ACTIVE/terpublikasi dan pagination; perubahan profil tidak mengubah snapshot Page atau menghitung ulang statistik editorial dari Booking/Departure/Review.
 
 ### Publikasi Katalog
 - **Destination create/update enforces installation scope, normalized unique slug, allowed fields, and expected revision:** duplicate slug conflicts.
-- **TravelProduct create/update validates format/participation model and canonical relations:** One Day Trip is the sole canonical label for the one-day trip format; no alternate product label is used.
+- **Pembuatan/pembaruan TravelProduct memvalidasi format/model partisipasi dan relasi kanonis:** `One Day Trip` adalah satu-satunya label kanonis untuk format perjalanan satu hari; tidak ada label produk alternatif.
 - **Draft TravelProduct snapshot uses a versioned allowlist:** unknown fields/relations or unsupported snapshot version are rejected.
 - **Publishing a TravelProduct requires the current eligible draft and expected revision:** stale/wrong revision conflicts; stale/wrong revision returns HTTP 409 `REVISION_CONFLICT`.
 - **Product publication validates all destination/category/package/facility/requirement/safety/itinerary relations belong to the same product/installation and satisfy active-state rules.:**
 - **Product publication rejects CATALOG media with wrong purpose, non-CLEAN, non-PUBLIC, revoked delivery latch, deletion reservation/tombstone, invalid usage role, or stale revision association.:** Product publication rejects CATALOG media with wrong purpose, non-CLEAN, non-PUBLIC, revoked delivery latch, deletion reservation/tombstone, invalid usage role, or stale revision association; non-publishable media returns HTTP 422 `MEDIA_NOT_PUBLISHABLE`.
 - **Concurrent product publish attempts serialize and only one revision becomes published:** published snapshot is immutable.
 - **AuditEvent/Outbox failure rolls back the product/revision publication pointer atomically.:**
-- **Public destination/product list and detail read only published immutable snapshots:** draft edits do not change public output until publish.
+- **Daftar dan detail destinasi/produk publik hanya membaca snapshot immutable yang telah dipublikasikan:** perubahan draft tidak mengubah keluaran publik sebelum proses publish.
 - **Public product relations include only eligible published relations and safe projections:** no mutable admin-only records, private storage metadata, or unrelated tenant data.
 - **Public product response computes starting price only from valid active published package facts:** missing configuration never becomes zero/sample price.
 - **Unpublish removes public exposure and invalidates cache while preserving published revision/history and historical Booking snapshots.:**
@@ -789,9 +789,9 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 - **CapacityAllocation harus berstatus ACTIVE dan `departure_id` harus sama dengan `Booking.departure_id`:** alokasi usang atau tidak cocok dikecualikan dan ditandai untuk pemeriksaan integritas.
 - **Only BookingParticipant ACTIVE rows are included in active manifest:** CANCELLED/FORFEITED participants are excluded.
 - **Manifest contains only registered participants and never infers attendance, check-in, present/absent, or actual departure.:**
-- **participantReference is opaque and stable within the authorized response:** no raw NIK, database key, or evidence locator is exposed.
+- **`participantReference` bersifat opaque dan stabil dalam response yang diotorisasi:** NIK mentah, database key, atau locator evidence tidak boleh terekspos.
 - **bookingReference is a safe business reference and cannot be used as an authorization credential for another endpoint.:**
-- **fullName is returned only under the manifest permission contract:** no additional identity attributes are implicitly included.
+- **`fullName` hanya dikembalikan sesuai kontrak permission manifest:** atribut identitas tambahan tidak boleh ikut disertakan secara implisit.
 - **phoneMasked exposes only the last four digits:** raw phone requires a separate scoped participant PII use case and audit.
 - **Intake completeness is a non-PII allowlisted projection:** it never includes NIK, address, health notes, emergency contact, or uploaded evidence.
 - **Manifest never includes DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact data, health/allergy notes, or free-text special notes.:**
@@ -801,8 +801,8 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 ### Riwayat Keberangkatan
 - **History read requires operations.departure_history.read and authorized Departure scope:** another Departure's history cannot be enumerated.
 - **Snapshot roster kru pada Departure History:** finalisasi menyimpan nama tampilan dan label peran kru, tidak menyimpan nomor telepon pribadi; snapshot peserta hanya menyimpan referensi peserta terdaftar tanpa nama/NIK/dokumen atau status kehadiran; revision lama immutable dan koreksi membuat revision baru.
-- **History detail lookup verifies the history record belongs to the requested/authorized Departure and does not treat historyId as a credential.:**
-- **First finalization is allowed only after Departure reaches a terminal state and the relevant operator-cancellation event/resolutions are terminal.:**
+- **Pencarian detail riwayat memverifikasi bahwa record riwayat dimiliki Departure yang diminta/diotorisasi dan tidak memperlakukan `historyId` sebagai kredensial.**
+- **Finalisasi pertama hanya diizinkan setelah Departure mencapai state terminal dan event/resolution pembatalan oleh operator terkait juga terminal.**
 - **First finalization creates revision 1 atomically with immutable Departure, product, schedule, Meeting Point, itinerary, roster, Booking, and registered-participant references.:**
 - **History snapshot includes participants ever registered through an allocation on that Departure, including RELEASED allocations from reschedule/cancellation:** it does not assert attendance.
 - **Participants never allocated to the Departure are excluded:** duplicate allocation history resolves to one participant reference under the defined snapshot rule.
@@ -812,13 +812,13 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 - **Concurrent finalization/correction serializes on Departure/current revision:** stale or duplicate requests cannot create duplicate revisions or mixed roster snapshots.
 
 ### Akses Bukti Terbatas
-- **Restricted Evidence capability is disabled for NUN V1:** KTP upload/intake/search/read routes and permissions are not enabled and are not a Booking prerequisite.
+- **Kemampuan Restricted Evidence dinonaktifkan untuk NUN V1:** rute dan permission unggah/intake/pencarian/pembacaan KTP tidak diaktifkan dan bukan prasyarat Booking.
 - **An installation may enable generic Restricted Evidence only through explicit policy/configuration and a reviewed storage, retention, Legal Hold, and authorization setup.:**
 - **Evidence intake requires evidence.intake, an authorized typed subject scope, approved evidence type/purpose, CLEAN scan result, and valid retention provenance:** client cannot choose arbitrary subject or storage location.
 - **Evidence intake cannot create an unscoped record, bind evidence to a different Booking/Participant, or reuse an existing evidence record across subjects.:**
 - **Restricted Evidence search requires evidence.restricted.search and explicit Booking/Participant/Departure scope:** name/phone filters additionally require participant.pii.read.
 - **Evidence search never accepts NIK as a search key and never returns storage keys, permanent URLs, binary, cross-scope metadata, or evidence belonging to another subject.:**
-- **Single-record metadata read requires evidence.restricted.metadata.read and subject scope:** PII is masked by default and metadata permission does not grant file access.
+- **Pembacaan metadata satu record mewajibkan `evidence.restricted.metadata.read` dan subject scope:** PII disamarkan secara default dan permission metadata tidak memberikan akses file.
 - **Binary access requires evidence.restricted.file.read, fresh MFA step-up, explicit purpose/reason, subject scope, and AuditEvent:** delivery is short-lived/read-only and no permanent URL is returned.
 - **Disclosure requires evidence.disclose, verified recipient and authority/legal-basis reference, explicit scope/purpose, fresh step-up, and durable audit before or atomically with disclosure.:**
 - **Search, metadata read, file read, and disclosure permissions are independent:** one grant never implies another capability.
@@ -826,7 +826,7 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 - **Retention and Legal Hold apply to Restricted Evidence:** missing policy/provenance or uncertain hold state blocks destructive action, and historical KTP records are handled only through audited legacy disposition—not new intake.
 
 ### Kebijakan Identitas yang terikat pada instalasi
-- **Versioned policy binding:** Checkout context and resulting Booking bind the exact installation policy version; later policy edits do not silently reinterpret existing participant identity data or historical Booking snapshots.
+- **Pengikatan policy berversi:** checkout context dan Booking yang dihasilkan terikat pada versi policy instalasi yang tepat; perubahan policy berikutnya tidak boleh diam-diam menafsirkan ulang data identitas peserta yang sudah ada atau snapshot Booking historis.
 - **Aturan jenis dan penerbit dokumen:** hanya jenis dokumen yang diaktifkan oleh kebijakan instalasi yang diterima; negara penerbit wajib menggunakan kode ISO 3166-1 alpha-2 yang valid bila diwajibkan; jenis yang tidak didukung atau negara penerbit wajib yang tidak tersedia harus ditolak.
 - **Generic encrypted identity reference:** Identity reference is stored only as non-empty ciphertext with policy/version provenance; plaintext NIK/passport is never persisted, logged, exposed as a public identifier, or used to infer citizenship.
 - **Kapabilitas bukti opsional:** kebijakan NUN V1 tidak memerlukan bukti identitas dan menolak atau tidak menyediakan upload intent maupun bukti KTP. Instalasi lain yang secara eksplisit memerlukan bukti generik harus mengikat tepat satu record bukti yang disetujui ke peserta dan Booking yang sama tanpa menjadikannya dependency checkout Core.
@@ -954,7 +954,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 dengan keterlacakan Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
 
 ### Rekonsiliasi Pembayaran
-- **canonical incoming source:** accept only committed/accepted PaymentTransaction as incoming source; reject PaymentSubmission, raw provider event, PaymentException receipt/application queue as a standalone source, and unapplied receipt. A finalized PaymentExceptionResolution RETURN_FUNDS is accepted only through the separate PAYMENT_EXCEPTION_RETURN source type, never as inflow.
+- **Sumber dana masuk kanonis:** hanya `PaymentTransaction` yang telah dikomit/diterima yang boleh menjadi sumber dana masuk; tolak `PaymentSubmission`, raw provider event, receipt/antrean aplikasi PaymentException sebagai sumber mandiri, dan receipt yang belum diaplikasikan. `PaymentExceptionResolution RETURN_FUNDS` yang telah difinalisasi hanya diterima melalui tipe sumber terpisah `PAYMENT_EXCEPTION_RETURN`, bukan sebagai dana masuk.
 - **canonical outgoing sources:** accept successful RefundPayout for normal refund outflow, VERIFIED RefundPayoutException for exceptional refund cash-out, and finalized PaymentExceptionResolution RETURN_FUNDS for exception-return outflow; reject PENDING/FAILED/UNKNOWN/EXTERNAL_DUPLICATE attempts without a VERIFIED exception, PENDING_REVIEW/REJECTED RefundPayoutException, non-return resolutions, and duplicate counting of linked attempt/source facts.
 - **typed source identity:** require exactly one source type/FK pair; reject mismatched type, both FKs, neither FK, missing source, and cross-installation/source scope.
 - **statement-line uniqueness:** same provider/account/statement-line tuple cannot be attached to a second source or ReconciliationRecord, including concurrent requests.
@@ -978,12 +978,12 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **payout eligibility:** only successful RefundPayout counts; failed/pending attempts never enter outgoing reconciliation or cash totals.
 - **exception return outflow:** finalized PaymentExceptionResolution RETURN_FUNDS is a separately labelled outgoing-cash sub-metric; pending/failed return attempts are excluded.
 - **exception return reconciliation isolation:** reconciliation match amount is a control metric only and never adds a second cash-out recognition beside its finalized RETURN_FUNDS source.
-- **duplicate refund transfer cash-out:** only VERIFIED RefundPayoutException is a typed exceptional refund cash-out source; PENDING_REVIEW/REJECTED and EXTERNAL_DUPLICATE attempt alone are not cash facts; reconciliation is capped by exception amount and separately reported from canonical RefundPayout.
-- **exception receipt non-duplication:** PaymentException receipt is not separately counted after application into PaymentTransaction; unresolved exception remains a separate unapplied-receipt measure.
+- **Pencairan refund transfer duplikat:** hanya `RefundPayoutException` berstatus `VERIFIED` yang menjadi sumber cash-out refund pengecualian bertipe; status `PENDING_REVIEW`/`REJECTED` dan attempt `EXTERNAL_DUPLICATE` saja bukan fakta kas; rekonsiliasi dibatasi sebesar nominal exception dan dilaporkan terpisah dari `RefundPayout` kanonis.
+- **Pencegahan penghitungan ganda receipt exception:** receipt PaymentException tidak dihitung terpisah setelah diaplikasikan ke PaymentTransaction; exception yang belum terselesaikan tetap menjadi metrik receipt yang belum diaplikasikan.
 - **no duplicate recognition:** reports count PaymentTransaction, RefundPayout, VERIFIED RefundPayoutException, and finalized exception-return resolution once each in separate cash metrics; never add linked ReconciliationRecord or payout attempt amounts.
 - **discrepancy resolution controls:** source/statement mismatch does not mutate facts; any source-domain resolution uses its owning use case, permission, step-up policy, reason, idempotency, and AuditEvent.
 - **authorization and audit:** reject cross-source/account scope, unauthorized read/create/reverse, stale/missing required step-up, and missing reason/evidence; audit successful matching, reversal, import, export, and sensitive reference access.
-- **reversal accounting:** source ceiling is calculated from unreversed match amounts; a full reversal releases exactly the original amount without creating/removing cash or source facts.
+- **Akuntansi reversal:** batas sumber dihitung dari nominal match yang belum dibalik; full reversal melepaskan tepat sebesar nominal asli tanpa membuat/menghapus kas atau fakta sumber.
 - **import provenance:** system import is workload-only and requires batch/row reference, canonical payload hash, workload identity, and idempotency; missing/partial provenance or Admin invocation is denied. Acceptance harus menyiapkan dedicated importer login pada test environment, mengimpor fixture ternormalisasi, replay batch yang sama secara idempoten, menolak row identity yang sama dengan nominal berubah sebagai idempotency conflict, lalu menjalankan SQL assertions. This does not prove production credential provisioning or a real bank/provider file parser.
 - **permanent line identity:** reversal never releases statement-line uniqueness; corrected rematch uses a new line identity.
 
@@ -991,7 +991,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **Booking value is not cash:** Booking value uses Booking price snapshot and selected Booking status scope; never label it as revenue or add it to recognized inflow.
 - **recognized inflow:** count each committed PaymentTransaction exactly once using received_at; exclude PaymentSubmission, PaymentException receipt, raw provider event, and ReconciliationRecord.
 - **successful refund outflow:** count each RefundPayout exactly once using paid_at; exclude Refund requested/approved amount and every non-successful RefundPayoutAttempt state (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE). Show VERIFIED RefundPayoutException separately using transferred_at and finalized PaymentException RETURN_FUNDS separately using resolved_at; exclude PENDING_REVIEW/REJECTED exceptions and non-finalized return attempts.
-- **outstanding obligation:** calculate collectible outstanding as `SUM(BookingParticipant.remainingAmount)` for ACTIVE participants only, scoped to payable Booking/PaymentObligation state. Do not use gross `PaymentObligation.amount_due - committed PaymentTransaction total` after participant CANCELLED/FORFEITED; unpaid terminal-participant shares are not collectible. Keep gross obligation/payment coverage as a separate historical/status fact, exclude terminal/non-payable obligations, and never treat outstanding as cash.
+- **Kewajiban terutang:** hitung saldo yang masih dapat ditagih sebagai `SUM(BookingParticipant.remainingAmount)` hanya untuk peserta `ACTIVE`, sesuai state Booking/PaymentObligation yang masih dapat dibayar. Jangan gunakan `PaymentObligation.amount_due - total PaymentTransaction yang dikomit` setelah peserta berstatus `CANCELLED`/`FORFEITED`; porsi belum dibayar milik peserta terminal tidak dapat ditagih. Pertahankan cakupan gross obligation/pembayaran sebagai fakta historis/status terpisah, kecualikan kewajiban terminal/tidak dapat dibayar, dan jangan pernah memperlakukan saldo terutang sebagai kas.
 - **expense measure:** sum RECORDED Expense by occurred_at; exclude VOIDED rows and do not include attachment rows as expense facts.
 - **FinanceAdjustment separation:** show signed FinanceAdjustment total separately by currency/created_at; do not add it to cash, refund, Expense, Booking value, or outstanding obligation.
 - **Antrean PaymentException:** tampilkan jumlah dan nominal menurut status terkini. Antrean OPEN/UNDER_REVIEW bukan arus kas; resolusi terminal CLOSE_DUPLICATE/CLOSE_INVALID tidak boleh salah diklasifikasikan sebagai dana belum terselesaikan atau arus keluar.
@@ -1007,8 +1007,8 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **atomic audit:** if AuditEvent/void persistence fails, the state transition rolls back; unauthorized/missing reason/step-up does not mutate Expense.
 - **category history:** deactivating a category blocks new Expense creation but does not alter historical Expense/category snapshots.
 - **Pengikatan lampiran:** lampiran harus berstatus CLEAN, bersifat RESTRICTED, memiliki purpose EXPENSE_ATTACHMENT, dan diklaim satu kali oleh Expense yang tepat; penggunaan ulang lintas Expense ditolak.
-- **voided attachment access:** voiding does not expose/reassign attachment; binary read remains separately authorized, scoped, requires fresh MFA step-up and purpose/reason, and is audited; source-specific access remains available for audit while retained.
-- **attachment-claim/void race:** concurrent upload-intent claim and void serialize on the Expense row; claim succeeds only if it commits while Expense is RECORDED; after VOIDED, new claim is rejected; a previously claimed attachment remains bound and private.
+- **Akses lampiran yang dibatalkan:** proses void tidak membuka atau memindahkan lampiran; pembacaan binary tetap memerlukan otorisasi dan scope terpisah, MFA step-up terbaru, purpose/alasan, serta audit; akses spesifik sumber tetap tersedia untuk kebutuhan audit selama data dipertahankan.
+- **Race claim lampiran dan void:** claim upload-intent dan void yang berjalan bersamaan diserialisasi pada row Expense; claim hanya berhasil jika dikomit saat Expense masih `RECORDED`; setelah `VOIDED`, claim baru ditolak; lampiran yang sudah di-claim tetap terikat dan privat.
 
 ### Penyesuaian Keuangan
 - **signed non-zero amount:** accept positive/negative non-zero amount with explicit currency; reject zero and unsupported precision/range.
