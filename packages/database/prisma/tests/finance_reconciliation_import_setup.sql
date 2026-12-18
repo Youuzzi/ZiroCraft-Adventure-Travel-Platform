@@ -10,7 +10,32 @@ $role$;
 ALTER ROLE finance_reconciliation_importer PASSWORD :'importer_password';
 GRANT CONNECT ON DATABASE zirocraft_travel TO finance_reconciliation_importer;
 GRANT USAGE ON SCHEMA public TO finance_reconciliation_importer;
-GRANT SELECT, INSERT ON TABLE idempotency_records TO finance_reconciliation_importer;
+-- The importer needs only the idempotency reference columns. Keep response snapshots private.
+GRANT SELECT (id, scope, idempotency_key, request_hash, response_reference)
+  ON TABLE idempotency_records TO finance_reconciliation_importer;
+GRANT INSERT (id, scope, idempotency_key, request_hash, response_reference)
+  ON TABLE idempotency_records TO finance_reconciliation_importer;
+
+DO $importer_idempotency_privileges$
+BEGIN
+  IF has_table_privilege('finance_reconciliation_importer', 'idempotency_records', 'SELECT')
+     OR has_table_privilege('finance_reconciliation_importer', 'idempotency_records', 'INSERT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'id', 'SELECT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'scope', 'SELECT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'idempotency_key', 'SELECT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'request_hash', 'SELECT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'response_reference', 'SELECT')
+     OR has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'response_snapshot', 'SELECT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'id', 'INSERT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'scope', 'INSERT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'idempotency_key', 'INSERT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'request_hash', 'INSERT')
+     OR NOT has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'response_reference', 'INSERT')
+     OR has_column_privilege('finance_reconciliation_importer', 'idempotency_records', 'response_snapshot', 'INSERT') THEN
+    RAISE EXCEPTION 'Finance reconciliation importer idempotency grants violate the least-privilege contract';
+  END IF;
+END;
+$importer_idempotency_privileges$;
 GRANT SELECT, INSERT ON TABLE reconciliation_records TO finance_reconciliation_importer;
 GRANT INSERT ON TABLE audit_events TO finance_reconciliation_importer;
 
