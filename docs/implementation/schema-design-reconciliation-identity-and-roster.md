@@ -1,5 +1,8 @@
 # Rekonsiliasi Desain Schema — Dokumen Identitas, Roster Kru Departure, dan Penjagaan Integritas
 
+> **Status sumber:** dipulihkan dari baseline `main` untuk crosswalk dan provenance. Rekonsiliasi identity-document abstraction dan persistence roster M2E. Dokumen ini bukan sumber status implementasi terkini dan tidak boleh mengesampingkan D1–D10 atau T. Untuk status/evidence terbaru, gunakan [Implementation Progress](./ImplementationProgress.md).
+
+
 > Status: **rekonsiliasi desain dan status implementasi.** M1A KTP cleanup, M1B Booker non-blank CHECK, dan M2E Departure Crew Roster telah tersedia pada `main`; bagian roster mendokumentasikan model/kontrak yang sudah diterapkan, bukan migration target baru. Generic identity-document policy lintas instalasi tetap menjadi target engineering terpisah. Dokumen ini tidak mengubah Prisma model, SQL migration, API runtime, atau database production.
 
 > **Status tracking:** PR/migration/test references di sini adalah provenance untuk keputusan dan implementasi schema/roster yang dinyatakan; status progres lintas modul terkini berada pada [Implementation Progress Checklist](./implementation-progress-checklist.md). Dokumen ini tetap canonical untuk rincian rekonsiliasi identity/roster, dan sumber ini tetap `PARTIAL` pada crosswalk sampai catatan yang ditahan selesai ditangani sesuai tahapnya.
