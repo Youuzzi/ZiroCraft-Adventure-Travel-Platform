@@ -17,7 +17,7 @@ Dokumentasi proyek memiliki **10 dokumen induk** sebagai sumber kebenaran dan sa
 
 ## Satu-satunya tracker progres
 
-- [Implementation Progress](implementation/ImplementationProgress.md) — daftar modul, status, dependency, PR/commit/SHA, hasil CI dan pengujian, evidence, blocker, serta tanggal verifikasi.
+- [Progress Implementasi](implementation/ImplementationProgress.md) — daftar modul, status, dependency, PR/commit/SHA, hasil CI dan pengujian, evidence, blocker, serta tanggal verifikasi.
 
 ## Aturan sumber kebenaran
 
