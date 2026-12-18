@@ -107,7 +107,7 @@ Gunakan FK komposit:
 
 ## 4. Kontrak tabel per domain
 
-Tipe dan nullability seluruh kolom mengikuti `postgresql-data-dictionary.md`; detail field-level tetap harus dibaca bersama Data Dictionary. Setiap perubahan kolom harus diselaraskan pada kedua dokumen skema. Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
+Tipe dan nullability seluruh kolom mengikuti `DataDictionary.md`; detail field-level tetap harus dibaca bersama Data Dictionary. Setiap perubahan kolom harus diselaraskan pada kedua dokumen skema. Daftar di bawah menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti kamus data. Setiap perubahan kolom harus diselaraskan pada ketiga dokumen skema.
 
 ### 4.1 Identity and Access
 
@@ -438,14 +438,14 @@ Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-databa
 
 ## 10. Sumber desain
 
-- [Audit Departure dan Trip Execution](../domain/TransactionRules.md)
-- [Audit Private Trip Request dan Offer](../runtime/BookingRuntime.md)
-- [Audit CMS publication, versioning, dan media](../runtime/CMSRuntime.md)
-- [Audit identity, access control, dan audit trail](../security/SecurityRules.md)
-- [Audit Finance, Outbox, dan integritas lintas domain](../operations/FinanceImporter.md)
-- [Rancangan skema logis PostgreSQL](../domain/DomainModel.md)
+- [Aturan Transaksi V1](../domain/TransactionRules.md)
+- [Spesifikasi Runtime Booking](../runtime/BookingRuntime.md)
+- [Spesifikasi Runtime CMS](../runtime/CMSRuntime.md)
+- [Aturan Keamanan dan Identity](../security/SecurityRules.md)
+- [Finance Reconciliation Importer](../operations/FinanceImporter.md)
+- [Domain Model dan Kepemilikan Data](../domain/DomainModel.md)
 - [Data dictionary PostgreSQL V1](./DataDictionary.md)
-- [Review integritas skema PostgreSQL](./DatabaseDesign.md)
+- Dokumen ini memegang detail DDL dan migration.
 - [Spesifikasi transaksi dan konsistensi](../domain/TransactionRules.md)
 
 
