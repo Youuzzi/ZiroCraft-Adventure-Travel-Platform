@@ -3,11 +3,11 @@
 > **Status sumber:** dipulihkan dari baseline `main` untuk crosswalk dan provenance. Matriks kesiapan modul dan release gate; snapshot status bertanggal 16 Desember 2026. Dokumen ini bukan sumber status implementasi terkini dan tidak boleh mengesampingkan D1–D10 atau T. Untuk status/evidence terbaru, gunakan [Implementation Progress](./ImplementationProgress.md).
 
 
-> **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](../business/business-workflows.md).
+> **Batas operasional V1:** panduan peserta PRE_TRIP adalah konten CMS. Koordinasi peserta dan kru, konfirmasi kehadiran, pengingat, keterlambatan, serta penggantian kru merupakan tanggung jawab operasional NUN di luar Core. Tidak ada penyimpanan readiness PRE_TRIP, checklist bukti, approval, attendance, atau check-in. Manifest Departure dibaca dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat. Kemampuan kru V1 hanya roster sederhana per Departure yang dikelola Admin; konfirmasi, ketersediaan, dan komunikasi tetap offline. Lihat [Model Operasional V1](../business/BusinessRules.md).
 
 > Status: penilaian ulang 16 Desember 2026. `origin/main` pada commit `0845c0eb2359f99bc289b1cbee798f85748bb57d` memuat 114 Prisma models/tables dan 28 migration directories. Dokumen sebelumnya mencatat CI post-merge #2659 SUCCESS pada SHA tersebut; log run tidak tersimpan di working tree dan klaim itu tidak diverifikasi ulang pada checkpoint ini. Branch `origin/feat/sg008-media-runtime-rush-main` (PR #137) tetap terpisah dari `origin/main`; source/fiturnya bukan bukti implementasi baseline. M1A–M1D, M2A, M2B, M2D, M2E, M2G, M3A, M3B, M3B2, M3C, M3E, dan M3F tersedia pada `origin/main` sesuai scope masing-masing. Global documentation sign-off dan production-readiness tetap gerbang terpisah.
 
-> **Status tracking:** tabel dan catatan PR dalam matriks ini adalah snapshot readiness/provenance bertanggal 16 Desember 2026. Tracker progres implementasi terkini dan evidence per modul berada di [Implementation Progress Checklist](./implementation-progress-checklist.md). Jangan menafsirkan kembali snapshot historis sebagai progres terbaru atau mengubah statusnya tanpa evidence baru.
+> **Status tracking:** tabel dan catatan PR dalam matriks ini adalah snapshot readiness/provenance bertanggal 16 Desember 2026. Tracker progres implementasi terkini dan evidence per modul berada di [Implementation Progress Checklist](./ImplementationProgress.md). Jangan menafsirkan kembali snapshot historis sebagai progres terbaru atau mengubah statusnya tanpa evidence baru.
 
 ## 1. Baseline repository
 
@@ -139,7 +139,7 @@ Matriks ini harus diperbarui setelah setiap PR implementasi digabungkan ke `main
 - Koordinasi PRE_TRIP dan kehadiran peserta/kru dilakukan NUN di luar Core.
 - Manifest peserta berasal dari Booking terkonfirmasi dan CapacityAllocation yang memenuhi syarat; bukan daftar attendance.
 
-Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md) sebagai sumber keputusan bisnis terkonfirmasi dan materi onboarding/legal-operasional yang masih menunggu.
+Lihat [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessDecisions.md) sebagai sumber keputusan bisnis terkonfirmasi dan materi onboarding/legal-operasional yang masih menunggu.
 
 
 ### Catatan blocker SG-001 legacy KTP
