@@ -1,5 +1,8 @@
 # Rencana Implementasi Runtime SG-008
 
+> **Status sumber:** dipulihkan dari baseline `main` untuk crosswalk dan provenance. Rencana implementasi SG-008 dan snapshot branch PR #137 sebelum merge. Dokumen ini bukan sumber status implementasi terkini dan tidak boleh mengesampingkan D1–D10 atau T. Untuk status/evidence terbaru, gunakan [Implementation Progress](./ImplementationProgress.md).
+
+
 > Status: **runtime sudah berjalan pada branch PR #137, tetapi belum masuk main dan belum memenuhi seluruh acceptance SG-008.** Database foundation tetap berada di main; PR #137 sedang mengimplementasikan shared Media runtime. Dokumen ini mencatat rencana dan status aktual tanpa mengubah kontrak kanonis purpose, schema, batas API, invariant keamanan, atau kriteria penerimaan.
 
 > **Status tracking:** rincian status PR, test, dan environment di dokumen ini adalah provenance snapshot untuk branch yang disebut; progres implementasi aktif dicatat pada [Implementation Progress Checklist](./implementation-progress-checklist.md). PR #137 tetap terpisah dari `origin/main`; checklist tidak mengubah keputusan integrasi atau acceptance SG-008.
