@@ -118,6 +118,8 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
     `;
     expect(snapshot[0]?.create_snapshot).toMatchObject({ question: input.question, answer: input.answer });
     expect(snapshot[0]?.update_snapshot).toMatchObject({ question: updateInput.question, answer: updateInput.answer });
+    const currentFaq = await db.$queryRaw<Array<{ question: string }>>`SELECT question FROM faq_items WHERE id=${faqId}::uuid`;
+    expect(currentFaq[0]?.question).toBe('CMS Source Integration changed after update');
 
     const audit = await db.$queryRaw<Array<{ action: string; count: number }>>`
       SELECT action,count(*)::int AS count FROM audit_events
@@ -160,6 +162,8 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
         AND idempotency_key=${navigationKey}
     `;
     expect(snapshot[0]?.response_snapshot).toEqual(first);
+    const currentNavigation = await db.$queryRaw<Array<{ label: string }>>`SELECT label FROM navigation_items WHERE id=${navigationParentId}::uuid`;
+    expect(currentNavigation[0]?.label).toBe('CMS Source Integration changed');
     const audit = await db.$queryRaw<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM audit_events
       WHERE entity_type='NAVIGATION_MENU' AND entity_id=${menuId}::uuid
@@ -174,11 +178,15 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
     galleryId = String(created.id);
     await db.$executeRaw`UPDATE gallery_albums SET title='CMS Source Integration changed after create' WHERE id=${galleryId}::uuid`;
     await expect(source.createGallery(createInput, userId, galleryCreateKey, context())).resolves.toEqual(created);
+    const currentAlbum = await db.$queryRaw<Array<{ title: string }>>`SELECT title FROM gallery_albums WHERE id=${galleryId}::uuid`;
+    expect(currentAlbum[0]?.title).toBe('CMS Source Integration changed after create');
 
     const items = [{ mediaAssetId: galleryMediaId, sortOrder: 0, caption: 'Original gallery caption.' }];
     const firstItems = await source.replaceGalleryItems(galleryId, items, userId, galleryItemsKey, context());
     await db.$executeRaw`UPDATE gallery_items SET caption='CMS Source Integration changed caption' WHERE album_id=${galleryId}::uuid`;
     await expect(source.replaceGalleryItems(galleryId, items, userId, galleryItemsKey, context())).resolves.toEqual(firstItems);
+    const currentItem = await db.$queryRaw<Array<{ caption: string | null }>>`SELECT caption FROM gallery_items WHERE album_id=${galleryId}::uuid`;
+    expect(currentItem[0]?.caption).toBe('CMS Source Integration changed caption');
 
     const snapshot = await db.$queryRaw<Array<{ response_snapshot: unknown }>>`
       SELECT response_snapshot FROM idempotency_records
