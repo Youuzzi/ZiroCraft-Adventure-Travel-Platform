@@ -457,7 +457,7 @@ Retention policy/authorization is owned by dokumen domain terkait; typed subject
 
 
 
- > Kontrak roster kru saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./BackendUseCases.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
+ > Kontrak roster kru saat ini: Operations memiliki roster kru sederhana yang dibatasi pada Departure sesuai [Spesifikasi Roster Kru Departure Sederhana](./SystemArchitecture.md). Tidak diperlukan Scheduling overlap port, katalog CrewRole, lifecycle rencana, atau handoff TripExecution. CrewProfile tetap terpisah dari identitas User; penulisan tabel lintas modul secara langsung tidak diizinkan.
 
  > Kontrak cakupan operasional PRE_TRIP saat ini: tidak ada persistence operasional PRE_TRIP atau gerbang readiness. Panduan peserta merupakan konten editorial CMS yang sudah tersedia; koordinasi offline tetap menjadi proses NUN.
 
@@ -777,7 +777,7 @@ Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Se
 
 > Otoritas data V1: traceability mengikuti Business Rules, Domain Model, API Contracts, dan Backend Use Cases. PRE_TRIP dikoordinasikan secara offline; Core hanya merepresentasikan roster kru Departure sederhana.
 
-> Appendix ini memetakan use case ke aggregate/model owner, application boundary, API/entry point, permission/scope, dan ID skenario pengujian. Nama service adalah target application boundary. Katalog use case merujuk [Katalog Use Case Backend](./BackendUseCases.md), kontrak endpoint merujuk [Kontrak API](../api/APIContracts.md), dan acceptance merujuk D10. Status implementasi, source/PR/SHA, test run, serta evidence environment hanya dicatat pada `ImplementationProgress.md`.
+> Appendix ini memetakan use case ke aggregate/model owner, application boundary, API/entry point, permission/scope, dan ID skenario pengujian. Nama service adalah target application boundary. Katalog use case merujuk [Katalog Use Case Backend](./SystemArchitecture.md), kontrak endpoint merujuk [Kontrak API](../api/APIContracts.md), dan acceptance merujuk D10. Status implementasi, source/PR/SHA, test run, serta evidence environment hanya dicatat pada `ImplementationProgress.md`.
 
 ### 1. Tujuan
 Traceability menghubungkan kebutuhan ke owner data dan kontrak teknis. Setiap use case harus dapat ditelusuri melalui:
@@ -799,7 +799,7 @@ Design package references:
 - checkout dan identitas peserta Booking/Checkout: [dokumen domain terkait Business Workflows](../business/BusinessRules.md), [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Booking/Payment API](../api/APIContracts.md), dan [dokumen domain terkait Frontend](../frontend/FrontendGuide.md).
 - isolasi tujuan media Media: [dokumen domain terkait CMS Media Purpose Isolation](../security/SecuritySpecification.md) dan [dokumen domain terkait Media Runtime](../runtime/RuntimeOperations.md).
 - Operational Model: [dokumen domain terkait Business Workflows](../business/BusinessRules.md).
-- roster kru Crew Roster: [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Operations API](../api/APIContracts.md), [dokumen domain terkait Backend Use Cases](./BackendUseCases.md), dan [dokumen domain terkait Frontend](../frontend/FrontendGuide.md).
+- roster kru Crew Roster: [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Operations API](../api/APIContracts.md), [dokumen domain terkait Backend Use Cases](./SystemArchitecture.md), dan [dokumen domain terkait Frontend](../frontend/FrontendGuide.md).
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | ID skenario pengujian references |
 |---|---|---|---|---|---|
@@ -888,4 +888,4 @@ Bagian ini hanya memetakan interaksi lintas owner. Invariant transaksi/lock, rou
 | MediaAsset orphan cleanup | MediaAssetUploadIntent + MediaAsset; MediaCleanupWorker | dokumen domain terkait Media Runtime §11; event media.asset.orphan_cleanup.requested.v1 | Hanya orphan EXPIRED/REVOKED tanpa reference/Legal Hold; reservation + Outbox atomik; hapus exact pinned version; tombstone setelah exact-version absence | MEDIA-CLEANUP-001..007; RETENTION-MEDIA-009 |
 | Finance archive copy/original deletion | Finance/Retention future target; MediaAsset tombstone; Finance source FKs | dokumen domain terkait DatabaseDesign future schema; dokumen domain terkait Media Runtime §13.1; event registry dokumen domain terkait ModuleContracts §6 | Future target only; archive copy dan original deletion terpisah; verified generation/source map/Legal Hold wajib; tidak ada worker atau migration Finance archive pada NUN V1 | RETENTION-MEDIA-003..009; RETENTION-BACKUP-001..010 — bukan gate NUN V1 |
 
-Nama event, payload envelope, delivery semantics, retry, dan dead-letter dimiliki [Kontrak Integrasi Modul](./ModuleContracts.md) §6–8. State machine, lock order, transaction boundary, dan rollback dimiliki [Transaction Rules dokumen domain terkait](../domain/DomainModel.md). Physical fields/migrations dimiliki dokumen domain terkait; routes/DTO dimiliki dokumen domain terkait; permissions/privacy dimiliki dokumen domain terkait; runtime/worker/runbook dimiliki dokumen domain terkait; skenario test/release dimiliki D10. `ImplementationProgress.md` hanya menyimpan hasil eksekusi aktual.
+Nama event, payload envelope, delivery semantics, retry, dan dead-letter dimiliki [Kontrak Integrasi Modul](./SystemArchitecture.md) §6–8. State machine, lock order, transaction boundary, dan rollback dimiliki [Transaction Rules dokumen domain terkait](../domain/DomainModel.md). Physical fields/migrations dimiliki dokumen domain terkait; routes/DTO dimiliki dokumen domain terkait; permissions/privacy dimiliki dokumen domain terkait; runtime/worker/runbook dimiliki dokumen domain terkait; skenario test/release dimiliki D10. `ImplementationProgress.md` hanya menyimpan hasil eksekusi aktual.
