@@ -70,6 +70,7 @@ Dokumentasi dibagi menjadi sepuluh domain (D1–D10). Setiap domain memiliki pem
 Sumber berikut dipertahankan untuk provenance atau crosswalk; sumber ini bukan dokumen kanonis dan tidak menggantikan D1–D10/T:
 
 - [Documentation Audit Register](documentation-audit-register.md) — inventaris dan riwayat audit dokumentasi.
+- [Documentation Consolidation Assessment](implementation/documentation-consolidation-assessment.md) — temuan audit historis atas overlap dan disposition sumber; bukan status progres terkini.
 - [Target Documentation Architecture](implementation/target-documentation-architecture.md) — provenance struktur D1–D10/T dan crosswalk sumber; indeks navigasi terkini tetap dokumen ini.
 - [Audit reports](audits/README.md) — lima laporan audit lintas domain sebagai evidence historis.
 - [Tiga Dewa Adventure Research](reference-research/tiga-dewa-adventure-analysis.md) — referensi pendukung, bukan requirement produk.
