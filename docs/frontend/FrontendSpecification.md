@@ -544,15 +544,16 @@ Website publik menampilkan Header Navigation dan Footer Navigation sebagai dua k
 
 Bentuk API untuk memisahkan dua menu dan menyajikan CTA belum ditetapkan; frontend menggunakan hanya field yang kelak disahkan pada [Kontrak API](../api/APIContracts.md), tanpa mengarang route, target CTA, field, atau fallback.
 
-#### 13.5.1 Perilaku responsif Hybrid Navigation
+#### 13.5.1 Perilaku navigasi responsif
 
-- Desktop menggunakan navigasi horizontal dan mendukung submenu/dropdown melalui pointer maupun klik.
-- Mobile menggunakan pola Hybrid C: Bottom Navigation minimalis dan app-like sebagai akses navigasi utama, dengan Explore sebagai akses ke navigasi yang lebih lengkap. Submenu menggunakan interaksi yang sesuai untuk layar sentuh, seperti accordion atau panel bertingkat; hamburger bukan pola navigasi utama dan dropdown desktop tidak dipaksakan pada layar kecil.
+- Desktop menggunakan navbar horizontal biasa dengan item navigasi satu tingkat. Tidak ada submenu, dropdown, Mega Menu, atau navigasi parent-child.
+- Mobile menggunakan pola Hybrid C yang telah disepakati: Bottom Navigation minimalis dan app-like sebagai akses navigasi utama, dengan Explore untuk membuka daftar navigasi lengkap. Daftar yang dibuka tetap datar tanpa submenu; hamburger bukan pola navigasi utama.
 - Tablet menggunakan adaptive layout berdasarkan ruang dan karakteristik perangkat.
-- Semua perangkat memakai satu sumber data navigasi dan mempertahankan struktur informasi serta tujuan yang konsisten; presentasi dan interaksi dapat berbeda menurut perangkat.
+- Semua perangkat memakai satu sumber data navigasi dan mempertahankan tujuan yang konsisten; presentasi dan interaksi dapat berbeda menurut perangkat.
 - Interaksi harus memperhatikan aksesibilitas, keyboard, touchscreen, safe area, dan reduced-motion preference.
+- Item Header/Footer dapat diubah Owner melalui CMS, tetapi perubahan konten tidak mengubah struktur komponen, layout, atau desain frontend.
 
-Jumlah item Bottom Navigation, label dan ikon, bentuk Explore, animasi/gesture, kedalaman submenu, perilaku per breakpoint, dan struktur DTO/public response tetap belum ditentukan. Bagian ini tidak memilih detail tersebut.
+Jumlah item Bottom Navigation, label/ikon, bentuk Explore, breakpoint, dan struktur DTO/public response masih memerlukan spesifikasi frontend/API. Detail visual seperti warna, transparansi, blur, sticky behavior, ukuran, spacing, dan animasi navbar diputuskan pada fase desain frontend; tidak dikunci oleh dokumentasi CMS.
 
 #### 13.5.2 Batas CMS dan tanggung jawab frontend
 
