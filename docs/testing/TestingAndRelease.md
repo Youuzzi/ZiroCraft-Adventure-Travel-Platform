@@ -1474,8 +1474,8 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 
 ### 17.5 Keterlacakan Isolasi Tujuan Media
 
-| skenario pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
-|---|---|---|---|
+| Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
+|---|---|---|
 | Taksonomi purpose dan penetapan dari server | Unit + API + PostgreSQL | Hanya lima purpose kanonis; client tidak dapat memilih purpose |
 | Purpose tidak dapat diubah setelah dibuat | PostgreSQL | Update langsung ditolak oleh penegakan database |
 | Purpose-association guards baseline dan Team Directory | PostgreSQL behavior probes | Lima purpose-association triggers baseline menolak purpose salah pada lima tabel asosiasi CMS/Catalog; migration Team Directory menambah trigger keenam untuk `team_member_profile_revision_media`. Sembilan association/reference paths baseline tidak sama dengan jumlah purpose-association triggers. |
