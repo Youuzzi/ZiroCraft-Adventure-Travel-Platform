@@ -6,9 +6,9 @@
 
 API V1 menjadi batas integrasi antara website publik, Admin Dashboard, dan backend modular monolith pada satu instalasi klien. API tidak menjadi sumber kebenaran kedua untuk keputusan bisnis atau domain model.
 
-- D2 `business-workflows.md` dan register keputusan adalah sumber kebijakan bisnis NUN.
-- D3 `domain-model-and-data-ownership.md` adalah sumber aggregate, entity, state, ownership, dan invariant domain.
-- D4 `postgresql-data-dictionary.md` dan DDL appendix adalah sumber struktur fisik database.
+- D2 `BusinessRules.md` dan `BusinessDecisions.md` adalah sumber alur serta kebijakan bisnis NUN.
+- D3 `DomainModel.md` adalah sumber aggregate, entity, state, ownership, dan invariant domain.
+- D4 `DataDictionary.md` dan `DatabaseDesign.md` adalah sumber struktur fisik database.
 - D5 ini adalah sumber standar transport lintas domain; appendix domain adalah sumber route dan DTO rinci.
 - D8 adalah sumber kebijakan security, privacy, authorization, dan permission enforcement.
 - D9 adalah sumber perilaku runtime/integrasi operasional; D10 adalah sumber acceptance dan test evidence.
