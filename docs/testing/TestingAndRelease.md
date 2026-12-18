@@ -1363,23 +1363,7 @@ Bagian ini menjadi peta keterlacakan kebutuhan checkout publik dan pengelolaan m
 
 Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang ditinjau ketika terdapat bukti implementasi terverifikasi atau keputusan bisnis yang disetujui. Kontrak terkait dan pengujian harus diperbarui dalam perubahan yang sama; status implementasi serta bukti eksekusi dicatat pada `ImplementationProgress.md`.
 
-### 17.2 Peta dokumen kanonis
-
-| Kebutuhan | checkout publik | isolasi tujuan media |
-|---|---|---|
-| Desain kanonis | [Aturan Bisnis](../business/BusinessRules.md) | [Desain isolasi tujuan media V1](../security/SecuritySpecification.md) |
-| Kontrak data/storage khusus | [Kontrak Input NIK dan Perlindungan Identitas](../security/SecuritySpecification.md) | Desain isolasi tujuan media §4–9 |
-| Implementasi runtime | [Operasional Runtime](../runtime/RuntimeOperations.md) | [Spesifikasi Runtime Media isolasi tujuan media](../runtime/RuntimeOperations.md); provenance rencana/aktivasi isolasi tujuan media: [Rencana Runtime isolasi tujuan media](../runtime/RuntimeOperations.md) |
-| Kontrak expiry transaksi provider | [API Booking/Payment](../api/APIContracts.md) §4.1–4.3 dan [Spesifikasi Runtime checkout publik](../runtime/RuntimeOperations.md) | Tidak berlaku |
-| Kontrak API | [API Booking/Payment](../api/APIContracts.md) | [API CMS/Catalog](../api/APIContracts.md); tidak ada customer payment-proof endpoint atau `PAYMENT_PROOF` pada NUN V1 Midtrans |
-| Kontrak frontend | [Spesifikasi Integrasi Frontend](../frontend/FrontendSpecification.md) | Sama |
-| Otorisasi | [Matriks Otorisasi Backend](../security/SecuritySpecification.md) | Sama |
-| Integrasi modul | [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md) | Sama |
-| Strategi pengujian | [Pengujian dan Rilis](./TestingAndRelease.md) | Sama |
-| Keterlacakan lintas domain (use case → pemilik model → API/izin → bukti pengujian) | [Keterlacakan Data](../architecture/SystemArchitecture.md) | Sama |
-| Keputusan bisnis | [Register Keputusan Klien](../business/BusinessRules.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
-
-### 17.2.1 Pemilik keputusan dan kontrak lintas domain
+### 17.2 Pemilik keputusan dan kontrak lintas domain
 
 Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan atau angka hanya memiliki satu dokumen pemilik. Dokumen lain boleh menjelaskan penerapan, tetapi harus merujuk ke owner dan tidak membuat salinan keputusan yang dapat berubah sendiri.
 
@@ -1669,7 +1653,6 @@ Bagian ini adalah pemilik acceptance frontend. [Spesifikasi Frontend](../fronten
 
 ### 19.1 Checkout Publik
 
-### Checkout Publik
 - Jalur Open Trip dan Private Trip menggunakan typed context target yang tepat.
 - Jumlah peserta tepat dan binding slot stabil setelah pengurutan ulang.
 - Seluruh field wajib serta umpan balik usia/kelayakan benar.
