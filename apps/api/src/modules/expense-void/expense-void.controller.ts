@@ -8,6 +8,7 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { VoidExpenseDto } from './void-expense.dto.js';
 import { ExpenseVoidService } from './expense-void.service.js';
 
@@ -17,6 +18,7 @@ export class ExpenseVoidController {
   constructor(private readonly expenses: ExpenseVoidService) {}
 
   @Post('expenses/:expenseId/void')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('finance.expense.void')
   @RequireStepUp(300)
   voidExpense(

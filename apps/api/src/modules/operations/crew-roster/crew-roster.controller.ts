@@ -18,6 +18,7 @@ import type { AuthenticatedUser } from '../../identity-access/auth/auth.types.js
 import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
+import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
 import { CreateCrewRosterEntryDto } from './dto/create-crew-roster-entry.dto.js';
 import { UpdateCrewRosterEntryDto } from './dto/update-crew-roster-entry.dto.js';
 import { CrewRosterService } from './crew-roster.service.js';
@@ -34,6 +35,7 @@ export class CrewRosterController {
   }
 
   @Post()
+  @UseGuards(CsrfGuard)
   @RequirePermissions('operations.crew.roster.manage')
   create(
     @Param('departureId', ParseUUIDPipe) departureId: string,
@@ -52,6 +54,7 @@ export class CrewRosterController {
   }
 
   @Put(':entryId')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('operations.crew.roster.manage')
   update(
     @Param('departureId', ParseUUIDPipe) departureId: string,
@@ -72,6 +75,7 @@ export class CrewRosterController {
   }
 
   @Delete(':entryId')
+  @UseGuards(CsrfGuard)
   @RequirePermissions('operations.crew.roster.manage')
   remove(
     @Param('departureId', ParseUUIDPipe) departureId: string,
