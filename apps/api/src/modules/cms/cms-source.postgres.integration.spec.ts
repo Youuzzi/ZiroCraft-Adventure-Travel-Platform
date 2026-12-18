@@ -13,8 +13,8 @@ const navigationParentId = randomUUID();
 const navigationChildId = randomUUID();
 const galleryMediaId = randomUUID();
 const galleryStorageKey = `private/quarantine/cms_content/${galleryMediaId}`;
+const galleryStorageVersion = `cms-source-gallery-version-${galleryMediaId}`;
 const faqSortOrder = Number.parseInt(randomUUID().replaceAll('-', '').slice(0, 7), 16);
-const faqUpdateSortOrder = faqSortOrder + 1;
 const faqCreateKey = `faq-create-${userId}`;
 const faqUpdateKey = `faq-update-${userId}`;
 const navigationKey = `navigation-${userId}`;
@@ -47,11 +47,11 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
       INSERT INTO media_assets (
         id,storage_key,original_filename,mime_type,size_bytes,checksum,
         purpose,visibility,scan_status,scan_engine,scan_engine_version,
-        scan_result_code,scanned_at
+        scan_result_code,scanned_at,storage_object_version
       ) VALUES (
         ${galleryMediaId}::uuid,${galleryStorageKey},'cms-source-gallery.png',
         'image/png',2048,${'a'.repeat(64)},'CMS_CONTENT','PRIVATE','CLEAN',
-        'integration-scanner','1.0.0','NO_THREATS',clock_timestamp()
+        'integration-scanner','1.0.0','NO_THREATS',clock_timestamp(),${galleryStorageVersion}
       )
     `;
   });
