@@ -233,6 +233,7 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 | TARGET — `GET /api/v1/admin/users` belum ada route pada source | `identity.user.read` direncanakan | Filter/pagination DTO belum ditetapkan | Target saja; jangan mengasumsikan DTO atau menyatakan route runtime aktif |
 | TARGET — `POST /api/v1/admin/users/{userId}/disable` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
 | TARGET — `POST /api/v1/admin/users/{userId}/reactivate` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
+| TARGET — `POST /api/v1/admin/users/{userId}/sessions/revoke-all` belum ada route pada source | `identity.session.revoke` direncanakan | Reason, Idempotency-Key, dan fresh step-up perlu dikonfirmasi saat route dibuat | Target saja; bukan route runtime aktif |
 
 
 ### 4. Authorization
