@@ -1,4 +1,4 @@
-# Data Dictionary PostgreSQL
+# Database Schema dan Data Dictionary PostgreSQL
 
 
  > Kontrak tipe data, nullability, field semantics, relasi, dan constraint fisik PostgreSQL V1. Data Dictionary adalah pemilik makna field; Domain Model memiliki aggregate/ownership logis, sedangkan Database Design memiliki DDL, index, constraint, trigger, dan migration dependency. Status implementasi schema/environment dicatat pada `ImplementationProgress.md`.
