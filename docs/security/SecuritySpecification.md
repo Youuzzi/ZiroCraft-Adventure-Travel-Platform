@@ -725,18 +725,17 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 
 | Role sistem | Grants CMS/Media |
 |---|---|
-| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
-| `ADMIN` | Seluruh permission `cms.page.*` dan `cms.team_member.*`, serta `cms.media.read` dan `cms.media.upload`. Tidak mendapat `cms.media.manage` secara default. |
+| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
+| `ADMIN` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read` dan `cms.media.upload`. Tidak mendapat `cms.media.manage` secara default. |
 
 - `cms.media.manage` mencakup rescan dan persetujuan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC. Aksi ini dipisahkan dari hak mengedit atau menerbitkan konten; baseline hanya memberikannya kepada Owner.
+- Owner dan Admin sama-sama dapat membaca serta mengelola source Navigation, FAQ, dan Gallery. Permission tersebut tidak menerbitkan source secara langsung: FAQ/Gallery tetap mengikuti publication melalui revision/published SiteConfiguration atau snapshot pemilik konten yang ditetapkan; Gallery tidak memperoleh standalone public endpoint.
 - Kedua role baseline ini tidak memperoleh permission `booking.*`, `payment.*`, `finance.*`, `scheduling.*`, atau `evidence.*`. Hak operasional, pembayaran, Finance, dan data sensitif harus diberikan melalui role/permission domain tersendiri.
 - `OWNER` adalah Owner pada instalasi klien, bukan Platform Administrator. Owner tidak otomatis memperoleh seluruh hak operasional.
 - Migration hanya membuat katalog permission, role sistem, dan relasi `role_permissions`. Migration tidak membuat akun Owner/Admin dan tidak menambahkan baris `user_roles`; provisioning akun tetap dilakukan melalui jalur bootstrap yang terotorisasi.
 - Role grants dapat diperluas secara eksplisit oleh migration domain berikutnya. Tidak ada pewarisan permission lintas domain hanya berdasarkan nama role.
 
-Keputusan produk Owner mensyaratkan Owner dapat mengelola konfigurasi website/CTA dan Header/Footer Navigation. Secara otorisasi hal itu memerlukan effective `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, dan `cms.navigation.manage`; grant tidak diwarisi dari `cms.page.*`. Katalog permission tersebut sudah ditetapkan pada §3, tetapi baseline grants table di atas belum menyatakan role grant untuk permission ini. OWNER harus memiliki grant yang diperlukan sebelum kemampuan itu diaktifkan. Apakah ADMIN juga menerima grant tersebut belum diputuskan; jangan menyimpulkan perluasan atau pencabutan akses Admin dari keputusan produk ini. **NEEDS SECURITY SPECIFICATION:** role mapping eksplisit untuk Owner/Admin sebelum implementasi/provisioning grants.
-
-Migration CMS Source Management memberikan `cms.navigation.read` dan `cms.navigation.manage` hanya kepada system role OWNER sesuai kebutuhan eksplisit D8. Grant `cms.site_configuration.read/manage` belum tersedia karena runtime SiteConfiguration belum menjadi bagian migration ini; grant ADMIN Navigation dan seluruh grant FAQ/Gallery tetap **NEEDS SECURITY SPECIFICATION** dan tidak boleh diasumsikan.
+Keputusan produk Owner mensyaratkan Owner dapat mengelola konfigurasi website/CTA dan Header/Footer Navigation. Secara otorisasi hal itu memerlukan effective `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, dan `cms.navigation.manage`; grant tidak diwarisi dari `cms.page.*`. Migration CMS Source Management memberikan permission Navigation, FAQ, dan Gallery (`read + manage`) kepada system role OWNER dan ADMIN berdasarkan persetujuan Owner. Grant `cms.site_configuration.read/manage` belum tersedia karena runtime SiteConfiguration belum menjadi bagian migration ini; role mapping SiteConfiguration tetap belum ditetapkan dan tidak boleh disimpulkan dari grant Navigation.
 
 #### 3.2 Kontrak delegation dan role lifecycle
 

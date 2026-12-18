@@ -1,5 +1,5 @@
--- OWNER Navigation grants are required by the approved website-management
--- decision. ADMIN and FAQ/Gallery grants remain pending SecuritySpecification.md §3/§11.1.
+-- OWNER and ADMIN receive source-management permissions for Navigation, FAQ, and Gallery
+-- following the explicit Owner approval recorded in SecuritySpecification.md §3.1.
 DO $reserved_roles$
 BEGIN
   IF EXISTS (
@@ -24,6 +24,13 @@ ON CONFLICT (code) DO NOTHING;
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT role.id, permission.id
 FROM roles role
-INNER JOIN permissions permission ON permission.code IN ('cms.navigation.read', 'cms.navigation.manage')
-WHERE role.code = 'OWNER' AND role.is_system = true
+INNER JOIN permissions permission ON permission.code IN (
+  'cms.navigation.read',
+  'cms.navigation.manage',
+  'cms.faq.read',
+  'cms.faq.manage',
+  'cms.gallery.read',
+  'cms.gallery.manage'
+)
+WHERE role.code IN ('OWNER', 'ADMIN') AND role.is_system = true
 ON CONFLICT (role_id, permission_id) DO NOTHING;
