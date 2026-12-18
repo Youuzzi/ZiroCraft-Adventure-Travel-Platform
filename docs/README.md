@@ -65,6 +65,15 @@ Dokumentasi dibagi menjadi sepuluh domain (D1–D10). Setiap domain memiliki pem
 
 - [Progress Implementasi](implementation/ImplementationProgress.md) — satu-satunya tracker progres implementasi: checkbox, dependency, PR/commit, test/CI evidence, blocker, dan tanggal verifikasi.
 
+## Aturan penamaan dan struktur dokumen
+
+- Nama file menggunakan PascalCase, umumnya 1–3 kata; maksimal 4 kata bila perlu agar makna tidak ambigu.
+- Nama file harus langsung menjelaskan isi; hindari prefix angka/stage, nama generik, dan singkatan yang tidak lazim.
+- Nama folder menggunakan lowercase berdasarkan domain; ekstensi file tetap .md.
+- Pertahankan ejaan acronym/istilah teknis yang lazim, misalnya API, CMS, PostgreSQL.
+- Setiap dokumen memiliki satu owner D1–D10; appendix hanya dipertahankan bila menyimpan detail teknis unik.
+- Perubahan nama/path wajib memperbarui indeks dan seluruh tautan internal.
+
 ## Aturan sumber kebenaran
 
 1. Satu informasi memiliki satu pemilik utama; dokumen lain merujuk ke pemilik tersebut.
