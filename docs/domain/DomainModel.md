@@ -518,6 +518,10 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
+Konfigurasi global website mencakup kebutuhan presentasi Header/Footer, CTA utama, Navigation, FAQ, dan default SEO. Navigation memiliki kelompok Header Menu dan Footer Menu yang terpisah dalam pengalaman Owner; keputusan ini belum menetapkan `NavigationMenu.code`, relasi fisik tambahan, atau bentuk DTO untuk membedakan kelompok. Perubahan source Navigation/FAQ tidak menjadi public state langsung: konten global mengikuti published SiteConfigurationRevision. Menu hanya merujuk Page/resource yang dimiliki domain asalnya; CMS tidak mengambil alih ownership Catalog TravelProduct.
+
+Metadata SEO global berfungsi sebagai default. Metadata khusus Page dimiliki CMS Page revision; metadata khusus TravelProduct/destinasi atau resource perjalanan lain tetap dimiliki aggregate domain terkait (Catalog bila resource tersebut Catalog-owned). Metadata khusus mengungguli default saat tersedia; jika tidak tersedia, gunakan nilai default global. Field serta resource yang secara teknis mendukung metadata khusus tetap mengikuti kontrak masing-masing. Keputusan domain ini tidak menetapkan bahwa seluruh data Header/Footer/CTA berada di satu row atau satu JSON SiteConfiguration.
+
 ##### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
 
 TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelProduct, dan CrewProfile operasional. UI Admin/website mengikuti Spesifikasi Frontend; publication/media runtime mengikuti Operasional Runtime; acceptance mengikuti Pengujian dan Rilis.

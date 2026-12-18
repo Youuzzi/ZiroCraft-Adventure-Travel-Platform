@@ -262,34 +262,27 @@ export class TeamMemberProfileService {
     const revisionId = randomUUID();
 
     return this.prisma.$transaction(async tx => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
         VALUES (${scope}, ${idempotencyKey}, ${requestHash}, ${profileId}::uuid, clock_timestamp() + INTERVAL '24 hours')
         ON CONFLICT (scope, idempotency_key) DO NOTHING RETURNING id
       `;
       if (!inserted[0]) {
-        const existing = await tx.$queryRaw<Array<{ request_hash: string; response_reference: string; expired: boolean }>>`
-          SELECT request_hash, response_reference, expires_at <= clock_timestamp() AS expired
+        const existing = await tx.$queryRaw<Array<{ request_hash: string; response_snapshot: unknown | null; expired: boolean }>>`
+          SELECT request_hash, response_snapshot, expires_at <= clock_timestamp() AS expired
           FROM idempotency_records WHERE scope = ${scope} AND idempotency_key = ${idempotencyKey}
         `;
         if (!existing[0] || existing[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         if (existing[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
-        const replay = await tx.$queryRaw<Array<{ slug: string; revision_id: string }>>`
-          SELECT profile.slug, revision.id AS revision_id
-          FROM team_member_profiles profile
-          INNER JOIN team_member_profile_revisions revision
-            ON revision.team_member_profile_id = profile.id AND revision.revision_number = 1
-          WHERE profile.id = ${existing[0].response_reference}::uuid
-        `;
-        if (!replay[0]) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
-        return {
-          teamMemberProfileId: existing[0].response_reference, revisionId: replay[0].revision_id,
-          slug: replay[0].slug, status: 'INACTIVE', version: 2, replayed: true,
+        if (existing[0].response_snapshot === null) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+        const snapshot=existing[0].response_snapshot as {
+          teamMemberProfileId: string; revisionId: string; slug: string; status: string; version: number; replayed: boolean;
         };
+        return {...snapshot,replayed:true};
       }
 
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
       const nextOrder = await tx.$queryRaw<Array<{ sort_order: number }>>`
         SELECT COALESCE(MAX(sort_order), -1) + 1 AS sort_order
         FROM team_member_profiles WHERE status <> 'ARCHIVED'
@@ -315,10 +308,14 @@ export class TeamMemberProfileService {
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { slug: input.slug, categoryCode: input.categoryCode, revisionId },
       });
-      return {
+      const result={
         teamMemberProfileId: profileId, revisionId, slug: input.slug,
         status: 'INACTIVE', version: 2, replayed: false,
       };
+      const snapshot=JSON.parse(JSON.stringify(result)) as typeof result;
+      const stored=await tx.$executeRaw`UPDATE idempotency_records SET response_snapshot=${JSON.stringify(snapshot)}::jsonb WHERE scope=${scope} AND idempotency_key=${idempotencyKey} AND response_snapshot IS NULL`;
+      if(stored!==1) throw new ConflictException({code:'IDEMPOTENCY_RESULT_UNAVAILABLE'});
+      return snapshot;
     });
   }
 
@@ -524,8 +521,8 @@ export class TeamMemberProfileService {
     const requestHash = this.hash({ orderedProfileIds, expectedVersions });
     const responseReference = orderedProfileIds[0]!;
     return this.prisma.$transaction(async tx => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
         VALUES (${scope}, ${idempotencyKey}, ${requestHash}, ${responseReference}::uuid, clock_timestamp() + INTERVAL '24 hours')
@@ -538,7 +535,7 @@ export class TeamMemberProfileService {
         `;
         if (!existing[0] || existing[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         if (existing[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
-        return { orderedProfileIds, replayed: true };
+        return { orderedProfileIds };
       }
       const profiles = await tx.$queryRaw<ProfileRow[]>`
         SELECT * FROM team_member_profiles
@@ -576,7 +573,7 @@ export class TeamMemberProfileService {
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { orderedProfileIds },
       });
-      return { orderedProfileIds, replayed: false };
+      return { orderedProfileIds };
     });
   }
 

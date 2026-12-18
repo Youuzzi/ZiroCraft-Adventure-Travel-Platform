@@ -540,8 +540,30 @@ Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
 
 Tidak boleh ada tombol dekoratif yang tampak aktif tetapi tidak memiliki aksi.
 
+Website publik menampilkan Header Navigation dan Footer Navigation sebagai dua kelompok navigasi terpisah. Pengunjung dapat menemukan item yang sama pada kedua kelompok bila Owner mengonfigurasikannya. Perubahan label, tujuan, urutan, status aktif, dan item baru hanya memengaruhi pengunjung setelah mengikuti publikasi CMS dan tersedia pada public snapshot; UI tidak membaca Navigation source records secara langsung. Header memuat identitas brand/logo dan CTA utama. Footer dapat memuat identitas/deskripsi brand, kontak, media sosial, Footer Navigation, serta tautan kebijakan Privasi, Syarat & Ketentuan, dan Refund. Alamat fisik hanya ditampilkan bila Owner memilih mempublikasikannya. Website publik tidak menampilkan tombol login.
+
+Bentuk API untuk memisahkan dua menu dan menyajikan CTA belum ditetapkan; frontend menggunakan hanya field yang kelak disahkan pada [Kontrak API](../api/APIContracts.md), tanpa mengarang route, target CTA, field, atau fallback.
+
+#### 13.5.1 Perilaku responsif Hybrid Navigation
+
+- Desktop menggunakan navigasi horizontal dan mendukung submenu/dropdown melalui pointer maupun klik.
+- Mobile menggunakan pola Hybrid C: Bottom Navigation minimalis dan app-like sebagai akses navigasi utama, dengan Explore sebagai akses ke navigasi yang lebih lengkap. Submenu menggunakan interaksi yang sesuai untuk layar sentuh, seperti accordion atau panel bertingkat; hamburger bukan pola navigasi utama dan dropdown desktop tidak dipaksakan pada layar kecil.
+- Tablet menggunakan adaptive layout berdasarkan ruang dan karakteristik perangkat.
+- Semua perangkat memakai satu sumber data navigasi dan mempertahankan struktur informasi serta tujuan yang konsisten; presentasi dan interaksi dapat berbeda menurut perangkat.
+- Interaksi harus memperhatikan aksesibilitas, keyboard, touchscreen, safe area, dan reduced-motion preference.
+
+Jumlah item Bottom Navigation, label dan ikon, bentuk Explore, animasi/gesture, kedalaman submenu, perilaku per breakpoint, dan struktur DTO/public response tetap belum ditentukan. Bagian ini tidak memilih detail tersebut.
+
+#### 13.5.2 Batas CMS dan tanggung jawab frontend
+
+CMS memasok konten serta konfigurasi operasional terstruktur. Frontend memiliki struktur dan komponen UI, layout, responsive behavior, typography, spacing, design system, animasi, interaksi visual, serta presentasi desktop/tablet/mobile. CMS tidak menyediakan free page builder, drag-and-drop layout editor, dynamic design system editor, atau kendali Owner atas struktur komponen/layout frontend.
+
+Teknologi frontend yang sudah digunakan dipertahankan: tidak ada migrasi ke Flutter, frontend kedua, atau framework mobile terpisah untuk Hybrid Navigation. Audit repository frontend baru dilakukan setelah kontrak public API stabil; versi dependency dan kemampuan spesifik belum diverifikasi oleh keputusan ini.
+
 ### 13.6 Kebutuhan SEO dan berbagi
 API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
+
+Untuk metadata title/description, frontend memakai metadata khusus halaman atau resource perjalanan bila tersedia dan memakai default global bila metadata khusus tidak tersedia. Metadata khusus tetap berasal dari owner Page/Catalog yang bersangkutan; frontend tidak menggabungkan atau menimpa metadata secara mandiri. Field dan perilaku URL/metadata mengikuti kontrak API yang berlaku; keputusan ini tidak menambah indexing, canonical, Open Graph, atau aturan SEO teknis di luar kontrak.
 
 ### 13.7 Hubungan URL dengan API
 Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:

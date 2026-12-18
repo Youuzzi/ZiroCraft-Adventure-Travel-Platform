@@ -9,10 +9,12 @@ import { CmsTemplateRegistry } from './cms-template.registry.js';
 import { TeamMemberProfileAdminController } from './team-member-profile-admin.controller.js';
 import { TeamMemberProfilePublicController } from './team-member-profile-public.controller.js';
 import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { CmsSourceController } from './cms-source.controller.js';
+import { CmsSourceService } from './cms-source.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CmsMediaController, CmsPageAdminController, CmsPagePublicController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
-  providers: [CmsPageService, CmsTemplateRegistry, TeamMemberProfileService],
+  controllers: [CmsMediaController, CmsPageAdminController, CmsPagePublicController, CmsSourceController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
+  providers: [CmsPageService, CmsTemplateRegistry, CmsSourceService, TeamMemberProfileService],
 })
 export class CmsModule {}

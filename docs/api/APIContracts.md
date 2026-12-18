@@ -114,6 +114,8 @@ Header `Idempotency-Key` wajib untuk mutasi yang membuat resource/upload intent,
 - `expectedRevisionId`, `expectedUpdatedAt`, dan `expectedVersion` tetap wajib ketika disyaratkan; idempotency tidak menggantikan optimistic concurrency.
 - Retry, replay, callback, dan provider event harus mempertahankan satu hasil domain yang konsisten dan dapat diaudit.
 
+Operasi yang response-nya dapat berubah setelah commit menyimpan response snapshot JSON yang sudah diproyeksikan dan disanitasi pada IdempotencyRecord dalam transaksi yang sama; replay mengembalikan snapshot itu dan tidak membaca state terbaru atau menjalankan mutasi/audit ulang. Operasi dengan hasil yang sepenuhnya ditentukan payload immutable boleh membentuk ulang hasil deterministik tanpa membaca state. Record lama yang belum memiliki snapshot yang dibutuhkan gagal tertutup dengan HTTP 409 `IDEMPOTENCY_RESULT_UNAVAILABLE`; operasi tidak dijalankan ulang. `response_reference` tetap dipertahankan untuk kompatibilitas relasi dan konsumen lama.
+
 Detail urutan lock, batas transaksi, dan invariant konkurensi dimiliki [Model Domain](../domain/DomainModel.md). Standar idempotensi lintas endpoint ditetapkan pada §6; penerapannya pada setiap operasi dijelaskan di bagian kontrak endpoint per domain.
 
 ## 7. Struktur bagian dokumen kontrak domain
@@ -700,7 +702,7 @@ skenario penerimaan, acceptance scenario, dependency, residual risk, dan release
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/pages` | `cms.page.read` | No query filters in the current V1 route | Page summaries + current draft/published revision IDs; current runtime returns TEAM_DIRECTORY pages | Draft visibility Admin-only; pagination/filter parameters are not part of this route until separately implemented and accepted |
-| POST `/admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, `contentSnapshot` (schemaVersion + templateVersion + fixed content fields), `mediaAssociations[]?` | Page + initial draft revision | Static Page only; slug unique; code-owned template allowlist; media associations validated separately |
+| POST `/admin/cms/pages` | `cms.page.create` | `Idempotency-Key`; `slug`, `templateKey`, `contentSnapshot` (schemaVersion + templateVersion + fixed content fields), `mediaAssociations[]?` | `{ pageId, revisionId, slug, status, replayed }` | Static Page only; slug unique; code-owned template allowlist; media associations validated separately; replay preserves all first-result fields and sets `replayed: true` |
 | GET `/admin/cms/pages/{pageId}` | `cms.page.read` | — | Page identity, pointers, draft and published revision metadata | Content access follows permission |
 | PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `contentSnapshot`, `mediaAssociations[]?` | New draft revision + revision number | Optimistic concurrency; template/schema version validated; immutable prior published revision |
 | POST `/admin/cms/pages/{pageId}/preview` | `cms.page.preview` | `revisionId` | Preview projection + revision ID | Authenticated, no public cache |
@@ -761,16 +763,24 @@ Kontrak Page runtime mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `POLIC
 
 SiteConfiguration merupakan batas publikasi untuk konten global website. Pengeditan record sumber navigasi/FAQ tidak langsung mengubah tampilan publik; draft SiteConfiguration baru harus dipreview dan dipublikasikan.
 
+Keputusan produk Owner menetapkan Header Navigation dan Footer Navigation sebagai kelompok yang dikelola terpisah serta CTA utama Header dapat dikelola Owner. Kontrak wire saat ini belum menetapkan struktur Header/Footer/CTA: `contentSnapshot` hanya menyebut schemaVersion dan fixed fields. `PublicSiteResponse` di §2.6 saat ini memiliki satu array `navigation`, sehingga belum menyatakan pemisahan Header/Footer. Ini **NEEDS TECHNICAL SPECIFICATION** sebelum DTO/runtime diperluas; jangan menafsirkan object generik Header/Footer atau array navigation yang ada sebagai bentuk final untuk keputusan baru.
+
+API Navigation yang ada menerima `targetType` PAGE/URL, `parentId?`, `sortOrder`, dan `isActive`; keputusan produk tidak menambah target atau kemampuan nested baru. **NEEDS OWNER DECISION:** menu identity/code dan label/target final untuk item awal. **NEEDS TECHNICAL SPECIFICATION:** pemetaan grup Header/Footer ke menu resource, kedalaman tree end-to-end, dan respons saat Page/resource target belum tersedia. Tidak ada endpoint create menu; provisioning sumber menu awal tetap mengikuti spesifikasi Runtime yang belum menentukan mekanisme teknis.
+
+Untuk POST Navigation replacement, FAQ create/update, Gallery create, CMS Page create, dan Team Member create, replay sukses dengan payload sama mengembalikan response snapshot operasi pertama (hanya field `replayed` yang memang menjadi bagian DTO dapat berubah). Replay tidak membuat audit/event kedua. Record lama yang memiliki key tetapi tidak memiliki snapshot yang diperlukan mengembalikan `IDEMPOTENCY_RESULT_UNAVAILABLE` tanpa membaca resource terkini atau menjalankan mutasi ulang. FAQ reorder, Team Member reorder, dan Gallery item replacement menghasilkan DTO deterministik dari request kanonis; replay tidak menambah field `replayed` jika response pertamanya tidak memakai field tersebut.
+
+SEO global menjadi default; metadata khusus milik Page/Catalog resource harus mengungguli global bila tersedia, dengan fallback global saat metadata khusus tidak tersedia. Public Page DTO saat ini menyebut title, description, dan canonicalPath, sementara Public Site DTO memiliki title, description, canonicalPath, dan robots; dukungan SEO khusus Catalog/Destination belum dinyatakan lengkap pada kontrak public resource. **NEEDS TECHNICAL SPECIFICATION:** allowlist dan response SEO per resource serta fallback wiring lintas owner. Catatan produk ini tidak menambah field SEO, indexing rule, canonical behavior, atau Open Graph DTO.
+
 #### 2.3 Pengeditan sumber Navigasi dan FAQ
 
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/navigation-menus` | `cms.navigation.read` | — | Menu list and items | Source/editing records |
-| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?`, `parentId?`, `label`, `targetType` (`PAGE` or `URL`), `targetValue` (page slug or HTTPS URL), `sortOrder`, `isActive` | Validated menu tree | Validate no cycles, valid parent belongs to same menu, unique ordering policy |
+| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?` (UUID; client supplies UUID for new items and parent references; existing IDs are retained), `parentId?`, `label`, `targetType` (`PAGE` or `URL`), `targetValue` (page slug or HTTPS URL), `sortOrder`, `isActive` | Validated menu tree in camelCase | Whole replacement is transactional; omitted items are removed, retained UUIDs are updated in place, new UUIDs can be parent-linked in the same request; duplicate IDs/order, invalid PAGE, cross-menu parent, self-parent, and cycles are rejected |
 | GET `/admin/cms/faqs` | `cms.faq.read` | Query: `category`, `isPublished` | FAQ items | Source/editing records |
-| POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication |
-| PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
-| POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | `faqIds[]` berurutan | Urutan terbaru | Seluruh ID wajib berasal dari scope yang diizinkan |
+| POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication; `sortOrder` must be unique |
+| PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes; a supplied `sortOrder` must be unique |
+| POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | `Idempotency-Key`; `faqIds[]` berurutan | `{ faqIds }` | Seluruh ID wajib berasal dari scope yang diizinkan; deterministic replay memiliki response shape yang sama |
 
 FAQ, Navigation, dan kontak publik adalah data sumber/draft yang dapat diubah; API publik tidak boleh membaca record sumber tersebut secara langsung. API hanya membaca snapshot SiteConfigurationRevision yang sudah dipublikasikan. `contact.whatsappNumber` dinormalisasi dan divalidasi dalam format E.164; `contact.email` dinormalisasi dan divalidasi sebagai alamat email; `social.instagramUrl` dan `social.tiktokUrl` hanya menerima URL HTTPS pada host resmi platform masing-masing. Nilai disimpan pada snapshot immutable dan boleh dikirim pada respons publik sebagai kanal resmi bisnis. Jangan menerima URL arbitrary, username yang dirender sebagai link tanpa validasi, atau `javascript:`/non-HTTPS scheme.
 
@@ -793,12 +803,12 @@ Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusu
 | GET `/admin/team-members/{id}` | `cms.team_member.read` | Profile ID | Profil, revision history, dan media associations (`mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption`) | `Cache-Control: no-store`; hanya data pada instalasi yang sama; tidak mengembalikan storage locator |
 | POST `/admin/team-members/{id}/preview` | `cms.team_member.preview` | `revisionId` | Authorized preview projection, content snapshot, media association metadata, dan status safe-variant | Session + owner/revision scope; `Cache-Control: no-store`; no public media URL; no anonymous/shareable preview |
 | GET `/admin/team-members/{id}/preview-media/{mediaAssetId}?revisionId=...` | `cms.team_member.preview` | Profile ID, current draft revision ID, media asset ID | Binary safe `PUBLIC_DISPLAY` JPEG/PNG stream | Session-bound; hanya current DRAFT association + CLEAN asset + current safe variant; exact object version; maksimum 10 MiB; `private, no-store`, `nosniff`; storage URL tidak dikirim ke browser |
-| POST `/admin/team-members` | `cms.team_member.create` | Slug, categoryCode, initial draft content | Profil + revision draft | Slug unik; fixed schema; audit; idempotent |
+| POST `/admin/team-members` | `cms.team_member.create` | `Idempotency-Key`; Slug, categoryCode, initial draft content | `{ teamMemberProfileId, revisionId, slug, status, version, replayed }` | Slug unik; fixed schema; audit; idempotent; replay mempertahankan field hasil pertama dan mengubah hanya `replayed` menjadi true |
 | PUT `/admin/team-members/{id}/draft` | `cms.team_member.update` | `expectedRevisionId`, structured content, `mediaAssociations[]` (`mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption`) | Revision draft baru | Optimistic concurrency; published snapshot tidak berubah; setiap asset harus ditemukan pada database instalasi yang sama dan ber-purpose CMS_CONTENT; tidak ada cross-installation/cross-purpose reference |
 | POST `/admin/team-members/{id}/publish` | `cms.team_member.publish` | `expectedRevisionId` | Draft dipublikasikan atau published pointer INACTIVE diaktifkan kembali | Draft wajib lolos validasi snapshot/media; re-activate harus cocok dengan published pointer; audit/cache invalidation |
 | POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedPublishedRevisionId` | Aggregate INACTIVE; published pointer retained | Public endpoint berhenti menyajikan profil; revision/audit retained; cache invalidation |
 | POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | `reason`, `expectedVersion` | Aggregate ARCHIVED | Terminal pada V1; tidak menghapus histori revision/audit; cache invalidation |
-| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted aggregate `sortOrder` | Hanya profil pada scope instalasi; idempotent; tidak membuat content revision |
+| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Idempotency-Key; Ordered profile IDs + expected version | `{ orderedProfileIds }` | Hanya profil pada scope instalasi; deterministic replay memiliki response shape yang sama; tidak membuat content revision |
 | GET `/public/team-members` | Public | `page` (default 1), `pageSize` (default 20, max 100), optional `category` | `data: PublicTeamMemberCard[]`; standard pagination meta | Hanya profil ACTIVE/published; no PII/draft; directory heading/intro/teamSummary are not duplicated here |
 | GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata (NUN copy, official WhatsApp contact, selected profile identity) | Tidak mengembalikan storage key/private data; slug published only |
 
@@ -840,6 +850,8 @@ type PublicSiteResponse = {
 };
 ```
 Header/footer tetap divalidasi oleh versioned SiteConfiguration template registry; object tersebut tidak boleh menjadi arbitrary client-defined JSON.
+
+Pemisahan Header Menu/Footer Menu dan konfigurasi CTA Owner-approved belum terwakili eksplisit oleh `PublicSiteResponse.navigation` tunggal di atas. Response/schema tersebut belum direvisi; bentuk wire yang menyajikan dua kelompok menu dan CTA memerlukan spesifikasi API tersendiri yang konsisten dengan SiteConfiguration publication. Resource source yang diedit Admin tetap tidak boleh dibaca langsung oleh public endpoint.
 
 **PublicPageResponse**
 ```ts
@@ -1029,6 +1041,8 @@ Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association 
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
 | PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Item berurutan dengan `mediaAssetId`, `sortOrder`, `caption?` | Daftar item galeri tervalidasi | Gallery item hanya record sumber CMS; media CMS_CONTENT dapat disalin ke Page/SiteConfiguration revisions. Jika binary yang sama diperlukan oleh TravelProduct, Catalog harus membuat salinan asset `CATALOG_CONTENT` terpisah sebelum mengaitkannya ke revision produk. |
+
+Gallery album response memakai `id`, `slug`, `title`, `description`, `status`, `createdAt`, dan `updatedAt`; response list menambahkan `items[]` berisi `mediaAssetId`, `sortOrder`, dan `caption`. Response tidak mengekspos nama kolom database.
 
 Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem; belum tersedia pemilik revision immutable yang berdiri sendiri. Karena itu, output galeri publik harus ditanamkan/dirujuk melalui snapshot Page, SiteConfiguration, atau TravelProduct yang telah dipublikasikan. Tidak ada endpoint publikasi galeri tersendiri maupun endpoint publik yang membaca tabel sumber `/gallery` secara langsung.
 
@@ -1442,6 +1456,7 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Entri roster Departure/CrewProfile/role label yang sama sudah ada |
 | `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
 | `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
+| `IDEMPOTENCY_RESULT_UNAVAILABLE` | 409 | Record idempotency lama tidak memiliki response snapshot yang diperlukan; operasi tidak dijalankan ulang |
 | `HISTORY_REVISION_IMMUTABLE` | 409 | Percobaan mengubah/menghapus revision historis; koreksi harus membuat revision baru melalui endpoint finalize |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Cumulative reconciliation melampaui nominal canonical source: PaymentTransaction, RefundPayout sukses, VERIFIED RefundPayoutException, atau PaymentExceptionResolution RETURN_FUNDS yang finalized |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |

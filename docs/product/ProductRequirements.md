@@ -60,6 +60,16 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Tigadewa Adventure hanya referensi pola UX/navigation/content discovery. Dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
 - Artikel/blog publik, rental, merchandise, dan lini bisnis lain yang tidak disetujui tetap di luar V1 meskipun tersedia pada situs referensi.
 
+### 3.4 Header, Footer, Navigation, dan SEO website
+
+- Header NUN ADVENTURE memuat logo, identitas/nama brand, Header Navigation, dan CTA utama website yang dapat dikelola Owner. CTA tersebut merupakan tindakan utama pengunjung, misalnya menuju katalog Paket Trip atau proses pemesanan; tujuan final tiap instalasi mengikuti konfigurasi yang disetujui Owner. Header website publik tidak menampilkan tombol login.
+- Footer dapat memuat identitas brand, deskripsi singkat, informasi kontak, media sosial, Footer Navigation, serta tautan Kebijakan Privasi, Syarat & Ketentuan, dan Kebijakan Refund. Susunan informasinya boleh terinspirasi struktur informasi [Tiga Dewa Adventure](https://tigadewaadventure.id/) tanpa menyalin layanan, kategori, identitas, maupun kontennya. Alamat fisik bukan informasi wajib dan hanya ditampilkan bila Owner memilih mempublikasikannya.
+- Header Navigation dan Footer Navigation adalah dua kelompok yang dikelola terpisah. Contoh awal yang disetujui sebagai arah isi, bukan daftar final: Header — Beranda, Tentang Kami, Paket Trip, FAQ, Kontak; Footer — Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. Tautan yang sama boleh tampil di kedua kelompok. Owner dapat mengubah label/tujuan/urutan, menonaktifkan item, dan menambahkan item sesuai kemampuan sistem.
+- Seluruh konten operasional Header/Footer yang disediakan CMS—termasuk logo/media, identitas, CTA, deskripsi, kontak, media sosial, navigation, tautan kebijakan, dan alamat fisik opsional—dapat diperbarui Owner melalui CMS tanpa perubahan source code atau deployment. CMS memakai field terstruktur; keputusan ini tidak mencakup page builder, editor layout drag-and-drop, editor design system, atau perubahan struktur komponen frontend oleh Owner.
+- Perubahan konfigurasi Header/Footer mengikuti lifecycle `Draft → Preview → Publish`. Website publik terus menyajikan konfigurasi terakhir yang berhasil dipublikasikan sampai draft baru dipublikasikan; perubahan pada source/draft saja tidak mengubah website publik.
+- Website menyediakan SEO global sebagai default dan metadata khusus untuk halaman atau resource yang relevan. Metadata khusus resource dipakai bila tersedia; bila tidak, metadata global menjadi fallback. Metadata Paket/produk perjalanan tetap mengikuti kepemilikan resource Catalog dan tidak dipusatkan seluruhnya ke konfigurasi situs.
+- CTA Header, struktur Header/Footer, identitas menu, dan detail teknis metadata belum ditetapkan sebagai field atau bentuk penyimpanan oleh keputusan produk ini; konfigurasi harus dapat dikelola Owner tanpa perubahan source code/deployment untuk perubahan nilai konten.
+
 ## 4. Pengguna dan aktor
 
 | Aktor | Tanggung jawab utama |

@@ -146,13 +146,17 @@ export class CmsPageService {
         ON CONFLICT (scope,idempotency_key) DO NOTHING RETURNING id
       `;
       if (!inserted[0]) {
-        const existing = await tx.$queryRaw<Array<{ request_hash: string; response_reference: string; expired: boolean }>>`
-          SELECT request_hash,response_reference,expires_at<=clock_timestamp() AS expired
+        const existing = await tx.$queryRaw<Array<{ request_hash: string; response_snapshot: unknown | null; expired: boolean }>>`
+          SELECT request_hash,response_snapshot,expires_at<=clock_timestamp() AS expired
           FROM idempotency_records WHERE scope=${scope} AND idempotency_key=${key}
         `;
         if (!existing[0] || existing[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         if (existing[0].request_hash !== hash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
-        return { pageId: existing[0].response_reference, replayed: true };
+        if (existing[0].response_snapshot === null) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+        const snapshot=existing[0].response_snapshot as {
+          pageId: string; revisionId: string; slug: string; status: string; replayed: boolean;
+        };
+        return {...snapshot,replayed:true};
       }
       const redirectCollision = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM slug_redirects WHERE entity_type='PAGE' AND lower(old_slug)=lower(${input.slug}) LIMIT 1
@@ -170,7 +174,11 @@ export class CmsPageService {
       await tx.$executeRaw`UPDATE pages SET current_draft_revision_id=${revisionId}::uuid,updated_at=clock_timestamp() WHERE id=${pageId}::uuid`;
       await this.audit.record(tx,{ actorType:'HUMAN',actorUserId:actor,action:'CMS_PAGE_CREATED',entityType:'PAGE',entityId:pageId,outcome:'SUCCESS',
         requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{slug:input.slug,templateKey:input.templateKey,revisionId} });
-      return { pageId,revisionId,slug:input.slug,status:'DRAFT',replayed:false };
+      const result={ pageId,revisionId,slug:input.slug,status:'DRAFT',replayed:false };
+      const responseSnapshot=JSON.parse(JSON.stringify(result)) as typeof result;
+      const stored=await tx.$executeRaw`UPDATE idempotency_records SET response_snapshot=${JSON.stringify(responseSnapshot)}::jsonb WHERE scope=${scope} AND idempotency_key=${key} AND response_snapshot IS NULL`;
+      if(stored!==1) throw new ConflictException({code:'IDEMPOTENCY_RESULT_UNAVAILABLE'});
+      return responseSnapshot;
     });
   }
 

@@ -268,6 +268,7 @@ Untuk RBAC, event grant/revoke harus mengidentifikasi target User sebagai subjec
 - DENIED/FAILED attempt yang tidak mengubah state tetap dicatat setelah keputusan penolakan bila audit policy mewajibkan; kegagalan audit tidak boleh mengubah denial menjadi allow.
 - `before_data`, `after_data`, dan `metadata` memakai schema/allowlist per action, batas ukuran/depth, dan redaction denylist. Default tidak menyimpan full entity snapshot.
 - Dilarang menyimpan password/hash, TOTP/recovery code, session/cookie/token, MFA ciphertext, secret/key, full NIK, PII peserta, evidence binary, upload URL, storage key, atau raw provider payload.
+- `IdempotencyRecord.response_snapshot` hanya boleh menyimpan response DTO allowlisted yang dibutuhkan untuk replay; jangan menyimpan raw request, credential, token, PII sensitif, evidence, storage locator, atau data yang tidak dikirim pada response operasi.
 - Audit read memerlukan `audit.read`, filter allowlist, pagination terbatas, dan response tersanitasi. AuditEvent tidak boleh dapat diubah melalui endpoint audit read.
 
 Security events minimum:
@@ -732,6 +733,10 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 - `OWNER` adalah Owner pada instalasi klien, bukan Platform Administrator. Owner tidak otomatis memperoleh seluruh hak operasional.
 - Migration hanya membuat katalog permission, role sistem, dan relasi `role_permissions`. Migration tidak membuat akun Owner/Admin dan tidak menambahkan baris `user_roles`; provisioning akun tetap dilakukan melalui jalur bootstrap yang terotorisasi.
 - Role grants dapat diperluas secara eksplisit oleh migration domain berikutnya. Tidak ada pewarisan permission lintas domain hanya berdasarkan nama role.
+
+Keputusan produk Owner mensyaratkan Owner dapat mengelola konfigurasi website/CTA dan Header/Footer Navigation. Secara otorisasi hal itu memerlukan effective `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, dan `cms.navigation.manage`; grant tidak diwarisi dari `cms.page.*`. Katalog permission tersebut sudah ditetapkan pada §3, tetapi baseline grants table di atas belum menyatakan role grant untuk permission ini. OWNER harus memiliki grant yang diperlukan sebelum kemampuan itu diaktifkan. Apakah ADMIN juga menerima grant tersebut belum diputuskan; jangan menyimpulkan perluasan atau pencabutan akses Admin dari keputusan produk ini. **NEEDS SECURITY SPECIFICATION:** role mapping eksplisit untuk Owner/Admin sebelum implementasi/provisioning grants.
+
+Migration CMS Source Management memberikan `cms.navigation.read` dan `cms.navigation.manage` hanya kepada system role OWNER sesuai kebutuhan eksplisit D8. Grant `cms.site_configuration.read/manage` belum tersedia karena runtime SiteConfiguration belum menjadi bagian migration ini; grant ADMIN Navigation dan seluruh grant FAQ/Gallery tetap **NEEDS SECURITY SPECIFICATION** dan tidak boleh diasumsikan.
 
 #### 3.2 Kontrak delegation dan role lifecycle
 

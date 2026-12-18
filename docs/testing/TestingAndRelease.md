@@ -492,9 +492,21 @@ Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otor
 - **WhatsApp contact accepts normalized E.164 only:** invalid, blank, or malformed values are rejected or represented as absent according to field contract.
 - **Public email is normalized/validated:** Instagram and TikTok links require HTTPS and their official host allowlists; javascript/non-HTTPS/arbitrary hosts are rejected.
 - **Draft SiteConfiguration, draft contacts, and source FAQ/navigation rows never leak through public API or CDN cache.:**
+- **Header/Footer Navigation remain separate in the published website experience:** source edits do not change public output until publication; each group is sourced from the same approved published SiteConfiguration boundary. DTO shape remains subject to API contract reconciliation.
+- **Owner-managed Header CTA changes appear only through the approved CMS publication/public snapshot:** no unapproved fallback, destination type, or configurable field is assumed by this criterion.
+- **Footer policy links and optional physical address:** the three approved policy links can be rendered from published content; a physical address is absent unless Owner explicitly publishes it.
+- **Per-resource SEO precedence:** published resource metadata overrides global default; global default is used when resource metadata is absent. Test Page/CMS and relevant Catalog resource ownership independently; do not require new SEO fields before their owner contract defines support.
+- **Initial Navigation provisioning is idempotent and non-destructive:** repeated installation/bootstrap creates no duplicate Header/Footer menus and preserves Owner-edited menus. Exact seed identities/content and the missing-target outcome remain specification gates; acceptance must be completed after those details are defined.
 
 ### Navigasi CMS
+- **CMS mutation replay returns the first result:** Navigation replacement, FAQ create/update, and Gallery create return the saved response snapshot on same-key/same-payload replay; changing the resource after first commit does not change the replay response and does not repeat mutation or AuditEvent. Same key with changed payload returns 409 `IDEMPOTENCY_CONFLICT`; expired keys return `IDEMPOTENCY_KEY_EXPIRED`; legacy records without required snapshots fail closed with 409 `IDEMPOTENCY_RESULT_UNAVAILABLE`.
+- **Deterministic CMS reorder/item replay:** FAQ reorder, Team Member reorder, and Gallery item replacement return the same response shape and payload on replay without a second mutation/audit. A `replayed` property is returned only by operations whose first response contract includes it.
+- **CMS creation snapshots:** Page create and Team Member create replay the original IDs, revision, slug, initial status/version, and response fields after subsequent resource changes; only `replayed` changes from false to true. Legacy null snapshots fail closed and are not re-executed.
+- **Transaction boundary:** response snapshot, idempotency record, business mutation, and required AuditEvent commit or roll back together. Concurrent identical keys produce one business mutation and one audit record; changed payload never reaches the business mutation.
+- **Restricted database-role compatibility:** `media_delivery_manager` and `finance_reconciliation_importer` retain only column-level SELECT/INSERT access to the idempotency fields they use; neither role can read or write `response_snapshot`.
 - **Induk navigasi harus berasal dari menu yang sama:** induk lintas menu, induk yang menunjuk dirinya sendiri, siklus, urutan duplikat/tidak valid, atau target tidak valid harus ditolak secara atomik.
+- **Header Menu and Footer Menu are independently manageable:** repeated link targets across groups are allowed; additions, label/target/order changes, and deactivation affect public output only after the associated SiteConfiguration snapshot is published.
+- **Menu provisioning preserves Owner edits:** retry cannot create duplicate initial menu records or overwrite menu changes already made by Owner; exact missing-page/resource behavior is not testable until specified.
 
 ### SEO CMS
 - **Slug rename creates one atomic redirect from old slug to new slug:** collision, self-loop, and redirect cycle are rejected; stale expected revision conflicts.

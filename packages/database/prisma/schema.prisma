@@ -1287,6 +1287,7 @@ model IdempotencyRecord {
   idempotency_key String @db.VarChar(200)
   request_hash String @db.VarChar(128)
   response_reference String @db.Uuid
+  response_snapshot Json? @db.JsonB
   expires_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   @@unique([scope, idempotency_key])

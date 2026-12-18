@@ -110,16 +110,56 @@ Bagian ini menggantikan catatan gerbang dokumentasi yang sudah selesai. Riwayat 
 | CMS dan Media Runtime | CMS Page fixed templates, Team Directory, Media Runtime lokal, ClamAV, variants, delivery, cleanup, bootstrap/IAM-014 | PR #137; merge commit `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3427 SUCCESS pada exact PR head. | Fondasi backend tersedia; SiteConfiguration, Navigation/FAQ/Gallery source APIs, CMS UI, dan environment gates belum selesai. |
 | Dokumentasi kanonis | 10 dokumen induk + tracker + indeks | PR #139 merged; merge commit `1384751d753b97967a7e7d828abe2d637be38367`; CI #3431 dan post-merge CI #3432 SUCCESS. | Gerbang dokumentasi ditutup; dokumen induk stabil. |
 
+### Hasil pemeriksaan lokal 2026-12-18
+
+Repository lokal terverifikasi pada `main`, HEAD `127d46339b70457927e206ff1952ec44a5f78e95`; working tree bersih sebelum pemeriksaan. Prisma models/tabel SiteConfiguration, FAQ, Navigation, dan Gallery tersedia, tetapi `CmsModule` belum mendaftarkan runtime untuk resource tersebut. Tidak ada source atau migration diubah dan tidak ada test dijalankan dalam pemeriksaan ini.
+
+Implementasi SiteConfiguration draft/preview/publish/public belum aman dimulai: kontrak API hanya menyebut `schemaVersion + fixed fields` dan menyebut header/footer/SEO secara kategori tanpa enumerasi field/schema allowlist DTO. `DatabaseSchema.md` dan `RuntimeOperations.md` juga tidak menguraikan field header/footer/SEO. Dokumen induk stabil dan kontrak tidak boleh ditebak; definisi schema SiteConfiguration memerlukan keputusan Owner. Ini blocker kontrak, bukan bukti source CRUD Navigation/FAQ/Gallery selesai.
+
+Catatan historis: pada pemeriksaan awal, definisi schema tetap SiteConfiguration masih menunggu keputusan Owner. Keputusan produk Header/Footer/CTA kemudian disetujui Owner; yang masih tertunda sekarang adalah spesifikasi teknis struktur dan kontrak runtime, bukan persetujuan kebutuhan produk.
+
+### Hasil implementasi lokal Workstream 04 — CMS source management
+
+| Resource | Status lokal | Acceptance yang tersedia pada source | Gap / dependency |
+|---|---|---|---|
+| Navigation | PARTIALLY READY | Admin read dan transactional replacement; validasi ID/order, PAGE/HTTPS, parent scope, self-parent/cycle; ID lama dipertahankan dan UUID baru dapat dibuat client untuk parent-child satu request; response replay membaca snapshot pertama tanpa mutasi/audit kedua. | Role mapping, menu provisioning, depth, public grouping/publication, dan target missing masih pending. PostgreSQL/HTTP integration belum dijalankan. |
+| FAQ | PARTIALLY READY | Admin list/filter/create/update/reorder; response snapshot create/update; reorder response deterministik; audit transaksional; sortOrder unik untuk create/update dan reorder memvalidasi set lengkap. | Public publication dan role grants pending. PostgreSQL/HTTP integration belum dijalankan. |
+| Gallery | PARTIALLY READY | Admin paginated list/filter dan album/item source management; Gallery create menyimpan response snapshot, item replacement deterministic; CMS_CONTENT+CLEAN tanpa deletion latch; duplicate media/order ditolak; replacement atomik; camelCase projection; no public gallery endpoint. | Publication melalui revision owner dan role grants masih pending. PostgreSQL/HTTP integration belum dijalankan. |
+| CMS Page / Media Runtime yang telah ada | PARTIALLY READY (baseline) | Pemeriksaan source dan regression suite CMS/Media tetap lulus; tidak ada perubahan pada lifecycle yang telah tersedia. | 3 CMS integration files dan 2 Media integration files ter-skip; PostgreSQL integration tidak dapat dijalankan karena `DATABASE_URL` tidak dikonfigurasi. Environment storage/scanner tetap terpisah. |
+
+Evidence lokal `2026-12-18` pada source kerja di atas baseline `main` SHA `127d46339b70457927e206ff1952ec44a5f78e95` (perubahan lokal belum merged): CMS suite 8 files passed/3 skipped, 90 tests passed/8 skipped; Media suite 16 files passed/2 skipped, 107 tests passed/3 skipped; API typecheck, seluruh API lint, dan API build berhasil; `git diff --check` berhasil. Unit suite baru mencakup 4 input-boundary tests. Skips adalah integration tests karena `DATABASE_URL` tidak tersedia; belum ada HTTP/PostgreSQL acceptance evidence untuk route baru. Workstream 04 tetap PARTIALLY READY; SiteConfiguration belum selesai. CRUD Navigation/FAQ/Gallery lokal tidak membuktikan public publication.
+
+### Rekonsiliasi keputusan Owner — 2026-12-18
+
+Keputusan Owner untuk kebutuhan Header/Footer/CMS dan pengalaman Hybrid Navigation berstatus **APPROVED**; rincian normatif berada di [D1 §3.4](../product/ProductRequirements.md) dan [D7 §§13.5.1–13.5.2](../frontend/FrontendSpecification.md). Teknologi frontend yang dipakai dipertahankan, dengan audit repository frontend menunggu stabilisasi backend/API.
+
+**TECHNICAL SPECIFICATION — PENDING:** struktur field SiteConfiguration Header/Footer/CTA; representasi Header/Footer Navigation di PublicSiteResponse (saat ini masih satu array `navigation`); identitas/isi menu awal; strategi provisioning yang idempotent dan non-destructive; perilaku saat target Page/resource belum tersedia; kedalaman tree; Owner/Admin role mapping; allowlist dan response metadata SEO Catalog/Destination serta ownership metadata; relasi perubahan terhadap CMS publication/published snapshot; dan rincian Hybrid Navigation yang ditandai pending pada D7, termasuk jumlah item, label/ikon, bentuk Explore, animasi/gesture, submenu, breakpoint, serta DTO/public response.
+
+**IMPLEMENTATION — BLOCKED BY CONTRACT:** SiteConfiguration runtime dan pekerjaan Navigation/publication yang memerlukan detail tersebut belum boleh dilanjutkan berdasarkan asumsi. Workstream 04 tetap PARTIALLY READY. Integration tests PostgreSQL/HTTP untuk route lokal belum memiliki evidence; perubahan source lokal belum merged ke `main`.
+
+### Audit idempotency CMS - 2026-12-19
+
+Audit bersama menemukan `idempotency_records` dipakai CMS Source, CMS Page, Team Member, Media, Finance Adjustment, Payment Exception Resolution, Reconciliation create/reversal/import, Expense Void, Refund/Payout exceptions, dan Crew Roster. `response_reference` dipakai sebagai pointer/relasi operasional oleh beberapa modul dan trigger; tipe, makna, constraint, dan relasinya dipertahankan.
+
+Migration additive `20261219120000_idempotency_response_snapshot` menambahkan `response_snapshot JSONB NULL` dan mempersempit SELECT/INSERT restricted DB roles menjadi column-level grants tanpa akses ke snapshot. CMS Source menyimpan hanya DTO hasil operasi yang diperlukan pada transaksi bisnis yang sama. CMS Page create dan Team Member create turut menyimpan snapshot karena hasil replay sebelumnya tidak lengkap/dibaca ulang. FAQ reorder, Team Member reorder, dan Gallery item replacement replay dari request kanonis yang deterministik tanpa mengubah response shape. Record lama tanpa snapshot yang dibutuhkan gagal dengan `IDEMPOTENCY_RESULT_UNAVAILABLE`; tidak membaca latest state dan tidak menjalankan mutasi lagi. Modul Finance, reconciliation, payment, expense, media dan roster tetap memakai `response_reference` dan tidak diubah.
+
+**Bukti test:** suite kompatibilitas 14 file lulus / 135 test lulus; 3 file / 8 PostgreSQL integration test skipped, 0 gagal. Suite unit source berisi 16 test. TypeScript check, ESLint API, Nest build, Prisma validate, dan `git diff --check` lulus (Exit 0). `DATABASE_URL` tidak tersedia; transaksi PostgreSQL, concurrency lintas koneksi, dan DB-role column privilege belum diuji integration. Test CMS Page/Team Member diperluas untuk exact response setelah lifecycle berubah; PostgreSQL tests tersebut skipped di environment ini.
+
+Desain dipilih: kolom JSONB nullable pada tabel bersama adalah additive dan mempertahankan seluruh konsumen lama. `response_reference` tidak berubah. Hanya respons DTO yang di-allowlist disimpan; tidak menyimpan raw request, token, credential, storage locator, atau PII sensitif. Snapshot, mutation, idempotency record, dan audit commit/rollback bersama.
+
+Migration belum diaplikasikan. CMS Source Management tetap PARTIALLY READY karena keputusan permission Admin/FAQ/Gallery, depth/provisioning Navigation, public publication, dan HTTP/PostgreSQL integration evidence masih pending. Perubahan idempotency sendiri siap untuk review teknis; tidak ada klaim integration lulus.
 ### Slice implementasi berikutnya
 
-**Lanjutkan dari workstream 04 — CMS & Media Runtime, bukan mengulang Media Runtime yang sudah merged.** Slice pertama adalah SiteConfiguration publication runtime beserta source management Navigation dan FAQ, karena API contract dan schema sudah didefinisikan tetapi controller/service/runtime belum ditemukan pada `main`.
+**Lanjutkan dari Workstream 04 — CMS & Media Runtime.** Implementasi yang bergantung pada spesifikasi teknis pending menunggu penyelesaian kontrak dan dokumentasi terkait.
 
-Urutan slice:
-1. SiteConfiguration: read published snapshot, create/update draft dengan expected revision, preview sesuai kontrak, publish atomik dengan validasi template/media dan AuditEvent/Outbox.
-2. Navigation dan FAQ: source CRUD/reorder yang hanya memengaruhi website setelah SiteConfiguration revision dipublikasikan.
-3. Gallery: source management sesuai kontrak; galeri hanya dikonsumsi melalui published Page/SiteConfiguration/TravelProduct snapshot, tanpa standalone public publication.
-4. Integrasi CMS Admin/Public pada repository frontend terpisah setelah endpoint stabil; tetap menggunakan session, CSRF, permission, step-up, dan public published-read contract.
-5. Setelah workstream 04 memiliki evidence yang cukup, lanjutkan workstream 05 Catalog & Pricing.
+Urutan delivery yang disetujui Owner:
+1. Selesaikan spesifikasi dan dokumentasi CMS backend, termasuk kontrak Header/Footer/CTA, Navigation/public projection, SEO ownership, provisioning, dan publication/snapshot.
+2. Implementasikan dan uji CMS backend setelah kontrak terkait cukup ditetapkan; resource yang tetap tidak berspesifikasi tidak boleh diimplementasikan berdasarkan asumsi.
+3. Stabilkan endpoint dan public API contract, termasuk evidence test yang relevan.
+4. Setelah itu audit repository frontend untuk memastikan stack aktual dan rencana integrasi; repository tersebut bukan ruang lingkup pekerjaan saat ini.
+5. Integrasikan frontend dengan backend, lalu kembangkan modul frontend bertahap satu per satu sebagai pekerjaan terpisah.
+
+Workstream 05 Catalog & Pricing baru dievaluasi setelah dependency CMS diselesaikan.
 
 Batas implementasi slice ini: tidak membangun page builder, Article/blog, standalone gallery publication, cache/provider infrastructure baru, atau worker baru tanpa kebutuhan V1 yang terbukti. Tidak mengulang MediaAsset storage/scanner/variant/cleanup/Team Directory/CMS Page lifecycle yang sudah tersedia pada main.
 

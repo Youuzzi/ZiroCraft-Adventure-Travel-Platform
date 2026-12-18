@@ -58,22 +58,25 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
   });
 
   it('creates, revises, previews, publishes, renames, redirects and unpublishes atomically', async () => {
-    const initial = await pages.create({
+    const createInput={
       slug: originalSlug,
       templateKey: 'TEAM_DIRECTORY',
       contentSnapshot: snapshot('Tim NUN ADVENTURE'),
-    }, userId, key, context());
+    };
+    const concurrentResults=await Promise.all([
+      pages.create(createInput,userId,key,context()),
+      pages.create(createInput,userId,key,context()),
+    ]);
+    const initial=concurrentResults.find(result=>!result.replayed)!;
+    const concurrentReplay=concurrentResults.find(result=>result.replayed)!;
+    expect(concurrentReplay).toEqual({...initial,replayed:true});
     pageId = initial.pageId;
     createdPages.push({ id: initial.pageId, slug: originalSlug, idempotencyKey: key });
     if (!('revisionId' in initial)) throw new Error('Initial Page creation did not return its first revision');
     firstRevisionId = initial.revisionId;
 
-    const replay = await pages.create({
-      slug: originalSlug,
-      templateKey: 'TEAM_DIRECTORY',
-      contentSnapshot: snapshot('Tim NUN ADVENTURE'),
-    }, userId, key, context());
-    expect(replay).toMatchObject({ pageId, replayed: true });
+    const replay = await pages.create(createInput, userId, key, context());
+    expect(replay).toEqual({ ...initial, replayed: true });
 
     const draft = await pages.updateDraft(pageId, firstRevisionId!, snapshot('Kenali Tim NUN'), undefined, userId, context());
     await expect(pages.preview(pageId, draft.revisionId, userId, context())).resolves.toMatchObject({
@@ -94,6 +97,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
 
     await pages.unpublish(pageId, publishedRevisionId!, userId, context());
     await expect(pages.getPublicPage(finalSlug)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(pages.create(createInput,userId,key,context())).resolves.toEqual({ ...initial, replayed: true });
 
     const auditRows = await db.$queryRaw<Array<{ action: string; count: number }>>`
       SELECT action,count(*)::int AS count FROM audit_events

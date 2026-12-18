@@ -464,6 +464,13 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - Publish SiteConfiguration memvalidasi navigation tree (parent dalam menu sama, no cycles, target type allowlist), FAQ content, media roles, global schema, format WhatsApp/email, dan allowlist host sosial. Media pada revision harus sudah CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`; PRIVATE/blocked asset lebih dahulu melalui MakeMediaPublic dengan `cms.media.manage`.
 - Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
+- Nilai SEO global adalah default website. Bila Page atau resource Catalog menyediakan metadata khusus pada published owner snapshot, metadata tersebut mengungguli default; bila tidak tersedia, gunakan default global. Public runtime tidak membaca metadata dari draft. Bentuk field dan support masing-masing resource tetap mengikuti API/schema owner dan belum lengkap untuk Catalog/Destination.
+
+#### Provisioning menu awal
+
+Saat instalasi atau bootstrap konfigurasi situs, sistem harus menyediakan Header Menu dan Footer Menu awal secara otomatis. Provisioning berulang wajib idempotent, tidak membuat menu duplikat, dan tidak menimpa perubahan menu yang telah dibuat Owner. Setelah tersedia, Owner mengelola kedua menu secara terpisah. Perubahan source menu hanya menjadi public setelah mekanisme publikasi CMS dan SiteConfiguration menghasilkan snapshot yang dipublikasikan; pembacaan publik tidak mengambil source records langsung.
+
+**NEEDS OWNER DECISION:** identitas menu dan label/target final untuk isi awal. **NEEDS TECHNICAL SPECIFICATION:** mekanisme provisioning (migration seed, bootstrap path, atau alternatif), perlindungan edit Owner saat bootstrap ulang, titik eksekusi dalam instalasi/bootstrap, serta respons operasional saat target Page/resource belum tersedia. Seluruhnya perlu disepakati sebelum implementasi; dokumen ini tidak memilih mekanisme atau perilaku pengganti.
 
 #### 3.4.1 Kontak resmi dan tautan sosial
 
@@ -1219,7 +1226,7 @@ CREATE ROLE media_delivery_manager_worker LOGIN;
 GRANT media_delivery_manager TO media_delivery_manager_worker;
 ~~~
 
-Set `MEDIA_DELIVERY_DATABASE_URL` ke login tersebut. Haknya dibatasi untuk mengunci/membaca MediaAsset, mengubah hanya visibility dan delivery-revocation latch, memvalidasi asosiasi CMS/Catalog, menulis IdempotencyRecord, AuditEvent, dan Outbox. Role aplikasi umum tidak dapat mengubah visibility atau membuka latch. Setiap perintah MakeMediaPublic tetap memvalidasi permission user, fresh TOTP step-up, reason, expectedUpdatedAt, owner association, CLEAN, object version, dan deletion latch sebelum commit.
+Set `MEDIA_DELIVERY_DATABASE_URL` ke login tersebut. Haknya dibatasi untuk mengunci/membaca MediaAsset, mengubah hanya visibility dan delivery-revocation latch, memvalidasi asosiasi CMS/Catalog, menulis kolom referensi IdempotencyRecord, AuditEvent, dan Outbox. Migration response snapshot mencabut table-level SELECT/INSERT pada `idempotency_records` dan memberi column-level grant yang tidak mencakup `response_snapshot`. Role aplikasi umum tidak dapat mengubah visibility atau membuka latch. Setiap perintah MakeMediaPublic tetap memvalidasi permission user, fresh TOTP step-up, reason, expectedUpdatedAt, owner association, CLEAN, object version, dan deletion latch sebelum commit.
 
 ### Identitas cache invalidation worker
 
@@ -1559,7 +1566,8 @@ Buat login ini secara terpisah pada setiap database deployment:
 CREATE ROLE finance_reconciliation_importer LOGIN PASSWORD '<secret-dari-secret-manager>';
 GRANT CONNECT ON DATABASE <nama_database> TO finance_reconciliation_importer;
 GRANT USAGE ON SCHEMA public TO finance_reconciliation_importer;
-GRANT SELECT, INSERT ON TABLE idempotency_records TO finance_reconciliation_importer;
+GRANT SELECT (id, scope, idempotency_key, request_hash, response_reference) ON TABLE idempotency_records TO finance_reconciliation_importer;
+GRANT INSERT (id, scope, idempotency_key, request_hash, response_reference) ON TABLE idempotency_records TO finance_reconciliation_importer;
 GRANT SELECT, INSERT ON TABLE reconciliation_records TO finance_reconciliation_importer;
 GRANT INSERT ON TABLE audit_events TO finance_reconciliation_importer;
 ```

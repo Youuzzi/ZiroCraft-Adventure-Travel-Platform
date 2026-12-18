@@ -107,6 +107,8 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
     }, userId, idempotencyKey, context());
     profileId = initial.teamMemberProfileId;
     revisionId = initial.revisionId;
+    await expect(profiles.create({ slug, categoryCode: 'GUIDE', contentSnapshot }, userId, idempotencyKey, context()))
+      .resolves.toEqual({ ...initial, replayed: true });
 
     const draft = await profiles.updateDraft(profileId, {
       expectedRevisionId: revisionId,
@@ -142,6 +144,13 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
 
     await expect(profiles.publish(profileId, revisionId, userId, context()))
       .resolves.toMatchObject({ teamMemberProfileId: profileId, revisionId, status: 'ACTIVE' });
+    await expect(profiles.create({ slug, categoryCode: 'GUIDE', contentSnapshot }, userId, idempotencyKey, context()))
+      .resolves.toEqual({ ...initial, replayed: true });
+    const createdAudit = await db.$queryRaw<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM audit_events
+      WHERE action='CMS_TEAM_MEMBER_CREATED' AND entity_id=${profileId}::uuid
+    `;
+    expect(createdAudit[0]?.count).toBe(1);
 
     const detail = await profiles.publicDetail(slug);
     expect(detail).toMatchObject({

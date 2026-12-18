@@ -348,6 +348,12 @@ CMS Page publish:
 
 Publikasi SiteConfiguration membuat snapshot Header/Footer/Navigation/FAQ/SEO global dan mengganti pointer publik secara atomik. Pengeditan row sumber saja tidak mengubah output publik.
 
+Keputusan produk memisahkan Header Menu dan Footer Menu untuk pengelolaan Owner serta menyediakan CTA utama Header yang dapat dikonfigurasi. Pada batas modul, CMS memiliki konten konfigurasi situs dan source Navigation; CMS tidak mengambil alih ownership Page dari CMS atau metadata khusus resource perjalanan dari Catalog. SiteConfiguration tetap mekanisme publication global yang ditetapkan arsitektur, tetapi pemetaan kelompok menu, struktur CTA/Header/Footer, dan perwakilannya dalam published projection belum ditentukan oleh kontrak wire.
+
+SEO global SiteConfiguration adalah default; metadata khusus tetap dimiliki resource owner (Page oleh CMS, TravelProduct/destinasi Catalog oleh Catalog) dan mengungguli default saat tersedia. Fallback ke default berlaku saat metadata khusus tidak tersedia. Dukungan teknis tiap resource harus ditutup dalam kontrak owner sebelum perubahan application port atau snapshot diterapkan.
+
+Penyediaan Header/Footer Menu awal adalah tanggung jawab alur instalasi/bootstrap yang sudah ditetapkan untuk instalasi klien; CMS tetap pemilik source menu dan Owner tetap pengelola setelah provisioning. Alur tersebut harus idempotent dan tidak menimpa edit Owner. Penetapan komponen/mekanisme spesifik tetap menunggu Runtime Operations; tidak ada service, worker, atau infrastruktur baru yang tersirat dari keputusan ini.
+
 Publikasi produk Catalog mengikuti pola revision-pointer yang sama dalam kepemilikan Catalog dan menerbitkan event catalog.product.published.v1. CMS tidak memublikasikan TravelProduct atas nama Catalog.
 
 Pembacaan publik Page/SiteConfiguration mengambil owner berstatus PUBLISHED; TeamMemberProfile memakai status ACTIVE dan `published_revision_id` yang valid. Preview draft memerlukan autentikasi, permission preview terpisah, owner/revision scope, dan `no-store`. Pengiriman media publik juga mensyaratkan CLEAN + PUBLIC + asosiasi ke revision yang sedang dipublikasikan; untuk TeamMemberProfile owner harus ACTIVE dan pointer harus menunjuk revision pemilik media. Media payment/refund/expense/Restricted Evidence dikecualikan.
@@ -545,6 +551,7 @@ Semantik delivery adalah **at-least-once**, bukan exactly-once. NotificationDeli
 - Penolakan validasi/bisnis: tidak di-retry otomatis.
 - Penolakan permission/resource scope: tidak di-retry.
 - Idempotency key dan payload yang sama mengembalikan hasil awal; key yang sama dengan payload berbeda menghasilkan conflict.
+- Operasi yang response-nya dapat berubah setelah commit menyimpan DTO snapshot tersanitasi sebagai nullable `IdempotencyRecord.response_snapshot` dalam transaksi yang sama; `response_reference` tetap tidak berubah. Snapshot lama yang tidak tersedia menghasilkan `IDEMPOTENCY_RESULT_UNAVAILABLE` tanpa membaca latest state atau mengulang mutasi; operasi dengan response deterministik boleh merekonstruksi hanya dari payload kanonis.
 - Unique violation: interpretasikan sesuai constraint bisnis; jangan retry tanpa analisis.
 - Deadlock/serialization failure: retry seluruh use case secara terbatas dengan jitter bila operasi idempotent.
 - Kegagalan provider: retry melalui Outbox worker, bukan pada request transaksi sumber.
