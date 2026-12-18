@@ -160,7 +160,7 @@ Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler n
 - Pengunjung dapat membuat Booking sebagai tamu tanpa akun pelanggan; Booker mengisi data dirinya dan seluruh peserta dalam satu checkout, dengan record individual per peserta.
 - Pilihan pembayaran NUN V1 hanya FULL 100% atau DP tepat 50% dan satu kali pelunasan; pembayaran pelanggan diproses melalui Midtrans setelah merchant dan metode terkait siap.
 - Status Booking dan PaymentObligation tetap terpisah; kapasitas tidak dapat dialokasikan melebihi kuota.
-- Kebijakan pembatalan, refund, reschedule, expiry instruksi pembayaran awal, dan pelunasan H-3 diterapkan sesuai keputusan bisnis yang tercatat pada D2.
+- Kebijakan pembatalan, refund, reschedule, expiry instruksi pembayaran awal, dan pelunasan H-3 diterapkan sesuai keputusan bisnis yang tercatat pada Aturan Bisnis.
 - Admin dapat melihat manifest peserta terdaftar yang memenuhi syarat; sistem tidak menyatakan manifest sebagai bukti kehadiran dan tidak menyediakan attendance/check-in.
 - Panduan peserta dan koordinasi PRE_TRIP tetap menggunakan konten paket serta SOP/komunikasi manual; roster kru hanya pencatatan sederhana per Departure.
 - Finance menyediakan pencatatan operasional dan rekonsiliasi dasar tanpa mengambil alih status domain Booking/Payment atau menjadi sistem akuntansi penuh.
