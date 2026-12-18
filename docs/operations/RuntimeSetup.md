@@ -101,7 +101,7 @@ Konfigurasi worker:
 
 Worker melakukan sweep AUTHORIZED yang telah kedaluwarsa menjadi EXPIRED dan membuat Outbox cleanup candidate. Penghapusan tetap mensyaratkan intent REVOKED/EXPIRED yang belum diklaim, retention assignment MEDIA_ASSET/DELETE yang sudah melewati retained_until, tidak ada source association, tidak ada Legal Hold aktif, dan exact object version atau bukti provider bahwa quarantine key kosong. Reservation bersifat irreversible; setelah reservation, claim/association/delivery dan penambahan Legal Hold/retention assignment harus ditolak. Kegagalan/ambiguitas provider mempertahankan latch dan masuk retry/dead-letter; jangan menghapus key tanpa versi atau menganggap timeout sebagai konfirmasi.
 
-Belum ada konfigurasi durasi retensi atau dasar hukum default pada repository. RetentionSubject/RetentionAssignment hanya boleh dibuat melalui proses approval yang berwenang dengan policy dan approval reference nyata. Upload yang sudah UPLOADED juga harus direvoke oleh owner sebelum cleanup; grace period dihitung dari uploaded_at dan harus ditetapkan melalui policy yang disetujui, bukan nilai tebakan.
+Belum ada konfigurasi durasi retensi atau dasar hukum default pada repository. RetentionSubject/RetentionAssignment hanya boleh dibuat melalui proses approval yang berwenang dengan policy dan approval reference nyata. Upload yang sudah UPLOADED harus direvoke oleh owner sebelum cleanup; `retained_until` dihitung pada assignment dari policy dan start event yang disetujui (bila memakai `uploaded_at`). Worker hanya memeriksa due date tersebut; tidak ada grace period default atau hitungan terpisah.
 
 ## Kontrak direct upload capability
 
