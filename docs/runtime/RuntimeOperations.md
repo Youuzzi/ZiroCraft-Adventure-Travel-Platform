@@ -14,7 +14,7 @@ Urutan otoritas:
 1. [Alur Booking dan Checkout](../business/BusinessRules.md) yang telah ditetapkan.
 2. [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/APIContracts.md).
-4. [Data Dictionary](../database/DatabaseSchema.md) dan [Database Design](../database/DatabaseSchema.md).
+4. [Database Schema](../database/DatabaseSchema.md) dan [Database Schema](../database/DatabaseSchema.md).
 5. [Matriks Otorisasi Backend](../security/SecuritySpecification.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
 6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan keterlacakan.
 
@@ -243,13 +243,13 @@ Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti ekse
 
 ### 13. Owner inputs dan deployment boundary
 
-Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, deadline pelunasan, retensi, dan kanal dukungan pelanggan dimiliki [Business Decisions](../business/BusinessRules.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
+Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, tenggat pelunasan, retensi, dan kanal dukungan pelanggan dimiliki [Aturan Bisnis](../business/BusinessRules.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
 
-Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../runtime/RuntimeOperations.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
+Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Kesiapan Operasional dan Deployment](#kesiapan-operasional-dan-deployment). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
-### 14. Acceptance ownership
+### 14. Pemilik kriteria penerimaan
 
-skenario pengujian, positive/negative scenario, concurrency checks, security acceptance, dan release gate dimiliki [Testing Strategy](../testing/TestingAndRelease.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
+skenario pengujian, skenario positif/negatif, pemeriksaan konkurensi, penerimaan keamanan, dan gerbang rilis dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status hasil eksekusi, exact SHA, environment, dan tanggal verifikasi dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ### 15. Dokumen terkait
 
@@ -288,7 +288,7 @@ Tombol + untuk membuat konten statis membuat Page. Tombol + untuk membuat halama
 
 CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion, Meeting Point, itinerary, atau pricing tables. CMS dapat menggunakan Catalog public-read interface untuk menampilkan pilihan produk pada homepage, tetapi tidak mengambil alih ownership Catalog.
 
-### 2. Model konten dan schema contract
+### 2. Model konten dan kontrak skema
 
 #### 2.1 Model Prisma yang sudah tersedia
 
@@ -480,13 +480,13 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - Public lookup pada slug lama mengembalikan redirect sesuai contract; redirect chain/cycle harus ditolak.
 - Product slug adalah milik Catalog; CMS tidak membuat redirect product sendiri.
 
-### 4. Integrasi CMS dengan Media Runtime
+### 4. Integrasi CMS dengan runtime Media
 
 #### 4.1 Ownership dan module boundary
 
 MediaModule memiliki MediaAsset/MediaAssetUploadIntent, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, MakeMediaPublic, safe variants, cleanup, dan retention/Legal Hold enforcement. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta asosiasi media pada CMS revision melalui typed application ports. Adapter CMS tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
-Kontrak umum purpose, upload, completion, scan, variant, public/private delivery, cleanup, dan Legal Hold dimiliki [Spesifikasi Media Runtime](./RuntimeOperations.md). Purpose/association permission dan schema guard mengikuti [Desain Isolasi Purpose Media](../security/SecuritySpecification.md). CMS tidak mendefinisikan ulang lifecycle MediaAsset.
+Kontrak umum purpose, upload, completion, scan, variant, public/private delivery, cleanup, dan Legal Hold dimiliki [bagian Runtime Media](#runtime-media-dan-penyimpanan). Purpose/association permission dan schema guard mengikuti [Desain Isolasi Purpose Media](../security/SecuritySpecification.md). CMS tidak mendefinisikan ulang lifecycle MediaAsset.
 
 #### 4.2 Asosiasi media pada revision CMS
 
@@ -602,7 +602,7 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 - CatalogPublishedReadPort: read-only product projections. No CMS write access to Catalog repository.
 - Outbox dan Audit menggunakan application port bersama; CMS tidak menyisipkan data ke tabel tersebut dengan SQL ad-hoc.
 
-### 6. API and authorization contract
+### 6. Kontrak API dan otorisasi
 
 Route, request/response, dan DTO CMS/Catalog/Scheduling yang kanonis berada pada APIContracts.md. Spesifikasi ini menambahkan persyaratan implementasi:
 
@@ -626,7 +626,7 @@ Route, request/response, dan DTO CMS/Catalog/Scheduling yang kanonis berada pada
 - PublicSiteResponse/PublicPageResponse/PublicTeamMemberCard/PublicTeamMemberDetail hanya mengeluarkan field allowlist yang ditetapkan API detail §2.6; semua response memakai envelope data/meta standar dan list page/pageSize metadata.
 - PublicMediaRef hanya memuat delivery URL/reference + usageRole/altText/caption. Response publik menghapus internal ID yang tidak dibutuhkan frontend, metadata editor, user ID, storage key, object version, provider ID, archive locator, detail scan, dan konteks audit.
 
-### 7. Outbox events and audit
+### 7. Event Outbox dan audit
 
 Minimum events:
 - cms.content.published.v1
@@ -656,7 +656,7 @@ skenario pengujian, skenario, assertion, negative case, dan keterlacakan CMS/Cat
 
 Sebelum CMS runtime diaktifkan, bukti yang relevan harus mencakup revision/publish transaction, permission dan resource scope, purpose/scan/visibility association, rollback/audit/Outbox, serta public delivery dan cache behavior sesuai mode deployment. Kriteria dan skenario pengujiannya mengikuti [Pengujian dan Rilis](../testing/TestingAndRelease.md); status hasil eksekusi dan exact SHA dicatat hanya pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
-### 9. Explicit V1 exclusions
+### 9. Pengecualian V1
 
 - Page builder, arbitrary section/component creation, drag-and-drop layout, custom HTML/CSS/JS.
 - CMS Article publication and public article API.
@@ -861,7 +861,7 @@ Authenticated scanner worker membaca versi objek immutable tepat yang telah dipi
 - Payment/Refund/Finance hanya dapat claim purpose dan target domain tepat; claim satu kali harus atomik dengan asosiasi sumber.
 - Claim bukti/lampiran keuangan tetap diblokir dengan retryable `MEDIA_SCAN_PENDING` sampai CLEAN. Jangan membuat asosiasi sumber atau menandai intent CLAIMED sebelum scan tepercaya.
 - Purpose tidak dapat diubah agar asset cocok dengan domain lain. Unggah asset baru dengan purpose yang benar.
-- Integritas asosiasi dan target ditegakkan oleh database constraint/trigger isolasi tujuan media. Typed target `payment_exception_return_payout_attempt_id` mengikat bukti RETURN_FUNDS ke payout attempt yang tepat (migrasi pengecualian pembayaran); typed binding `RefundPayoutException` mengikat proof ke exception terkait (migrasi pengecualian payout refund). Completion/scanning menggunakan shared Media Runtime, sedangkan PaymentException RETURN_FUNDS dan Finance Expense attachment tetap memiliki integrasi domain tersendiri. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
+- Integritas asosiasi dan target ditegakkan oleh database constraint/trigger isolasi tujuan media. Typed target `payment_exception_return_payout_attempt_id` mengikat bukti RETURN_FUNDS ke payout attempt yang tepat (migrasi penanganan pengecualian pembayaran); typed binding `RefundPayoutException` mengikat proof ke exception terkait (migrasi penanganan pengecualian pencairan refund). Completion/scanning menggunakan shared Media Runtime, sedangkan PaymentException RETURN_FUNDS dan Finance Expense attachment tetap memiliki integrasi domain tersendiri. Application service tetap harus memvalidasi dan mengembalikan domain error stabil.
 
 ### 9. Integrasi API domain
 
@@ -1063,7 +1063,7 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 - [Matriks Otorisasi Backend](../security/SecuritySpecification.md)
 - [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
 - [Spesifikasi Integrasi Frontend checkout dan identitas peserta / isolasi tujuan media](../frontend/FrontendSpecification.md)
-- [Provisioning Media Runtime](../runtime/RuntimeOperations.md) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
+- [Provisioning dan Konfigurasi Runtime](#provisioning-dan-konfigurasi-runtime) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
 - [Spesifikasi Backup dan Recovery V1](../runtime/RuntimeOperations.md) — backup set, controlled restore, dan rekonsiliasi pasca-restore.
 
 ## Refund dan Pengecualian Payout
@@ -1142,14 +1142,14 @@ Pada mode provider, request gateway memakai `Authorization: Bearer {MEDIA_STORAG
 
 #### Batas isolasi tujuan media
 
-migrasi pengecualian payout refund membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Shared isolasi tujuan media Media Runtime bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV mengikuti shared Media Runtime; environment staging/VPS dan E2E end-to-end harus diverifikasi sesuai [Pengujian dan Rilis](../testing/TestingAndRelease.md). Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
+migrasi pengecualian payout refund membuat metadata MediaAsset dan upload intent serta memperoleh target upload. Runtime Media bersama bertanggung jawab atas completion upload, verifikasi byte/object version/checksum, malware scanning, dan transisi intent menjadi UPLOADED serta MediaAsset menjadi CLEAN. Jalur local filesystem + ClamAV mengikuti shared Media Runtime; environment staging/VPS dan E2E end-to-end harus diverifikasi sesuai [Pengujian dan Rilis](../testing/TestingAndRelease.md). Sebelum kondisi UPLOADED + CLEAN terpenuhi, verify/reject ditolak. Target URL yang berhasil dibuat bukan bukti upload/scanning selesai.
 
-### 5. Acceptance dan test evidence
+### 5. Kriteria penerimaan dan bukti pengujian
 
 skenario pengujian dan skenario acceptance untuk exceptional payout dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) — [Strategi Testing Backend](../testing/TestingAndRelease.md), termasuk  dan keterlacakan Payment/Finance. dokumen ini menetapkan lifecycle runtime dan batas integrasi proof; [Pengujian dan Rilis](../testing/TestingAndRelease.md) menetapkan skenario/hasil yang harus dibuktikan, sedangkan status eksekusi, exact SHA, dan CI evidence dicatat pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 
-migrasi rekonsiliasi Finance typed reconciliation dan rencana ekspor Finance Finance export merupakan paket domain terpisah dari lifecycle RefundPayoutException. isolasi tujuan media completion/scanning adalah tanggung jawab shared Media Runtime yang digunakan jalur proof migrasi pengecualian payout refund, bukan implementasi completion/scanning baru di dalam migrasi pengecualian payout refund.
+migrasi rekonsiliasi Finance typed reconciliation dan rencana ekspor Finance merupakan paket domain terpisah dari lifecycle RefundPayoutException. isolasi tujuan media completion/scanning adalah tanggung jawab shared Media Runtime yang digunakan jalur proof migrasi pengecualian payout refund, bukan implementasi completion/scanning baru di dalam migrasi pengecualian payout refund.
 
 ## Provisioning dan Konfigurasi Runtime
 
@@ -1364,7 +1364,7 @@ Pada mode provider, pasangan database URL/gateway URL/API key scanner, variant, 
 
 Role `media_delivery_manager`, `media_public_delivery`, dan `media_cleanup_worker` disiapkan terpisah untuk approval, public read, dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
 
-## Backup dan Recovery
+## Backup dan Pemulihan
 
 > Cakupan kontrak: Backup/Recovery V1 mencakup recovery set PostgreSQL + Media Storage terenkripsi, verifikasi integritas artifact, prosedur restore/quarantine, serta target pengembangan backup terjadwal, off-site copy, dan controlled restore. Perintah manual `backup:runtime create` dan `backup:runtime verify` didefinisikan pada §11 sebagai kemampuan CLI lokal; keberadaan command tidak menyatakan backup production atau restore drill telah dibuktikan. Provider hosting, penyimpanan off-site, jadwal, retensi backup, RPO, dan RTO harus ditetapkan melalui keputusan deployment.
 
@@ -1768,7 +1768,7 @@ Setiap worker memiliki:
 
 Kontrak identitas workload dan capability berada pada dokumen pemilik:
 - Principal in-process `SYSTEM_WORKER`, installation scope, dan larangan caller-supplied principal: [Arsitektur Sistem](../architecture/SystemArchitecture.md) §1.1 serta [Spesifikasi Keamanan](../security/SecuritySpecification.md).
-- Database capability roles Media Runtime, hak SQL, dan provisioning login: dokumen ini — Spesifikasi Runtime Media dan [Provisioning Media Runtime](./RuntimeOperations.md).
+- Database capability roles Media Runtime, hak SQL, dan provisioning login: dokumen ini — Spesifikasi Runtime Media dan [Provisioning dan Konfigurasi Runtime](#provisioning-dan-konfigurasi-runtime).
 - Tidak ada service account/deployment worker terpisah per job pada baseline modular monolith, kecuali batas proses independen benar-benar diputuskan melalui perubahan arsitektur.
 
 **Pemeriksaan operasional sebelum aktivasi:** buktikan worker hanya dimulai dari trusted bootstrap; principal dari request/header/body/queue payload ditolak; handler membatasi capability dan resource scope; credential DB tidak dibagikan lintas workload; serta negative cross-installation access gagal. Simpan hasil uji pada evidence go-live, bukan menyalin policy identity ke dokumen ini.
@@ -1941,11 +1941,11 @@ Nilai berikut dipilih dan disetujui pada tingkat instalasi/deployment; daftar in
 - Variabel environment Identity, trusted proxy, Origin/CSRF, dan provider callback security dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) — Spesifikasi Implementasi Identitas dan Keamanan.
 - Installation/workload boundary dan isolasi deployment per klien dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) — Arsitektur Sistem Backend.
 - Restore-time enforcement, Finance evidence archive reconciliation, dan batas backup immutable dimiliki Spesifikasi Backup dan Recovery.
-- Urutan migration serta aktivasi MediaAsset/worker dimiliki dokumen ini — [Spesifikasi Runtime Media](../runtime/RuntimeOperations.md) dan [Panduan Provisioning Media Runtime](./RuntimeOperations.md).
+- Urutan migration serta aktivasi MediaAsset/worker dimiliki dokumen ini — [Spesifikasi Runtime Media](../runtime/RuntimeOperations.md) dan [Provisioning dan Konfigurasi Runtime](#provisioning-dan-konfigurasi-runtime).
 - Lifecycle checkout, Booking, participant, payment expiry dan late-payment reconciliation dimiliki [Spesifikasi Runtime Booking](../runtime/RuntimeOperations.md).
 - CMS revision/publish, Team Directory, public projection, dan CMS activation boundary dimiliki [Spesifikasi Runtime CMS](../runtime/RuntimeOperations.md).
-- Exceptional refund payout, proof lifecycle, dan batas shared Media Runtime dimiliki [Spesifikasi Refund dan Payout Exceptions](../runtime/RuntimeOperations.md).
-- Finance statement importer CLI, workload identity, normalized input, idempotency, dan audit dimiliki [Finance Reconciliation Importer](./RuntimeOperations.md).
+- Exceptional refund payout, proof lifecycle, dan batas shared Media Runtime dimiliki [Refund dan Pengecualian Payout](#refund-dan-pengecualian-payout).
+- Finance statement importer CLI, workload identity, normalized input, idempotency, dan audit dimiliki [Importer Rekonsiliasi Finance](#importer-rekonsiliasi-finance).
 - Backup/recovery recovery-set, backup CLI, restore quarantine, dan post-restore reconciliation dimiliki [Spesifikasi Backup dan Recovery](./RuntimeOperations.md).
 - Go-live evidence yang wajib dikumpulkan sebelum traffic dibuka: proxy spoof tests pada jalur langsung dan melalui trusted proxy; CSRF browser E2E; trusted `SYSTEM_WORKER` bootstrap, caller-supplied principal rejection, capability/resource scope per handler, dan Media SQL capability grants; provider signature/secret rotation; negative cross-installation access; serta verifikasi DB/storage/secret isolation antar dua instalasi synthetic. CI unit tests saja bukan bukti bahwa seluruh kontrol ini tersedia.
 
