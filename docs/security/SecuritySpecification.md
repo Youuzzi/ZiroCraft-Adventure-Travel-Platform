@@ -511,7 +511,7 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 
 Materi schema abstraction memiliki pemilik terpisah: model/ownership roster di [Model Domain](../domain/DomainModel.md); field, physical schema, dan migration preflight di [Database Schema](../database/DatabaseSchema.md). dokumen ini tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Desain field tidak boleh ditafsirkan sebagai bukti implementasi; status source dan environment berada pada `ImplementationProgress.md`.
 
-## 15. Security cross-reference dan pemilik tindak lanjut
+## 15. Keterkaitan keamanan dan pemilik tindak lanjut
 
 Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, incident response, serta retention/privacy mengikuti pemilik domain dan operasi yang ditetapkan di bawah; status aktivitas operasional tetap dibuktikan pada `ImplementationProgress.md`.
 
@@ -669,7 +669,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `payment.submission.read` / `payment.submission.proof.read` / `payment.submission.verify` | Generic manual-payment extension only | Tidak diberikan/diaktifkan pada NUN V1 Midtrans; tidak ada endpoint customer upload atau Admin proof verification untuk pembayaran pelanggan |
 | `payment.transaction.read` | Membaca transaksi Midtrans yang diakui untuk audit Finance | Booking/obligation scope; provider/order reference, stage, amount, currency, receivedAt, status pengakuan; no raw webhook payload, secret, atau full PII; read-only dan AuditEvent untuk sensitive detail sesuai policy |
 | `payment.exception.read` | Membaca dana yang belum dapat diakui sebagai PaymentTransaction | ; scope Booking/PaymentObligation/receipt, masking PII, audit |
-| `payment.exception.resolve` | Mencatat aplikasi receipt, membuat/memfinalisasi return payout attempt (PENDING/UNKNOWN/SUCCEEDED/FAILED), dan resolusi exception/unapplied receipt | ..019; fresh step-up, reason, source evidence, Idempotency-Key, proof intent claim attempt-scoped, audit; tidak otomatis memberi izin mengubah fakta penerimaan dana |
+| `payment.exception.resolve` | Mencatat penerapan dana masuk, membuat atau menyelesaikan percobaan pengembalian dana (PENDING/UNKNOWN/SUCCEEDED/FAILED), dan menyelesaikan exception atau dana yang belum teralokasi | Wajib step-up MFA terbaru, alasan, bukti sumber, Idempotency-Key, klaim proof intent yang terikat pada attempt, dan audit; tidak memberi izin untuk mengubah fakta penerimaan dana |
 | `payment.exception.proof.read` | Membaca binary bukti pengembalian dana dari PaymentException | Exception scope; fresh step-up, reason, AuditEvent; tidak otomatis memberi akses Refund payout proof lain |
 | `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
 | `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
@@ -899,7 +899,7 @@ Existing source-specific permissions remain canonical; no generic archive-read p
 
 ### MediaAsset lifecycle authorization boundary
 
-No new permission is introduced for cleanup, archive, or storage operations; these are internal workload identities only. Existing domain permissions remain the only way to upload, attach, promote, or read proof. Application commands must enforce the shared asset-wide gate under MediaAsset FOR UPDATE: reject association, claim, publish, MakeMediaPublic, or public delivery when storage_delete_reserved_at, storage_delete_started_at, or storage_deleted_at is non-null. The caller cannot supply or change these fields, object version, archive generation, storage key, or Outbox state. MakeMediaPublic may clear only public_delivery_blocked_at after its existing owner/CLEAN/step-up checks; it never clears a deletion latch.
+Tidak ada permission baru untuk operasi cleanup, arsip, atau penyimpanan; operasi tersebut hanya dijalankan oleh identitas workload internal. Permission domain yang sudah ada tetap menjadi satu-satunya cara untuk mengunggah, mengaitkan, mempromosikan, atau membaca bukti. Perintah aplikasi wajib menegakkan gerbang seluruh asosiasi asset dengan mengunci MediaAsset (`FOR UPDATE`): tolak asosiasi, claim, publikasi, MakeMediaPublic, atau delivery publik jika `storage_delete_reserved_at`, `storage_delete_started_at`, atau `storage_deleted_at` tidak NULL. Pemanggil tidak boleh mengirim atau mengubah field tersebut, versi object, generasi arsip, storage key, maupun status Outbox. MakeMediaPublic hanya boleh menghapus `public_delivery_blocked_at` setelah pemeriksaan owner, status CLEAN, dan step-up yang berlaku; operasi ini tidak pernah menghapus deletion latch.
 
 Finance proof read resolution stays source-specific and read-only. Before delete-start, serve only the exact pinned live object. At/after delete-start, serve only a VERIFIED archive generation matching MediaAsset ID and pinned source version; if unavailable, fail closed. After storage_deleted_at, never fallback to the original object. Require existing source-specific permission, exact source scope, fresh MFA, reason/purpose, and AuditEvent. No finance metadata/report/export grant permits binary or archive access.
 
@@ -927,7 +927,7 @@ Purpose V1 yang direkomendasikan:
 
 ### 2. Baseline fisik terverifikasi
 
-Audit dilakukan pada `packages/database/prisma/schema.prisma`, `20261205080000_initial_schema/migration.sql`, `20261205090000_integrity_constraints/migration.sql`, [CMS Publication, Versioning, and Media Audit](../runtime/RuntimeOperations.md), [CMS Runtime Specification](../runtime/RuntimeOperations.md), dan [Backend Authorization Matrix](#kontrol-akses-dan-matriks-otorisasi).
+Audit dilakukan pada `packages/database/prisma/schema.prisma`, `20261205080000_initial_schema/migration.sql`, `20261205090000_integrity_constraints/migration.sql`, [Aturan publikasi CMS, versioning, dan media](../runtime/RuntimeOperations.md), [CMS Runtime Specification](../runtime/RuntimeOperations.md), dan [Matriks otorisasi](#kontrol-akses-dan-matriks-otorisasi).
 
 #### 2.1 MediaAsset pada baseline sebelum isolasi tujuan media
 
@@ -1370,7 +1370,7 @@ V1 accepted content:
 - Validasi extension, MIME yang dinyatakan, dan hasil sniffing konten secara terpisah; tolak bila tidak cocok. Sanitasi nama file; storage key harus acak dan dibuat server. Hapus metadata EXIF/lokasi gambar dan buat varian gambar yang aman untuk delivery. PDF dengan active content, file tertanam, proteksi password, struktur rusak, atau ancaman hasil scanner harus ditolak/dikarantina.
 - HEIC stays disabled; enabling it requires verified decoder + scanner support and a separately approved change proposal.
 
-Provider-neutral MediaStoragePort must implement:
+`MediaStoragePort` yang tidak bergantung pada vendor harus menerapkan kontrak berikut:
 1. `createUploadTarget`: target quarantine privat untuk satu object, write-only, kedaluwarsa 15 menit, tanpa izin list/read/overwrite.
 2. verifyUploadedObject: server-side object existence, byte count, checksum, sniffed MIME, and immutable object/version verification.
 3. readObjectForScan: exact verified object bytes, worker-only credential.
@@ -1474,15 +1474,15 @@ PR implementasi wajib mengikuti dokumen ini dan tidak boleh mengubahnya sebagai 
 ### 12. Dokumen kanonis terkait
 
 - [CMS Publication, Versioning, and Media Audit](../runtime/RuntimeOperations.md)
-- [CMS Runtime Implementation Specification](../runtime/RuntimeOperations.md)
+- [Runtime CMS](../runtime/RuntimeOperations.md)
 - [Backend Authorization Matrix](#kontrol-akses-dan-matriks-otorisasi)
-- [PostgreSQL Logical Schema](../domain/DomainModel.md)
-- [PostgreSQL Data Dictionary](../database/DatabaseSchema.md)
-- [Schema Gap Resolution Blueprint](../database/DatabaseSchema.md)
-- [PostgreSQL DDL Design](../database/DatabaseSchema.md) untuk physical schema; [Pengujian dan Rilis](../testing/TestingAndRelease.md) untuk acceptance/release gate; status progres pada [Progress Implementasi (T)](../implementation/ImplementationProgress.md).
-- [Booking/Payment API Contracts](../api/APIContracts.md)
-- [Operations/Finance API Contracts](../api/APIContracts.md)
-- [Backend Transaction Specifications](../domain/DomainModel.md)
+- [Model domain dan relasi logis](../domain/DomainModel.md)
+- [Data dictionary dan skema fisik](../database/DatabaseSchema.md)
+- [Batas dan rekonsiliasi skema](../database/DatabaseSchema.md)
+- [Desain fisik dan migrasi database](../database/DatabaseSchema.md) untuk physical schema; [Pengujian dan Rilis](../testing/TestingAndRelease.md) untuk acceptance/release gate; status progres pada [Progress Implementasi](../implementation/ImplementationProgress.md).
+- [Kontrak API Booking dan Payment](../api/APIContracts.md)
+- [Kontrak API Operations dan Finance](../api/APIContracts.md)
+- [Aturan transaksi domain](../domain/DomainModel.md)
 
 
 ### 13. Hasil audit SQL preflight dan migration aktual (10 Desember 2026)
@@ -1505,6 +1505,6 @@ Preflight wajib membedakan bukti database dari bukti object storage:
 
 Kontrak schema saat ini memuat sepuluh MediaAsset association/reference paths: satu relasi upload intent, enam asosiasi CMS/Catalog termasuk Team Directory, dan tiga sumber finansial (PaymentSubmission, RefundPayout, Expense). Enam asosiasi CMS/Catalog menggunakan purpose-association triggers. Sebelum Team Directory, baseline memiliki sembilan paths dan lima purpose-association triggers. Secara terpisah, migration isolasi tujuan media baseline membuat 13 trigger yang diperiksa catalog assertion: lima purpose-association, tiga asset/upload-intent lifecycle/immutability/visibility, tiga financial-claim, dan dua deferred integrity/claimed-source. Trigger lifecycle/pointer/publication khusus Team merupakan tambahan tersendiri. PaymentException typed claim target memperluas validasi finansial, bukan purpose-association trigger atau association path CMS/Catalog.
 
-### Finance evidence retention handoff
+### Serah terima retensi bukti keuangan
 
-CLAIMED REFUND_PROOF and EXPENSE_ATTACHMENT are not eligible for isolasi tujuan media orphan cleanup. They may enter a separate Finance-owned retention flow only after  source policy and trusted lifecycle eligibility are approved. That flow archives the exact pinned source version to private encrypted storage, verifies archive integrity and every typed Finance FK consumer, and preserves the original MediaAsset row as a metadata tombstone. Finance source FKs are never nulled. Legal Hold blocks detachment and destructive cleanup; unresolved legacy hold mapping remains quarantine/no-action. See Data Dictionary, DDL Design, Transaction Specification §19, and ..004.
+Bukti `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` berstatus CLAIMED tidak termasuk kandidat pembersihan orphan Media. Keduanya hanya dapat masuk ke alur retensi terpisah yang dimiliki Finance setelah kebijakan sumber dan kelayakan lifecycle disetujui. Alur tersebut mengarsipkan versi sumber yang telah dipatok ke penyimpanan privat terenkripsi, memverifikasi integritas arsip dan seluruh relasi FK Finance bertipe, serta mempertahankan baris MediaAsset asli sebagai tombstone metadata. FK sumber Finance tidak boleh dikosongkan. Legal Hold menghentikan pelepasan relasi dan pembersihan destruktif; pemetaan hold historis yang belum terselesaikan tetap dikarantina tanpa tindakan. Detail struktur fisik berada pada [Database Schema](../database/DatabaseSchema.md), invariant transaksi pada [Model Domain](../domain/DomainModel.md), dan alur operasional pada [Operasional Runtime](../runtime/RuntimeOperations.md).
