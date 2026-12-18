@@ -5,7 +5,7 @@
 
 > **Gerbang wajib:** pekerjaan runtime modul bisnis belum boleh dimulai sampai audit seluruh dokumentasi selesai, seluruh modul memiliki spesifikasi Product/Business, Domain, Database, API, Application/Integration, Security, dan Testing/Acceptance yang saling konsisten, serta dokumen otoritatif disetujui. Rencana ini adalah urutan implementasi setelah tahap Docs-First ditutup; bukan izin untuk mulai coding sekarang.
 
-> **Status tracking:** tabel workstream dan urutan di dokumen ini merupakan rencana/provenance sumber, bukan tracker progres aktif. Status/evidence berjalan berada pada [Implementation Progress Checklist](./implementation-progress-checklist.md). Workplan tetap dipertahankan sebagai sumber sequencing yang dirujuk blueprint; sumber ini tetap `PARTIAL` pada crosswalk.
+> **Status tracking:** tabel workstream dan urutan di dokumen ini merupakan rencana/provenance sumber, bukan tracker progres aktif. Status/evidence berjalan berada pada [Implementation Progress Checklist](./ImplementationProgress.md). Workplan tetap dipertahankan sebagai sumber sequencing yang dirujuk blueprint; sumber ini tetap `PARTIAL` pada crosswalk.
 
 Dokumen ini menjadi peta kerja implementasi V1 berdasarkan schema PostgreSQL yang sudah ada, kontrak domain/API, dan keputusan bisnis yang telah dikonfirmasi. Keberadaan schema atau dokumen tidak berarti runtime bisnis sudah tersedia.
 
@@ -89,15 +89,15 @@ Urutan ini membedakan pekerjaan yang telah masuk `main`, implementasi yang berad
 
 ## 7. Sumber utama
 
-- [Register Keputusan Bisnis NUN ADVENTURE V1](../business/client-decisions-and-open-items.md)
+- [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessDecisions.md)
 - [Register Audit dan Kematangan Dokumentasi](../documentation-audit-register.md)
 - [Blueprint Resolusi Kesenjangan Schema](./schema-gap-resolution-blueprint.md)
 - [Matriks Kesiapan Implementasi](./implementation-readiness-matrix.md)
-- [Desain Booking dan Checkout Publik SG-001](./booking-public-checkout-design.md)
-- [Model Operasional V1](../business/business-workflows.md)
-- [Spesifikasi Roster Kru Departure Sederhana SG-004](./departure-crew-roster-specification.md)
-- [Desain Isolasi Purpose Media SG-008](./cms-media-purpose-isolation-design.md)
-- [Logical Schema PostgreSQL](../domain/postgresql-logical-schema.md)
-- [Data Dictionary PostgreSQL](../domain/postgresql-data-dictionary.md)
-- [Desain DDL PostgreSQL](../domain/postgresql-ddl-design.md)
-- [Spesifikasi Transaksi](../domain/transaction-specifications.md)
+- [Desain Booking dan Checkout Publik SG-001](../runtime/BookingRuntime.md)
+- [Model Operasional V1](../business/BusinessRules.md)
+- [Spesifikasi Roster Kru Departure Sederhana SG-004](../api/OperationsFinanceAPI.md)
+- [Desain Isolasi Purpose Media SG-008](../security/MediaAccessRules.md)
+- [Logical Schema PostgreSQL](../domain/DomainModel.md)
+- [Data Dictionary PostgreSQL](../database/DataDictionary.md)
+- [Desain DDL PostgreSQL](../database/DatabaseDesign.md)
+- [Spesifikasi Transaksi](../domain/TransactionRules.md)
