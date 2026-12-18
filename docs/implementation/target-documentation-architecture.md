@@ -1221,6 +1221,8 @@ Seluruh **71 dokumen aktual** dipetakan satu kali. Acceptance criteria `AC-MAP` 
 
 
 
+> **Catatan tracker:** bagian ini dan checklist tertanam di bawah adalah artefak desain/snapshot historis. Tracker progres aktif saat ini hanya [ImplementationProgress.md](./ImplementationProgress.md). Jangan memperbarui checklist tertanam atau menggunakan status historisnya sebagai progres terkini.
+
 ## 8. Implementation Progress Checklist Design
 
 
@@ -1866,6 +1868,8 @@ Preflight awal dan persetujuan arsitektur adalah catatan historis. Pada checkpoi
 
 
 
+
+> **Catatan versi path:** §6.1–§6.2 adalah rekaman crosswalk historis atas path sumber dan target pada saat konsolidasi. Branch ini kemudian melakukan rename ke PascalCase dan reorganisasi folder. Karena itu, kolom `Target path` pada tabel historis tidak selalu merupakan path fisik terkini; gunakan [Peta Dokumentasi](../README.md) untuk nama/path kanonis saat ini. Disposition `KEEP AS HISTORICAL`, `KEEP AS SUPPORTING`, serta sumber PARTIAL tetap mengikuti catatan approval di bawah.
 
 ## 6.1 Execution Crosswalk
 
