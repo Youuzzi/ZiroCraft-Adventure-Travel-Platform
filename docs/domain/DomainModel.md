@@ -138,10 +138,10 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
 | PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
-| PublicPrivateTripRequestAccessGrant | Persistence M2A milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
+| PublicPrivateTripRequestAccessGrant | Persistence migrasi capability akses publik milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
-| PublicBookingAccessGrant | Persistence M2A milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
+| PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
 | BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
 | BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
@@ -201,7 +201,7 @@ Manifest operasional merupakan query/view dari BookingParticipant yang dialokasi
 | FinanceReportExportJob (target additive) | Job ekspor report dengan snapshot requester/scope/filter/metric immutable, idempotency, DB-time lease/fencing, artifact privat terenkripsi, requester-only access, dan expiry; lifecycle terpisah dari MediaAsset/FinanceEvidenceArchive |
 | FinanceEvidenceArchive (target additive) | Generasi arsip privat terenkripsi dan version-pinned untuk MediaAsset; checksum/byte length/MIME diverifikasi; hanya VERIFIED exact source version yang boleh mendukung proof read/original cleanup; tidak ada public URL |
 | FinanceEvidenceArchiveSource (target additive) | Mapping immutable dengan tepat satu typed Finance source FK (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense); composite identity membuktikan source menunjuk MediaAsset yang sama; ON DELETE RESTRICT |
-| ReconciliationRecord (M3C typed-source refinement) | Snapshot/match append-only dengan tepat satu typed canonical source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line identity unik, cumulative source ceiling, dan full reversal append-only |
+| ReconciliationRecord (penyempurnaan sumber rekonsiliasi bertipe typed-source refinement) | Snapshot/match append-only dengan tepat satu typed canonical source: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; statement-line identity unik, cumulative source ceiling, dan full reversal append-only |
 
 Finance membaca fakta pembayaran melalui kontrak Payment. ReconciliationRecord mengikat tepat satu dari empat typed canonical source: PaymentTransaction untuk inflow, RefundPayout sukses untuk refund outflow normal, RefundPayoutException VERIFIED untuk exceptional refund cash-out, atau PaymentExceptionResolution RETURN_FUNDS finalized untuk exception-return outflow. PaymentException receipt/queue dan payout attempt PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE bukan cash fact. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Pada NUN V1, Midtrans callback/Get Status tervalidasi adalah sumber pengakuan transaksi; tidak ada PaymentSubmission atau PAYMENT_PROOF MediaAsset untuk pelanggan. Refund payout evidence dan Expense attachment tetap merupakan media privat terpisah. Cakupan kas/bank dan rekonsiliasi rinci berada di luar V1; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
@@ -281,7 +281,7 @@ PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasi
 
 ## Implikasi keputusan bisnis pada model domain
 
-Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.md) adalah satu-satunya sumber kebijakan NUN. D3 hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
+Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.md) adalah satu-satunya sumber kebijakan NUN. Dokumen ini hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
 
 - Open Trip dan Private Trip tetap merupakan model partisipasi yang berbeda dari format pengalaman seperti Camping dan One Day Trip.
 - Satu Booking memiliki satu produk utama, satu Departure, satu sumber harga (PricePackage atau PrivateTripOffer), satu PaymentObligation agregat, banyak BookingParticipant, dan snapshot transaksi yang immutable.
@@ -637,7 +637,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 ### 4. Rujukan keputusan bisnis dan onboarding
 
-Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessRules.md). D3 tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada Pengujian dan Rilis dan tracker T; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
+Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessRules.md). Dokumen ini tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada Pengujian dan Rilis dan tracker `ImplementationProgress.md`; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
 
 ### 5. Aturan transisi implementasi
 
@@ -1295,11 +1295,11 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 ### 19. Kepemilikan keputusan dan batas kontrak
 
-Keputusan komersial dan batas operasional NUN dimiliki [Aturan Bisnis](../business/BusinessRules.md); model aggregate, state, dan pemilik data dimiliki [Domain Model Model Domain](./DomainModel.md); dokumen ini menetapkan transaction context, isolation, lock order, idempotency, rollback, dan concurrency. Physical schema/FK/constraint/migration dimiliki Database Schema; route/DTO/error/permission API dimiliki Kontrak API; module boundary dan Outbox envelope dimiliki Arsitektur Sistem; frontend contract Spesifikasi Frontend; privacy/security Spesifikasi Keamanan; worker/storage/deployment runtime Operasional Runtime; ID skenario pengujian, acceptance, dan release gate Pengujian dan Rilis. Peta pemilik keputusan lintas domain berada di [Pengujian dan Rilis §17.2.1](../testing/TestingStrategy.md).
+Keputusan komersial dan batas operasional NUN dimiliki [Aturan Bisnis](../business/BusinessRules.md); model aggregate, state, dan pemilik data dimiliki [Model Domain](./DomainModel.md); dokumen ini menetapkan transaction context, isolation, lock order, idempotency, rollback, dan concurrency. Physical schema/FK/constraint/migration dimiliki Database Schema; route/DTO/error/permission API dimiliki Kontrak API; module boundary dan Outbox envelope dimiliki Arsitektur Sistem; frontend contract Spesifikasi Frontend; privacy/security Spesifikasi Keamanan; worker/storage/deployment runtime Operasional Runtime; ID skenario pengujian, acceptance, dan release gate Pengujian dan Rilis. Peta pemilik keputusan lintas domain berada di [Pengujian dan Rilis §17.2.1](../testing/TestingStrategy.md).
 
 PrivateTripRequest/Offer tidak menahan kapasitas; GROUP allocation dibuat ketika Offer diterima dan Booking dikonversi dalam satu transaction context. Expiry transaksi provider mengikuti konfigurasi/response Midtrans yang diverifikasi, sedangkan business deadline tetap mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Tidak ada provider/HTTP/email/WhatsApp/scanner/object-storage call saat PostgreSQL transaction lock masih ditahan; Outbox mencatat efek setelah commit.
 
 ### 20. Acceptance dan bukti
 
-ID skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki Pengujian dan Rilis. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada T.
+ID skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki Pengujian dan Rilis. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada `ImplementationProgress.md`.
 
