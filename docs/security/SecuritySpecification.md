@@ -135,7 +135,7 @@ Kontrak `POST /auth/mfa/recovery/rotate` dibatasi pada authenticated self-sessio
 
 Minimal operations requiring step-up:
 - Role grant/revoke and staff disable/suspend.
-- Recovery-code rotation for the current user requires same-session fresh TOTP step-up. MFA credential revoke/replace is not a V1 Admin operation; it remains blocked until the independent policy gate in §11.3 is approved.
+- Rotasi recovery code oleh pengguna yang sedang login mewajibkan TOTP step-up terbaru pada session yang sama. Pencabutan/penggantian kredensial MFA bukan operasi Admin V1; tindakan tersebut tetap diblokir sampai gerbang kebijakan terpisah pada §11.3 disetujui.
 - Payment verification.
 - Refund approval dan payout.
 - Sensitive participant full identity access (`participant.identity.read_full`). Privacy access fulfillment yang mencakup full identity mewarisi permission dan fresh step-up ini.
@@ -894,14 +894,14 @@ CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list
 
 ### Finance evidence archive-backed binary access
 
-Existing source-specific permissions remain canonical; no generic archive-read permission is introduced. payment.exception.proof.read, payment.refund.payout.proof.read, payment.refund.payout.exception.proof.read, and finance.expense.attachment.read authorize only their own typed source scope. Every binary read requires fresh MFA step-up, reason/purpose, and AuditEvent, including Expense attachment reads. The service resolves the source MediaAsset internally and may serve only its live pinned object or its VERIFIED FinanceEvidenceArchive. A tombstoned original without a valid archive, an integrity mismatch, or a source-scope mismatch fails closed. Finance read/metadata/report/export permissions never grant binary access, archive locator access, or storage-key visibility. No archive-specific endpoint/permission or public URL is exposed.
+Permission spesifik sumber yang sudah ada tetap menjadi acuan; tidak ditambahkan permission baca arsip generik. `payment.exception.proof.read`, `payment.refund.payout.proof.read`, `payment.refund.payout.exception.proof.read`, dan `finance.expense.attachment.read` hanya mengizinkan akses pada cakupan sumber bertipe masing-masing. Setiap pembacaan binary mewajibkan MFA step-up terbaru, alasan/purpose, dan `AuditEvent`, termasuk pembacaan lampiran Expense. Service mencari `MediaAsset` sumber secara internal dan hanya boleh menyajikan objek live yang versinya telah dipatok atau `FinanceEvidenceArchive` berstatus `VERIFIED`. Jika objek asli sudah menjadi tombstone tanpa arsip valid, integritas tidak cocok, atau cakupan sumber tidak sesuai, akses harus ditolak secara fail-closed. Permission baca/metadata/laporan/ekspor Finance tidak pernah memberikan akses binary, akses locator arsip, atau visibilitas storage key. Tidak ada endpoint/permission khusus arsip atau URL publik yang diekspos.
 
 
 ### MediaAsset lifecycle authorization boundary
 
 Tidak ada permission baru untuk operasi cleanup, arsip, atau penyimpanan; operasi tersebut hanya dijalankan oleh identitas workload internal. Permission domain yang sudah ada tetap menjadi satu-satunya cara untuk mengunggah, mengaitkan, mempromosikan, atau membaca bukti. Perintah aplikasi wajib menegakkan gerbang seluruh asosiasi asset dengan mengunci MediaAsset (`FOR UPDATE`): tolak asosiasi, claim, publikasi, MakeMediaPublic, atau delivery publik jika `storage_delete_reserved_at`, `storage_delete_started_at`, atau `storage_deleted_at` tidak NULL. Pemanggil tidak boleh mengirim atau mengubah field tersebut, versi object, generasi arsip, storage key, maupun status Outbox. MakeMediaPublic hanya boleh menghapus `public_delivery_blocked_at` setelah pemeriksaan owner, status CLEAN, dan step-up yang berlaku; operasi ini tidak pernah menghapus deletion latch.
 
-Finance proof read resolution stays source-specific and read-only. Before delete-start, serve only the exact pinned live object. At/after delete-start, serve only a VERIFIED archive generation matching MediaAsset ID and pinned source version; if unavailable, fail closed. After storage_deleted_at, never fallback to the original object. Require existing source-specific permission, exact source scope, fresh MFA, reason/purpose, and AuditEvent. No finance metadata/report/export grant permits binary or archive access.
+Resolusi pembacaan bukti Finance tetap spesifik terhadap sumber dan bersifat read-only. Sebelum `delete-start`, hanya objek live dengan versi yang tepat dan telah dipatok yang boleh disajikan. Pada/setelah `delete-start`, hanya generasi arsip `VERIFIED` yang cocok dengan ID MediaAsset dan versi sumber yang dipatok yang boleh disajikan; jika tidak tersedia, akses harus ditolak secara fail-closed. Setelah `storage_deleted_at` terisi, sistem tidak boleh kembali menyajikan objek asli. Akses mewajibkan permission sumber yang sudah ada, cakupan sumber yang tepat, MFA terbaru, alasan/purpose, dan `AuditEvent`. Grant metadata/laporan/ekspor Finance tidak mengizinkan akses binary atau arsip.
 
 ## Keamanan Media dan Isolasi Tujuan
 
