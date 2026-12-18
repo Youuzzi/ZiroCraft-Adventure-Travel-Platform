@@ -291,7 +291,7 @@ Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katal
 ### CrewProfile administrative lifecycle skenario penerimaan
 
 | Area | Acceptance criteria |
-|---|---|---|
+|---|---|
 | API + PostgreSQL | Create/update/deactivate require installation-scoped `crew.manage` and `Idempotency-Key`; update additionally requires `expectedVersion`; exact replay returns first result without duplicate AuditEvent; same key/different payload conflicts; stale version conflicts without overwriting latest profile; unknown profile IDs are denied |
 | API/keamanan | `GET /admin/crew` and roster responses mask/omit `phonePrivate`; only `GET /admin/crew/{crewProfileId}/private-contact` with installation-scoped `crew.pii.read`, exact `departureId`, reason, and active `DepartureCrewRosterEntry` for that Departure may return private phone; access writes AuditEvent; deny missing permission/reason, inactive/no roster link, or mismatched Departure |
 
@@ -1707,7 +1707,7 @@ Bagian ini adalah pemilik acceptance frontend. [Spesifikasi Frontend](../fronten
 ### 19.2 Admin Identity, Staff Directory, dan RBAC
 
 | Skenario | Hasil wajib |
-|---|---|---|
+|---|---|
 | Login dengan MFA aktif | Dashboard tidak terbuka sebelum challenge berhasil |
 | Password reset request untuk email ada/tidak ada | Pesan UI generik identik; tidak ada account enumeration |
 | Password reset berhasil | Session dicabut; MFA tetap aktif; login ulang diwajibkan |
