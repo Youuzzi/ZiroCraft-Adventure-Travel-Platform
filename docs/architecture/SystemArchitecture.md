@@ -796,10 +796,10 @@ Jangan menyimpulkan implementasi lengkap hanya karena tabel, endpoint, atau ID s
 ### 3. Traceability setiap domain
 
 Design package references:
-- checkout dan identitas peserta Booking/Checkout: [dokumen domain terkait Business Workflows](../business/BusinessRules.md), [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Booking/Payment API](../api/APIContracts.md), dan [dokumen domain terkait Frontend](../frontend/FrontendGuide.md).
+- checkout dan identitas peserta Booking/Checkout: [dokumen domain terkait Business Workflows](../business/BusinessRules.md), [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Booking/Payment API](../api/APIContracts.md), dan [dokumen domain terkait Frontend](../frontend/FrontendSpecification.md).
 - isolasi tujuan media Media: [dokumen domain terkait CMS Media Purpose Isolation](../security/SecuritySpecification.md) dan [dokumen domain terkait Media Runtime](../runtime/RuntimeOperations.md).
 - Operational Model: [dokumen domain terkait Business Workflows](../business/BusinessRules.md).
-- roster kru Crew Roster: [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Operations API](../api/APIContracts.md), [dokumen domain terkait Backend Use Cases](./SystemArchitecture.md), dan [dokumen domain terkait Frontend](../frontend/FrontendGuide.md).
+- roster kru Crew Roster: [dokumen domain terkait Domain Model](../domain/DomainModel.md), [dokumen domain terkait Operations API](../api/APIContracts.md), [dokumen domain terkait Backend Use Cases](./SystemArchitecture.md), dan [dokumen domain terkait Frontend](../frontend/FrontendSpecification.md).
 
 | Use case ID | Aggregate / model owner (Prisma) | Target application boundary | API / entry point | Permission / scope | ID skenario pengujian references |
 |---|---|---|---|---|---|
