@@ -24,6 +24,14 @@ DECLARE
     'cms.team_member.archive',
     'cms.team_member.reorder'
   ];
+  source_permissions TEXT[] := ARRAY[
+    'cms.navigation.read',
+    'cms.navigation.manage',
+    'cms.faq.read',
+    'cms.faq.manage',
+    'cms.gallery.read',
+    'cms.gallery.manage'
+  ];
   missing_count INTEGER;
 BEGIN
   SELECT id INTO owner_role_id FROM roles WHERE code = 'OWNER' AND is_system = true;
@@ -50,6 +58,30 @@ BEGIN
     )
   ) THEN
     RAISE EXCEPTION 'Owner must receive the complete CMS/Media baseline permission set';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(source_permissions) AS expected(code)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM role_permissions grant_row
+      INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+      WHERE grant_row.role_id = owner_role_id AND permission.code = expected.code
+    )
+  ) THEN
+    RAISE EXCEPTION 'Owner must receive all Navigation, FAQ, and Gallery source permissions';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(source_permissions) AS expected(code)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM role_permissions grant_row
+      INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+      WHERE grant_row.role_id = admin_role_id AND permission.code = expected.code
+    )
+  ) THEN
+    RAISE EXCEPTION 'Admin must receive all Navigation, FAQ, and Gallery source permissions';
   END IF;
 
   IF EXISTS (
