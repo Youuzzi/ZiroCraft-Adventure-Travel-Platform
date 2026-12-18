@@ -1,6 +1,6 @@
 # Audit Publikasi CMS, Versi Konten, dan Siklus Hidup Media
 
-> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile schema/migration serta Admin/Public backend lifecycle tersedia pada branch PR #137, belum pada `main` sebelum merge; aturan dan batasnya dirinci terpisah di bawah. Persyaratan UI, staging, dan E2E dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../implementation/cms-runtime-implementation-specification.md).
+> Invariant Page, SiteConfiguration, dan Catalog telah diaudit terhadap Prisma/migration baseline. TeamMemberProfile schema/migration serta Admin/Public backend lifecycle tersedia pada branch PR #137, belum pada `main` sebelum merge; aturan dan batasnya dirinci terpisah di bawah. Persyaratan UI, staging, dan E2E dijelaskan pada [Spesifikasi Implementasi Runtime CMS](../runtime/CMSRuntime.md).
 
 ## 1. Model dan ownership yang berlaku
 
@@ -56,7 +56,7 @@
 
 ## 5. Lifecycle media dan paparan publik
 
-> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../implementation/cms-media-purpose-isolation-design.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
+> Klasifikasi dan rancangan migration kanonis SG-008: [SG-008 — Desain Isolasi Purpose Media CMS dan Domain V1](../security/MediaAccessRules.md). CMS dan Catalog memakai purpose terpisah; aturan public delivery mengikuti pemilik data.
 
 - MediaAsset.storage_key adalah opaque storage identifier, bukan URL publik.
 - Binary disimpan pada object storage; PostgreSQL hanya menyimpan metadata.
