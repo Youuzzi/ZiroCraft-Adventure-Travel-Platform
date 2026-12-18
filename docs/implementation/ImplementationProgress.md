@@ -1,6 +1,6 @@
 # Progress Implementasi NUN ADVENTURE V1
 
-Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keputusan, invariant, kontrak, dan acceptance dimiliki dokumen domain D1–D10; T hanya mencatat status pekerjaan dan evidence aktual.
+Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keputusan, invariant, kontrak, dan acceptance dimiliki 10 dokumen induk; dokumen ini hanya mencatat progres, dependency, PR/commit, hasil pemeriksaan, evidence aktual, dan blocker.
 
 ## 1. Aturan pencatatan
 
@@ -81,3 +81,26 @@ Urutan dependency lintas workstream:
 `YYYY-MM-DD | status | PR/commit + base..head SHA | tests/checks + hasil | environment | reviewer/approval | blocker tersisa`
 
 Gunakan kata `merged` hanya bila merge tercatat pada branch target. PR, commit, migration, CI, dan deployment adalah jenis evidence berbeda dan tidak saling menggantikan.
+
+
+## 7. Gerbang penutupan dokumentasi
+
+Bagian ini mencatat pekerjaan konsolidasi sebelum dokumentasi disahkan. Ini bukan perubahan requirement atau status runtime. Setelah sign-off, bagian ini dapat ditutup; tracker selanjutnya hanya mencatat progres implementasi.
+
+| Pekerjaan | Status | Evidence / catatan |
+|---|---|---|
+| Tetapkan struktur akhir 10 dokumen induk + tracker ini | DISETUJUI | Nama final: `ProductRequirements.md`, `BusinessRules.md`, `DomainModel.md`, `DatabaseSchema.md`, `APIContracts.md`, `SystemArchitecture.md`, `FrontendSpecification.md`, `SecuritySpecification.md`, `RuntimeOperations.md`, dan `TestingAndRelease.md`. |
+| Konsolidasi aturan dan keputusan bisnis | BERJALAN | `BusinessRules.md` telah memuat alur bisnis serta keputusan Owner yang sebelumnya terpisah. Commit `da6feb67fd87bfef242654eb063c50574042c3db`. Dokumen sumber lama masih dipertahankan sementara untuk audit tautan dan kelengkapan; belum dihapus. |
+| Konsolidasi kebutuhan produk | BERJALAN | `ProductRequirements.md` dibuat dari seluruh isi `ProductOverview.md`. Commit `e8d18027dbd951b77659ca9305ffc8c5fd02eeac`. Sumber lama belum dihapus. |
+| Konsolidasi model domain dan transaksi | BELUM DIMULAI | Seluruh aturan, lifecycle, ownership, transaksi, locking, idempotency, dan invariant harus masuk satu dokumen yang dapat berdiri sendiri. |
+| Konsolidasi schema dan database | BELUM DIMULAI | Seluruh field, relasi, constraint, index, trigger, migration, preflight, dan backfill harus dipertahankan. |
+| Konsolidasi kontrak API | BELUM DIMULAI | Seluruh route, DTO, permission, error, dan contoh perilaku harus dipertahankan. |
+| Konsolidasi arsitektur | BELUM DIMULAI | Seluruh module boundary, dependency, use case, integrasi, dan keputusan teknologi harus dipertahankan. |
+| Konsolidasi frontend | BELUM DIMULAI | Seluruh halaman, alur, state UI, aksesibilitas, SEO, dan kontrak integrasi harus dipertahankan. |
+| Konsolidasi keamanan | BELUM DIMULAI | Seluruh kontrol, threat boundary, data sensitif, media access, retention, dan acceptance keamanan harus dipertahankan. |
+| Konsolidasi runtime dan operasi | BELUM DIMULAI | Seluruh detail runtime, konfigurasi, provisioning, backup, recovery, dan runbook harus dipertahankan. |
+| Konsolidasi pengujian dan rilis | BELUM DIMULAI | Seluruh skenario, assertion, traceability, acceptance, readiness, dan release gate harus dipertahankan tanpa kode pekerjaan yang membingungkan. |
+| Bersihkan istilah dan penamaan internal yang tidak membantu audit | BERJALAN | Kode kelompok pekerjaan lama tidak digunakan sebagai struktur dokumen induk. Istilah teknis yang memang bagian kontrak sistem tetap dipertahankan. |
+| Audit tautan, duplikasi, konflik, dan kelengkapan | BELUM DIMULAI | Tidak ada sumber lama yang dihapus sebelum semua isi unik dipetakan dan diverifikasi pada dokumen induk. |
+| Hapus sumber sementara setelah verifikasi | MENUNGGU AUDIT | Penghapusan hanya dilakukan setelah seluruh konten terverifikasi dan dokumentasi final disetujui. |
+| Final review dan sign-off Owner | BELUM DIMULAI | Setelah persetujuan, 10 dokumen induk dibekukan. Perubahan selanjutnya hanya melalui persetujuan khusus; tracker ini menjadi satu-satunya dokumen progres yang rutin diperbarui. |
