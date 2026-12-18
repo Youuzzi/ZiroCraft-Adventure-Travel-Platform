@@ -142,7 +142,7 @@ Setiap operasi pada bagian kontrak endpoint per domain harus menjelaskan, sesuai
 9. PII/data exposure boundary dan audit requirement.
 10. Acceptance/test reference pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
-Nama route, field, enum, permission identifier, dan test ID dipertahankan persis. Perubahan kontrak harus dilakukan pada appendix pemilik, lalu ringkasan parent diperbarui bila standar lintas domain ikut berubah.
+Nama route, field, enum, permission identifier, dan ID skenario pengujian dipertahankan persis. Perubahan kontrak harus dilakukan pada appendix pemilik, lalu ringkasan parent diperbarui bila standar lintas domain ikut berubah.
 
 ## 9. Batas klaim kontrak
 
@@ -250,7 +250,7 @@ Kontrak synchronizer-token berlaku pada seluruh cookie-authenticated mutation; e
 
 ### 6. Batas kepemilikan
 
-Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). ID skenario pengujian, positive/negative route acceptance, dan release gate berada pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source/test evidence, exact SHA, dan tanggal verifikasi berada pada tracker T. Appendix ini mempertahankan endpoint IAM, auth context, dan permission contract untuk integrasi API.
+Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). ID skenario pengujian, positive/negative route acceptance, dan release gate berada pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan tanggal verifikasi berada pada tracker T. Appendix ini mempertahankan endpoint IAM, auth context, dan permission contract untuk integrasi API.
 
 ## Booking, Private Trip, Pembayaran, dan Refund
 
@@ -364,7 +364,7 @@ Contoh response:
 
 Response tidak mengembalikan identity reference lengkap, storage key internal, URL bukti Payment, atau data peserta lain yang tidak dibutuhkan.
 
-Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [Domain Model [Model Domain](../domain/DomainModel.md)](../domain/DomainModel.md).
+Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [Model Domain](../domain/DomainModel.md).
 
 #### 2.2 Membaca Booking
 
@@ -384,7 +384,7 @@ BookingParticipant adalah satu record per orang dengan stable `participant_refer
 
 Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan slot peserta hanya state teknis sementara untuk mengikat satu sesi checkout ke target dan jumlah peserta; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Tidak ada upload authorization untuk dokumen identitas pada V1. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
 
-> Kontrak detail field/keamanan/transaksi: [Business Workflow [Aturan Bisnis](../business/BusinessRules.md)](../business/BusinessRules.md) dan [Domain Model [Model Domain](../domain/DomainModel.md)](../domain/DomainModel.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
+> Kontrak detail field/keamanan/transaksi: [Aturan Bisnis](../business/BusinessRules.md) dan [Model Domain](../domain/DomainModel.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
 
 #### Rujukan endpoint checkout context dan slot peserta
 
@@ -652,7 +652,7 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 
 ### 10. Acceptance ownership
 
-ID skenario pengujian, acceptance scenario, dependency, residual risk, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md) dan tidak dibuka kembali pada appendix API.
+ID skenario pengujian, acceptance scenario, dependency, residual risk, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker T. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md) dan tidak dibuka kembali pada appendix API.
 
 ## CMS, Katalog, Pricing, dan Scheduling
 
@@ -1430,4 +1430,4 @@ Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifi
 
 ### 11. Acceptance dan release evidence
 
-Acceptance scenario, ID skenario pengujian, dependency, residual risk, dan production gate Operations/Finance/Outbox dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Database Schema](../database/DatabaseSchema.md). Status runtime per route, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T.
+Acceptance scenario, ID skenario pengujian, dependency, residual risk, dan production gate Operations/Finance/Outbox dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Database Schema](../database/DatabaseSchema.md). Status runtime per route, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker T.
