@@ -1104,7 +1104,7 @@ Database menegakkan:
 ### 3. API dan otorisasi
 
 | API | Permission | Kontrak pengamanan dan perilaku |
-|---|---|---|---|
+|---|---|---|
 | `GET /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Metadata rekening/reference termasking dan AuditEvent |
 | `POST /admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, Idempotency-Key, reason, AuditEvent |
 | `POST .../{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` | CSRF, fresh MFA step-up, metadata file, intent REFUND_PROOF + RESTRICTED di private quarantine; kegagalan target merevoke intent dan mengantrekan cleanup |
