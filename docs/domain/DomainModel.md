@@ -1,6 +1,6 @@
 # Model Domain dan Aturan Transaksi
 
-> Model domain kanonis V1 untuk aggregate, entity, lifecycle, relasi, data ownership, dan transaction boundary. Domain Model adalah pemilik makna logis dan hubungan antardomain; Data Dictionary/DDL memiliki physical schema, sedangkan API dan runtime memiliki kontrak terpisah.
+> Dokumen ini menjadi sumber utama model domain V1: aggregate, entity, lifecycle, relasi, kepemilikan data, invariant, dan batas transaksi. [Database Schema](../database/DatabaseSchema.md) memiliki struktur fisik; [Kontrak API](../api/APIContracts.md) memiliki endpoint dan DTO; [Operasional Runtime](../runtime/RuntimeOperations.md) menjelaskan pelaksanaan kontrak pada runtime.
 
 ## Tujuan dan batas model
 
