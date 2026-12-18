@@ -1,4 +1,4 @@
-# Domain Model dan Kepemilikan Data
+# Model Domain dan Aturan Transaksi
 
 > Model domain kanonis V1 untuk aggregate, entity, lifecycle, relasi, data ownership, dan transaction boundary. Domain Model adalah pemilik makna logis dan hubungan antardomain; Data Dictionary/DDL memiliki physical schema, sedangkan API dan runtime memiliki kontrak terpisah.
 
@@ -281,7 +281,7 @@ PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasi
 
 ## Implikasi keputusan bisnis pada model domain
 
-Register keputusan bisnis pada D2 adalah satu-satunya sumber status CONFIRMED untuk kebijakan NUN. D3 hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
+Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.md) adalah satu-satunya sumber kebijakan NUN. D3 hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
 
 - Open Trip dan Private Trip tetap merupakan model partisipasi yang berbeda dari format pengalaman seperti Camping dan One Day Trip.
 - Satu Booking memiliki satu produk utama, satu Departure, satu sumber harga (PricePackage atau PrivateTripOffer), satu PaymentObligation agregat, banyak BookingParticipant, dan snapshot transaksi yang immutable.
@@ -291,7 +291,7 @@ Register keputusan bisnis pada D2 adalah satu-satunya sumber status CONFIRMED un
 - CrewProfile/DepartureCrewRosterEntry adalah data operasional kru; TeamMemberProfile adalah konten publik CMS. Keduanya tidak boleh digabung.
 - Finance memiliki fakta biaya, penyesuaian, rekonsiliasi, dan laporan miliknya sendiri; tidak mengubah sumber Booking atau Payment.
 - Model Core tetap nationality-neutral. WNI-only, usia minimum, field peserta, dan policy NUN adalah konfigurasi/validasi pada batas instalasi, bukan constraint universal yang membatasi semua klien.
-- Rincian akses Booker, privacy/PII, refund, reschedule, H-3, dan batas operasional mengikuti D2; field fisik dan migration mengikuti D4; kontrak transport mengikuti D5; kontrol privacy/security mengikuti D8.
+- Rincian akses Booker, privacy/PII, refund, reschedule, H-3, dan batas operasional mengikuti Aturan Bisnis; field fisik dan migration mengikuti Database Schema; kontrak transport mengikuti Kontrak API; kontrol privacy/security mengikuti Spesifikasi Keamanan.
 
 ## Kriteria penerimaan model
 
@@ -321,7 +321,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 
 ## Katalog Status dan Lifecycle Domain V1
 
-> Katalog allowlist, state machine, dan transisi domain V1. Setiap status menyatakan lifecycle aggregate-nya sendiri; kondisi turunan tidak disimpan sebagai status tambahan. Runtime behavior, physical schema, dan acceptance mengikuti D4–D10.
+> Katalog allowlist, state machine, dan transisi domain V1. Setiap status menyatakan lifecycle aggregate-nya sendiri; kondisi turunan tidak disimpan sebagai status tambahan. Runtime behavior, physical schema, dan acceptance mengikuti Database Schema–Pengujian dan Rilis.
 
 ### 1. Prinsip
 
@@ -360,11 +360,11 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal; penutupan mengubah seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure tersebut secara atomik bersama TripExecution dan Departure. Departure History difinalisasi melalui use case Admin terpisah, bukan dibuat otomatis saat execution close.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai payment plan dan policy D2 §2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai payment plan dan policy Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
 #### 2.3 PaymentObligation
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
-- Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan D2 §2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
+- Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan Aturan Bisnis §12.2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
 - Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
 - Status dihitung dari total PaymentTransaction yang diakui terhadap satu PaymentObligation agregat per Booking; tidak ada status pembayaran per peserta.
 - UNPAID → PARTIALLY_PAID setelah pembayaran DEPOSIT agregat diakui.
@@ -393,7 +393,7 @@ Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini ha
 Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capability manual-payment; tidak digunakan pada NUN V1 Midtrans. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 #### 2.7 PaymentTransaction
-Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti D2 §2.5/§2.9. Tidak ada cicilan tahap ketiga.
+Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5/§2.9. Tidak ada cicilan tahap ketiga.
 
 #### 2.8 PrivateTripRequest
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
@@ -438,13 +438,13 @@ Allowlist: ACTIVE, RELEASED.
 - customer_choice: FULL_REFUND atau RESCHEDULE.
 - FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Booking dibatalkan, allocation sumber dilepas, dan seluruh paid-share refundable dibayar; bila tidak ada dana diakui, resolution selesai tanpa Refund/Payout sintetis.
 - RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan; hanya dapat dilakukan jika Booking belum pernah memakai satu kali pemindahan yang diizinkan. Jika target tidak tersedia, source allocation tetap dipertahankan dan resolution tidak boleh dinyatakan selesai.
-- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki D2 §2.7; lihat Register Keputusan Bisnis. Domain Model hanya memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
+- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki Aturan Bisnis §12.2.7; lihat Register Keputusan Bisnis. Domain Model hanya memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
 
 #### 2.12 BookingParticipant
-Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui; `ACTIVE` → `FORFEITED` ketika peserta tidak memenuhi business payment deadline yang ditetapkan D2. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking dan peserta memiliki lifecycle terpisah: bila seluruh peserta menjadi terminal, status Booking tetap pada status terakhirnya dan tidak otomatis berubah menjadi `CANCELLED` atau masuk workflow penutupan/rekonsiliasi tersendiri. Manifest tidak menampilkan peserta terminal; collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. CapacityAllocation tidak dilepas/diubah otomatis; penyesuaian kapasitas hanya melalui aksi Admin terotorisasi dan diaudit. Booking-level cancellation tetap memerlukan use case scope BOOKING atau operator Departure cancellation yang sah. Lifecycle `ACTIVE/CANCELLED/FORFEITED` merupakan allowlist peserta V1; perubahan lifecycle tidak boleh mengubah status Booking secara otomatis.
+Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui; `ACTIVE` → `FORFEITED` ketika peserta tidak memenuhi business payment deadline yang ditetapkan Aturan Bisnis. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking dan peserta memiliki lifecycle terpisah: bila seluruh peserta menjadi terminal, status Booking tetap pada status terakhirnya dan tidak otomatis berubah menjadi `CANCELLED` atau masuk workflow penutupan/rekonsiliasi tersendiri. Manifest tidak menampilkan peserta terminal; collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. CapacityAllocation tidak dilepas/diubah otomatis; penyesuaian kapasitas hanya melalui aksi Admin terotorisasi dan diaudit. Booking-level cancellation tetap memerlukan use case scope BOOKING atau operator Departure cancellation yang sah. Lifecycle `ACTIVE/CANCELLED/FORFEITED` merupakan allowlist peserta V1; perubahan lifecycle tidak boleh mengubah status Booking secara otomatis.
 
 #### 2.13 BookingCancellationRequest
-Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope BOOKING wajib memiliki `participant_id = NULL`, sedangkan scope PARTICIPANT wajib membawa `participant_id` yang terikat pada Booking melalui composite FK. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik. Scope/participant dan constraint request aktif mengikuti D4; runtime harus mengikuti batas scope dan locking yang ditetapkan di bawah.
+Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope BOOKING wajib memiliki `participant_id = NULL`, sedangkan scope PARTICIPANT wajib membawa `participant_id` yang terikat pada Booking melalui composite FK. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik. Scope/participant dan constraint request aktif mengikuti Database Schema; runtime harus mengikuti batas scope dan locking yang ditetapkan di bawah.
 - SUBMITTED → UNDER_REVIEW, APPROVED, REJECTED, atau WITHDRAWN.
 - UNDER_REVIEW → APPROVED atau REJECTED.
 - APPROVED, REJECTED, WITHDRAWN terminal.
@@ -453,7 +453,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 
 ##### 2.13.1 BookingReschedule
 
-Booking tidak memperoleh status baru saat reschedule. Jika diizinkan oleh policy D2, reschedule merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule; batas waktu, eligibility, harga, dan biaya mengikuti D2. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan snapshot komersial, PaymentObligation, dan status Booking. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
+Booking tidak memperoleh status baru saat reschedule. Jika diizinkan oleh policy Aturan Bisnis, reschedule merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule; batas waktu, eligibility, harga, dan biaya mengikuti Aturan Bisnis. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan snapshot komersial, PaymentObligation, dan status Booking. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
 
 #### 2.14 Refund
 Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
@@ -463,7 +463,7 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
 - PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (`refund_payouts_one_success_per_refund_uq`).
 - Failed payout attempt tidak mengubah Refund dari PROCESSING.
-- Refund peserta dihitung dari paid-share dan policy snapshot yang dimiliki D2 §2.7. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
+- Refund peserta dihitung dari paid-share dan policy snapshot yang dimiliki Aturan Bisnis §12.2.7. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 #### 2.15 RefundPayoutAttempt
 Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
@@ -518,7 +518,7 @@ Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycl
 
 ##### 2.21.1 TeamMemberProfile dan revision profil tim/pemandu
 
-TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelProduct, dan CrewProfile operasional. UI Admin/website mengikuti D7; publication/media runtime mengikuti D9; acceptance mengikuti D10.
+TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelProduct, dan CrewProfile operasional. UI Admin/website mengikuti Spesifikasi Frontend; publication/media runtime mengikuti Operasional Runtime; acceptance mengikuti Pengujian dan Rilis.
 
 - Aggregate status: ACTIVE, INACTIVE, ARCHIVED.
 - Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
@@ -590,7 +590,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 #### 2.28 PublicBookingAccessGrant
 
-`PublicBookingAccessGrant` adalah capability browser yang terikat pada satu Booking, bukan akun pelanggan. Cookie, public read/payment routes, expiry/revocation, dan security mengikuti kontrak D5/D8/D9; acceptance E2E dimiliki D10.
+`PublicBookingAccessGrant` adalah capability browser yang terikat pada satu Booking, bukan akun pelanggan. Cookie, public read/payment routes, expiry/revocation, dan security mengikuti kontrak Kontrak API/Spesifikasi Keamanan/Operasional Runtime; acceptance E2E dimiliki Pengujian dan Rilis.
 - Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
 - Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
 - Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
@@ -611,7 +611,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 #### 2.30 PublicPrivateTripRequestAccessGrant
 
-`PublicPrivateTripRequestAccessGrant` adalah capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan. Cookie, public read/accept/decline routes, expiry/revocation, dan security mengikuti kontrak D5/D8/D9; acceptance E2E dimiliki D10.
+`PublicPrivateTripRequestAccessGrant` adalah capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan. Cookie, public read/accept/decline routes, expiry/revocation, dan security mengikuti kontrak Kontrak API/Spesifikasi Keamanan/Operasional Runtime; acceptance E2E dimiliki Pengujian dan Rilis.
 - Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
 - Dicabut saat Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking memakai `PublicBookingAccessGrant` terpisah.
 - Expiry diturunkan dari timestamp; tidak memerlukan kolom status.
@@ -637,7 +637,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 ### 4. Rujukan keputusan bisnis dan onboarding
 
-Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessDecisions.md). D3 tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada D10 dan tracker T; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
+Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessRules.md). D3 tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada Pengujian dan Rilis dan tracker T; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
 
 ### 5. Aturan transisi implementasi
 
@@ -651,4 +651,4 @@ Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola
 
 ### 6. Invariant model pembayaran
 
-PaymentObligation dan settlement provider tetap agregat per Booking. Setiap PaymentTransaction yang diakui dapat memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada D2, bukan diulang pada katalog lifecycle ini.
+PaymentObligation dan settlement provider tetap agregat per Booking. Setiap PaymentTransaction yang diakui dapat memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada Aturan Bisnis, bukan diulang pada katalog lifecycle ini.
