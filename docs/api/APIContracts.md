@@ -220,19 +220,19 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 
 | Method & path | Authorization | Request | Response / behavior |
 |---|---|---|---|
-| GET | `/api/v1/admin/roles` | Full session + `identity.role.read` | Role catalog and effective permission-code definitions; no request filters |
-| GET | `/api/v1/admin/users/{userId}/roles` | Full session + `identity.role.read` | Current role assignments and safe user status |
-| POST | `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF; `reason` (8–240 chars), `Idempotency-Key` | Grant delegable role; V1 only `ADMIN`; response `userId`, `roleCode`, `granted`; audit and idempotent |
-| POST | `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | Same as grant | Revoke current assignment; response `userId`, `roleCode`, `revoked`; audit and idempotent |
-| POST | `/api/v1/admin/users/invitations` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF; `email` (max 320), optional `displayName` (1–160), `reason` (8–240), `Idempotency-Key` | Create INVITED user and one-time invitation; role assignment remains separate |
-| POST | `/api/v1/admin/users/{userId}/invitations/resend` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF; `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation and issue replacement |
-| POST | `/api/v1/admin/users/{userId}/invitations/revoke` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF; `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation |
-| POST | `/api/v1/auth/invitations/accept` | Public + rate limit + exact Origin/Referer; `token` (32–512), `password` (12–128) | Consume one-time invitation; set password and activate User; no session auto-login |
-| POST | `/api/v1/auth/password/reset/request` | Public + rate limit + exact Origin/Referer; `email` (max 320) | Generic `{ accepted: true }`; eligible verified ACTIVE user receives one-time reset email |
-| POST | `/api/v1/auth/password/reset/confirm` | Public + rate limit + exact Origin/Referer; `token` (32–512), `newPassword` (12–128) | Consume reset token once, update password, revoke sessions; no auto-login |
-| TARGET — belum ada route pada source | `GET /api/v1/admin/users` | Rencana permission `identity.user.read`; pagination/filter DTO belum ditetapkan | Jangan implementasikan atau mengasumsikan DTO sampai route dan DTO tersedia di source |
-| TARGET — belum ada route pada source | `POST /api/v1/admin/users/{userId}/disable` | Rencana permission `identity.user.manage`; reason/idempotency contract belum diverifikasi di controller | Target saja; bukan route runtime aktif |
-| TARGET — belum ada route pada source | `POST /api/v1/admin/users/{userId}/reactivate` | Rencana permission `identity.user.manage`; reason/idempotency contract belum diverifikasi di controller | Target saja; bukan route runtime aktif |
+| GET `/api/v1/admin/roles` | Full session + `identity.role.read` | — | Role catalog and effective permission-code definitions; no request filters |
+| GET `/api/v1/admin/users/{userId}/roles` | Full session + `identity.role.read` | UUID `userId` | Current role assignments and safe user status |
+| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Grant delegable role; V1 only `ADMIN`; response `userId`, `roleCode`, `granted`; audit and idempotent |
+| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Revoke current assignment; response `userId`, `roleCode`, `revoked`; audit and idempotent |
+| POST `/api/v1/admin/users/invitations` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `email` (max 320), optional `displayName` (1–160), `reason` (8–240), `Idempotency-Key` | Create INVITED user and one-time invitation; role assignment remains separate |
+| POST `/api/v1/admin/users/{userId}/invitations/resend` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation and issue replacement |
+| POST `/api/v1/admin/users/{userId}/invitations/revoke` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation |
+| POST `/api/v1/auth/invitations/accept` | Public + rate limit + exact Origin/Referer | `token` (32–512), `password` (12–128) | Consume one-time invitation; set password and activate User; no session auto-login |
+| POST `/api/v1/auth/password/reset/request` | Public + rate limit + exact Origin/Referer | `email` (max 320) | Generic `{ accepted: true }`; eligible verified ACTIVE user receives one-time reset email |
+| POST `/api/v1/auth/password/reset/confirm` | Public + rate limit + exact Origin/Referer | `token` (32–512), `newPassword` (12–128) | Consume reset token once, update password, revoke sessions; no auto-login |
+| TARGET — `GET /api/v1/admin/users` belum ada route pada source | `identity.user.read` direncanakan | Filter/pagination DTO belum ditetapkan | Target saja; jangan mengasumsikan DTO atau menyatakan route runtime aktif |
+| TARGET — `POST /api/v1/admin/users/{userId}/disable` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
+| TARGET — `POST /api/v1/admin/users/{userId}/reactivate` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
 
 
 ### 4. Authorization
@@ -538,8 +538,8 @@ Halaman pembayaran berada di website NUN dan terikat pada Booking. Pelanggan tet
 |---|---|---|---|
 | GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus`, `paymentProvider=MIDTRANS`, payment stage, nominal/currency, status transaksi, provider reference, payment method, provider-specific display instructions, dan `providerExpiresAt` bila tersedia | Reference saja tidak cukup. Hanya allowlisted display data yang boleh dikembalikan; jangan mengembalikan secret, Server Key, Signature Secret Key, raw provider payload, atau internal storage/reference. |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | PaymentObligation, recognized transactions, outstanding/collectible balance sesuai scope | Read-only; PII tetap masked dan tidak ada provider secret. |
-| GET `/admin/payments/transactions` | `payment.transaction.read` (TARGET; route belum ditemukan pada source) | Pagination/filter mengikuti standar list API; DTO filter belum ditetapkan | TARGET read-only transaction list; tidak menyatakan route runtime aktif. |
-| GET `/admin/payments/transactions/{transactionId}` | `payment.transaction.read` (TARGET; route belum ditemukan pada source) | UUID transactionId | TARGET read-only transaction detail; tidak menyatakan route runtime aktif. |
+| GET `/admin/payments/transactions` | `payment.transaction.read` (TARGET; route belum ditemukan pada source) | Filter Booking/obligation/stage/provider/date range; pagination mengikuti standar list API | TARGET read-only list transaksi provider yang diakui; reference, amount, currency, receivedAt; tidak menyatakan route runtime aktif. |
+| GET `/admin/payments/transactions/{transactionId}` | `payment.transaction.read` + Booking scope (TARGET; route belum ditemukan pada source) | UUID `transactionId` | TARGET read-only PaymentTransaction detail: provider/order reference, stage, amount, currency, timestamp, recognition status; tanpa raw webhook payload/secret/PII berlebih. |
 
 Ketentuan:
 - Provider display instructions adalah projection yang dibuat backend dari response Midtrans yang tervalidasi/terikat pada order. Field spesifik dapat berbeda menurut QRIS, Virtual Account, atau e-Wallet; adapter hanya memetakan field yang diperlukan UI dan tidak meneruskan raw response provider.
@@ -897,7 +897,7 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 | POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | — (binary upload has completed at the short-lived target) | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason`, `Idempotency-Key` | Scan job reference and `alreadyQueued` | Requeues only an asset that remains `PENDING_SCAN` with a pinned object version; does not reset `CLEAN`, `REJECTED`, or `QUARANTINED`; avoids duplicate active scan jobs; writes AuditEvent + Outbox atomically |
 | POST `/admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CMS_CONTENT + CLEAN + at least one valid CMS owner association; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published revision association |
-| GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` |
+| GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | No storage locator; binary access separately authorized |
 | GET `/public/media/{mediaAssetId}/{profile}/{objectVersion}` | Public published-media delivery; no Admin permission | UUID `mediaAssetId`; `profile` is `PUBLIC_THUMBNAIL` or `PUBLIC_DISPLAY`; exact `objectVersion` | Binary inline stream for the exact published object version; local adapter only; maximum 10 MiB; `private, no-store`, `nosniff`, no-referrer; non-public/missing/version mismatch returns not found | Binary access separately authorized |
 
 #### 3.1.0 Kontrak wire CMS–Media
