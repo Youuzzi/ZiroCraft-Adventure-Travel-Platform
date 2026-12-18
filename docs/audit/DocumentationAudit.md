@@ -1871,3 +1871,35 @@ Delapan sumber baseline diperiksa terhadap target D9 dan owner lintas domain. Op
 **Hasil disposition sementara:** seluruh delapan sumber memiliki pemilik target. MediaRuntime, CMSRuntime, PayoutExceptions, BackupRecovery, FinanceImporter, RuntimeSetup dan OperationalReadiness tetap dokumen kanonis/appendix sesuai fungsi; media-runtime-implementation-plan dapat dihapus setelah crosswalk dan link/anchor final karena isinya merupakan urutan/status eksekusi yang sudah dimiliki D9/D10/T. Tidak ada sumber dihapus pada pass ini.
 
 **Batas pemeriksaan:** ini bukan verifikasi setiap environment variable, route, worker, migration, dan runtime line-by-line; bukan repository-wide link/anchor pass, bukan CI, dan bukan Docs-First sign-off.
+
+## 7.6 Crosswalk sumber D3–D4 — Domain, Transaksi, Data Dictionary, dan DDL
+
+Sembilan sumber baseline diperiksa terhadap D3, D4, D6 DataTraceability, D2 keputusan bisnis, serta D10 acceptance. Rincian fisik schema tetap dibedakan dari makna domain dan aturan transaksi.
+
+| Sumber baseline | Pemilik target | Hasil pemeriksaan dan disposition |
+|---|---|---|
+| docs/domain/domain-model-and-data-ownership.md (663 baris) | D3 DomainModel.md; D4 DataDictionary.md/DatabaseDesign.md; D5 API; D6 DataTraceability.md; D8 security ownership | Aggregate, entity, relationship, owner domain, state lifecycle, serta konsekuensi keputusan bisnis dipertahankan pada D3. Field fisik dan constraint dipindahkan ke D4; route/permission/consumer traceability tetap pada owner terkait. |
+| docs/domain/transaction-specifications.md (779 baris) | D3 TransactionRules.md; D3 DomainModel.md; D4 DatabaseDesign.md; D5 API; D6 ModuleContracts.md; D9 BookingRuntime.md/MediaRuntime.md; D10 TestingStrategy.md | Isolation/lock order, idempotency, transaction boundaries, rollback, Booking/Private Trip, payment, refund, reschedule, manifest, expiry, Outbox, Finance dan media destructive boundary tetap terpetakan. Detail provider/runtime bukan otoritas D3. |
+| docs/domain/postgresql-data-dictionary.md (613 baris) | D4 DataDictionary.md; D4 DatabaseDesign.md; D3 untuk makna aggregate; D9 untuk runtime | Physical table/column/type/default/FK/index/constraint dan status baseline vs target extension dikonsolidasikan ke DataDictionary dan DDL parent D4. |
+| docs/domain/postgresql-ddl-design.md (772 baris) | D4 DatabaseDesign.md; D4 DataDictionary.md; D3 TransactionRules.md; D10 | DDL contract, type, FK, index, CHECK, immutable/audit, migration order dan batas Prisma/SQL tetap di D4; transaction semantics tetap D3; test/acceptance di D10. |
+| docs/domain/postgresql-logical-schema.md (677 baris) | D3 DomainModel.md/TransactionRules.md; D4 DataDictionary.md/DatabaseDesign.md | Logical entity relationship dan invariant dipisah dari physical DDL. Materi transaksi/locking tidak dipertahankan sebagai salinan skema logis. |
+| docs/implementation/backend-data-traceability.md (235 baris) | D6 DataTraceability.md; D5 API; D8 AccessControl.md; D10 | Permission/data-owner matrix dan consumer access dipertahankan pada appendix D6 DataTraceability; route dan API consumer tetap D5, policy D8, acceptance D10. |
+| docs/implementation/schema-design-reconciliation-identity-and-roster.md (143 baris) | D3 DomainModel.md; D4 DataDictionary.md/DatabaseDesign.md; D2 BusinessDecisions.md; D5 OperationsFinanceAPI.md; D8 SecurityRules.md; D10 | Identity-neutral Core vs NUN policy, NIK-only/no KTP upload, registered address field, roster persistence, CrewAssignment separation, Booker name integrity dan evidence status dipindah ke owner domain. |
+| docs/implementation/schema-gap-resolution-blueprint.md (401 baris) | D2 BusinessDecisions.md; D3 DomainModel.md/TransactionRules.md; D4 DataDictionary.md/DatabaseDesign.md; D5 API; D8; D9; D10 | SG-001/003/004/005/006/008 decision and implementation history dipisahkan: keputusan bisnis D2, domain/transaksi D3, schema baseline D4, API D5, security D8, runtime D9, acceptance/readiness D10. Status aktual tidak lagi hidup di blueprint. |
+| docs/business/nun-schema-gap-decision-brief.md (75 baris) | D2 BusinessDecisions.md §§2.4/2.10/2.11; D3; D4; D5; D6; D8; D10 | Keputusan WNI-only, usia minimum 17, gender, no KTP upload, PRE_TRIP manual, manifest dan roster tetap berada pada register keputusan serta spesifikasi pemilik. Tidak ada keputusan teknis yang perlu ditanyakan ulang kepada NUN. |
+
+### Rincian ownership dan gap yang diperiksa
+
+- D3 DomainModel.md menyimpan aggregate/relationship serta lifecycle konseptual, termasuk BookingParticipant, PaymentObligation agregat Booking, participant allocation, CrewProfile, DepartureCrewRosterEntry, CrewAssignment yang deferred, TeamMemberProfile, MediaAsset dan retention/Legal Hold boundary.
+- D3 TransactionRules.md memiliki canonical lock order, transaction/command-port boundary, idempotency, rollback, Open/Private Trip, capacity, Midtrans recognition, participant collectible balance, refund, reschedule, manifest/Departure History, expiry, Outbox, Finance reconciliation dan destructive MediaAsset operation.
+- D4 DataDictionary.md menyajikan physical schema yang ada pada baseline secara terpisah dari target extensions. D4 DatabaseDesign.md menjadi pemilik DDL, migration sequencing, SQL constraints/indexes, dan Prisma-vs-SQL boundary.
+- Legacy TemporaryRestrictedUpload/KTP_FRONT tidak boleh muncul kembali sebagai kebutuhan checkout NUN. Target D4 mencatat legacy/history secara eksplisit dan D8/D7 menegaskan tidak ada KTP upload pada NUN V1.
+- Identity-policy abstraction lintas instalasi adalah target masa depan, bukan schema yang telah tersedia pada main dan bukan pengunci NUN V1. D2 tetap menetapkan WNI-only + NIK 16 digit + minimum age 17 sebagai application policy NUN.
+- Retention Booking/Participant dan Finance evidence archive adalah target additive masa depan. NUN V1 retention aktif dibatasi pada MediaAsset sesuai baseline dan keputusan yang telah disepakati; D4 tidak boleh menyajikan target DDL sebagai migration yang sudah ada.
+- SG-004 roster persistence sudah tercermin pada D4, sedangkan CrewAssignment aktual tetap terpisah dan tidak diaktifkan pada NUN V1.
+- backend-data-traceability.md tidak hilang; appendix DataTraceability.md dipertahankan dan kini tercantum pada struktur folder D6.
+- Blueprint schema lama berisi status migration/PR historis dan sequencing yang sudah basi. Status schema saat ini harus diverifikasi dari main dan dicatat pada D4/T; tidak disalin sebagai status aktif di D3.
+
+**Hasil disposition sementara:** sembilan sumber memiliki target owner. DataTraceability.md dipertahankan sebagai appendix D6 karena fungsi traceability-nya unik. D3/D4 canonical parents dipertahankan; source schema/domain lama dapat dipertimbangkan untuk dihapus setelah seluruh 59 crosswalk selesai dan link/anchor final tervalidasi. Tidak ada file dihapus pada pass ini.
+
+**Batas pemeriksaan:** ini merupakan crosswalk ownership dan struktur utama, bukan audit setiap kolom/constraint pada seluruh 120 model, bukan full migration parity verification, bukan repository-wide link/anchor pass, bukan CI, dan bukan Docs-First sign-off.
