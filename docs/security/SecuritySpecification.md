@@ -1,6 +1,6 @@
 # Spesifikasi Keamanan ZiroCraft Adventure Travel Platform
 
-> Dokumen ini menetapkan kontrak keamanan Identity & Access untuk instalasi per klien: session, MFA, recovery, CSRF/Origin, rate limit, secret/key custody, audit, staff lifecycle, dan perlindungan PII/NIK. Status implementasi, exact SHA, PR/CI, test evidence, dan verifikasi environment hanya dicatat pada tracker T.
+> Dokumen ini menetapkan kontrak keamanan Identity & Access untuk instalasi per klien: session, MFA, recovery, CSRF/Origin, rate limit, secret/key custody, audit, staff lifecycle, dan perlindungan PII/NIK. Status implementasi, exact SHA, PR/CI, evidence pengujian, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`.
 
 ## 1. Tujuan dan batas
 
@@ -509,11 +509,11 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 - [Desain Checkout checkout dan identitas peserta](../runtime/RuntimeOperations.md)
 - [Spesifikasi Keamanan Identitas](./SecuritySpecification.md)
 
-Materi schema abstraction memiliki pemilik terpisah: model/ownership roster di [Model Domain](../domain/DomainModel.md); field, physical schema, dan migration preflight di [Database Schema](../database/DatabaseSchema.md). dokumen ini tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Desain field tidak boleh ditafsirkan sebagai bukti implementasi; status source dan environment berada pada T.
+Materi schema abstraction memiliki pemilik terpisah: model/ownership roster di [Model Domain](../domain/DomainModel.md); field, physical schema, dan migration preflight di [Database Schema](../database/DatabaseSchema.md). dokumen ini tetap menjadi pemilik policy perlindungan NIK/PII dan kontrol aksesnya. Desain field tidak boleh ditafsirkan sebagai bukti implementasi; status source dan environment berada pada `ImplementationProgress.md`.
 
 ## 15. Security cross-reference dan pemilik tindak lanjut
 
-Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, incident response, serta retention/privacy mengikuti pemilik domain dan operasi yang ditetapkan di bawah; status aktivitas operasional tetap dibuktikan pada T.
+Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, incident response, serta retention/privacy mengikuti pemilik domain dan operasi yang ditetapkan di bawah; status aktivitas operasional tetap dibuktikan pada `ImplementationProgress.md`.
 
 | Topik | Referensi aktual | Pemilik utama | Gap yang masih dicatat |
 |---|---|---|---|
