@@ -14,7 +14,7 @@
 ### 2.1 Direktori Tim dan Profil Pemandu
 
 1. Pengunjung membuka halaman Tim untuk melihat anggota tim yang berstatus aktif dan telah dipublikasikan.
-2. Pengunjung dapat memfilter kategori Tim/Pemandu yang dipublikasikan sesuai allowlist pada [Register Keputusan Bisnis](./BusinessDecisions.md) §2.11; kategori tanpa profil publik tidak ditampilkan.
+2. Pengunjung dapat memfilter kategori Tim/Pemandu yang dipublikasikan sesuai allowlist pada [Register Keputusan Bisnis](./BusinessRules.md) §2.11; kategori tanpa profil publik tidak ditampilkan.
 3. Pengunjung membuka detail profil untuk membaca biografi, pengalaman, spesialisasi, sertifikasi/kredensial, dan statistik editorial yang disediakan NUN.
 4. Tombol **Konsultasi Private Trip** membuka WhatsApp ke kontak resmi NUN. Pesan awal menyebut nama anggota tim yang dipilih dan meminta informasi rencana perjalanan dengan bahasa NUN, bukan menyalin template operator lain. Template kanonis:
 
@@ -53,7 +53,7 @@ Contoh: satu pemesan memilih tiga peserta.
 5. Backend memvalidasi produk, jadwal, harga, jumlah peserta, kapasitas, dan kelengkapan seluruh data peserta sesuai policy perjalanan.
 6. Dalam transaksi checkout, backend membuat Booking dan record BookingParticipant untuk setiap peserta, add-on, snapshot harga/terms/refund policy, PaymentObligation, capacity allocation, BookingStatusHistory, audit, dan outbox sesuai transaction boundary. Tidak perlu membuat placeholder peserta atau token intake jika seluruh data wajib dikirim dalam checkout.
 7. Sistem membuat kode pemesanan unik dan satu kewajiban pembayaran total.
-8. Booker memilih salah satu payment plan yang telah dikonfirmasi pada [Register Keputusan Bisnis](./BusinessDecisions.md) §2.5. Backend menghitung nominal dari plan tersebut untuk satu PaymentObligation agregat Booking; dampak lifecycle peserta terhadap paid-share dan collectibleBalance mengikuti keputusan keputusan bisnis terkait dan aturan transaksi [Model Domain](../domain/DomainModel.md).
+8. Booker memilih salah satu payment plan yang telah dikonfirmasi pada [Register Keputusan Bisnis](./BusinessRules.md) §2.5. Backend menghitung nominal dari plan tersebut untuk satu PaymentObligation agregat Booking; dampak lifecycle peserta terhadap paid-share dan collectibleBalance mengikuti keputusan keputusan bisnis terkait dan aturan transaksi [Model Domain](../domain/DomainModel.md).
 9. Pemesan tetap berada di website NUN untuk melihat instruksi pembayaran internal yang terhubung ke Booking, menyelesaikan pembayaran melalui metode Midtrans yang telah diaktifkan, dan memeriksa statusnya. Detail provider, callback, rekonsiliasi, serta pelunasan dijelaskan pada §5. Tidak ada payment link terpisah, upload bukti pelanggan, atau redirect eksternal sebagai alur V1.
 10. Pemesanan terlihat pada modul Booking di Admin Dashboard.
 
@@ -103,7 +103,7 @@ V1 mendukung pembayaran Midtrans FULL atau DP lalu satu kali pelunasan. Cicilan 
 6. Refund, bila ada, dibuat sebagai kewajiban finansial terpisah yang menunjuk sumber transaksi pembayaran peserta dan cancellation case. Persetujuan refund belum berarti uang sudah dikirim.
 7. Setiap Refund diselesaikan melalui tepat satu payout sukses dengan nominal sama persis dengan approved_amount. Payout attempt yang gagal dicatat terpisah dan bukan fakta uang keluar; payout sukses kedua untuk Refund yang sama tidak diperbolehkan.
 8. Pelepasan CapacityAllocation diputuskan terpisah dari DP hangus/refund dan dilakukan secara idempoten sesuai kebijakan operasional.
-9. Expiry transaksi awal mengikuti konfigurasi/response Midtrans yang diverifikasi; H-3 adalah business deadline pelunasan terpisah. Backend merekonsiliasi status provider sebelum mentransisikan Booking menjadi EXPIRED dan melepas CapacityAllocation secara atomik/idempoten. Detail otoritatif berada pada bagian 12.2.9 dan [Runtime Booking](../runtime/BookingRuntime.md); jangan menetapkan TTL provider di dokumen alur ini.
+9. Expiry transaksi awal mengikuti konfigurasi/response Midtrans yang diverifikasi; H-3 adalah business deadline pelunasan terpisah. Backend merekonsiliasi status provider sebelum mentransisikan Booking menjadi EXPIRED dan melepas CapacityAllocation secara atomik/idempoten. Detail otoritatif berada pada bagian 12.2.9 dan [Runtime Booking](../runtime/RuntimeOperations.md); jangan menetapkan TTL provider di dokumen alur ini.
 10. Pembayaran yang dilaporkan setelah deadline dinilai memakai timestamp transaksi provider yang terautentikasi, bukan waktu webhook diterima atau timestamp dari browser/customer. Pembayaran yang terbukti selesai sebelum deadline tetapi callback-nya terlambat masuk rekonsiliasi terhadap status Booking dan kapasitas saat ini; dana yang benar-benar terlambat/ambigu juga masuk rekonsiliasi Admin. Tidak ada auto-reactivation atau reacquisition kapasitas.
 
 Untuk pembatalan Departure oleh NUN sebelum trip dimulai, Booker menyampaikan pilihan resolution melalui kanal operasional NUN; Admin mencatat pilihan dan memproses resolution. Tidak ada customer account, OTP, customer portal, atau public resolution endpoint. Pilihan operator cancellation, kebijakan pembatalan peserta, refund per paid-share, reschedule, forfeiture, dan collectibleBalance mengikuti bagian 12.2.6–12.2.13. Backend melepaskan CapacityAllocation secara idempoten dan menyimpan snapshot policy yang disetujui Booker sebelum checkout berbayar diaktifkan.
@@ -158,7 +158,7 @@ Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/
 
 ## 11. Batas sumber kebenaran dan skenario pengecualian
 
-Dokumen ini tidak mendefinisikan ulang allowlist status, lifecycle, atau aturan transaksi. Gunakan [Model Domain dan Kepemilikan Data](../domain/DomainModel.md) untuk aggregate/state machine dan [Spesifikasi Transaksi dan Konsistensi](../domain/TransactionRules.md) untuk locking, idempotency, rollback, serta atribusi nominal per peserta. Skenario uji, kriteria penerimaan, dan bukti eksekusi menjadi bagian [Pengujian dan Rilis](../testing/TestingAndRelease.md) pada [Spesifikasi Pengujian Backend](../testing/TestingStrategy.md).
+Dokumen ini tidak mendefinisikan ulang allowlist status, lifecycle, atau aturan transaksi. Gunakan [Model Domain dan Kepemilikan Data](../domain/DomainModel.md) untuk aggregate/state machine dan [Spesifikasi Transaksi dan Konsistensi](../domain/DomainModel.md) untuk locking, idempotency, rollback, serta atribusi nominal per peserta. Skenario uji, kriteria penerimaan, dan bukti eksekusi menjadi bagian [Pengujian dan Rilis](../testing/TestingAndRelease.md) pada [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
 
 ## 12. Keputusan bisnis terkonfirmasi
 
