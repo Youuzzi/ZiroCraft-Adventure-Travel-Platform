@@ -70,6 +70,7 @@ Dokumentasi dibagi menjadi sepuluh domain (D1–D10). Setiap domain memiliki pem
 Sumber berikut dipertahankan untuk provenance atau crosswalk; sumber ini bukan dokumen kanonis dan tidak menggantikan D1–D10/T:
 
 - [Documentation Audit Register](documentation-audit-register.md) — inventaris dan riwayat audit dokumentasi.
+- [Target Documentation Architecture](implementation/target-documentation-architecture.md) — provenance struktur D1–D10/T dan crosswalk sumber; indeks navigasi terkini tetap dokumen ini.
 - [Audit reports](audits/README.md) — lima laporan audit lintas domain sebagai evidence historis.
 - [Tiga Dewa Adventure Research](reference-research/tiga-dewa-adventure-analysis.md) — referensi pendukung, bukan requirement produk.
 - [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — konteks historis gap schema, keputusan aktif tetap dimiliki D2/D3/D4.
