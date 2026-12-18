@@ -261,7 +261,7 @@ Kelulusan migration/persistence migrasi penghapusan upload KTP–migrasi satu pa
 - Baris legacy intake version 0 tetap dapat dibaca tanpa backfill PII rekaan; Booking V1 baru wajib menggunakan intake version 1 dan seluruh field peserta wajib yang telah disepakati.
 ### Batas Operasional PRE_TRIP
 
-Skenario lama -PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
+Skenario lama -..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
 | Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
@@ -272,28 +272,28 @@ Skenario lama -PREP-001..019 tidak lagi berlaku. V1 tidak memiliki DeparturePrep
 
 ### Roster kru Departure sederhana
 
-Skenario lama -CREW-001..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
+Skenario lama -..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
 
 | Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
-| -ROSTER-001 — cakupan baca roster | API + otorisasi | Admin hanya dapat membaca roster pada tenant/Departure yang berada dalam cakupan izinnya |
-| -ROSTER-002 — menambah entri roster | API + PostgreSQL | CrewProfile aktif dan role label yang tidak kosong menghasilkan satu entri roster Departure |
-| -ROSTER-003 — mengubah/menghapus entri roster | API + audit | Perubahan/penghapusan oleh aktor berizin tersimpan dan tercatat dalam audit administratif; tidak ada state machine lifecycle assignment |
-| -ROSTER-004 — kru nonaktif | API + PostgreSQL | CrewProfile nonaktif tidak dapat ditambahkan ke roster |
-| -ROSTER-005 — privasi | API/keamanan | Response roster tidak pernah mengekspos phone_private; akses kontak privat memerlukan otorisasi dan audit terpisah |
-| -ROSTER-006 — snapshot riwayat dan independensi eksekusi | API + PostgreSQL | Departure History menyimpan snapshot display name/role label; roster kosong/belum dikonfirmasi tidak menghalangi TripExecution dan tidak ada handoff otomatis |
-| -ROSTER-007 — optimistic concurrency | API + PostgreSQL | Update tanpa `expectedVersion` ditolak; versi stale menghasilkan konflik tanpa menimpa perubahan terbaru; versi sukses bertambah tepat satu |
-| -ROSTER-008 — idempotency create/update/delete | API + PostgreSQL | Replay Idempotency-Key/payload sama untuk POST/PUT/DELETE tidak menggandakan efek atau AuditEvent; key sama dengan payload berbeda menghasilkan conflict; update tetap memeriksa `expectedVersion` |
-| -ROSTER-009 — permission dan resource scope | API/keamanan | NUN V1 memakai database terisolasi per instalasi; permission bersifat installation-scoped, tanpa per-user Departure ACL. Semua read/mutation wajib mengikat `departureId` secara eksplisit; update/delete juga mengikat `entryId` pada Departure yang sama. Unknown Departure atau entry lintas-Departure ditolak. |
-| -ROSTER-010 — role label uniqueness dan active profile race | PostgreSQL concurrency | Normalisasi `lower(btrim(roleLabel))` mencegah entri aktif duplikat; penambahan/pergantian profil mengunci dan memvalidasi CrewProfile ACTIVE sehingga race deactivation tidak menghasilkan assignment invalid |
-| -ROSTER-011 — deactivation dengan roster aktif | API + PostgreSQL concurrency | Deaktivasi CrewProfile ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada roster aktif; setelah Admin menghapus seluruh entri, deactivation dapat commit; race add/change roster vs deactivate diserialisasi oleh lock CrewProfile dan tidak meninggalkan referensi aktif ke profil nonaktif |
+| API + otorisasi | Admin hanya dapat membaca roster pada tenant/Departure yang berada dalam cakupan izinnya |
+| API + PostgreSQL | CrewProfile aktif dan role label yang tidak kosong menghasilkan satu entri roster Departure |
+| API + audit | Perubahan/penghapusan oleh aktor berizin tersimpan dan tercatat dalam audit administratif; tidak ada state machine lifecycle assignment |
+| API + PostgreSQL | CrewProfile nonaktif tidak dapat ditambahkan ke roster |
+| API/keamanan | Response roster tidak pernah mengekspos phone_private; akses kontak privat memerlukan otorisasi dan audit terpisah |
+| API + PostgreSQL | Departure History menyimpan snapshot display name/role label; roster kosong/belum dikonfirmasi tidak menghalangi TripExecution dan tidak ada handoff otomatis |
+| API + PostgreSQL | Update tanpa `expectedVersion` ditolak; versi stale menghasilkan konflik tanpa menimpa perubahan terbaru; versi sukses bertambah tepat satu |
+| API + PostgreSQL | Replay Idempotency-Key/payload sama untuk POST/PUT/DELETE tidak menggandakan efek atau AuditEvent; key sama dengan payload berbeda menghasilkan conflict; update tetap memeriksa `expectedVersion` |
+| API/keamanan | NUN V1 memakai database terisolasi per instalasi; permission bersifat installation-scoped, tanpa per-user Departure ACL. Semua read/mutation wajib mengikat `departureId` secara eksplisit; update/delete juga mengikat `entryId` pada Departure yang sama. Unknown Departure atau entry lintas-Departure ditolak. |
+| PostgreSQL concurrency | Normalisasi `lower(btrim(roleLabel))` mencegah entri aktif duplikat; penambahan/pergantian profil mengunci dan memvalidasi CrewProfile ACTIVE sehingga race deactivation tidak menghasilkan assignment invalid |
+| API + PostgreSQL concurrency | Deaktivasi CrewProfile ditolak dengan `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` selama masih ada roster aktif; setelah Admin menghapus seluruh entri, deactivation dapat commit; race add/change roster vs deactivate diserialisasi oleh lock CrewProfile dan tidak meninggalkan referensi aktif ke profil nonaktif |
 
 ### CrewProfile administrative lifecycle skenario penerimaan
 
 | Area | Acceptance criteria |
 |---|---|---|
-| CREW-PROFILE-001 — CRUD authorization and idempotency | API + PostgreSQL | Create/update/deactivate require installation-scoped `crew.manage` and `Idempotency-Key`; update additionally requires `expectedVersion`; exact replay returns first result without duplicate AuditEvent; same key/different payload conflicts; stale version conflicts without overwriting latest profile; unknown profile IDs are denied |
-| CREW-PROFILE-002 — private contact isolation | API/keamanan | `GET /admin/crew` and roster responses mask/omit `phonePrivate`; only `GET /admin/crew/{crewProfileId}/private-contact` with installation-scoped `crew.pii.read`, exact `departureId`, reason, and active `DepartureCrewRosterEntry` for that Departure may return private phone; access writes AuditEvent; deny missing permission/reason, inactive/no roster link, or mismatched Departure |
+| API + PostgreSQL | Create/update/deactivate require installation-scoped `crew.manage` and `Idempotency-Key`; update additionally requires `expectedVersion`; exact replay returns first result without duplicate AuditEvent; same key/different payload conflicts; stale version conflicts without overwriting latest profile; unknown profile IDs are denied |
+| API/keamanan | `GET /admin/crew` and roster responses mask/omit `phonePrivate`; only `GET /admin/crew/{crewProfileId}/private-contact` with installation-scoped `crew.pii.read`, exact `departureId`, reason, and active `DepartureCrewRosterEntry` for that Departure may return private phone; access writes AuditEvent; deny missing permission/reason, inactive/no roster link, or mismatched Departure |
 
 ## 6. Rangkaian pengujian autentikasi dan otorisasi
 
@@ -1188,12 +1188,12 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 
 - ** — calendar-month minimum:** NUN participant operational archive policy stores duration as `12 MONTH`; due date is computed with PostgreSQL calendar arithmetic from TripExecution COMPLETED/approved trip-completion event, not `365 DAY`. Leap-year/month-end behavior is deterministic; cancelled/no-trip/ABORTED lifecycle has no inferred start and remains no-action until its event mapping is defined.
 - ** — legacy duration backfill fail-closed:** positive legacy `retention_days` maps exactly to canonical value + `DAY`; NULL/0/invalid duration on an ACTIVE policy is quarantined and blocks worker activation until explicit correction/retirement; migration reports migrated, retained, quarantined, and manually resolved counts; never infer 1 day or silently activate.
-- **PRIVACY-RIGHTS-001 — verified access request:** a request received through official NUN email/WhatsApp is identity-verified; Admin can export only the matching Booking/Participant allowlisted data under scoped permission, with private delivery and AuditEvent; no global participant search/export.
-- **PRIVACY-RIGHTS-002 — deletion request review:** after-trip erasure request checks 12-month operational minimum, category-specific policy/basis, Legal Hold, financial/FK dependencies, and audit obligations; only eligible categories proceed through trusted RetentionAssignment worker. No direct SQL/admin hard-delete or deletion of immutable financial facts.
-- **PRIVACY-RIGHTS-003 — privacy notice and contact readiness:** checkout stores the immutable combined attestation/Privacy Notice version in `attestation_text_version` and Booker acknowledgment timestamp in `data_attested_at`; public privacy contact uses only verified NUN email/WhatsApp values, and go-live fails readiness if contact channels are placeholders or unavailable.
-- **PRIVACY-RIGHTS-004 — access export minimization:** verified request can export only allowlisted data for the exact Booking/Participant scope; no global/bulk search, persistent public URL, cache/log PII, or unauthorized NIK. Full NIK requires the separate full-identity permission and fresh MFA step-up.
-- **PRIVACY-RIGHTS-005 — erasure review is not deletion:** Admin review records per-category disposition only; active Legal Hold, missing/invalid policy or assignment, unexpired 12 MONTH minimum, and financial/FK dependency produce RETAIN/DEFERRED/no-action. No Admin direct delete or assignment mutation; immutable Payment/Refund/Finance facts remain.
-- **PRIVACY-RIGHTS-006 — privacy field non-disclosure:** participant PII is absent from Finance joins/reports, manifest, Departure History, ordinary logs/AuditEvent, and Outbox payloads except the exact documented minimal allowlists; NIK/full identity is never returned without the dedicated permission, fresh MFA step-up, reason, and audited Booking/Participant scope.
+- ** — verified access request:** a request received through official NUN email/WhatsApp is identity-verified; Admin can export only the matching Booking/Participant allowlisted data under scoped permission, with private delivery and AuditEvent; no global participant search/export.
+- ** — deletion request review:** after-trip erasure request checks 12-month operational minimum, category-specific policy/basis, Legal Hold, financial/FK dependencies, and audit obligations; only eligible categories proceed through trusted RetentionAssignment worker. No direct SQL/admin hard-delete or deletion of immutable financial facts.
+- ** — privacy notice and contact readiness:** checkout stores the immutable combined attestation/Privacy Notice version in `attestation_text_version` and Booker acknowledgment timestamp in `data_attested_at`; public privacy contact uses only verified NUN email/WhatsApp values, and go-live fails readiness if contact channels are placeholders or unavailable.
+- ** — access export minimization:** verified request can export only allowlisted data for the exact Booking/Participant scope; no global/bulk search, persistent public URL, cache/log PII, or unauthorized NIK. Full NIK requires the separate full-identity permission and fresh MFA step-up.
+- ** — erasure review is not deletion:** Admin review records per-category disposition only; active Legal Hold, missing/invalid policy or assignment, unexpired 12 MONTH minimum, and financial/FK dependency produce RETAIN/DEFERRED/no-action. No Admin direct delete or assignment mutation; immutable Payment/Refund/Finance facts remain.
+- ** — privacy field non-disclosure:** participant PII is absent from Finance joins/reports, manifest, Departure History, ordinary logs/AuditEvent, and Outbox payloads except the exact documented minimal allowlists; NIK/full identity is never returned without the dedicated permission, fresh MFA step-up, reason, and audited Booking/Participant scope.
 
 -  — Finance evidence eligibility, verified archive, and hold-safe cleanup: (1) no eligibility from upload time, Expense VOIDED, or payout terminal alone; require approved source policy plus trusted Finance/Payment lifecycle event and provenance; absent/ambiguous source event is quarantine/no-action; (2) enumerate every live FK consumer of the MediaAsset and require exact equality with append-only typed finance_evidence_archive_sources rows for RefundPayout, RefundPayoutException, PaymentExceptionResolution, and Expense; unknown consumer blocks; (3) copy only exact pinned source object version into private encrypted archive; verify SHA-256, byte length, MIME, archive object version, encryption-key reference, and readability before VERIFIED; mismatch/timeout is QUARANTINED/no-action; (4) source Finance FKs and source facts remain unchanged; MediaAsset row remains as non-deliverable metadata tombstone and archive lookup is by MediaAsset ID; (5) only after archive VERIFIED and typed source map complete may the original binary be deleted; storage_deleted_at only after exact source-version absence is confirmed; (6) RetentionSubject MEDIA_ASSET pointer detachment is separate from Finance FKs and occurs only after archive + source mapping commit; (7) Legal Hold insertion and worker reservation use RetentionSubject → LegalHoldSubject → LegalHoldCase lock order; active or uncertain hold, including unresolved legacy mapping, blocks archive cleanup/detachment/deletion and keeps both copies; recheck after external I/O and before each target; (8) no external I/O under DB locks; idempotent retries cannot overwrite a verified archive or switch source version; (9) archive and source mapping remain append-only and private; no public URL, PII in Outbox/AuditEvent, or binary through Finance report/export; (10) assert no mutation/deletion of PaymentTransaction, Refund, RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense, FinanceAdjustment, ReconciliationRecord, or immutable Departure History.
 -  — Legal Hold race and restore reconciliation: hold committed before worker reservation blocks the destructive target; hold created while archive copy is in flight is observed at the post-copy recheck and preserves source + archive; hold present before RetentionSubject detachment prevents detachment; hold present before source-object deletion prevents deletion; hold/legacy mapping uncertainty is fail-closed. Restore from backup must preserve archive metadata, typed source mappings, tombstones and holds, then reconcile archive/source versions before traffic. -  extension — archive restore consistency: restore split-points (DB before/after archive metadata commit; object storage before/after archive copy/delete) under quarantine. Reconcile archive metadata, typed source mappings, MediaAsset tombstone/storage_deleted_at, source object version, archive object version/checksum/length/MIME, and Legal Hold before traffic. If DB says VERIFIED but archive object is missing/mismatched, or storage has archive without committed metadata/source map, keep Finance proof read unavailable and quarantine; never infer VERIFIED or delete a remaining copy. If original binary reappears from backup after tombstone, deny direct delivery and reapply the tombstone while retaining a valid archive. Preserve archive and source when Legal Hold is active/uncertain; do not resume destructive work until hold and provenance are reconciled.
@@ -1239,12 +1239,12 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 
 ### Installation dan resource isolation
 
-- TENANT-ISOLATION-001 — Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/Forwarded/X-Forwarded-* atau header lain tidak dapat memilih installation lain; edge proxy strips/replaces forwarded headers.
-- TENANT-ISOLATION-002 — Two-installation isolation: synthetic clients A/B memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup terpisah; credential/object reference A tidak dapat membaca/menulis B.
-- TENANT-ISOLATION-003 — In-installation ownership: UUID/resource IDs dari Booking/Departure/Finance/CMS scope lain ditolak tanpa enumeration atau side effect.
-- TENANT-ISOLATION-004 — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
-- TENANT-ISOLATION-005 — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
-- TENANT-ISOLATION-006 — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, Media Storage, off-site backup, backup encryption keys, atau sessions installation lain; proses restore tidak boleh memakai backup artifact/credential lintas instalasi.
+-  — Installation context berasal dari trusted deployment/database binding; client tenantId/installationId/Host/Forwarded/X-Forwarded-* atau header lain tidak dapat memilih installation lain; edge proxy strips/replaces forwarded headers.
+-  — Two-installation isolation: synthetic clients A/B memiliki backend, DB, secrets, provider credentials, storage namespace, dan backup terpisah; credential/object reference A tidak dapat membaca/menulis B.
+-  — In-installation ownership: UUID/resource IDs dari Booking/Departure/Finance/CMS scope lain ditolak tanpa enumeration atau side effect.
+-  — Provider callback binding: order/reference hanya dicari dalam installation dan merchant terkonfigurasi; cross-installation reference dan wrong merchant/environment ditolak.
+-  — Worker installation binding: workload identity dan job payload terikat satu installation/environment; cross-installation event replay ditolak.
+-  — Backup/restore boundary: restore satu installation tidak mengekspos atau memutasi DB, Media Storage, off-site backup, backup encryption keys, atau sessions installation lain; proses restore tidak boleh memakai backup artifact/credential lintas instalasi.
 
 ## 16. Acceptance Booking, Private Trip, Scheduling, dan Payment
 
@@ -1485,74 +1485,74 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 
 | skenario pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|---|
-| -CTX-001 | Pembuatan context dengan tepat satu target bertipe | API + PostgreSQL | Satu context, jumlah slot tepat, target/jumlah immutable |
-| -CTX-002 | Cookie/`X-CSRF-Token`, Origin, context, target, expiry, atau state revoked tidak sesuai; Open Trip bootstrap Origin-only token issuance dan PrivateTripRequest grant-bound token recovery salah | API/keamanan | Ditolak; token hanya berlaku untuk cookie authority yang tepat, tidak ada perubahan state atau kebocoran informasi |
-| -SLOT-001 | Kepemilikan slot dan binding stabil setelah urutan UI berubah | API + frontend | Slot tetap terikat ke peserta yang sama; lintas-slot ditolak |
-| -PAX-001 | Field wajib, jumlah peserta, NIK string/angka nol di depan, kosakata gender | Unit + API + PostgreSQL | Input tidak valid ditolak sebelum transaksi; nilai kanonis tersimpan |
-| -AGE-001 | Batas usia 16/17 dan perilaku jam server | Unit + API | Usia di bawah 17 ditolak; usia 17+ diterima berdasarkan hitungan server |
-| -ATT-001 | Booker attestation tidak ada/false/timestamp/versi dimanipulasi | API + PostgreSQL | Checkout ditolak kecuali bernilai true; timestamp/versi ditentukan server |
-| -PII-001 | NIK tidak valid, nilai kosong, panjang bukan 16 digit, atau angka nol di depan berubah | Frontend + API + PostgreSQL | Ditolak; NIK diperlakukan sebagai string dan tidak dikonversi ke angka |
-| -PII-002 | Akses baca NIK penuh tanpa permission atau kebutuhan tugas | API/keamanan | Ditolak; tampilan biasa masked; akses sensitif diaudit |
-| -NO-UPLOAD-001 | Checkout mencoba mengirim upload intent/foto KTP/evidence claim | Frontend + API | Tidak ada kontrol UI/endpoint upload KTP; payload tambahan ditolak/tidak digunakan |
-| -PII-003 | NIK muncul di log, analytics, error, atau AuditEvent umum | Keamanan + observability | Nilai lengkap tidak bocor; redaksi dan masking berlaku |
+| Pembuatan context dengan tepat satu target bertipe | API + PostgreSQL | Satu context, jumlah slot tepat, target/jumlah immutable |
+| Cookie/`X-CSRF-Token`, Origin, context, target, expiry, atau state revoked tidak sesuai; Open Trip bootstrap Origin-only token issuance dan PrivateTripRequest grant-bound token recovery salah | API/keamanan | Ditolak; token hanya berlaku untuk cookie authority yang tepat, tidak ada perubahan state atau kebocoran informasi |
+| Kepemilikan slot dan binding stabil setelah urutan UI berubah | API + frontend | Slot tetap terikat ke peserta yang sama; lintas-slot ditolak |
+| Field wajib, jumlah peserta, NIK string/angka nol di depan, kosakata gender | Unit + API + PostgreSQL | Input tidak valid ditolak sebelum transaksi; nilai kanonis tersimpan |
+| Batas usia 16/17 dan perilaku jam server | Unit + API | Usia di bawah 17 ditolak; usia 17+ diterima berdasarkan hitungan server |
+| Booker attestation tidak ada/false/timestamp/versi dimanipulasi | API + PostgreSQL | Checkout ditolak kecuali bernilai true; timestamp/versi ditentukan server |
+| NIK tidak valid, nilai kosong, panjang bukan 16 digit, atau angka nol di depan berubah | Frontend + API + PostgreSQL | Ditolak; NIK diperlakukan sebagai string dan tidak dikonversi ke angka |
+| Akses baca NIK penuh tanpa permission atau kebutuhan tugas | API/keamanan | Ditolak; tampilan biasa masked; akses sensitif diaudit |
+| Checkout mencoba mengirim upload intent/foto KTP/evidence claim | Frontend + API | Tidak ada kontrol UI/endpoint upload KTP; payload tambahan ditolak/tidak digunakan |
+| NIK muncul di log, analytics, error, atau AuditEvent umum | Keamanan + observability | Nilai lengkap tidak bocor; redaksi dan masking berlaku |
 | Jalur berhasil checkout Open Trip | Integrasi API | Satu Booking PENDING_PAYMENT, peserta tepat; tidak ada file KTP/evidence claim, snapshot, alokasi, kewajiban |
 | Data peserta tidak lengkap atau jumlah tidak cocok | API + PostgreSQL | Tidak ada penulisan parsial Booking, peserta, alokasi, atau kewajiban |
 | Retry dengan key/payload sama dan key sama/payload berbeda | Konkurensi API + PostgreSQL | Retry menghasilkan satu hasil logis; payload berbeda menghasilkan conflict deterministik |
 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
-| -PRI-001 | Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
-| -PRI-002 | Race acceptance/expiry dan atomic conversion Private Trip Offer | PostgreSQL concurrency + API integration | Request → grant → Offer lock order dan database-time expiry; satu hasil terminal; Departure, Booking, participants, snapshots, PaymentObligation, GROUP allocation, grant revocation, AuditEvent, dan Outbox commit atomik atau rollback seluruhnya. Rujuk ..018. |
-| -PRI-003 | Dua Offer revision dari Request yang sama diterima bersamaan | Konkurensi PostgreSQL + API | Tepat satu Offer accepted dan satu Booking; unique request-scope tetap menjadi pertahanan terakhir. Rujuk . |
-| -PRI-004 | Dua Offer berbeda berebut unit kapasitas GROUP terakhir pada Departure yang sama | Konkurensi PostgreSQL | Tepat satu alokasi berhasil; counter dan ledger konsisten. Rujuk . |
-| -PRI-005 | Snapshot komersial Offer tetap immutable setelah master product/Meeting Point/itinerary berubah | API + PostgreSQL | Booking memakai nilai snapshot Offer yang dikirim/disetujui; perubahan master tidak mengubah Offer SENT atau Booking hasil konversi. Rujuk . |
-| -PRI-006 | Request ditutup ketika acceptance sedang berlangsung | Konkurensi PostgreSQL + API | Request close dan acceptance memiliki satu pemenang; grant dicabut; tidak ada Booking atau alokasi kapasitas parsial. Rujuk . |
-| -PRI-007 | Create/revise/send/supersede/withdraw Offer berlomba dengan acceptance | Konkurensi PostgreSQL + API | Parent Request lock menyerialisasi operasi; hanya revision SENT yang masih valid dapat diterima; tidak ada Booking ganda. Rujuk . |
-| -PRI-008 | Admin withdraw SENT Offer bersamaan dengan acceptance | Konkurensi PostgreSQL + API | Withdrawal mengubah lifecycle tanpa mengubah snapshot komersial; acceptance/withdrawal hanya memiliki satu pemenang dan replay tidak menggandakan event. Rujuk . |
+| Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
+| Race acceptance/expiry dan atomic conversion Private Trip Offer | PostgreSQL concurrency + API integration | Request → grant → Offer lock order dan database-time expiry; satu hasil terminal; Departure, Booking, participants, snapshots, PaymentObligation, GROUP allocation, grant revocation, AuditEvent, dan Outbox commit atomik atau rollback seluruhnya. Rujuk ..018. |
+| Dua Offer revision dari Request yang sama diterima bersamaan | Konkurensi PostgreSQL + API | Tepat satu Offer accepted dan satu Booking; unique request-scope tetap menjadi pertahanan terakhir. Rujuk . |
+| Dua Offer berbeda berebut unit kapasitas GROUP terakhir pada Departure yang sama | Konkurensi PostgreSQL | Tepat satu alokasi berhasil; counter dan ledger konsisten. Rujuk . |
+| Snapshot komersial Offer tetap immutable setelah master product/Meeting Point/itinerary berubah | API + PostgreSQL | Booking memakai nilai snapshot Offer yang dikirim/disetujui; perubahan master tidak mengubah Offer SENT atau Booking hasil konversi. Rujuk . |
+| Request ditutup ketika acceptance sedang berlangsung | Konkurensi PostgreSQL + API | Request close dan acceptance memiliki satu pemenang; grant dicabut; tidak ada Booking atau alokasi kapasitas parsial. Rujuk . |
+| Create/revise/send/supersede/withdraw Offer berlomba dengan acceptance | Konkurensi PostgreSQL + API | Parent Request lock menyerialisasi operasi; hanya revision SENT yang masih valid dapat diterima; tidak ada Booking ganda. Rujuk . |
+| Admin withdraw SENT Offer bersamaan dengan acceptance | Konkurensi PostgreSQL + API | Withdrawal mengubah lifecycle tanpa mengubah snapshot komersial; acceptance/withdrawal hanya memiliki satu pemenang dan replay tidak menggandakan event. Rujuk . |
 | Batas nominal FULL dan DP agregat Booking pada kedua jenis perjalanan | Unit + API + PostgreSQL | FULL=100%; satu DP agregat tepat 50%; satu pelunasan sisa; PostgreSQL harus menerima tepat 50.00% dan menolak 49.99%, 50.01%, 99.99%, 100%, serta NULL; tanpa PaymentObligation/transaksi provider per peserta; ledger alokasi internal tetap tersedia |
 | Midtrans provider event tervalidasi vs transaksi diakui dan status agregat | Adapter + API + PostgreSQL | Tidak ada PaymentSubmission/customer proof upload untuk NUN V1; hanya callback/Get Status tervalidasi yang dapat mengakui dana; UNPAID/PARTIALLY_PAID/PAID diturunkan dari PaymentObligation agregat dan terpisah dari status Booking |
 | Booking rombongan dengan banyak peserta dan satu pembayaran Midtrans DP agregat | API + PostgreSQL | Satu PaymentObligation dan satu instruksi/transaksi provider agregat per Booking; Booking CONFIRMED dapat bersamaan dengan PaymentObligation PARTIALLY_PAID; ledger alokasi immutable memetakan nominal ke peserta tanpa membuat transaksi provider/status kewajiban individual |
-| -EXP-001 | Expiry transaksi provider untuk Open Trip dan Private Trip publik | Midtrans sandbox + callback/API + PostgreSQL | Callback tervalidasi atau Get Status Admin yang terotorisasi membuktikan expiry provider; Booking menjadi EXPIRED, CapacityAllocation dilepas, dan PaymentInstruction direvoke satu kali secara atomik. Tidak ada payment-expiry worker atau TTL lokal pada V1. |
-| -EXP-002 | Callback provider setelah tenggat, tetapi pembayaran berhasil sebelum tenggat | Adapter provider + rekonsiliasi API/Admin | Timestamp provider terautentikasi mencegah klasifikasi terlambat yang salah; jika kapasitas sudah dilepas, pemulihan hanya melalui keputusan Admin yang diaudit setelah pemeriksaan kapasitas; tidak ada pengambilan kapasitas otomatis |
-| -EXP-003 | Pembayaran benar-benar berhasil setelah expiry atau timestamp ambigu | API + alur Admin | Tidak ada reaktivasi otomatis; pembayaran masuk rekonsiliasi; tidak ada oversell; jalur refund bila kapasitas tidak tersedia |
-| -EXP-004 | Callback expiry dan rekonsiliasi Get Status Admin berjalan bersamaan dengan callback pembayaran | Konkurensi PostgreSQL + adapter provider | Hasil tunggal deterministik; tidak ada pelepasan kapasitas ganda, konfirmasi duplikat, atau downgrade pembayaran tepat waktu yang terverifikasi. Tidak ada worker expiry khusus V1. |
+| Expiry transaksi provider untuk Open Trip dan Private Trip publik | Midtrans sandbox + callback/API + PostgreSQL | Callback tervalidasi atau Get Status Admin yang terotorisasi membuktikan expiry provider; Booking menjadi EXPIRED, CapacityAllocation dilepas, dan PaymentInstruction direvoke satu kali secara atomik. Tidak ada payment-expiry worker atau TTL lokal pada V1. |
+| Callback provider setelah tenggat, tetapi pembayaran berhasil sebelum tenggat | Adapter provider + rekonsiliasi API/Admin | Timestamp provider terautentikasi mencegah klasifikasi terlambat yang salah; jika kapasitas sudah dilepas, pemulihan hanya melalui keputusan Admin yang diaudit setelah pemeriksaan kapasitas; tidak ada pengambilan kapasitas otomatis |
+| Pembayaran benar-benar berhasil setelah expiry atau timestamp ambigu | API + alur Admin | Tidak ada reaktivasi otomatis; pembayaran masuk rekonsiliasi; tidak ada oversell; jalur refund bila kapasitas tidak tersedia |
+| Callback expiry dan rekonsiliasi Get Status Admin berjalan bersamaan dengan callback pembayaran | Konkurensi PostgreSQL + adapter provider | Hasil tunggal deterministik; tidak ada pelepasan kapasitas ganda, konfirmasi duplikat, atau downgrade pembayaran tepat waktu yang terverifikasi. Tidak ada worker expiry khusus V1. |
 | Midtrans webhook signature, durable acceptance, duplicate/collision, callback out-of-order, Get Status reconciliation | Adapter contract + API + PostgreSQL + provider sandbox | Kriteria penerimaan: ..022 harus lulus; hanya fakta provider tervalidasi mengakui dana, tanpa state downgrade atau transaksi ganda. Ini target pengujian, bukan hasil eksekusi yang telah dibuktikan. |
-| -EXP-005 | Hitung mundur frontend mencapai tenggat dan memuat ulang state server | Komponen frontend + integrasi API | Client tidak dapat memperpanjang deadline, mengonfirmasi pembayaran, atau mengambil kapasitas; arahan setelah expiry mengikuti state API |
+| Hitung mundur frontend mencapai tenggat dan memuat ulang state server | Komponen frontend + integrasi API | Client tidak dapat memperpanjang deadline, mengonfirmasi pembayaran, atau mengambil kapasitas; arahan setelah expiry mengikuti state API |
 | Booking terkonfirmasi menjadi sumber peserta manifest Departure | Integrasi PostgreSQL | Manifest hanya mengembalikan peserta Booking terkonfirmasi dengan CapacityAllocation eligible |
 | Manifest tidak tersedia atau gagal dibaca | Integrasi API | Kegagalan read manifest tidak membuat/mengubah attendance dan tidak membatalkan transaksi konfirmasi Booking |
-| -PRIV-001 | Enkripsi, masking, pencarian terbatas, permission metadata/file, redaksi audit | Keamanan + integrasi | Least privilege; tidak ada kebocoran PII/evidence |
-| -FE-001 | Checkout browser, tampilan instruksi Midtrans, return/redirect, status pembayaran provider, dan pemulihan setelah callback terlambat | Browser E2E + provider sandbox | Booker hanya melihat instruksi yang terikat Booking; tidak ada customer receipt upload/PaymentSubmission/PAYMENT_PROOF untuk NUN Midtrans; redirect tidak mengonfirmasi paid; UI mengikuti status API dan rekonsiliasi provider |
+| Enkripsi, masking, pencarian terbatas, permission metadata/file, redaksi audit | Keamanan + integrasi | Least privilege; tidak ada kebocoran PII/evidence |
+| Checkout browser, tampilan instruksi Midtrans, return/redirect, status pembayaran provider, dan pemulihan setelah callback terlambat | Browser E2E + provider sandbox | Booker hanya melihat instruksi yang terikat Booking; tidak ada customer receipt upload/PaymentSubmission/PAYMENT_PROOF untuk NUN Midtrans; redirect tidak mengonfirmasi paid; UI mengikuti status API dan rekonsiliasi provider |
 
 ### 17.5 Keterlacakan Isolasi Tujuan Media
 
 | skenario pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|---|
-| -PUR-001 | Taksonomi purpose dan penetapan dari server | Unit + API + PostgreSQL | Hanya lima purpose kanonis; client tidak dapat memilih purpose |
-| -PUR-002 | Purpose tidak dapat diubah setelah dibuat | PostgreSQL | Update langsung ditolak oleh penegakan database |
-| -ASSOC-001 | Purpose-association guards baseline dan Team Directory | PostgreSQL behavior probes | Lima purpose-association triggers baseline menolak purpose salah pada lima tabel asosiasi CMS/Catalog; migration Team Directory menambah trigger keenam untuk `team_member_profile_revision_media`. Sembilan association/reference paths baseline tidak sama dengan jumlah purpose-association triggers. |
+| Taksonomi purpose dan penetapan dari server | Unit + API + PostgreSQL | Hanya lima purpose kanonis; client tidak dapat memilih purpose |
+| Purpose tidak dapat diubah setelah dibuat | PostgreSQL | Update langsung ditolak oleh penegakan database |
+| Purpose-association guards baseline dan Team Directory | PostgreSQL behavior probes | Lima purpose-association triggers baseline menolak purpose salah pada lima tabel asosiasi CMS/Catalog; migration Team Directory menambah trigger keenam untuk `team_member_profile_revision_media`. Sembilan association/reference paths baseline tidak sama dengan jumlah purpose-association triggers. |
 | Pembuatan intent dan idempotency | API + PostgreSQL | Domain target, purpose, visibility, intent, audit/outbox sesuai |
-| -UP-001 | Capability tulis satu objek saja dan expiry | Kontrak adapter storage | Tidak dapat list/read/overwrite; capability kedaluwarsa ditolak |
-| -UP-002 | Verifikasi byte, ukuran, MIME, checksum, versi | Adapter storage + API | Ketidakcocokan ditolak; versi immutable yang tepat dikunci |
-| -SCAN-001 | Pemindaian terautentikasi atas versi yang dikunci | Worker + adapter | CLEAN/REJECTED/QUARANTINED memiliki provenance tepercaya |
-| -SCAN-002 | Scanner tidak tersedia, timeout, job duplikat, hasil palsu | Worker + keamanan | Fail closed; retry idempoten; identitas tidak tepercaya ditolak |
-| -CLAIM-001 | Attach CMS/Catalog sesuai purpose domain | API + PostgreSQL | Hanya asset milik purpose dan target/penggunaan yang diizinkan diterima |
-| -CLAIM-002 | Binding sumber tepat dan claim satu kali untuk Payment/Refund/Finance | Konkurensi PostgreSQL + API | Sumber/purpose salah atau claim duplikat ditolak |
-| -CLAIM-003 | Typed claim bukti PaymentException RETURN_FUNDS | API + PostgreSQL + concurrency | `payment_exception_return_payout_attempt_id` adalah target additive financial-claim; harus menunjuk attempt milik exception yang sama, `REFUND_PROOF`, dan hanya di-claim saat RETURN_FUNDS berhasil; ini bukan purpose-association trigger baru. Rujuk , 015–017 dan /010. |
-| -TEAM-001 | TeamMemberProfile revision-media isolation/publication | API + PostgreSQL + browser E2E | Target additive Team Directory hanya menerima CMS_CONTENT dari instalasi sama; attach CLEAN, draft PRIVATE diperbolehkan, publish/public delivery wajib CLEAN+PUBLIC+ACTIVE+published pointer. Rujuk , 015–025. |
-| -PUB-001 | Publikasi hanya CLEAN + PUBLIC + revision aktif + role yang diizinkan | PostgreSQL + API | Transaksi publish ditolak jika salah satu syarat tidak terpenuhi |
-| -READ-001 | List/read/attach lintas domain CMS/Catalog | API/keamanan | Akses lintas domain ditolak tanpa membocorkan keberadaan asset |
-| -READ-002 | Permission metadata keuangan berbeda dari permission file | API/keamanan | Grant terpisah ditegakkan dan pembacaan file diaudit |
-| -READ-003 | Isolasi RestrictedEvidence | PostgreSQL + API | KTP/evidence tidak pernah muncul pada list, attach, atau delivery MediaAsset |
-| -DEL-001 | Delivery publik untuk draft, stale, private, pending, rejected, quarantined, atau asset terlepas | API + CDN/cache | Tidak ada delivery publik |
-| -CLEAN-001 | Perlombaan claim dengan cleanup, penghapusan versi tepat, Legal Hold | Konkurensi PostgreSQL + storage | Objek yang sudah di-claim/ditahan tidak dihapus; retry idempoten |
-| -RET-001 | Evaluasi policy retensi berdasarkan kategori/purpose | Unit + PostgreSQL | Trigger/durasi sesuai kategori; tidak mengasumsikan TTL global |
-| -RET-002 | Legal Hold memblokir penghapusan objek utama dan turunan | API + worker + storage | Hold menjadi otoritas, diaudit, dan mencegah seluruh jalur penghapusan |
-| -RET-003 | Retensi lintas DB, versi objek, variant, cache CDN, dan backup | Worker + integrasi provider | Penghapusan dapat diaudit, diulang, direkonsiliasi, dan masa berlaku backup terdokumentasi |
-| -RET-004 | Erasure Participant/Booking dengan FK Finance, immutable allocation/refund, dan Departure History | PostgreSQL + domain integration + concurrency | PII dianonimkan dan pointer dilepas; fakta finansial/history tidak terhapus/cascade; hard DELETE hanya setelah dependency preflight |
-| -RET-005 | Restore DB/PITR/object version yang memuat data sebelum erasure | Restore drill + worker + storage integration | Instalasi tetap quarantine/non-public; tombstone/deletion ledger diputar ulang, Legal Hold dicek, object versions diverifikasi sebelum traffic dibuka |
-| -RET-006 | MediaAsset purpose retention dengan financial source association | PostgreSQL + worker + storage integration | Asset CMS/Catalog mengikuti lifecycle purpose; REFUND_PROOF/EXPENSE_ATTACHMENT mengikuti kewajiban sumber Finance; exact object version/variant/cache/backup tiap target direkonsiliasi |
-| -OBS-001 | Gangguan storage/scanner/CDN/KMS/worker dan alert backlog | Integrasi observability | Alert muncul dengan diagnostik yang sudah direduksi dan pemilik tindak lanjut jelas |
-| -REC-001 | Rekonsiliasi objek/baris yatim dan retry penghapusan | Integrasi worker | Rekonsiliasi dapat dilaporkan, dibatasi, dan idempoten |
-| -FE-001 | Unggah CMS/Catalog, status scan, attach, publish, retry | Browser E2E | UI terisolasi per domain mengikuti state server |
-| -FE-002 | Bukti/attachment keuangan dan akses terbatas | Browser E2E | Tidak ada URL publik; permission dan binding sumber tepat |
+| Capability tulis satu objek saja dan expiry | Kontrak adapter storage | Tidak dapat list/read/overwrite; capability kedaluwarsa ditolak |
+| Verifikasi byte, ukuran, MIME, checksum, versi | Adapter storage + API | Ketidakcocokan ditolak; versi immutable yang tepat dikunci |
+| Pemindaian terautentikasi atas versi yang dikunci | Worker + adapter | CLEAN/REJECTED/QUARANTINED memiliki provenance tepercaya |
+| Scanner tidak tersedia, timeout, job duplikat, hasil palsu | Worker + keamanan | Fail closed; retry idempoten; identitas tidak tepercaya ditolak |
+| Attach CMS/Catalog sesuai purpose domain | API + PostgreSQL | Hanya asset milik purpose dan target/penggunaan yang diizinkan diterima |
+| Binding sumber tepat dan claim satu kali untuk Payment/Refund/Finance | Konkurensi PostgreSQL + API | Sumber/purpose salah atau claim duplikat ditolak |
+| Typed claim bukti PaymentException RETURN_FUNDS | API + PostgreSQL + concurrency | `payment_exception_return_payout_attempt_id` adalah target additive financial-claim; harus menunjuk attempt milik exception yang sama, `REFUND_PROOF`, dan hanya di-claim saat RETURN_FUNDS berhasil; ini bukan purpose-association trigger baru. Rujuk , 015–017 dan /010. |
+| TeamMemberProfile revision-media isolation/publication | API + PostgreSQL + browser E2E | Target additive Team Directory hanya menerima CMS_CONTENT dari instalasi sama; attach CLEAN, draft PRIVATE diperbolehkan, publish/public delivery wajib CLEAN+PUBLIC+ACTIVE+published pointer. Rujuk , 015–025. |
+| Publikasi hanya CLEAN + PUBLIC + revision aktif + role yang diizinkan | PostgreSQL + API | Transaksi publish ditolak jika salah satu syarat tidak terpenuhi |
+| List/read/attach lintas domain CMS/Catalog | API/keamanan | Akses lintas domain ditolak tanpa membocorkan keberadaan asset |
+| Permission metadata keuangan berbeda dari permission file | API/keamanan | Grant terpisah ditegakkan dan pembacaan file diaudit |
+| Isolasi RestrictedEvidence | PostgreSQL + API | KTP/evidence tidak pernah muncul pada list, attach, atau delivery MediaAsset |
+| Delivery publik untuk draft, stale, private, pending, rejected, quarantined, atau asset terlepas | API + CDN/cache | Tidak ada delivery publik |
+| Perlombaan claim dengan cleanup, penghapusan versi tepat, Legal Hold | Konkurensi PostgreSQL + storage | Objek yang sudah di-claim/ditahan tidak dihapus; retry idempoten |
+| Evaluasi policy retensi berdasarkan kategori/purpose | Unit + PostgreSQL | Trigger/durasi sesuai kategori; tidak mengasumsikan TTL global |
+| Legal Hold memblokir penghapusan objek utama dan turunan | API + worker + storage | Hold menjadi otoritas, diaudit, dan mencegah seluruh jalur penghapusan |
+| Retensi lintas DB, versi objek, variant, cache CDN, dan backup | Worker + integrasi provider | Penghapusan dapat diaudit, diulang, direkonsiliasi, dan masa berlaku backup terdokumentasi |
+| Erasure Participant/Booking dengan FK Finance, immutable allocation/refund, dan Departure History | PostgreSQL + domain integration + concurrency | PII dianonimkan dan pointer dilepas; fakta finansial/history tidak terhapus/cascade; hard DELETE hanya setelah dependency preflight |
+| Restore DB/PITR/object version yang memuat data sebelum erasure | Restore drill + worker + storage integration | Instalasi tetap quarantine/non-public; tombstone/deletion ledger diputar ulang, Legal Hold dicek, object versions diverifikasi sebelum traffic dibuka |
+| MediaAsset purpose retention dengan financial source association | PostgreSQL + worker + storage integration | Asset CMS/Catalog mengikuti lifecycle purpose; REFUND_PROOF/EXPENSE_ATTACHMENT mengikuti kewajiban sumber Finance; exact object version/variant/cache/backup tiap target direkonsiliasi |
+| Gangguan storage/scanner/CDN/KMS/worker dan alert backlog | Integrasi observability | Alert muncul dengan diagnostik yang sudah direduksi dan pemilik tindak lanjut jelas |
+| Rekonsiliasi objek/baris yatim dan retry penghapusan | Integrasi worker | Rekonsiliasi dapat dilaporkan, dibatasi, dan idempoten |
+| Unggah CMS/Catalog, status scan, attach, publish, retry | Browser E2E | UI terisolasi per domain mengikuti state server |
+| Bukti/attachment keuangan dan akses terbatas | Browser E2E | Tidak ada URL publik; permission dan binding sumber tepat |
 
 ### 17.6 Tahapan eksekusi pengujian
 
@@ -1609,12 +1609,12 @@ Tabel ini adalah indeks traceability tingkat keputusan, bukan katalog skenario k
 | Booking | §15.1 — pembatalan peserta dan pembatalan parsial rombongan | Hanya peserta target menjadi CANCELLED; peserta lain tetap aktif; slot tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis |
 | Booking/Payment | §15.1–§15.2 — forfeiture H-3 dan batas tagihan peserta | Peserta menjadi FORFEITED; slot dan seluruh paid-share peserta hangus; peserta lain tidak ikut hangus |
 | Booking/Refund | §15.1–§15.2 — refund 0% pada H-0 | Refund 0%; peserta CANCELLED; slot hangus |
-| REFUND-TIGADEWA-001 | Refund | §15.1 — batas kalender refund | Refund 100%/50%/0% dari nominal yang telah dibayar peserta terkait |
-| REFUND-PARTIAL-001 | Refund | §15.1 — refund parsial berbasis paid-share | Nominal tidak melebihi paid-share; satu payout sukses per Refund; attempt gagal tidak dihitung |
-| RESCHEDULE-ONCE-001 | Booking/Scheduling | §15.3 — batas reschedule satu kali | Maksimal satu kali; paling lambat H-7; harga sama; tanpa biaya tambahan; availability tujuan wajib |
-| PII-NIK-NO-UPLOAD-001 | Identity/Booking | §15.5 — NIK typed-only tanpa unggahan KTP | NIK 16 digit sebagai string; terenkripsi/masked; tidak ada endpoint/UI/upload intent/scanner KTP |
-| MIDTRANS-WEBHOOK-001 | Payment/Integration | §15.6 — autentikasi dan rekonsiliasi callback Midtrans | Hanya callback tervalidasi yang dapat mengubah fakta pembayaran; seluruh anomali masuk exception/audit |
-| MIDTRANS-REFUND-001 | Refund/Integration | §15.6 — capability refund provider dan payout manual tercatat | Refund otomatis hanya bila didukung; jalur manual memiliki payout reference dan bukti |
+| Refund | §15.1 — batas kalender refund | Refund 100%/50%/0% dari nominal yang telah dibayar peserta terkait |
+| Refund | §15.1 — refund parsial berbasis paid-share | Nominal tidak melebihi paid-share; satu payout sukses per Refund; attempt gagal tidak dihitung |
+| Booking/Scheduling | §15.3 — batas reschedule satu kali | Maksimal satu kali; paling lambat H-7; harga sama; tanpa biaya tambahan; availability tujuan wajib |
+| Identity/Booking | §15.5 — NIK typed-only tanpa unggahan KTP | NIK 16 digit sebagai string; terenkripsi/masked; tidak ada endpoint/UI/upload intent/scanner KTP |
+| Payment/Integration | §15.6 — autentikasi dan rekonsiliasi callback Midtrans | Hanya callback tervalidasi yang dapat mengubah fakta pembayaran; seluruh anomali masuk exception/audit |
+| Refund/Integration | §15.6 — capability refund provider dan payout manual tercatat | Refund otomatis hanya bila didukung; jalur manual memiliki payout reference dan bukti |
 
 Atribusi pembayaran peserta harus dapat direkonsiliasi ke satu PaymentObligation dan settlement agregat Booking. Pengujian wajib mencakup rounding, partial refund, forfeiture, serta ceiling refund agar tidak ada jumlah yang dibayarkan/dikembalikan dua kali.
 
