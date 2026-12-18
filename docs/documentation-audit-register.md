@@ -1,12 +1,12 @@
 # Register Audit dan Kematangan Dokumentasi
 
-> Status: register diperbarui 16 Desember 2026; baseline audit Docs-First dimulai 9 Desember 2026. Hasil final Docs-First per 16 Desember 2026 adalah **PASS WITH ACCEPTED GAPS**. Ini adalah sign-off dokumentasi, bukan implementation readiness atau production readiness. Pernyataan status yang lebih lama di snapshot/checkpoint berikut dipertahankan sebagai riwayat pada tanggalnya. Register ini adalah alat kendali audit, bukan pernyataan bahwa seluruh dokumen telah selesai atau siap implementasi.
+> Status: snapshot register audit per 16 Desember 2026; bukan hasil final pemeriksaan mendalam 18 Desember 2026. Label **PASS WITH ACCEPTED GAPS** di bawah adalah status pada tanggal snapshot dan tidak boleh dianggap sebagai Docs-First sign-off terkini. Register ini menyimpan provenance audit dokumentasi, bukan tracker progres implementasi atau bukti implementation/production readiness.
 
-## Current inventory — Documentation Consolidation Execution
+## Inventory snapshot — 16 Desember 2026
 
 Status setelah konsolidasi dokumentasi: **58 file Markdown fisik** di repository (57 di `docs/` dan root `README.md`). Target architecture menyediakan 50 path: 49 file target saat ini tersedia; `implementation-progress-checklist.md` sengaja belum dibuat karena berada pada tahap Module Breakdown/Checklist Design dan Progress Migration. Empat sumber berstatus `REMOVE AFTER VERIFIED MIGRATION` tetap dipertahankan menunggu persetujuan penghapusan eksplisit. Lima source documents split yang masih menyimpan progress/history atau acceptance notes untuk tahap berikutnya juga dipertahankan: `implementation-readiness-matrix.md`, `media-runtime-implementation-plan.md`, `schema-design-reconciliation-identity-and-roster.md`, `schema-gap-resolution-blueprint.md`, dan `v1-implementation-workplan.md`. Lima belas sumber lain telah dikonsolidasikan ke target dan dihapus setelah content-block crosswalk serta referensi relatif dialihkan. Inventory 66 dokumen isi dan tabel status audit di bawah tetap menjadi historical baseline; ia tidak ditimpa oleh hitungan current inventory ini.
 
-Crosswalk execution per 71 source path, status migrasi, target section, unique information dan bukti verifikasi berada pada §6.1 [Target Documentation Architecture](./README.md). Status migrasi tidak menaikkan status audit FULL/PARTIAL dan tidak menyatakan implementation atau production readiness.
+Crosswalk execution per 71 source path, status migrasi, target section, unique information dan bukti verifikasi berada pada §6.1 [Target Documentation Architecture](./implementation/target-documentation-architecture.md). Status migrasi tidak menaikkan status audit FULL/PARTIAL dan tidak menyatakan implementation atau production readiness.
 
 ## Tujuan
 
