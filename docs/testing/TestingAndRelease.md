@@ -28,8 +28,8 @@ Kriteria readiness, dependency implementasi, residual risk, dan release gate dit
 ## 3. Skenario pengujian dan keterlacakan
 
 - Beri setiap skenario judul deskriptif berdasarkan alur, kondisi, dan hasil yang diharapkan. Kode kelompok pekerjaan tidak digunakan sebagai struktur dokumentasi.
-- ID pada Katalog Use Case adalah parent group. skenario pengujian spesifik dapat ditambahkan ketika file test dibuat. ID/range yang baru tercantum pada Data Traceability tetapi belum memiliki skenario eksplisit di dokumen ini atau test specification terpisah adalah placeholder rencana, bukan test case yang sudah dispesifikasikan dan bukan acceptance evidence. Sebelum modul dinyatakan Ready, setiap use case kritis wajib memiliki skenario positif, negatif, authorization, concurrency/rollback sesuai risiko, serta tautan ke file test dan CI evidence.
-- Data Traceability harus menghubungkan setiap use case kritis ke test file/ID dan CI run.
+- Setiap use case kritis harus memiliki skenario positif, negatif, otorisasi, serta pengujian konkurensi atau rollback sesuai risikonya. Skenario yang belum memiliki file pengujian dan hasil CI tetap berstatus rancangan, bukan bukti penerimaan.
+- Keterlacakan setiap use case menghubungkan aturan pemilik, kontrak API/schema, skenario pengujian, file pengujian, dan hasil CI. Peta keterlacakan domain berada pada bagian Arsitektur Sistem; hasil eksekusi aktual hanya dicatat pada `ImplementationProgress.md`.
 - Test harus menguji behavior eksternal dan invariant; jangan mengikat test ke private method atau struktur folder yang tidak kontraktual.
 - Test yang disabled/skipped/flaky tidak dihitung sebagai acceptance evidence tanpa alasan dan waiver tertulis.
 
@@ -261,7 +261,7 @@ Kelulusan migration/persistence migrasi penghapusan upload KTP–migrasi satu pa
 - Baris legacy intake version 0 tetap dapat dibaca tanpa backfill PII rekaan; Booking V1 baru wajib menggunakan intake version 1 dan seluruh field peserta wajib yang telah disepakati.
 ### Batas Operasional PRE_TRIP
 
-Skenario lama -..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
+Skenario checklist persiapan PRE_TRIP tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
 | Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
@@ -272,7 +272,7 @@ Skenario lama -..019 tidak lagi berlaku. V1 tidak memiliki DeparturePreparation,
 
 ### Roster kru Departure sederhana
 
-Skenario lama -..023 untuk lifecycle planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak lagi berlaku.
+Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak termasuk V1.
 
 | Skenario | Lapisan | Hasil yang diharapkan |
 |---|---|---|
@@ -464,7 +464,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 ### 8.1 Acceptance CMS, Team Directory, Catalog, dan Media
 
-Seluruh ID pada bagian ini adalah acceptance specification untuk mengisi traceability lintas API, Authorization, CMS runtime, Catalog, isolasi tujuan media, dan frontend. Skenario bukan bukti bahwa executable test/runtime sudah tersedia atau telah dijalankan. Semua operasi media harus tetap mematuhi MediaAsset deletion gate dan Outbox lifecycle yang didefinisikan pada spesifikasi transaksi.
+Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otorisasi, runtime CMS, katalog, pengelolaan media, dan frontend. Skenario bukan bukti bahwa executable test/runtime sudah tersedia atau telah dijalankan. Semua operasi media harus tetap mematuhi MediaAsset deletion gate dan Outbox lifecycle yang didefinisikan pada spesifikasi transaksi.
 
 ### Template CMS
 - **Unknown template key is rejected before Page or revision persistence.:** Unknown template key is rejected before Page or revision persistence; returns HTTP 422 `INVALID_TEMPLATE`.
@@ -621,7 +621,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **provider timestamp semantics:** transaction_time dan settlement_time disimpan terpisah bila tersedia; received_at memakai timestamp provider yang menunjukkan status sukses/settled, bukan callback receive time atau waktu transaksi dimulai.
 - **notification parser and transport:** HTTPS-only/no redirect, unknown additive JSON fields diabaikan aman, missing/malformed required fields ditolak, signature compare constant-time, dan raw body/secret tidak disimpan.
 - **reconciliation worker safety:** pending/uncertain/missing-callback reconciliation dibatasi rate/concurrency, retry/backoff, idempotency, audit, dan tidak membuat PaymentTransaction ganda.
-- **..006:** list/detail scope, field minimization, permission separation, read-only behavior, sensitive-access audit, dan provider-event redaction sebagaimana kontrak transaction audit.
+- **Daftar dan detail transaksi:** membatasi cakupan data, meminimalkan field, memisahkan izin baca, menjaga perilaku read-only, mencatat akses sensitif, dan menyamarkan metadata event provider sesuai kontrak audit transaksi.
 - **scoped list:** transaction list hanya mengembalikan transaksi dalam Booking/obligation scope yang diizinkan; cross-Booking enumeration ditolak.
 - **detail minimization:** detail menampilkan provider/order reference, stage, amount, currency, receivedAt, dan status pengakuan; tidak menampilkan raw webhook payload, signature, credential, full NIK, atau storage key.
 - **permission separation:** `finance.read` atau `payment.obligation.read` saja tidak otomatis memberi akses transaction detail bila `payment.transaction.read` tidak diberikan.
@@ -873,18 +873,12 @@ Dependensi pengujian tingkat schema untuk checkout publik sampai isolasi tujuan 
 
 PostgreSQL identity integration tests harus memakai dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite wajib berjalan dengan `DATABASE_URL` dan PostgreSQL yang sesuai; test yang dilewati tidak dihitung sebagai bukti lulus. Acceptance juga mencakup recovery-code single-use/rotation rollback, Origin middleware, full NestJS/browser route E2E, session revocation lifecycle, serta encryption restore drill sesuai scope.
 
-Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/CrewRoster dan membuktikan synchronizer-token coverage; Origin policy global bukan pengganti CSRF route guard. Booking checkout, Midtrans webhook, refund policy calculator, dan alokasi pembayaran end-to-end memerlukan runtime test path tersendiri. SQL  harus memeriksa constraint DP tepat 50%; migrasi alokasi peserta SQL probes memeriksa constraint/trigger, invariant alokasi agregat, adjustment/refund reservation, dan snapshot. Uji numerik pembulatan/hari bukan eksekusi algoritme stable largest-remainder, API checkout, atau kalkulator refund. Acceptance route-level juga wajib untuk CMS Page/Team Directory, CMS Media, Catalog Media, , Finance Reconciliation, RefundPayoutException, dan seluruh kelompok mutasi Admin.
+Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/CrewRoster dan membuktikan synchronizer-token coverage; Origin policy global bukan pengganti CSRF route guard. Booking checkout, Midtrans webhook, refund policy calculator, dan alokasi pembayaran end-to-end memerlukan runtime test path tersendiri. SQL behavior probe harus memeriksa constraint DP tepat 50%; migrasi alokasi peserta SQL probes memeriksa constraint/trigger, invariant alokasi agregat, adjustment/refund reservation, dan snapshot. Uji numerik pembulatan/hari bukan eksekusi algoritme stable largest-remainder, API checkout, atau kalkulator refund. Acceptance route-level juga wajib untuk CMS Page/Team Directory, CMS Media, Catalog Media, Finance Reconciliation, RefundPayoutException, dan seluruh kelompok mutasi Admin.
 
 ## 15. Acceptance keputusan bisnis lintas domain
 
 ### 15.1 Refund peserta dan pembatalan sebagian rombongan
 - Booking berisi lima peserta dengan pembayaran agregat harus dapat membatalkan satu peserta tanpa mengubah status empat peserta lain.
-- ``: dua peserta berbeda mengajukan cancellation request PARTICIPANT bersamaan; keduanya boleh tersimpan dan tidak saling memblokir.
-- ``: dua request aktif untuk peserta yang sama ditolak oleh partial UNIQUE; request yang sudah terminal dapat diikuti request baru bila masih eligible.
-- ``: scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan pada Booking yang sama; uji race dengan Booking row lock dan kedua urutan kedatangan.
-- ``: approval scope PARTICIPANT hanya mengubah peserta sasaran menjadi CANCELLED; Booking/peserta lain tetap aktif. H-3 mengubah peserta terkait menjadi FORFEITED tanpa refund.
-- ``: approval scope BOOKING/PARTICIPANT tidak otomatis melepas CapacityAllocation; pelepasan hanya terjadi melalui aksi Admin terpisah dengan permission, alasan, audit, dan idempotency.
-- ``: ketika seluruh BookingParticipant menjadi CANCELLED/FORFEITED melalui keputusan participant-level, Booking.status tetap pada status terakhir dan tidak ada workflow penutupan otomatis; manifest kosong untuk Booking tersebut, collectibleBalance nol, gross PaymentObligation/ledger historis tetap immutable, dan CapacityAllocation tidak dilepas/diubah otomatis. Booking hanya menjadi CANCELLED melalui scope BOOKING atau operator Departure cancellation yang sah.
 - Dua peserta berbeda boleh memiliki cancellation request PARTICIPANT aktif secara bersamaan; dua request aktif untuk peserta yang sama ditolak. Request scope BOOKING dan PARTICIPANT saling eksklusif di bawah Booking row lock.
 - Persetujuan scope PARTICIPANT mengubah hanya peserta sasaran menjadi CANCELLED; Booking dan peserta lain tetap aktif. Scope BOOKING membatalkan Booking sesuai policy.
 - Forfeiture H-3 mengubah peserta terkait menjadi FORFEITED tanpa membuat refund; status peserta terminal tidak dapat diaktifkan kembali otomatis.
@@ -1206,7 +1200,7 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 
 ## 16. Acceptance Booking, Private Trip, Scheduling, dan Payment
 
-Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability tetapi sebelumnya belum dinyatakan sebagai acceptance ID eksplisit. Skenario generic manual-payment hanya berlaku untuk instalasi yang mengaktifkannya; seluruhnya nonaktif untuk NUN V1 Midtrans. Skenario ini adalah spesifikasi, bukan klaim bahwa runtime test telah dieksekusi.
+Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belum dijelaskan secara utuh. Skenario generic manual-payment hanya berlaku untuk instalasi yang mengaktifkannya; seluruhnya nonaktif untuk NUN V1 Midtrans. Skenario ini adalah spesifikasi, bukan klaim bahwa runtime test telah dieksekusi.
 
 ### Open Trip checkout context
 - **Context Open Trip hanya diterbitkan untuk Departure PUBLISHED dan booking window aktif:** product/package/Meeting Point/itinerary harus kompatibel.
@@ -1364,7 +1358,7 @@ Skenario berikut melengkapi test family yang dirujuk oleh Data Traceability teta
 
 ### 17.1 Tujuan dan pengendalian perubahan
 
-Bagian ini menjadi peta traceability untuk kebutuhan checkout publik dan isolasi tujuan media. Perubahan skenario pengujian atau acceptance harus ditinjau bersama kontrak domain pemiliknya; bagian ini bukan tracker progres.
+Bagian ini menjadi peta keterlacakan kebutuhan checkout publik dan pengelolaan media. Perubahan skenario pengujian atau acceptance harus ditinjau bersama kontrak domain pemiliknya; bagian ini bukan tracker progres.
 
 Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang ditinjau ketika terdapat bukti implementasi terverifikasi atau keputusan bisnis yang disetujui. Kontrak terkait dan pengujian harus diperbarui dalam perubahan yang sama; status implementasi serta bukti eksekusi dicatat pada `ImplementationProgress.md`.
 
@@ -1381,7 +1375,7 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 | Otorisasi | [Matriks Otorisasi Backend](../security/SecuritySpecification.md) | Sama |
 | Integrasi modul | [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md) | Sama |
 | Strategi pengujian | [Spesifikasi Pengujian Backend](./TestingAndRelease.md) | Sama |
-| Traceability lintas domain (use case → model owner → API/permission → test evidence) | [Backend Data Traceability](../architecture/SystemArchitecture.md) | Sama |
+| Keterlacakan lintas domain (use case → pemilik model → API/izin → bukti pengujian) | [Keterlacakan Data](../architecture/SystemArchitecture.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/BusinessRules.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
 ### 17.2.1 Pemilik keputusan dan kontrak lintas domain
@@ -1411,8 +1405,8 @@ Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan
 | Frontend route, state, form, loading/error/recovery, accessibility, SEO, dan CMS consumer behavior | [Spesifikasi Frontend](../frontend/FrontendSpecification.md) — [Frontend Guide](../frontend/FrontendSpecification.md) |  scope; [Kontrak API](../api/APIContracts.md) DTO; [Spesifikasi Keamanan](../security/SecuritySpecification.md) security; dokumen ini browser acceptance |
 | Session, MFA, CSRF/Origin, permission/resource scope, sensitive data, Media purpose, RestrictedEvidence boundary | [Spesifikasi Keamanan](../security/SecuritySpecification.md) — [Access Control](../security/SecuritySpecification.md), [Security Rules](../security/SecuritySpecification.md), [Media Access Rules](../security/SecuritySpecification.md) sesuai subdomain | [Database Schema](../database/DatabaseSchema.md) schema guard; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) consumer; [Operasional Runtime](../runtime/RuntimeOperations.md) enforcement; dokumen ini security tests |
 | Expiry transaksi provider dan rekonsiliasi callback terlambat; provider expiry memakai `provider_expires_at`, sedangkan H-3 adalah business deadline terpisah | [Operasional Runtime](../runtime/RuntimeOperations.md) — [Booking Runtime](../runtime/RuntimeOperations.md) | [Aturan Bisnis](../business/BusinessRules.md) H-3 policy; [Database Schema](../database/DatabaseSchema.md) legacy `valid_until` vs provider field; [Kontrak API](../api/APIContracts.md) payment API; dokumen ini provider/late-event tests |
-| Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | [Operasional Runtime](../runtime/RuntimeOperations.md) — dokumen [Runtime](../runtime/RuntimeOperations.md), [CMS](../runtime/RuntimeOperations.md), [Media](../runtime/RuntimeOperations.md), [Payout Exceptions](../runtime/RuntimeOperations.md), serta [Operations](../runtime/RuntimeOperations.md) | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md)/[Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md) owner policy/field/API/security; dokumen ini acceptance; T actual execution evidence |
-| skenario pengujian, test layer, scenario, acceptance, requirement traceability, CI quality gate dan release criteria | dokumen ini — [Testing Strategy](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; T actual run results |
+| Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | [Operasional Runtime](../runtime/RuntimeOperations.md) — dokumen [Runtime](../runtime/RuntimeOperations.md), [CMS](../runtime/RuntimeOperations.md), [Media](../runtime/RuntimeOperations.md), [Payout Exceptions](../runtime/RuntimeOperations.md), serta [Operations](../runtime/RuntimeOperations.md) | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md)/[Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md) owner policy/field/API/security; dokumen ini acceptance; `ImplementationProgress.md` untuk bukti eksekusi aktual |
+| skenario pengujian, lapisan pengujian, scenario, acceptance, requirement traceability, CI quality gate dan release criteria | dokumen ini — [Testing Strategy](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; `ImplementationProgress.md` untuk hasil eksekusi aktual |
 | Status implementasi, checkbox, dependency progress, PR/commit/SHA, CI result, blocker dan verification date | T — [Implementation Progress](../implementation/ImplementationProgress.md) | Tidak boleh diduplikasi sebagai status aktif di –dokumen ini atau README |
 
 ### 17.3 Prinsip pemetaan bukti
@@ -1421,22 +1415,22 @@ Setiap requirement harus dapat ditelusuri dari keputusan bisnis dan invariant AP
 
 ### 17.4 Keterlacakan Checkout Publik
 
-ID `-*` dan `-*` pada matriks ini adalah ID kebutuhan/acceptance tingkat SG, bukan ID kasus rinci yang harus muncul identik pada spesifikasi pengujian backend. Kasus rinci yang menjadi rujukan pelaksanaan berada pada [Spesifikasi Pengujian Backend V1](./TestingAndRelease.md). Crosswalk keluarga utama:
+Tabel berikut memetakan kebutuhan checkout dan pengelolaan media ke kelompok skenario terperinci di dalam dokumen ini. Setiap baris menyebutkan cakupan perilaku yang harus dibuktikan; tidak menggunakan kode internal sebagai acuan audit.
 
-| Kebutuhan traceability | Rujukan kasus rinci |
+| Kebutuhan yang harus ditelusuri | Cakupan skenario penerimaan |
 |---|---|
-| Context, cookie, Origin/CSRF, slot, dan Booker attestation | `..014`, `..002`, ``, `..004` |
-| Field peserta, NIK, usia, enkripsi, dan privasi | `..011`, `..008` |
-| Checkout Open Trip, atomicity, dan idempotency | `..013`, ``, ``, `` |
-| Private Trip Request, access grant, Offer, expiry, dan acceptance race | `..010`, `..010`, `..024` |
-| DP/FULL, satu kewajiban agregat, allocation per peserta, dan Midtrans | `..008`, ``, `..006`, `..012`, `..026` |
-| Expiry instruksi awal, pembayaran terlambat, dan forfeiture H-3 | `..007` |
-| Pembatalan peserta/Booking, refund, dan reschedule | `..018`, `..026`, `..006`, `..010` |
-| Manifest, eksekusi perjalanan, dan Departure History | `..017`, `..006`, `..017` |
-| Purpose, upload, scanning, variant, delivery, dan cleanup media | `..008`, `..008`, `..006`, `..007` |
-| Team Directory dan publication/media isolation | `..026` |
-| Legal Hold, retention, restore, dan privacy erasure | `..005`, `..009`, `..015`, `-*`, `..010`, `..002` |
-| Bukti keuangan privat dan otorisasi Restricted Evidence | `..012`, `..019`, `..026` |
+| Context, cookie, Origin/CSRF, slot, dan Booker attestation | Penerbitan context, kepemilikan cookie, validasi Origin/CSRF, binding slot, dan attestation Booker. |
+| Field peserta, NIK, usia, enkripsi, dan privasi | Validasi data peserta, NIK typed-only, batas usia, enkripsi, masking, dan redaksi. |
+| Checkout Open Trip, atomicity, dan idempotency | Pembuatan Booking atomik, alokasi kapasitas, idempotensi, rollback, dan retry. |
+| Private Trip Request, access grant, Offer, expiry, dan acceptance race | Otorisasi grant, masa berlaku Offer, penutupan Request, dan perlombaan acceptance/expiry. |
+| DP/FULL, satu kewajiban agregat, allocation per peserta, dan Midtrans | DP 50% atau FULL 100%, kewajiban agregat, pembagian nominal peserta, validasi callback, dan rekonsiliasi provider. |
+| Expiry instruksi awal, pembayaran terlambat, dan forfeiture H-3 | Expiry provider, callback terlambat, pemeriksaan status, serta forfeiture peserta pada H-3. |
+| Pembatalan peserta/Booking, refund, dan reschedule | Pembatalan parsial, kalkulasi refund dari paid-share, satu payout sukses, dan batas reschedule. |
+| Manifest, eksekusi perjalanan, dan Departure History | Snapshot peserta, roster kru, TripExecution, dan riwayat Departure. |
+| Purpose, upload, scanning, variant, delivery, dan cleanup media | Isolasi tujuan, validasi upload, pemindaian, pembuatan varian, delivery, retensi, dan penghapusan aman. |
+| Team Directory dan publication/media isolation | Lifecycle profil, publikasi, asosiasi media, dan batas akses publik. |
+| Legal Hold, retention, restore, dan privacy erasure | Persetujuan retensi, penahanan legal, pemulihan, dan peninjauan permintaan penghapusan data. |
+| Bukti keuangan privat dan otorisasi Restricted Evidence | Pembatasan akses bukti keuangan, audit akses, dan pemisahan dari Media CMS/Katalog. |
 
 Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-database preflight, atau restore drill tetap merupakan gerbang bukti tersendiri; pencantuman ID pada crosswalk tidak berarti pengujian tersebut sudah dijalankan.
 
@@ -1457,7 +1451,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | Retry dengan key/payload sama dan key sama/payload berbeda | Konkurensi API + PostgreSQL | Retry menghasilkan satu hasil logis; payload berbeda menghasilkan conflict deterministik |
 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
 | Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
-| Race acceptance/expiry dan atomic conversion Private Trip Offer | PostgreSQL concurrency + API integration | Request → grant → Offer lock order dan database-time expiry; satu hasil terminal; Departure, Booking, participants, snapshots, PaymentObligation, GROUP allocation, grant revocation, AuditEvent, dan Outbox commit atomik atau rollback seluruhnya. Rujuk skenario penerimaan pada bagian ini..018. |
+| Race acceptance/expiry dan atomic conversion Private Trip Offer | PostgreSQL concurrency + API integration | Request → grant → Offer lock order dan database-time expiry; satu hasil terminal; Departure, Booking, participants, snapshots, PaymentObligation, GROUP allocation, grant revocation, AuditEvent, dan Outbox commit atomik atau rollback seluruhnya. Rujuk skenario penerimaan race Private Trip pada bagian ini. |
 | Dua Offer revision dari Request yang sama diterima bersamaan | Konkurensi PostgreSQL + API | Tepat satu Offer accepted dan satu Booking; unique request-scope tetap menjadi pertahanan terakhir. Rujuk skenario penerimaan pada bagian ini. |
 | Dua Offer berbeda berebut unit kapasitas GROUP terakhir pada Departure yang sama | Konkurensi PostgreSQL | Tepat satu alokasi berhasil; counter dan ledger konsisten. Rujuk skenario penerimaan pada bagian ini. |
 | Snapshot komersial Offer tetap immutable setelah master product/Meeting Point/itinerary berubah | API + PostgreSQL | Booking memakai nilai snapshot Offer yang dikirim/disetujui; perubahan master tidak mengubah Offer SENT atau Booking hasil konversi. Rujuk skenario penerimaan pada bagian ini. |
@@ -1471,7 +1465,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | Callback provider setelah tenggat, tetapi pembayaran berhasil sebelum tenggat | Adapter provider + rekonsiliasi API/Admin | Timestamp provider terautentikasi mencegah klasifikasi terlambat yang salah; jika kapasitas sudah dilepas, pemulihan hanya melalui keputusan Admin yang diaudit setelah pemeriksaan kapasitas; tidak ada pengambilan kapasitas otomatis |
 | Pembayaran benar-benar berhasil setelah expiry atau timestamp ambigu | API + alur Admin | Tidak ada reaktivasi otomatis; pembayaran masuk rekonsiliasi; tidak ada oversell; jalur refund bila kapasitas tidak tersedia |
 | Callback expiry dan rekonsiliasi Get Status Admin berjalan bersamaan dengan callback pembayaran | Konkurensi PostgreSQL + adapter provider | Hasil tunggal deterministik; tidak ada pelepasan kapasitas ganda, konfirmasi duplikat, atau downgrade pembayaran tepat waktu yang terverifikasi. Tidak ada worker expiry khusus V1. |
-| Midtrans webhook signature, durable acceptance, duplicate/collision, callback out-of-order, Get Status reconciliation | Adapter contract + API + PostgreSQL + provider sandbox | Kriteria penerimaan: ..022 harus lulus; hanya fakta provider tervalidasi mengakui dana, tanpa state downgrade atau transaksi ganda. Ini target pengujian, bukan hasil eksekusi yang telah dibuktikan. |
+| Midtrans webhook signature, durable acceptance, duplicate/collision, callback out-of-order, Get Status reconciliation | Adapter contract + API + PostgreSQL + provider sandbox | Kriteria penerimaan: skenario validasi webhook Midtrans pada bagian ini harus lulus; hanya fakta provider tervalidasi mengakui dana, tanpa state downgrade atau transaksi ganda. Ini target pengujian, bukan hasil eksekusi yang telah dibuktikan. |
 | Hitung mundur frontend mencapai tenggat dan memuat ulang state server | Komponen frontend + integrasi API | Client tidak dapat memperpanjang deadline, mengonfirmasi pembayaran, atau mengambil kapasitas; arahan setelah expiry mengikuti state API |
 | Booking terkonfirmasi menjadi sumber peserta manifest Departure | Integrasi PostgreSQL | Manifest hanya mengembalikan peserta Booking terkonfirmasi dengan CapacityAllocation eligible |
 | Manifest tidak tersedia atau gagal dibaca | Integrasi API | Kegagalan read manifest tidak membuat/mengubah attendance dan tidak membatalkan transaksi konfirmasi Booking |
@@ -1562,7 +1556,8 @@ PR runtime di masa depan wajib:
 
 Tabel ini adalah indeks traceability tingkat keputusan, bukan katalog skenario kedua atau sumber kebijakan. Detail acceptance normatif berada pada §15.1–§15.7 dan suite skenario pengujian terkait; dokumen domain dokumen induk domain tetap menjadi pemilik aturan/kontrak. Status eksekusi dan evidence aktual hanya dicatat pada `ImplementationProgress.md`.
 
-| ID uji | Domain | Rujukan skenario terperinci | Bukti penerimaan |
+| Domain | Rujukan skenario terperinci | Bukti penerimaan |
+|---|---|---|
 | Booking | §15.1 — pembatalan peserta dan pembatalan parsial rombongan | Hanya peserta target menjadi CANCELLED; peserta lain tetap aktif; slot tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis |
 | Booking/Payment | §15.1–§15.2 — forfeiture H-3 dan batas tagihan peserta | Peserta menjadi FORFEITED; slot dan seluruh paid-share peserta hangus; peserta lain tidak ikut hangus |
 | Booking/Refund | §15.1–§15.2 — refund 0% pada H-0 | Refund 0%; peserta CANCELLED; slot hangus |
@@ -1725,7 +1720,7 @@ Bagian ini adalah pemilik acceptance frontend. [Spesifikasi Frontend](../fronten
 | 401/403/409/422/429 | Error aman, dapat ditindaklanjuti, tanpa secret/PII mentah |
 | Staff directory read | Filter/pagination allowlist; lifecycle status tampil; credential dan PII tidak perlu tidak pernah dirender |
 
-Acceptance UI Identity melengkapi, bukan menggantikan, backend test ..014, ..012, ..014, ..008, , dan ..006. Browser E2E wajib mencakup login/MFA, invitation, password recovery/change, staff lifecycle, RBAC, CSRF, session revocation, dan recovery.
+Penerimaan UI Identity melengkapi, bukan menggantikan, pengujian backend untuk autentikasi, MFA, session, invitation, recovery, RBAC, dan audit. Browser E2E wajib mencakup login/MFA, invitation, password recovery/change, staff lifecycle, RBAC, CSRF, session revocation, dan recovery.
 
 ### 19.3 CrewProfile dan Departure Crew Roster
 
