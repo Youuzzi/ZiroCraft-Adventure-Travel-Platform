@@ -12,10 +12,10 @@ Dokumen ini menjabarkan rencana backend checkout dan identitas peserta untuk che
 
 Urutan otoritas:
 1. [Alur Booking dan Checkout](../business/BusinessRules.md) yang telah ditetapkan.
-2. [Kontrak Data Identitas dan Checkout](../security/SecurityRules.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
+2. [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md) hanya untuk batas data sensitif; tidak ada upload KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/APIContracts.md).
 4. [Data Dictionary](../database/DatabaseSchema.md) dan [Database Design](../database/DatabaseSchema.md).
-5. [Matriks Otorisasi Backend](../security/SecurityRules.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
+5. [Matriks Otorisasi Backend](../security/SecuritySpecification.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
 6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan traceability.
 
 Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan pekerjaan yang terdampak dan catat discrepancy. Jangan mengubah spesifikasi yang telah ditetapkan secara diam-diam.
@@ -254,9 +254,9 @@ ID skenario pengujian, positive/negative scenario, concurrency checks, security 
 ### 15. Dokumen terkait
 
 - [Desain checkout dan identitas peserta V1](./RuntimeOperations.md)
-- [Kontrak Restricted Evidence dan Unggahan Checkout](../security/SecurityRules.md)
+- [Kontrak Restricted Evidence dan Unggahan Checkout](../security/SecuritySpecification.md)
 - [Kontrak API Booking dan Payment](../api/APIContracts.md)
-- [Matriks Otorisasi Backend](../security/SecurityRules.md)
+- [Matriks Otorisasi Backend](../security/SecuritySpecification.md)
 - [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md)
 - [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
 - [Register Keputusan Klien](../business/BusinessRules.md)
@@ -486,7 +486,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 MediaModule memiliki MediaAsset/MediaAssetUploadIntent, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, MakeMediaPublic, safe variants, cleanup, dan retention/Legal Hold enforcement. CMS Media application adapter hanya mengorkestrasi route/permission/resource scope serta asosiasi media pada CMS revision melalui typed application ports. Adapter CMS tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
-Kontrak umum purpose, upload, completion, scan, variant, public/private delivery, cleanup, dan Legal Hold dimiliki [Spesifikasi Media Runtime](./RuntimeOperations.md). Purpose/association permission dan schema guard mengikuti [Desain Isolasi Purpose Media](../security/SecurityRules.md). CMS tidak mendefinisikan ulang lifecycle MediaAsset.
+Kontrak umum purpose, upload, completion, scan, variant, public/private delivery, cleanup, dan Legal Hold dimiliki [Spesifikasi Media Runtime](./RuntimeOperations.md). Purpose/association permission dan schema guard mengikuti [Desain Isolasi Purpose Media](../security/SecuritySpecification.md). CMS tidak mendefinisikan ulang lifecycle MediaAsset.
 
 #### 4.2 Asosiasi media pada revision CMS
 
@@ -703,10 +703,10 @@ PR implementasi hanya memperbarui dokumen kanonis yang benar-benar terdampak bil
 ### 1. Otoritas dan sumber kebenaran
 
 Urutan otoritas:
-1. [Desain Isolasi Purpose Media CMS isolasi tujuan media V1](../security/SecurityRules.md).
+1. [Desain Isolasi Purpose Media CMS isolasi tujuan media V1](../security/SecuritySpecification.md).
 2. [Spesifikasi Implementasi Runtime CMS](./RuntimeOperations.md).
 3. [Kontrak API CMS/Catalog](../api/APIContracts.md).
-4. [Matriks Otorisasi Backend](../security/SecurityRules.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
+4. [Matriks Otorisasi Backend](../security/SecuritySpecification.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
 5. Prisma schema dan migration history pada repository; definisi field, constraint, dan DDL dimiliki [Database Schema](../database/DatabaseSchema.md).
 6. Dokumen ini untuk urutan runtime netral vendor dan rincian operasional.
 
@@ -899,7 +899,7 @@ Asset draft, preview, unpublished, superseded, pending-scan, rejected, quarantin
 
 #### 10.3 Restricted Evidence
 
-RestrictedEvidenceRecord bukan MediaAsset dan tidak dapat di-list, attach, search, atau deliver melalui subsistem ini. Tidak ada generic media query bersama yang boleh mengembalikannya. NUN V1 tidak memiliki upload foto KTP. Migration migrasi penghapusan upload KTP (`20261212100000_m1a_sg001_ktp_cleanup`) mendefinisikan preflight fail-closed lalu penghapusan tabel `temporary_restricted_uploads` dan constraint KTP-specific yang dicakup migration tersebut. Jangan membuat migration cleanup kedua untuk mengulangi perubahan schema itu. Keberadaan migration dalam source tidak membuktikan populated-database preflight telah dijalankan pada setiap environment atau object storage historis telah diinventarisasi dan didisposisikan. Verifikasi database terisi dan object storage/provider tetap merupakan gerbang operasional sebelum deployment atau cleanup historis; lihat [Kontrak Input NIK dan Perlindungan Identitas](../security/SecurityRules.md).
+RestrictedEvidenceRecord bukan MediaAsset dan tidak dapat di-list, attach, search, atau deliver melalui subsistem ini. Tidak ada generic media query bersama yang boleh mengembalikannya. NUN V1 tidak memiliki upload foto KTP. Migration migrasi penghapusan upload KTP (`20261212100000_m1a_sg001_ktp_cleanup`) mendefinisikan preflight fail-closed lalu penghapusan tabel `temporary_restricted_uploads` dan constraint KTP-specific yang dicakup migration tersebut. Jangan membuat migration cleanup kedua untuk mengulangi perubahan schema itu. Keberadaan migration dalam source tidak membuktikan populated-database preflight telah dijalankan pada setiap environment atau object storage historis telah diinventarisasi dan didisposisikan. Verifikasi database terisi dan object storage/provider tetap merupakan gerbang operasional sebelum deployment atau cleanup historis; lihat [Kontrak Input NIK dan Perlindungan Identitas](../security/SecuritySpecification.md).
 
 ### 11. Cleanup, retensi, dan pemulihan
 
@@ -1056,11 +1056,11 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 
 ### 16. Dokumen terkait
 
-- [Desain isolasi tujuan media V1](../security/SecurityRules.md)
+- [Desain isolasi tujuan media V1](../security/SecuritySpecification.md)
 - [Spesifikasi Implementasi Runtime CMS](./RuntimeOperations.md)
 - [Kontrak API CMS/Catalog](../api/APIContracts.md)
 - [Kontrak API Booking/Payment](../api/APIContracts.md)
-- [Matriks Otorisasi Backend](../security/SecurityRules.md)
+- [Matriks Otorisasi Backend](../security/SecuritySpecification.md)
 - [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
 - [Spesifikasi Integrasi Frontend checkout dan identitas peserta / isolasi tujuan media](../frontend/FrontendSpecification.md)
 - [Provisioning Media Runtime](../runtime/RuntimeOperations.md) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
