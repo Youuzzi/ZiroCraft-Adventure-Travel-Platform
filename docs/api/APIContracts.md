@@ -114,7 +114,7 @@ Header `Idempotency-Key` wajib untuk mutasi yang membuat resource/upload intent,
 - `expectedRevisionId`, `expectedUpdatedAt`, dan `expectedVersion` tetap wajib ketika disyaratkan; idempotency tidak menggantikan optimistic concurrency.
 - Retry, replay, callback, dan provider event harus mempertahankan satu hasil domain yang konsisten dan dapat diaudit.
 
-Detail lock order, transaction boundary, dan concurrency invariant dimiliki  serta transaction bagian dokumen; detail per operasi tetap pada bagian kontrak endpoint per domain.
+Detail urutan lock, batas transaksi, dan invariant konkurensi dimiliki [Model Domain](../domain/DomainModel.md). Standar idempotensi lintas endpoint ditetapkan pada §6; penerapannya pada setiap operasi dijelaskan di bagian kontrak endpoint per domain.
 
 ## 7. Struktur bagian dokumen kontrak domain
 
@@ -660,7 +660,7 @@ skenario penerimaan, acceptance scenario, dependency, residual risk, dan release
 
 ### 1. Konvensi domain
 
-- Semua mutasi yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- Semua operasi mengikuti standar idempotensi dan optimistic concurrency pada §6; kebutuhan header dan perilaku spesifik tetap dinyatakan pada kontrak setiap endpoint.
 - `expectedRevisionId`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
 
 - Public read hanya mengambil published revision/snapshot. Admin read dapat melihat draft sesuai permission.
@@ -1177,7 +1177,7 @@ Acceptance scenario, skenario penerimaan, negative authorization coverage, OpenA
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
-> Dokumen ini menetapkan kontrak API Operations, Crew, Finance, Outbox, dan Audit untuk instalasi per klien. migrasi roster kru memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding;  memakai allowlist source context dan source existence guard.
+> Dokumen ini menetapkan kontrak API Operations, Crew, Finance, Outbox, dan Audit untuk setiap instalasi klien. Mutasi roster menggunakan permission yang terikat pada instalasi serta exact Departure/entry binding. Importer Finance menggunakan allowlist source context dan source existence guard.
 
 Semua cookie-authenticated mutation wajib mengikuti synchronizer-token CSRF contract pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) dan acceptance [Pengujian dan Rilis](../testing/TestingAndRelease.md). Origin middleware adalah kontrol tambahan dan bukan pengganti CSRF token.
 
