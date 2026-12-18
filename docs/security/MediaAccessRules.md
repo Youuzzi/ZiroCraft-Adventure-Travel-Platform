@@ -163,7 +163,7 @@ Trigger juga harus memvalidasi UPDATE yang mengganti `media_asset_id`, bukan han
 | Catalog media upload | CATALOG_CONTENT | ProductMedia, TravelProductRevisionMedia |
 | Generic manual-payment proof upload (non-NUN V1) | PAYMENT_PROOF | PaymentSubmission |
 | Refund payout proof upload | REFUND_PROOF | RefundPayout |
-| PaymentException return-funds proof upload | REFUND_PROOF | PaymentExceptionResolution |
+| PaymentException RETURN_FUNDS proof upload | REFUND_PROOF | PaymentExceptionReturnPayoutAttempt milik PaymentException yang sama |
 | Finance expense attachment upload | EXPENSE_ATTACHMENT | Expense |
 
 Tidak ada parameter `purpose` generik yang dikendalikan client. Domain owner memanggil Media application port dengan actor/service context terautentikasi; Media service memvalidasi domain pemanggil dan membuat asset dengan purpose yang sesuai.
@@ -178,7 +178,7 @@ Setiap upload intent dibuat melalui API/use case yang dibatasi pada domain terte
 | Catalog | `POST /admin/catalog/media/upload-intents` | CATALOG_CONTENT |
 | Payment (ekstensi manual generik; tidak aktif pada NUN V1) | Booking-bound payment proof upload intent | PAYMENT_PROOF |
 | Refund | Refund payout-attempt-bound proof upload intent | REFUND_PROOF |
-| Payment | `POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents` | REFUND_PROOF bound to exact PaymentException; claim by RETURN_FUNDS resolution |
+| PaymentException RETURN_FUNDS | `POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents` | REFUND_PROOF bound to exact PaymentExceptionReturnPayoutAttempt; claim atomically when the same attempt succeeds and its exception is resolved RETURN_FUNDS |
 | Finance | Expense attachment upload intent | EXPENSE_ATTACHMENT |
 
 Setiap alur membuat MediaAsset dalam quarantine, memverifikasi object/checksum/ukuran/MIME, dan menunggu status scanner terautentikasi sebelum domain pemilik dapat memasang/menggunakannya. Expiry upload intent/orphan cleanup ditangani subsistem media/storage; pemasangan asset ke domain merupakan operasi terpisah yang diotorisasi owner. Alur upload bukti pembayaran ini hanya berlaku pada instalasi yang memilih pembayaran manual. NUN V1 menggunakan Midtrans dan tidak menyediakan upload bukti pembayaran pelanggan, `PaymentSubmission`, atau `PAYMENT_PROOF`.
@@ -484,7 +484,7 @@ Kontrak yang sudah ada ini merupakan acuan kanonis; jangan membuat endpoint uplo
 | Catalog | POST /admin/catalog/media/upload-intents, POST /admin/catalog/media/{mediaAssetId}/complete, GET /admin/catalog/media | CATALOG_CONTENT; no financial target | catalog.product.media.upload, catalog.product.media.read, catalog.product.media.manage |
 | Payment (ekstensi pembayaran manual generik; non-NUN V1) | POST /public/bookings/{bookingReference}/payment-proof-upload-intents, then POST /public/bookings/{bookingReference}/payment-submissions | PAYMENT_PROOF terikat ke Booking; submission mengklaim satu kali | Verified Booking access + rate limit + Idempotency-Key; binary read payment.submission.proof.read |
 | Refund | POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents, then POST /admin/refunds/{refundId}/payout-attempts/{attemptId}/complete | REFUND_PROOF bound to exact RefundPayoutAttempt; successful completion creates RefundPayout and claims once | payment.refund.payout + fresh MFA step-up; binary read payment.refund.payout.proof.read |
-| Payment exception | POST /admin/payment-exceptions/{exceptionId}/proof-upload-intents, then POST /admin/payment-exceptions/{exceptionId}/resolutions | REFUND_PROOF bound to exact PaymentException; claimed only by RETURN_FUNDS resolution | payment.exception.resolve + fresh MFA step-up; binary read payment.exception.proof.read |
+| PaymentException RETURN_FUNDS | POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents, then POST /admin/payment-exception-return-payout-attempts/{attemptId}/succeed | REFUND_PROOF bound to the exact PaymentExceptionReturnPayoutAttempt; the attempt must belong to the same exception and resolution is created atomically on success | payment.exception.resolve + fresh MFA step-up; binary read payment.exception.proof.read |
 | Finance | POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, then PUT /admin/finance/expenses/{expenseId}/attachment | EXPENSE_ATTACHMENT bound to exact Expense; attach claims once | finance.expense.attachment.upload; binary read finance.expense.attachment.read |
 
 Untuk Payment, Refund, PaymentException, dan Finance, server menentukan purpose dan visibility; client tidak pernah mengirim kedua nilai tersebut. Mutasi publik Payment memerlukan akses Booking terverifikasi, rate limit, kontrol Origin/CSRF yang tepat sesuai kontrak mutasi publik, dan Idempotency-Key. Operasi upload/attach staf memerlukan resource scope dan audit. Penyelesaian payout Refund memerlukan step-up terbaru dan tidak dapat mencatat sukses tanpa proof intent CLEAN yang tepat. Hak baca metadata tidak otomatis memberikan hak baca binary keuangan.
@@ -505,10 +505,10 @@ Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman
 
 ### 9.7 Cleanup, retensi, dan rollback
 
-- Otorisasi upload kedaluwarsa setelah 15 menit. Intent AUTHORIZED yang melewati expiry berubah menjadi EXPIRED. Asset keuangan berstatus UPLOADED tetapi belum di-claim menjadi kandidat cleanup setelah 24 jam; asset CMS/Catalog berstatus UPLOADED tetap tersedia pada Media Library dan baru menjadi kandidat cleanup setelah 30 hari tanpa asosiasi.
+- Upload capability berumur 15 menit; expiry hanya mengubah intent AUTHORIZED yang belum diverifikasi menjadi EXPIRED. Intent UPLOADED tidak otomatis dihapus berdasarkan angka grace period generik. Cleanup UPLOADED yang direvoke hanya dapat berjalan jika terdapat RetentionAssignment `MEDIA_ASSET` dengan action `DELETE`, `retained_until` telah tercapai, exact object version dapat diverifikasi, tidak ada association, dan Legal Hold/hold uncertainty tidak ada. Policy dan assignment harus berasal dari approval yang sah; D9 mengatur worker dan provisioning.
 - Asset REJECTED/QUARANTINED mengikuti aturan investigasi keamanan/retensi tersendiri; asset tersebut tidak langsung dihapus oleh orphan cleanup biasa.
-- Cleanup baseline memeriksa sembilan tabel asosiasi yang ada; setelah migration Team Directory, cleanup wajib memeriksa seluruh sepuluh tabel asosiasi, state upload intent, Legal Hold, dan DataRetentionPolicy aktif. Gunakan protokol row-lock/conditional delete agar asosiasi konkuren yang commit lebih dahulu akan terlihat/ditolak oleh cleanup, atau kalah terhadap penghapusan asset/FK. Referensi revision historis dan keuangan tetap dilindungi RESTRICT.
-- Untuk asset eligible yang tidak direferensikan, satu transaksi DB mencatat event deletion Outbox internal dan menghapus row upload-intent/MediaAsset yang belum di-claim; worker Outbox menghapus object immutable yang tepat setelah commit. Penghapusan storage bersifat idempoten/dapat di-retry. Jangan mengekspos storage key internal pada API, proyeksi Outbox publik, atau AuditEvent.
+- Cleanup memeriksa seluruh asosiasi CMS/Catalog/Team Directory dan sumber Finance, state upload intent, RetentionAssignment, serta Legal Hold. Gunakan row-lock/conditional reservation agar asosiasi konkuren yang commit lebih dahulu terlihat dan menolak cleanup. Referensi historis dan sumber keuangan tetap dilindungi FK RESTRICT.
+- Untuk asset eligible, satu transaksi DB membuat cleanup reservation dan Outbox intent; worker menghapus exact object version dan safe variants setelah commit. Setelah provider mengonfirmasi exact version sudah tidak ada, intent dan MediaAsset ditandai DELETED melalui tombstone metadata. Row MediaAsset dan upload intent dipertahankan; jangan menghapus row atau FK/audit history. Jangan mengekspos storage key internal pada API, proyeksi Outbox, atau AuditEvent.
 - Asset keuangan yang telah di-claim tetap disimpan bersama record sumbernya sesuai retention policy aktif dan Legal Hold. Penggantian lampiran Expense memerlukan intent baru; intent dan asset lama yang sudah di-claim tetap dapat diaudit/disimpan dan tidak digunakan ulang.
 - Penyalinan lintas purpose mengikuti urutan copy → verifikasi checksum/version → remap asosiasi SQL + insert asset baru → rekonsiliasi. Object sumber tidak pernah dihapus selama jendela migration/rollback.
 - Migration menggunakan tahapan expand/backfill/verify/enforce/contract. Sebelum purpose menjadi NOT NULL, setiap MediaAsset aktif harus memiliki purpose yang dapat dibuktikan; setiap penggunaan ulang lintas purpose dan reuse finansial dalam purpose yang sama harus dipisah; setiap referensi keuangan legacy harus memiliki satu intent CLAIMED yang terikat dengan benar; setiap object yang direferensikan harus tersedia dan cocok checksum-nya.
@@ -580,7 +580,7 @@ PR implementasi wajib mengikuti dokumen ini dan tidak boleh mengubahnya sebagai 
 - [Backend Transaction Specifications](../domain/TransactionRules.md)
 
 
-## 12. Hasil audit SQL preflight dan migration aktual (10 Desember 2026)
+## 13. Hasil audit SQL preflight dan migration aktual (10 Desember 2026)
 
 Preflight wajib membedakan bukti database dari bukti object storage:
 
@@ -590,7 +590,7 @@ Preflight wajib membedakan bukti database dari bukti object storage:
 - Script behavior probe SG-008 berjalan dalam transaksi dan diakhiri ROLLBACK; ia menguji lifecycle intent, immutability purpose/storage key, matrix purpose/visibility, target binding, expiry, serta purpose guard generik. Probe tersebut bukan bukti integrasi storage/scanner provider.
 - Trigger publikasi Page, TravelProduct, dan SiteConfiguration yang sudah ada diganti implementasi fungsinya oleh migration SG-008 agar memeriksa purpose + CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`. Publication gate TeamMemberProfile memeriksa owner ACTIVE dan published pointer yang tepat; trigger Team merupakan bagian dari kontrak schema.
 
-### 12.1 Kriteria bukti sebelum enforce atau aktivasi runtime
+### 13.1 Kriteria bukti sebelum enforce atau aktivasi runtime
 
 1. Simpan output SQL preflight read-only per database target dengan timestamp, identitas environment, dan checksum artefak migration.
 2. Lampirkan hasil inventory storage yang mencocokkan setiap asset yang direferensikan terhadap object/version, byte count, dan checksum aktual. Jangan menandai storage preflight lulus hanya karena kolom metadata tidak kosong.
