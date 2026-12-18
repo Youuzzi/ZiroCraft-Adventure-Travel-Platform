@@ -367,7 +367,7 @@ Recovery rotation dibatasi ke current-user self scope dan fresh TOTP step-up.
 
 ### 11.5 First Owner bootstrap dan privileged-access recovery
 
-- Bootstrap tersedia sebagai command satu kali `pnpm --filter @zirocraft/travel-api identity:bootstrap:first-owner`. Command memverifikasi nama database dan session user target, installation reference, operation reference, dan deployment actor reference sebelum membuat Owner INVITED, grant OWNER tetap dari katalog sistem, invitation terenkripsi di Outbox, dan BOOTSTRAP AuditEvent dalam satu transaksi. Output tidak memuat email, token, atau password.
+- Bootstrap tersedia sebagai command satu kali dari root repository: `cd apps/api`, lalu `rushx identity:bootstrap:first-owner`. Command memverifikasi nama database dan session user target, installation reference, operation reference, dan deployment actor reference sebelum membuat Owner INVITED, grant OWNER tetap dari katalog sistem, invitation terenkripsi di Outbox, dan BOOTSTRAP AuditEvent dalam satu transaksi. Output tidak memuat email, token, atau password.
 - Operation reference dicatat melalui idempotency record: payload sama mengembalikan hasil yang sama, payload berbeda ditolak. Advisory transaction lock dan pemeriksaan bootstrap marker mencegah bootstrap Owner kedua.
 - **Gerbang produksi:** RCJ independen bukan prasyarat bootstrap V1. Bootstrap production hanya boleh dijalankan sebagai prosedur deployment satu kali dengan target database dan session user yang diverifikasi, installation/operation/deployment actor reference eksplisit, secure input, idempotency, advisory lock, pemeriksaan bahwa Owner belum pernah dibuat, dan invitation terenkripsi; tidak ada public endpoint, default password, atau bypass MFA. Bootstrap bukan mekanisme pemulihan untuk database snapshot lama.
 - First Owner tidak dibuat melalui public signup, generic Admin invitation endpoint, SQL manual tanpa audit, default credential, atau password yang dibagikan.
@@ -498,7 +498,7 @@ Restricted Evidence adalah capability generik opsional yang terpisah dari MediaA
 - NIK tetap dienkripsi, dimasking, dan tidak muncul di log/analytics.
 - Penghapusan upload KTP tidak menghapus upload bukti pembayaran, refund, atau lampiran biaya yang memiliki kontrak terpisah.
 
-### 15.6 Dokumen terkait
+### 14.6 Dokumen terkait
 
 - [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessDecisions.md)
 - [Kontrak API Booking dan Pembayaran](../api/BookingPaymentAPI.md)
