@@ -352,7 +352,7 @@ Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-d
 - Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
 - Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
 - Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
-- Payment plan, rasio DP, deadline pelunasan, refund, dan reschedule adalah keputusan bisnis tunggal [Aturan Bisnis](../business/BusinessRules.md). dokumen ini hanya mendeskripsikan physical schema enforcement: migrasi integritas DP dan Booker CHECK mengimplementasikan rasio yang ditetapkan [Aturan Bisnis](../business/BusinessRules.md) untuk `DEPOSIT_AND_BALANCE`; preflight mendeteksi kewajiban legacy yang tidak sesuai dan menghentikan migration tanpa mengubah riwayat uang. Expiry transaksi Midtrans dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `BookingRuntime.md`; dokumen ini hanya mendefinisikan field/persistence provider expiry yang relevan.
+- Payment plan, rasio DP, deadline pelunasan, refund, dan reschedule adalah keputusan bisnis tunggal [Aturan Bisnis](../business/BusinessRules.md). dokumen ini hanya mendeskripsikan physical schema enforcement: migrasi integritas DP dan Booker CHECK mengimplementasikan rasio yang ditetapkan [Aturan Bisnis](../business/BusinessRules.md) untuk `DEPOSIT_AND_BALANCE`; preflight mendeteksi kewajiban legacy yang tidak sesuai dan menghentikan migration tanpa mengubah riwayat uang. Expiry transaksi Midtrans dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`; dokumen ini hanya mendefinisikan field/persistence provider expiry yang relevan.
 
 ### 2. Keputusan tipe, default, dan representasi
 
@@ -775,15 +775,15 @@ Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-databa
 
 ### 10. Sumber desain
 
-- [Aturan Transaksi V1](../domain/TransactionRules.md)
-- [Spesifikasi Runtime Booking](../runtime/BookingRuntime.md)
-- [Spesifikasi Runtime CMS](../runtime/CMSRuntime.md)
-- [Aturan Keamanan dan Identity](../security/SecurityRules.md)
-- [Finance Reconciliation Importer](../operations/FinanceImporter.md)
+- [Aturan Transaksi V1](../domain/DomainModel.md)
+- [Spesifikasi Runtime Booking](../runtime/RuntimeOperations.md)
+- [Spesifikasi Runtime CMS](../runtime/RuntimeOperations.md)
+- [Aturan Keamanan dan Identity](../security/SecuritySpecification.md)
+- [Finance Reconciliation Importer](../operations/RuntimeOperations.md)
 - [Domain Model dan Kepemilikan Data](../domain/DomainModel.md)
 - [Data dictionary PostgreSQL V1](./DatabaseSchema.md)
 - Dokumen ini memegang detail DDL dan migration.
-- [Spesifikasi transaksi dan konsistensi](../domain/TransactionRules.md)
+- [Spesifikasi transaksi dan konsistensi](../domain/DomainModel.md)
 
 
 ### 11. Migration dependency, batas Prisma/SQL, dan deployment safety
