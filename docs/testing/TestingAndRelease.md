@@ -1639,19 +1639,9 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 - Retention/Legal Hold is fail-closed. No destructive generic retention or Finance archive may be activated without approved policy, explicit duration/legal basis, assignment/provenance, hold checks, and tested recovery.
 - Trusted proxy, canonical Host/Origin, CORS allowlist, cookie domain, session secret, encryption keys, and provider credentials must be deployment-configured and tested per client.
 
-### 18.4 Dependency sequence dan critical path
+### 18.4 Dependency dan urutan implementasi
 
-| Jalur | Urutan dependency | Gerbang utama |
-|---|---|---|
-| Foundation | Repository/toolchain → schema/migration verification → Identity/Security | Reproducible build, populated DB preflight, CSRF/authorization, key/proxy boundary. |
-| Public catalogue | CMS Page/Media → Catalog content/product → Pricing/MeetingPoint/Itinerary → Public Frontend → E2E | Published snapshot, Media purpose/variant, product/price snapshot, public API contract. |
-| Paid Booking | Foundation → Catalog/Pricing → MeetingPoint/Itinerary → Departure/Capacity → Booking/Participant → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment | Atomic capacity, Booking transaction, access grant, provider signature/replay/idempotency, participant allocation, browser E2E. |
-| Private Trip | Identity/Security + Pricing/MeetingPoint/Capacity contracts → Request/Offer → acceptance to Booking → Admin/Public UI → race/security E2E | Offer revision, expiry, grant revoke, atomic close, no capacity hold before acceptance. |
-| Refund and Finance | Booking/Payment facts → participant allocation/refund calculation → payout exception/provider → Finance reconciliation → Admin UI → E2E | Immutable calculation snapshot, one successful payout, no duplicate cash recognition, private evidence access. |
-| Admin operations | Identity/MFA/CSRF → CMS/Team Directory → Crew/Departure/Finance APIs → Admin UI → permission-negative E2E | Permission per action/resource, CSRF token, fresh step-up, audit, sensitive-data masking. |
-| Production release | Candidate SHA + critical E2E → populated DB/storage preflight → staging → backup/restore/monitoring → Owner bootstrap → production | Separate per-client environment, secret/key recovery, provider onboarding, off-site backup and restore drill. |
-
-Critical path Booking berbayar: Foundation/Database → Identity/Security → Catalog/Pricing → MeetingPoint/Itinerary → Departure/Capacity → Booking → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment. Refund penuh menambah participant allocation/refund calculation dan payout workflow sebelum refund dapat ditawarkan. Private Trip memakai shared Pricing/Capacity/Identity ports dan tidak boleh membuat duplicate Booking/Capacity ownership.
+Urutan dependency, critical path, dan paralelisme aman hanya dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md). Batas modul dan dependency arsitektural tetap mengikuti [Arsitektur Sistem](../architecture/SystemArchitecture.md).
 
 ### 18.5 Risk register dan exit criteria
 
@@ -1672,34 +1662,10 @@ Critical path Booking berbayar: Foundation/Database → Identity/Security → Ca
 | API/frontend/domain contract drift | One canonical route/DTO/permission owner, generated/validated OpenAPI, contract tests, cross-reference audit. |
 | Public checkout privacy/abuse | Server-side validation, encryption, rate limit, log redaction, idempotency, abuse tests, browser E2E. |
 
-### 18.6 Paralelisme yang aman
 
-- Dokumentasi dan crosswalk dapat direkonsiliasi per domain tanpa mengubah runtime/schema.
-- Frontend scaffolding/design exploration dapat memakai mock/versioned contract, tetapi tidak boleh mengklaim integrated atau mengunci DTO yang belum final.
-- Catalog content dan CMS UI dapat berjalan paralel setelah publication/read ports dan versioned product snapshot stabil.
-- Crew UI dapat menggunakan CrewProfile/CrewRoster API setelah CSRF/authorization gates; Team Directory bukan dependency Crew UI.
-- Schema work lintas modul tidak diparalelkan tanpa dependency, lock order, migration ordering, dan ownership review.
-- Payment tidak dimulai sebelum Booking/participant allocation contract stabil; refund tidak dimulai sebelum paid-share ledger dan provider transaction facts stabil.
-- Tidak menambah service, worker, queue, role, archive, cache, atau infrastructure tanpa kebutuhan terukur dan review least-privilege.
+### 18.6 Batas scope pengujian V1
 
-### 18.7 Scope exclusions V1
-
-Tidak termasuk V1: customer account/portal/OTP, participant self-service/public intake link, attendance/check-in, PRE_TRIP readiness/checklist/evidence subsystem, customer payment-proof upload/manual verification, merchandise, equipment rental, standalone transportation/fleet, payroll/full ERP, multi-tenant SaaS/control plane, microservices, generic Booking/Participant retention worker, dan Finance archive worker.
-
-### 18.8 Docs-First closure dan approval gate
-
-Urutan penutupan dokumentasi:
-1. Finalisasi –dokumen ini parent dan appendix yang memiliki detail teknis unik.
-2. Crosswalk seluruh source lama; pastikan tidak ada business decision, invariant, field/enum/constraint, route/DTO/error/permission, skenario pengujian, acceptance, dependency, risk, atau legal/operational boundary yang hilang.
-3. Jalankan link/heading/ID/term/status/traceability integrity audit.
-4. Migrasikan seluruh status progres ke tracker `ImplementationProgress.md`; parent docs menyimpan kontrak stabil, bukan status harian.
-5. Bersihkan source lama hanya setelah crosswalk terbukti lengkap; jangan menghapus berdasarkan nama atau status historical semata.
-6. Perbarui README/dashboard setelah parent stabil.
-7. Lakukan final diff review dan jalankan CI sekali pada penutupan.
-8. Sajikan hasil audit, daftar file yang dipertahankan/dihapus, exact SHA, CI evidence, dan residual risk.
-9. Tunggu persetujuan eksplisit Owner sebelum implementation/coding dimulai.
-
-Persetujuan atas rencana konsolidasi atau readiness planning bukan persetujuan untuk mulai coding. Final Docs-First sign-off dan explicit user approval adalah gate terpisah dari production release approval.
+Pengujian hanya mencakup fitur dan non-goals yang disetujui dalam [Persyaratan Produk](../product/ProductRequirements.md) dan [Aturan Bisnis](../business/BusinessRules.md). Fitur yang secara eksplisit dikecualikan dari V1 bukan release gate dan tidak boleh dimasukkan sebagai pekerjaan tersembunyi.
 
 ## 19. Kriteria Penerimaan Frontend
 
