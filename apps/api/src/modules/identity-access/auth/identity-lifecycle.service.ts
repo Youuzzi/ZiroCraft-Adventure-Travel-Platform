@@ -255,7 +255,8 @@ export class IdentityLifecycleService {
       if (replay) return this.readInvitation(tx, replay.response_reference);
 
       await tx.$queryRaw<Array<{ locked: number }>>`
-        SELECT pg_advisory_xact_lock(hashtextextended('zirocraft:first-owner-bootstrap:v1', 0)) AS locked
+        SELECT 1::int AS locked
+        FROM (SELECT pg_advisory_xact_lock(hashtextextended('zirocraft:first-owner-bootstrap:v1', 0))) AS lock_acquired
       `;
       const previousBootstrap = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM audit_events
