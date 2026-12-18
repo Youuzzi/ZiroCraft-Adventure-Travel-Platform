@@ -150,11 +150,11 @@ Dokumen dan bagian kontrak API mendefinisikan kontrak transport yang harus dipat
 
 ## 10. Referensi keputusan dan batas domain
 
-Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, deadline H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP Departure ABORTED—bersumber pada . Kontrak API menerjemahkan keputusan tersebut ke request, response, authorization, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
+Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, deadline H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP Departure ABORTED—bersumber pada [Aturan Bisnis](../business/BusinessRules.md). Kontrak API menerjemahkan keputusan tersebut ke request, response, authorization, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
 
 Core tidak menambahkan workflow komersial otomatis untuk remedy setelah TripExecution ABORTED. Core mencatat lifecycle ABORTED dan Departure History; penanganan peserta tetap SOP/internal NUN tanpa side effect otomatis terhadap Booking, Payment, Refund, atau CapacityAllocation.
 
-Kapasitas peserta yang hangus tidak dilepas otomatis. Penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit. Detail collectible balance dan refund policy mengikuti keputusan  serta snapshot transaksi; jangan menghitung ulang policy pada frontend.
+Kapasitas peserta yang hangus tidak dilepas otomatis. Penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit. Detail collectible balance dan refund policy mengikuti keputusan [Aturan Bisnis](../business/BusinessRules.md) serta snapshot transaksi; jangan menghitung ulang policy pada frontend.
 
 ## Kontrak Endpoint per Domain
 
@@ -216,6 +216,26 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 
 `MFA_PENDING` sessions hanya diterima oleh dua challenge endpoints; ordinary Admin routes menolaknya. Endpoint self-service `POST /auth/password/change` mengikuti kontrak dan harus menggunakan session, step-up, CSRF, audit, serta password policy yang ditetapkan [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
+#### Identity lifecycle endpoints
+
+| Method & path | Authorization | Request | Response / behavior |
+|---|---|---|---|
+| GET `/api/v1/admin/roles` | Full session + `identity.role.read` | — | Role catalog and effective permission-code definitions; no request filters |
+| GET `/api/v1/admin/users/{userId}/roles` | Full session + `identity.role.read` | UUID `userId` | Current role assignments and safe user status |
+| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Grant delegable role; V1 only `ADMIN`; response `userId`, `roleCode`, `granted`; audit and idempotent |
+| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Revoke current assignment; response `userId`, `roleCode`, `revoked`; audit and idempotent |
+| POST `/api/v1/admin/users/invitations` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `email` (max 320), optional `displayName` (1–160), `reason` (8–240), `Idempotency-Key` | Create INVITED user and one-time invitation; role assignment remains separate |
+| POST `/api/v1/admin/users/{userId}/invitations/resend` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation and issue replacement |
+| POST `/api/v1/admin/users/{userId}/invitations/revoke` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation |
+| POST `/api/v1/auth/invitations/accept` | Public + rate limit + exact Origin/Referer | `token` (32–512), `password` (12–128) | Consume one-time invitation; set password and activate User; no session auto-login |
+| POST `/api/v1/auth/password/reset/request` | Public + rate limit + exact Origin/Referer | `email` (max 320) | Generic `{ accepted: true }`; eligible verified ACTIVE user receives one-time reset email |
+| POST `/api/v1/auth/password/reset/confirm` | Public + rate limit + exact Origin/Referer | `token` (32–512), `newPassword` (12–128) | Consume reset token once, update password, revoke sessions; no auto-login |
+| TARGET — `GET /api/v1/admin/users` belum ada route pada source | `identity.user.read` direncanakan | Filter/pagination DTO belum ditetapkan | Target saja; jangan mengasumsikan DTO atau menyatakan route runtime aktif |
+| TARGET — `POST /api/v1/admin/users/{userId}/disable` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
+| TARGET — `POST /api/v1/admin/users/{userId}/reactivate` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
+| TARGET — `POST /api/v1/admin/users/{userId}/sessions/revoke-all` belum ada route pada source | `identity.session.revoke` direncanakan | Reason, Idempotency-Key, dan fresh step-up perlu dikonfirmasi saat route dibuat | Target saja; bukan route runtime aktif |
+
+
 ### 4. Authorization
 
 - `SessionAuthGuard` memverifikasi cookie terhadap session hash, expiry, revocation, dan status user.
@@ -224,7 +244,8 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 - Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
 - Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` deployment-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
-- Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap deployment-managed. Kontrak baca katalog/assignment serta grant/revoke role `ADMIN` memakai `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent sesuai .
+- Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap deployment-managed.
+- Katalog role dan assignment dibaca menggunakan `identity.role.read`. Grant/revoke role `ADMIN` menggunakan `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent sesuai Spesifikasi Keamanan §11.1.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
 ### 5. Request security dan audit
@@ -518,10 +539,12 @@ Halaman pembayaran berada di website NUN dan terikat pada Booking. Pelanggan tet
 |---|---|---|---|
 | GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus`, `paymentProvider=MIDTRANS`, payment stage, nominal/currency, status transaksi, provider reference, payment method, provider-specific display instructions, dan `providerExpiresAt` bila tersedia | Reference saja tidak cukup. Hanya allowlisted display data yang boleh dikembalikan; jangan mengembalikan secret, Server Key, Signature Secret Key, raw provider payload, atau internal storage/reference. |
 | GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | PaymentObligation, recognized transactions, outstanding/collectible balance sesuai scope | Read-only; PII tetap masked dan tidak ada provider secret. |
+| GET `/admin/payments/transactions` | `payment.transaction.read` (TARGET; route belum ditemukan pada source) | Query filter Booking/obligation/stage/provider/date range; `page` default 1, `pageSize` default 20 maksimum 100; response collection standar memuat reference, amount, currency, receivedAt dan pagination meta | Read-only target; error mengikuti envelope/HTTP semantics §4; bukan route runtime aktif. |
+| GET `/admin/payments/transactions/{transactionId}` | `payment.transaction.read` + Booking scope (TARGET; route belum ditemukan pada source) | UUID `transactionId`; detail PaymentTransaction: provider/order reference, stage, amount, currency, timestamp, recognition status | Read-only target; error mengikuti envelope/HTTP semantics §4; tanpa raw webhook payload/secret/PII berlebih; bukan route runtime aktif. |
 
 Ketentuan:
 - Provider display instructions adalah projection yang dibuat backend dari response Midtrans yang tervalidasi/terikat pada order. Field spesifik dapat berbeda menurut QRIS, Virtual Account, atau e-Wallet; adapter hanya memetakan field yang diperlukan UI dan tidak meneruskan raw response provider.
-- `PaymentInstruction.provider_expires_at` mengikuti expiry transaksi yang dikonfigurasi/dikembalikan Midtrans dan diverifikasi. Kolom legacy `valid_until` tidak digunakan sebagai expiry provider NUN V1; detail runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md).
+- `PaymentInstruction.provider_expires_at` mengikuti expiry transaksi yang dikonfigurasi/dikembalikan Midtrans dan diverifikasi. Kolom legacy `valid_until` tidak digunakan sebagai expiry provider NUN V1; detail runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md).
 - Bila provider tidak mengembalikan expiry, API tidak membuat TTL lokal sendiri. UI menampilkan status yang tersedia tanpa menghitung deadline palsu.
 - Jika provider menyatakan transaksi expired, backend merekonsiliasi Get Status dan menerapkan lifecycle Booking/CapacityAllocation sesuai [Aturan Bisnis](../business/BusinessRules.md)/[Model Domain](../domain/DomainModel.md). Late webhook dibandingkan dengan timestamp transaksi provider yang terautentikasi.
 - Admin hanya dapat melakukan rekonsiliasi atas dana nyata yang dapat diverifikasi melalui dashboard/API provider atau mutasi bank yang sah. Screenshot, klaim transfer, timestamp browser, dan unggahan pelanggan bukan bukti penerimaan dana.
@@ -608,6 +631,8 @@ Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke pes
 | POST `/admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` + fresh MFA step-up | `payoutAttemptId`, `externalProvider`, `settlementAccountReference`, `externalTransferReference`, `amount`, `currency`, `transferredAt`, `reason`, `Idempotency-Key` | PENDING_REVIEW exception; hanya jika Refund sudah memiliki satu RefundPayout canonical dan attempt terkait masih PENDING/UNKNOWN |
 | POST `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Metadata file | REFUND_PROOF + RESTRICTED intent terikat pada RefundPayoutException tepat |
 | POST `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/verify` | `payment.refund.payout.exception.manage` + fresh MFA step-up | `proofUploadIntentId`, `verificationReference`, `reason`, `Idempotency-Key` | VERIFIED exception + attempt EXTERNAL_DUPLICATE; bukti bank/provider diperiksa; tidak membuat RefundPayout kedua atau mengubah Refund PAID |
+| POST `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/reject` | `payment.refund.payout.exception.manage` + fresh MFA step-up 300s + CSRF | `proofUploadIntentId`, `reason` (8–240), `Idempotency-Key` | REJECTED exception; proof intent harus UPLOADED, CLEAN, RESTRICTED, terikat pada exception; attempt UNKNOWN menjadi FAILED; AuditEvent atomik |
+| POST `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents/{uploadIntentId}/complete` | `payment.refund.payout.exception.manage` + fresh MFA step-up 300s + CSRF | UUID `refundId`, `exceptionId`, `uploadIntentId`; body kosong | Complete upload verification for the exact exception intent; returns Media Runtime completion result; no idempotency header on this route |
 | GET `/admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Pagination/status | Exception records; binary proof tetap permission terpisah |
 | GET `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` + fresh MFA step-up | Purpose/reason | Akses binary REFUND_PROOF berumur pendek, scoped, dan diaudit |
 
@@ -873,7 +898,8 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 | POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | — (binary upload has completed at the short-lived target) | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
 | POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason`, `Idempotency-Key` | Scan job reference and `alreadyQueued` | Requeues only an asset that remains `PENDING_SCAN` with a pinned object version; does not reset `CLEAN`, `REJECTED`, or `QUARANTINED`; avoids duplicate active scan jobs; writes AuditEvent + Outbox atomically |
 | POST `/admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CMS_CONTENT + CLEAN + at least one valid CMS owner association; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published revision association |
-| GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | Binary access separately authorized |
+| GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | No storage locator; binary access separately authorized |
+| GET `/public/media/{mediaAssetId}/{profile}/{objectVersion}` | Public published-media delivery; no Admin permission | UUID `mediaAssetId`; `profile` is `PUBLIC_THUMBNAIL` or `PUBLIC_DISPLAY`; exact `objectVersion` | Binary inline stream for the exact published object version; local adapter only; maximum 10 MiB; `private, no-store`, `nosniff`, no-referrer; non-public/missing/version mismatch returns not found | Binary access separately authorized |
 
 #### 3.1.0 Kontrak wire CMS–Media
 

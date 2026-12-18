@@ -712,9 +712,9 @@ Urutan otoritas:
 
 Ketidaksesuaian dengan sumber yang lebih tinggi harus menghentikan pekerjaan dan diajukan sebagai usulan perubahan. Jangan mengubah taksonomi purpose, visibility, ownership, batas API, constraint schema, atau kontrak permission secara diam-diam.
 
-### 2. Cakupan dan hal yang tidak dikerjakan
+### 2. Cakupan Media Runtime dan hal yang tidak dikerjakan
 
-#### Termasuk
+#### Termasuk dalam Media Runtime
 - Port infrastruktur media bersama dan lifecycle metadata.
 - Pembuatan upload intent, completion, attachment/claim, read, dan delivery yang dibatasi domain.
 - Private quarantine storage, versi objek immutable, verifikasi server, pemindaian malware terautentikasi, dan perilaku fail-closed.
@@ -1680,6 +1680,10 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 | Workers | Per-worker database URL dan konfigurasi lease/retry yang benar-benar didukung runtime | Lease, concurrency, retry dan shutdown harus bounded. Generic `RETENTION_WORKER_*` untuk Booking/Participant berada di luar scope runtime V1. |
 | Observability | LOG_LEVEL, OTEL/metrics endpoint, tracing config | Secret/PII redaction wajib |
 | Providers | EMAIL_*, WHATSAPP_*, SMS_*, PAYMENT_* | Per-installation secret; sandbox vs production endpoint jelas. Email is the V1 automated notification target; WhatsApp coordination is manual and provider delivery is not enabled by default. |
+| Identity email delivery | `IDENTITY_EMAIL_DELIVERY_URL`, `IDENTITY_EMAIL_DELIVERY_API_KEY` | Provider-neutral endpoint `POST {to, template, token, expiresAt}`. Production invitation create/resend and password-reset request fail closed unless both are configured; production URL must be credential-free HTTPS. API key is bearer secret. |
+| Identity delivery encryption | `IDENTITY_DELIVERY_ACTIVE_KEY_VERSION`, `IDENTITY_DELIVERY_ENCRYPTION_KEY_V1`, `IDENTITY_DELIVERY_ENCRYPTION_KEY_V2` | Active version defaults `v1` and accepts only `v1`/`v2`; each configured key is Base64-encoded 32-byte AES-256-GCM key. Invitation/reset envelopes record `keyId`; active version selects writer key. |
+| Identity token lifetime | `IDENTITY_INVITATION_TTL_HOURS`, `IDENTITY_PASSWORD_RESET_TTL_MINUTES` | Invitation default 72 hours (1–168); password-reset default 15 minutes (5–60). Values outside bounds fail validation. |
+| Public access grants | `PUBLIC_ACCESS_TOKEN_HMAC_KEY`, `PUBLIC_BOOKING_ACCESS_GRACE_DAYS`, `PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS` | HMAC key is required Base64-encoded 32-byte secret. Booking access grace defaults 30 days (1–365); Private Trip Request access defaults 180 days (1–180). |
 
 Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontrak secret, isolation, validation, dan failure behavior tidak boleh berubah. `TRUST_PROXY` adalah satu-satunya nama konfigurasi runtime yang didukung. `TRUSTED_PROXY_HOPS` bukan alias yang didukung dan tidak boleh diprovisioning; deployment/config validation harus menolak konfigurasi legacy tersebut agar tidak terjadi silent fallback. `TRUST_PROXY` adalah nama konfigurasi kanonis; nilai malformed atau alias legacy harus ditolak saat validasi deployment agar tidak terjadi silent fallback. Jika memakai hop count, jumlah hop harus cocok dengan topologi tetap dan jalur langsung ke aplikasi harus diblokir. Jika memakai CIDR, hanya alamat proxy ingress aktual yang dipercaya. Edge proxy wajib menghapus nilai `Forwarded`/`X-Forwarded-*` kiriman internet lalu menulis ulang header canonical; backend tidak boleh dapat diakses langsung dari internet. Validasi host/origin dilakukan terhadap allowlist instalasi, bukan nilai forwarded host mentah.
 
@@ -1692,6 +1696,10 @@ Nama environment variable tambahan dapat disesuaikan saat adapter dipilih; kontr
 - Missing/invalid critical secret menghasilkan fail-fast; jangan fallback ke insecure default.
 - Secret rotation memiliki owner, procedure, audit, overlap period, dan rollback/restore plan.
 - Provider keys dipisahkan per environment dan per installation.
+- `IDENTITY_EMAIL_DELIVERY_API_KEY`, `IDENTITY_DELIVERY_ENCRYPTION_KEY_V1`, `IDENTITY_DELIVERY_ENCRYPTION_KEY_V2`, dan `PUBLIC_ACCESS_TOKEN_HMAC_KEY` hanya berada pada secret manager/platform secret store; provision secara terpisah per installation dan environment. Jangan menyalin nilainya ke `.env.example`, Git, log, audit metadata, atau dokumentasi.
+- Identity delivery encryption memakai AES-256-GCM envelope dengan `keyId` (`v1`/`v2`); active version memilih key untuk envelope baru. Pertahankan key versi lama selama envelope/outbox atau backup yang masih memerlukannya belum kedaluwarsa/dihapus sesuai lifecycle yang berlaku. Jangan mengaktifkan versi key yang belum diprovisioning.
+- Public access HMAC key digunakan untuk validasi grant Booking/Private Trip. Rotasi key mengubah hasil HMAC dan membuat grant yang dibuat dengan key lama tidak lagi tervalidasi; perlakukan rotasi sebagai perubahan yang berdampak pada seluruh grant aktif dan ikuti prosedur recovery/komunikasi deployment yang disetujui.
+- Identity email delivery API key adalah bearer credential provider; URL bukan secret, tetapi production wajib HTTPS dan tidak boleh memuat userinfo/credential.
 
 #### 3.3 Kredensial database
 

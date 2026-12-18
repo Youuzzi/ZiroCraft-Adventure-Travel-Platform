@@ -303,19 +303,7 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | POST /auth/password/reset/confirm | Public + rate limit + origin policy | `token`, `newPassword` | Consume reset token once; update password; revoke all sessions; no automatic login |
 | POST /auth/password/change | Full session + current password + fresh TOTP step-up when MFA enabled | `currentPassword`, `newPassword`, `Idempotency-Key` | Change own password; revoke all sessions; clear current cookie |
 | Bootstrap command (no HTTP route) | Authorized ZiroCraft deployment identity | installation reference, target Owner email, operation reference | One-time first Owner invitation + fixed Owner grant + BOOTSTRAP AuditEvent |
-| GET /admin/roles | Full session + `identity.role.read` | Allowlisted filters/pagination | Role catalog and effective permission-code definitions; no secrets |
-| GET /admin/users/{userId}/roles | Full session + `identity.role.read` | User scope | Current role grants and safe assignment metadata |
-| POST /admin/users/{userId}/roles/{roleCode}/grant | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Grant existing delegable role; AuditEvent; idempotent |
-| POST /admin/users/{userId}/roles/{roleCode}/revoke | Full session + `identity.role.manage` + fresh step-up (300s) | `reason`, `Idempotency-Key` | Revoke current role grant; AuditEvent; idempotent |
-| GET /admin/users | Full session + `identity.user.read` | Allowlisted filters/pagination | Minimal staff directory; no credential/session secrets |
-| POST /admin/users/invitations | Full session + `identity.user.invite` + fresh step-up | `email`, `displayName?`, `reason`, `Idempotency-Key` | Create INVITED user + one-time invitation; role grant handled separately |
-| POST /admin/users/{userId}/invitations/resend | Full session + `identity.user.invite` + fresh step-up | `reason`, `Idempotency-Key` | Revoke prior outstanding invitation and issue replacement |
-| POST /admin/users/{userId}/invitations/revoke | Full session + `identity.user.invite` + fresh step-up | `reason`, `Idempotency-Key` | Revoke outstanding invitation |
-| POST /auth/invitations/accept | Public + rate limit + origin policy | `token`, `password` | Consume valid invitation once; set password and activate User |
-| POST /admin/users/{userId}/suspend | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | SUSPENDED + revoke all sessions atomically |
-| POST /admin/users/{userId}/reactivate | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | SUSPENDED→ACTIVE; no session restoration |
-| POST /admin/users/{userId}/disable | Full session + `identity.user.manage` + fresh step-up | `reason`, `Idempotency-Key` | ACTIVE/SUSPENDED→DISABLED + revoke all sessions atomically |
-| POST /admin/users/{userId}/sessions/revoke-all | Full session + `identity.session.revoke` + fresh step-up | `reason`, `Idempotency-Key` | Revoke all target sessions, including MFA_PENDING; idempotent |
+Endpoint Identity lifecycle—role catalog/assignment, grant/revoke, invitation, activation, status transition, dan session revocation—serta method, path, DTO, permission, dan response kanonis dirinci pada [Kontrak API](../api/APIContracts.md), bagian Autentikasi dan Akses. Dokumen ini tetap menjadi pemilik kebijakan security dan authorization.
 
 Recovery rotation dibatasi ke current-user self scope dan fresh TOTP step-up.
 

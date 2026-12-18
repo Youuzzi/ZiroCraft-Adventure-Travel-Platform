@@ -26,6 +26,6 @@ Dokumentasi proyek memiliki **10 dokumen induk** sebagai sumber kebenaran dan sa
 3. Setelah sign-off, perubahan dokumen induk hanya dilakukan untuk koreksi nyata atau keputusan/kontrak baru yang disetujui Owner.
 4. Hanya `ImplementationProgress.md` yang diperbarui rutin untuk mengikuti progres implementasi.
 5. Riwayat perubahan disimpan Git melalui commit dan riwayat file. Tidak perlu mempertahankan salinan historis atau dokumen progress tambahan.
-6. Dokumen sumber sementara hanya digunakan selama konsolidasi. File dihapus setelah seluruh konten unik dipetakan dan dipindahkan; audit akhir sesudahnya memeriksa kelengkapan hasil, tautan, serta konsistensi lintas dokumen.
+6. Sumber sementara konsolidasi sudah dihapus; riwayat perubahan ada di Git.
 
 Nama file menggunakan PascalCase, singkat, deskriptif, dan mudah dipahami. Istilah teknis yang memang diperlukan tetap digunakan; kode kelompok pekerjaan atau kode skenario tidak digunakan sebagai struktur utama dokumentasi.
