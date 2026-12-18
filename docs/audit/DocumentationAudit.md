@@ -1755,3 +1755,40 @@ Snapshot audit sebelum pencatatan hasil ini: `34772a40d36425ef1ffceeec2677bb2769
 - Pemeriksaan tidak membuktikan seluruh acceptance sudah diimplementasikan atau lulus CI. Tidak ada CI run/status pada HEAD yang diperiksa.
 - Branch tetap `docs/domain-documentation-reconciliation`; `main` tidak diubah. PR/merge dan Docs-First sign-off belum dilakukan.
 - `DocumentationAudit.md` dan `DocumentationStructure.md` tetap artefak kerja sementara; keduanya bukan dokumen induk dan disposition finalnya dilakukan setelah seluruh crosswalk serta review diff selesai.
+
+## 7.2 Crosswalk sumber D1–D2 — Product Vision dan Business Workflows
+
+Pemeriksaan dilakukan dengan membandingkan sumber pada baseline 65e13f52b537bfb7b213f3952837963a36d6e938 terhadap seluruh parent/appendix pemilik pada branch, bukan hanya terhadap satu file tujuan.
+
+### Product Vision dan Requirements → D1 serta pemilik lintas domain
+
+Sumber: docs/product/product-vision-and-requirements.md (284 baris).
+
+| Materi sumber | Pemilik target | Hasil pemeriksaan |
+|---|---|---|
+| Visi, tujuan, model instalasi, bootstrap Owner, aktor, kebutuhan nonfungsional, batas V1 | D1 ProductOverview.md §§1–10 | Dipadatkan menjadi satu parent produk; CMS tetap structured content management, bukan page builder; deployment per instalasi dan CMS-managed content tetap eksplisit. |
+| Matriks fitur dan prioritas V1, One Day Trip, Open/Private Trip, Team Directory, batas rental/merchandise/transportasi mandiri | D1 ProductOverview.md §5 dan §9; D2 BusinessDecisions.md §§2.1–2.2, §2.11 | Scope dan nama resmi dipertahankan; rincian keputusan bisnis dimiliki D2, bukan disalin penuh ke D1. |
+| DP/FULL, refund, reschedule, H-3, participant allocation, cancellation | D2 BusinessDecisions.md §§2.5–2.9, §2.12; D3 DomainModel.md dan TransactionRules.md; D10 TestingStrategy.md | Aturan komersial dan keputusan Owner berada di D2; model transaksi/ledger di D3; acceptance di D10. D1 hanya merangkum pilihan produk. |
+| Manifest, roster, PRE_TRIP manual, batas attendance | D2 §2.10; D3 DomainModel.md; D4 DataDictionary.md/DDL; D5 OperationsFinanceAPI.md; D6 BackendUseCases.md dan ModuleContracts.md; D10 TestingStrategy.md | Detail operasional dan teknis memiliki owner masing-masing; D1 tidak menjadi sumber skema/API atau state machine. |
+| NIK, WNI-only V1, umur minimum, no KTP upload, privacy | D2 BusinessDecisions.md §2.4; D8 SecurityRules.md dan AccessControl.md; D5/D7 untuk kontrak transport/UI; D10 untuk acceptance | Detail yang tidak diulang di D1 telah dipindahkan ke pemilik kebijakan, keamanan, UI/API, dan pengujian. Tidak ditemukan bukti kehilangan kebijakan NIK-only atau no-KTP-upload. |
+| Finance, Admin Dashboard, domain ownership, integrations | D1 §5/§7; D3; D5; D6; D9; D10 | D1 menyimpan kebutuhan produk; kontrak teknis dan runtime berada di domain pemilik. |
+
+**Koreksi sumber lama yang tidak boleh dipulihkan:** sumber lama memuat asumsi masa berlaku instruksi FULL/DEPOSIT 15 menit dan sejumlah status PR/implementasi historis. Itu bukan lagi kontrak provider expiry. Target D2 memisahkan H-3 sebagai tenggat bisnis; D9 BookingRuntime.md menyimpan provider_expires_at berdasarkan expiry provider yang diverifikasi dan aturan rekonsiliasi callback. Status PR/runtime aktual hanya boleh berasal dari T dan evidence repository, bukan dari paragraf historis D1.
+
+### Business Workflows → D2 serta pemilik lintas domain
+
+Sumber: docs/business/business-workflows.md (356 baris).
+
+| Materi sumber | Pemilik target | Hasil pemeriksaan |
+|---|---|---|
+| Penjelajahan katalog, Team Directory CTA, Open Trip checkout, Private Trip Request/Offer, Midtrans, pembatalan, CMS, Finance | D2 BusinessRules.md §§2–11; keputusan pada BusinessDecisions.md | Alur end-to-end dipertahankan di D2; keputusan CONFIRMED tidak digandakan sebagai sumber otoritas kedua. |
+| Manifest peserta | D2 §7.1; D3 DomainModel.md; D5 OperationsFinanceAPI.md §2; D6 BackendUseCases.md OPS-001 dan ModuleContracts.md; D10 OPS-MANIFEST | Filter Booking CONFIRMED + CapacityAllocation ACTIVE yang cocok + BookingParticipant ACTIVE, field allowlist, serta larangan attendance/check-in ditemukan pada owner target. |
+| PRE_TRIP dan koordinasi peserta | D2 BusinessDecisions.md §2.10 dan BusinessRules.md §7.1; D3; D5; D6; D10 | Konten persiapan tetap editorial CMS dan koordinasi manual NUN. Tidak ada DeparturePreparation, readiness state, bukti persiapan, approval/reopen, atau TripExecution READY gate. |
+| Roster kru sederhana | D2 §2.10; D3 DomainModel.md §2.20; D4 DataDictionary.md §12; D5 OperationsFinanceAPI.md §4.2; D6 BackendUseCases.md OPS-007 dan ModuleContracts.md; D10 SG-004/CREW-PROFILE | Operasi baca/tambah/ubah/hapus, CrewProfile ACTIVE, role label bebas, catatan opsional, audit, optimistic concurrency, privacy, dan batas scope tercakup. |
+| Pemisahan Departure roster dan CrewAssignment | D3 §2.20; D4 entitas departure_crew_roster_entries dan crew_assignments; D5 §4.2; D6 OPS-007; D10 SG-004 | Roster administratif tidak membuat atau mengubah CrewAssignment aktual. CrewAssignment tetap model eksekusi yang deferred/tidak digunakan pada NUN V1. |
+| Departure History dan snapshot | D3 lifecycle/relasi; D4 §13; D5 Operations API; D6 OPS-008; D10 OPS-HISTORY | Snapshot peserta/roster dan finalisasi terpisah memiliki owner yang jelas; tidak menyatakan attendance atau actual departure. |
+| Schema-gap blueprint yang tertanam sebagai append-only di sumber workflow | D3/D4/D5/D6/D10 sesuai jenis kontrak | Materi unik tidak perlu dipertahankan sebagai salinan business workflow; kontrak dipindahkan ke domain pemilik dan diuji melalui D10. |
+
+**Hasil disposition sementara:** dua sumber di atas memiliki konten yang terpetakan ke target; tidak ada alasan mempertahankan salinan lama sebagai dokumen otoritatif. Namun, penghapusan sumber hanya boleh dilakukan setelah crosswalk seluruh 59 entri dan pemeriksaan anchor/link selesai. Catatan ini bukan pernyataan bahwa semua sumber lama sudah aman dihapus.
+
+**Batas pemeriksaan:** verifikasi ini membuktikan pemetaan materi utama Product Vision dan Business Workflows ke target yang disebutkan. Ini bukan hasil final repository-wide anchor/link sweep, bukan pemeriksaan seluruh 59 sumber, bukan CI, dan bukan Docs-First sign-off.
