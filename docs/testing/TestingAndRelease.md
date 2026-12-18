@@ -462,7 +462,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **public availability isolation:** public departure list/detail hanya mengembalikan opsi aman untuk Departure PUBLISHED dalam booking window dan tidak membocorkan Booking, participant PII, allocation internals, atau Admin fields. Availability/capacity yang ditampilkan bersifat indikatif.
 - **booking-time revalidation:** Booking mengulang validasi status, booking window, package, Meeting Point, itinerary, dan kapasitas dalam transaksi yang mengunci Departure. Availability yang stale tidak boleh menyebabkan oversell; counter dan allocation ledger commit/rollback bersama. Hubungkan dengan  race tests; closed/out-of-window Departure returns HTTP 409 `DEPARTURE_NOT_BOOKABLE`; lost capacity returns HTTP 409 `CAPACITY_UNAVAILABLE`.
 
-### 8.1 Acceptance CMS, Team Directory, Catalog, dan Media
+### 8.1 Kriteria penerimaan CMS, Team Directory, Catalog, dan Media
 
 Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otorisasi, runtime CMS, katalog, pengelolaan media, dan frontend. Skenario bukan bukti bahwa executable test/runtime sudah tersedia atau telah dijalankan. Semua operasi media harus tetap mematuhi MediaAsset deletion gate dan Outbox lifecycle yang didefinisikan pada spesifikasi transaksi.
 
@@ -561,7 +561,7 @@ Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otor
 - **MakeMediaPublic requires catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association:** AuditEvent + Outbox are atomic.
 - **Catalog media attach/publish/make-public/delivery rejects reserved, delete-started, or tombstoned MediaAsset under row lock:** historical revision associations remain immutable.
 
-### 8.2 Acceptance otorisasi CMS, Catalog, Pricing, dan Scheduling
+### 8.2 Kriteria penerimaan otorisasi CMS, Catalog, Pricing, dan Scheduling
 
 Seluruh skenario menguji permission exact dari API contract dan Authorization Matrix, termasuk deny-by-default, least privilege, installation/resource scope, serta pemisahan read/manage. Permission tidak diwariskan hanya karena actor memiliki permission lain pada modul yang sama.
 
@@ -867,7 +867,7 @@ Waiver test hanya boleh digunakan bila:
 
 Flaky test tidak boleh diselesaikan dengan retry tanpa diagnosis. Temukan race, isolation leak, time dependency, shared fixture, atau environment instability sebagai root cause.
 
-Dependensi pengujian tingkat schema untuk checkout publik sampai isolasi tujuan media dijelaskan pada [Blueprint Resolusi Schema Gaps V1](../database/DatabaseSchema.md) dan [Kontrak Restricted Evidence dan Checkout Upload](../security/SecuritySpecification.md). Pengujian terkait menjadi wajib setelah setiap migration disetujui dan digabung.
+Dependensi pengujian tingkat schema untuk checkout publik sampai isolasi tujuan media dijelaskan pada [Database Schema](../database/DatabaseSchema.md) dan [Kontrak Restricted Evidence dan Checkout Upload](../security/SecuritySpecification.md). Pengujian terkait menjadi wajib setelah setiap migration disetujui dan digabung.
 
 ## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
 
@@ -949,7 +949,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 - Metode pembayaran hanya ditampilkan jika aktif pada merchant NUN.
 - Refund API yang tidak didukung metode tertentu dialihkan ke payout manual yang tercatat; sistem tidak mengklaim semua refund otomatis.
 
-### 15.7 Acceptance Payment, Finance, lintas domain, dan keamanan deployment
+### 15.7 Kriteria penerimaan Payment, Finance, lintas domain, dan keamanan deployment
 
 Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 dengan keterlacakan Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
 
@@ -1366,15 +1366,15 @@ Spesifikasi kanonis hanya boleh diubah melalui perubahan dokumentasi/kode yang d
 
 | Kebutuhan | checkout publik | isolasi tujuan media |
 |---|---|---|
-| Desain kanonis | [Business Workflow NUN V1](../business/BusinessRules.md) | [Desain isolasi tujuan media V1](../security/SecuritySpecification.md) |
+| Desain kanonis | [Aturan Bisnis](../business/BusinessRules.md) | [Desain isolasi tujuan media V1](../security/SecuritySpecification.md) |
 | Kontrak data/storage khusus | [Kontrak Input NIK dan Perlindungan Identitas](../security/SecuritySpecification.md) | Desain isolasi tujuan media §4–9 |
-| Implementasi runtime | [Spesifikasi Implementasi Runtime checkout publik](../runtime/RuntimeOperations.md) | [Spesifikasi Runtime Media isolasi tujuan media](../runtime/RuntimeOperations.md); provenance rencana/aktivasi isolasi tujuan media: [Rencana Runtime isolasi tujuan media](../runtime/RuntimeOperations.md) |
+| Implementasi runtime | [Operasional Runtime](../runtime/RuntimeOperations.md) | [Spesifikasi Runtime Media isolasi tujuan media](../runtime/RuntimeOperations.md); provenance rencana/aktivasi isolasi tujuan media: [Rencana Runtime isolasi tujuan media](../runtime/RuntimeOperations.md) |
 | Kontrak expiry transaksi provider | [API Booking/Payment](../api/APIContracts.md) §4.1–4.3 dan [Spesifikasi Runtime checkout publik](../runtime/RuntimeOperations.md) | Tidak berlaku |
 | Kontrak API | [API Booking/Payment](../api/APIContracts.md) | [API CMS/Catalog](../api/APIContracts.md); tidak ada customer payment-proof endpoint atau `PAYMENT_PROOF` pada NUN V1 Midtrans |
 | Kontrak frontend | [Spesifikasi Integrasi Frontend](../frontend/FrontendSpecification.md) | Sama |
 | Otorisasi | [Matriks Otorisasi Backend](../security/SecuritySpecification.md) | Sama |
 | Integrasi modul | [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md) | Sama |
-| Strategi pengujian | [Spesifikasi Pengujian Backend](./TestingAndRelease.md) | Sama |
+| Strategi pengujian | [Pengujian dan Rilis](./TestingAndRelease.md) | Sama |
 | Keterlacakan lintas domain (use case → pemilik model → API/izin → bukti pengujian) | [Keterlacakan Data](../architecture/SystemArchitecture.md) | Sama |
 | Keputusan bisnis | [Register Keputusan Klien](../business/BusinessRules.md) | Keputusan retensi/legal hold yang memang menjadi kewenangan NUN; Midtrans telah dipilih sebagai provider pembayaran, sedangkan onboarding merchant dan integrasi teknis merupakan tanggung jawab bersama sesuai batas Owner/NUN dan engineering ZiroCraft |
 
@@ -1384,9 +1384,9 @@ Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan
 
 | Keputusan atau kontrak | Dokumen pemilik | Dokumen lain hanya merujuk untuk |
 |---|---|---|
-| Product vision, scope NUN ADVENTURE, deployment reusable per klien, dan V1 non-goals |  — [Product Overview](../product/ProductRequirements.md) | [Aturan Bisnis](../business/BusinessRules.md) business policy; [Arsitektur Sistem](../architecture/SystemArchitecture.md) deployment architecture; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) user experience |
+| Product vision, scope NUN ADVENTURE, deployment reusable per klien, dan V1 non-goals | [Persyaratan Produk](../product/ProductRequirements.md) | [Aturan Bisnis](../business/BusinessRules.md) business policy; [Arsitektur Sistem](../architecture/SystemArchitecture.md) deployment architecture; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) user experience |
 | Modular monolith, satu backend dan database terisolasi per instalasi, tanpa multi-tenant SaaS/control plane | [Arsitektur Sistem](../architecture/SystemArchitecture.md) — [System Architecture](../architecture/SystemArchitecture.md) |  product model; [Operasional Runtime](../runtime/RuntimeOperations.md) deployment/runbook |
-| Open Trip/Private Trip, Camping/One Day Trip, WNI-only, no customer account/OTP/public participant link | [Aturan Bisnis](../business/BusinessRules.md) — [Aturan Bisnis](../business/BusinessRules.md) |  scope; [Model Domain](../domain/DomainModel.md) model; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) UI; [Spesifikasi Keamanan](../security/SecuritySpecification.md) privacy |
+| Open Trip/Private Trip, Camping/One Day Trip, WNI-only, no customer account/OTP/public participant link | [Aturan Bisnis](../business/BusinessRules.md) [Aturan Bisnis](../business/BusinessRules.md) |  scope; [Model Domain](../domain/DomainModel.md) model; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) UI; [Spesifikasi Keamanan](../security/SecuritySpecification.md) privacy |
 | Participant intake identity policy: WNI-only V1, NIK 16 digit typed-only, minimum age 17 saat checkout, tanpa foto/scan KTP | [Aturan Bisnis](../business/BusinessRules.md) §12.2.4–§12.2.4.1 | [Model Domain](../domain/DomainModel.md) participant model; [Database Schema](../database/DatabaseSchema.md) physical fields; [Kontrak API](../api/APIContracts.md) DTO; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) form behavior; [Spesifikasi Keamanan](../security/SecuritySpecification.md) encryption/masking; dokumen ini acceptance |
 | DP tepat 50% atau FULL 100%, Midtrans otomatis, tanpa customer payment-proof upload | [Aturan Bisnis](../business/BusinessRules.md) — [Aturan Bisnis](../business/BusinessRules.md) | [Model Domain](../domain/DomainModel.md) payment aggregate/ledger; [Kontrak API](../api/APIContracts.md) API; [Operasional Runtime](../runtime/RuntimeOperations.md) provider runtime; dokumen ini acceptance |
 | Refund H-14+ 100%, H-13..H-7 50%, H-6..H-0 0%; reschedule maksimal sekali, minimal H-7, harga sama dan subject to availability | [Aturan Bisnis](../business/BusinessRules.md) — [Business Rules](../business/BusinessRules.md) | [Model Domain](../domain/DomainModel.md) calculation snapshot/transaction; [Kontrak API](../api/APIContracts.md) API; dokumen ini tests |
@@ -1399,14 +1399,14 @@ Tabel ini menetapkan pemilik normatif untuk keputusan/kontrak utama. Satu aturan
 | PaymentObligation agregat per Booking dan Booking CONFIRMED dapat berstatus PARTIALLY_PAID | [Model Domain](../domain/DomainModel.md) — [Domain Model](../domain/DomainModel.md) | [Aturan Bisnis](../business/BusinessRules.md) policy; [Database Schema](../database/DatabaseSchema.md) schema; [Kontrak API](../api/APIContracts.md) API; dokumen ini tests |
 | Stable largest-remainder participant allocation, append-only adjustment, refund/forfeiture paid-share | [Model Domain](../domain/DomainModel.md) — [Transaction Rules](../domain/DomainModel.md) | [Database Schema](../database/DatabaseSchema.md) persistence; [Kontrak API](../api/APIContracts.md) API; [Operasional Runtime](../runtime/RuntimeOperations.md) Finance/refund runtime; dokumen ini tests |
 | Domain aggregate, state machine, immutable snapshot, terminal transition, dan source-of-truth ownership | [Model Domain](../domain/DomainModel.md) — [Domain Model](../domain/DomainModel.md) | [Aturan Bisnis](../business/BusinessRules.md) policy; [Database Schema](../database/DatabaseSchema.md) fields/constraints; [Kontrak API](../api/APIContracts.md) routes; [Operasional Runtime](../runtime/RuntimeOperations.md) runtime; dokumen ini acceptance |
-| PostgreSQL model/field/type/default/FK/index/check/trigger/migration dependency | [Database Schema](../database/DatabaseSchema.md) — [Data Dictionary](../database/DatabaseSchema.md) dan [Database Design](../database/DatabaseSchema.md) | [Model Domain](../domain/DomainModel.md) semantics; [Spesifikasi Keamanan](../security/SecuritySpecification.md) privacy guard; [Operasional Runtime](../runtime/RuntimeOperations.md) runtime requirement; dokumen ini migration tests |
+| PostgreSQL model/field/type/default/FK/index/check/trigger/migration dependency | [Database Schema](../database/DatabaseSchema.md) [Database Schema](../database/DatabaseSchema.md) dan [Database Schema](../database/DatabaseSchema.md) | [Model Domain](../domain/DomainModel.md) semantics; [Spesifikasi Keamanan](../security/SecuritySpecification.md) privacy guard; [Operasional Runtime](../runtime/RuntimeOperations.md) runtime requirement; dokumen ini migration tests |
 | Route, method, request/response DTO, error code, idempotency, dan API compatibility | [Kontrak API](../api/APIContracts.md) — dokumen [API](../api/APIContracts.md) dan kontrak domain terkait | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md) source contract; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) consumer; [Spesifikasi Keamanan](../security/SecuritySpecification.md) permission; dokumen ini API tests |
-| Module boundary, application port, dependency direction, transaction orchestration, dan Outbox envelope | [Arsitektur Sistem](../architecture/SystemArchitecture.md) — [System Architecture](../architecture/SystemArchitecture.md) dan [Module Contracts](../architecture/SystemArchitecture.md) | [Model Domain](../domain/DomainModel.md) aggregate/lock owner; [Kontrak API](../api/APIContracts.md) API; [Operasional Runtime](../runtime/RuntimeOperations.md) adapter; dokumen ini integration tests |
-| Frontend route, state, form, loading/error/recovery, accessibility, SEO, dan CMS consumer behavior | [Spesifikasi Frontend](../frontend/FrontendSpecification.md) — [Frontend Guide](../frontend/FrontendSpecification.md) |  scope; [Kontrak API](../api/APIContracts.md) DTO; [Spesifikasi Keamanan](../security/SecuritySpecification.md) security; dokumen ini browser acceptance |
-| Session, MFA, CSRF/Origin, permission/resource scope, sensitive data, Media purpose, RestrictedEvidence boundary | [Spesifikasi Keamanan](../security/SecuritySpecification.md) — [Access Control](../security/SecuritySpecification.md), [Security Rules](../security/SecuritySpecification.md), [Media Access Rules](../security/SecuritySpecification.md) sesuai subdomain | [Database Schema](../database/DatabaseSchema.md) schema guard; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) consumer; [Operasional Runtime](../runtime/RuntimeOperations.md) enforcement; dokumen ini security tests |
-| Expiry transaksi provider dan rekonsiliasi callback terlambat; provider expiry memakai `provider_expires_at`, sedangkan H-3 adalah business deadline terpisah | [Operasional Runtime](../runtime/RuntimeOperations.md) — [Booking Runtime](../runtime/RuntimeOperations.md) | [Aturan Bisnis](../business/BusinessRules.md) H-3 policy; [Database Schema](../database/DatabaseSchema.md) legacy `valid_until` vs provider field; [Kontrak API](../api/APIContracts.md) payment API; dokumen ini provider/late-event tests |
-| Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | [Operasional Runtime](../runtime/RuntimeOperations.md) — dokumen [Runtime](../runtime/RuntimeOperations.md), [CMS](../runtime/RuntimeOperations.md), [Media](../runtime/RuntimeOperations.md), [Payout Exceptions](../runtime/RuntimeOperations.md), serta [Operations](../runtime/RuntimeOperations.md) | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md)/[Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md) owner policy/field/API/security; dokumen ini acceptance; `ImplementationProgress.md` untuk bukti eksekusi aktual |
-| skenario pengujian, lapisan pengujian, scenario, acceptance, requirement keterlacakan, CI quality gate dan release criteria | dokumen ini — [Testing Strategy](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; `ImplementationProgress.md` untuk hasil eksekusi aktual |
+| Module boundary, application port, dependency direction, transaction orchestration, dan Outbox envelope | [Arsitektur Sistem](../architecture/SystemArchitecture.md) — [System Architecture](../architecture/SystemArchitecture.md) dan [Arsitektur Sistem](../architecture/SystemArchitecture.md) | [Model Domain](../domain/DomainModel.md) aggregate/lock owner; [Kontrak API](../api/APIContracts.md) API; [Operasional Runtime](../runtime/RuntimeOperations.md) adapter; dokumen ini integration tests |
+| Frontend route, state, form, loading/error/recovery, accessibility, SEO, dan CMS consumer behavior | [Spesifikasi Frontend](../frontend/FrontendSpecification.md) [Spesifikasi Frontend](../frontend/FrontendSpecification.md) |  scope; [Kontrak API](../api/APIContracts.md) DTO; [Spesifikasi Keamanan](../security/SecuritySpecification.md) security; dokumen ini browser acceptance |
+| Session, MFA, CSRF/Origin, permission/resource scope, sensitive data, Media purpose, RestrictedEvidence boundary | [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Spesifikasi Keamanan](../security/SecuritySpecification.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md) sesuai subdomain | [Database Schema](../database/DatabaseSchema.md) schema guard; [Kontrak API](../api/APIContracts.md) API; [Spesifikasi Frontend](../frontend/FrontendSpecification.md) consumer; [Operasional Runtime](../runtime/RuntimeOperations.md) enforcement; dokumen ini security tests |
+| Expiry transaksi provider dan rekonsiliasi callback terlambat; provider expiry memakai `provider_expires_at`, sedangkan H-3 adalah business deadline terpisah | [Operasional Runtime](../runtime/RuntimeOperations.md) [Operasional Runtime](../runtime/RuntimeOperations.md) | [Aturan Bisnis](../business/BusinessRules.md) H-3 policy; [Database Schema](../database/DatabaseSchema.md) legacy `valid_until` vs provider field; [Kontrak API](../api/APIContracts.md) payment API; dokumen ini provider/late-event tests |
+| Booking/CMS/Media/RefundPayoutException runtime, provisioning, worker, backup/recovery, Finance importer, monitoring dan runbook | [Operasional Runtime](../runtime/RuntimeOperations.md) — dokumen [Runtime](../runtime/RuntimeOperations.md), [CMS](../runtime/RuntimeOperations.md), [Media](../runtime/RuntimeOperations.md), [Operasional Runtime](../runtime/RuntimeOperations.md), serta [Operations](../runtime/RuntimeOperations.md) | [Model Domain](../domain/DomainModel.md)/[Database Schema](../database/DatabaseSchema.md)/[Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md) owner policy/field/API/security; dokumen ini acceptance; `ImplementationProgress.md` untuk bukti eksekusi aktual |
+| skenario pengujian, lapisan pengujian, scenario, acceptance, requirement keterlacakan, CI quality gate dan release criteria | dokumen ini — [Pengujian dan Rilis](./TestingAndRelease.md) | dokumen induk domain requirement/contract owners; `ImplementationProgress.md` untuk hasil eksekusi aktual |
 | Status implementasi, checkbox, dependency, PR/commit/SHA, hasil CI, blocker, dan tanggal verifikasi | [ImplementationProgress.md](../implementation/ImplementationProgress.md) | Tidak boleh diduplikasi sebagai status aktif di dokumen ini atau README |
 
 ### 17.3 Prinsip pemetaan bukti
@@ -1546,9 +1546,9 @@ PR runtime di masa depan wajib:
 
 ### 17.9 Dokumen induk terkait
 
-- [Spesifikasi Implementasi Runtime checkout publik](../runtime/RuntimeOperations.md)
-- [Spesifikasi Implementasi Runtime Media isolasi tujuan media](../runtime/RuntimeOperations.md)
-- [Spesifikasi Integrasi Frontend checkout publik / isolasi tujuan media](../frontend/FrontendSpecification.md)
+- [Operasional Runtime](../runtime/RuntimeOperations.md)
+- [Operasional Runtime](../runtime/RuntimeOperations.md)
+- [Spesifikasi Frontend](../frontend/FrontendSpecification.md)
 - [Spesifikasi Runtime Media](../runtime/RuntimeOperations.md)
 - [Progress Implementasi](../implementation/ImplementationProgress.md) — satu-satunya sumber status implementasi dan evidence aktual.
 
@@ -1636,7 +1636,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 
 ### 18.4 Dependency dan urutan implementasi
 
-Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md). Batas modul dan dependency arsitektural tetap mengikuti [Arsitektur Sistem](../architecture/SystemArchitecture.md).
+Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [ImplementationProgress.md](../implementation/ImplementationProgress.md). Batas modul dan dependency arsitektural tetap mengikuti [Arsitektur Sistem](../architecture/SystemArchitecture.md).
 
 ### 18.5 Daftar risiko dan kriteria penutupan
 
