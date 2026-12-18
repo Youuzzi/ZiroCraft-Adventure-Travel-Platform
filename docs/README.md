@@ -65,6 +65,18 @@ Dokumentasi dibagi menjadi sepuluh domain (D1–D10). Setiap domain memiliki pem
 
 - [Progress Implementasi](implementation/ImplementationProgress.md) — satu-satunya tracker progres implementasi: checkbox, dependency, PR/commit, test/CI evidence, blocker, dan tanggal verifikasi.
 
+## Sumber historis dan rekonsiliasi
+
+Sumber berikut dipertahankan untuk provenance atau crosswalk; sumber ini bukan dokumen kanonis dan tidak menggantikan D1–D10/T:
+
+- [Documentation Audit Register](documentation-audit-register.md) — inventaris dan riwayat audit dokumentasi.
+- [Audit reports](audits/README.md) — lima laporan audit lintas domain sebagai evidence historis.
+- [Tiga Dewa Adventure Research](reference-research/tiga-dewa-adventure-analysis.md) — referensi pendukung, bukan requirement produk.
+- [NUN Schema Gap Decision Brief](business/nun-schema-gap-decision-brief.md) — konteks historis gap schema, keputusan aktif tetap dimiliki D2/D3/D4.
+- Sumber PARTIAL yang dipulihkan untuk crosswalk: [Implementation Readiness Matrix](implementation/implementation-readiness-matrix.md), [Media Runtime Implementation Plan](implementation/media-runtime-implementation-plan.md), [Identity and Roster Schema Reconciliation](implementation/schema-design-reconciliation-identity-and-roster.md), [Schema Gap Resolution Blueprint](implementation/schema-gap-resolution-blueprint.md), dan [V1 Implementation Workplan](implementation/v1-implementation-workplan.md). Snapshot status di dalamnya bersifat historis; status implementasi terkini hanya dicatat pada T.
+
+Folder README domain/implementation/audits dipertahankan sebagai indeks lokal dan harus menunjuk ke dokumen yang masih ada. Penghapusannya memerlukan disposition tersendiri; jangan menghapusnya otomatis saat konsolidasi.
+
 ## Aturan penamaan dan struktur dokumen
 
 - Nama file menggunakan PascalCase, umumnya 1–3 kata; maksimal 4 kata bila perlu agar makna tidak ambigu.
