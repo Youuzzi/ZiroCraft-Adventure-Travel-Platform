@@ -262,7 +262,7 @@ export class TeamMemberProfileService {
     const revisionId = randomUUID();
 
     return this.prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))) AS lock_acquired`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
         VALUES (${scope}, ${idempotencyKey}, ${requestHash}, ${profileId}::uuid, clock_timestamp() + INTERVAL '24 hours')
@@ -282,7 +282,7 @@ export class TeamMemberProfileService {
         return {...snapshot,replayed:true};
       }
 
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))) AS lock_acquired`;
       const nextOrder = await tx.$queryRaw<Array<{ sort_order: number }>>`
         SELECT COALESCE(MAX(sort_order), -1) + 1 AS sort_order
         FROM team_member_profiles WHERE status <> 'ARCHIVED'
@@ -521,8 +521,8 @@ export class TeamMemberProfileService {
     const requestHash = this.hash({ orderedProfileIds, expectedVersions });
     const responseReference = orderedProfileIds[0]!;
     return this.prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))`;
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))) AS lock_acquired`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended('cms.team_member.directory_order', 0))) AS lock_acquired`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
         VALUES (${scope}, ${idempotencyKey}, ${requestHash}, ${responseReference}::uuid, clock_timestamp() + INTERVAL '24 hours')

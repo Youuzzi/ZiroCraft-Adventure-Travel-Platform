@@ -36,7 +36,7 @@ export class CmsSourceService {
     }
     const requestHash = this.hash(normalized);
     return this.prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'cms.navigation:' + menuId},0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${'cms.navigation:' + menuId},0))) AS lock_acquired`;
       const menu = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM navigation_menus WHERE id=${menuId}::uuid FOR UPDATE`;
       if (!menu[0]) throw new NotFoundException({ code: 'CMS_NAVIGATION_MENU_NOT_FOUND' });
       if (await this.consumeIdempotency(tx, `cms.navigation.replace:${actor}:${menuId}`, key, requestHash, menuId)) {
@@ -88,7 +88,7 @@ export class CmsSourceService {
     this.assertKey(key); const id=randomUUID(); const data={question:input.question.trim(),answer:input.answer.trim(),category:input.category?.trim()||null,sortOrder:input.sortOrder,isPublished:input.isPublished};
     if(!data.question||!data.answer) throw new BadRequestException({code:'CMS_FAQ_CONTENT_INVALID'});
     return this.prisma.$transaction(async tx=>{
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order',0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order',0))) AS lock_acquired`;
       const replay=await this.consumeIdempotency(tx,`cms.faq.create:${actor}`,key,this.hash(data),id);
       if(replay) {
         return this.loadResponseSnapshot<Record<string,unknown>>(tx,`cms.faq.create:${actor}`,key);
@@ -108,7 +108,7 @@ export class CmsSourceService {
     const updates=fields.filter(([key])=>Object.hasOwn(input,key));
     if(!updates.length) throw new BadRequestException({code:'CMS_FAQ_UPDATE_EMPTY'});
     return this.prisma.$transaction(async tx=>{
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order',0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order',0))) AS lock_acquired`;
       const replay=await this.consumeIdempotency(tx,`cms.faq.update:${actor}:${id}`,key,this.hash(input),id);
       if(replay) return this.loadResponseSnapshot<Record<string,unknown>>(tx,`cms.faq.update:${actor}:${id}`,key);
       const before=await tx.$queryRaw<Array<Record<string,unknown>>>`SELECT id,question,answer,category,sort_order,is_published FROM faq_items WHERE id=${id}::uuid FOR UPDATE`;
@@ -131,7 +131,7 @@ export class CmsSourceService {
   async reorderFaq(ids:string[],actor:string,key:string,ctx:AuditRequestContext) {
     this.assertKey(key); if(ids.length>500||new Set(ids).size!==ids.length) throw new BadRequestException({code:'CMS_FAQ_REORDER_INVALID'});
     return this.prisma.$transaction(async tx=>{
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order',0))`;
+      await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order',0))) AS lock_acquired`;
       if(await this.consumeIdempotency(tx,`cms.faq.reorder:${actor}`,key,this.hash(ids),ids[0] ?? randomUUID())) return {faqIds:ids};
       const existing=await tx.$queryRaw<Array<{id:string}>>`SELECT id FROM faq_items ORDER BY id FOR UPDATE`;
       if(existing.length!==ids.length||existing.some(row=>!ids.includes(row.id))) throw new ConflictException({code:'CMS_FAQ_REORDER_SET_STALE'});
@@ -218,7 +218,7 @@ export class CmsSourceService {
   }
   private hash(value:unknown) { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
   private async consumeIdempotency(tx:Pick<PrismaService,'$queryRaw'|'$executeRaw'>,scope:string,key:string,hash:string,reference:string):Promise<boolean> {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${scope+':'+key},0))`;
+    await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${scope+':'+key},0))) AS lock_acquired`;
     const inserted=await tx.$queryRaw<Array<{id:string}>>`INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference,expires_at)
       VALUES(${scope},${key},${hash},${reference}::uuid,clock_timestamp()+INTERVAL '24 hours') ON CONFLICT(scope,idempotency_key) DO NOTHING RETURNING id`;
     if(inserted[0]) return false;
