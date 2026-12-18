@@ -4,6 +4,10 @@ import type { NextFunction, Response } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { AuthService } from '../auth/auth.service.js';
+import { SessionAuthGuard } from '../auth/session-auth.guard.js';
+import { PermissionsGuard } from '../authorization/permissions.guard.js';
+import { StepUpGuard } from '../authorization/step-up.guard.js';
+import { CsrfGuard } from './csrf.guard.js';
 import { CsrfTokenService } from './csrf-token.service.js';
 import { ExpenseVoidController } from '../../expense-void/expense-void.controller.js';
 import { ExpenseVoidService } from '../../expense-void/expense-void.service.js';
@@ -17,7 +21,7 @@ import { CrewRosterController } from '../../operations/crew-roster/crew-roster.c
 import { CrewRosterService } from '../../operations/crew-roster/crew-roster.service.js';
 
 const sessionToken = 's'.repeat(43);
-const csrfToken = 'c'.repeat(43);
+let csrfToken: string;
 const cookie = `zc_admin_session=${sessionToken}`;
 const uuid = '00000000-0000-4000-8000-000000000001';
 
@@ -25,6 +29,7 @@ describe('Admin mutation CSRF HTTP authorization', () => {
   let app: INestApplication;
   let baseUrl: string;
   let currentUser: Record<string, unknown>;
+  const originalCsrfKey = process.env.CSRF_HMAC_KEY;
 
   const services = {
     expenses: { voidExpense: vi.fn().mockResolvedValue({ ok: true }) },
@@ -49,6 +54,8 @@ describe('Admin mutation CSRF HTTP authorization', () => {
   };
 
   beforeEach(async () => {
+    process.env.CSRF_HMAC_KEY = Buffer.alloc(32, 7).toString('base64');
+    csrfToken = new CsrfTokenService().create(sessionToken);
     currentUser = {
       sessionId: 'session-1',
       userId: 'user-1',
@@ -81,10 +88,11 @@ describe('Admin mutation CSRF HTTP authorization', () => {
         { provide: CrewProfilesService, useValue: services.crewProfiles },
         { provide: CrewRosterService, useValue: services.crewRoster },
         { provide: AuthService, useValue: { authenticateSession: vi.fn(async () => currentUser) } },
-        {
-          provide: CsrfTokenService,
-          useValue: { verify: vi.fn((_session: string, supplied: string) => supplied === csrfToken) },
-        },
+        SessionAuthGuard,
+        PermissionsGuard,
+        StepUpGuard,
+        CsrfTokenService,
+        CsrfGuard,
       ],
     }).compile();
 
@@ -100,10 +108,12 @@ describe('Admin mutation CSRF HTTP authorization', () => {
 
   afterEach(async () => {
     await app.close();
+    if (originalCsrfKey === undefined) delete process.env.CSRF_HMAC_KEY;
+    else process.env.CSRF_HMAC_KEY = originalCsrfKey;
     vi.clearAllMocks();
   });
 
-  it('rejects all 13 cookie-authenticated mutations without a CSRF token and accepts a valid session-bound token', async () => {
+  it('rejects all 13 cookie-authenticated mutations without or with an invalid CSRF token and accepts a valid session-bound token', async () => {
     const cases: Array<{ method: string; path: string }> = [
       { method: 'POST', path: `/admin/finance/expenses/${uuid}/void` },
       { method: 'POST', path: '/admin/finance/adjustments' },
@@ -127,6 +137,13 @@ describe('Admin mutation CSRF HTTP authorization', () => {
         body: route.method === 'DELETE' ? undefined : JSON.stringify({}),
       });
       expect(blocked.status, `${route.method} ${route.path} without CSRF`).toBe(403);
+
+      const invalid = await fetch(`${baseUrl}${route.path}`, {
+        method: route.method,
+        headers: { cookie, 'x-csrf-token': 'x'.repeat(43), 'content-type': 'application/json' },
+        body: route.method === 'DELETE' ? undefined : JSON.stringify({}),
+      });
+      expect(invalid.status, `${route.method} ${route.path} with invalid CSRF`).toBe(403);
 
       const accepted = await fetch(`${baseUrl}${route.path}`, {
         method: route.method,
