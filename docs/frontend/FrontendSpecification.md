@@ -31,7 +31,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
 - Jangan menampilkan keberhasilan sebelum server mengonfirmasikannya. Scan unggahan yang masih pending, verifikasi pembayaran yang masih pending, dan konfirmasi Booking merupakan state yang berbeda.
 
-## 3. Perjalanan checkout publik checkout dan identitas peserta
+## 3. Alur Checkout Publik
 
 ### 3.1 Masuk dan membuat checkout context
 
@@ -100,7 +100,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Kirim melalui endpoint penerimaan Offer kanonis dengan `X-CSRF-Token` Request grant, checkout context cookie yang sesuai, dan perilaku idempotency yang sama.
 - Jangan membuat Request atau Booking publik terpisah sebelum penerimaan berhasil. Tampilkan hasil konversi hanya setelah server mengonfirmasi keberhasilan.
 
-## 4. Perjalanan pembayaran checkout dan identitas peserta
+## 4. Alur Pembayaran
 
 - Pembayaran tetap berlangsung dalam pengalaman Booking pada website NUN.
 - Tampilkan instruksi pembayaran hanya berdasarkan verified Booking access context dan response server; jangan membuka konfigurasi rekening kepada pemanggil yang belum terverifikasi.
@@ -117,7 +117,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
 - Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Refund/reschedule policy dan eligibility ditentukan [Aturan Bisnis](../business/BusinessRules.md) §2.6–§2.7.
 
-## 5. Perilaku error dan pemulihan checkout dan identitas peserta
+## 5. Penanganan Kesalahan dan Pemulihan Checkout
 
 | Hasil API/domain | Perilaku UI |
 |---|---|
@@ -196,7 +196,7 @@ Server membentuk URL `https://wa.me/{internationalDigits}?text={urlEncodedMessag
 Tidak termasuk customer-submitted rating/review, statistik otomatis dari transaksi, kalender ketersediaan/shift/absensi, HR/payroll, booking atau assignment guide, komisi, chat internal, WhatsApp API automation/delivery receipt, verifikasi sertifikasi pihak ketiga, atau portal akun publik bagi guide.
 
 
-## 7. Integrasi media Admin pengelolaan media
+## 7. Pengelolaan Media di Admin
 
 Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, DTO, dan permission mengikuti [Kontrak API](../api/APIContracts.md); status integrasi UI dan upload E2E dicatat pada tracker T.
 
@@ -227,7 +227,7 @@ Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, 
 - Asosiasi sumber belum boleh ditampilkan selesai sampai server mengonfirmasi claim satu kali.
 - Restricted Evidence/KTP bukan bagian dari pemilih MediaAsset atau pustaka media mana pun.
 
-## 8. State unggahan dan delivery pengelolaan media
+## 8. Status Unggahan dan Penyajian Media
 
 | State | Perilaku UI |
 |---|---|
@@ -549,7 +549,7 @@ Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Sch
 
 Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
 
-## 14. Acceptance ownership
+## 14. Kriteria Penerimaan dan Kepemilikan
 
 Penerimaan frontend dan skenario pengujian, browser E2E scenarios, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) [Testing Strategy](../testing/TestingAndRelease.md). dokumen ini hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
 
