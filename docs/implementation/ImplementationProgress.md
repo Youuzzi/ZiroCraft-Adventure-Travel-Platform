@@ -17,7 +17,7 @@ Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keput
 
 | Evidence | Snapshot terverifikasi | Batas klaim |
 |---|---|---|
-| Backend `main` | SHA `1384751d753b97967a7e7d828abe2d637be38367`; 120 Prisma models; 37 migration directories; CI #3432 SUCCESS pada exact SHA (pasca-merge PR #139). | Source dan CI membuktikan baseline repository pada exact SHA; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, atau seluruh workflow V1. |
+| Backend `main` | SHA kode terakhir diverifikasi: `1384751d753b97967a7e7d828abe2d637be38367`; 120 Prisma models; 37 migration directories; CI #3432 SUCCESS pada exact SHA (pasca-merge PR #139). | Source dan CI membuktikan baseline repository pada exact SHA; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, atau seluruh workflow V1. |
 | Dokumentasi | PR #139 MERGED; merge commit `1384751d753b97967a7e7d828abe2d637be38367`; 10 dokumen induk + tracker + indeks aktif. | Dokumen induk telah disahkan melalui audit dan merge. Dokumen induk stabil; hanya tracker ini yang diperbarui untuk progres/evidence implementasi. |
 | Frontend `YouUzzi/ZiroCraft-Travel-Frontend` | `main` SHA `2f1201ed1ccfa298602e6f9f37af457de4df3ae4`; CI #58 SUCCESS pada exact SHA. | Website publik masih memakai empty-state untuk katalog; dashboard merupakan shell dengan placeholder; API client masih minimal. Belum ada bukti autentikasi/protected session, CMS UI, katalog dinamis, atau checkout terintegrasi. |
 
