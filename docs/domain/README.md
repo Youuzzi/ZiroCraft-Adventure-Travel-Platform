@@ -1,31 +1,17 @@
-# Pemodelan Domain dan Data
+# Indeks Domain dan Database
 
-Dokumen pada direktori ini menjelaskan batas domain, kepemilikan data, entitas konseptual, relasi, serta konsistensi transaksi untuk backend ZiroCraft Adventure Travel Platform.
+Folder ini memuat dokumen pemilik D3 dan D4. Peta lengkap D1–D10 dan tracker T berada di [Peta Dokumentasi](../README.md).
 
-## Dokumen
+## D3 — Domain
 
-- [Model domain dan kepemilikan data](./domain-model-and-data-ownership.md) — batas modul, katalog entitas, relasi utama, dan aturan kepemilikan.
-- [Rancangan skema logis PostgreSQL](./postgresql-logical-schema.md) — tabel, kolom, relasi, constraint, indeks, dan batas transaksi V1.
-- [Data dictionary PostgreSQL V1](./postgresql-data-dictionary.md) — tipe data, nullability, default, kunci, dan batas validasi setiap tabel.
-- [Rancangan DDL fisik PostgreSQL](./postgresql-ddl-design.md) — tipe final, relasi FK, CHECK/UNIQUE, partial index, kebijakan delete, indeks akses, dan urutan pembuatan tabel.
-- [Audit silang skema dan DDL](schema-implementation-status-and-readiness.md) — verifikasi riwayat baseline 100 tabel/876 kolom dan rekonsiliasi baseline `main` terkini (114 Prisma models/tables, 28 migration directories), migration chain, serta PostgreSQL catalog assertions.
-- [Kesiapan DDL dan keputusan terbuka](schema-implementation-status-and-readiness.md) — pemisahan baseline database yang sudah diterapkan dari keputusan bisnis dan gerbang go-live.
-- [Katalog status dan lifecycle domain](domain-model-and-data-ownership.md) — baseline teknis status, allowlist CHECK, dan transisi state machine.
-- [Batas transaksi dan konsistensi](transaction-specifications.md) — ringkasan batas transaksi, status, idempotensi, dan efek lanjutan.
-- [Spesifikasi transaksi dan konsistensi](./transaction-specifications.md) — urutan operasi atomik untuk Booking, kapasitas, pembayaran, refund, reschedule, expiry, dan Outbox.
+- [Domain Model](./DomainModel.md) — aggregate, entity, ownership, relasi, lifecycle, state machine, dan invariant.
+- [Transaction Rules](./TransactionRules.md) — batas transaksi, lock order, idempotency, concurrency, rollback, dan efek lanjutan.
 
-## Blueprint implementasi
+## D4 — Database
 
-- [Backend Module Implementation Blueprint](../implementation/backend-module-implementation-blueprint.md) — menerjemahkan ownership, lifecycle, API, transaksi, security, dan acceptance tests menjadi rencana implementasi per modul.
+- [Data Dictionary](../database/DataDictionary.md) — definisi field, tipe, nullability, default, enum, FK, index, dan makna fisik.
+- [Database Design](../database/DatabaseDesign.md) — DDL, constraint, trigger/function, migration dependency, preflight, backfill, dan rollback.
 
-## Audit lintas domain
+## Aturan kepemilikan
 
-- [Departure & Trip Execution Lifecycle](../audits/departure-trip-execution-lifecycle-audit.md)
-- [Private Trip Request & Offer Lifecycle](../audits/private-trip-request-offer-lifecycle-audit.md)
-- [CMS Publication, Versioning & Media](../audits/cms-publication-versioning-media-audit.md)
-- [Identity, Access, Audit Trail & Data Protection](../audits/identity-access-audit-trail.md)
-- [Finance, Payment Boundary, Reconciliation & Outbox](../audits/finance-outbox-reconciliation-audit.md)
-
-## Cara membaca
-
-Model domain menjadi landasan konseptual; Logical Schema dan Data Dictionary menjadi kontrak tabel/kolom. DDL Design diwujudkan melalui Prisma baseline migration 0001 dan SQL integrity migration 0002. Migration chain telah diverifikasi melalui pipeline CI yang lebih baru; kegagalan catalog assertion run #135 adalah temuan historis dan bukan status CI terkini. Selalu gunakan hasil run CI terbaru pada commit yang sedang direview. Jumlah model/kolom dan catalog assertions harus diperbarui bersama setiap perubahan migration. Audit lifecycle tersedia pada direktori audits; perilaku runtime/concurrency, privilege, dan kesiapan production tetap harus diuji sebelum deployment.
+D3 memiliki model konseptual dan transaksi. D4 memiliki struktur fisik PostgreSQL dan migration. Jangan menyalin status progres ke dokumen ini; status implementasi dan evidence aktual hanya dicatat pada [T — Implementation Progress](../implementation/ImplementationProgress.md).
