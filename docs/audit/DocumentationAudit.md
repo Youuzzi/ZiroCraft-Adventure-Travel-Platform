@@ -1978,3 +1978,22 @@ Verifikasi repository saat crosswalk: exact main SHA 65e13f52b537bfb7b213f395283
 **Disposition governance:** DocumentationAudit.md dan DocumentationStructure.md adalah dua artefak audit sementara; keduanya bukan bagian permanen dari D1–D10/T. documentation-consolidation-assessment.md, target-documentation-architecture.md, documentation-audit-register.md, audit reports, dan indeks lama dapat dibersihkan setelah crosswalk, preservation check, serta link/anchor validation final lulus. Sumber lama tidak dihapus pada pass ini.
 
 **Batas pemeriksaan:** pemetaan di atas menyelesaikan owner-level disposition untuk kelompok yang disebut, tetapi belum membuktikan semua heading, internal anchor, link masuk, dan konten unik pada 59 entri sudah diverifikasi satu per satu. Final repository-wide validation masih wajib.
+
+## 7.11 Hasil link, anchor, dan heading sweep — 18 Desember 2026
+
+Pemeriksaan dilakukan terhadap 34 file Markdown pada tree branch, dengan fenced code block dikeluarkan dari pemindaian tautan.
+
+| Pemeriksaan | Hasil |
+|---|---:|
+| File Markdown pada tree branch | 34 |
+| Inline relative Markdown links | 333 |
+| Target file relatif yang tidak ditemukan | 0 |
+| Link dengan fragment/anchor | 1 |
+| Fragment yang tidak cocok dengan heading target | 0 |
+| Reference-style link definitions | 0 |
+| HTML href lokal | 0 |
+| Duplicate heading slug setelah koreksi | 0 |
+
+Satu fragment yang ditemukan adalah tautan self-reference ke heading “14. Perlindungan NIK dan identitas peserta NUN V1” di SecurityRules.md; slug yang dirujuk cocok dengan heading. Pemeriksaan duplicate heading menemukan tiga heading identik “Hasil pemeriksaan detail” di artefak audit ini; ketiganya telah diberi nama yang spesifik agar tidak menghasilkan anchor suffix yang bergantung pada urutan.
+
+**Batas pemeriksaan:** hasil ini memvalidasi target file dan fragment pada inline Markdown links yang dipindai serta mendeteksi reference definition/HTML href sederhana. Ini bukan pengganti Markdown renderer/linter penuh, tidak memvalidasi URL eksternal, dan tidak menjalankan CI. Perubahan heading setelah pemeriksaan link tidak mengubah target tautan; link/anchor final tetap perlu masuk final diff review.
