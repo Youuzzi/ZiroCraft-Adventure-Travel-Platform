@@ -13,10 +13,9 @@
 
 ### 2.1 Direktori Tim dan Profil Pemandu
 
-1. Pengunjung membuka halaman Tim untuk melihat anggota tim yang berstatus aktif dan telah dipublikasikan.
-2. Pengunjung dapat memfilter kategori Tim/Pemandu yang dipublikasikan sesuai allowlist pada keputusan Direktori Tim pada §12.2.11; kategori tanpa profil publik tidak ditampilkan.
-3. Pengunjung membuka detail profil untuk membaca biografi, pengalaman, spesialisasi, sertifikasi/kredensial, dan statistik editorial yang disediakan NUN.
-4. Tombol **Konsultasi Private Trip** membuka WhatsApp ke kontak resmi NUN. Pesan awal menyebut nama anggota tim yang dipilih dan meminta informasi rencana perjalanan dengan bahasa NUN, bukan menyalin template operator lain. Template kanonis:
+1. Pengunjung membuka halaman Tim dan melihat profil yang aktif serta telah dipublikasikan.
+2. Pengunjung dapat memfilter kategori yang tersedia dan membuka detail profil. Kategori, field profil, urutan, publikasi, dan statistik editorial mengikuti §12.2.11.
+3. CTA **Konsultasi Private Trip** membuka WhatsApp ke kontak resmi NUN dengan nama anggota tim yang sedang dilihat dan meminta informasi tujuan, tanggal rencana, jumlah peserta, serta durasi perjalanan. Template pesan menggunakan bahasa NUN:
 
    > Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
    >
@@ -28,9 +27,7 @@
    >
    > Mohon arahan dan informasi lebih lanjut. Terima kasih.
 
-5. Nama anggota tim diisi dari profil yang sedang dibuka; nomor tujuan berasal dari kontak WhatsApp resmi pada konfigurasi instalasi. Pesan harus di-URL-encode dengan benar.
-6. Percakapan dan tindak lanjut dilakukan oleh NUN di WhatsApp. Core tidak membuat Booking, PrivateTripRequest, Offer, alokasi kapasitas, pembayaran, atau penugasan guide dari CTA ini.
-7. Admin mengelola profil, foto, urutan, dan status publikasi melalui CMS. Foto mengikuti pipeline pengelolaan media; statistik dan rating adalah input editorial, bukan agregasi transaksi/review otomatis.
+4. Percakapan dan tindak lanjut dilakukan NUN melalui WhatsApp. CTA tidak membuat Booking, PrivateTripRequest, Offer, alokasi kapasitas, pembayaran, atau penugasan pemandu.
 
 ### 2.2 Penjelajahan katalog perjalanan
 
@@ -116,36 +113,24 @@ Manifest Departure adalah read model peserta terdaftar dari Booking `CONFIRMED` 
 Roster kru mengikuti scope sederhana §12.2.10 dan model [Model Domain](../domain/DomainModel.md): Admin mengelola CrewProfile/role label/catatan pada Departure; konfirmasi, availability, dan penggantian tetap offline. Tidak ada crew self-service, role catalogue wajib, assignment/overlap engine, atau handoff otomatis. `CrewAssignment` aktual tetap deferred dan bukan bagian NUN V1. Konten CMS, Booking, Scheduling, Operations, dan Payment tetap dimiliki domain masing-masing; Payment tidak menulis data Operations.
 
 ## 8. Pengelolaan konten
-1. Content Editor membuat atau mengubah Page statis dan SiteConfiguration melalui template/field yang diizinkan; mengelola FAQ, navigasi, galeri, dan media sesuai kontrak.
-2. Profil tim/pemandu dikelola sebagai aggregate/revision CMS khusus `TeamMemberProfile`, terpisah dari Page statis dan `CrewProfile` operasional; Article bukan bagian CMS V1.
-3. Package, inclusion, itinerary, dan informasi produk perjalanan dikelola melalui capability Catalog/Pricing yang tersedia pada Admin content workspace; CMS Page tidak menjadi pemilik data produk.
-4. Backend memvalidasi schema, revision, relasi, media purpose, dan izin.
-5. Konten disimpan sebagai draf dan diterbitkan melalui revision lifecycle.
-6. API publik hanya menampilkan published snapshots; perubahan slug mengikuti kebijakan redirect.
-7. Publikasi dan perubahan penting dicatat pada audit.
+
+1. Admin mengelola halaman statis dan konfigurasi situs melalui template serta field yang tetap; CMS bukan page builder.
+2. Produk perjalanan, paket, itinerary, Meeting Point, dan add-on dimiliki Catalog/Pricing, bukan CMS Page.
+3. Direktori Tim merupakan aggregate CMS terpisah dari CrewProfile operasional.
+4. Perubahan disimpan sebagai draf/revision; API publik hanya menyajikan published snapshot.
+5. Detail revision, media association, authorization, dan publikasi mengikuti [Kontrak API](../api/APIContracts.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), dan [Operasional Runtime](../runtime/RuntimeOperations.md).
 
 ## 9. Finance
 
-Finance merupakan modul khusus di dalam Admin Dashboard terpadu, bukan aplikasi/subdomain tersendiri pada V1. Aksesnya menggunakan permission Finance yang independen dari permission CMS. Rincian origin dan batas akses berada di [arsitektur website publik, admin, dan Finance](../architecture/SystemArchitecture.md).
-1. Finance membaca transaksi dan pembayaran sesuai izin.
-2. Finance mencatat biaya operasional beserta kategori, tanggal, nominal, catatan, dan lampiran bila dibutuhkan.
-3. Sistem menyajikan ringkasan pemasukan, pengeluaran, dan selisih per periode.
-4. Koreksi dilakukan sebagai penyesuaian dengan alasan dan jejak audit.
-5. Finance tidak mengubah status pemesanan atau pembayaran melalui modul Finance.
-6. Rekonsiliasi menghubungkan fakta pembayaran dengan catatan kas/bank tanpa menggandakan transaksi sumber.
+Finance adalah modul di dalam satu Admin Dashboard, bukan aplikasi atau subdomain tersendiri. Finance V1 mencatat dan merekonsiliasi fakta transaksi, payout, biaya, dan penyesuaian; bukan ERP, general ledger, atau sistem akuntansi penuh. Finance tidak mengubah status Booking atau fakta transaksi provider. Kebijakan bisnisnya mengikuti §12.2.8; kontrak teknis dan runbook mengikuti [Kontrak API](../api/APIContracts.md) dan [Operasional Runtime](../runtime/RuntimeOperations.md).
 
 ## 10. Pengguna dan keamanan
-1. Provisioning membuat instalasi, basis data, konfigurasi, dan tepat satu akun awal Owner.
-2. Owner mengaktifkan akun dengan kredensial unik sekali pakai.
-3. Owner membuat pengguna lain dan menetapkan izin sesuai tanggung jawab.
-4. Backend memeriksa izin pada setiap permintaan terlindungi.
-5. Tindakan sensitif memerlukan MFA atau autentikasi tambahan sesuai kebijakan.
-6. Perubahan peran, status akun, verifikasi pembayaran, dan konfigurasi keamanan dicatat.
-7. Penonaktifan akun mencegah sesi baru dan mencabut sesi aktif sesuai kebijakan.
+
+Setiap instalasi memiliki satu Owner nyata yang di-bootstrap melalui provisioning aman. Owner mengundang pengguna dan menetapkan akses sesuai tanggung jawab. Tidak ada akun pelanggan, portal peserta, atau login publik V1. Seluruh kontrol autentikasi, MFA, session, CSRF, authorization, audit, dan pencabutan sesi mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
 ## 11. Batas sumber kebenaran dan skenario pengecualian
 
-Dokumen ini tidak mendefinisikan ulang allowlist status, lifecycle, atau aturan transaksi. Gunakan [Model Domain dan Kepemilikan Data](../domain/DomainModel.md) untuk aggregate/state machine dan [Spesifikasi Transaksi dan Konsistensi](../domain/DomainModel.md) untuk locking, idempotency, rollback, serta atribusi nominal per peserta. Skenario uji, kriteria penerimaan, dan bukti eksekusi menjadi bagian [Pengujian dan Rilis](../testing/TestingAndRelease.md) pada [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
+Dokumen ini adalah sumber keputusan dan workflow bisnis. Makna aggregate, lifecycle, relasi, dan invariant dimiliki [Model Domain](../domain/DomainModel.md); field dan constraint fisik dimiliki [Database Schema](../database/DatabaseSchema.md); route/DTO/permission dimiliki [Kontrak API](../api/APIContracts.md); arsitektur dan batas modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md); keamanan dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md); runtime dan runbook dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); skenario penerimaan dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status implementasi dan evidence aktual hanya dicatat pada [Implementation Progress](../implementation/ImplementationProgress.md).
 
 ## 12. Keputusan bisnis yang disetujui
 
