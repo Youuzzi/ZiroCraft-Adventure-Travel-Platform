@@ -138,7 +138,7 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 
 ## 11. Runtime lokal tahap pertama
 
-CLI backup lokal menyediakan perintah `pnpm --filter @zirocraft/travel-api backup:runtime -- create` dan `pnpm --filter @zirocraft/travel-api backup:runtime -- verify <absolute-backup-set-directory>`. Implementasi command berada pada `apps/api/src/commands/backup-runtime.ts`; bagian ini mendefinisikan perilaku command dan bukan catatan status merge atau CI.
+Dari root repository, jalankan command package-specific melalui Rush dengan berpindah ke folder package API: `cd apps/api`, lalu `rushx backup:runtime -- create` atau `rushx backup:runtime -- verify <absolute-backup-set-directory>`. Implementasi command berada pada `apps/api/src/commands/backup-runtime.ts`; gunakan Rush sebagai orchestrator workspace, bukan `pnpm --filter` langsung.
 
 - `create` menjalankan `pg_dump` format custom untuk database instalasi dan `tar` untuk direktori `MEDIA_STORAGE_ROOT`.
 - Kedua artifact dienkripsi menggunakan AES-256-GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`; manifest memuat installation ID, backup ID, waktu, ukuran, SHA-256 plaintext/ciphertext, nonce, authentication tag, dan HMAC manifest.
