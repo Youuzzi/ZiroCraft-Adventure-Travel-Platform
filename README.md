@@ -13,13 +13,20 @@ Platform backend reusable untuk operator wisata petualangan, dibangun sebagai Co
 
 ## Dokumentasi
 
-Mulai dari [Peta Dokumentasi](./docs/README.md) untuk menemukan sumber kebenaran D1–D10 dan tracker implementasi.
+Mulai dari [Peta Dokumentasi](./docs/README.md) untuk menemukan 10 dokumen induk dan satu tracker progres.
 
 Dokumen penting:
-- [Arsitektur Sistem](./docs/architecture/SystemArchitecture.md)
-- [Keputusan Bisnis NUN](./docs/business/BusinessDecisions.md)
+- [Persyaratan Produk](./docs/product/ProductRequirements.md)
+- [Aturan Bisnis](./docs/business/BusinessRules.md)
+- [Model Domain](./docs/domain/DomainModel.md)
+- [Database Schema](./docs/database/DatabaseSchema.md)
 - [Kontrak API](./docs/api/APIContracts.md)
-- [Progress Implementasi](./docs/implementation/ImplementationProgress.md)
+- [Arsitektur Sistem](./docs/architecture/SystemArchitecture.md)
+- [Spesifikasi Frontend](./docs/frontend/FrontendSpecification.md)
+- [Spesifikasi Keamanan](./docs/security/SecuritySpecification.md)
+- [Operasional Runtime](./docs/runtime/RuntimeOperations.md)
+- [Pengujian dan Rilis](./docs/testing/TestingAndRelease.md)
+- [Implementation Progress](./docs/implementation/ImplementationProgress.md)
 
 ## Fondasi teknologi
 
@@ -30,7 +37,7 @@ Dokumen penting:
 - ORM: Prisma ORM 7 dengan PostgreSQL driver adapter.
 - Testing: Vitest dan integration test menggunakan PostgreSQL.
 
-Rationale, versi toolchain, dan batas kompatibilitas berada pada [System Architecture](./docs/architecture/SystemArchitecture.md). Provisioning dan deployment requirements berada pada dokumen D9.
+Rationale, versi toolchain, dan batas kompatibilitas berada pada [Arsitektur Sistem](./docs/architecture/SystemArchitecture.md). Provisioning dan deployment berada pada [Operasional Runtime](./docs/runtime/RuntimeOperations.md).
 
 ## Local development
 
@@ -44,4 +51,4 @@ Rationale, versi toolchain, dan batas kompatibilitas berada pada [System Archite
 - API liveness: `GET /api/v1/health/live`
 - Database readiness: `GET /api/v1/health/ready`
 
-Untuk konfigurasi environment, backup/recovery, deployment, dan go-live procedure, ikuti dokumen D9 pada [Peta Dokumentasi](./docs/README.md).
+Untuk konfigurasi environment, backup/recovery, deployment, dan go-live procedure, ikuti [Operasional Runtime](./docs/runtime/RuntimeOperations.md).
