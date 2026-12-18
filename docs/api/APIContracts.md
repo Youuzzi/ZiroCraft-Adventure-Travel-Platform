@@ -114,18 +114,18 @@ Header `Idempotency-Key` wajib untuk mutasi yang membuat resource/upload intent,
 - `expectedRevisionId`, `expectedUpdatedAt`, dan `expectedVersion` tetap wajib ketika disyaratkan; idempotency tidak menggantikan optimistic concurrency.
 - Retry, replay, callback, dan provider event harus mempertahankan satu hasil domain yang konsisten dan dapat diaudit.
 
-Detail lock order, transaction boundary, dan concurrency invariant dimiliki  serta transaction appendix; detail per operasi tetap pada bagian kontrak endpoint per domain.
+Detail lock order, transaction boundary, dan concurrency invariant dimiliki  serta transaction bagian dokumen; detail per operasi tetap pada bagian kontrak endpoint per domain.
 
-## 7. Struktur appendix kontrak domain
+## 7. Struktur bagian dokumen kontrak domain
 
-| Appendix | Cakupan otoritatif |
+| bagian dokumen | Cakupan otoritatif |
 |---|---|
 | [Booking, Private Trip, Payment, Cancellation, dan Refund](./APIContracts.md) | Checkout context, Booker/participant payload, Booking, Private Trip Request/Offer, PaymentObligation, Midtrans contract, payment exception, cancellation, reschedule, refund, payout, dan akses data sensitif terkait transaksi. |
 | [CMS, Catalog, Pricing, dan Scheduling](./APIContracts.md) | CMS Page/SiteConfiguration, Navigation/FAQ/Gallery, Team Directory, Media API, Destination/TravelProduct, package, Meeting Point, add-on, itinerary, Departure, dan availability. |
 | [Operations, Crew, Finance, Outbox, dan Audit](./APIContracts.md) | Manifest, TripExecution/checklist, CrewProfile/CrewRoster, Departure History, Finance, reconciliation, Outbox/Notification, AuditEvent, Restricted Evidence, Legal Hold, dan retention API. |
 | [Authentication dan Authorization](./APIContracts.md) | Kontrak endpoint login/session, MFA, invitation/password reset, dan IAM; kebijakan keamanan, authorization matrix, serta production controls dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). |
 
-Setiap operasi hanya boleh memiliki satu definisi kanonis pada appendix pemiliknya. Parent ini tidak menyalin kembali daftar route atau DTO dari appendix.
+Setiap operasi hanya boleh memiliki satu definisi kanonis pada bagian dokumen pemiliknya. Parent ini tidak menyalin kembali daftar route atau DTO dari bagian dokumen.
 
 ## 8. Standar minimum setiap operasi
 
@@ -250,7 +250,7 @@ Kontrak synchronizer-token berlaku pada seluruh cookie-authenticated mutation; e
 
 ### 6. Batas kepemilikan
 
-Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). skenario penerimaan, positive/negative route acceptance, dan release gate berada pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan tanggal verifikasi berada pada tracker `ImplementationProgress.md`. Appendix ini mempertahankan endpoint IAM, auth context, dan permission contract untuk integrasi API.
+Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). skenario penerimaan, positive/negative route acceptance, dan release gate berada pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan tanggal verifikasi berada pada tracker `ImplementationProgress.md`. Bagian ini memuat endpoint Identity, auth context, dan permission contract untuk integrasi API.
 
 ## Booking, Private Trip, Pembayaran, dan Refund
 
@@ -576,7 +576,7 @@ PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTra
 | POST `/admin/payment-exception-return-payout-attempts/{attemptId}/succeed` | `payment.exception.resolve` + fresh MFA step-up | `payoutReference`, `uploadIntentId`, `paidAt`, `Idempotency-Key` | Attempt SUCCEEDED + PaymentExceptionResolution RETURN_FUNDS | Hanya setelah transfer berhasil; server mengklaim intent REFUND_PROOF yang CLEAN/RESTRICTED dan terikat pada payout attempt yang sama; client tidak mengirim `proofMediaAssetId`. Completion, intent claim, resolution, AuditEvent atomik. |
 | POST `/admin/payment-exception-return-payout-attempts/{attemptId}/fail` | `payment.exception.resolve` + fresh MFA step-up | `failureCode`, `failureReason`, `Idempotency-Key` | Attempt FAILED | Hanya setelah kegagalan transfer terkonfirmasi; tidak membuat resolution RETURN_FUNDS atau cash-out; retry membuat attempt baru. UNKNOWN harus diverifikasi dahulu dan tidak boleh langsung diubah menjadi FAILED tanpa bukti eksternal. |
 
-Lifecycle PaymentException, source receipt yang eligible, agregasi receipt untuk satu tahap, exact-stage matching, under/overpayment, RETURN_FUNDS, dan metrik kas dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §§7,13–14. Appendix ini hanya menetapkan route, permission, request, dan response API; route tidak boleh memaksa status paid atau mengubah PaymentObligation secara langsung. Proof, Restricted access, dan audit sensitif mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md); upload intent dan MediaAsset lifecycle mengikuti [Operasional Runtime](../runtime/RuntimeOperations.md).
+Lifecycle PaymentException, source receipt yang eligible, agregasi receipt untuk satu tahap, exact-stage matching, under/overpayment, RETURN_FUNDS, dan metrik kas dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §§7,13–14. bagian dokumen ini hanya menetapkan route, permission, request, dan response API; route tidak boleh memaksa status paid atau mengubah PaymentObligation secara langsung. Proof, Restricted access, dan audit sensitif mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md); upload intent dan MediaAsset lifecycle mengikuti [Operasional Runtime](../runtime/RuntimeOperations.md).
 
 ### 6. Permintaan pembatalan dan reschedule oleh pelanggan
 
@@ -626,7 +626,7 @@ Aturan:
 
 ### 8. Permission dan akses data sensitif
 
-Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Route table di appendix ini hanya merujuk capability yang diperlukan oleh setiap endpoint. NUN V1 menggunakan Midtrans otomatis; permission `payment.submission.*` dan alur customer payment-proof tidak diberikan. Pembacaan identitas lengkap, payout proof, dan PaymentException evidence tetap memerlukan permission terpisah, scope resource, step-up, dan AuditEvent sesuai [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Route table di bagian dokumen ini hanya merujuk capability yang diperlukan oleh setiap endpoint. NUN V1 menggunakan Midtrans otomatis; permission `payment.submission.*` dan alur customer payment-proof tidak diberikan. Pembacaan identitas lengkap, payout proof, dan PaymentException evidence tetap memerlukan permission terpisah, scope resource, step-up, dan AuditEvent sesuai [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
 ### 9. Kode kesalahan domain
 
@@ -652,7 +652,7 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 
 ### 10. Acceptance ownership
 
-skenario penerimaan, acceptance scenario, dependency, residual risk, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md) dan tidak dibuka kembali pada appendix API.
+skenario penerimaan, acceptance scenario, dependency, residual risk, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md) dan tidak dibuka kembali pada bagian dokumen API.
 
 ## CMS, Katalog, Pricing, dan Scheduling
 
@@ -997,7 +997,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 
 Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object version; respons tetap `PENDING_SCAN` sampai scanner terautentikasi menyelesaikan proses. Lifecycle scan, variant generation, cleanup reservation, tombstone, dan provider I/O dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Media Runtime](../runtime/RuntimeOperations.md).
 
-Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Appendix ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker [Operasional Runtime](../runtime/RuntimeOperations.md).
+Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). bagian dokumen ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker [Operasional Runtime](../runtime/RuntimeOperations.md).
 
 #### 3.3 Gallery endpoints
 
@@ -1142,7 +1142,7 @@ Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PA
 
 ### 8. Permission dan authorization
 
-Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table pada appendix ini hanya menyatakan capability yang dibutuhkan tiap operasi; tidak membuat permission catalog atau role mapping kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
+Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table pada bagian dokumen ini hanya menyatakan capability yang dibutuhkan tiap operasi; tidak membuat permission catalog atau role mapping kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
 
 ### 9. Kesalahan kontrak API
 
@@ -1171,7 +1171,7 @@ Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifi
 
 ### 10. Acceptance dan release evidence
 
-Acceptance scenario, skenario penerimaan, negative authorization coverage, OpenAPI completeness, dan release gate CMS/Catalog/Scheduling dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Appendix ini menjadi sumber route, DTO, permission, dan API behavior; jangan menyalin checklist readiness atau lifecycle worker ke sini.
+Acceptance scenario, skenario penerimaan, negative authorization coverage, OpenAPI completeness, dan release gate CMS/Catalog/Scheduling dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Bagian ini menjadi sumber route, DTO, permission, dan perilaku API; checklist readiness dan lifecycle worker dimiliki dokumen yang sesuai.
 
 ## Operations, Finance, Outbox, dan Audit
 
@@ -1311,7 +1311,7 @@ Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledge
 | POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `Idempotency-Key` | RECORDED expense |
 | POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + fresh step-up per policy | `reason`, `Idempotency-Key` | VOIDED expense + immutable void metadata + AuditEvent |
 
-Nominal Expense harus positif, currency dinyatakan eksplisit, dan kategori harus aktif. VOIDED memerlukan reason dan AuditEvent; tidak ada hard delete. Lifecycle Expense, void transaction, dan lock order dimiliki [Model Domain](../domain/DomainModel.md) TransactionRules §14.2; purpose/claim/binary attachment MediaAsset dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). Appendix ini hanya mendefinisikan route dan DTO Expense.
+Nominal Expense harus positif, currency dinyatakan eksplisit, dan kategori harus aktif. VOIDED memerlukan reason dan AuditEvent; tidak ada hard delete. Lifecycle Expense, void transaction, dan lock order dimiliki [Model Domain](../domain/DomainModel.md) Aturan Transaksi pada [Model Domain](../domain/DomainModel.md) §14.2; purpose/claim/binary attachment MediaAsset dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). Bagian ini hanya mendefinisikan route dan DTO Expense.
 
 #### 6.2 Penyesuaian dan rekonsiliasi
 
@@ -1323,7 +1323,7 @@ Nominal Expense harus positif, currency dinyatakan eksplisit, dan kategori harus
 | POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `sourceType` + exactly one typed source ID, statement provider/account/line identity, amount/date/currency, required `referenceNote`, `Idempotency-Key` | Immutable Admin-created ReconciliationRecord; duplicate key/payload returns first result |
 | POST `/admin/finance/reconciliations/{reconciliationId}/reverse` | `finance.reconciliation.reverse` + fresh MFA step-up | `reason`, `evidenceReference`, `Idempotency-Key` | Append one full `ReconciliationReversal`; no partial reversal; original row/statement identity remains immutable and reserved |
 
-ReconciliationRecord, FinanceAdjustment, source eligibility, statement-line identity, cumulative ceiling, full reversal, idempotency, dan definisi metrik dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §§13–14. Appendix ini hanya menetapkan route/DTO. Import `SYSTEM_IMPORT` adalah workload-only dan kontraknya dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Finance Importer](../runtime/RuntimeOperations.md); API tidak membuat atau mengubah fakta finansial sumber.
+ReconciliationRecord, FinanceAdjustment, source eligibility, statement-line identity, cumulative ceiling, full reversal, idempotency, dan definisi metrik dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §§13–14. bagian dokumen ini hanya menetapkan route/DTO. Import `SYSTEM_IMPORT` adalah workload-only dan kontraknya dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Finance Importer](../runtime/RuntimeOperations.md); API tidak membuat atau mengubah fakta finansial sumber.
 
 #### 6.3 Laporan dan ekspor
 
@@ -1340,7 +1340,7 @@ Definisi metrik, basis tanggal, currency grouping, snapshot konsisten, serta Fin
 
 #### 7.1 Batas worker
 
-Outbox event envelope, at-least-once delivery, retry/dead-letter semantics, idempotency, dan dependency antar-modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) [Module Contracts](../architecture/SystemArchitecture.md) §§6–8. Lease, worker claim, provider I/O, observability, alert, dan recovery runbook dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Appendix API ini hanya mendefinisikan endpoint pemantauan/replay Admin dan template Notification; replay tidak boleh melewati domain guard atau consumer idempotency.
+Outbox event envelope, at-least-once delivery, retry/dead-letter semantics, idempotency, dan dependency antar-modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) [Module Contracts](../architecture/SystemArchitecture.md) §§6–8. Lease, worker claim, provider I/O, observability, alert, dan recovery runbook dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). bagian dokumen API ini hanya mendefinisikan endpoint pemantauan/replay Admin dan template Notification; replay tidak boleh melewati domain guard atau consumer idempotency.
 
 #### 7.2 Endpoint pemantauan Admin dan template
 
@@ -1408,7 +1408,7 @@ Policy dan Legal Hold hanya dapat diubah oleh Admin dengan permission serta step
 
 ### 9. Permission dan authorization
 
-Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table pada appendix ini hanya memetakan capability ke endpoint; tidak membuat permission catalog kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Database Schema](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
+Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/SecuritySpecification.md). Route table pada bagian dokumen ini hanya memetakan capability ke endpoint; tidak membuat permission catalog kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Database Schema](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
 
 ### 10. Kesalahan domain
 
