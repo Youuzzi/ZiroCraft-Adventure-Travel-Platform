@@ -131,8 +131,8 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 
 **Catatan scope:** baris `skenario retensi generik` dalam tabel ini adalah race/locking acceptance bersyarat untuk generic retention di masa depan, bukan gerbang V1. Untuk NUN V1, hanya lifecycle `MEDIA_ASSET` yang aktif; jangan menafsirkan baris ini sebagai persetujuan untuk mengaktifkan Booking/Participant retention atau Finance archive.
 
-| Test group | Skenario | Hasil wajib |
-|---|---|---|
+| Skenario | Hasil wajib |
+|---|---|
 | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
 | Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
 | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau `bookerAttestation` tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
@@ -238,7 +238,7 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | Dua request memakai TOTP counter sama | Hanya satu diterima |
 | Dua request memakai recovery code sama | Hanya satu mengonsumsi code |
 | Dua reconciliation memperebutkan ceiling sumber | Ceiling tidak terlampaui |
-| IDEMPOTENCY | Dua request same key/same payload bersamaan | Satu business effect; response konsisten |
+| Dua request same key/same payload bersamaan (idempotency) | Satu business effect; response konsisten |
 
 ### 5.1 Kriteria penerimaan Booking, PRE_TRIP, dan roster Departure
 
@@ -263,8 +263,8 @@ Kelulusan migration dan persistence untuk penghapusan unggahan KTP dan pembatasa
 
 Skenario checklist persiapan PRE_TRIP tidak lagi berlaku. V1 tidak memiliki DeparturePreparation, CRUD checklist PRE_TRIP, readiness state, evidence center, atau gerbang readiness wajib.
 
-| Skenario | Lapisan | Hasil yang diharapkan |
-|---|---|---|
+| Lapisan | Hasil yang diharapkan |
+|---|---|
 | API + integrasi | TripExecution dapat dimulai tanpa record Preparation/READY PRE_TRIP |
 | API/keamanan | Tidak tersedia route untuk membuat, membaca, memperbarui, menyatakan ready, atau membuka kembali Preparation |
 | API + PostgreSQL | ChecklistRecord eksekusi hanya digunakan untuk ON_TRIP/POST_TRIP; panduan perlengkapan PRE_TRIP tetap menjadi konten editorial CMS |
@@ -274,8 +274,8 @@ Skenario checklist persiapan PRE_TRIP tidak lagi berlaku. V1 tidak memiliki Depa
 
 Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katalog role, dan handoff atomik tidak termasuk V1.
 
-| Skenario | Lapisan | Hasil yang diharapkan |
-|---|---|---|
+| Lapisan | Hasil yang diharapkan |
+|---|---|
 | API + otorisasi | Admin hanya dapat membaca roster pada tenant/Departure yang berada dalam cakupan izinnya |
 | API + PostgreSQL | CrewProfile aktif dan role label yang tidak kosong menghasilkan satu entri roster Departure |
 | API + audit | Perubahan/penghapusan oleh aktor berizin tersimpan dan tercatat dalam audit administratif; tidak ada state machine lifecycle assignment |
@@ -1434,8 +1434,8 @@ Tabel berikut memetakan kebutuhan checkout dan pengelolaan media ke kelompok ske
 
 Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-database preflight, atau restore drill tetap merupakan gerbang bukti tersendiri; pencantuman skenario pada tabel ini tidak berarti pengujian tersebut sudah dijalankan.
 
-| skenario pengujian | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
-|---|---|---|---|
+| Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
+|---|---|---|
 | Pembuatan context dengan tepat satu target bertipe | API + PostgreSQL | Satu context, jumlah slot tepat, target/jumlah immutable |
 | Cookie/`X-CSRF-Token`, Origin, context, target, expiry, atau state revoked tidak sesuai; Open Trip bootstrap Origin-only token issuance dan PrivateTripRequest grant-bound token recovery salah | API/keamanan | Ditolak; token hanya berlaku untuk cookie authority yang tepat, tidak ada perubahan state atau kebocoran informasi |
 | Kepemilikan slot dan binding stabil setelah urutan UI berubah | API + frontend | Slot tetap terikat ke peserta yang sama; lintas-slot ditolak |
