@@ -1903,3 +1903,30 @@ Sembilan sumber baseline diperiksa terhadap D3, D4, D6 DataTraceability, D2 kepu
 **Hasil disposition sementara:** sembilan sumber memiliki target owner. DataTraceability.md dipertahankan sebagai appendix D6 karena fungsi traceability-nya unik. D3/D4 canonical parents dipertahankan; source schema/domain lama dapat dipertimbangkan untuk dihapus setelah seluruh 59 crosswalk selesai dan link/anchor final tervalidasi. Tidak ada file dihapus pada pass ini.
 
 **Batas pemeriksaan:** ini merupakan crosswalk ownership dan struktur utama, bukan audit setiap kolom/constraint pada seluruh 120 model, bukan full migration parity verification, bukan repository-wide link/anchor pass, bukan CI, dan bukan Docs-First sign-off.
+
+## 7.7 Crosswalk sumber D10 dan T — Testing, Readiness, Schema Status, dan Workplan
+
+Lima sumber baseline dibandingkan dengan D10, D4, D6, D9, dan tracker T. Pemisahan utama: D10 memiliki desain acceptance dan release gate; T memiliki status/evidence implementasi aktual; D4 memiliki baseline/target schema facts.
+
+| Sumber baseline | Pemilik target | Hasil pemeriksaan dan disposition |
+|---|---|---|
+| docs/implementation/backend-testing-specification.md (1.731 baris) | D10 TestingStrategy.md §§1–19; D5 API; D8 security; D9 runtime; D7 frontend | Test layers, PostgreSQL/integration, concurrency, SG-001/003/004/008, Identity, audit, CMS/Catalog, Booking/Payment, Operations, Finance, backup, retention boundaries, traceability, frontend acceptance dan release gate tersusun ulang ke D10. ID test strict terbaru sebelumnya diverifikasi 903 unique IDs; acceptance design bukan bukti CI/runtime lulus. |
+| docs/implementation/implementation-readiness-matrix.md (335 baris) | D10 TestingStrategy.md §§17–18; D4 schema baseline; T ImplementationProgress.md | Readiness criteria, dependency, risk, release gate dan Docs-First approval menjadi D10; status schema aktual dibuktikan D4; progress workstream/evidence saat ini menjadi T. Snapshot PR/SHA/status historis tidak boleh dianggap status aktif. |
+| docs/implementation/implementation-readiness-planning.md (487 baris) | D10 §§17–18; D6 SystemArchitecture.md/BackendUseCases.md; D9 OperationalReadiness.md; T | Area readiness, dependency/critical path, risk dan tahap approval dipetakan ke D10; architecture/module order ke D6; deployment prerequisites ke D9; progress/evidence ke T. Tahapan konsolidasi dokumentasi historis tidak dipertahankan sebagai workplan implementasi. |
+| docs/domain/schema-implementation-status-and-readiness.md (940 baris) | D4 DatabaseDesign.md/DataDictionary.md; D10 §§17–18; T; D9 untuk environment gates | Physical schema/migration provenance dan baseline-vs-target berada di D4; acceptance/readiness dan release risk di D10; exact branch/PR/CI/environment status di T. Konten historis yang mengulang blueprint/schema crosswalk tidak menjadi parent tambahan. |
+| docs/implementation/v1-implementation-workplan.md (101 baris) | D6 SystemArchitecture.md/BackendUseCases.md; D10 §18; T | Prinsip modular implementation dan dependency arsitektur dipindahkan ke D6; dependency/release critical path di D10; status workstream di T. Snapshot status PR/schema dan tautan sumber lama tidak dipertahankan sebagai workplan aktif kedua. |
+
+### Hasil pemeriksaan detail
+
+- TestingStrategy.md mengelompokkan acceptance menjadi 19 bagian: otoritas dan lapisan test, ID/traceability, PostgreSQL, concurrency, Identity/security, data/audit, CMS/Catalog/Media, Booking/Payment/Scheduling, Operations/History, release quality, Finance dan keputusan bisnis, traceability, release readiness, serta frontend acceptance.
+- Materi acceptance yang dahulu tersebar sebagai append-only SG/final-sweep sections telah dipetakan ke suite D10 berdasarkan domain dan layer. Test ID tidak boleh diduplikasi di parent D1–D9.
+- D10 §17 memiliki document-owner map dan requirement-to-test traceability; §18 memiliki release readiness, dependency, risk, scope exclusion, dan Docs-First approval. Ini bukan status implementasi.
+- D4 DataDictionary.md §16–17 membedakan schema baseline dari target extension; DatabaseDesign.md §§9–14 memegang batas verifikasi, migration/deployment safety, target DDL, dan execution plan yang memang masih future target.
+- ImplementationProgress.md adalah satu tracker T yang mencatat baseline evidence, status workstream, dependency, gate implementasi/production, dan format evidence. Jangan memelihara status implementasi kedua di D4/D10 atau appendix.
+- Sumber readiness lama memuat baseline count, branch SHA, PR state, dan schema count yang berubah sepanjang waktu. Angka/status tersebut hanya dipertahankan bila merupakan provenance historis; nilai aktif wajib diverifikasi ulang pada main dan dicatat pada T.
+- Sumber schema status lama juga memuat konteks PR #137 dan target Media Runtime. Target D4/D9 membedakan main, PR-only, future target, dan environment evidence; tidak boleh mengubah desain target menjadi klaim sudah diimplementasikan.
+- Tidak ada perubahan status kesiapan atau klaim CI yang dibuat hanya dari keberadaan test ID atau dokumen acceptance.
+
+**Hasil disposition sementara:** kelima sumber memiliki target owner. TestingStrategy.md dan ImplementationProgress.md adalah target kanonis; D4/D6/D9 mempertahankan kontrak domain masing-masing. Sumber readiness lama dan schema-status lama dapat dipertimbangkan untuk dihapus setelah seluruh 59 sumber dan anchor/link final diverifikasi; tidak ada sumber dihapus pada pass ini.
+
+**Batas pemeriksaan:** jumlah 903 ID merujuk pada strict inventory sebelumnya yang tercatat dalam audit; hitungan regex spot-check yang tidak menggunakan parser strict tidak menggantikannya. Ini bukan eksekusi CI, bukan verifikasi environment, bukan repository-wide link/anchor pass, dan bukan Docs-First sign-off.
