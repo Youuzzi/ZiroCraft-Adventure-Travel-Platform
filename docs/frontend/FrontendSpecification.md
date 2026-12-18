@@ -1,6 +1,6 @@
 # Spesifikasi Frontend ZiroCraft Adventure Travel Platform
 
-> Dokumen ini menetapkan kontrak integrasi frontend V1 untuk repository terpisah `Youuzzi/ZiroCraft-Travel-Frontend`. Spesifikasi ini memisahkan pengalaman UI, consumer behavior, dan browser constraints dari API/domain/security contract yang dimiliki dokumen domain terkait. Status implementasi frontend/backend, exact SHA, test/CI, dan bukti environment hanya dicatat pada tracker T.
+> Dokumen ini menetapkan kontrak integrasi frontend V1 untuk repository terpisah `Youuzzi/ZiroCraft-Travel-Frontend`. Spesifikasi ini memisahkan pengalaman UI, consumer behavior, dan browser constraints dari API/domain/security contract yang dimiliki dokumen domain terkait. Status implementasi frontend/backend, exact SHA, pengujian/CI, dan bukti environment hanya dicatat pada tracker `ImplementationProgress.md`.
 >
 > Arah presentasi website NUN ADVENTURE adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI. Hindari terracotta, gradient, dan desain yang didominasi rounded card generik. Ini arah visual, bukan token atau spesifikasi layout. NUN ADVENTURE adalah identitas produk; ZiroCraft hanya tampil sebagai watermark/identitas teknologi secara halus. Referensi pengalaman pengguna TigaDewa Adventure tidak menggantikan identitas, suara, atau konten NUN. Konten editorial publik yang perlu dikelola berasal dari resource CMS yang telah dipublikasikan; produk, paket, itinerary, dan data perjalanan menggunakan sumber terkelola pada Catalog/API terkait. Frontend tidak menanam salinan konten operasional atau editorial sebagai sumber kebenaran.
 
@@ -115,7 +115,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Bedakan instruksi pembayaran, status provider, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
 - Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya Operations attendance registration; peserta terkonfirmasi menjadi sumber read model manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
 - Jangan memperkenalkan hosted checkout redirect, payment link eksternal, atau participant intake link.
-- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Refund/reschedule policy dan eligibility ditentukan [Aturan Bisnis](../business/BusinessRules.md) §12.2.6–§2.7.
+- Refund peserta dan reschedule tidak memakai participant portal. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Refund/reschedule policy dan eligibility ditentukan [Aturan Bisnis](../business/BusinessRules.md) §12.2.6–§12.2.7.
 
 ## 5. Penanganan Kesalahan dan Pemulihan Checkout
 
@@ -198,7 +198,7 @@ Tidak termasuk customer-submitted rating/review, statistik otomatis dari transak
 
 ## 7. Pengelolaan Media di Admin
 
-Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, DTO, dan permission mengikuti [Kontrak API](../api/APIContracts.md); status integrasi UI dan upload E2E dicatat pada tracker T.
+Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, DTO, dan permission mengikuti [Kontrak API](../api/APIContracts.md); status integrasi UI dan upload E2E dicatat pada tracker `ImplementationProgress.md`.
 
 ### 7.1 Pustaka media CMS
 
