@@ -517,7 +517,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 
 | Topik | Referensi aktual | Pemilik utama | Gap yang masih dicatat |
 |---|---|---|---|
-| Threat/risk assessment | [Authentication API](../api/APIContracts.md), [Access Control](./AccessControl.md), dan [Testing Strategy](../testing/TestingAndRelease.md) | Security bersama Backend dan Testing | Tidak ditemukan dokumen threat model standalone; pastikan threat/risk coverage lintas domain ditautkan ke invariant dan test yang relevan. |
+| Threat/risk assessment | [Authentication API](../api/APIContracts.md), [Access Control](#kontrol-akses-dan-matriks-otorisasi), dan [Testing Strategy](../testing/TestingAndRelease.md) | Security bersama Backend dan Testing | Tidak ditemukan dokumen threat model standalone; pastikan threat/risk coverage lintas domain ditautkan ke invariant dan test yang relevan. |
 | Incident response | [Operational Readiness](../operations/RuntimeOperations.md) §10 dan [Backup Recovery](../operations/RuntimeOperations.md) | Readiness/Operations | Runbook, penanggung jawab deployment, latihan, dan bukti incident readiness belum terverifikasi sebagai kegiatan operasional. |
 | Retention, privacy, deletion, dan Legal Hold | [Security Rules](./SecurityRules.md) §§5–8, [§14 Perlindungan NIK dan Identitas Peserta](#14-perlindungan-nik-dan-identitas-peserta-nun-v1), serta [Operations Finance API](../api/APIContracts.md) §8.3–8.4 | Business/legal untuk dasar kebijakan; Schema/API/Operations untuk kontrak dan runtime | Tidak ditemukan dokumen privacy/retention standalone pada path yang diusulkan. Minimum retensi operasional peserta telah dikonfirmasi sebagai keputusan bisnis [Aturan Bisnis](../business/BusinessRules.md) §2.4; dasar hukum formal, kategori retensi finansial, dan generic retention runtime Booking/Participant/Finance belum final/terbukti. |
 | Encryption, key custody, rotation, dan PII | §9 dokumen ini, kontrak Restricted Evidence di atas, dan [Media Runtime](../runtime/RuntimeOperations.md) §12 | Security/Backend untuk kontrol; Operations/Readiness untuk provisioning dan recovery | Implementasi enkripsi MFA tidak membuktikan custody/rotation/recovery key operasional atau enkripsi end-to-end NIK/alamat pada alur Booking. |
@@ -849,7 +849,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Audit failure pada aksi fail-closed → transaksi dibatalkan.
 - Idempotency key milik actor/resource lain tidak boleh mengembalikan data lintas scope.
 
-### 8. Keputusan dan konfigurasi yang masih perlu ditutup
+### 8. Konfigurasi akses saat onboarding
 
 #### 8.1 Tanggung jawab engineering ZiroCraft
 
@@ -880,7 +880,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 ### Isolasi purpose media
 
-> Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [isolasi tujuan media Design V1](./MediaAccessRules.md).
+> Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [isolasi tujuan media Design V1](#keamanan-media-dan-isolasi-tujuan).
 
 
 CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. NUN V1 tidak membuat PAYMENT_PROOF untuk transaksi Midtrans; PAYMENT_PROOF hanya generic manual-payment extension. Refund/PaymentException payout menggunakan REFUND_PROOF, dan Finance expense menggunakan EXPENSE_ATTACHMENT melalui alur server-side. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. isolasi tujuan media menetapkan purpose-association guard, lifecycle latches, MediaAssetVariant, serta batas Media Runtime/Media Cleanup. Sebelum production activation, jalankan populated-database/storage preflight dan verifikasi filesystem, ClamAV, reverse proxy/no-store, cleanup retry, dan E2E upload-to-public-delivery. Generic Booking/Participant retention dan Finance evidence archive bukan scope V1.
@@ -927,7 +927,7 @@ Purpose V1 yang direkomendasikan:
 
 ### 2. Baseline fisik terverifikasi
 
-Audit dilakukan pada `packages/database/prisma/schema.prisma`, `20261205080000_initial_schema/migration.sql`, `20261205090000_integrity_constraints/migration.sql`, [CMS Publication, Versioning, and Media Audit](../runtime/RuntimeOperations.md), [CMS Runtime Specification](../runtime/RuntimeOperations.md), dan [Backend Authorization Matrix](./AccessControl.md).
+Audit dilakukan pada `packages/database/prisma/schema.prisma`, `20261205080000_initial_schema/migration.sql`, `20261205090000_integrity_constraints/migration.sql`, [CMS Publication, Versioning, and Media Audit](../runtime/RuntimeOperations.md), [CMS Runtime Specification](../runtime/RuntimeOperations.md), dan [Backend Authorization Matrix](#kontrol-akses-dan-matriks-otorisasi).
 
 #### 2.1 MediaAsset pada baseline sebelum isolasi tujuan media
 
@@ -1475,11 +1475,11 @@ PR implementasi wajib mengikuti dokumen ini dan tidak boleh mengubahnya sebagai 
 
 - [CMS Publication, Versioning, and Media Audit](../runtime/RuntimeOperations.md)
 - [CMS Runtime Implementation Specification](../runtime/RuntimeOperations.md)
-- [Backend Authorization Matrix](./AccessControl.md)
+- [Backend Authorization Matrix](#kontrol-akses-dan-matriks-otorisasi)
 - [PostgreSQL Logical Schema](../domain/DomainModel.md)
 - [PostgreSQL Data Dictionary](../database/DatabaseSchema.md)
 - [Schema Gap Resolution Blueprint](../database/DatabaseSchema.md)
-- [PostgreSQL DDL Design](../database/DatabaseSchema.md) untuk physical schema; [Backend Testing Specification ([Pengujian dan Rilis](../testing/TestingAndRelease.md))](../testing/TestingAndRelease.md) untuk acceptance/release gate; status progres pada [Progress Implementasi (T)](../implementation/ImplementationProgress.md).
+- [PostgreSQL DDL Design](../database/DatabaseSchema.md) untuk physical schema; [Pengujian dan Rilis](../testing/TestingAndRelease.md) untuk acceptance/release gate; status progres pada [Progress Implementasi (T)](../implementation/ImplementationProgress.md).
 - [Booking/Payment API Contracts](../api/APIContracts.md)
 - [Operations/Finance API Contracts](../api/APIContracts.md)
 - [Backend Transaction Specifications](../domain/DomainModel.md)
@@ -1489,7 +1489,7 @@ PR implementasi wajib mengikuti dokumen ini dan tidak boleh mengubahnya sebagai 
 
 Preflight wajib membedakan bukti database dari bukti object storage:
 
-- `packages/database/prisma/preflight/sg008_media_asset_purpose_preflight.sql` menjalankan transaksi READ ONLY dan menginventarisasi jumlah referensi, purpose, reuse finansial, orphan, visibility, storage key kosong, checksum kosong, ukuran tidak valid, serta payout yang tidak memiliki attempt sukses yang cocok.
+- Skrip preflight SQL tujuan media menjalankan transaksi READ ONLY dan menginventarisasi jumlah referensi, purpose, reuse finansial, orphan, visibility, storage key kosong, checksum kosong, ukuran tidak valid, serta payout yang tidak memiliki attempt sukses yang cocok.
 - Script tersebut secara eksplisit tidak memeriksa apakah object benar-benar ada di provider storage, versi object yang immutable, byte count aktual, atau checksum yang dihitung dari bytes. Status `REVIEW: VERIFY_STORAGE_OBJECT_AND_CLASSIFICATION` bukan hasil verifikasi object; ini adalah pekerjaan lanjutan pada adapter/manifest storage.
 - Blok preflight di migration isolasi tujuan media kembali menolak orphan, cross-purpose, reuse finansial, visibility mismatch, metadata kosong/tidak valid, dan payout/attempt yang tidak cocok sebelum menambahkan purpose. Setelah itu migration melakukan backfill purpose dari association yang tidak ambigu, membuat MediaAssetUploadIntent CLAIMED untuk sumber keuangan legacy, dan mencatat AuditEvent. Jadi migration ini memodifikasi data; jangan menyebutnya DDL-only atau menjalankannya tanpa hasil preflight dan rencana rekonsiliasi.
 - Script behavior probe isolasi tujuan media berjalan dalam transaksi dan diakhiri ROLLBACK; ia menguji lifecycle intent, immutability purpose/storage key, matrix purpose/visibility, target binding, expiry, serta purpose guard generik. Probe tersebut bukan bukti integrasi storage/scanner provider.
