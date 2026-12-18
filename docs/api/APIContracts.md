@@ -1,19 +1,19 @@
-# Kontrak API V1
+# Kontrak API ZiroCraft Adventure Travel Platform
 
-> Dokumen induk kontrak API lintas domain. Dokumen ini menetapkan standar transport, envelope, error, idempotency, dan aturan konsistensi API. Daftar endpoint, DTO, permission per operasi, domain error, callback, dan alur integrasi rinci hanya memiliki satu pemilik pada appendix domain.
+> Dokumen induk kontrak API lintas domain. Dokumen ini menetapkan standar transport, envelope, error, idempotency, dan aturan konsistensi API. Daftar endpoint, DTO, permission per operasi, domain error, callback, dan alur integrasi rinci hanya memiliki satu pemilik pada bagian kontrak endpoint per domain.
 
 ## 1. Tujuan dan batas kontrak
 
 API V1 menjadi batas integrasi antara website publik, Admin Dashboard, dan backend modular monolith pada satu instalasi klien. API tidak menjadi sumber kebenaran kedua untuk keputusan bisnis atau domain model.
 
-- D2 `BusinessRules.md` dan `BusinessDecisions.md` adalah sumber alur serta kebijakan bisnis NUN.
-- D3 `DomainModel.md` adalah sumber aggregate, entity, state, ownership, dan invariant domain.
-- D4 `DataDictionary.md` dan `DatabaseDesign.md` adalah sumber struktur fisik database.
-- D5 ini adalah sumber standar transport lintas domain; appendix domain adalah sumber route dan DTO rinci.
-- D8 adalah sumber kebijakan security, privacy, authorization, dan permission enforcement.
-- D9 adalah sumber perilaku runtime/integrasi operasional; D10 adalah sumber acceptance dan test evidence.
+- [Aturan Bisnis](../business/BusinessRules.md) adalah sumber alur serta kebijakan bisnis NUN.
+- [Model Domain](../domain/DomainModel.md) adalah sumber aggregate, entity, state, ownership, dan invariant domain.
+- [Database Schema](../database/DatabaseSchema.md) adalah sumber struktur fisik database.
+- Dokumen ini adalah sumber standar transport lintas domain; bagian kontrak endpoint per domain adalah sumber route dan DTO rinci.
+- [Spesifikasi Keamanan](../security/SecuritySpecification.md) adalah sumber kebijakan security, privacy, authorization, dan permission enforcement.
+- [Operasional Runtime](../runtime/RuntimeOperations.md) adalah sumber perilaku runtime/integrasi operasional; [Pengujian dan Rilis](../testing/TestingAndRelease.md) adalah sumber acceptance dan test evidence.
 
-Base path API adalah `/api/v1`. Endpoint yang tidak ditampilkan pada appendix domain tidak boleh ditebak atau dibuat berdasarkan nama tabel.
+Base path API adalah `/api/v1`. Endpoint yang tidak ditampilkan pada bagian kontrak endpoint per domain tidak boleh ditebak atau dibuat berdasarkan nama tabel.
 
 ## 2. Konvensi umum
 
@@ -89,7 +89,7 @@ Endpoint boleh menambahkan metadata domain yang diperlukan, tetapi tidak boleh m
 | 429 | `RATE_LIMITED` | Batas permintaan tercapai |
 | 500 | `INTERNAL_ERROR` | Kesalahan internal tanpa detail implementasi |
 
-Appendix domain dapat menambahkan error code yang spesifik, tetapi tidak boleh mengubah semantics umum di atas.
+bagian kontrak endpoint per domain dapat menambahkan error code yang spesifik, tetapi tidak boleh mengubah semantics umum di atas.
 
 ## 5. Authentication dan request security
 
@@ -99,8 +99,8 @@ Appendix domain dapat menambahkan error code yang spesifik, tetapi tidak boleh m
 - Response yang menerbitkan token, memuat PII, atau menampilkan resource privat menggunakan `Cache-Control: no-store`.
 - Public cookie-capability flow harus memiliki origin validation, anti-abuse/rate limit, token binding, expiry, revocation, dan no-store sesuai kontrak domain.
 - Invitation acceptance dan password reset adalah token-bound bootstrap flow, bukan session-cookie flow.
-- Authentication endpoints dan detail synchronizer token ditetapkan pada [Kontrak Autentikasi dan Otorisasi Admin API](./AuthenticationAPI.md); security control dan authorization policy kanonis berada pada D8.
-- Setiap cookie-authenticated browser mutation wajib mengikuti synchronizer-token CSRF contract pada D8. Origin middleware adalah kontrol tambahan dan bukan pengganti token; endpoint owner harus menyebut guard dan acceptance yang berlaku.
+- Authentication endpoints dan detail synchronizer token ditetapkan pada [Kontrak Autentikasi dan Otorisasi Admin API](./AuthenticationAPI.md); security control dan authorization policy kanonis berada pada [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+- Setiap cookie-authenticated browser mutation wajib mengikuti synchronizer-token CSRF contract pada [Spesifikasi Keamanan](../security/SecuritySpecification.md). Origin middleware adalah kontrol tambahan dan bukan pengganti token; endpoint owner harus menyebut guard dan acceptance yang berlaku.
 
 ## 6. Idempotency dan konkurensi
 
@@ -114,7 +114,7 @@ Header `Idempotency-Key` wajib untuk mutasi yang membuat resource/upload intent,
 - `expectedRevisionId`, `expectedUpdatedAt`, dan `expectedVersion` tetap wajib ketika disyaratkan; idempotency tidak menggantikan optimistic concurrency.
 - Retry, replay, callback, dan provider event harus mempertahankan satu hasil domain yang konsisten dan dapat diaudit.
 
-Detail lock order, transaction boundary, dan concurrency invariant dimiliki D3 serta transaction appendix; detail per operasi tetap pada appendix domain.
+Detail lock order, transaction boundary, dan concurrency invariant dimiliki  serta transaction appendix; detail per operasi tetap pada bagian kontrak endpoint per domain.
 
 ## 7. Struktur appendix kontrak domain
 
@@ -123,13 +123,13 @@ Detail lock order, transaction boundary, dan concurrency invariant dimiliki D3 s
 | [Booking, Private Trip, Payment, Cancellation, dan Refund](./BookingPaymentAPI.md) | Checkout context, Booker/participant payload, Booking, Private Trip Request/Offer, PaymentObligation, Midtrans contract, payment exception, cancellation, reschedule, refund, payout, dan akses data sensitif terkait transaksi. |
 | [CMS, Catalog, Pricing, dan Scheduling](./CMSCatalogAPI.md) | CMS Page/SiteConfiguration, Navigation/FAQ/Gallery, Team Directory, Media API, Destination/TravelProduct, package, Meeting Point, add-on, itinerary, Departure, dan availability. |
 | [Operations, Crew, Finance, Outbox, dan Audit](./OperationsFinanceAPI.md) | Manifest, TripExecution/checklist, CrewProfile/CrewRoster, Departure History, Finance, reconciliation, Outbox/Notification, AuditEvent, Restricted Evidence, Legal Hold, dan retention API. |
-| [Authentication dan Authorization](./AuthenticationAPI.md) | Kontrak endpoint login/session, MFA, invitation/password reset, dan IAM; kebijakan keamanan, authorization matrix, serta production controls dimiliki D8. |
+| [Authentication dan Authorization](./AuthenticationAPI.md) | Kontrak endpoint login/session, MFA, invitation/password reset, dan IAM; kebijakan keamanan, authorization matrix, serta production controls dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). |
 
 Setiap operasi hanya boleh memiliki satu definisi kanonis pada appendix pemiliknya. Parent ini tidak menyalin kembali daftar route atau DTO dari appendix.
 
 ## 8. Standar minimum setiap operasi
 
-Setiap operasi pada appendix domain harus menjelaskan, sesuai relevansi:
+Setiap operasi pada bagian kontrak endpoint per domain harus menjelaskan, sesuai relevansi:
 
 1. HTTP method dan path.
 2. Scope operasi: public/admin, session/capability/workload, sinkron/asinkron, serta apakah termasuk NUN V1 atau generic extension.
@@ -140,18 +140,1294 @@ Setiap operasi pada appendix domain harus menjelaskan, sesuai relevansi:
 7. Idempotency, optimistic concurrency, dan replay behavior.
 8. Transactional side effect, event/outbox, dan ownership domain.
 9. PII/data exposure boundary dan audit requirement.
-10. Acceptance/test reference pada D10.
+10. Acceptance/test reference pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
 Nama route, field, enum, permission identifier, dan test ID dipertahankan persis. Perubahan kontrak harus dilakukan pada appendix pemilik, lalu ringkasan parent diperbarui bila standar lintas domain ikut berubah.
 
 ## 9. Batas klaim kontrak
 
-Dokumen dan appendix D5 mendefinisikan kontrak transport yang harus dipatuhi consumer dan provider. Keberadaan route, DTO, permission identifier, atau OpenAPI schema di dokumen ini tidak dengan sendirinya menjadi bukti implementasi atau deployment. Status pekerjaan, exact SHA, PR, CI, test evidence, dan verifikasi environment hanya dicatat pada tracker T.
+Dokumen dan bagian kontrak API mendefinisikan kontrak transport yang harus dipatuhi consumer dan provider. Keberadaan route, DTO, permission identifier, atau OpenAPI schema di dokumen ini tidak dengan sendirinya menjadi bukti implementasi atau deployment. Status pekerjaan, exact SHA, PR, CI, test evidence, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`.
 
 ## 10. Referensi keputusan dan batas domain
 
-Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, deadline H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP Departure ABORTED—bersumber pada D2. Kontrak API menerjemahkan keputusan tersebut ke request, response, authorization, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
+Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, deadline H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP Departure ABORTED—bersumber pada . Kontrak API menerjemahkan keputusan tersebut ke request, response, authorization, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
 
 Core tidak menambahkan workflow komersial otomatis untuk remedy setelah TripExecution ABORTED. Core mencatat lifecycle ABORTED dan Departure History; penanganan peserta tetap SOP/internal NUN tanpa side effect otomatis terhadap Booking, Payment, Refund, atau CapacityAllocation.
 
-Kapasitas peserta yang hangus tidak dilepas otomatis. Penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit. Detail collectible balance dan refund policy mengikuti keputusan D2 serta snapshot transaksi; jangan menghitung ulang policy pada frontend.
+Kapasitas peserta yang hangus tidak dilepas otomatis. Penjualan kembali mengikuti keputusan operasional NUN dan tindakan Admin harus diaudit. Detail collectible balance dan refund policy mengikuti keputusan  serta snapshot transaksi; jangan menghitung ulang policy pada frontend.
+
+## Kontrak Endpoint per Domain
+
+## Autentikasi dan Akses
+
+> Bagian ini menetapkan kontrak endpoint autentikasi dan otorisasi Admin API. Kebijakan Identity/Security, route-wide enforcement, key custody, threat model, dan acceptance dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md)/[Pengujian dan Rilis](../testing/TestingAndRelease.md). Kontrak endpoint tidak menjadi bukti kesiapan deployment atau production.
+
+### 1. Model autentikasi
+
+- Akun Admin berasal dari tabel `users`; login hanya diizinkan untuk status `ACTIVE`.
+- Email dinormalisasi dengan trim + lowercase dan dicocokkan ke `users.normalized_email`.
+- Password disimpan menggunakan scrypt dengan salt acak per hash, cost N=32768, r=8, p=1, dan derived key 64 byte.
+- Login membuat session server-side. Token acak 32 byte hanya dikirim sebagai cookie; database menyimpan hash pada `sessions.token_hash`.
+- Cookie development: `zc_admin_session`. Cookie production: `__Host-zc_admin_session` dengan `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, tanpa atribut Domain.
+- Session lifetime dikonfigurasi melalui `SESSION_TTL_SECONDS` (default development 28800 detik; batas teknis 900–604800 detik).
+- Logout mencabut session pada database dan menghapus cookie. Session expired/revoked atau akun non-ACTIVE ditolak pada setiap request terlindungi.
+
+### 2. Endpoint autentikasi
+
+| Method | Path | Auth | Perilaku |
+|---|---|---|---|
+| POST | `/api/v1/auth/login` | Public | Validasi email/password, buat session full atau `MFA_PENDING`, set HttpOnly cookie, dan mengembalikan `csrfToken` terikat pada cookie; token session tidak dimuat dalam JSON |
+| POST | `/api/v1/auth/logout` | Cookie opsional | Revoke session bila valid dan clear cookie; idempotent |
+| GET | `/api/v1/auth/me` | Session | Mengembalikan profil user minimal dan permission codes efektif |
+
+Login request:
+
+```json
+{
+ "email": "admin@example.com",
+ "password": "replace-with-secret"
+}
+```
+
+Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah token synchronizer opaque untuk unsafe request berikutnya):
+
+```json
+{
+ "user": {
+ "id": "uuid",
+ "email": "admin@example.com",
+ "displayName": "Admin"
+ },
+ "expiresAt": "2026-12-05T16:00:00.000Z",
+ "csrfToken": "opaque-session-bound-token"
+}
+```
+
+### 3. MFA API
+
+| Method | Path | Auth context | Perilaku |
+|---|---|---|---|
+| POST | `/api/v1/auth/mfa/enroll` | Full session + rate limit | Start TOTP enrollment; secret shown once |
+| POST | `/api/v1/auth/mfa/enroll/verify` | Full session + rate limit | Verify enrollment; issue recovery codes once |
+| POST | `/api/v1/auth/mfa/verify` | MFA_PENDING challenge + rate limit | Consume matched TOTP counter and promote current session |
+| POST | `/api/v1/auth/mfa/recovery` | MFA_PENDING challenge + rate limit | Consume one recovery code and promote current session |
+| POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
+| POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
+
+`MFA_PENDING` sessions hanya diterima oleh dua challenge endpoints; ordinary Admin routes menolaknya. Endpoint self-service `POST /auth/password/change` mengikuti kontrak dan harus menggunakan session, step-up, CSRF, audit, serta password policy yang ditetapkan [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+
+### 4. Authorization
+
+- `SessionAuthGuard` memverifikasi cookie terhadap session hash, expiry, revocation, dan status user.
+- `RequirePermissions(...)` mendeklarasikan permission code pada controller/handler.
+- `PermissionsGuard` mewajibkan seluruh permission yang diminta tersedia pada effective permission set user.
+- Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
+- Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
+- Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` deployment-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
+- Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap deployment-managed. Kontrak baca katalog/assignment serta grant/revoke role `ADMIN` memakai `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent sesuai .
+- Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
+
+### 5. Request security dan audit
+
+- API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan request ID yang diterbitkan server pada header `X-Request-Id`.
+- `CORS_ORIGINS` adalah allowlist origin eksplisit dan wajib terisi pada production; deployment wajib memberikan origin web konkret dan menolak entry `null`, wildcard, atau malformed. Setiap browser unsafe request wajib exact allowlisted Origin; Referer hanya fallback jika Origin tidak ada. Cookie-authenticated/capability mutation juga wajib `X-CSRF-Token` yang terikat pada cookie capability/session. Bootstrap request tanpa cookie authority sebelumnya (login, pembuatan checkout context Open Trip, dan pembuatan PrivateTripRequest) memakai exact Origin/Referer + rate limit/anti-abuse; response sukses menerbitkan cookie dan token untuk mutasi berikutnya. Safe GET/HEAD/OPTIONS tidak boleh mengubah state. Machine-to-machine provider callback diklasifikasikan terpisah dan memakai provider authentication; middleware Origin/CSRF browser harus dipisahkan dari provider callback sebelum callback diaktifkan.
+- Login success/denial dan logout menulis `AuditEvent` dalam transaksi yang sama dengan perubahan session jika relevan.
+- Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
+- Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
+
+#### 5.1 Kontrak synchronizer CSRF token
+
+- Header kanonis adalah `X-CSRF-Token`; token dikirim hanya pada unsafe browser mutation yang memakai session/capability cookie. Token harus cocok dengan cookie authority pada request yang sama, diverifikasi constant-time, tidak boleh diterima dari URL/body/query, dan tidak pernah dicatat ke log/audit/analytics. Response yang menerbitkan token menggunakan `Cache-Control: no-store` dan `Vary: Cookie, Origin`.
+- Admin: `POST /auth/login` adalah origin-only bootstrap karena belum ada session cookie. Response no-store mengembalikan `csrfToken` yang terikat pada session cookie baru, termasuk `MFA_PENDING`. `POST /auth/mfa/verify` dan `/auth/mfa/recovery` wajib mengirim token challenge tersebut; setelah autentikasi berhasil, session cookie dirotasi/dipromosikan dan response menerbitkan token baru untuk full session. `GET /auth/me` mengembalikan token aktif agar tab yang reload dapat melanjutkan; token konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan. Logout/session revoke/session rotation menginvalidasi token lama.
+- Public Open Trip: `POST /public/checkout/contexts` tanpa cookie checkout yang ada adalah origin-only bootstrap; response menetapkan cookie context dan mengembalikan `csrfToken` yang terikat pada cookie tersebut. `POST /public/bookings` memakai cookie context + token tersebut.
+- Public Private Trip: `POST /public/private-trip-requests` adalah origin-only bootstrap; response menetapkan `PublicPrivateTripRequestAccessGrant` dan mengembalikan token terikat pada grant. `GET /public/private-trip-requests/current` mengembalikan token yang sama secara no-store untuk pemulihan setelah reload. Pembuatan checkout context/accept/decline untuk Offer memakai token terikat pada Request grant; acceptance juga memerlukan checkout context cookie yang terikat pada Offer. Setelah konversi, Request grant dicabut dan `PublicBookingAccessGrant` V1 bersifat read-only.
+- Invitation acceptance dan password reset request/confirm tidak menggunakan session cookie. Exact Origin/Referer dan rate limit berlaku pada route tersebut; invitation acceptance dan password reset confirmation memakai one-time token yang terikat pada user/operation, sedangkan reset request memberi response generik. Jangan meminta synchronizer token dari session yang belum ada.
+- Token adalah nilai opaque yang dihasilkan server menggunakan dengan key khusus CSRF per instalasi atas nama cookie + raw cookie secret; token tidak disimpan plaintext. Secret CSRF terpisah dari encryption/provider secrets. Perbandingan constant-time. Token hanya berada di memory frontend. Rotasi/revocation cookie authority otomatis menginvalidasi token lama.
+
+#### 5.2 Kepemilikan CSRF dan route coverage
+
+Kontrak synchronizer-token berlaku pada seluruh cookie-authenticated mutation; endpoint bootstrap tanpa cookie authority memakai exact Origin/Referer dan rate limit sesuai §5.1. Matriks route, positive/negative ID skenario pengujian, serta acceptance coverage dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) `SecuritySpecification.md` dan [Pengujian dan Rilis](../testing/TestingAndRelease.md) `TestingAndRelease.md`; status penerapan guard dan hasil verifikasi per route hanya dicatat pada T.
+
+### 6. Batas kepemilikan
+
+Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged recovery dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). ID skenario pengujian, positive/negative route acceptance, dan release gate berada pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source/test evidence, exact SHA, dan tanggal verifikasi berada pada tracker T. Appendix ini mempertahankan endpoint IAM, auth context, dan permission contract untuk integrasi API.
+
+## Booking, Private Trip, Pembayaran, dan Refund
+
+> Bagian ini menetapkan kontrak API Booking, Private Trip, Payment, Cancellation, dan Refund. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
+
+### 1. Aturan umum
+
+- Mutasi public wajib `Idempotency-Key`; key terikat scope dan hash payload. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan conflict.
+- Mutasi Admin yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` juga harus mengirim `Idempotency-Key`. Fresh MFA step-up tidak menggantikan idempotency; key tidak boleh digunakan ulang dengan payload berbeda.
+- Booking reference, Offer code, UUID, atau URL token bukan bukti otorisasi. Setiap akses ke resource Booking/pembayaran privat memerlukan access context yang diverifikasi; endpoint konten publik tetap dapat dibaca tanpa sesi pelanggan.
+- Booking snapshot membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan master tidak mengubah Booking lama.
+- Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
+- Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
+- PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah fakta domain terpisah. PaymentSubmission/PaymentVerification tetap capability generik untuk metode manual pada instalasi lain, tetapi tidak digunakan pada NUN V1 Midtrans.
+- Kebijakan pembatalan/refund peserta mengikuti keputusan Owner 9 Desember 2026 dan harus dievaluasi dari snapshot policy serta jumlah yang telah dibayar untuk peserta terkait.
+- V1 tidak menyediakan formulir permintaan refund publik. Pelanggan menghubungi Admin melalui kanal resmi; Admin mencatatnya di Dashboard.
+
+### 2. Open Trip Booking
+
+#### 2.0 Konteks checkout anonim dan input data peserta
+
+| Metode & path | Aktor | Permintaan | Respons | Aturan |
+|---|---|---|---|---|
+| POST `/public/checkout/contexts` | Publik; dibatasi rate | Header `Idempotency-Key`; `checkoutKind`, typed target (`departureId` atau `privateTripOfferId`), `participantCount`; bila target Private Trip, Request grant cookie + `X-CSRF-Token` | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly dan mengembalikan `csrfToken` hanya untuk Open Trip bootstrap | Open Trip tanpa cookie capability sebelumnya adalah origin-only bootstrap; token terikat cookie context. Private Trip Offer memerlukan Request grant dan token yang terikat pada grant tersebut. Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
+| Tidak ada endpoint input NIK | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1; NIK dikirim sebagai field teks pada payload peserta |
+
+
+Checkout context adalah state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang tidak dapat diubah; perubahan salah satunya mewajibkan pencabutan context lama dan pembuatan context baru. Credential cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Open Trip context bootstrap yang belum memiliki cookie authority sebelumnya memakai exact Origin/Referer, rate limit, anti-abuse, dan Idempotency-Key; response no-store mengembalikan `csrfToken` yang terikat pada cookie context. `POST /public/bookings` mengirim token itu melalui `X-CSRF-Token`. Untuk Private Trip Offer, context creation dan acceptance memakai `X-CSRF-Token` yang terikat pada `PublicPrivateTripRequestAccessGrant`, karena grant Request adalah capability utama; checkout context tetap wajib sebagai binding Offer/participant slots. Semua mutasi cookie-capability memvalidasi token + Origin/Referer. Penerimaan Private Trip juga memerlukan akses penerima Offer yang telah diverifikasi; cookie context saja tidak memberi wewenang menerima Offer.
+
+Lifecycle checkout context hanya mengelola context dan slot peserta. Tidak ada proses unggah, pemindaian, atau penyimpanan foto KTP pada V1.
+
+#### 2.1 Membuat Booking
+
+| Metode & path | Aktor / permission | Permintaan | Respons |
+|---|---|---|---|
+| POST `/public/bookings` | Public; rate-limited; cookie checkout context valid (ACTIVE untuk pembuatan pertama atau COMPLETED hanya untuk replay idempotent identik) | Header `Idempotency-Key` + `X-CSRF-Token`; body di bawah | Booking reference, status awal, ringkasan snapshot harga/kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie` |
+
+Kontrak request:
+
+```json
+{
+ "travelProductId": "uuid",
+ "departureId": "uuid",
+ "pricePackageId": "uuid",
+ "meetingPointId": "uuid",
+ "booker": {
+ "fullName": "Nama pemesan",
+ "email": "pemesan@email.com",
+ "phone": "081234567890"
+ },
+ "participantCount": 1,
+ "participants": [
+ {
+ "fullName": "Nama Peserta",
+ "dateOfBirth": "1998-05-12",
+ "nik": "<16-digit NIK sent over TLS; encrypted by server>",
+ "gender": "FEMALE",
+ "phone": "081234567891",
+ "registeredAddress": "Alamat terdaftar untuk kebutuhan SIMAKSI",
+ "hikingBookingCode": "",
+ "checkoutParticipantSlotId": "uuid",
+ "healthNotes": null,
+ "emergencyContact": { "name": "Kontak Darurat", "relationship": "Orang Tua", "phone": "081234567892" }
+ }
+ ],
+ "bookerAttestation": true,
+ "addOns": [
+ { "addOnId": "uuid", "quantity": 1 }
+ ],
+ "paymentPlan": "FULL"
+}
+```
+
+Aturan:
+- Tidak ada `participantConfirmation` pada setiap peserta. Satu `bookerAttestation` pada level checkout/Booking menyatakan bahwa Booker telah mengumpulkan dan memasukkan data rombongan dengan benar untuk keperluan pemesanan/perizinan. Server membuat timestamp dan menyimpan versi teks; browser hanya mengirim deklarasi boolean, bukan timestamp. Ini bukan bukti bahwa peserta sendiri mengisi/meninjau data atau verifikasi identitas.
+- Checkout V1 menerapkan eligibility WNI-only. Tidak ada `region`/nationality field, nationality selector, passport field, atau WNA flow pada payload V1. Kebijakan ini tidak boleh dijadikan constraint permanen pada identity model; dukungan WNA kelak memerlukan identity-document abstraction dan perubahan API/schema yang additive.
+- Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
+- `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §2.3 harus disediakan. Booker boleh mengisi seluruh object peserta dalam satu sesi checkout; tidak ada pengisian atau konfirmasi individual oleh peserta.
+- `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
+- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
+- Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
+- Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
+- FULL = satu tahap pembayaran atas grand total sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §2.5.
+- DEPOSIT_AND_BALANCE = satu pembayaran awal dan satu kali pelunasan sebesar collectibleBalance peserta ACTIVE sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §2.5. Backend menghitung `depositAmount` dari trusted gross Booking total; client hanya memilih payment plan dan tidak mengirim `depositPercentage` atau `depositAmount`. Tidak ada nominal bebas atau payment plan tambahan. Peserta CANCELLED/FORFEITED dikeluarkan dari collectibleBalance; unpaid share CANCELLED tidak dialihkan ke peserta lain dan paid-share CANCELLED mengikuti refund policy snapshot [Aturan Bisnis](../business/BusinessRules.md).
+- Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
+- Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, OTP, atau unggahan foto KTP. NIK dikirim sebagai string dan dilindungi sebagai PII.
+
+Contoh response:
+
+```json
+{
+ "bookingReference": "",
+ "status": "PENDING_PAYMENT",
+ "participantCount": 1,
+ "participantSummary": {
+ "requiredCount": 1,
+ "completedCount": 1
+ },
+ "currency": "IDR",
+ "grandTotal": "1000000.00",
+ "paymentObligation": {
+ "paymentPlan": "DEPOSIT_AND_BALANCE",
+ "amountDue": "1000000.00",
+ "depositPercentage": 50,
+ "depositAmount": "500000.00",
+ "balanceAmount": "500000.00",
+ "status": "UNPAID"
+ }
+}
+```
+
+Response tidak mengembalikan identity reference lengkap, storage key internal, URL bukti Payment, atau data peserta lain yang tidak dibutuhkan.
+
+Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [Domain Model [Model Domain](../domain/DomainModel.md)](../domain/DomainModel.md).
+
+#### 2.2 Membaca Booking
+
+| Metode & path | Aktor / permission | Permintaan | Respons | Aturan |
+|---|---|---|---|---|
+| GET `/public/bookings/{bookingReference}/summary` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | — | Ringkasan aman Booking, snapshot itinerary/Meeting Point, ringkasan tahap pembayaran | Reference saja tidak cukup |
+| GET `/admin/bookings` | `booking.read` | Query status, Departure, date range, reference, pagination | Booking summaries | PII masked by default |
+| GET `/admin/bookings/{bookingId}` | `booking.read` | — | Booking detail + snapshots | Sensitive fields require separate PII permissions |
+
+Public summary tidak boleh mengembalikan seluruh data peserta. Booker hanya melihat ringkasan Booking dan informasi pembayaran melalui cookie `PublicBookingAccessGrant` yang diterbitkan server setelah checkout berhasil; booking reference saja tidak memberi akses. Tidak ada magic link, payment link, atau OTP pelanggan. PII peserta tidak otomatis ditampilkan kepada Booker; setiap response dibatasi pada kebutuhan dan access scope. Admin melihat PII minimum sesuai permission dan scope Departure/Booking.
+
+#### 2.3 Record peserta dan checkout
+
+BookingParticipant adalah satu record per orang dengan stable `participant_reference`. Full NIK/identity reference bukan primary key dan tidak digunakan sebagai participant ID. Identity reference bila diperlukan dienkripsi; tidak dikembalikan pada response normal dan tidak dicatat di log/AuditEvent.
+
+**Semua data peserta dikumpulkan langsung pada halaman checkout website publik.** Form checkout menampilkan satu bagian untuk setiap peserta dalam satu sesi pemesanan. Payload `POST /public/bookings` membawa `participants[]`; jumlah elemen harus sama dengan `participantCount`. Setiap elemen berisi field wajib peserta, `checkoutParticipantSlotId` opaque yang diterbitkan server. Booker mengirim satu deklarasi `bookerAttestation` pada level request/checkout. Tidak ada pemeriksaan upload file identitas atau pembuatan RestrictedEvidenceRecord. NIK divalidasi dan dienkripsi sesuai kebijakan PII.
+
+Tidak ada alur participant intake terpisah: jangan membuat token undangan peserta, secure share link, email/WhatsApp delivery link, endpoint `/public/participant-intake/current`, reissue link oleh Admin, expiry/revocation token, atau OTP. Checkout context dan slot peserta hanya state teknis sementara untuk mengikat satu sesi checkout ke target dan jumlah peserta; bukan akun pelanggan, bukan link peserta, dan bukan bukti verifikasi identitas. Tidak ada upload authorization untuk dokumen identitas pada V1. Satu `bookerAttestation` pada checkout adalah pernyataan Booker atas seluruh data peserta yang diserahkan; peserta tidak melakukan konfirmasi individual.
+
+> Kontrak detail field/keamanan/transaksi: [Business Workflow [Aturan Bisnis](../business/BusinessRules.md)](../business/BusinessRules.md) dan [Domain Model [Model Domain](../domain/DomainModel.md)](../domain/DomainModel.md). Bagian ini merupakan kontrak API rancangan, bukan runtime yang telah diimplementasikan.
+
+#### Rujukan endpoint checkout context dan slot peserta
+
+Lifecycle checkout context dan slot peserta hanya didefinisikan pada §2.0. Tidak ada endpoint upload/complete/status KTP. `POST /public/bookings` didefinisikan pada §2.1 dan tidak membutuhkan file identitas.
+
+Aturan implementasi:
+- Data Pemesan dan Data Peserta adalah bagian berbeda pada checkout; Booker tetap dicatat sebagai pemesan.
+- Setiap peserta disimpan sebagai record independen. Booker dapat mengisi seluruh form peserta dalam satu checkout; setiap peserta tidak perlu mengisi atau mengonfirmasi sendiri.
+- Backend memvalidasi kelengkapan dan jumlah data peserta sebelum membuat Booking. Jangan membuat placeholder BookingParticipant dengan `full_name` kosong.
+- Setiap peserta memiliki stable opaque reference. NIK tidak pernah menjadi primary key.
+- NIK ditangani sebagai PII sensitif: enkripsi saat tersimpan, masking, cakupan permission yang sempit, access logging, dan redaksi audit/log. Foto KTP tidak dikumpulkan atau disimpan.
+- Tidak ada batas ukuran/MIME atau scanner untuk foto KTP karena V1 tidak menerima unggahan foto/scan KTP.
+- Additional mountain/permit-specific documents hanya ditambahkan bila ada persyaratan resmi yang terverifikasi.
+
+**Kebijakan kelayakan identitas:** checkout NUN V1 hanya menerima peserta WNI. Ketentuan ini harus disampaikan dengan jelas pada checkout; payload tidak mengumpulkan field `region`, nationality, country, atau passport. Pengumpulan NIK/KTP saja tidak boleh dinyatakan sebagai bukti bahwa kewarganegaraan telah diverifikasi. Kebijakan WNI-only merupakan kebijakan instalasi NUN, bukan pembatas permanen pada database Core. Dukungan WNA di masa depan harus menambahkan model/kontrak dokumen identitas secara aditif (termasuk jenis dokumen dan negara penerbit), bukan menjadikan NIK sebagai kunci identitas universal. Timestamp dan versi Booker-level checkout attestation dibuat oleh server; client hanya mengirim pernyataan dan tidak boleh menentukan timestamp. NIK disimpan sebagai string (bukan JSON number) agar angka nol di depan tidak hilang; server memvalidasi tepat 16 digit sebelum enkripsi. Kosakata `gender` V1 dikendalikan DB CHECK: `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Pemetaan izin khusus tujuan diperiksa saat onboarding tujuan. `POST /public/bookings` mewajibkan `bookerAttestation: true`; server menyimpan `data_attested_by_booker=true`, `data_attested_at`, dan `attestation_text_version='booker-group-data-v1'` pada Booking.
+
+Schema decision:
+- checkout dan identitas peserta lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
+- Kontrak schema checkout dan identitas peserta memuat field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Model tidak menyediakan tabel token participant-intake, artefak upload KTP, atau guard KTP-specific pada NUN V1; detail fisik dan migration berada pada [Database Schema](../database/DatabaseSchema.md).
+- Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md).
+
+### 3. Private Trip Request dan Offer
+
+#### 3.1 Membuat Request
+
+| Metode & path | Aktor | Permintaan | Respons | Invariant |
+|---|---|---|---|---|
+| POST `/public/private-trip-requests` | Public; rate-limited; exact Origin/Referer; Idempotency-Key; origin-only bootstrap tanpa cookie grant sebelumnya | `travelProductId`, `requestedStartDate`, `requestedEndDate?`, `participantCount`, `booker`, `requirements` | Request reference/status; cookie `PublicPrivateTripRequestAccessGrant` melalui `Set-Cookie`; `csrfToken` opaque dalam response no-store, terikat pada grant | Tidak membuat Booking, Departure allocation final, atau PaymentObligation; grant/token tidak dikembalikan sebagai credential URL atau field selain token CSRF yang disimpan memory-only |
+
+Request fields:
+- `booker.fullName` wajib; email/phone sesuai contact policy.
+- `requirements` adalah structured JSON dengan schema version/allowlist; bukan arbitrary executable content.
+- Request status awal SUBMITTED.
+- Private Trip Request bukan Booking dan tidak menahan kapasitas Departure. Kapasitas GROUP dialokasikan saat Offer diterima dan Booking dikonversi secara atomik; tidak ada temporary capacity hold pada Request V1.
+- Server membuat request-scoped access grant acak minimum 256-bit, menyimpan hash saja, dan mengirim cookie Secure/HttpOnly/SameSite=Lax melalui response. Cookie tidak boleh masuk JSON, URL, log, atau analytics.
+- Grant berlaku untuk satu Request saja, masa berlaku maksimum 180 hari, dapat dicabut, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking menggunakan `PublicBookingAccessGrant` yang terpisah.
+- Kehilangan cookie tidak dipulihkan dengan akun pelanggan, OTP, magic link, atau participant-intake link. Pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang diaudit; tidak ada transfer grant otomatis ke perangkat lain.
+
+#### 3.2 Akses publik Request dan Offer
+
+| Metode & path | Akses | Response | Aturan |
+|---|---|---|---|
+| GET `/public/private-trip-requests/current` | Cookie `PublicPrivateTripRequestAccessGrant` valid | Ringkasan Request dan status | Hanya Request yang terikat pada grant; mengembalikan `csrfToken` terikat pada grant dengan `Cache-Control: no-store`; tidak mengembalikan PII peserta atau data internal Admin |
+| GET `/public/private-trip-requests/current/offers` | Cookie grant valid | Daftar Offer revision yang ditujukan kepada Request | Hanya Offer milik Request yang sama; hanya field customer-facing |
+| GET `/public/private-trip-requests/current/offers/{offerReference}` | Cookie grant valid | Detail Offer SENT yang masih dapat dilihat | `offerReference` hanya locator; cookie tetap wajib; draft/internal notes tidak pernah dikembalikan |
+
+Cookie request-scoped tidak memberi akses ke Booking atau PII peserta. Setiap mutasi memvalidasi Origin/Referer, `X-CSRF-Token` yang terikat pada Request grant, rate limit, status Request/Offer, dan idempotency. `GET /public/private-trip-requests/current` mengembalikan token yang sama secara no-store agar UI dapat pulih setelah reload; token disimpan hanya di memory. Offer revision yang sudah SENT immutable. Tidak ada endpoint publik yang dapat mencari Request berdasarkan email/nomor telepon atau melakukan enumeration. Setelah acceptance, Request grant dicabut; `PublicBookingAccessGrant` hanya memberi read access pada V1 dan tidak memerlukan CSRF token sampai ada unsafe mutation endpoint.
+
+#### 3.3 Pengelolaan Request dan Offer oleh Admin
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/private-trip-requests` | `booking.private_trip.read` | Filters/status/pagination | Request summaries |
+| GET `/admin/private-trip-requests/{requestId}` | `booking.private_trip.read` | — | Request + Offer revisions |
+| POST `/admin/private-trip-requests/{requestId}/close` | `booking.private_trip.close` + fresh MFA step-up | `targetStatus` (`CANCELLED` atau `CLOSED` sesuai lifecycle), `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Request terminal; seluruh grant aktif dicabut dan seluruh Offer revision DRAFT/SENT menjadi WITHDRAWN secara atomik; acceptance yang berlomba diserialisasi oleh parent Request lock |
+| POST `/admin/private-trip-requests/{requestId}/offers` | `booking.private_trip.offer` | `Idempotency-Key`; Schedule, participantCount, Meeting Point, itinerary snapshot, lines, currency, validity | DRAFT Offer revision |
+| PUT `/admin/private-trip-offers/{offerId}` | `booking.private_trip.offer` | `Idempotency-Key`; mutable DRAFT fields | Updated DRAFT revision |
+| POST `/admin/private-trip-offers/{offerId}/send` | `booking.private_trip.offer` + step-up per policy | `expectedUpdatedAt`, `Idempotency-Key` | SENT immutable Offer |
+| POST `/admin/private-trip-offers/{offerId}/withdraw` | `booking.private_trip.offer` | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | DRAFT/SENT Offer menjadi WITHDRAWN; snapshot komersial tidak diubah |
+
+Offer payload:
+- `travelProductId` harus sama dengan product pada Request.
+- `participantCount` adalah jumlah yang disepakati dalam Offer; tidak otomatis sama dengan jumlah yang diminta customer.
+- `proposedStartAt` dan `proposedEndAt` wajib berpasangan dan valid saat SENT.
+- `meetingPointId` dan `meetingPointSnapshot` wajib berpasangan; snapshot menyimpan nama/alamat/instruksi yang disepakati.
+- `itinerarySnapshot` wajib lengkap saat SENT, termasuk untuk custom itinerary.
+- `lines[]`: `lineCategory`, `description`, `quantity`, `unitAmount`, `sortOrder`; server menghitung `lineTotal`, subtotal, discount, grand total.
+- Line category allowlist: TRIP_SERVICE, TRANSPORT, LODGING. TRANSPORT boleh dipakai untuk format perjalanan apa pun sesuai itinerary; LODGING hanya sebagai komponen Private Trip Camping.
+- Currency, product, schedule, participant count, Meeting Point, itinerary, line items, total dan terms dibekukan ketika Offer SENT.
+- Perubahan material setelah SENT membuat revision baru; SENT revision tidak diedit.
+
+#### 3.4 Menerima/menolak Offer
+
+| Metode & path | Aktor | Permintaan | Respons | Aturan |
+|---|---|---|---|---|
+| POST `/public/private-trip-offers/{offerReference}/accept` | Cookie `PublicPrivateTripRequestAccessGrant` valid + `X-CSRF-Token` terikat pada grant + checkout context yang terikat pada Offer; Idempotency-Key | Acceptance, `participants[]` dengan slot refs, payment plan, satu Booker-level checkout attestation | Booking reference, Departure reference, ringkasan kewajiban pembayaran; cookie `PublicBookingAccessGrant` melalui `Set-Cookie`; Request grant dicabut | Konversi atomik |
+| POST `/public/private-trip-offers/{offerReference}/decline` | Cookie `PublicPrivateTripRequestAccessGrant` valid + `X-CSRF-Token` terikat pada grant; Idempotency-Key | Optional reason | Offer status | Offer revision terminal |
+
+**Kontrak akses Private Trip:** pelanggan membaca Request/Offer melalui cookie `PublicPrivateTripRequestAccessGrant` yang dibuat saat Request dikirim. `offerReference` hanya locator dan tidak pernah menjadi credential. Cookie dibatasi pada satu Request, disimpan hash-only di server, dikirim melalui `Set-Cookie`, dan tidak pernah dikembalikan pada JSON/URL/log. Response create dan `GET /public/private-trip-requests/current` mengembalikan `csrfToken` no-store yang terikat pada grant; semua mutasi Offer mengirimnya di `X-CSRF-Token`. Tidak ada akun pelanggan, OTP, magic link, atau participant-intake link. Penerimaan Offer memerlukan cookie Request yang valid dan checkout context yang terikat pada Offer yang sama; setelah konversi, akses pelanggan beralih ke `PublicBookingAccessGrant` read-only.
+
+Penerimaan penawaran dilakukan melalui halaman checkout/penerimaan penawaran pada website NUN. Pelanggan meninjau Offer yang disepakati, mengisi Data Pemesan dan satu formulir langsung untuk setiap peserta, memilih FULL atau DP, lalu mengirim seluruh data peserta melalui satu Booker-level checkout attestation. Proses penerimaan secara atomik memvalidasi Request/Offer/penerima/kedaluwarsa, membuat atau menetapkan Departure, membuat Booking dan satu BookingParticipant untuk setiap peserta, menyimpan snapshot, alokasi kapasitas GROUP, dan PaymentObligation, kemudian mengubah Offer menjadi ACCEPTED dan Request menjadi CONVERTED. Halaman penerimaan terlebih dahulu membuat checkout context yang terikat pada `privateTripOfferId` tersebut; setiap participant slot terikat pada context itu. Request penerimaan wajib membawa cookie context HttpOnly yang sesuai beserta referensi slot setiap peserta. Jumlah peserta yang dikirim harus sama dengan `participant_count` Offer yang tidak dapat diubah; validasi NIK dan idempotency sama dengan Open Trip. Tidak ada KTP upload intent, claim Restricted Evidence KTP, atau hasil scan KTP. Pelanggan tetap berada di website NUN untuk melihat instruksi dan status pembayaran Midtrans; pelanggan tidak mengunggah foto struk, screenshot QRIS, bukti transfer, atau file pembayaran lain. Tidak ada payment link atau participant intake link terpisah. Satu Request hanya dapat memiliki satu Offer yang diterima dan satu Offer hanya dapat menghasilkan satu Booking. Unit kapasitas GROUP adalah satu unit per rombongan Private Trip; `participant_count` tetap dicatat terpisah untuk manifest.
+
+### 4. Kewajiban pembayaran dan instruksi
+
+#### 4.1 Kontrak kewajiban pembayaran
+
+PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat atau mengubahnya secara langsung.
+
+| Plan | amount_due | payment stages | Required amounts |
+|---|---:|---|---|
+| FULL | Grand total | FULL | Nilai penuh sesuai policy [Aturan Bisnis](../business/BusinessRules.md) |
+| DEPOSIT_AND_BALANCE | Grand total (gross snapshot) | DEPOSIT lalu BALANCE | Satu pembayaran DEPOSIT agregat sesuai rasio policy [Aturan Bisnis](../business/BusinessRules.md); BALANCE sebesar collectibleBalance peserta ACTIVE setelah lifecycle peserta diterapkan |
+
+- Satu PaymentObligation untuk setiap Booking; pembayaran dinilai terhadap grand total agregat Booking, bukan per BookingParticipant.
+- Untuk `DEPOSIT_AND_BALANCE`, request hanya memilih `paymentPlan=DEPOSIT_AND_BALANCE`; backend menghitung `depositAmount` sesuai rasio policy [Aturan Bisnis](../business/BusinessRules.md). Client tidak mengirim `depositPercentage` atau `depositAmount`. Untuk `FULL`, `depositPercentage` tidak dikirim.
+- Provider menerima satu nominal agregat per tahap pada tingkat Booking. Setelah transaksi terverifikasi, sistem membuat alokasi internal nominal transaksi tersebut ke setiap peserta berdasarkan snapshot komponen harga dan jadwal pembayaran peserta. Alokasi harus deterministik, menggunakan satuan minor mata uang, aturan pembulatan largest-remainder dengan urutan peserta stabil, serta menjaga jumlah seluruh alokasi sama persis dengan nominal transaksi agregat. Alokasi bukan transaksi provider individual dan tidak mencatat siapa yang mengirim uang.
+- PaymentTransaction memiliki keunikan pada pasangan `(payment_obligation_id, payment_stage)`.
+- FULL bersifat eksklusif terhadap DEPOSIT/BALANCE.
+- Tidak ada cicilan tahap ketiga.
+- Masa berlaku transaksi Midtrans awal FULL/DEPOSIT/BALANCE mengikuti expiry yang dikonfigurasi dan dikembalikan provider setelah merchant onboarding. Runtime expiry dan field provider-specific dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`; API hanya mengekspos expiry yang sudah diverifikasi. Jangan mengarang TTL lokal.
+- Jika provider menyatakan transaksi expired, backend memeriksa status terkini melalui callback tervalidasi/Get Status. Booking menjadi EXPIRED dan CapacityAllocation dilepas tepat satu kali secara atomik/idempoten hanya setelah expiry provider terkonfirmasi dan tidak ada transaksi sukses sebelum expiry. Callback terlambat tidak otomatis berarti pembayaran terlambat; timestamp transaksi provider yang terautentikasi menjadi dasar rekonsiliasi.
+- Deadline pelunasan dan expiry transaksi provider adalah dua kontrak berbeda; deadline bisnis dimiliki [Aturan Bisnis](../business/BusinessRules.md) §2.9 dan expiry provider dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`.
+- Countdown pada browser hanya presentasi; status provider, timestamp provider, dan state backend adalah sumber kebenaran. Browser tidak dapat mengirim timestamp atau status expiry sebagai bukti pembayaran.
+- Status `PaymentObligation` diturunkan dari agregat `PaymentTransaction` yang diakui terhadap gross `amount_due` snapshot; client tidak dapat mengaturnya. `UNPAID` berarti belum ada dana yang diakui; `PARTIALLY_PAID` berarti agregat dana yang diakui lebih besar dari nol tetapi masih di bawah gross `amount_due`; `PAID` berarti agregat dana yang diakui telah memenuhi gross `amount_due`. Status ini bukan ukuran `collectibleBalance` setelah lifecycle peserta berubah. Status Booking merupakan lifecycle terpisah: Booking dapat berstatus `CONFIRMED` sementara PaymentObligation masih `PARTIALLY_PAID` dan saldo masih harus dilunasi.
+
+
+#### 4.1.1 Gross obligation vs collectible balance
+
+`PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal instruksi dan transaksi BALANCE harus sama persis dengan collectibleBalance saat ini. Instruksi lama harus direvoke/supersede bila nilai berubah.
+
+#### 4.2 Membaca alokasi pembayaran per peserta
+
+Ledger alokasi adalah proyeksi internal dari transaksi provider agregat. Endpoint ini tidak membuka atau mengubah transaksi provider dan hanya tersedia bagi staf yang memiliki permission khusus.
+
+| Metode & path | Permission | Response | Aturan |
+|---|---|---|---|
+| GET `/admin/bookings/{bookingId}/payment-allocations` | `payment.allocation.read` | Ringkasan per peserta: `participantReference`, `amountDue`, `paidAmount`, `remainingAmount`, `refundableCeiling`, `forfeitedAmount`, dan rincian alokasi per tahap/transaksi sumber | Scope wajib pada Booking; tidak mengembalikan NIK; total alokasi harus dapat direkonsiliasi ke PaymentTransaction dan PaymentObligation |
+| POST `/admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `Idempotency-Key`; `paymentTransactionReference`, `sourceReference`, `reason`, `adjustments[]` berisi minimal dua `participantReference` berbeda dan `amountDelta` bertanda | Hanya untuk menyelesaikan exception rekonsiliasi; server membuat `adjustmentBatchId`; total delta dalam satu batch wajib nol, seluruh peserta harus berasal dari transaksi/Booking yang sama, saldo net tidak negatif dan tidak boleh turun di bawah source_amount Refund aktif yang telah dikomitmenkan; append-only, atomik, idempoten, wajib audit |
+
+Aturan ledger:
+- Satu transaksi provider terverifikasi menghasilkan satu set alokasi internal peserta yang jumlahnya sama persis dengan nominal transaksi sumber.
+- Komponen harga yang melekat pada peserta dialokasikan langsung. Komponen bersama tingkat Booking dibagi proporsional berdasarkan subtotal peserta sebelum pembulatan.
+- Perhitungan memakai satuan minor mata uang dan largest-remainder; tie-breaker stabil menggunakan `BookingParticipant.id`.
+- Underpayment/overpayment yang belum diakui tidak menghasilkan alokasi. Dana dicatat sebagai exception/unapplied receipt sampai Admin menyelesaikan rekonsiliasi.
+- Koreksi hanya melalui batch adjustment append-only yang memindahkan nominal antar peserta pada transaksi yang sama; jumlah delta satu batch wajib nol sehingga total alokasi tetap sama dengan transaksi sumber. Batch memerlukan aktor, alasan, source reference, permission, step-up, idempotency, dan audit; saldo net peserta tidak boleh negatif.
+- Ledger ini tidak berarti provider menerima pembayaran terpisah dari setiap peserta dan tidak mengidentifikasi siapa yang mengirim dana.
+
+#### 4.3 Menampilkan instruksi transaksi Midtrans
+
+Halaman pembayaran berada di website NUN dan terikat pada Booking. Pelanggan tetap berada di website NUN untuk memilih metode Midtrans yang tersedia pada akun merchant, melihat instruksi/provider display data, dan memeriksa status. Tidak ada payment link terpisah, hosted checkout redirect eksternal, atau referensi rekening transfer manual pada alur pelanggan V1.
+
+| Metode & path | Aktor | Response | Aturan |
+|---|---|---|---|
+| GET `/public/bookings/{bookingReference}/payment-instructions` | Cookie `PublicBookingAccessGrant` valid untuk Booking tersebut | `bookingStatus`, `paymentProvider=MIDTRANS`, payment stage, nominal/currency, status transaksi, provider reference, payment method, provider-specific display instructions, dan `providerExpiresAt` bila tersedia | Reference saja tidak cukup. Hanya allowlisted display data yang boleh dikembalikan; jangan mengembalikan secret, Server Key, Signature Secret Key, raw provider payload, atau internal storage/reference. |
+| GET `/admin/payments/obligations/{obligationId}` | `payment.obligation.read` | PaymentObligation, recognized transactions, outstanding/collectible balance sesuai scope | Read-only; PII tetap masked dan tidak ada provider secret. |
+
+Ketentuan:
+- Provider display instructions adalah projection yang dibuat backend dari response Midtrans yang tervalidasi/terikat pada order. Field spesifik dapat berbeda menurut QRIS, Virtual Account, atau e-Wallet; adapter hanya memetakan field yang diperlukan UI dan tidak meneruskan raw response provider.
+- `PaymentInstruction.provider_expires_at` mengikuti expiry transaksi yang dikonfigurasi/dikembalikan Midtrans dan diverifikasi. Kolom legacy `valid_until` tidak digunakan sebagai expiry provider NUN V1; detail runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`.
+- Bila provider tidak mengembalikan expiry, API tidak membuat TTL lokal sendiri. UI menampilkan status yang tersedia tanpa menghitung deadline palsu.
+- Jika provider menyatakan transaksi expired, backend merekonsiliasi Get Status dan menerapkan lifecycle Booking/CapacityAllocation sesuai [Aturan Bisnis](../business/BusinessRules.md)/[Model Domain](../domain/DomainModel.md). Late webhook dibandingkan dengan timestamp transaksi provider yang terautentikasi.
+- Admin hanya dapat melakukan rekonsiliasi atas dana nyata yang dapat diverifikasi melalui dashboard/API provider atau mutasi bank yang sah. Screenshot, klaim transfer, timestamp browser, dan unggahan pelanggan bukan bukti penerimaan dana.
+- Exact provider response mapping, payment method availability, merchant credentials, expiry configuration, webhook, and settlement behavior wajib diverifikasi saat onboarding Midtrans. Jangan mengklaim metode aktif sebelum konfigurasi dan sandbox/staging tests berhasil.
+
+#### 4.4 Pembayaran otomatis melalui Midtrans — NUN V1
+
+NUN V1 menggunakan Midtrans sebagai jalur pembayaran pelanggan. Pelanggan tidak mengunggah foto struk, screenshot QRIS, bukti transfer, atau file pembayaran lain. Tidak ada endpoint publik `payment-proof-upload-intents`, `payment-submissions`, atau akses binary `PAYMENT_PROOF` untuk checkout NUN V1.
+
+Backend membuat instruksi/transaksi provider berdasarkan PaymentObligation dan payment stage FULL, DEPOSIT, atau BALANCE. `order_id`/provider reference harus terikat pada satu Booking, PaymentObligation, dan stage; nominal/currency ditentukan backend dan tidak pernah diterima sebagai nilai otoritatif dari browser.
+
+Notifikasi provider diproses melalui adapter Midtrans terautentikasi dengan kontrak berikut:
+- Endpoint notification adalah exact machine-to-machine route per instalasi, hanya HTTPS, tanpa redirect, tanpa Admin cookie/session, dan tanpa CORS credentials. Route ini tidak membutuhkan Origin/Referer; sebelum callback adapter aktif, global browser-origin middleware harus diubah menjadi route-classified policy sehingga hanya exact callback route ini dikecualikan dari browser CSRF/Origin gate. Tidak boleh ada broad `/webhooks/*` atau all-POST bypass. Handler wajib memverifikasi `signature_key` menggunakan Signature Secret Key Midtrans dan constant-time comparison. Jangan mencatat atau mengembalikan secret/signature mentah. Signature Secret Key adalah credential khusus untuk verifikasi notifikasi; jangan menganggap Server Key sebagai pengganti otomatis. Rotasi secret memakai dual-configuration window yang terkontrol: deploy secret baru, verifikasi traffic dengan secret baru, lalu revoke secret lama; secret disimpan di secret manager dan tidak pernah di database bisnis/log.
+- Verifikasi signature dilakukan sebelum menerima event sebagai fakta dana. Cocokkan merchant/provider environment, `order_id` yang dibuat server, `transaction_id`, gross amount, currency, payment type, status code, transaction status, fraud status bila ada, serta timestamp/status provider terhadap PaymentInstruction yang terikat. Status sukses hanya mengikuti status/fraud combination yang diizinkan Midtrans untuk metode terkait; `pending`, `expire`, `cancel`, `deny`, `refund`, atau status lain tidak boleh dipetakan menjadi paid.
+- Parser notification harus toleran terhadap field tambahan yang tidak dikenal tetapi tetap memvalidasi tipe dan keberadaan field wajib untuk keputusan bisnis. Jangan menyimpan raw body secara default; simpan hanya allowlisted normalized fields, payload digest, event/reference, signature-validation outcome, dan correlation metadata yang tidak mengandung secret/PII berlebih.
+- Claim idempotency/provider event dan unique provider transaction reference/order-stage harus atomik. Gunakan identitas event yang stabil dari provider (transaction ID + status/event version atau canonical event digest sesuai adapter); jangan memakai waktu penerimaan webhook sebagai dedupe key. Duplicate yang identik menghasilkan ACK tanpa side effect; collision dengan payload/status berbeda dikarantina sebagai security/integrity anomaly.
+- Webhook handler harus mengakui penerimaan secepatnya setelah event tervalidasi dan tersimpan durable ke inbox/idempotency record; target response <5 detik. Jangan mengembalikan 2xx sebelum durable acceptance. Proses bisnis dapat dilanjutkan oleh internal worker; worker wajib memakai transaksi/lock kanonis dan idempotency yang sama. Bila durable acceptance gagal, kembalikan status non-2xx yang sesuai agar provider dapat retry; jangan mengirim redirect.
+- Event yang out-of-order tidak boleh menurunkan state yang sudah lebih maju (mis. SETTLEMENT/CAPTURE tidak boleh turun menjadi PENDING). Untuk status ambigu/out-of-order, ambil Get Status API dari Midtrans melalui server-side credential dan bandingkan dengan state provider terkini sebelum mutasi. Get Status response juga harus diverifikasi sebagai respons provider yang terautentikasi dan dicocokkan dengan order/transaction ID, merchant, amount, currency, serta environment. Credential/signature verification untuk Get Status memakai Server Key sesuai kontrak API Midtrans dan tetap terpisah dari Signature Secret Key khusus notification; jangan memakai satu credential sebagai pengganti yang lain.
+- Rekonsiliasi Get Status dijalankan sebagai internal workload atau operasi Admin terbatas yang permissioned, reasoned, idempotent, dan diaudit; tidak ada endpoint publik untuk memaksa paid. Rekonsiliasi periodik menelusuri instruksi/transaksi yang masih pending/uncertain dan callback yang hilang, dengan rate limit/concurrency/backoff sesuai batas provider. Hasil rekonsiliasi tidak boleh membuat duplikasi PaymentTransaction.
+- Simpan `provider_transaction_time` dan `provider_settlement_time` terpisah bila disediakan. `PaymentTransaction.received_at` adalah waktu provider yang menunjukkan dana sukses/settled sesuai status yang diakui (gunakan settlement timestamp bila tersedia); jangan menyamakan waktu transaksi dimulai, waktu callback diterima, dan waktu settlement.
+- PaymentTransaction hanya diakui bila status provider sukses dan nominal/currency/stage cocok dengan instruksi aktif. Ketidaksesuaian, callback atas Booking EXPIRED/CANCELLED, atau status dana yang belum final masuk PaymentException/reconciliation; tidak mengaktifkan Booking atau kapasitas otomatis.
+- Provider callback tidak boleh mengirim status Booking/PaymentObligation yang akan langsung dipercaya; backend menghitung transisi dari fakta provider tervalidasi. Browser redirect/return, screenshot pelanggan, dan callback tanpa signature valid bukan bukti pembayaran.
+
+Rujukan implementasi provider: [Midtrans HTTP(S) Notification/Webhooks](https://docs.midtrans.com/docs/https-notification-webhooks), [Signature Secret Key / Access Keys](https://docs.midtrans.com/docs/access-keys), [GET Status API](https://docs.midtrans.com/docs/get-status-api-requests), dan [Best Practices to Handle Notification](https://docs.midtrans.com/reference/best-practices-to-handle-notification). Kontrak adapter harus mengikuti dokumentasi Midtrans terbaru saat onboarding; jangan hardcode retry schedule provider sebagai retry policy internal Core.
+
+#### 4.5 Rekam transaksi dan audit Finance
+
+PaymentTransaction merupakan fakta uang yang diakui dan menjadi sumber Finance CMS. Simpan referensi provider/order, stage, amount, currency, status/fakta settlement yang relevan, `received_at`, serta relasi Booking/PaymentObligation. Simpan metadata event/idempotency dan AuditEvent yang cukup untuk menelusuri callback serta hasil validasi; jangan menyimpan secret, full raw payload yang tidak diperlukan, atau PII berlebihan pada log/AuditEvent.
+
+PaymentTransactionParticipantAllocation tetap dibuat immutable oleh backend dari price snapshot dan stage. Jumlah seluruh alokasi harus sama persis dengan nominal PaymentTransaction. Finance membaca PaymentTransaction, allocation, PaymentException, Refund/Payout, dan reconciliation; Finance tidak mengubah source facts atau memutuskan status pembayaran.
+
+#### 4.6 Batas MediaAsset pembayaran
+
+`PAYMENT_PROOF` dan PaymentSubmission merupakan capability generik untuk instalasi yang secara eksplisit memakai metode pembayaran manual; keduanya tidak digunakan atau diaktifkan pada NUN V1 Midtrans. Jangan membuat MediaAsset, upload intent, atau storage object untuk bukti transaksi Midtrans. `REFUND_PROOF` tetap digunakan bila NUN melakukan refund/return-funds secara manual dan membutuhkan bukti payout yang diunggah Admin.
+
+### 5. Exception pembayaran dan rekonsiliasi dana
+
+PaymentException mencatat dana aktual yang belum dapat diakui sebagai PaymentTransaction. Hanya event provider dengan signature valid atau bukti bank/provider yang diverifikasi Admin yang dapat menjadi sumber receipt exception. Data dari browser/pelanggan bukan bukti penerimaan dana.
+
+| Metode & path | Permission | Permintaan | Respons | Aturan |
+|---|---|---|---|---|
+| GET `/admin/payment-exceptions` | `payment.exception.read` | Filter status, provider, tanggal, Booking/obligation | Daftar exception dengan nominal, mata uang, referensi provider, kode exception, status | Tidak menampilkan PII peserta; masking referensi sesuai policy |
+| GET `/admin/payment-exceptions/{exceptionId}` | `payment.exception.read` | — | Detail receipt, sumber bukti, riwayat resolusi | Scope sesuai Booking/obligation; raw payload tidak diekspos |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents` | `payment.exception.resolve` + fresh MFA step-up | Metadata file | `mediaAssetId`, `uploadIntentId`, expiry | Hanya untuk bukti pengembalian dana; server menetapkan purpose `REFUND_PROOF` + visibility `RESTRICTED` dan mengikat intent ke attempt yang sama |
+| GET `/admin/payment-exception-return-payout-attempts/{attemptId}/proof` | `payment.exception.proof.read` + fresh MFA step-up | Reason akses | Binary bukti pengembalian dana | Exception scope; audit sebelum/bersama disclosure; tidak menerima asset dari exception lain |
+| POST `/admin/payment-exceptions/applications` | `payment.exception.resolve` + fresh MFA step-up | `Idempotency-Key`; `paymentObligationReference`, `paymentStage`, `exceptionReferences[]`, `reason` | PaymentTransaction reference dan daftar aplikasi receipt | Total receipt yang dipilih harus tepat sama dengan nominal tahap; Booking/kapasitas harus eligible; atomik dan idempoten |
+| POST `/admin/payment-exceptions/{exceptionId}/return-payout-attempts` | `payment.exception.resolve` + fresh MFA step-up | `intendedAmount`, `currency`, `reason`, `Idempotency-Key` | PaymentExceptionReturnPayoutAttempt PENDING | Menyimpan intent transfer; bukan cash-out. |
+| POST `/admin/payment-exceptions/{exceptionId}/resolutions` | `payment.exception.resolve` + fresh MFA step-up | `resolutionCode` CLOSE_DUPLICATE/CLOSE_INVALID, `reason`, `Idempotency-Key` | Resolution record | Tidak menerima RETURN_FUNDS langsung; hanya untuk disposition tanpa pengembalian uang. Append-only. |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/unknown` | `payment.exception.resolve` + fresh MFA step-up | `reason`, `externalStatusReference?`, `Idempotency-Key` | Attempt UNKNOWN | Dipakai hanya ketika hasil transfer eksternal belum dapat dipastikan; tidak membuat resolution/cash-out dan menahan retry sampai verifikasi eksternal. Transition PENDING → UNKNOWN hanya sekali/idempoten. |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/succeed` | `payment.exception.resolve` + fresh MFA step-up | `payoutReference`, `uploadIntentId`, `paidAt`, `Idempotency-Key` | Attempt SUCCEEDED + PaymentExceptionResolution RETURN_FUNDS | Hanya setelah transfer berhasil; server mengklaim intent REFUND_PROOF yang CLEAN/RESTRICTED dan terikat pada payout attempt yang sama; client tidak mengirim `proofMediaAssetId`. Completion, intent claim, resolution, AuditEvent atomik. |
+| POST `/admin/payment-exception-return-payout-attempts/{attemptId}/fail` | `payment.exception.resolve` + fresh MFA step-up | `failureCode`, `failureReason`, `Idempotency-Key` | Attempt FAILED | Hanya setelah kegagalan transfer terkonfirmasi; tidak membuat resolution RETURN_FUNDS atau cash-out; retry membuat attempt baru. UNKNOWN harus diverifikasi dahulu dan tidak boleh langsung diubah menjadi FAILED tanpa bukti eksternal. |
+
+Lifecycle PaymentException, source receipt yang eligible, agregasi receipt untuk satu tahap, exact-stage matching, under/overpayment, RETURN_FUNDS, dan metrik kas dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/TransactionRules.md) §§7,13–14. Appendix ini hanya menetapkan route, permission, request, dan response API; route tidak boleh memaksa status paid atau mengubah PaymentObligation secara langsung. Proof, Restricted access, dan audit sensitif mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md); upload intent dan MediaAsset lifecycle mengikuti [Operasional Runtime](../runtime/RuntimeOperations.md).
+
+### 6. Permintaan pembatalan dan reschedule oleh pelanggan
+
+V1 tidak menyediakan formulir pembatalan/refund/reschedule publik. Pelanggan menghubungi kanal resmi NUN; Admin mencatat permintaan pembatalan atau reschedule dan menjalankan aksi yang diizinkan melalui Dashboard.
+
+| Metode & path | Permission | Permintaan | Hasil | Aturan |
+|---|---|---|---|---|
+| POST `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.create` | `Idempotency-Key`; `scopeType=BOOKING` atau `PARTICIPANT`, `participantReference` wajib untuk PARTICIPANT, `requestedByType=CUSTOMER`, `reasonCategory?`, `reason?` | Permintaan pembatalan berstatus SUBMITTED | Admin mencatat kontak pelanggan; participantReference wajib milik Booking tersebut untuk scope PARTICIPANT; replay identik mengembalikan request pertama dan payload berbeda konflik; pengajuan tidak langsung mengubah peserta/Booking |
+| GET `/admin/bookings/{bookingId}/cancellation-requests` | `booking.cancellation.review` | Filter scope/peserta opsional | Riwayat permintaan | Satu request BOOKING aktif per Booking atau satu request PARTICIPANT aktif per peserta; scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan. Pembatalan Departure oleh NUN memakai DepartureCancellationEvent/Resolution, bukan endpoint ini |
+| POST `/admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` | `booking.cancellation.review` + fresh step-up | `Idempotency-Key`; `decision` APPROVED/REJECTED, `decisionReason`, `policyEvaluationSnapshot` | Keputusan akhir permintaan | Scope PARTICIPANT hanya mengubah peserta sasaran menjadi CANCELLED; Booking/peserta lain tetap aktif. Jika seluruh peserta menjadi CANCELLED/FORFEITED, Booking.status tidak berubah otomatis dan tidak ada workflow penutupan Booking tersendiri; manifest mengecualikan semua peserta terminal dan collectibleBalance menjadi nol. Unpaid remainingAmount langsung dikeluarkan dari collectibleBalance dan tidak dialihkan; instruksi BALANCE stale direvoke/supersede atomik. Paid-share mengikuti refund policy snapshot [Aturan Bisnis](../business/BusinessRules.md) §2.7–§2.9; API tidak memiliki policy percentage sendiri. Unpaid remainder peserta CANCELLED tidak ditagih dan slot mengikuti lifecycle/forfeiture [Aturan Bisnis](../business/BusinessRules.md). Scope BOOKING yang disetujui membatalkan Booking. Tidak otomatis melepas kapasitas atau membuat payout sebelum refund disetujui; seluruh peserta terminal juga tidak menjadi pemicu pelepasan CapacityAllocation.
+| POST `/admin/bookings/{bookingId}/reschedules` | `booking.reschedule.manage` + fresh MFA step-up; Idempotency-Key | `targetDepartureId`, `reason`; Admin mencatat permintaan pelanggan yang diterima melalui kanal resmi | Departure Booking berpindah; CapacityAllocation baru dibuat dengan sequence berikutnya; snapshot harga dan pembayaran awal tetap | Seluruh Booking beserta semua peserta terdaftar dipindahkan bersama; frequency/deadline/price/availability mengikuti [Aturan Bisnis](../business/BusinessRules.md) §2.7; tanpa biaya tambahan atau refund selisih harga |
+
+Permintaan pembatalan, permintaan reschedule, dan keputusan masing-masing merupakan fakta/operasi terpisah. Request scope BOOKING dan PARTICIPANT dikunci melalui Booking row lock; request aktif lintas-scope yang tumpang tindih ditolak. Dua peserta berbeda boleh memiliki request PARTICIPANT aktif bersamaan, sedangkan duplikasi untuk peserta yang sama ditolak. Pembatalan oleh NUN pada tingkat Departure tetap menggunakan DepartureCancellationEvent/Resolution dan bukan BookingCancellationRequest. Reschedule yang diminta pelanggan dicatat Admin melalui kanal resmi dan memindahkan seluruh Booking beserta semua peserta; seluruh eligibility, frequency, deadline, price dan availability mengikuti [Aturan Bisnis](../business/BusinessRules.md) §2.7. Reschedule operator sebagai hasil pembatalan Departure oleh NUN tetap melalui resolution operator tersendiri dan mengikuti [Aturan Bisnis](../business/BusinessRules.md) §2.6; pelepasan kapasitas dan Refund tetap merupakan operasi terpisah. 
+
+### 7. Refund dan pencairan dana
+
+Refund payout proof upload intent dibatasi pada payout attempt tertentu dan membuat purpose REFUND_PROOF + visibility RESTRICTED. Upload intent terikat pada RefundPayoutAttempt tersebut dan hanya dapat di-claim satu kali; asset tidak dapat digunakan ulang untuk RefundPayout atau purpose lain. Binary read menggunakan `payment.refund.payout.proof.read` dengan step-up baru, reason, dan audit.
+
+Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke peserta yang dibatalkan dan PaymentTransaction sumber. Nominal eligible dihitung dari atribusi pembayaran peserta yang diturunkan dari price snapshot dan pembayaran agregat Booking; satu Refund dapat merujuk lebih dari satu transaksi sumber bila pembayaran DP dan BALANCE telah terjadi.
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/refunds` | `payment.refund.read` | Filters by Booking, status, date | Refund summaries |
+| POST `/admin/bookings/{bookingId}/refunds` | `payment.refund.create` | `Idempotency-Key`; `participantReference`, `paymentTransactionReferences[]`, `reason`, optional cancellation/resolution reference; setiap transaksi sumber harus memiliki alokasi untuk peserta yang sama dan masih memiliki refundable share; requested/eligible amount dihitung server dari policy snapshot dan paid-share peserta | REQUESTED Refund |
+| POST `/admin/refunds/{refundId}/decision` | `payment.refund.approve` + fresh MFA step-up | `decision` APPROVED/REJECTED, `decisionReason`, `Idempotency-Key`; tidak menerima `approvedAmount` | Refund decision; APPROVED menetapkan approved_amount sama dengan nominal eligible yang dihitung server |
+| POST `/admin/refunds/{refundId}/payout-attempts` | `payment.refund.payout` + fresh MFA step-up | `Idempotency-Key`; `intendedAmount` wajib sama persis dengan `Refund.approved_amount`, `externalReference` | PENDING payout attempt; nominal tidak boleh dipecah menjadi beberapa attempt sukses |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/proof-upload-intents` | `payment.refund.payout` + fresh MFA step-up | Metadata file | `mediaAssetId`, `uploadIntentId`, target upload berumur pendek, `uploadExpiresAt`; server menetapkan REFUND_PROOF + RESTRICTED dan mengikat upload intent ke payout attempt yang tepat |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/mark-unknown` | `payment.refund.payout` + fresh MFA step-up | `reason`, `providerReference?`, `Idempotency-Key` | Attempt UNKNOWN; Refund tetap PROCESSING; tidak ada payout/cash-out; retry diblokir sampai hasil transfer diverifikasi |
+| POST `/admin/refunds/{refundId}/payout-attempts/{attemptId}/complete` | `payment.refund.payout` + fresh MFA step-up | `Idempotency-Key`; untuk sukses: `amount` harus sama dengan `approved_amount` dan `intendedAmount`, `payoutReference`, `proofUploadIntentId`, `paidAt`; untuk gagal: `failureCode` dan `failureReason`; UNKNOWN hanya boleh difinalisasi setelah verifikasi eksternal | Hasil percobaan; hanya satu RefundPayout sukses per Refund; bukti wajib menggunakan REFUND_PROOF + RESTRICTED |
+| GET `/admin/refunds/{refundId}/payouts/{payoutId}/proof` | `payment.refund.payout.proof.read` + fresh MFA step-up | Purpose/reason | Akses baca REFUND_PROOF berumur pendek; wajib scope subject dan AuditEvent |
+| POST `/admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.manage` + fresh MFA step-up | `payoutAttemptId`, `externalProvider`, `settlementAccountReference`, `externalTransferReference`, `amount`, `currency`, `transferredAt`, `reason`, `Idempotency-Key` | PENDING_REVIEW exception; hanya jika Refund sudah memiliki satu RefundPayout canonical dan attempt terkait masih PENDING/UNKNOWN |
+| POST `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof-upload-intents` | `payment.refund.payout.exception.manage` + fresh MFA step-up | Metadata file | REFUND_PROOF + RESTRICTED intent terikat pada RefundPayoutException tepat |
+| POST `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/verify` | `payment.refund.payout.exception.manage` + fresh MFA step-up | `proofUploadIntentId`, `verificationReference`, `reason`, `Idempotency-Key` | VERIFIED exception + attempt EXTERNAL_DUPLICATE; bukti bank/provider diperiksa; tidak membuat RefundPayout kedua atau mengubah Refund PAID |
+| GET `/admin/refunds/{refundId}/payout-exceptions` | `payment.refund.payout.exception.read` | Pagination/status | Exception records; binary proof tetap permission terpisah |
+| GET `/admin/refunds/{refundId}/payout-exceptions/{exceptionId}/proof` | `payment.refund.payout.exception.proof.read` + fresh MFA step-up | Purpose/reason | Akses binary REFUND_PROOF berumur pendek, scoped, dan diaudit |
+
+Aturan:
+- Persetujuan Refund bukan bukti bahwa dana telah dikirim.
+- Backend membuat `RefundPolicyCalculationSnapshot` immutable yang mengikat policy/version, Booking/peserta/Departure, departure timestamp, cancellation effective timestamp, policy timezone, days-before-departure, percentage, paid-share, eligible amount, dan currency. `days_before_departure` dihitung sebagai selisih tanggal kalender lokal `DATE(departure_at AT TIME ZONE policy_timezone) - DATE(cancellation_effective_at AT TIME ZONE policy_timezone)`; H-0 berarti tanggal lokal sama, bukan selisih durasi 24 jam. `eligible_amount = ROUND(paid_share_amount * refund_percentage / 100, 2)` dengan PostgreSQL NUMERIC rounding dua desimal (positive half-cent dibulatkan menjauh dari nol). `requested_amount` dihitung backend dari snapshot ini; refund percentage dan eligibility window dibaca dari policy version [Aturan Bisnis](../business/BusinessRules.md) §2.7; API hanya menyimpan snapshot policy yang digunakan. Admin hanya dapat approve seluruh nominal eligible atau reject; request/decision API tidak menerima nominal bebas atau `approvedAmount`. Untuk entitlement 0%, tidak dibuat Refund/payout reservation bernilai nol.
+- Hanya RefundPayout yang berhasil dihitung sebagai refund outflow normal; RefundPayoutException berstatus VERIFIED dihitung pada metrik exceptional refund cash-out terpisah. RefundPayoutAttempt FAILED/UNKNOWN/PENDING tidak dihitung sebagai uang keluar.
+- Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` berhasil dengan nominal yang sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. Constraint UNIQUE (`refund_id`) menegakkan satu payout canonical per Refund; payout sukses kedua ditolak sebagai RefundPayout; transfer tambahan yang benar-benar terkonfirmasi dicatat sebagai RefundPayoutException terpisah. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
+- Refund peserta mengikuti policy snapshot [Aturan Bisnis](../business/BusinessRules.md); API tidak menetapkan persentase atau eligibility window kedua. Nilai Refund boleh parsial terhadap paid-share peserta sesuai persentase kebijakan, tetapi payout untuk Refund tersebut harus dibayar sekaligus sebesar approved_amount. Payout parsial terhadap approved_amount dan payout sukses kedua untuk Refund yang sama tidak diaktifkan; payout attempt gagal tetap dicatat terpisah.
+- Batas maksimum Refund divalidasi secara atomik terhadap PaymentTransaction dan PaymentObligation sumber; total pengembalian tidak boleh melebihi dana bersih yang benar-benar diterima. `requested_amount` dan source reservation sama dengan nominal eligible hasil policy; saat APPROVED `approved_amount` harus sama persis, bukan nominal discretionary yang lebih kecil.
+- Keputusan pembatalan operator `FULL_REFUND` mengikuti [Aturan Bisnis](../business/BusinessRules.md) §2.6; backend membuat satu Refund per peserta dan menghubungkannya ke seluruh transaksi sumber yang memiliki alokasi untuk peserta yang sama. Request tidak boleh menerima nominal bebas dari client.
+- Operator cancellation `RESCHEDULE` transfers capacity to another Departure without additional charge and preserves original price snapshot.
+- Kebijakan pembatalan peserta dan reschedule mengikuti policy version [Aturan Bisnis](../business/BusinessRules.md) §2.6–§2.7; API hanya menerapkan snapshot dan menolak input nominal/persentase bebas.
+
+### 8. Permission dan akses data sensitif
+
+Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/AccessControl.md). Route table di appendix ini hanya merujuk capability yang diperlukan oleh setiap endpoint. NUN V1 menggunakan Midtrans otomatis; permission `payment.submission.*` dan alur customer payment-proof tidak diberikan. Pembacaan identitas lengkap, payout proof, dan PaymentException evidence tetap memerlukan permission terpisah, scope resource, step-up, dan AuditEvent sesuai [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+
+### 9. Kode kesalahan domain
+
+| Kode kesalahan | HTTP | Kondisi |
+|---|---:|---|
+| `BOOKING_NOT_ACCESSIBLE` | 404 | Caller has no verified access to Booking |
+| `DEPARTURE_NOT_BOOKABLE` | 409 | Departure/status/booking window invalid |
+| `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
+| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking has already used its one permitted reschedule |
+| `RESCHEDULE_WINDOW_CLOSED` | 409 | Customer-requested reschedule received outside the policy window defined in [Aturan Bisnis](../business/BusinessRules.md) |
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Departure tujuan tidak cocok dengan produk/jenis partisipasi atau tidak memenuhi syarat |
+| `PACKAGE_NOT_BOOKABLE` | 422 | Package inactive/unpublished/out of validity |
+| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point not valid for package/Departure |
+| `PRICE_CHANGED` | 409 | Client quote no longer matches authoritative server price |
+| `IDEMPOTENCY_CONFLICT` | 409 | Same key with different payload |
+| `PAYMENT_STAGE_INVALID` | 422 | Stage conflicts with payment plan/current recognized facts |
+| `PAYMENT_STAGE_ALREADY_RECOGNIZED` | 409 | Stage already has recognized transaction |
+| `PAYMENT_EVIDENCE_NOT_PRIVATE_OR_CLEAN` | 422 | Evidence cannot be accepted |
+| `PAYMENT_AMOUNT_MISMATCH` | 409 | Claimed/verified amount differs from expected stage; exception review required |
+| `REFUND_EXCEEDS_RECEIVED` | 409 | Refund exceeds source recognized funds/remaining ceiling |
+| `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
+| `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
+
+### 10. Acceptance ownership
+
+ID skenario pengujian, acceptance scenario, dependency, residual risk, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Status pekerjaan, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T. Kebijakan bisnis yang sudah dikonfirmasi tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md) dan tidak dibuka kembali pada appendix API.
+
+## CMS, Katalog, Pricing, dan Scheduling
+
+> Bagian ini menetapkan kontrak API domain CMS/Catalog/Pricing/Scheduling. Path, payload, response, permission, dan error code menjadi acuan DTO/OpenAPI. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang decimal string, dan response envelope mengikuti [Kontrak API V1](./APIContracts.md).
+
+### 1. Konvensi domain
+
+- Semua mutasi yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- `expectedRevisionId`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
+
+- Public read hanya mengambil published revision/snapshot. Admin read dapat melihat draft sesuai permission.
+- `expectedRevisionId` wajib untuk update/publish revision agar stale editor tidak menimpa perubahan terbaru.
+- `contentSnapshot` adalah JSON terstruktur yang divalidasi terhadap `templateKey`/`schemaVersion` allowlist. Ini bukan arbitrary page layout.
+- Publish atomik memvalidasi seluruh relasi dan media; public cache hanya berubah setelah commit.
+- Record yang sudah dirujuk Booking/revision historis tidak di-hard-delete. Gunakan inactive/archive/unpublish sesuai lifecycle.
+- Media binary berada di private object storage. `storageKey` tidak pernah dikirim sebagai URL publik.
+- Error code domain yang digunakan: `REVISION_CONFLICT`, `INVALID_TEMPLATE`, `INVALID_CONTENT_SCHEMA`, `MEDIA_NOT_PUBLISHABLE`, `RESOURCE_ALREADY_REFERENCED`, `PACKAGE_SLOT_LIMIT`, `PACKAGE_NOT_BOOKABLE`, `MEETING_POINT_NOT_ALLOWED`, `ITINERARY_INCOMPATIBLE`, `CURRENCY_MISMATCH`, `PRICE_CONFIGURATION_INCOMPLETE`, `DEPARTURE_NOT_BOOKABLE`, `CAPACITY_UNAVAILABLE`.
+
+### 2. CMS pages dan SiteConfiguration
+
+#### 2.1 Page endpoints
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/cms/pages` | `cms.page.read` | No query filters in the current V1 route | Page summaries + current draft/published revision IDs; current runtime returns TEAM_DIRECTORY pages | Draft visibility Admin-only; pagination/filter parameters are not part of this route until separately implemented and accepted |
+| POST `/admin/cms/pages` | `cms.page.create` | `slug`, `templateKey`, `contentSnapshot` (schemaVersion + templateVersion + fixed content fields), `mediaAssociations[]?` | Page + initial draft revision | Static Page only; slug unique; code-owned template allowlist; media associations validated separately |
+| GET `/admin/cms/pages/{pageId}` | `cms.page.read` | — | Page identity, pointers, draft and published revision metadata | Content access follows permission |
+| PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `expectedRevisionId`, `contentSnapshot`, `mediaAssociations[]?` | New draft revision + revision number | Optimistic concurrency; template/schema version validated; immutable prior published revision |
+| POST `/admin/cms/pages/{pageId}/preview` | `cms.page.preview` | `revisionId` | Preview projection + revision ID | Authenticated, no public cache |
+| POST `/admin/cms/pages/{pageId}/publish` | `cms.page.publish` | `expectedRevisionId` | Published revision metadata | Step-up per security policy; audit/outbox |
+| POST `/admin/cms/pages/{pageId}/unpublish` | `cms.page.publish` | `reason` (optional) | Owner status UNPUBLISHED; last published revision retained | Does not delete history |
+| POST `/admin/cms/pages/{pageId}/rename-slug` | `cms.page.update` | `newSlug`, `expectedRevisionId` | New slug + SlugRedirect | Explicit operation; atomic redirect; reject collision/cycle |
+
+Create/update request example:
+
+```json
+{
+ "slug": "tentang-kami",
+ "templateKey": "ABOUT",
+ "contentSnapshot": {
+ "schemaVersion": 1,
+ "templateVersion": 1,
+ "content": {
+ "hero": {
+ "title": "Tentang NUN ADVENTURE",
+ "subtitle": "Konten yang dikelola Admin."
+ },
+ "story": {
+ "heading": "Cerita Kami",
+ "body": "Restricted rich-text content."
+ }
+ },
+ "mediaSlots": { "heroImage": "HERO" },
+ "seo": {
+ "title": "Tentang Kami",
+ "description": "Deskripsi halaman",
+ "canonicalPath": "/tentang-kami"
+ }
+ },
+ "mediaAssociations": [
+ {
+ "mediaAssetId": "uuid",
+ "usageRole": "HERO",
+ "sortOrder": 0,
+ "altText": "Pemandangan perjalanan"
+ }
+ ]
+}
+```
+
+Contoh ini menggambarkan schema template tetap. Template key, templateVersion, definisi section/field, dan media role yang diizinkan berasal dari CmsTemplateRegistry yang dimiliki kode; API menolak key/field yang tidak dikenal. PageRevisionMedia merupakan penyimpanan asosiasi media kanonis; contentSnapshot tidak pernah berisi storage URL atau storage_key. Admin dapat mengubah nilai dan mengurutkan ulang item yang secara eksplisit dapat diulang oleh template, tetapi tidak dapat mendefinisikan tipe komponen baru atau layout bebas. Endpoint ini hanya membuat CMS Page statis; halaman detail Open Trip/Private Trip merupakan record TravelProduct milik Catalog.
+
+Kontrak Page runtime mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `POLICY`, dan `TEAM_DIRECTORY`. Route Admin menggunakan prefix `/admin/cms/pages`: GET daftar/detail, POST create (wajib `Idempotency-Key`), PUT `/{pageId}/draft`, POST `/{pageId}/preview` (body `revisionId`), POST `/{pageId}/rename-slug` (body `newSlug` + `expectedRevisionId`), POST `/{pageId}/publish` (body `expectedRevisionId`), dan POST `/{pageId}/unpublish` (body `expectedPublishedRevisionId`). Public lookup slug lama mengembalikan HTTP 308 ke `/public/pages/{newSlug}`; redirect lama diratakan saat rename berikutnya agar tidak membentuk chain. Create/update/preview/publish/unpublish menggunakan payload sesuai DTO runtime. Update setelah Page dipublikasikan memakai `expectedRevisionId` yang menunjuk published revision untuk membuat draft baru; update draft berikutnya menunjuk current draft revision. Asosiasi media Page disimpan per revision melalui `PageRevisionMedia`. Update draft menerima `mediaAssociations` sebagai penggantian daftar asosiasi revision baru; bila field tidak dikirim, asosiasi revision sumber dipertahankan. `mediaSlots` hanya menerima slot tetap `heroImage`, `sectionImage`, `gallery`, dan `ogImage` yang masing-masing dipetakan ke role `HERO`, `SECTION_IMAGE`, `GALLERY_IMAGE`, dan `OG_IMAGE`. Publish mengunci asset dan mensyaratkan purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, latch delivery kosong, object version tersedia, serta varian publik thumbnail/display cocok dengan versi dan checksum sumber. Public projection menyelesaikan URL melalui MediaDeliveryService dan tidak mengembalikan storage key. Template `TEAM_DIRECTORY` tidak menggunakan Page media karena foto profil dikelola oleh TeamMemberProfile. Schema V1 yang aktif: HOME (`hero` wajib, `story` opsional, `highlights` opsional maksimal 8); ABOUT (`hero` dan `story` wajib, `highlights` opsional); CONTACT (`title` wajib, `intro` opsional; kanal resmi tetap dari SiteConfiguration); POLICY (`title` wajib, `sections` 1–30 dengan `heading` dan `body`). Seluruh template menolak field tak dikenal dan markup. Page media association memakai `PageRevisionMedia`; jangan menaruh asset ID, storage URL, atau storage key di `contentSnapshot`.
+
+#### 2.2 Site configuration endpoints
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
+| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata, and public contact/social fields: `contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`; revision-media table is canonical binary association |
+| POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Admin-only |
+| POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together; media must be CLEAN + PUBLIC + latch NULL; use `cms.media.manage` MakeMediaPublic before publish |
+| POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
+
+SiteConfiguration merupakan batas publikasi untuk konten global website. Pengeditan record sumber navigasi/FAQ tidak langsung mengubah tampilan publik; draft SiteConfiguration baru harus dipreview dan dipublikasikan.
+
+#### 2.3 Pengeditan sumber Navigasi dan FAQ
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/cms/navigation-menus` | `cms.navigation.read` | — | Menu list and items | Source/editing records |
+| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?`, `parentId?`, `label`, `targetType` (`PAGE` or `URL`), `targetValue` (page slug or HTTPS URL), `sortOrder`, `isActive` | Validated menu tree | Validate no cycles, valid parent belongs to same menu, unique ordering policy |
+| GET `/admin/cms/faqs` | `cms.faq.read` | Query: `category`, `isPublished` | FAQ items | Source/editing records |
+| POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication |
+| PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes |
+| POST `/admin/cms/faqs/reorder` | `cms.faq.manage` | `faqIds[]` berurutan | Urutan terbaru | Seluruh ID wajib berasal dari scope yang diizinkan |
+
+FAQ, Navigation, dan kontak publik adalah data sumber/draft yang dapat diubah; API publik tidak boleh membaca record sumber tersebut secara langsung. API hanya membaca snapshot SiteConfigurationRevision yang sudah dipublikasikan. `contact.whatsappNumber` dinormalisasi dan divalidasi dalam format E.164; `contact.email` dinormalisasi dan divalidasi sebagai alamat email; `social.instagramUrl` dan `social.tiktokUrl` hanya menerima URL HTTPS pada host resmi platform masing-masing. Nilai disimpan pada snapshot immutable dan boleh dikirim pada respons publik sebagai kanal resmi bisnis. Jangan menerima URL arbitrary, username yang dirender sebagai link tanpa validasi, atau `javascript:`/non-HTTPS scheme.
+
+#### 2.4 Endpoint CMS publik
+
+| Metode & path | Public response | Aturan |
+|---|---|---|
+| GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: header/footer, navigasi, FAQ, metadata global, serta kontak/sosial publik terpilih (`contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`) | Owner wajib berstatus PUBLISHED dan memiliki published revision |
+| GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
+
+Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
+
+#### 2.5 Direktori profil tim dan pemandu
+
+Profil tim/pemandu adalah konten CMS terstruktur dengan aggregate/revision khusus; bukan Page arbitrary dan bukan CrewProfile operasional.
+
+| Method / path | Permission | Request | Response | Invariant |
+|---|---|---|---|---|
+| GET `/admin/team-members` | `cms.team_member.read` | Pagination, category, status, search | Daftar profil Admin termasuk draft/published pointer | Resource scope; data privat dikecualikan |
+| GET `/admin/team-members/{id}` | `cms.team_member.read` | Profile ID | Profil, revision history, dan media associations (`mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption`) | `Cache-Control: no-store`; hanya data pada instalasi yang sama; tidak mengembalikan storage locator |
+| POST `/admin/team-members/{id}/preview` | `cms.team_member.preview` | `revisionId` | Authorized preview projection, content snapshot, media association metadata, dan status safe-variant | Session + owner/revision scope; `Cache-Control: no-store`; no public media URL; no anonymous/shareable preview |
+| GET `/admin/team-members/{id}/preview-media/{mediaAssetId}?revisionId=...` | `cms.team_member.preview` | Profile ID, current draft revision ID, media asset ID | Binary safe `PUBLIC_DISPLAY` JPEG/PNG stream | Session-bound; hanya current DRAFT association + CLEAN asset + current safe variant; exact object version; maksimum 10 MiB; `private, no-store`, `nosniff`; storage URL tidak dikirim ke browser |
+| POST `/admin/team-members` | `cms.team_member.create` | Slug, categoryCode, initial draft content | Profil + revision draft | Slug unik; fixed schema; audit; idempotent |
+| PUT `/admin/team-members/{id}/draft` | `cms.team_member.update` | `expectedRevisionId`, structured content, `mediaAssociations[]` (`mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption`) | Revision draft baru | Optimistic concurrency; published snapshot tidak berubah; setiap asset harus ditemukan pada database instalasi yang sama dan ber-purpose CMS_CONTENT; tidak ada cross-installation/cross-purpose reference |
+| POST `/admin/team-members/{id}/publish` | `cms.team_member.publish` | `expectedRevisionId` | Draft dipublikasikan atau published pointer INACTIVE diaktifkan kembali | Draft wajib lolos validasi snapshot/media; re-activate harus cocok dengan published pointer; audit/cache invalidation |
+| POST `/admin/team-members/{id}/unpublish` | `cms.team_member.publish` | `expectedPublishedRevisionId` | Aggregate INACTIVE; published pointer retained | Public endpoint berhenti menyajikan profil; revision/audit retained; cache invalidation |
+| POST `/admin/team-members/{id}/archive` | `cms.team_member.archive` | `reason`, `expectedVersion` | Aggregate ARCHIVED | Terminal pada V1; tidak menghapus histori revision/audit; cache invalidation |
+| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Ordered profile IDs + expected version | Persisted aggregate `sortOrder` | Hanya profil pada scope instalasi; idempotent; tidak membuat content revision |
+| GET `/public/team-members` | Public | `page` (default 1), `pageSize` (default 20, max 100), optional `category` | `data: PublicTeamMemberCard[]`; standard pagination meta | Hanya profil ACTIVE/published; no PII/draft; directory heading/intro/teamSummary are not duplicated here |
+| GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe media refs + CTA metadata (NUN copy, official WhatsApp contact, selected profile identity) | Tidak mengembalikan storage key/private data; slug published only |
+
+Team Directory menggunakan CMS Page template tetap `TEAM_DIRECTORY`. Frontend mengambil heading, intro, dan `teamSummary` editorial dari `GET /public/pages/{teamDirectorySlug}` (published PageRevision), lalu mengambil kartu profil dari `GET /public/team-members` secara terpisah. Field halaman adalah `content.title` (string wajib), `content.intro` (string opsional), dan `content.teamSummary` (opsional: `totalMembers` integer non-negatif, `totalTrips` integer non-negatif, `averageRating` number 0–5). `teamSummary` tidak dihitung dari transaksi dan tidak disalin/diulang pada response daftar profil. Admin mengelola konten halaman melalui CMS Page editor; tidak ada endpoint atau aggregate TeamDirectoryConfig tambahan.
+
+`contentSnapshot` mengikuti allowlist field pada Spesifikasi Modul Profil Tim dan Pemandu: `displayName`, `roleLabel`, `biography`, `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, `reviewCount`, `specialties[]`, dan `credentials[]`. Media hanya berasal dari `TeamMemberProfileRevisionMedia`; `sortOrder` direktori hanya berada pada aggregate. Nilai statistik/rating editorial, bukan agregasi Booking/Review. Publish draft mengaktifkan aggregate dan mengganti published pointer; publish atas published pointer yang sama mengaktifkan kembali aggregate INACTIVE tanpa revision baru; unpublish mengubah status aggregate ke INACTIVE tetapi mempertahankan published pointer; archive bersifat terminal pada V1. Endpoint detail publik mengembalikan `cta: { label, whatsappUrl }` yang dibentuk server dari `contact.whatsappNumber` pada published revision SiteConfiguration `PRIMARY` (bukan source/draft SiteConfiguration); nomor E.164 dikonversi ke digit internasional untuk path `wa.me` dan template NUN yang menyebut **nama anggota tim saja** dari revision terpilih (tanpa `roleLabel`). Jika tidak ada SiteConfiguration published atau kontak resmi belum dikonfigurasi, `cta` bernilai null; ketiadaan CTA tidak menghalangi pembacaan profil. Frontend hanya merender URL tersebut dan tidak menyusun ulang nomor/pesan; tautan tidak membuat Booking atau PrivateTripRequest.
+
+#### 2.6 Public CMS response DTO projections
+
+Semua response mengikuti envelope standar API V1: single resource menggunakan `data` + `meta.requestId`; collection menggunakan `data` array + `meta.page`, `pageSize`, `totalItems`, `totalPages`, dan `requestId`. DTO berikut adalah allowlist publik, bukan serialisasi langsung Prisma model.
+
+**Shared PublicMediaRef**
+```ts
+type PublicMediaRef = {
+ url: string; // opaque delivery URL/reference from MediaDeliveryService
+ usageRole: string;
+ altText: string | null;
+ caption: string | null;
+};
+```
+`url` hanya URL/reference delivery publik yang sudah lolos CLEAN + PUBLIC + published-owner-association + delivery latch. Dilarang mengirim MediaAsset ID internal, storage key, object version, provider object ID, archive locator, atau signed URL bucket mentah.
+
+**PublicSiteResponse**
+```ts
+type PublicSiteResponse = {
+ revisionId: string;
+ header: object; // versioned SiteConfiguration header schema
+ footer: object; // versioned SiteConfiguration footer schema
+ navigation: Array<{
+ label: string;
+ targetType: "PAGE" | "URL";
+ target: string;
+ children?: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+ }>;
+ faqs: Array<{ question: string; answer: string; category: string | null }>;
+ seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
+ contact: { whatsappNumber: string | null; email: string | null };
+ social: { instagramUrl: string | null; tiktokUrl: string | null };
+};
+```
+Header/footer tetap divalidasi oleh versioned SiteConfiguration template registry; object tersebut tidak boleh menjadi arbitrary client-defined JSON.
+
+**PublicPageResponse**
+```ts
+type PublicPageResponse = {
+ revisionId: string;
+ slug: string;
+ templateKey: string;
+ templateVersion: number;
+ schemaVersion: number;
+ content: object; // validated against the code-owned template schema
+ media: PublicMediaRef[];
+ seo: { title: string; description: string | null; canonicalPath: string | null };
+};
+```
+Untuk template `TEAM_DIRECTORY`, content memakai schema yang ditetapkan pada §2.5: title wajib, intro opsional, dan teamSummary editorial opsional. Profile cards tidak disalin ke PageRevision.
+
+**PublicTeamMemberCard / PublicTeamMemberDetail**
+```ts
+type PublicTeamMemberCard = {
+ slug: string;
+ categoryCode: string;
+ displayName: string;
+ roleLabel: string | null;
+ experienceLabel: string | null;
+ experienceStartYear: number | null;
+ tripCount: number | null;
+ ratingValue: number | null;
+ reviewCount: number | null;
+ specialties: string[];
+ portrait: PublicMediaRef | null;
+};
+
+type PublicTeamMemberDetail = PublicTeamMemberCard & {
+ biography: string | null;
+ credentials: string[];
+ gallery: PublicMediaRef[];
+ cta: null | { label: string; whatsappUrl: string };
+};
+```
+CTA dihitung server dari SiteConfigurationRevision resmi; frontend tidak menyusun nomor/pesan dan tidak menerima nomor kontak pribadi profil.
+
+`GET /public/team-members` menerima `page` (default 1), `pageSize` (default 20, maksimum 100), dan `category` opsional; response data berisi PublicTeamMemberCard[] saja. `GET /public/team-members/{slug}` mengembalikan satu PublicTeamMemberDetail. Heading/intro/teamSummary direktori tetap berasal dari PublicPageResponse TEAM_DIRECTORY. Tidak ada raw PII, unpublished/draft field, storage identifier, atau profile private contact pada DTO publik.
+
+Acceptance mapping: menguji field allowlist pada PublicSiteResponse/PublicPageResponse/PublicTeamMemberCard/PublicTeamMemberDetail dan larangan kebocoran internal/storage/private fields.
+
+Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pada OpenAPI artifact; definisi di atas menutup public CMS projection V1 saja dan tidak menandakan API contract global telah lengkap.
+
+### 3. Media dan galeri
+
+#### 3.1 Media endpoints
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/cms/media` | `cms.media.read` | Query: `scanStatus`, `visibility`, `page`, `pageSize` | Metadata list with server-assigned purpose and `updatedAt` optimistic-concurrency version | Always scoped to purpose CMS_CONTENT; no Catalog or private evidence metadata |
+| POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksumSha256` | `mediaAssetId`, `uploadIntentId`, upload target from storage adapter, `uploadExpiresAt` | Server assigns CMS_CONTENT and visibility under CMS owner policy; purpose/visibility are not client inputs; validate allowlisted MIME/size |
+| POST `/admin/cms/media/{mediaAssetId}/complete` | `cms.media.upload` | — (binary upload has completed at the short-lived target) | Media metadata with scan status | Server verifies object/size/checksum/MIME; scan remains PENDING_SCAN until authenticated scanner worker sets CLEAN/REJECTED/QUARANTINED |
+| POST `/admin/cms/media/{mediaAssetId}/rescan` | `cms.media.manage` | `reason`, `Idempotency-Key` | Scan job reference and `alreadyQueued` | Requeues only an asset that remains `PENDING_SCAN` with a pinned object version; does not reset `CLEAN`, `REJECTED`, or `QUARANTINED`; avoids duplicate active scan jobs; writes AuditEvent + Outbox atomically |
+| POST `/admin/cms/media/{mediaAssetId}/make-public` | `cms.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CMS_CONTENT + CLEAN + at least one valid CMS owner association; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published revision association |
+| GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | Binary access separately authorized |
+
+#### 3.1.0 Kontrak wire CMS–Media
+
+Bagian ini menetapkan bentuk HTTP dan response envelope untuk consumer frontend. Bentuk ini lebih spesifik daripada ringkasan tabel endpoint di atas. Endpoint Media menggunakan response service secara langsung, sedangkan CMS Page dan Team Directory membungkus resource dengan `{ data, meta }`. Frontend wajib mengikuti DTO dan envelope yang ditetapkan; penyatuan envelope hanya dapat dilakukan melalui perubahan kontrak yang ditinjau.
+
+**Konvensi akses**
+- Semua route Admin di bawah memerlukan session autentikasi dan permission yang disebutkan pada tabel. Mutasi memakai CSRF guard.
+- Respons Admin memakai `Cache-Control: no-store`; preview media binary memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`.
+- Header `Idempotency-Key` wajib pada create upload intent, rescan, make-public, create TeamMemberProfile, reorder TeamMemberProfile, dan create CMS Page. Header dikirim sebagai `Idempotency-Key` (HTTP header case-insensitive). Batas 200 karakter dan masa simpan record 24 jam adalah aturan yang diverifikasi untuk Media Runtime; jangan mengasumsikan durasi penyimpanan yang sama pada command domain lain tanpa memeriksa implementasinya.
+- Publish/unpublish TeamMemberProfile dan CMS Page serta archive TeamMemberProfile memerlukan fresh TOTP step-up dalam jendela 300 detik. Make-public juga memerlukan fresh TOTP step-up 300 detik.
+- Timestamp dikirim sebagai ISO 8601; UUID memakai format UUID. Frontend harus menangani HTTP error berdasarkan status dan membaca domain `code` bila disediakan; jangan mengandalkan teks pesan untuk branching.
+
+**CMS Media Library**
+
+| Method & path | Request aktual | Wire response aktual |
+|---|---|---|
+| GET `/admin/cms/media?page=&pageSize=&scanStatus=&visibility=` | Semua query opsional; default page=1, pageSize=50; pageSize maksimum 100 | `{ page, pageSize, total, items: MediaAssetMetadata[] }` |
+| GET `/admin/cms/media/{mediaAssetId}` | UUID pada path | Satu `MediaAssetMetadata` |
+| POST `/admin/cms/media/upload-intents` | Header `Idempotency-Key`; JSON: `{ originalFilename, mimeType, sizeBytes, checksumSha256 }` | `{ mediaAssetId, uploadIntentId, uploadTarget: { method: 'PUT' | 'POST', url, headers, expiresAt }, uploadExpiresAt, replayed }` |
+| POST `/admin/cms/media/{mediaAssetId}/complete` | UUID pada path; body kosong | `{ mediaAssetId, uploadStatus: "UPLOADED", scanStatus, replayed }` |
+| POST `/admin/cms/media/{mediaAssetId}/rescan` | Header `Idempotency-Key`; JSON: `{ reason }` | `{ mediaAssetId, scanStatus: "PENDING_SCAN", replayed, alreadyQueued }` |
+| POST `/admin/cms/media/{mediaAssetId}/make-public` | Header `Idempotency-Key`; JSON: `{ reason, expectedUpdatedAt }` | `{ mediaAssetId, visibility: "PUBLIC", updatedAt, replayed, alreadyPublic }` |
+
+`MediaAssetMetadata` adalah allowlist: `{ mediaAssetId, originalFilename, mimeType, sizeBytes, purpose, visibility, scanStatus, publicDeliveryBlocked, deleted, createdAt, updatedAt }`. Nilai purpose untuk route ini selalu `CMS_CONTENT`; tidak ada storage key, object version, bucket, provider credential, atau private storage URL di response. `sizeBytes` adalah integer. List memakai `total` (bukan `totalItems`) dan `items` (bukan `data`); detail dan command tidak dibungkus `data/meta` pada kontrak Media.
+
+Validasi upload aktual: filename 1–255 karakter dan tidak boleh berisi slash/backslash/control character; MIME hanya `image/jpeg` atau `image/png`; ukuran 1–10 MiB; checksum 64 digit hexadecimal. Server menetapkan purpose `CMS_CONTENT`, visibility awal `PRIVATE`, storage key quarantine, dan expiry intent 15 menit. `uploadTarget.method`, `uploadTarget.url`, `uploadTarget.headers`, dan `uploadTarget.expiresAt` adalah capability upload singkat dari adapter. Method wajib PUT atau POST. Pada adapter filesystem lokal, target menunjuk endpoint raw-upload backend bertanda tangan; pada adapter provider, target dapat menunjuk origin storage provider. Browser mengirim raw file bytes ke URL tersebut dengan method dan headers persis yang diberikan, `credentials: 'omit'`, serta redirect error. Jangan mengirim byte file ke endpoint JSON NestJS, session cookie, atau CSRF token ke endpoint capability. Transfer bukan multipart/form-data. Jangan menyimpan URL/headers capability setelah expiry atau menggunakannya sebagai URL gambar publik.
+
+Alur upload dan asosiasi Team Directory:
+1. Buat upload intent dengan `Idempotency-Key`; upload raw file bytes langsung ke `uploadTarget.url` memakai `uploadTarget.method` dan `uploadTarget.headers` persis dari response, tanpa session/CSRF credentials.
+2. Panggil `POST .../{mediaAssetId}/complete`. Server memverifikasi objek, ukuran, MIME, checksum, dan mem-pin object version; respons tetap `PENDING_SCAN` sampai worker tepercaya menyelesaikan scan dan variant processing.
+3. Tunggu sampai Media Library menunjukkan `scanStatus: "CLEAN"`. Jangan mengasumsikan complete berarti file sudah siap dipublikasikan.
+4. Simpan asosiasi pada draft TeamMemberProfile melalui `PUT /admin/team-members/{profileId}/draft`. Asset harus `CMS_CONTENT` dan CLEAN; asset PRIVATE boleh terpasang pada draft.
+5. Setelah asosiasi owner tersimpan dan safe variants tersedia, pemegang `cms.media.manage` dapat memanggil make-public dengan reason, `expectedUpdatedAt` terbaru dari metadata, idempotency key, dan fresh TOTP. Make-public tidak menghasilkan URL delivery.
+6. Publish revision TeamMemberProfile dengan `expectedRevisionId`. Publish mensyaratkan seluruh media CLEAN + PUBLIC + tidak diblokir dan varian aman cocok dengan object version/checksum yang dipin.
+
+Rescan hanya menerima asset yang masih `PENDING_SCAN` dan memiliki pinned object version; bukan tombol untuk mengulang scan pada CLEAN/REJECTED/QUARANTINED. Make-public memerlukan safe variant `PUBLIC_THUMBNAIL` dan `PUBLIC_DISPLAY` yang cocok dengan object version/checksum saat ini, serta minimal satu association owner CMS. PUBLIC tidak berarti file otomatis tampil di publik: owner revision tetap harus published/ACTIVE dan delivery gate tetap lolos.
+
+**Team Directory Admin/Public**
+
+Base path Admin: `/admin/team-members`; base path publik: `/public/team-members`. Response Admin/Public Team Directory menggunakan envelope `{ data, meta: { requestId } }`; collection menggunakan `{ data: [...], meta: { page, pageSize, totalItems, totalPages, requestId } }`.
+
+| Method & path | Permission | Request aktual | Catatan |
+|---|---|---|---|
+| GET `/admin/team-members` | `cms.team_member.read` | Query `page,pageSize,category,status,search` | Default page=1, pageSize=50; maksimum 100 |
+| GET `/admin/team-members/{profileId}` | `cms.team_member.read` | UUID path | Detail aggregate, seluruh revision dan media association |
+| POST `/admin/team-members` | `cms.team_member.create` | Idempotency-Key; `{ slug, categoryCode, contentSnapshot }` | Membuat profil + revision DRAFT |
+| PUT `/admin/team-members/{profileId}/draft` | `cms.team_member.update` | `{ expectedRevisionId, contentSnapshot, mediaAssociations }` | `expectedRevisionId: null` untuk membuat draft pertama jika belum ada draft; UUID untuk mengganti draft aktif. Field wajib hadir; mediaAssociations wajib berupa array (boleh kosong) |
+| POST `/admin/team-members/{profileId}/preview` | `cms.team_member.preview` | `{ revisionId }` | Preview metadata; bukan public/shareable URL |
+| GET `/admin/team-members/{profileId}/preview-media/{mediaAssetId}?revisionId={revisionId}` | `cms.team_member.preview` | UUID profile, asset, dan revision | Binary stream dari safe display variant; session-bound |
+| POST `/admin/team-members/{profileId}/publish` | `cms.team_member.publish` | `{ expectedRevisionId }` | CSRF + fresh TOTP |
+| POST `/admin/team-members/{profileId}/unpublish` | `cms.team_member.publish` | `{ expectedPublishedRevisionId }` | CSRF + fresh TOTP |
+| POST `/admin/team-members/{profileId}/archive` | `cms.team_member.archive` | `{ expectedVersion, reason }` | CSRF + fresh TOTP; archive terminal |
+| PUT `/admin/team-members/order` | `cms.team_member.reorder` | Idempotency-Key; `{ orderedProfileIds, expectedVersions }` | CSRF; optimistic version per profile |
+| GET `/public/team-members?page=&pageSize=&category=` | Public | Query opsional | Hanya ACTIVE + published |
+| GET `/public/team-members/{slug}` | Public | Slug | Published detail + safe public media refs + CTA bila kontak resmi tersedia |
+
+`contentSnapshot` aktual menerima `displayName` (wajib), `roleLabel?`, `biography?`, `experienceLabel?`, `experienceStartYear?`, `tripCount?`, `ratingValue?`, `reviewCount?`, `specialties[]`, dan `credentials[]`. Credential memiliki `name` wajib serta `issuer?`, `year?`, dan `displayNote?`. Kategori yang diterima: `GUIDE`, `ASSISTANT`, `PORTER`, `DOCUMENTER`, `ADMIN`. Media association menerima `mediaAssetId`, `usageRole` (`PORTRAIT` atau `GALLERY_IMAGE`), `sortOrder`, `altText?`, dan `caption?`; maksimum 21 association dan maksimum satu PORTRAIT divalidasi service. Update draft membuat revision baru dan mengganti draft sebelumnya; tidak mengedit revision lama.
+
+**CMS Page TEAM_DIRECTORY**
+
+Base path Admin: `/admin/cms/pages`; public path: `/public/pages/{slug}`. Kontrak Page mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `POLICY`, dan `TEAM_DIRECTORY` melalui `CmsTemplateRegistry`. Template Page memiliki route/ownership terpisah dari SiteConfiguration, navigasi, FAQ, dan Gallery.
+
+| Method & path | Permission | Request aktual | Catatan |
+|---|---|---|---|
+| GET `/admin/cms/pages` | `cms.page.read` | Tidak menerima query filter saat ini | `data` berisi daftar Page TEAM_DIRECTORY |
+| GET `/admin/cms/pages/{pageId}` | `cms.page.read` | UUID path | `data` berisi pointer + draft/published snapshot |
+| POST `/admin/cms/pages` | `cms.page.create` | Idempotency-Key; `{ slug, templateKey: "TEAM_DIRECTORY", contentSnapshot }` | CSRF; create idempotent |
+| PUT `/admin/cms/pages/{pageId}/draft` | `cms.page.update` | `{ expectedRevisionId, contentSnapshot }` | CSRF; expected pointer harus current draft, atau published pointer bila membuat draft baru |
+| POST `/admin/cms/pages/{pageId}/preview` | `cms.page.preview` | `{ revisionId }` | Preview draft |
+| POST `/admin/cms/pages/{pageId}/rename-slug` | `cms.page.update` | `{ newSlug, expectedRevisionId }` | CSRF; membuat/perataan redirect lama secara atomik |
+| POST `/admin/cms/pages/{pageId}/publish` | `cms.page.publish` | `{ expectedRevisionId }` | CSRF + fresh TOTP |
+| POST `/admin/cms/pages/{pageId}/unpublish` | `cms.page.publish` | `{ expectedPublishedRevisionId }` | CSRF + fresh TOTP |
+| GET `/public/pages/{slug}` | Public | Slug | Published snapshot; slug lama memberi HTTP 308 ke path slug baru |
+
+Page create/update memakai `contentSnapshot` tervalidasi registry, bukan layout bebas. Untuk `TEAM_DIRECTORY`, field konten yang didukung adalah `title` (wajib), `intro?`, dan `teamSummary?` (nilai editorial: `totalMembers`, `totalTrips`, `averageRating`). Foto profil dan daftar anggota tetap dimiliki aggregate TeamMemberProfile; tidak dikirim sebagai Page media association.
+
+**Batas API dan consumer**
+- SiteConfiguration, navigasi, FAQ, dan Gallery memiliki ownership serta endpoint terpisah dari Page; jangan menyimpulkan route Page dapat mengelola sumber-sumber tersebut.
+- Public delivery untuk Team Directory memakai safe media reference yang dihasilkan backend; frontend tidak menyusun URL dari mediaAssetId/storage key.
+- Status scan/variant berubah asynchronous. Frontend perlu menampilkan state menunggu/pending/rejected dan menyediakan refresh metadata; tidak ada endpoint polling khusus untuk pekerjaan ini.
+- Bentuk kontrak wire tidak menjadi bukti UI frontend, provider staging, konfigurasi deployment, atau kesiapan produksi.
+
+Visibility is never accepted in upload-intent payloads. The server assigns initial PRIVATE visibility; purpose and visibility are never client-controlled. An authorized CMS media manager may explicitly promote a CLEAN CMS_CONTENT asset through `POST /admin/cms/media/{mediaAssetId}/make-public`. The command requires `cms.media.manage`, fresh TOTP step-up, reason, `expectedUpdatedAt`, and Idempotency-Key; it locks the asset, validates at least one CMS owner association, sets visibility PUBLIC, clears `public_delivery_blocked_at`, advances `updated_at`, and writes AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomically. It cannot set scan_status or purpose. Visibility is asset-wide: the manager action applies to all valid same-purpose associations of that asset in the installation; public delivery is still evaluated independently for each published revision/usage role. PUBLIC alone does not create a delivery URL. A generic visibility field is not added to upload requests.
+
+#### 3.1.1 Endpoint media Catalog
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/catalog/media` | `catalog.product.media.read` | Query: `scanStatus`, `visibility`, pagination | Metadata list including `updatedAt` | Always scoped to CATALOG_CONTENT; no CMS/payment/refund/finance metadata |
+| POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksumSha256` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT and visibility under Catalog owner policy; purpose/visibility are not client inputs |
+| POST `/admin/catalog/media/{mediaAssetId}/complete` | `catalog.product.media.upload` | — (binary upload has completed at the short-lived target) | Safe metadata + scan state | Server verifies object; scanner alone sets CLEAN |
+| POST `/admin/catalog/media/{mediaAssetId}/rescan` | `catalog.product.media.manage` | `reason`, `Idempotency-Key` | Scan job reference and `alreadyQueued` | Requeues only `PENDING_SCAN` with pinned object version; does not reset terminal scan outcomes; avoids duplicate active scan jobs; AuditEvent + Outbox atomik |
+| POST `/admin/catalog/media/{mediaAssetId}/make-public` | `catalog.product.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CATALOG_CONTENT + CLEAN + at least one Catalog owner association; asset-level approval applies to all valid same-purpose associations; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published TravelProductRevision association |
+| GET `/admin/catalog/media/{mediaAssetId}` | `catalog.product.media.read` | — | Safe metadata, scan state, and `updatedAt` | Binary access separately authorized |
+
+Asosiasi media produk Catalog menggunakan `catalog.product.media.manage` (atau use case product-update yang sudah ada dengan pemeriksaan resource yang sama) dan hanya menerima CATALOG_CONTENT. Permission media CMS tidak boleh digunakan.
+
+Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan oleh storage adapter yang dipilih. Provider storage belum dipilih; kontrak API tidak boleh mengunci header atau nama bucket khusus provider.
+
+#### 3.1.2 Alur asosiasi media Profil Tim
+
+- Admin membuat upload intent melalui `/admin/cms/media/upload-intents`; server menetapkan purpose `CMS_CONTENT`. Client tidak dapat mengirim atau mengganti purpose.
+- Setelah upload selesai, `/complete` hanya memverifikasi object, ukuran, checksum, dan MIME lalu mempertahankan status `PENDING_SCAN`; hanya scanner terautentikasi yang dapat mengubahnya menjadi `CLEAN`, `REJECTED`, atau `QUARANTINED`.
+- `PUT /admin/team-members/{id}/draft` menerima asosiasi revision media (`mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption`). Lookup asset wajib dilakukan pada database instalasi aktif; asset yang tidak ditemukan, berasal dari purpose selain `CMS_CONTENT`, atau tidak memenuhi batas resource ditolak. Tidak ada endpoint attach yang menerima `storageKey` atau URL dari client.
+- Asosiasi ke revision hanya menerima asset `CLEAN`; `PENDING_SCAN`, `REJECTED`, dan `QUARANTINED` ditolak sejak attach. Asset `PRIVATE` boleh tetap berada pada draft, tetapi publish memvalidasi ulang seluruh asosiasi secara atomik dan menolak jika ada asset yang tidak `PUBLIC`, memiliki `public_delivery_blocked_at` terisi, bukan `CMS_CONTENT`, atau tidak valid untuk role/revision. Status yang berubah saat publish harus ditangani dengan validasi di dalam transaksi/lock yang sesuai.
+- `PORTRAIT` maksimal satu per revision; `GALLERY_IMAGE` dapat berulang dan diurutkan. `altText`/`caption` adalah teks konten yang disanitasi dan tidak boleh memuat HTML aktif.
+- Melepas asosiasi pada draft tidak menghapus asset. Penghapusan object yatim mengikuti lifecycle/retention isolasi tujuan media; endpoint Team tidak boleh menghapus binary secara langsung.
+
+##### 3.1.2.1 Cache dan invalidasi Team Directory
+
+- Public directory cache key mencakup filter, pagination, dan `directoryVersion`/generation yang berubah pada setiap reorder serta perubahan keanggotaan ACTIVE/PUBLISHED.
+- Public detail cache key mencakup `TeamMemberProfile.publishedRevisionId` dan ID `SiteConfigurationRevision` published yang memasok nomor WhatsApp CTA. Cache CTA harus diinvalidasi ketika SiteConfiguration published berubah, termasuk saat nomor kontak dihapus.
+- Publish/unpublish/archive/reorder menulis OutboxMessage dalam transaksi perubahan aggregate yang sama; consumer memproses setelah commit dan menginvalidasi direktori serta detail terkait secara idempoten. `cms.content.published.v1` untuk SiteConfiguration juga menginvalidasi detail Team Directory karena CTA berubah.
+- Public response boleh menggunakan ETag yang terikat pada revision/generation tersebut; CDN/browser TTL ditetapkan deployment policy dan tidak boleh mempertahankan data setelah invalidasi. Unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan konten cache lama.
+- Preview Admin tidak pernah memakai public cache dan wajib mengirim `Cache-Control: no-store`.
+
+#### 3.2 Gate asosiasi dan publikasi media
+
+Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object version; respons tetap `PENDING_SCAN` sampai scanner terautentikasi menyelesaikan proses. Lifecycle scan, variant generation, cleanup reservation, tombstone, dan provider I/O dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Media Runtime](../runtime/RuntimeOperations.md).
+
+Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Appendix ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker [Operasional Runtime](../runtime/RuntimeOperations.md).
+
+#### 3.3 Gallery endpoints
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
+| POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
+| PUT `/admin/cms/galleries/{albumId}/items` | `cms.gallery.manage` | Item berurutan dengan `mediaAssetId`, `sortOrder`, `caption?` | Daftar item galeri tervalidasi | Gallery item hanya record sumber CMS; media CMS_CONTENT dapat disalin ke Page/SiteConfiguration revisions. If the same binary is needed by a TravelProduct, Catalog must create a separate CATALOG_CONTENT asset copy before attaching it to a product revision. |
+
+Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem; belum tersedia pemilik revision immutable yang berdiri sendiri. Karena itu, output galeri publik harus ditanamkan/dirujuk melalui snapshot Page, SiteConfiguration, atau TravelProduct yang telah dipublikasikan. Tidak ada endpoint publikasi galeri tersendiri maupun endpoint publik yang membaca tabel sumber `/gallery` secara langsung.
+
+### 4. Katalog Destinasi dan TravelProduct
+
+#### 4.1 Destinasi dan ExperienceCategory
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/catalog/destinations` | `catalog.destination.read` | Query: `status`, `search`, pagination | Destination list | Admin can view inactive |
+| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?` | Destination | Slug unique |
+| PUT `/admin/catalog/destinations/{destinationId}` | `catalog.destination.manage` | Mutable fields + expected update timestamp/version | Destination | Referenced record is archived, not hard-deleted |
+| GET `/admin/catalog/experience-categories` | `catalog.experience_category.read` | — | Category list | Participation type is separate dimension |
+| POST `/admin/catalog/experience-categories` | `catalog.experience_category.manage` | `slug`, `name`, `description?` | Category | Slug unique |
+| PUT `/admin/catalog/experience-categories/{categoryId}` | `catalog.experience_category.manage` | Mutable fields | Category | Archive/deactivate if referenced |
+
+One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan satu hari. Open Trip/Private Trip merupakan model partisipasi dan tidak boleh dikodekan sebagai kategori pengalaman.
+
+#### 4.2 Endpoint revisi TravelProduct
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/catalog/travel-products` | `catalog.product.read` | Query: `participationType`, `status`, `search`, pagination | Product summaries and revision pointers | Draft/public status explicit |
+| POST `/admin/catalog/travel-products` | `catalog.product.create` | `slug`, `participationType`, `contentSnapshot` | Product + initial draft revision | No publication by creation |
+| GET `/admin/catalog/travel-products/{productId}` | `catalog.product.read` | — | Product identity, relations and revision metadata | Draft access Admin-only |
+| PUT `/admin/catalog/travel-products/{productId}/draft` | `catalog.product.update` | `expectedRevisionId`, `contentSnapshot` | New draft revision | Optimistic concurrency |
+| POST `/admin/catalog/travel-products/{productId}/preview` | `catalog.product.read` | `revisionId` | Preview of that revision | No public cache |
+| POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Validates all relations/media and immutable snapshot |
+| POST `/admin/catalog/travel-products/{productId}/unpublish` | `catalog.product.publish` | `reason` | Status UNPUBLISHED | Last published revision retained |
+
+TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_revision_id/published_revision_id. Snapshot revision merupakan sumber kebenaran untuk tampilan publik. Halaman detail produk dimiliki Catalog dan tidak boleh diduplikasi sebagai row CMS Page. TravelProductRevision.content_snapshot wajib memuat schemaVersion dan templateVersion. Isinya merupakan presentasi produk tervalidasi yang diperlukan public renderer: judul/nama dan deskripsi produk, referensi destinasi/pengalaman, fasilitas, persyaratan, safety notice, definisi/inclusions paket, Meeting Point yang memenuhi syarat beserta konfigurasi harga, variasi itinerary, dan referensi media publik. Registry field yang tepat diberi versi melalui `contentSnapshot.schemaVersion`; perubahan memerlukan keputusan kompatibilitas/migration dan pembaruan schema OpenAPI.
+
+Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable.
+
+#### 4.3 Pengelolaan relasi produk
+
+Record sumber berikut dikelola melalui endpoint Admin yang dibatasi pada produk terkait dan disalin ke snapshot TravelProductRevision berikutnya saat publish:
+
+| Resource | Endpoint | Permission | Fields |
+|---|---|---|---|
+| Destinations | PUT `/admin/catalog/travel-products/{id}/destinations` | `catalog.product.update` | `destinationIds[]` |
+| Experience categories | PUT `/admin/catalog/travel-products/{id}/experience-categories` | `catalog.product.update` | `experienceCategoryIds[]` |
+| Facilities | PUT `/admin/catalog/travel-products/{id}/facilities` | `catalog.product.update` | `name`, `description?`, `isIncluded`, `sortOrder` |
+| Requirements | PUT `/admin/catalog/travel-products/{id}/requirements` | `catalog.product.update` | `title`, `description?`, `isMandatory`, `sortOrder` |
+| Safety notices | PUT `/admin/catalog/travel-products/{id}/safety-notices` | `catalog.product.update` | `title`, `content`, `severity`, `sortOrder` |
+| Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.media.manage` | `mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption` |
+
+Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memiliki purpose CATALOG_CONTENT. Penggunaan publik juga mensyaratkan CLEAN/PUBLIC dan asosiasi ke TravelProductRevision yang dipublikasikan. Relasi divalidasi terhadap pemilik produk dan tidak dapat dipasang lintas produk tanpa permission eksplisit.
+
+#### 4.4 Endpoint Catalog publik
+
+| Metode & path | Respons | Aturan |
+|---|---|---|
+| GET `/public/destinations` | Published destination summaries | Public only |
+| GET `/public/destinations/{slug}` | Published destination and related published products | No draft relations |
+| GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
+| GET `/public/travel-products/{slug}` | Complete published product snapshot: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Never join mutable editing records for response |
+
+### 5. Pricing: paket, inclusions, Meeting Point, dan add-on
+
+#### 5.1 Endpoint paket
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/pricing/packages` | `pricing.package.read` | Query: `travelProductId`, `isActive`, `isPublic` | Package summaries | Admin can inspect archived/inactive |
+| POST `/admin/pricing/packages` | `pricing.package.manage` | `travelProductId`, `code` A/B/C, `name`, `description?`, `terms?`, `pricingMode`, `pricingUnit`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic`, `validFrom`, `validUntil?` | Package | Maximum three slots; unique code per product |
+| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Mutable package fields | Updated package source record | Existing Booking snapshots unchanged |
+| POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Inactive package | Referenced package is not physically deleted |
+
+A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
+
+#### 5.2 Inclusions paket
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| PUT `/admin/pricing/packages/{packageId}/inclusions` | `pricing.package.manage` | Ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package inclusions |
+
+Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan AddOn, bukan inclusion. Snapshot Booking membekukan daftar inclusion saat pembelian.
+
+#### 5.3 Kelayakan dan harga Meeting Point
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/meeting-points` | `pricing.meeting_point.read` | Query: `isActive`, search | Meeting Point master list |
+| POST `/admin/meeting-points` | `pricing.meeting_point.manage` | `code`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?` | Meeting Point |
+| PUT `/admin/meeting-points/{id}` | `pricing.meeting_point.manage` | Mutable fields | Meeting Point |
+| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `fullPriceOverride?`, `currency` | Package Meeting Point eligibility and price overrides |
+
+Rules:
+- Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
+- `fullPriceOverride` dipetakan ke `package_meeting_point_prices.amount`; jika NULL, gunakan `price_packages.base_amount`. Nilai ini menggantikan harga penuh, bukan biaya tambahan.
+- Mata uang harus sama dengan mata uang paket.
+- `DepartureMeetingPoint.price_adjustment` merupakan penyesuaian terpisah pada tingkat jadwal. Tanda nilai dan dasar penerapannya secara bisnis (per peserta atau per Booking) tetap menjadi keputusan NUN. Sampai keputusan tersebut dinyatakan secara eksplisit, quote calculator tidak boleh menafsirkan nilai non-nol secara diam-diam.
+- Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure tersebut. Private Trip menggunakan snapshot Meeting Point dari Offer yang diterima dan tidak membuat pemetaan package publik palsu.
+
+#### 5.4 Endpoint add-on
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/pricing/add-ons` | `pricing.add_on.read` | Query: `isActive`, search | AddOn list | Service supplements only |
+| POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency` | AddOn | No merchandise/equipment rental |
+| PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
+| PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `priceOverride?`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
+
+### 6. Endpoint itinerary
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.read` | Query: `packageId`, `isActive` | Itinerary variants | Scoped to product |
+| POST `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.manage` | `packageId`, `title`, `summary?`, `durationDays`, `days[]` | Variant with day/item tree | Package must belong to product |
+| PUT `/admin/catalog/itineraries/{variantId}` | `catalog.itinerary.manage` | `expectedUpdatedAt`, title/summary/duration/days/items | Updated variant | Existing Booking snapshots unchanged |
+| POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Cannot remove referenced historical variant |
+| PUT `/admin/scheduling/departures/{departureId}/meeting-points` | `scheduling.departure.meeting_point.manage` | `items[]`: `meetingPointId`, `itineraryVariantId?`, `priceAdjustment`, `currency` | Departure Meeting Point mapping | Open Trip only; product/package/Meeting Point/itinerary compatibility validated |
+
+Varian itinerary dibatasi pada satu TravelProduct dan satu PricePackage. Mapping Departure memilih varian yang berlaku untuk Meeting Point. Booking mengambil itinerary dari Departure + Meeting Point; pelanggan tidak memilih itinerary secara bebas. Itinerary khusus Private Trip tetap berada pada snapshot Offer/Booking.
+
+### 7. Endpoint Scheduling dan ketersediaan
+
+| Metode & path | Permission | Permintaan | Respons | Notes |
+|---|---|---|---|---|
+| GET `/admin/scheduling/departures` | `scheduling.departure.read` | Query: product, package, date range, status | Departure summaries | Admin |
+| POST `/admin/scheduling/departures` | `scheduling.departure.create` | `travelProductId`, `pricePackageId?`, `startsAt`, `endsAt`, `bookingOpensAt`, `bookingClosesAt`, `capacityUnit`, `capacityTotal` | Departure | Public Open Trip normally requires package; Private Trip special Departure is created by Offer conversion |
+| GET `/admin/scheduling/departures/{id}` | `scheduling.departure.read` | — | Departure, mappings, allocation summary | No unnecessary PII |
+| PUT `/admin/scheduling/departures/{id}` | `scheduling.departure.update` | `expectedUpdatedAt`, mutable schedule/status/capacity fields | Departure | Reject unsafe capacity reduction while allocations exist |
+| POST `/admin/scheduling/departures/{id}/cancel` | `scheduling.departure.cancel` + fresh MFA step-up | `Idempotency-Key`, `expectedUpdatedAt`, `reasonCategory`, `reason` | DepartureCancellationEvent OPEN + one resolution PENDING per Booking with CapacityAllocation ACTIVE; affected count | NUN cancellation before execution starts; atomic affected-booking snapshot; not customer cancellation |
+| GET `/admin/scheduling/departure-cancellation-events/{eventId}` | `scheduling.departure.read` | — | Event status and affected Booking resolution summaries | No participant PII beyond Admin scope |
+| POST `/admin/scheduling/departure-cancellation-resolutions/{resolutionId}/decision` | `scheduling.departure.cancel` + fresh MFA step-up | `Idempotency-Key`, `expectedUpdatedAt`, `customerChoice` (`FULL_REFUND` or `RESCHEDULE`), `targetDepartureId?`, `reason` | Resolution PROCESSING for payout-backed FULL_REFUND; COMPLETED for successful RESCHEDULE or no-cash outcome | Booker choice is received offline and recorded by Admin; no public/customer endpoint. FULL_REFUND mengikuti policy operator cancellation [Aturan Bisnis](../business/BusinessRules.md) §2.6 dan payout berjalan asinkron; RESCHEDULE requires compatible available target and no additional charge; if target unavailable request returns 409 and resolution remains PENDING; no client-supplied refund amount |
+| GET `/public/departures` | Public | Query: `travelProductId`, `from`, `to`, `packageId?` | Bookable departures, available Meeting Points, indicative capacity | Availability is indicative; booking revalidates atomically |
+| GET `/public/departures/{departureId}` | Public | — | Safe schedule and available options | No participant/Booking details |
+
+Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Event creation membuat satu resolution PENDING per Booking dengan allocation ACTIVE; endpoint decision hanya mengisi pilihan pada resolution tersebut, bukan membuat resolution baru. Booker menyampaikan pilihan melalui kanal NUN dan Admin berwenang mencatatnya; tidak ada customer account, OTP, portal, atau public resolution endpoint. FULL_REFUND membuat satu Refund untuk setiap peserta berdasarkan operator-cancellation policy [Aturan Bisnis](../business/BusinessRules.md) §2.6; satu Refund dapat mengacu pada beberapa transaksi sumber (DP dan BALANCE) yang memiliki alokasi untuk peserta yang sama. RESCHEDULE memindahkan Booking tanpa biaya tambahan dan mempertahankan snapshot harga awal, hanya jika belum pernah memakai satu kali reschedule. Status peserta CANCELLED/FORFEITED tidak direaktivasi. Endpoint tidak menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
+
+Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
+
+### 8. Permission dan authorization
+
+Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/AccessControl.md). Route table pada appendix ini hanya menyatakan capability yang dibutuhkan tiap operasi; tidak membuat permission catalog atau role mapping kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
+
+### 9. Kesalahan kontrak API
+
+| Kode kesalahan | HTTP | Kondisi | Acceptance test |
+|---|---:|---|---|
+| `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key sama pada scope operasi/resource yang sama tetapi canonical payload berbeda | ; ; |
+| `REVISION_CONFLICT` | 409 | expectedRevisionId/expectedUpdatedAt tidak lagi current | ; ; ; ; |
+| `INVALID_TEMPLATE` | 422 | templateKey tidak terdaftar | |
+| `INVALID_CONTENT_SCHEMA` | 422 | contentSnapshot memiliki field/component/schemaVersion yang tidak didukung | ; |
+| `MEDIA_NOT_PUBLISHABLE` | 422 | referenced media bukan CLEAN/PUBLIC | ; |
+| `RESOURCE_ALREADY_REFERENCED` | 409 | Reserved: tidak ada route CMS/Catalog/Pricing/Scheduling V1 saat ini yang melakukan hard-delete atau operasi yang mengeluarkan kode ini; jangan emit sebelum route + acceptance test didefinisikan | Reserved; no active V1 test |
+| `PACKAGE_SLOT_LIMIT` | 409 | lebih dari tiga slot A/B/C atau slot code duplikat per TravelProduct | |
+| `PACKAGE_NOT_BOOKABLE` | 422 | package inactive, unpublished, atau di luar validity window | |
+| `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point tidak eligible untuk package/Departure | ; |
+| `ITINERARY_INCOMPATIBLE` | 422 | itinerary variant tidak cocok dengan product/package/Meeting Point mapping | ; |
+| `CURRENCY_MISMATCH` | 422 | package, override, adjustment, atau add-on currency mismatch | ; ; |
+| `PRICE_CONFIGURATION_INCOMPLETE` | 422 | required pricing basis belum ditentukan atau invalid | ; |
+| `DEPARTURE_NOT_BOOKABLE` | 409 | Departure status atau booking window tidak lagi mengizinkan Booking | ; |
+| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking telah menggunakan satu kali pemindahan Departure yang diizinkan | |
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | target Departure tidak kompatibel dengan Booking/Meeting Point snapshot | |
+| `DEPARTURE_EXECUTION_ALREADY_STARTED` | 409 | TripExecution sudah IN_PROGRESS; pre-trip cancellation ditolak, gunakan abort flow | ; |
+| `CANCELLATION_RESOLUTION_NOT_PENDING` | 409 | Resolution sudah diproses atau terminal | |
+| `CANCELLATION_RESOLUTION_STALE` | 409 | expectedUpdatedAt tidak cocok; refresh resolution sebelum retry | |
+| `RESOLUTION_TARGET_UNAVAILABLE` | 409 | Target tidak memiliki kapasitas; transaksi rollback dan resolution tetap PENDING | ; |
+| `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made | ; ; |
+
+### 10. Acceptance dan release evidence
+
+Acceptance scenario, ID skenario pengujian, negative authorization coverage, OpenAPI completeness, dan release gate CMS/Catalog/Scheduling dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Appendix ini menjadi sumber route, DTO, permission, dan API behavior; jangan menyalin checklist readiness atau lifecycle worker ke sini.
+
+## Operations, Finance, Outbox, dan Audit
+
+> **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
+
+> Dokumen ini menetapkan kontrak API Operations, Crew, Finance, Outbox, dan Audit untuk instalasi per klien. migrasi roster kru memakai installation-scoped permissions pada database terisolasi per client dengan exact Departure/entry binding;  memakai allowlist source context dan source existence guard.
+
+Semua cookie-authenticated mutation wajib mengikuti synchronizer-token CSRF contract pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) dan acceptance [Pengujian dan Rilis](../testing/TestingAndRelease.md). Origin middleware adalah kontrol tambahan dan bukan pengganti CSRF token.
+
+### 1. Prinsip
+
+- Semua mutasi yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` harus mengirim `Idempotency-Key` dengan scope operasi/resource dan hash payload kanonis. Key sama + payload sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- `expectedVersion`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan optimistic concurrency.
+- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi source of truth untuk pemesanan dan uang.
+- Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
+- Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
+- CrewProfile adalah data kru operasional, bukan akun User/Admin.
+- Finance read-only terhadap source Booking/Payment/PaymentException/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord; `PaymentExceptionResolution RETURN_FUNDS` finalized adalah fakta cash-out milik Payment yang dibaca Finance, bukan row yang ditulis Finance. Finance read models hanya mengembalikan agregat/field operasional yang diizinkan; akses `finance.*` tidak memberi `participant.pii.read`, `participant.identity.read_full`, atau `evidence.*`. Query/join Booking atau peserta tidak boleh menyertakan nama, kontak, NIK, identitas penuh, metadata evidence sensitif, storage key, atau binary; kebutuhan identitas harus melalui use case dan permission peserta terpisah, bukan melalui Finance.
+- Outbox dan Notification berjalan sebagai workload worker; external provider dipanggil setelah source transaction commit.
+- AuditEvent append-only. Restricted Evidence dan Legal Hold memakai akses terpisah, purpose-bound, dan diaudit.
+- Full NIK, token, secret, evidence binary, dan PII tidak boleh masuk log atau payload Outbox.
+
+
+### 2. Operations — Manifest Peserta
+
+#### 2.1 Manifest
+
+| Metode / endpoint | Permission | Permintaan | Respons / aturan |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` | Departure scope | Departure summary, Booking reference, participant reference, participant full name, masked participant phone (last 4 digits only), registered count, intake completeness |
+
+Aturan manifest:
+- Manifest mengagregasi hanya Booking `CONFIRMED` pada Departure terkait, CapacityAllocation `ACTIVE` yang `departure_id`-nya sama dengan `Booking.departure_id`, dan BookingParticipant berstatus `ACTIVE`.
+- Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, atau allocation `RELEASED` tidak masuk manifest aktif.
+- Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
+- Core V1 tidak menyediakan check-in, hadir/tidak hadir, actual-departure status, QR/GPS attendance, atau attendance correction.
+- Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta dilakukan NUN secara personal melalui kanal operasional seperti WhatsApp.
+- Manifest response field allowlist V1 hanya `participantReference`, `bookingReference`, `fullName`, `phoneMasked` (last 4 digits), dan non-PII intake completeness; nomor telepon mentah hanya tersedia melalui scoped participant PII use case terpisah. DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact name/relationship/phone, health/allergy notes, dan free-text special notes tidak boleh muncul pada manifest, list projection, export operasi, atau cache manifest.
+- Full NIK/identity untuk verifikasi offline tidak menjadi field manifest; gunakan use case identitas terpisah dengan `participant.identity.read_full`, fresh MFA step-up, reason, scope Booking/Participant, dan AuditEvent. Manifest tidak menampilkan Restricted Evidence.
+
+
+### 3. TripExecution dan checklist eksekusi
+
+#### 3.1 TripExecution
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| POST `/admin/operations/departures/{departureId}/execution/start` | `operations.execution.manage` + step-up sesuai kebijakan | `Idempotency-Key`, ringkasan awal opsional; timestamp server | TripExecution IN_PROGRESS; tidak ada gerbang kesiapan PRE_TRIP atau handoff kru terencana |
+| GET `/admin/operations/departures/{departureId}/execution` | `operations.execution.read` | — | Execution state, ON_TRIP/POST_TRIP checklist, operational notes; tidak menyajikan CrewAssignment aktual pada V1 |
+| POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage` | `Idempotency-Key`, `summary?`; server timestamp | COMPLETED; Operations command orchestration updates Scheduling.Departure and Booking via command ports; BookingStatusHistory appended |
+| POST `/admin/operations/departures/{departureId}/execution/abort` | `operations.execution.manage` + fresh MFA step-up | `Idempotency-Key`, `reason`; server timestamp | ABORTED; Operations calls Scheduling.AbortDeparture in same transaction; no Booking/payment side effect |
+
+Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Start hanya diterima untuk Departure PUBLISHED dan mengunci Departure; jika operator cancellation menang lebih dahulu, start ditolak. Jika start menang lebih dahulu, pre-trip cancellation ditolak dan penghentian setelah mulai memakai abort. Operasi start/complete/abort bersifat idempoten; status terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh ketiadaan checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi. Complete mengorkestrasi Scheduling.CompleteDeparture dan Booking.CompleteForDeparture dalam transaction context yang sama; Booking menulis BookingStatusHistory. Seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED. Departure History difinalisasi melalui endpoint terpisah setelah Departure terminal. Abort memanggil Scheduling.AbortDeparture tetapi tidak otomatis membuat History atau mengubah Booking, PaymentObligation, PaymentTransaction, Refund, atau CapacityAllocation; penanganan peserta dan remedy komersial setelah perjalanan sudah dimulai merupakan SOP/internal NUN di luar workflow Core; tidak ada efek otomatis pada Booking, Payment, Refund, atau CapacityAllocation.
+
+#### 3.2 Template dan record checklist eksekusi
+
+ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan peserta PRE_TRIP merupakan konten editorial CMS; V1 tidak memiliki pemilihan template checklist PRE_TRIP atau aggregate DeparturePreparation.
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/operations/checklist-templates` | `operations.checklist.read` | Query scope/isActive | OperationalChecklist + ChecklistItem (hanya ON_TRIP/POST_TRIP untuk penggunaan V1) |
+| POST `/admin/operations/checklist-templates` | `operations.checklist.manage` | `Idempotency-Key`, `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template |
+| PUT `/admin/operations/checklist-templates/{id}` | `operations.checklist.manage` | Field template yang dapat diubah | Template yang telah diperbarui |
+| GET `/admin/operations/departures/{departureId}/execution/checklists` | `operations.checklist.read` | — | ChecklistRecord snapshots |
+| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `Idempotency-Key`, `status` COMPLETED/SKIPPED, `notes?` | ChecklistRecord yang telah diperbarui |
+
+#### 3.3 Catatan operasional
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/notes` | `operations.execution.read` | Filter category | Operational notes |
+| POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Catatan yang telah dibuat |
+
+OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan ini tidak boleh digunakan untuk menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
+
+### 4. Kru
+
+#### 4.1 CrewProfile
+
+| Metode & path | Permission | Permintaan | Respons / invariant |
+|---|---|---|---|
+| GET `/admin/crew` | `crew.read` | Query status/search/pagination | CrewProfile list; private phone masked/omitted |
+| GET `/admin/crew/{crewProfileId}/private-contact` | `crew.pii.read` | `departureId`, `reason` | Private phone hanya jika CrewProfile terhubung ke roster aktif pada exact Departure ID dalam installation; AuditEvent wajib; permission installation-scoped; tidak ada akses kontak massal |
+| POST `/admin/crew` | `crew.manage` | `Idempotency-Key`, `fullName`, `publicBio?`, `phonePrivate?` | CrewProfile ACTIVE; tidak membuat User |
+| PUT `/admin/crew/{crewProfileId}` | `crew.manage` | `Idempotency-Key`, mutable profile fields, `expectedVersion` | CrewProfile; private phone response separately permissioned |
+| POST `/admin/crew/{crewProfileId}/deactivate` | `crew.manage` | `Idempotency-Key`, reason | INACTIVE/ARCHIVED hanya jika tidak ada DepartureCrewRosterEntry aktif yang masih mereferensikan profil; tidak ada cascade atau mutasi CrewAssignment |
+
+#### 4.2 Roster kru Departure — roster kru
+
+Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi, ketersediaan, koordinasi penggantian, dan komunikasi kru tetap dilakukan secara offline melalui WhatsApp/telepon. Roster ini bukan alur penerimaan penugasan kru atau perpindahan planned-to-actual.
+
+| Metode & path | Permission | Permintaan | Respons / invariant |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.read` | — | Roster Departure saat ini; hanya field CrewProfile yang boleh ditampilkan |
+| POST `/admin/operations/departures/{departureId}/crew-roster` | `operations.crew.roster.manage` | `crewProfileId`, `roleLabel`, `notes?`, `Idempotency-Key` | Entri roster; CrewProfile wajib ACTIVE |
+| PUT `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key`, `crewProfileId?`, `roleLabel?`, `notes?`, `expectedVersion` | Entri roster aktif yang telah diperbarui |
+| DELETE `/admin/operations/departures/{departureId}/crew-roster/{entryId}` | `operations.crew.roster.manage` | `Idempotency-Key` | Menghapus entri roster aktif; AuditEvent wajib dibuat |
+
+Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Domain/invariant berada pada [Model Domain](../domain/DomainModel.md); use case pada [Arsitektur Sistem](../architecture/SystemArchitecture.md); UI Admin pada [Spesifikasi Frontend](../frontend/FrontendSpecification.md) §13A; CSRF/security pada [Spesifikasi Keamanan](../security/SecuritySpecification.md); acceptance roster kru/ pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
+
+#### 4.3 Kru aktual selama eksekusi — di luar NUN V1
+
+NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
+
+### 5. Riwayat Departure
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/operations/departures/{departureId}/history` | `operations.departure_history.read` | — | Immutable history revisions |
+| GET `/admin/operations/departure-history/{historyId}` | `operations.departure_history.read` | — | Snapshot + participant roster |
+| POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt` current revision (or null for first finalize), reason, Idempotency-Key | Creates revision 1 on first finalization; creates revision N+1 for an authorized correction; never updates/deletes an existing revision |
+
+Finalisasi adalah use case Admin terpisah dan hanya dapat dilakukan setelah Departure terminal; untuk Departure CANCELLED oleh operator, event harus CLOSED dan seluruh resolution terminal. Complete/abort tidak membuat history otomatis. Snapshot riwayat mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED karena reschedule/operator cancellation. Snapshot ini tidak merepresentasikan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
+
+Riwayat tidak dapat diubah setelah finalisasi. Endpoint `POST /admin/operations/departures/{departureId}/history/finalize` yang sama membuat revision 1 saat pertama kali dipanggil dan revision N+1 untuk koreksi berikutnya; koreksi wajib memakai `expectedUpdatedAt` revision terkini, reason, Idempotency-Key, permission, step-up, dan AuditEvent. Revision sebelumnya serta seluruh participant snapshot tetap immutable. Tautan identitas peserta dapat di-null/anonymize di kemudian hari, sementara snapshot referensi peserta tetap dipertahankan untuk traceability historis.
+
+### 6. Finance
+
+Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledger/ERP penuh. Modul ini tidak menetapkan pengakuan pendapatan formal, akuntansi akrual/kas, pelaporan pajak, chart of accounts, atau periode tutup buku.
+
+#### 6.1 Ringkasan dan pengeluaran
+
+| Method & path | Permission | Status pada main | Request | Response dan aturan |
+|---|---|---|---|---|
+| POST `/admin/finance/expenses/{expenseId}/attachment-upload-intents` | `finance.expense.attachment.upload` | Target; route tidak ditemukan pada subset runtime main | File metadata | Server assigns EXPENSE_ATTACHMENT + RESTRICTED; short-lived upload target; no client purpose |
+| PUT `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.upload` | Target; route tidak ditemukan pada subset runtime main | `uploadIntentId` | Intent wajib CLEAN, purpose EXPENSE_ATTACHMENT, terikat pada Expense ini, dan belum di-claim |
+| GET `/admin/finance/expenses/{expenseId}/attachment` | `finance.expense.attachment.read` + fresh MFA step-up | Target; route tidak ditemukan pada subset runtime main | Purpose/reason | Exact Expense scope + AuditEvent; private binary no-store; no storage key, archive locator, or permanent URL |
+
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/finance/overview` | `finance.read` | Date range/filter allowlist | Separate currency-grouped measures: Booking value, recognized inflow, outstanding obligation, successful refund outflow, verified exceptional refund cash-out (separate metric), successful PaymentException return outflow (separate metric), RECORDED expenses, FinanceAdjustment, PaymentException queue, reconciliation status |
+| GET `/admin/finance/expense-categories` | `finance.expense_category.read` | — | Expense categories |
+| POST `/admin/finance/expense-categories` | `finance.expense_category.manage` | `Idempotency-Key`, `code`, `name` | Category |
+| PUT `/admin/finance/expense-categories/{id}` | `finance.expense_category.manage` | `name`, `isActive` | Kategori yang telah diperbarui |
+| GET `/admin/finance/expenses` | `finance.expense.read` | Date/category/status filters | Expense list |
+| POST `/admin/finance/expenses` | `finance.expense.create` | `expenseCategoryId`, `amount`, `currency`, `occurredAt`, `description?`, `Idempotency-Key` | RECORDED expense |
+| POST `/admin/finance/expenses/{id}/void` | `finance.expense.void` + fresh step-up per policy | `reason`, `Idempotency-Key` | VOIDED expense + immutable void metadata + AuditEvent |
+
+Nominal Expense harus positif, currency dinyatakan eksplisit, dan kategori harus aktif. VOIDED memerlukan reason dan AuditEvent; tidak ada hard delete. Lifecycle Expense, void transaction, dan lock order dimiliki [Model Domain](../domain/DomainModel.md) TransactionRules §14.2; purpose/claim/binary attachment MediaAsset dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). Appendix ini hanya mendefinisikan route dan DTO Expense.
+
+#### 6.2 Penyesuaian dan rekonsiliasi
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filters/pagination | Adjustment list |
+| POST `/admin/finance/adjustments` | `finance.adjustment.create` + fresh step-up 300s | `referenceType` allowlisted to `BOOKING`, `PAYMENT_TRANSACTION`, `REFUND`, `REFUND_PAYOUT`, `EXPENSE`, `PAYMENT_EXCEPTION`, `RECONCILIATION_RECORD`; `referenceId` must exist in the mapped source table in the same isolated client DB; signed non-zero `amount`, `currency`, `reason`, optional `reversalOfAdjustmentId`, mandatory `Idempotency-Key` | Append-only reporting-only FinanceAdjustment; installation-scoped permission; actor-bound idempotency; AuditEvent includes request ID/source IP/user-agent; reversal derives exact negative amount and same source/currency; no source mutation |
+| GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Source type/ID, statement provider/account/date filters, pagination | Reconciliation list + discrepancy status |
+| POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `sourceType` + exactly one typed source ID, statement provider/account/line identity, amount/date/currency, required `referenceNote`, `Idempotency-Key` | Immutable Admin-created ReconciliationRecord; duplicate key/payload returns first result |
+| POST `/admin/finance/reconciliations/{reconciliationId}/reverse` | `finance.reconciliation.reverse` + fresh MFA step-up | `reason`, `evidenceReference`, `Idempotency-Key` | Append one full `ReconciliationReversal`; no partial reversal; original row/statement identity remains immutable and reserved |
+
+ReconciliationRecord, FinanceAdjustment, source eligibility, statement-line identity, cumulative ceiling, full reversal, idempotency, dan definisi metrik dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/TransactionRules.md) §§13–14. Appendix ini hanya menetapkan route/DTO. Import `SYSTEM_IMPORT` adalah workload-only dan kontraknya dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Finance Importer](../operations/FinanceImporter.md); API tidak membuat atau mengubah fakta finansial sumber.
+
+#### 6.3 Laporan dan ekspor
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
+| POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same allowlisted filters + `format` + `Idempotency-Key` | `FinanceReportExportJob` (QUEUED) |
+| GET `/admin/finance/reports/exports/{exportId}` | `finance.report.export` | Export ID + requester/source scope | Job status and safe metadata/failure code |
+| GET `/admin/finance/reports/exports/{exportId}/download` | `finance.report.download` + fresh step-up per policy | Export ID + reason if required | Short-lived download URL after scope/status/expiry checks |
+
+Definisi metrik, basis tanggal, currency grouping, snapshot konsisten, serta FinanceReportExportJob transaction contract dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/TransactionRules.md) §14. Lifecycle worker, lease/fencing, private storage, cleanup, dan download authorization runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki ID skenario pengujian/acceptance; T hanya mencatat hasil eksekusi aktual. Bagian ini hanya menetapkan route, request, response, dan permission API.
+
+### 7. Outbox dan Notification
+
+#### 7.1 Batas worker
+
+Outbox event envelope, at-least-once delivery, retry/dead-letter semantics, idempotency, dan dependency antar-modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) [Module Contracts](../architecture/SystemArchitecture.md) §§6–8. Lease, worker claim, provider I/O, observability, alert, dan recovery runbook dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Appendix API ini hanya mendefinisikan endpoint pemantauan/replay Admin dan template Notification; replay tidak boleh melewati domain guard atau consumer idempotency.
+
+#### 7.2 Endpoint pemantauan Admin dan template
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/integrations/outbox` | `outbox.read` | Status/event/date filters | Sanitized queue metadata |
+| GET `/admin/integrations/outbox/{messageId}` | `outbox.read` | — | Event metadata and sanitized error; payload redacted |
+| POST `/admin/integrations/outbox/{messageId}/replay` | `outbox.replay` + fresh MFA step-up | `Idempotency-Key`, `reason` | Message moved DEAD_LETTER → RETRY_WAIT; replay tidak mengubah event/payload/deduplication key |
+| GET `/admin/notifications/deliveries` | `notification.delivery.read` | Recipient hash/channel/status/date filters | Delivery metadata |
+| GET `/admin/notifications/templates` | `notification.template.read` | Channel/status filters | Template list |
+| POST `/admin/notifications/templates` | `notification.template.manage` | `Idempotency-Key`, `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template baru; validasi channel/content dan uniqueness `(code, channel)` |
+| PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | `Idempotency-Key`, `expectedUpdatedAt`, konten template/status aktif | Template diperbarui; stale `expectedUpdatedAt` menghasilkan conflict |
+
+Replay tidak mengubah payload, identitas event, referensi aggregate, atau deduplication key. Replay diaudit dan hanya diizinkan untuk DEAD_LETTER. Jangan menampilkan payload PII mentah, credential, evidence, atau secret provider pada tampilan antrean Admin.
+
+Kosakata channel pada schema/API adalah EMAIL, WHATSAPP, SMS, IN_APP, tetapi allowlist ini tidak berarti semua channel aktif pada V1. Email/in-app merupakan channel otomatis awal; koordinasi WhatsApp tetap manual bagi NUN. Pengiriman melalui provider WhatsApp/SMS memerlukan implementasi dan konfigurasi terpisah yang disetujui engineering.
+
+### 8. Audit, Restricted Evidence, Legal Hold, dan retensi
+
+#### 8.1 AuditEvent
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/audit-events` | `audit.read` | Filter actor/action/entity/outcome/date/requestId; pagination | Sanitized immutable events |
+
+AuditEvent bersifat append-only; tidak ada endpoint create/update/delete untuk Admin. AuditRecordPort, fail-closed behavior, dan security-access telemetry dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Security Rules](../security/SecuritySpecification.md). Route di sini hanya menyediakan pembacaan metadata yang tersanitasi dan tidak mengembalikan payload/PII/secret.
+
+#### 8.2 Restricted Evidence (opsional per instalasi; tidak diaktifkan untuk NUN V1)
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/restricted-evidence/search` | `evidence.restricted.search`; `participant.pii.read` additionally for name/phone filters | Booking/participant/Departure scope + evidence type; optional participant name/phone only within authorized scope | Hanya metadata minimum dalam scope; tidak mengembalikan storage key/binary dan tidak menyediakan pencarian NIK |
+| GET `/admin/restricted-evidence/{id}` | `evidence.restricted.metadata.read` | — | One evidence metadata record; PII masked by default |
+| POST `/admin/restricted-evidence/{id}/access` | `evidence.restricted.file.read` + fresh MFA step-up | `Idempotency-Key`, purpose/reason, subject scope | Akses file berumur pendek; otorisasi diperiksa ulang dan diaudit; tidak ada URL permanen |
+| POST `/admin/restricted-evidence/{id}/disclosures` | `evidence.disclose` + fresh MFA step-up | `Idempotency-Key`, recipient, authority/legal basis reference, scope, purpose | Disclosure audit result |
+
+RestrictedEvidence adalah domain terpisah dari MediaAsset. Purpose, klasifikasi, storage boundary, step-up, disclosure, dan audit access dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Media Access Rules](../security/MediaAccessRules.md). Capability ini opsional per instalasi dan tidak diaktifkan untuk NUN V1; checkout tidak membuat RestrictedEvidenceRecord dan tidak mengumpulkan foto KTP.
+
+#### 8.3 Pemenuhan hak privasi peserta
+
+Permintaan akses/salinan dan penghapusan diterima NUN melalui email/WhatsApp resmi dan diverifikasi secara manual oleh Admin sebelum tindakan. V1 tidak menyediakan customer account, privacy portal, public endpoint, atau upload dokumen verifikasi. `requestReference` adalah referensi opaque ke korespondensi NUN; jangan menyalin isi pesan atau bukti identitas ke AuditEvent.
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| POST `/admin/privacy/access-exports` | `participant.privacy.access.fulfill`; tambahkan `participant.identity.read_full` + fresh MFA step-up bila export memuat NIK/full identity | `bookingId`, `participantIds[]` terbatas pada Booking, `requestReference`, `verificationMethod` (EMAIL/WHATSAPP), `reason`, `includeFullIdentity` | Stream export allowlisted melalui authenticated TLS response; private/no-store, tanpa URL publik atau persistent export artifact; AuditEvent menyimpan actor, scope, verification method, reason, outcome, bukan payload PII |
+| POST `/admin/privacy/erasure-reviews` | `participant.privacy.erasure.review` + fresh MFA step-up | `bookingId`, `participantIds[]` terbatas pada Booking, `requestReference`, `reason` | Disposition per subject/category: RETAIN, ELIGIBLE, DEFERRED, REJECTED; AuditEvent wajib; tidak melakukan DELETE/ANONYMIZE langsung dan tidak membuat/mengubah RetentionAssignment dari request |
+
+Access export hanya mencakup subject yang telah diverifikasi dan field allowlist yang relevan; tidak ada global search/bulk export. NIK hanya disertakan bila diminta dan actor memiliki permission full-identity terpisah dengan step-up terbaru. Erasure review tidak melakukan DELETE/ANONYMIZE langsung dan tidak membuat/mengubah RetentionAssignment dari request. Data category, minimum retention, dan legal basis mengikuti [Aturan Bisnis](../business/BusinessRules.md) §2.4.1; permission/privacy boundary mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md); lifecycle assignment dan destructive worker mengikuti [Operasional Runtime](../runtime/RuntimeOperations.md). API ini tidak membuka portal pelanggan atau endpoint publik.
+
+#### 8.4 Legal Hold dan kebijakan retensi — target API contract
+
+Route di bawah mendefinisikan target API setelah [Database Schema](../database/DatabaseSchema.md) typed-retention/duration migration tersedia. Route ini bukan bukti implementasi aktif. Pada NUN V1, cleanup yang berjalan dibatasi pada MediaAsset sesuai [Operasional Runtime](../runtime/RuntimeOperations.md); generic Booking/Participant retention, Finance evidence archive, dan propagation worker tidak diaktifkan.
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/legal-holds` | `legal_hold.read` | Status/subject filters | Case list |
+| POST `/admin/legal-holds` | `legal_hold.manage` + step-up | `Idempotency-Key`, `caseReference`, `reason`, `authorityReference?`, `subjects[]` (setiap item wajib `retentionSubjectId` yang valid; tidak menerima polymorphic `subjectType`/`subjectId`) | OPEN LegalHoldCase |
+| POST `/admin/legal-holds/{id}/close` | `legal_hold.manage` + step-up | `Idempotency-Key`, `reason` | CLOSED case |
+| GET `/admin/data-retention-policies` | `retention_policy.read` | Category/status | Policy versions |
+| POST `/admin/data-retention-policies` | `retention_policy.manage` + step-up | `Idempotency-Key`, `dataCategory`, `retentionBasis`, `retentionDurationValue`, `retentionDurationUnit` (DAY/MONTH/YEAR), `retentionAction`, `effectiveFrom` | DRAFT policy |
+| POST `/admin/data-retention-policies/{id}/approve` | `retention_policy.manage` + step-up | `Idempotency-Key`, approval reason | Policy ACTIVE beserta approver |
+| POST `/admin/data-retention-policies/{id}/retire` | `retention_policy.manage` + step-up | `Idempotency-Key`, reason/effective date | RETIRED policy |
+
+Policy dan Legal Hold hanya dapat diubah oleh Admin dengan permission serta step-up yang sesuai. Tidak ada endpoint untuk mengirim due date/assignment action dari client, menjalankan worker, memaksa completion, atau menghapus data secara langsung. Legal Hold yang aktif/ambigu menghentikan tindakan destruktif; detail lock order, claim/lease, worker, Outbox, retry, dan propagation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Field target, typed FK, duration unit, dan migration dependency dimiliki [Database Schema](../database/DatabaseSchema.md). Kebijakan durasi/legal basis dimiliki [Aturan Bisnis](../business/BusinessRules.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md); tidak ada default universal retention duration dan engineering tidak boleh mengarang legal basis/durasi. Generic Booking/Participant retention serta Finance archive tetap future target, bukan release gate NUN V1.
+
+### 9. Permission dan authorization
+
+Katalog permission, resource scope, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) [Access Control](../security/AccessControl.md). Route table pada appendix ini hanya memetakan capability ke endpoint; tidak membuat permission catalog kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Database Schema](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
+
+### 10. Kesalahan domain
+
+| Kode kesalahan | HTTP | Kondisi |
+|---|---:|---|
+| `PARTICIPANT_NOT_ON_DEPARTURE` | 404 | Participant bukan anggota Departure |
+| `EXECUTION_ALREADY_TERMINAL` | 409 | TripExecution sudah COMPLETED/ABORTED |
+| `CHECKLIST_REQUIRED_INCOMPLETE` | 409 | Required checklist belum selesai |
+| `CREW_NOT_ASSIGNABLE` | 422 | CrewProfile tidak ACTIVE saat ditambahkan atau diganti pada roster Departure |
+| `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` | 409 | CrewProfile tidak dapat dinonaktifkan selama masih direferensikan roster aktif; Admin harus menghapus entri roster terkait terlebih dahulu |
+| `CREW_ROSTER_ENTRY_ALREADY_EXISTS` | 409 | Entri roster Departure/CrewProfile/role label yang sama sudah ada |
+| `CREW_ROSTER_ENTRY_NOT_FOUND` | 404 | Roster entry tidak berada dalam scope Departure yang diizinkan |
+| `IDEMPOTENCY_CONFLICT` | 409 | Idempotency-Key yang sama digunakan dengan payload request berbeda |
+| `HISTORY_REVISION_IMMUTABLE` | 409 | Percobaan mengubah/menghapus revision historis; koreksi harus membuat revision baru melalui endpoint finalize |
+| `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Cumulative reconciliation melampaui nominal canonical source: PaymentTransaction, RefundPayout sukses, VERIFIED RefundPayoutException, atau PaymentExceptionResolution RETURN_FUNDS yang finalized |
+| `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
+| `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
+| `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
+
+### 11. Acceptance dan release evidence
+
+Acceptance scenario, ID skenario pengujian, dependency, residual risk, dan production gate Operations/Finance/Outbox dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Database Schema](../database/DatabaseSchema.md). Status runtime per route, source/test evidence, exact SHA, dan verifikasi environment hanya dicatat pada tracker T.
