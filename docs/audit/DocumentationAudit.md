@@ -1792,3 +1792,27 @@ Sumber: docs/business/business-workflows.md (356 baris).
 **Hasil disposition sementara:** dua sumber di atas memiliki konten yang terpetakan ke target; tidak ada alasan mempertahankan salinan lama sebagai dokumen otoritatif. Namun, penghapusan sumber hanya boleh dilakukan setelah crosswalk seluruh 59 entri dan pemeriksaan anchor/link selesai. Catatan ini bukan pernyataan bahwa semua sumber lama sudah aman dihapus.
 
 **Batas pemeriksaan:** verifikasi ini membuktikan pemetaan materi utama Product Vision dan Business Workflows ke target yang disebutkan. Ini bukan hasil final repository-wide anchor/link sweep, bukan pemeriksaan seluruh 59 sumber, bukan CI, dan bukan Docs-First sign-off.
+
+## 7.3 Crosswalk sumber D6 — Blueprint Modul, Use Case, dan Integrasi Backend
+
+Pemeriksaan membandingkan tiga sumber baseline terhadap parent D6 dan appendix traceability pada branch.
+
+| Sumber baseline | Cakupan sumber | Pemilik target | Hasil pemeriksaan dan disposition |
+|---|---|---|---|
+| docs/implementation/backend-module-implementation-blueprint.md (417 baris) | Standar struktur NestJS, ownership modul, use case, invariant, acceptance, transaction/dependency, kesiapan/penyelesaian modul, schema gap, sequencing dan workplan append-only | D6 SystemArchitecture.md, BackendUseCases.md, ModuleContracts.md, DataTraceability.md; D3 TransactionRules.md/DomainModel.md; D4 DatabaseDesign.md/DataDictionary.md; D5 API contracts; D8 security; D10 TestingStrategy.md §§17–18; T ImplementationProgress.md | Blueprint implementasi lama dipecah menurut jenis otoritas. Struktur dan dependency berada di SystemArchitecture; capability/use case pada BackendUseCases; orchestration, port, lock/event dan failure contract pada ModuleContracts; data/permission traceability pada DataTraceability; acceptance/readiness pada D10; status implementasi pada T. |
+| docs/implementation/backend-module-integration-contracts.md (441 baris) | Batas komunikasi, application interface, orchestration checkout/payment/refund/operations/Finance, lock order, Outbox envelope/retry, observability, integration tests, MediaAsset lifecycle | D6 ModuleContracts.md §§1–12; D3 TransactionRules.md; D5 API; D8 SecurityRules.md/MediaAccessRules.md; D9 MediaRuntime.md/CMSRuntime.md/PayoutExceptions.md; D10 TestingStrategy.md | Orchestration lintas modul dan media integration ownership ditemukan pada target ModuleContracts. Lock order/transaction invariants tetap di D3; transport di D5; security di D8; runtime lifecycle di D9; integration acceptance di D10. |
+| docs/implementation/backend-use-case-catalog.md (231 baris) | Katalog capability per domain: bootstrap, Identity, CMS, Catalog/Pricing, Scheduling, Booking/Private Trip, Payment/Refund, Operations/Crew, Finance, Outbox/Notification/Audit | D6 BackendUseCases.md §§1–13; D5 API; D8 permission/security; D10 acceptance | Struktur domain dan capability utama dipertahankan; BackendUseCases menjadi katalog use case dan tidak mengulang DTO/route sebagai kontrak transport atau test catalog sebagai acceptance. |
+
+### Rincian perpindahan yang diverifikasi
+
+- D6 SystemArchitecture.md memiliki gaya modular monolith, deployment per instalasi, installation/workload boundary, module ownership/dependency, application surfaces, technology baseline, target code structure, serta batas klaim implementasi/release.
+- D6 BackendUseCases.md memuat katalog capability per domain. Spot check Operations OPS-001 dan OPS-007 cocok dengan kebutuhan manifest dan roster; CMS Team Directory, Booking/Payment, Finance, Outbox, dan Audit memiliki kelompok use case masing-masing.
+- D6 ModuleContracts.md memuat alur publikasi konten, Open Trip checkout, Private Trip Offer acceptance, Midtrans payment event, cancellation/refund, Operations/Departure History, Finance, lock ordering, Outbox event envelope, retry/error, observability, acceptance ownership, dependency activation, dan MediaAsset lifecycle integration.
+- D6 DataTraceability.md dipertahankan sebagai appendix D6 karena memiliki fungsi unik: pemetaan data owner, permission/consumer access, dan traceability lintas domain. Penempatannya pada target folder architecture telah diselaraskan di commit 6f7c1c8505f7ceeb181a1171d959750d7da41903.
+- Kriteria readiness, release gate, dependency sequence, dan risk framework bukan lagi salinan pada blueprint backend; pemiliknya D10 §17–§18. Satu-satunya status implementasi/evidence aktual tetap T.
+- Materi schema gap pada blueprint lama tidak boleh dipertahankan sebagai daftar blocker paralel. Baseline schema aktual dimiliki D4 dan readiness/status gap dinilai melalui D10/T.
+- Bagian workplan lama memuat status PR, SHA, dan path sumber historis. Informasi tersebut adalah provenance/status yang mudah basi; keputusan arsitektur tetap di D6, sedangkan status runtime/PR hanya T.
+
+**Hasil disposition sementara:** ketiga sumber memiliki pemilik target yang teridentifikasi dan tidak memerlukan duplikasi sebagai dokumen induk. Appendix DataTraceability dipertahankan karena memuat fungsi unik; dua sumber katalog/blueprint lama dapat dipertimbangkan untuk dihapus setelah crosswalk keseluruhan dan link/anchor final selesai. Tidak ada file sumber yang dihapus pada pass ini.
+
+**Batas pemeriksaan:** ini merupakan crosswalk arsitektur/backend terhadap tiga sumber yang disebutkan, bukan validasi seluruh dokumen D6/D9, bukan repository-wide link/anchor pass, bukan CI, dan bukan Docs-First sign-off.
