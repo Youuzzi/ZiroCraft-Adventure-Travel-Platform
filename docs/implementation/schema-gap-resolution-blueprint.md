@@ -1,5 +1,8 @@
 # Blueprint Resolusi Schema Gaps V1
 
+> **Status sumber:** dipulihkan dari baseline `main` untuk crosswalk dan provenance. Peta SG-001/003/004/005/006/008, dependency schema, dan riwayat migration. Dokumen ini bukan sumber status implementasi terkini dan tidak boleh mengesampingkan D1–D10 atau T. Untuk status/evidence terbaru, gunakan [Implementation Progress](./ImplementationProgress.md).
+
+
 > **Cakupan SG-003/SG-004 saat ini:** SG-003 tidak memerlukan persistence operasional PRE_TRIP. SG-004 hanya memerlukan roster kru Departure sederhana sesuai [Model Operasional V1](../business/business-workflows.md) dan [Spesifikasi Roster Kru](./departure-crew-roster-specification.md).
 
 
