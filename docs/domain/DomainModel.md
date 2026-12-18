@@ -393,7 +393,7 @@ Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini ha
 Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capability manual-payment; tidak digunakan pada NUN V1 Midtrans. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 #### 2.7 PaymentTransaction
-Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5/§2.9. Tidak ada cicilan tahap ketiga.
+Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5 dan §12.2.9. Tidak ada cicilan tahap ketiga.
 
 #### 2.8 PrivateTripRequest
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
@@ -438,7 +438,7 @@ Allowlist: ACTIVE, RELEASED.
 - customer_choice: FULL_REFUND atau RESCHEDULE.
 - FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Booking dibatalkan, allocation sumber dilepas, dan seluruh paid-share refundable dibayar; bila tidak ada dana diakui, resolution selesai tanpa Refund/Payout sintetis.
 - RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah Booking dipindahkan ke target Departure tanpa biaya tambahan; hanya dapat dilakukan jika Booking belum pernah memakai satu kali pemindahan yang diizinkan. Jika target tidak tersedia, source allocation tetap dipertahankan dan resolution tidak boleh dinyatakan selesai.
-- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki Aturan Bisnis §12.2.7; lihat Register Keputusan Bisnis. Domain Model hanya memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
+- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki Aturan Bisnis §12.2.7; lihat Aturan Bisnis. Domain Model hanya memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
 
 #### 2.12 BookingParticipant
 Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui; `ACTIVE` → `FORFEITED` ketika peserta tidak memenuhi business payment deadline yang ditetapkan Aturan Bisnis. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking dan peserta memiliki lifecycle terpisah: bila seluruh peserta menjadi terminal, status Booking tetap pada status terakhirnya dan tidak otomatis berubah menjadi `CANCELLED` atau masuk workflow penutupan/rekonsiliasi tersendiri. Manifest tidak menampilkan peserta terminal; collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. CapacityAllocation tidak dilepas/diubah otomatis; penyesuaian kapasitas hanya melalui aksi Admin terotorisasi dan diaudit. Booking-level cancellation tetap memerlukan use case scope BOOKING atau operator Departure cancellation yang sah. Lifecycle `ACTIVE/CANCELLED/FORFEITED` merupakan allowlist peserta V1; perubahan lifecycle tidak boleh mengubah status Booking secara otomatis. Identitas Core tetap nationality-neutral: NUN V1 menerapkan policy WNI dan mengumpulkan NIK 16 digit, tetapi model domain tidak boleh mengunci seluruh instalasi pada NIK. Abstraksi dokumen identitas masa depan dapat mendukung tipe seperti `NATIONAL_ID` atau `PASSPORT` serta negara penerbit bila policy instalasi membutuhkannya; atribut perluasan tersebut bukan berarti kolom additive sudah ada pada schema baseline.
@@ -639,7 +639,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 ### 4. Rujukan keputusan bisnis dan onboarding
 
-Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Register Keputusan Bisnis NUN ADVENTURE V1](../business/BusinessRules.md). Dokumen ini tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada Pengujian dan Rilis dan tracker `ImplementationProgress.md`; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
+Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola pada [Aturan Bisnis NUN ADVENTURE V1](../business/BusinessRules.md). Dokumen ini tidak membuat ulang daftar pertanyaan klien. Kebutuhan engineering yang belum selesai dicatat pada Pengujian dan Rilis dan tracker `ImplementationProgress.md`; tidak boleh ditulis sebagai keputusan bisnis yang masih menunggu NUN.
 
 ### 5. Aturan transisi implementasi
 
@@ -674,7 +674,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. Payment plan, DP ratio, deadline pelunasan, refund schedule, forfeiture, dan reschedule adalah keputusan bisnis yang hanya dimiliki [Aturan Bisnis](../business/BusinessRules.md) — [Register Keputusan Bisnis](../business/BusinessRules.md). Dokumen transaksi ini menetapkan cara mengorkestrasi kewajiban agregat, alokasi nominal per peserta, locking, idempotency, dan transisi atomik tanpa membuat ulang nilai policy.
+10. Payment plan, DP ratio, deadline pelunasan, refund schedule, forfeiture, dan reschedule adalah keputusan bisnis yang hanya dimiliki [Aturan Bisnis](../business/BusinessRules.md) — [Aturan Bisnis](../business/BusinessRules.md). Dokumen transaksi ini menetapkan cara mengorkestrasi kewajiban agregat, alokasi nominal per peserta, locking, idempotency, dan transisi atomik tanpa membuat ulang nilai policy.
 
 ### Identifier dan pencarian lintas transaksi
 
@@ -1297,11 +1297,11 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 ### 19. Kepemilikan keputusan dan batas kontrak
 
-Keputusan komersial dan batas operasional NUN dimiliki [Aturan Bisnis](../business/BusinessRules.md); model aggregate, state, dan pemilik data dimiliki [Model Domain](./DomainModel.md); dokumen ini menetapkan transaction context, isolation, lock order, idempotency, rollback, dan concurrency. Physical schema/FK/constraint/migration dimiliki Database Schema; route/DTO/error/permission API dimiliki Kontrak API; module boundary dan Outbox envelope dimiliki Arsitektur Sistem; frontend contract Spesifikasi Frontend; privacy/security Spesifikasi Keamanan; worker/storage/deployment runtime Operasional Runtime; ID skenario pengujian, acceptance, dan release gate Pengujian dan Rilis. Peta pemilik keputusan lintas domain berada di [Pengujian dan Rilis §17.2.1](../testing/TestingAndRelease.md).
+Keputusan komersial dan batas operasional NUN dimiliki [Aturan Bisnis](../business/BusinessRules.md); model aggregate, state, dan pemilik data dimiliki [Model Domain](./DomainModel.md); dokumen ini menetapkan transaction context, isolation, lock order, idempotency, rollback, dan concurrency. Physical schema/FK/constraint/migration dimiliki Database Schema; route/DTO/error/permission API dimiliki Kontrak API; module boundary dan Outbox envelope dimiliki Arsitektur Sistem; frontend contract Spesifikasi Frontend; privacy/security Spesifikasi Keamanan; worker/storage/deployment runtime Operasional Runtime; skenario pengujian, acceptance, dan release gate Pengujian dan Rilis. Peta pemilik keputusan lintas domain berada di [Pengujian dan Rilis §17.2.1](../testing/TestingAndRelease.md).
 
 PrivateTripRequest/Offer tidak menahan kapasitas; GROUP allocation dibuat ketika Offer diterima dan Booking dikonversi dalam satu transaction context. Expiry transaksi provider mengikuti konfigurasi/response Midtrans yang diverifikasi, sedangkan business deadline tetap mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Tidak ada provider/HTTP/email/WhatsApp/scanner/object-storage call saat PostgreSQL transaction lock masih ditahan; Outbox mencatat efek setelah commit.
 
 ### 20. Acceptance dan bukti
 
-ID skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki Pengujian dan Rilis. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada `ImplementationProgress.md`.
+skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki Pengujian dan Rilis. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada `ImplementationProgress.md`.
 
