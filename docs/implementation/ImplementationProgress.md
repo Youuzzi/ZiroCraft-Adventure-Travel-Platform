@@ -44,18 +44,31 @@ Kolom checkbox menandai pekerjaan implementasi yang belum memiliki evidence sele
 | **15 — Cross-module Quality, Security & Observability** | PARTIALLY READY | 01–14 sesuai scope | [ ] Requirement-to-test coverage; [ ] integration/security/concurrency tests; [ ] observability evidence | — | Test/trace specification dan sebagian CI/runtime controls tersedia; evidence integrasi V1 belum lengkap. | Implementation candidate, environment, monitoring ownership, dan alert thresholds. | — |
 | **16 — Deployment, Recovery & Production Gate** | NOT READY | 01–15 dan otorisasi release | [ ] Per-client install/preflight; [ ] provider/secrets; [ ] backup/restore drill; [ ] release approval | — | Main memiliki CLI backup lokal manual `backup:runtime create/verify` untuk recovery set terenkripsi. | Populated DB/storage preflight, off-site backup, PITR, controlled restore/drill, key recovery, monitoring/on-call, provider owner, dan release authorization. | — |
 
-## 4. Dependency implementasi
+## 4. Dependency implementasi dan critical path
 
-Urutan dependency lintas workstream:
+Dependency aktual per workstream tetap mengacu pada tabel §3. Jalur berikut menetapkan urutan integrasi; status selesai, blocker, evidence, dan perubahan dependency diperbarui hanya pada tracker ini.
 
-`01 → 02/03 → 04/05 → 06 → 07 → 08 → 09 → 10`
+| Jalur | Urutan dependency | Gerbang utama |
+|---|---|---|
+| Fondasi | Repository/toolchain → schema/migration verification → Identity/Security | Build reproducible, populated DB preflight, CSRF/authorization, key/proxy boundary. |
+| Katalog publik | CMS Page/Media → Catalog content/product → Pricing/Meeting Point/Itinerary → Public Frontend → E2E | Published snapshot, Media purpose/variant, product/price snapshot, public API contract. |
+| Booking berbayar | Fondasi → Catalog/Pricing → Meeting Point/Itinerary → Departure/Capacity → Booking/Participant → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment | Atomic capacity, Booking transaction, access grant, provider signature/replay/idempotency, participant allocation, browser E2E. |
+| Private Trip | Identity/Security + Pricing/Meeting Point/Capacity contracts → Request/Offer → acceptance to Booking → Admin/Public UI → race/security E2E | Offer revision, expiry, grant revoke, atomic close, no capacity hold before acceptance. |
+| Refund dan Finance | Booking/Payment facts → participant allocation/refund calculation → payout exception/provider → Finance reconciliation → Admin UI → E2E | Immutable calculation snapshot, one successful payout, no duplicate cash recognition, private evidence access. |
+| Operasional Admin | Identity/MFA/CSRF → CMS/Team Directory → Crew/Departure/Finance APIs → Admin UI → permission-negative E2E | Permission per action/resource, CSRF token, fresh step-up, audit, sensitive-data masking. |
+| Rilis produksi | Candidate SHA + critical E2E → populated DB/storage preflight → staging → backup/restore/monitoring → Owner bootstrap → production | Isolated per-client environment, secret/key recovery, provider onboarding, off-site backup dan restore drill. |
 
-- 04 dan 05 dapat berjalan paralel setelah API/read-port, publication, dan snapshot contract disepakati.
-- 11 bergantung pada 03 dan 05–08; implementasi paralel hanya setelah port, transaction owner, dan grant/security contract stabil.
-- 12 bergantung pada CMS/Catalog/Booking/payment API yang masuk scope. 13 bergantung pada Identity dan workflow Admin yang stabil.
-- 14 bergantung pada Departure dan Booking; koordinasi offline tetap di luar runtime.
-- 15 menguji workstream sesuai dependency dan menjadi prasyarat release.
-- 16 adalah gate operasional setelah scope 01–15 yang relevan selesai.
+**Critical path Booking berbayar:** Fondasi/Database → Identity/Security → Catalog/Pricing → Meeting Point/Itinerary → Departure/Capacity → Booking → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment. Refund penuh menambah participant allocation/refund calculation dan payout workflow sebelum refund dapat ditawarkan. Private Trip memakai shared Pricing/Capacity/Identity ports dan tidak boleh membuat duplicate Booking/Capacity ownership.
+
+### Paralelisme yang aman
+
+- Frontend scaffolding/design exploration boleh memakai mock/versioned contract, tetapi tidak boleh mengklaim integrated atau mengunci DTO yang belum final.
+- Catalog content dan CMS UI dapat berjalan paralel setelah publication/read ports dan versioned product snapshot stabil.
+- Crew UI dapat menggunakan CrewProfile/CrewRoster API setelah CSRF/authorization gates; Team Directory bukan dependency Crew UI.
+- Schema work lintas modul tidak diparalelkan tanpa dependency, lock order, migration ordering, dan ownership review.
+- Payment tidak dimulai sebelum Booking/participant allocation contract stabil; refund tidak dimulai sebelum paid-share ledger dan provider transaction facts stabil.
+- Tidak menambah service, worker, queue, role, archive, cache, atau infrastructure tanpa kebutuhan terukur dan review least-privilege.
+- Dokumentasi induk tetap stabil setelah sign-off; pembaruan status, dependency, critical path, evidence, dan blocker dilakukan pada tracker ini.
 
 ## 5. Gate pekerjaan
 
