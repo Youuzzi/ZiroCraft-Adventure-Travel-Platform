@@ -245,7 +245,7 @@ Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti ekse
 
 Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, deadline pelunasan, retensi, dan kanal dukungan pelanggan dimiliki [Business Decisions](../business/BusinessRules.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
 
-Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../operations/RuntimeOperations.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
+Secrets, provider onboarding, network/proxy, storage/scanner, backup, monitoring, dan go-live procedure dimiliki [Operational Readiness](../runtime/RuntimeOperations.md). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
 ### 14. Acceptance ownership
 
@@ -1063,8 +1063,8 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 - [Matriks Otorisasi Backend](../security/SecurityRules.md)
 - [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
 - [Spesifikasi Integrasi Frontend checkout dan identitas peserta / isolasi tujuan media](../frontend/FrontendSpecification.md)
-- [Provisioning Media Runtime](../operations/RuntimeOperations.md) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
-- [Spesifikasi Backup dan Recovery V1](../operations/RuntimeOperations.md) — backup set, controlled restore, dan rekonsiliasi pasca-restore.
+- [Provisioning Media Runtime](../runtime/RuntimeOperations.md) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
+- [Spesifikasi Backup dan Recovery V1](../runtime/RuntimeOperations.md) — backup set, controlled restore, dan rekonsiliasi pasca-restore.
 
 ## Refund dan Pengecualian Payout
 
