@@ -26,7 +26,7 @@ Dokumen penting:
 - [Spesifikasi Keamanan](./docs/security/SecuritySpecification.md)
 - [Operasional Runtime](./docs/runtime/RuntimeOperations.md)
 - [Pengujian dan Rilis](./docs/testing/TestingAndRelease.md)
-- [Implementation Progress](./docs/implementation/ImplementationProgress.md)
+- [Progress Implementasi](./docs/implementation/ImplementationProgress.md)
 
 ## Fondasi teknologi
 
