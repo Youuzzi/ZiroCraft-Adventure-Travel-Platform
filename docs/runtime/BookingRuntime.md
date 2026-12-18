@@ -162,18 +162,6 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
 - Deadline pelunasan sisa kewajiban mengikuti D2 §2.9. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal yang di-hardcode. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
 
-### 7.5 Pemrosesan deadline forfeiture peserta H-3
-
-Deadline H-3 adalah business deadline D2, bukan expiry transaksi provider. V1 tetap memerlukan satu processor terjadwal untuk menerapkan forfeiture peserta yang belum melunasi; processor ini berjalan sebagai workload in-process pada modular monolith dan tidak memerlukan service, database, atau control plane terpisah.
-
-- Processor hanya memilih Booking/participant yang sudah melewati deadline H-3 menurut policy timezone dan database time yang ditetapkan D2, dengan `status=ACTIVE` dan `remainingAmount > 0`. Peserta yang telah lunas tidak disentuh.
-- Untuk setiap peserta, transaksi mengikuti lock order D3 dan menghitung ulang paid-share/remainingAmount dari ledger; tidak mempercayai snapshot hasil query awal.
-- Ubah peserta menjadi `FORFEITED` satu kali, keluarkan remainingAmount dari collectibleBalance, pertahankan fakta pembayaran agregat/ledger historis, dan jangan mengembalikan paid-share atau mengalihkan slot.
-- Lifecycle peserta, AuditEvent, dan OutboxMessage dicatat atomik. Retry/parallel run/cancellation/payment verification harus idempoten dan menghasilkan satu state terminal; worker tidak boleh mengubah peserta lain dalam Booking yang sama.
-- Job ini berbeda dari payment-expiry worker: tidak memeriksa atau mengarang expiry Midtrans, tidak mengubah Booking menjadi EXPIRED, dan tidak melepas CapacityAllocation Departure secara otomatis.
-
-Kriteria transaksi/lock order dimiliki D3; acceptance dan race tests dimiliki D10; status implementasi/evidence processor dicatat pada T.
-
 ### 7.4 Expiry instruksi pembayaran dan rekonsiliasi pembayaran terlambat
 
 - Expiry transaksi ditetapkan dari konfigurasi/response Midtrans yang benar-benar terverifikasi setelah merchant onboarding. Server menyimpan fakta expiry provider; browser hanya menampilkan `providerExpiresAt` bila tersedia dan tidak membuat countdown/deadline lokal pengganti.
@@ -186,6 +174,18 @@ Kriteria transaksi/lock order dimiliki D3; acceptance dan race tests dimiliki D1
 - **Mekanisme V1 tanpa payment-expiry worker:** callback provider tervalidasi memicu pemeriksaan status dan transisi expiry bila provider mengonfirmasi expired. Jika callback tidak diterima atau status ambigu, Admin melakukan rekonsiliasi Get Status secara terotorisasi dan diaudit. Tidak ada scheduler/polling worker khusus untuk expiry Booking pada V1. Selama expiry belum dapat diverifikasi, Booking dan alokasi kapasitas tidak dilepas berdasarkan jam lokal; status tetap menunggu rekonsiliasi. Ini menghindari worker baru dan TTL buatan, dengan konsekuensi kapasitas dapat tertahan sampai callback atau rekonsiliasi Admin.
 - Konfigurasikan expiry pada sisi Midtrans hanya sesuai kemampuan provider yang telah diverifikasi saat onboarding dan simpan nilai yang benar-benar dikembalikan provider. Jika provider tidak memberi expiry, backend tidak membuat TTL lokal; status tetap mengikuti fakta provider dan rekonsiliasi. Instruksi baru hanya boleh memakai expiry dari response/configuration provider yang sah, bukan tenggat lokal yang di-reset.
 - Saat expiry, pembacaan payment-instructions mengembalikan `bookingStatus=EXPIRED` tanpa instruksi aktif; frontend mengikuti state tersebut dan tidak membuat status expiry lokal.
+
+### 7.5 Pemrosesan deadline forfeiture peserta H-3
+
+Deadline H-3 adalah business deadline D2, bukan expiry transaksi provider. V1 tetap memerlukan satu processor terjadwal untuk menerapkan forfeiture peserta yang belum melunasi; processor ini berjalan sebagai workload in-process pada modular monolith dan tidak memerlukan service, database, atau control plane terpisah.
+
+- Processor hanya memilih Booking/participant yang sudah melewati deadline H-3 menurut policy timezone dan database time yang ditetapkan D2, dengan `status=ACTIVE` dan `remainingAmount > 0`. Peserta yang telah lunas tidak disentuh.
+- Untuk setiap peserta, transaksi mengikuti lock order D3 dan menghitung ulang paid-share/remainingAmount dari ledger; tidak mempercayai snapshot hasil query awal.
+- Ubah peserta menjadi `FORFEITED` satu kali, keluarkan remainingAmount dari collectibleBalance, pertahankan fakta pembayaran agregat/ledger historis, dan jangan mengembalikan paid-share atau mengalihkan slot.
+- Lifecycle peserta, AuditEvent, dan OutboxMessage dicatat atomik. Retry/parallel run/cancellation/payment verification harus idempoten dan menghasilkan satu state terminal; worker tidak boleh mengubah peserta lain dalam Booking yang sama.
+- Job ini berbeda dari payment-expiry worker: tidak memeriksa atau mengarang expiry Midtrans, tidak mengubah Booking menjadi EXPIRED, dan tidak melepas CapacityAllocation Departure secara otomatis.
+
+Kriteria transaksi/lock order dimiliki D3; acceptance dan race tests dimiliki D10; status implementasi/evidence processor dicatat pada T.
 
 ## 8. Batas konfirmasi pembayaran dan Booking
 
