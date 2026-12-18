@@ -1,14 +1,16 @@
-# Strategi Testing Backend
+# Strategi Pengujian dan Acceptance
 
 > Strategi dan acceptance testing backend V1. Test ID merujuk [Katalog Use Case Backend V1](../architecture/BackendUseCases.md). Dokumen ini mendefinisikan test contract dan bukti minimum; tidak menjadi tracker hasil eksekusi.
 
-## 1. Tujuan dan gerbang rilis
+## 1. Tujuan dan otoritas pengujian
 
 Pengujian harus membuktikan behavior backend, bukan hanya controller dapat merespons. Setiap use case kritis harus memiliki bukti untuk happy path, negative authorization, invalid transition, failure/rollback, idempotency, concurrency bila relevan, audit, dan data protection.
 
 Nilai komersial yang dipakai sebagai test fixture (payment plan/DP, refund window, reschedule, dan payment deadline) bersumber dari D2 — [Register Keputusan Bisnis](../business/BusinessDecisions.md). D10 hanya menguji penerapan keputusan tersebut; test case tidak menjadi pemilik policy dan tidak boleh membuat nilai berbeda. Jika nilai berubah, D2 diperbarui lebih dahulu lalu fixture/acceptance diselaraskan.
 
 Tidak ada modul yang boleh dinyatakan selesai hanya berdasarkan unit tests atau schema validation. Operasi yang mengandalkan PostgreSQL lock, constraint, trigger, dan transaction harus dibuktikan dengan PostgreSQL nyata.
+
+Kriteria readiness, dependency implementasi, residual risk, dan release gate ditetapkan satu kali pada §18. Bagian ini hanya menetapkan tujuan dan standar pembuktian pengujian.
 
 ## 2. Lapisan pengujian
 
