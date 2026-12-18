@@ -377,7 +377,7 @@ Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-d
 
 - Semua nominal: `numeric(14,2) NOT NULL` kecuali data dictionary secara eksplisit mengizinkan NULL.
 - Semua nilai uang mempunyai currency `char(3)`; gunakan kode ISO 4217 huruf kapital yang divalidasi aplikasi. Jangan mengasumsikan satu mata uang permanen di skema.
-- Persentase disimpan sebagai `numeric(7,4)`; `refund_percentage` dibatasi 0–100 sebagai batas representasi schema. Payment plan dan rasio DP mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.5; CHECK migrasi integritas DP dan Booker mengimplementasikan rasio tersebut pada `DEPOSIT_AND_BALANCE`, dan preflight menghentikan deployment bila kewajiban legacy tidak sesuai tanpa mengubah riwayat uang. Refund percentage/eligibility window mengikuti [Aturan Bisnis](../business/BusinessRules.md) §2.7; dokumen ini hanya menyimpan snapshot dan menjaga integritas referensinya.
+- Persentase disimpan sebagai `numeric(7,4)`; `refund_percentage` dibatasi 0–100 sebagai batas representasi schema. Payment plan dan rasio DP mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.5; CHECK migrasi integritas DP dan Booker mengimplementasikan rasio tersebut pada `DEPOSIT_AND_BALANCE`, dan preflight menghentikan deployment bila kewajiban legacy tidak sesuai tanpa mengubah riwayat uang. Refund percentage/eligibility window mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.7; dokumen ini hanya menyimpan snapshot dan menjaga integritas referensinya.
 - Jumlah orang/unit: `integer`; nilai positif/nonnegatif memakai CHECK.
 - Kuantitas item quotation/snapshot: `numeric(12,3)`; kuantitas add-on yang hanya bisa berupa unit utuh tetap `integer`.
 - Perhitungan total lintas baris tidak dapat dijamin CHECK biasa; validasi dalam transaksi dan reconciliation.
@@ -771,7 +771,7 @@ Tidak ada siklus FK Booking–PrivateTripOffer pada model saat ini karena Offer 
 
 ### 9. Batas verifikasi schema
 
-Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-database preflight yang sesuai dengan perubahan. Catalog assertion membuktikan keberadaan/definisi object schema, bukan application runtime, populated-client safety, atau production deployment. Test ID dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); exact source SHA, workflow run, preflight result, dan environment evidence dicatat pada `ImplementationProgress.md`.
+Migration dan DDL harus diuji pada clean PostgreSQL chain serta populated-database preflight yang sesuai dengan perubahan. Catalog assertion membuktikan keberadaan/definisi object schema, bukan application runtime, populated-client safety, atau production deployment. Skenario pengujian dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); exact source SHA, workflow run, preflight result, dan environment evidence dicatat pada `ImplementationProgress.md`.
 
 ### 10. Sumber desain
 
