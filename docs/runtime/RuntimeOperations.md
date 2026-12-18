@@ -2,7 +2,7 @@
 
 Dokumen induk ini memuat kontrak runtime aplikasi, integrasi, provisioning, backup/recovery, dan kesiapan deployment. Status implementasi aktual dan bukti per environment hanya dicatat pada `ImplementationProgress.md`.
 
-### Runtime Booking dan Checkout
+## Runtime Booking dan Checkout
 
 > Spesifikasi kontrak runtime Booking V1. Dokumen ini mengoperasionalkan desain checkout dan identitas peserta tanpa menggantikan atau mengubah business rules, kontrak API, schema database, matriks otorisasi, security rules, atau acceptance testing.
 
@@ -262,7 +262,7 @@ ID skenario pengujian, positive/negative scenario, concurrency checks, security 
 - [Register Keputusan Klien](../business/BusinessRules.md)
 - [Traceability Dokumentasi dan Pengujian checkout dan identitas peserta / isolasi tujuan media](../testing/TestingAndRelease.md)
 
-### Runtime CMS dan Publikasi Konten
+## Runtime CMS dan Publikasi Konten
 
 > Cakupan kontrak: CMS V1 mengatur Page runtime dengan template tetap, Team Directory Admin/Public, Media Library CMS/Catalog, preview privat, revisioning, dan publication. SiteConfiguration, navigation, FAQ, serta Gallery management memiliki kontrak dan acceptance tersendiri; keberadaan kontrak tidak dengan sendirinya membuktikan seluruh workflow atau UI tersedia.
 
@@ -696,7 +696,7 @@ Daftar berikut menetapkan prasyarat kontrak, integrasi, staging, dan aktivasi de
 
 PR implementasi hanya memperbarui dokumen kanonis yang benar-benar terdampak bila ada perubahan keputusan, kontrak API/data/permission, desain, acceptance, atau defect yang terverifikasi. Status progres, PR/commit, hasil CI, dan bukti environment dicatat pada tracker T; [Pengujian dan Rilis](../testing/TestingAndRelease.md) diperbarui hanya bila acceptance atau release gate berubah. Dokumen desain yang telah disetujui tidak perlu disentuh untuk setiap perubahan implementasi yang tidak mengubah kontraknya.
 
-### Runtime Media dan Penyimpanan
+## Runtime Media dan Penyimpanan
 
 > Kontrak runtime Media V1 untuk instalasi per klien: persistent local filesystem, ClamAV, safe variants, PostgreSQL-guarded public delivery, dan MediaCleanupWorker. Dokumen ini membedakan mode lokal, adapter provider opsional, generic retention, Finance archive, serta gerbang deployment.
 
@@ -1066,7 +1066,7 @@ Butir tersebut merupakan gerbang implementasi/provider, bukan alasan untuk mengu
 - [Provisioning Media Runtime](../operations/RuntimeOperations.md) — identitas database, konfigurasi worker, storage, scanner, variant, dan public delivery.
 - [Spesifikasi Backup dan Recovery V1](../operations/RuntimeOperations.md) — backup set, controlled restore, dan rekonsiliasi pasca-restore.
 
-### Refund dan Pengecualian Payout
+## Refund dan Pengecualian Payout
 
 > Batas kontrak: dokumen ini menetapkan lifecycle RefundPayoutException dan integrasi bukti privat melalui shared Media Runtime. Dokumen ini tidak mengubah ownership Payment  / ..022 atau kontrak Finance read-only; deployment, UI, dan environment evidence mengikuti pemilik masing-masing.
 
@@ -1151,7 +1151,7 @@ ID skenario pengujian dan skenario acceptance untuk exceptional payout dimiliki 
 
 migrasi rekonsiliasi Finance typed reconciliation dan rencana ekspor Finance Finance export merupakan paket domain terpisah dari lifecycle RefundPayoutException. isolasi tujuan media completion/scanning adalah tanggung jawab shared Media Runtime yang digunakan jalur proof migrasi pengecualian payout refund, bukan implementasi completion/scanning baru di dalam migrasi pengecualian payout refund.
 
-### Provisioning dan Konfigurasi Runtime
+## Provisioning dan Konfigurasi Runtime
 
 ### Ringkasan identitas dan proses V1 lokal
 
@@ -1364,7 +1364,7 @@ Pada mode provider, pasangan database URL/gateway URL/API key scanner, variant, 
 
 Role `media_delivery_manager`, `media_public_delivery`, dan `media_cleanup_worker` disiapkan terpisah untuk approval, public read, dan cleanup. Jangan memberikan role tersebut kepada scanner atau variant worker.
 
-### Backup dan Recovery
+## Backup dan Recovery
 
 > Cakupan kontrak: Backup/Recovery V1 mencakup recovery set PostgreSQL + Media Storage terenkripsi, verifikasi integritas artifact, prosedur restore/quarantine, serta target pengembangan backup terjadwal, off-site copy, dan controlled restore. Perintah manual `backup:runtime create` dan `backup:runtime verify` didefinisikan pada §11 sebagai kemampuan CLI lokal; keberadaan command tidak menyatakan backup production atau restore drill telah dibuktikan. Provider hosting, penyimpanan off-site, jadwal, retensi backup, RPO, dan RTO harus ditetapkan melalui keputusan deployment.
 
@@ -1541,7 +1541,7 @@ Setelah restore database atau Media Storage, instalasi wajib masuk quarantine/no
 
 A restore involving FinanceEvidenceArchive is not ready for traffic merely because generic deletion tombstones were replayed. While the installation remains quarantine/non-public, reconciliation must compare (a) MediaAsset tombstone and pinned original object version, (b) FinanceEvidenceArchive metadata and exact archive object version/checksum/byte length/MIME/encryption-key reference, (c) complete typed FinanceEvidenceArchiveSource mappings against live Finance source FKs, and (d) Legal Hold state including unresolved legacy subject mappings. VERIFIED metadata with a missing or mismatched archive object is a hard quarantine; an archive object with missing/uncommitted metadata or source mappings is also quarantine. If a deleted original object reappears from backup, deny direct delivery and reapply the tombstone; do not remove a valid archive. If a valid archive is missing from a split-point restore, Finance binary reads remain unavailable until integrity is re-established from a trusted copy. Preserve both copies when hold is active or uncertain. Reconcile per target and audit before opening traffic; no storage key or binary enters logs. Provider-specific archive backup/versioning, expiry, key recovery, and restore drill remain deployment gates; no immediate purge from immutable backup is promised.
 
-### Importer Rekonsiliasi Finance
+## Importer Rekonsiliasi Finance
 
 ### Tujuan
 
@@ -1630,7 +1630,7 @@ Validasi dan normalisasi mengikuti command pada `apps/api/src/commands/finance-r
 - Setiap import baru maupun replay menghasilkan AuditEvent bertipe `SYSTEM_WORKER`.
 - Perintah mengeluarkan ringkasan jumlah imported/replayed/failed. Exit code `1` menandakan ada baris gagal; periksa `failures` pada output untuk retry terarah.
 
-### Kesiapan Operasional dan Deployment
+## Kesiapan Operasional dan Deployment
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP diterbitkan melalui CMS. Koordinasi peserta dan kru internal ditangani NUN di luar Core. Jangan mewajibkan checklist kesiapan PRE_TRIP, pengumpulan bukti, approval, atau gerbang kesiapan. Penugasan kru hanya berupa roster Departure sederhana yang dikelola Admin; konfirmasi, ketersediaan, penggantian, dan komunikasi tetap dilakukan secara offline. Kehadiran/check-in fisik bukan workflow Core V1.
 
