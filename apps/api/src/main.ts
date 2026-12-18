@@ -6,7 +6,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
-import { createOriginPolicyMiddleware } from './security/origin-policy.js';
+import { createOriginPolicyMiddleware, parseCorsOrigins } from './security/origin-policy.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
@@ -41,10 +41,7 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  const origins = (process.env.CORS_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const origins = parseCorsOrigins(process.env.CORS_ORIGINS);
 
   if (process.env.NODE_ENV === 'production' && origins.length === 0) {
     throw new Error('CORS_ORIGINS must be configured in production');
