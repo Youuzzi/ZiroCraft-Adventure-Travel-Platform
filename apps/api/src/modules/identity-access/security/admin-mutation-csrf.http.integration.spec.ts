@@ -134,14 +134,14 @@ describe('Admin mutation CSRF HTTP authorization', () => {
       const blocked = await fetch(`${baseUrl}${route.path}`, {
         method: route.method,
         headers: { cookie, 'content-type': 'application/json' },
-        body: route.method === 'DELETE' ? undefined : JSON.stringify({}),
+        ...(route.method === 'DELETE' ? {} : { body: JSON.stringify({}) }),
       });
       expect(blocked.status, `${route.method} ${route.path} without CSRF`).toBe(403);
 
       const invalid = await fetch(`${baseUrl}${route.path}`, {
         method: route.method,
         headers: { cookie, 'x-csrf-token': 'x'.repeat(43), 'content-type': 'application/json' },
-        body: route.method === 'DELETE' ? undefined : JSON.stringify({}),
+        ...(route.method === 'DELETE' ? {} : { body: JSON.stringify({}) }),
       });
       expect(invalid.status, `${route.method} ${route.path} with invalid CSRF`).toBe(403);
 
@@ -152,7 +152,7 @@ describe('Admin mutation CSRF HTTP authorization', () => {
           'x-csrf-token': csrfToken,
           'content-type': 'application/json',
         },
-        body: route.method === 'DELETE' ? undefined : JSON.stringify({}),
+        ...(route.method === 'DELETE' ? {} : { body: JSON.stringify({}) }),
       });
       expect(accepted.ok, `${route.method} ${route.path} with valid CSRF`).toBe(true);
     }
