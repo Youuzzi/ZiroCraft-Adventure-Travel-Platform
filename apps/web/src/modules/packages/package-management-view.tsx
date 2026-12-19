@@ -515,7 +515,7 @@ export function PackageManagementView() {
           </fieldset>
 
           <fieldset className="space-y-4 border-t border-slate-200 pt-6">
-            <legend className="mb-4 font-semibold text-ink">Harga per meeting point</legend>
+            <legend className="mb-4 font-semibold text-ink">Biaya tambahan Meeting Point</legend>
             {form.meetingPoints.map((point, index) => (
               <div key={point.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className={labelClass}>
@@ -535,10 +535,10 @@ export function PackageManagementView() {
                   />
                 </label>
                 <label className={labelClass}>
-                  Harga per peserta (Rp)
+                  Biaya tambahan per peserta (Rp)
                   <input
                     required
-                    min="1"
+                    min="0"
                     step="1000"
                     type="number"
                     className={inputClass}
@@ -704,7 +704,7 @@ export function PackageManagementView() {
                 ['inclusions', 'Termasuk'],
                 ['exclusions', 'Tidak termasuk'],
                 ['equipment', 'Perlengkapan'],
-                ['addOns', 'Add-on'],
+                ['addOns', 'Daftar Add-on opsional (boleh kosong)'],
               ] as const
             ).map(([key, label]) => (
               <label key={key} className={labelClass}>
