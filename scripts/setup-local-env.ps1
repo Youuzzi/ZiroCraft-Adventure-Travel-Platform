@@ -100,22 +100,30 @@ if ($mediaAdapter -eq 'local') {
     $cleanupDb = Get-EnvValue 'MEDIA_CLEANUP_DATABASE_URL'
     $scannerDb = Get-EnvValue 'MEDIA_SCANNER_DATABASE_URL'
     $scannerAdapter = Get-EnvValue 'MEDIA_SCANNER_ADAPTER'
+    $scannerGatewayUrl = Get-EnvValue 'MEDIA_SCANNER_GATEWAY_URL'
+    $scannerGatewayKey = Get-EnvValue 'MEDIA_SCANNER_GATEWAY_API_KEY'
+    $signingKey = Get-EnvValue 'MEDIA_STORAGE_SIGNING_KEY'
     $absoluteRoot = $false
     if (-not [string]::IsNullOrWhiteSpace($root)) { $absoluteRoot = [System.IO.Path]::IsPathRooted($root) }
     $httpsBase = $false
     try { $httpsBase = ([uri]$baseUrl).Scheme -eq 'https' } catch { $httpsBase = $false }
-    if (-not $absoluteRoot -or -not $httpsBase -or -not $variantDb -or -not $cleanupDb) {
+    $scannerReady = $false
+    if ($scannerAdapter -eq 'clamav' -and $scannerDb -and -not $scannerGatewayUrl -and -not $scannerGatewayKey) {
+        $scannerReady = $true
+    }
+    if ($scannerAdapter -eq 'http' -and $scannerDb -and $scannerGatewayUrl -and $scannerGatewayKey) {
+        $scannerReady = $true
+    }
+    if (-not $absoluteRoot -or -not $httpsBase -or -not $variantDb -or -not $cleanupDb
+        -or [System.Text.Encoding]::UTF8.GetByteCount($signingKey) -lt 32 -or -not $scannerReady) {
         Set-EnvValue 'MEDIA_STORAGE_ADAPTER' ''
         Set-EnvValue 'MEDIA_STORAGE_ROOT' ''
-        $regenerated.Add('MEDIA_STORAGE_ADAPTER (paused until local media runtime is provisioned)')
-    }
-    if ($scannerAdapter -eq 'clamav' -and -not $scannerDb) {
         Set-EnvValue 'MEDIA_SCANNER_ADAPTER' ''
-        $regenerated.Add('MEDIA_SCANNER_ADAPTER (paused; no dedicated scanner database configured)')
+        $regenerated.Add('local media runtime (paused until storage, scanner, and worker database identities are provisioned)')
     }
 }
 
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($envPath, $content, $utf8NoBom)
 
 Write-Host 'Local .env prepared. Secret values were not displayed.'
