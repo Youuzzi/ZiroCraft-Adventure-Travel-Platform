@@ -296,3 +296,23 @@ Owner approved one CMS-managed brand logo association using the application allo
 ### Confirmed initial Footer Navigation (retrieved from prior Owner discussion)
 
 The initial Footer Menu item labels and order are confirmed as: **Kebijakan Privasi**, **Syarat & Ketentuan**, **Kebijakan Refund**, **Kontak**. This confirms labels/order only; target Page slugs and legal policy content remain subject to the existing starter-page reconciliation. The Header CTA is manageable and was discussed with the label “Pesan Trip”, but its initial destination was not confirmed; do not invent a target.
+
+
+### Proposed starter FAQ content — draft for Owner review (2026-12-20)
+
+The following FAQ entries are a proposed starter set for the published SiteConfiguration snapshot. They intentionally use only approved V1 business rules and do not copy legacy frontend payment wording. This is a content draft, not a claim that the FAQ seed has been provisioned or published.
+
+1. **Apa pilihan pembayaran yang tersedia?**
+   - Kamu dapat memilih DP sebesar tepat 50% atau pembayaran FULL sebesar 100% dari total kewajiban Booking. Nominal DP dihitung oleh sistem berdasarkan total Booking; tidak ada pilihan persentase DP lain.
+   - Category: Pembayaran
+2. **Kapan sisa pembayaran harus dilunasi?**
+   - Jika memilih DP, sisa pembayaran wajib diselesaikan sesuai batas pelunasan H-3. Apabila sisa pembayaran masih belum lunas pada H-3 sebelum keberangkatan, Booking dinyatakan forfeited sesuai ketentuan.
+   - Category: Pembayaran
+3. **Bagaimana ketentuan refund berdasarkan waktu pembatalan?**
+   - Perhitungan refund mengikuti waktu pembatalan: H-14 atau lebih awal sebesar 100%; H-13 sampai H-7 sebesar 50%; dan H-6 sampai H-0 sebesar 0%. Nilai refund dihitung berdasarkan kebijakan yang berlaku dan diproses melalui alur persetujuan Admin.
+   - Category: Pembatalan & Refund
+4. **Jenis perjalanan apa yang tersedia?**
+   - NUN ADVENTURE menyediakan Open Trip dan Private Trip. Pilihan kegiatan V1 mencakup Camping dan One Day Trip resmi; ketersediaan masing-masing mengikuti paket dan jadwal yang dipublikasikan.
+   - Category: Paket Perjalanan
+
+Owner review is still required before these exact question/answer strings are inserted into starter FAQ source records. No extra cancellation exception, refund processing timeline, payment channel instruction, or operational promise is added here.
