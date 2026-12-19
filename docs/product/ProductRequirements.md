@@ -39,7 +39,8 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Kata sandi awal tidak boleh berupa kata sandi bawaan bersama atau kredensial yang tersimpan dalam templat basis data.
 - Provisioning menggunakan kata sandi acak unik atau tautan/token aktivasi sekali pakai dengan masa berlaku.
 - Owner wajib menyelesaikan aktivasi atau mengganti kata sandi sebelum menggunakan akun secara normal.
-- Owner mengelola pembuatan akun Admin, Finance, Content Editor, Operations, dan pengguna lain sesuai kebutuhan.
+- Role aplikasi manusia aktif V1 hanya `OWNER` dan `ADMIN`. Owner mengelola akun staf dan menetapkan role `ADMIN` bagi staf yang membutuhkan akses aplikasi; akun `OWNER` hanya dibuat melalui bootstrap deployment satu kali.
+- Finance, Content Editor, dan Operations adalah area tanggung jawab/aktor fungsional, bukan role keamanan yang aktif atau dapat dipilih pada V1. Staf pada area tersebut menggunakan role `ADMIN` dan menerima mapping permission `ADMIN` yang sama. Pemisahan menjadi role spesialis hanya dapat dilakukan pada pengembangan masa depan melalui keputusan dan migration versioned.
 - Akun, kredensial, sesi, dan data bisnis setiap instalasi harus terisolasi.
 
 ### 3.2 Tanggung jawab konten dan pengalaman pengguna
@@ -77,8 +78,9 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 
 ## 4. Pengguna dan aktor
 
+Tabel berikut memetakan aktor dan area tanggung jawab produk, bukan katalog role keamanan aplikasi. Pada V1, role manusia yang aktif hanya `OWNER` dan `ADMIN`; seluruh akun staf selain Owner yang memerlukan akses aplikasi menggunakan role `ADMIN` dan menerima grant yang sama.
+
 | Aktor | Tanggung jawab utama |
-|---|---|
 | Pengunjung publik | Menjelajahi konten dan produk perjalanan serta mengirim pemesanan sebagai tamu |
 | Owner | Pemilik kendali instalasi dan pengelola pengguna serta konfigurasi utama |
 | Admin | Mengelola kegiatan operasional sesuai izin |
