@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { verifyMfa } from '@/modules/identity/auth';
 import { Button } from '@/components/ui/button';
@@ -11,12 +11,11 @@ type Faq = {
   question: string;
   answer: string;
   category: string | null;
-  sort_order: number;
-  is_published: boolean;
+  sortOrder: number;
+  isPublished: boolean;
 };
 type PolicySection = { heading: string; body: string };
 type PageRevision = {
-  id: string;
   schemaVersion: 1;
   templateVersion: 1;
   content: {
@@ -93,7 +92,7 @@ export function CmsContentEditor() {
   const [message, setMessage] = useState('');
   const [mfaCode, setMfaCode] = useState('');
 
-  async function loadAll() {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     try {
       const [pageResult, faqResult] = await Promise.all([
@@ -108,9 +107,9 @@ export function CmsContentEditor() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  async function loadPage(slug: string) {
+  const loadPage = useCallback(async (slug: string) => {
     const summary = pages.find((item) => item.slug === slug);
     if (!summary) return;
     try {
@@ -125,15 +124,15 @@ export function CmsContentEditor() {
     } catch (error) {
       setMessage(errorMessage(error));
     }
-  }
+  }, [pages]);
 
   useEffect(() => {
     void loadAll();
-  }, []);
+  }, [loadAll]);
 
   useEffect(() => {
     if (pages.length) void loadPage(selectedSlug);
-  }, [pages, selectedSlug]);
+  }, [pages, selectedSlug, loadPage]);
 
   const hasUnresolvedPlaceholders = useMemo(() => {
     const values = [lastUpdated, ...sections.flatMap((item) => [item.heading, item.body])];
@@ -163,7 +162,7 @@ export function CmsContentEditor() {
       };
       const result = await apiRequest<Envelope<{ revisionId: string; revisionNumber: number }>>(`/admin/cms/pages/${page.pageId}/draft`, {
         method: 'PUT',
-        body: JSON.stringify({ expectedRevisionId: source.id, contentSnapshot }),
+        body: JSON.stringify({ expectedRevisionId: page.currentDraftRevisionId ?? page.publishedRevisionId, contentSnapshot }),
       });
       setMessage(`Draft tersimpan sebagai revisi ${result.data.revisionNumber}. Belum dipublikasikan.`);
       await loadPage(selectedSlug);
@@ -176,7 +175,7 @@ export function CmsContentEditor() {
   }
 
   async function publishPage() {
-    if (!page?.draft) return;
+    if (!page?.draft || !page.currentDraftRevisionId) return;
     setSaving(true);
     setMessage('');
     try {
@@ -186,7 +185,7 @@ export function CmsContentEditor() {
       }
       await apiRequest<Envelope<unknown>>(`/admin/cms/pages/${page.pageId}/publish`, {
         method: 'POST',
-        body: JSON.stringify({ expectedRevisionId: page.draft.id }),
+        body: JSON.stringify({ expectedRevisionId: page.currentDraftRevisionId }),
       });
       setMessage('Halaman berhasil dipublikasikan.');
       await loadAll();
@@ -219,7 +218,7 @@ export function CmsContentEditor() {
 
   function chooseFaq(faq: Faq) {
     setSelectedFaqId(faq.id);
-    setFaqForm({ question: faq.question, answer: faq.answer, category: faq.category ?? '', isPublished: faq.is_published });
+    setFaqForm({ question: faq.question, answer: faq.answer, category: faq.category ?? '', isPublished: faq.isPublished });
   }
 
   function newFaq() {
