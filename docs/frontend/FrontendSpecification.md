@@ -550,7 +550,7 @@ Public API menyediakan `headerNavigation` dan `footerNavigation` sebagai daftar 
 
 - Header menggunakan navbar horizontal biasa dengan daftar item datar; navbar tetap terlihat saat halaman digulir (sticky).
 - V1 tidak menyediakan submenu, dropdown, Mega Menu, accordion navigasi bertingkat, atau panel navigasi bersarang.
-- Item `Paket Trip` menuju katalog perjalanan. Open Trip, Private Trip, Camping, One Day Trip, dan kategori lain ditemukan melalui filter/pencarian di dalam katalog, bukan melalui submenu navbar.
+- Item `Paket Trip` menggunakan `SYSTEM_ROUTE: TRIP_CATALOG` menuju katalog perjalanan. Frontend memiliki mapping routeKey → path; perubahan path katalog hanya mengubah mapping frontend, bukan data CMS. Open Trip, Private Trip, Camping, One Day Trip, dan kategori lain ditemukan melalui filter/pencarian di dalam katalog, bukan melalui submenu navbar.
 - CTA Header ditampilkan terpisah di sisi kanan navbar pada desktop; label dan tujuan berasal dari `headerCta` pada konfigurasi CMS yang dipublikasikan. Owner dapat memilih Page internal yang published atau URL absolut HTTP/HTTPS eksternal (termasuk WhatsApp); frontend merender target yang telah divalidasi backend. Jika CTA tidak dikonfigurasi (`null`), frontend tidak membuat CTA pengganti. Penyesuaian presentasi pada layar lebih kecil tidak boleh mengubah struktur Navigation yang datar.
 - Presentasi navbar pada breakpoint desktop, tablet, dan mobile dapat menyesuaikan ruang layar, tetapi tidak boleh mengubah struktur flat atau memperkenalkan hierarki item.
 - Detail visual responsif, ukuran, ikon, animasi, dan interaksi mobile ditetapkan pada fase implementasi frontend; detail tersebut tidak mengubah kontrak data CMS.
