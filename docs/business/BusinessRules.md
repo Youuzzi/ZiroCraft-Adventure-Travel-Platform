@@ -55,20 +55,12 @@ Jika transaksi gagal, seluruh perubahan harus rollback. Jika kapasitas berubah s
 
 ## 4. Pemesanan Private Trip
 
-Batas produk, penggunaan transportasi/penginapan sebagai komponen quotation, dan larangan layanan rental mandiri mengikuti §12.2.1.
+Private Trip V1 memiliki dua jalur yang berbeda:
 
-1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta, dan Meeting Point.
-2. Jika kebutuhan sesuai paket publik, pelanggan dapat melanjutkan pemesanan sesuai ketersediaan.
-3. Jika kebutuhan memerlukan penawaran khusus, pelanggan mengirim PrivateTripRequest.
-4. Backend mencatat Request tanpa mengalokasikan kapasitas.
-5. Petugas meninjau kebutuhan dan membuat Offer dengan rincian, harga, ketentuan, dan masa berlaku.
-6. Booker menerima atau menolak Offer. Penerimaan hanya dapat dilakukan satu kali untuk revisi yang masih valid.
-7. Setelah Offer diterima, sistem mengonversi Request menjadi Booking dan mengalokasikan kapasitas secara atomik.
-8. Booker mengisi data pemesan dan seluruh data peserta sesuai §12.2.4, lalu memilih payment plan sesuai §12.2.5.
-9. Booking hasil konversi memiliki peserta individual, snapshot komersial, CapacityAllocation, dan satu PaymentObligation agregat.
-10. Instruksi dan status pembayaran tersedia pada website NUN; ketentuan pembayaran yang sama dengan Open Trip berlaku.
+1. **Produk Private Trip yang tersedia di katalog publik.** Pengunjung memilih produk, paket publik yang tersedia, tanggal, jumlah peserta, dan Meeting Point; kemudian melanjutkan Booking langsung melalui checkout seperti Open Trip. Harga mengikuti konfigurasi bertingkat per jumlah peserta pada §12.2.1.1. Produk publik dapat dipesan mulai dari satu peserta; tidak ada minimum jumlah peserta untuk membuka Private Trip publik.
+2. **Permintaan tujuan/perjalanan khusus yang belum tersedia di katalog publik.** Pengunjung menghubungi NUN melalui kanal komunikasi resmi. Admin dan pelanggan membahas kebutuhan, harga, dan pengaturan perjalanan secara langsung di luar sistem. V1 tidak menyediakan workflow Request/Offer atau kalkulator quotation khusus untuk jalur ini.
 
-PrivateTripRequest dan Offer yang belum diterima bukan Booking resmi dan tidak menahan kapasitas.
+Jalur konsultasi khusus tidak membuat Booking, Offer, atau alokasi kapasitas di sistem. Jika pelanggan kemudian ingin memesan produk yang tersedia di katalog publik, pelanggan menggunakan alur Booking publik yang berlaku.
 
 ## 5. Pembayaran
 
@@ -154,6 +146,16 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - V1 tidak mencakup merchandise, penyewaan alat mandiri, transportasi/armada mandiri, rental kendaraan, atau inventaris/reservasi penginapan mandiri.
 - Transportasi boleh menjadi fasilitas/add-on/komponen paket atau quotation trip bila relevan; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada sistem rental/fleet mandiri.
 - Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan add-on yang melekat pada perjalanan; tidak ada multi-trip cart V1.
+
+#### 12.2.1.1 Harga produk katalog dan add-on — keputusan 2026-12-20
+
+- Harga dasar paket untuk Open Trip dan produk Private Trip yang tersedia di katalog publik menggunakan basis **per peserta**. Total harga dasar paket dihitung dari harga per peserta dikalikan jumlah peserta pada Booking.
+- Harga paket Open Trip (termasuk pilihan paket A/B/C bila disediakan) ditetapkan Admin sebagai nominal per peserta. Aturan kuota minimum/maksimum keberangkatan Open Trip tetap merupakan aturan Departure dan tidak mengubah basis harga per peserta.
+- Produk Private Trip katalog publik dapat dipesan mulai dari satu peserta. Harga per peserta dapat berbeda menurut jumlah peserta dalam rombongan. Admin mengonfigurasi nominal eksplisit untuk jumlah peserta atau rentang jumlah peserta, dan konfigurasi dapat berbeda untuk setiap paket yang tersedia. Sistem tidak menurunkan harga dari rumus, persentase, atau asumsi biaya yang tidak dikonfigurasi.
+- Jalur konsultasi untuk tujuan/perjalanan khusus yang belum tersedia di katalog publik ditangani langsung oleh NUN di luar sistem V1; tidak ada workflow quotation khusus untuk jalur tersebut.
+- Keputusan ini tidak menetapkan satu paket harus berlaku untuk seluruh peserta Booking; aturan pemilihan/pencampuran paket dalam satu Booking masih memerlukan konfirmasi sebelum kontrak checkout dikunci.
+- Basis harga add-on belum ditetapkan sebagai satu aturan global. Contoh pasar menunjukkan biaya layanan tambahan dapat dihitung per peserta, per item, atau per perjalanan/rombongan; pilihan unit dan kuantitas untuk setiap add-on NUN harus dikonfigurasi secara eksplisit sebelum kalkulator Booking diimplementasikan.
+- Aturan nominal dan basis biaya Meeting Point belum final. Jangan menganggap jarak kota, jarak basecamp, atau jarak titik keberangkatan kendaraan sebagai rumus resmi. Jangan menghitung atau menerapkan price_adjustment non-zero sampai model penjemputan, basis biaya, dan nominalnya disetujui.
 
 #### 12.2.2 Arsitektur, CMS, dan website
 - Instalasi klien berdiri sendiri dengan backend, database, deployment, domain, dan kredensial sendiri. Tidak ada shared operational database lintas klien untuk V1.
