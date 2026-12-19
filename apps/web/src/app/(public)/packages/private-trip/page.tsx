@@ -25,7 +25,7 @@ export default function PrivateTripPage() {
           </div>
           <div>
             <EditorialPhoto
-              {...visualAssets.transport}
+              {...visualAssets.roadTrip}
               frameClassName="aspect-[16/10]"
               sizes="(min-width: 1024px) 40vw, 100vw"
             />
