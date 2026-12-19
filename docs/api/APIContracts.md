@@ -795,6 +795,8 @@ FAQ, Navigation, dan kontak publik adalah data sumber/draft yang dapat diubah; A
 | GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: header/footer, navigasi, FAQ, metadata global, serta kontak/sosial publik terpilih (`contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`) | Owner wajib berstatus PUBLISHED dan memiliki published revision |
 | GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
 
+FAQ Page menggunakan CMS Page template tetap `FAQ` dengan slug `faq`. Page revision hanya menyimpan `content.title` (wajib) dan `content.intro` (opsional); FAQ question/answer tidak disalin ke Page snapshot. Frontend merender title/intro dari `GET /public/pages/faq` dan daftar FAQ dari `GET /public/site` (published SiteConfiguration `faqs[]`). Kedua endpoint hanya menyajikan published projection. Navigation FAQ menggunakan target `PAGE` dengan slug `faq`; tidak menambah SYSTEM_ROUTE. Provisioning starter membuat Page FAQ pada instalasi awal dalam transaksi yang sama dengan starter SiteConfiguration. Retry setelah PRIMARY tersedia tetap no-op dan tidak membuat ulang Page yang kemudian dihapus Owner.
+
 Article bukan bagian dari kontrak publik/Admin CMS V1. Keberadaan tabel Prisma `Article`/category tidak berarti runtime artikel atau publikasi artikel termasuk cakupan; tabel tersebut belum digunakan dan tetap menjadi kemungkinan masa depan sampai revisioning dan ruang lingkup produk disetujui secara eksplisit.
 
 #### 2.5 Direktori profil tim dan pemandu
