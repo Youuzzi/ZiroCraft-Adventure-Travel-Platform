@@ -5,6 +5,8 @@ import { getTeamRepository } from '@/features/team/team-provider';
 
 type TeamMemberPageProps = { params: Promise<{ slug: string }> };
 
+export const dynamic = 'force-dynamic';
+
 export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
   const { slug } = await params;
   const member = await getTeamRepository().getBySlug(slug);

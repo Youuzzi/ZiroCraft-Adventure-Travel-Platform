@@ -4,6 +4,8 @@ import { getDestinationRepository } from '@/features/destinations/destination-pr
 import { getPackageRepository } from '@/features/packages/package-provider';
 import { getTeamRepository } from '@/features/team/team-provider';
 
+export const dynamic = 'force-dynamic';
+
 export default async function DashboardPage() {
   const [packages, destinations, profiles] = await Promise.all([
     getPackageRepository().getAll(),
