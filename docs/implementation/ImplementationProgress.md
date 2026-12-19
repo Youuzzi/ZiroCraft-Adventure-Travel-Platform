@@ -276,3 +276,16 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Retrieved the earlier Owner-approved Footer Navigation order: `Kebijakan Privasi`, `Syarat & Ketentuan`, `Kebijakan Refund`, `Kontak`. Recorded it in the SiteConfiguration technical specification.
 - The earlier discussion also used the manageable Header CTA label `Pesan Trip`, but did not establish its initial destination. Do not invent a PAGE/URL target. FAQ starter Q&A and policy page legal content are still not confirmed.
 - Added negative publication tests for stale expectedRevisionId and a non-PUBLIC BRAND_LOGO; both assert no publication writes and no success audit.
+
+
+### CI failure diagnosis and correction — 2026-12-20
+
+- GitHub Actions run #50526810801 on head `ac2eeae5ba0354c6686ef5eb7958c067f3b43bdf` completed with failure in the Rush test operation. Install, Prisma validation/generation, PostgreSQL migration/catalog checks, lint, build dependency graph, backup runtime exercise, and typecheck all completed successfully.
+- The only reported failed test was `SiteConfigurationService > publishes atomically after policy and media invariants pass`: its mock expected three `$executeRaw` calls but the test fixture has no previous published revision, so the correct path executes two updates (publish revision + update PRIMARY pointer). Production logic already conditionally executes the third update only when a previous published revision exists.
+- Corrected the test expectation from 3 to 2 in commit `3f64505e7011b6913380713010f2afedbb4255e9`. This is a test expectation correction; no production behavior was changed.
+- A new CI run for the correction has not yet been observed. Keep this slice CI-unverified until the workflow for the corrected head completes successfully.
+
+### Starter FAQ wording draft — 2026-12-20
+
+- Added a proposed four-entry FAQ draft to `docs/proposals/SiteConfigurationTechnicalSpecification.md`: payment options (DP 50% or FULL 100%), H-3 unpaid-balance forfeiture, the approved refund bands, and Open Trip/Private Trip with Camping/official One Day Trip.
+- The wording is explicitly marked as a draft for Owner review. It is not yet provisioned, saved as starter source records, or published. No legacy 60%/70% payment wording was copied and no additional refund or payment promises were introduced.
