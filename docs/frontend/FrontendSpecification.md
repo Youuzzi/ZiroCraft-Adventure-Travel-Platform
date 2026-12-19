@@ -81,7 +81,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Tampilkan teks/versi Booker-level attestation kanonis yang disediakan kontrak produk/API.
 - Wajibkan tindakan persetujuan eksplisit sebelum pengiriman.
 - Jangan meminta setiap peserta melakukan konfirmasi sendiri.
-- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, trip/package/add-on yang dipilih, dan harga dari server. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
+- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, paket dan Meeting Point yang dipilih, Add-on hanya bila dipilih, serta harga akhir dari server. Pilihan tanpa Add-on harus ditampilkan sebagai tidak ada tambahan Add-on, bukan dianggap pilihan belum lengkap. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
 - Frontend tidak membuat timestamp atau nilai versi attestation.
 
 ### 3.6 Pengiriman Open Trip
