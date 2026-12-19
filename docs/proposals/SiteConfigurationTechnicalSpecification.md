@@ -1,7 +1,7 @@
 # SiteConfiguration Technical Specification
 
-> **Status: DRAFT — menunggu persetujuan Owner.**
-> Dokumen ini adalah usulan kontrak teknis untuk SiteConfiguration V1. Ini bukan persetujuan implementasi. Sampai Owner menyetujui bagian keputusan terbuka pada §11, runtime SiteConfiguration tetap belum boleh dibangun. Dokumen kontrak induk `APIContracts.md` tetap menjadi sumber kontrak yang disahkan; setelah draft ini disetujui, keputusan final akan dikonsolidasikan ke sana.
+> **Status: DRAFT — arah teknis V1 disetujui Owner; detail seed dan kontrak final masih direkonsiliasi.**
+> Dokumen ini mencatat keputusan yang telah disetujui dan rincian teknis yang masih harus dicocokkan dengan kontrak induk. Persetujuan arah tidak otomatis mengesahkan detail yang belum ditetapkan. `APIContracts.md` tetap menjadi sumber kontrak endpoint kanonis.
 
 ## 1. Tujuan dan batas
 
@@ -231,7 +231,7 @@ Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat
 |---|---|---|---|
 | 1 | Snapshot V1 | Fixed schema pada §4; source Navigation/FAQ dicapture server-side ketika draft disimpan. | Struktur field dan aturan capture ini. |
 | 2 | Brand media | Satu `SITE_BRAND_LOGO` dipakai bersama Header/Footer; altText wajib. | CMS-editable logo atau tetap asset statis; jika editable, setujui role tersebut. |
-| 3 | FAQ destination | Tambahkan fixed CMS Page template `FAQ` untuk slug `faq`, berisi title/intro; FAQ entries tetap berasal dari FAQ source snapshot. | Penambahan satu template tetap atau alternatif route mapping yang disetujui. |
+| 3 | FAQ destination | Fixed CMS Page template `FAQ` pada slug `faq`; title/intro berada pada Page revision, sedangkan FAQ entries hanya berasal dari published SiteConfiguration. Frontend menggabungkan kedua public read tanpa menduplikasi FAQ. | **DISETUJUI Owner 2026-12-20.** |
 | 4 | Starter pages | HOME, ABOUT, CONTACT, dan tiga POLICY pages dengan slug awal `home`, `about`, `contact`, `privacy`, `terms`, `refund`. | Slug dan konten starter final; validasi collision dengan Page yang mungkin sudah ada. |
 | 5 | Menu identity | Code `HEADER_PRIMARY` dan `FOOTER_PRIMARY`; nama tampilan Header/Footer. | Kode internal ini. |
 | 6 | Footer starter menu | Isi mengikuti Footer Navigation yang telah disetujui; belum menambahkan label/target baru. | Daftar item dan urutannya. |
@@ -267,3 +267,18 @@ Owner approved the following V1 technical direction in the conversation on 2026-
 - Provisioning is an explicit, one-time, transactional operation; retries are no-op and must not overwrite Owner edits or recreate intentionally deleted records. It must not run automatically on API startup.
 
 This approval confirms the direction above, not every unresolved seed detail in §11. The implementation must still reconcile FAQ page routing, initial Footer items/CTA, starter Page prerequisites, and whether SiteConfiguration needs any media association at all. Resolve those from the signed-off parent contracts and existing CMS capabilities where possible; ask the Owner only if a genuine product decision remains. Do not reopen the approved decisions listed above.
+
+
+### Owner approval update — FAQ page decision — 2026-12-20
+
+Owner approved a fixed CMS Page template `FAQ` at the stable slug `/faq`.
+
+- The FAQ Page is a page identity and presentation entry point, not a second FAQ content store.
+- Its own fixed Page snapshot contains only page-level editorial fields `title` and optional `intro`; it must not contain a copied FAQ question/answer array.
+- FAQ question/answer entries remain owned by FAQ source records and become public only through the published SiteConfiguration snapshot.
+- The public FAQ page consumes the published Page projection for its page-level title/intro and the published `GET /public/site` projection for FAQ entries. It must never read FAQ source records directly.
+- Navigation uses target type `PAGE` with target slug `faq`; no new `SYSTEM_ROUTE` key is added.
+- Provisioning creates the FAQ Page only when the installation's starter content is first provisioned. A retry after PRIMARY exists remains a no-op and never recreates a deleted page.
+- This adds one fixed template only. No page builder, duplicate FAQ aggregate, or arbitrary layout/content schema is introduced.
+
+The existing FAQ seed content must be authored or reviewed against approved business rules. Frontend FAQ is a UI/UX and informational-depth reference only; stale DP 60%/70% statements are excluded. Payment wording must state exactly DP 50% or FULL 100%.
