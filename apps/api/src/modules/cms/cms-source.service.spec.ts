@@ -95,10 +95,12 @@ describe('CmsSourceService input boundaries',()=>{
 
   it('rejects PAGE navigation targets unless the Page has a published revision',async()=>{
     const menuId='00000000-0000-4000-8000-000000000052';
-    const tx={$queryRaw:vi.fn()
-      .mockResolvedValueOnce([]) // Navigation advisory lock
-      .mockResolvedValueOnce([{id:menuId}]) // Menu lock
-      .mockResolvedValueOnce([]), // No published Page revision
+    const tx={
+      $queryRaw:vi.fn()
+        .mockResolvedValueOnce([]) // Navigation advisory lock
+        .mockResolvedValueOnce([{id:menuId}]) // Menu lock
+        .mockResolvedValueOnce([]), // No published Page revision
+      $executeRaw:vi.fn().mockResolvedValue(0),
     };
     const service=new CmsSourceService({$transaction:vi.fn((work:(executor:typeof tx)=>unknown)=>work(tx))} as never,{record:vi.fn()} as never);
     stubResolvedMethod(service,'consumeIdempotency',false);
