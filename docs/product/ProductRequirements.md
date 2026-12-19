@@ -103,7 +103,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan. |
 | Produk perjalanan | Katalog dan detail Open Trip/Private Trip | V1 | Model partisipasi terpisah dari format/pengalaman perjalanan. |
 | Format/pengalaman | Camping dan One Day Trip | V1 | One Day Trip adalah satu-satunya nama resmi format perjalanan satu hari. |
-| Harga | Paket, titik kumpul, biaya tambahan, dan snapshot harga | V1 | Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. |
+| Harga | Paket, biaya tambahan Meeting Point, Add-on opsional, dan snapshot harga | V1 | Harga paket + biaya Meeting Point + Add-on yang dipilih; Add-on boleh tidak dipilih. Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. |
 | Jadwal | Departure, status, kuota, ketersediaan | V1 | Alokasi kapasitas aman dan atomik. |
 | Pemesanan | Booker tamu, peserta individual, referensi, status, pembatalan, kedaluwarsa | V1 | Tidak mewajibkan akun pelanggan; setiap peserta memiliki record sendiri. |
 | Pembayaran | PaymentObligation, Midtrans, callback/Get Status, exception, rekonsiliasi, refund | V1 | Pilihan FULL 100% atau DP tepat 50% dan satu pelunasan; tidak ada unggah bukti pembayaran pelanggan NUN. |
@@ -131,6 +131,8 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Camping dan One Day Trip merupakan klasifikasi format/pengalaman yang berbeda dari model partisipasi Open Trip/Private Trip. One Day Trip adalah satu-satunya nama resmi untuk format perjalanan satu hari; tidak ada nama alternatif untuk kategori ini.
 - Status pemesanan dan status pembayaran tidak boleh digabung.
 - Domain harga memiliki aturan harga dan menyimpan snapshot harga saat transaksi dibuat.
+- Pelanggan wajib memilih satu paket dan satu Meeting Point yang eligible. Biaya Meeting Point ditambahkan ke harga paket, bukan menggantikan harga paket.
+- Add-on bersifat opsional: nol, satu, atau beberapa dapat dipilih; hanya pilihan aktual yang dihitung dan disimpan pada snapshot Booking. Tidak memilih Add-on tidak menimbulkan biaya.
 - Domain jadwal memiliki kapasitas keberangkatan. Alokasi kapasitas oleh pemesanan harus atomik agar tidak terjadi kelebihan kuota.
 - Finance mengonsumsi fakta transaksi dan pencatatan keuangan; Finance tidak boleh mengubah status pemesanan atau pembayaran secara langsung di luar alur yang berwenang.
 - Izin menjelaskan tindakan yang boleh dilakukan aktor. Hak fitur/entitlement menjelaskan kemampuan produk yang diaktifkan. Kebijakan status bisnis menentukan transisi data yang sah.
