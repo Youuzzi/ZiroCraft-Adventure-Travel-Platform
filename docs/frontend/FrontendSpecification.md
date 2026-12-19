@@ -557,7 +557,7 @@ Bentuk API untuk memisahkan dua menu dan menyajikan CTA belum ditetapkan; fronte
 
 CMS memasok konten serta konfigurasi operasional terstruktur. Frontend memiliki struktur dan komponen UI, layout, responsive behavior, typography, spacing, design system, animasi, interaksi visual, serta presentasi desktop/tablet/mobile. CMS tidak menyediakan free page builder, drag-and-drop layout editor, dynamic design system editor, atau kendali Owner atas struktur komponen/layout frontend.
 
-Teknologi frontend yang sudah digunakan dipertahankan: tidak ada migrasi ke Flutter, frontend kedua, atau framework mobile terpisah untuk Hybrid Navigation. Audit repository frontend baru dilakukan setelah kontrak public API stabil; versi dependency dan kemampuan spesifik belum diverifikasi oleh keputusan ini.
+Teknologi frontend yang sudah digunakan dipertahankan: tidak ada migrasi ke Flutter, frontend kedua, atau framework mobile terpisah untuk navbar V1. Audit repository frontend baru dilakukan setelah kontrak public API stabil; versi dependency dan kemampuan spesifik belum diverifikasi oleh keputusan ini.
 
 ### 13.6 Kebutuhan SEO dan berbagi
 API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
