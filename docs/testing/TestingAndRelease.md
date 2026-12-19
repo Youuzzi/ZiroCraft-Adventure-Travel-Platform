@@ -653,6 +653,9 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
 ### 9.1 Pengujian RBAC, delegation, dan role lifecycle
+- **V1 role allowlist:** katalog role manusia hanya mengembalikan `OWNER` dan `ADMIN`; `FINANCE`, `CONTENT_EDITOR`, dan `OPERATIONS` tidak diprovision atau dapat di-assign pada V1.
+- **fixed V1 role grants:** seluruh akun `ADMIN` memperoleh mapping permission yang sama; tidak ada per-user permission override atau role editor runtime.
+- **Owner grant boundary:** `OWNER` hanya dibuat melalui bootstrap deployment; tidak dapat di-grant/revoke melalui Admin API dan tidak muncul sebagai opsi grant UI.
 - **role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
 - **valid grant:** grant hanya untuk role existing yang secara eksplisit delegable dan target User INVITED/ACTIVE; current assignment terbentuk satu kali.
 - **delegation ceiling:** tolak grant bila actor tidak memiliki delegation allowlist atau role target membawa permission di luar delegation ceiling actor, termasuk privilege tidak langsung.
