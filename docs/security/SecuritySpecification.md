@@ -726,9 +726,9 @@ Default deny berlaku pada seluruh boundary di atas.
 
 ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Role adalah kumpulan permission; setiap request tetap diperiksa oleh backend.
 
-| Role sistem | Grants CMS/Media |
+| Role sistem | Grants CMS/Media/Catalog source |
 |---|---|
-| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, `cms.site_configuration.read`, `cms.site_configuration.manage`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
+| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, `cms.site_configuration.read`, `cms.site_configuration.manage`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`; seluruh permission Catalog Destination dan Experience Category (`read + manage`). |
 | `ADMIN` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read` dan `cms.media.upload`; seluruh permission Catalog Destination dan Experience Category (`read + manage`). Tidak mendapat `cms.media.manage` secara default. |
 
 - `cms.media.manage` mencakup rescan dan persetujuan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC. Aksi ini dipisahkan dari hak mengedit atau menerbitkan konten; baseline hanya memberikannya kepada Owner.
