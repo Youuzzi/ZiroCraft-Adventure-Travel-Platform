@@ -6,6 +6,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import { createOriginPolicyMiddleware, parseCorsOrigins } from './security/origin-policy.js';
 
 async function bootstrap(): Promise<void> {
@@ -21,6 +22,7 @@ async function bootstrap(): Promise<void> {
   });
 
   app.use(helmet());
+  app.useGlobalFilters(new ApiExceptionFilter());
 
   const trustProxy = process.env.TRUST_PROXY?.trim();
   if (trustProxy && trustProxy !== '0' && trustProxy !== 'false') {
