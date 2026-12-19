@@ -49,6 +49,13 @@ export async function verifyMfa(code: string): Promise<void> {
   });
 }
 
+export async function verifyRecoveryCode(code: string): Promise<void> {
+  await apiRequest<MfaChallengeResult>('/auth/mfa/recovery', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
 export async function getCurrentSession(): Promise<AuthSession> {
   return apiRequest<AuthSession>('/auth/me');
 }
