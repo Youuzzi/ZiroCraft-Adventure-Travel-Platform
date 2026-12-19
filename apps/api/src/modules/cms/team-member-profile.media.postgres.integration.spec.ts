@@ -156,15 +156,12 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
     expect(detail).toMatchObject({
       slug,
       displayName: 'NUN Adventure Guide',
-      media: [{
+      portrait: {
+        url: 'https://cdn.example.test/media/' + encodeURIComponent(displayVersion),
         usageRole: 'PORTRAIT',
         altText: 'NUN guide portrait',
-        media: {
-          url: 'https://cdn.example.test/media/' + encodeURIComponent(displayVersion),
-          usageRole: 'PORTRAIT',
-          altText: 'NUN guide portrait',
-        },
-      }],
+      },
+      gallery: [],
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
@@ -178,7 +175,8 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
       WHERE id=${mediaAssetId}::uuid
     `;
     const blockedDetail = await profiles.publicDetail(slug);
-    expect(blockedDetail.media).toEqual([]);
+    expect(blockedDetail.portrait).toBeNull();
+    expect(blockedDetail.gallery).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
