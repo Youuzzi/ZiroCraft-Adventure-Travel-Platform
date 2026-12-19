@@ -2,12 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { apiRequest, ApiError } from '@/lib/api/client';
 
 export function AcceptInvite({ token }: { token: string }) {
-  const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [showPassword, setShowPassword] = useState(false);
