@@ -3,6 +3,8 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
+import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { SiteConfigurationService } from './site-configuration.service.js';
 import { CmsStarterProvisioningService } from './cms-starter-provisioning.service.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -73,7 +75,8 @@ export class SiteConfigurationAdminController {
   }
 
   @Post('publish')
-  @UseGuards(CsrfGuard)
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequireStepUp(300)
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.site_configuration.manage')
   async publish(
@@ -88,7 +91,8 @@ export class SiteConfigurationAdminController {
   }
 
   @Post('unpublish')
-  @UseGuards(CsrfGuard)
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequireStepUp(300)
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.site_configuration.manage')
   async unpublish(
