@@ -658,14 +658,26 @@ export class TeamMemberProfileService {
       } : null;
     }));
     const media = resolvedMedia.filter((item): item is NonNullable<typeof item> => item !== null);
+    const portrait = media.find((item) => item.usageRole === 'PORTRAIT')?.media ?? null;
+    const gallery = media
+      .filter((item) => item.usageRole === 'GALLERY_IMAGE')
+      .map((item) => item.media);
+    const credentials = profile.content_snapshot.credentials.map((item) =>
+      [item.name, item.issuer, item.year, item.displayNote].filter(Boolean).join(' · '),
+    );
     const whatsappNumber = await this.publishedWhatsappNumber();
     const cta = whatsappNumber ? {
       label: 'Konsultasi Private Trip',
       whatsappUrl: this.privateTripWhatsAppUrl(whatsappNumber, profile.content_snapshot.displayName),
     } : null;
     return {
-      slug: profile.slug, categoryCode: profile.category_code,
-      ...profile.content_snapshot, media, cta,
+      slug: profile.slug,
+      categoryCode: profile.category_code,
+      ...profile.content_snapshot,
+      credentials,
+      portrait,
+      gallery,
+      cta,
     };
   }
 

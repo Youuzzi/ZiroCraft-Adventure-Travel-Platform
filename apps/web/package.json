@@ -1,0 +1,40 @@
+{
+  "name": "@zirocraft/travel-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "NUN ADVENTURE public website and admin dashboard",
+  "engines": {
+    "node": ">=26.0.0 <27.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "lucide-react": "0.468.0",
+    "next": "15.5.29",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "2.6.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.2",
+    "@types/node": "26.0.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "autoprefixer": "10.7.1",
+    "eslint": "9.39.2",
+    "globals": "14.0.0",
+    "postcss": "8.5.34",
+    "prettier": "3.7.4",
+    "tailwindcss": "3.4.19",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

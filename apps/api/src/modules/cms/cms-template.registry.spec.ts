@@ -32,12 +32,34 @@ describe('CmsTemplateRegistry', () => {
     }))).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
   });
 
+  it('validates FAQ page metadata without duplicating FAQ entries', () => {
+    const snapshot = envelope({ title: 'Pertanyaan Umum', intro: 'Informasi sebelum merencanakan perjalanan.' });
+    expect(registry.validate('FAQ', snapshot)).toEqual(snapshot);
+    expect(() => registry.validate('FAQ', envelope({
+      title: 'Pertanyaan Umum', faqs: [{ question: 'DP?', answer: '50%' }],
+    }))).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
+  });
+
   it('validates ordered fixed POLICY sections', () => {
     const snapshot = envelope({
       title: 'Kebijakan Privasi',
       sections: [{ heading: 'Data yang Dikumpulkan', body: 'Informasi digunakan untuk operasional.' }],
     });
     expect(registry.validate('POLICY', snapshot)).toEqual(snapshot);
+  });
+
+  it('validates optional policy publication date metadata', () => {
+    const snapshot = envelope({
+      title: 'Kebijakan Refund',
+      lastUpdated: '[Tanggal publikasi]',
+      sections: [{ heading: 'Ketentuan Umum', body: 'Ketentuan refund.' }],
+    });
+    expect(registry.validate('POLICY', snapshot)).toEqual(snapshot);
+    expect(() => registry.validate('POLICY', envelope({
+      title: 'Kebijakan Refund',
+      lastUpdated: '<script>alert(1)</script>',
+      sections: [{ heading: 'Ketentuan Umum', body: 'Ketentuan refund.' }],
+    }))).toThrow('CMS_PAGE_LAST_UPDATED_INVALID');
   });
 
   it('validates TEAM_DIRECTORY while keeping profile cards outside the page snapshot', () => {

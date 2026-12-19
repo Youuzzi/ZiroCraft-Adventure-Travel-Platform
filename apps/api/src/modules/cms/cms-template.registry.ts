@@ -1,4 +1,4 @@
-export type CmsTemplateKey = 'HOME' | 'ABOUT' | 'CONTACT' | 'POLICY' | 'TEAM_DIRECTORY';
+export type CmsTemplateKey = 'HOME' | 'ABOUT' | 'CONTACT' | 'FAQ' | 'POLICY' | 'TEAM_DIRECTORY';
 
 export type CmsPageContentSnapshot = {
   schemaVersion: 1;
@@ -13,7 +13,7 @@ export type CmsPageContentSnapshot = {
   };
 };
 
-const TEMPLATE_KEYS = new Set<CmsTemplateKey>(['HOME', 'ABOUT', 'CONTACT', 'POLICY', 'TEAM_DIRECTORY']);
+const TEMPLATE_KEYS = new Set<CmsTemplateKey>(['HOME', 'ABOUT', 'CONTACT', 'FAQ', 'POLICY', 'TEAM_DIRECTORY']);
 type RecordValue = Record<string, unknown>;
 
 export class CmsTemplateRegistry {
@@ -68,14 +68,16 @@ export class CmsTemplateRegistry {
         if (content.highlights !== undefined) this.validateHighlights(content.highlights);
         return;
       case 'CONTACT':
+      case 'FAQ':
         this.onlyKeys(content, ['title', 'intro']);
         this.text(content.title, 180, 'CMS_PAGE_TITLE_INVALID', true);
         if (content.intro !== undefined) this.text(content.intro, 5000, 'CMS_PAGE_INTRO_INVALID');
         return;
       case 'POLICY':
-        this.onlyKeys(content, ['title', 'intro', 'sections']);
+        this.onlyKeys(content, ['title', 'intro', 'lastUpdated', 'sections']);
         this.text(content.title, 180, 'CMS_PAGE_TITLE_INVALID', true);
         if (content.intro !== undefined) this.text(content.intro, 5000, 'CMS_PAGE_INTRO_INVALID');
+        if (content.lastUpdated !== undefined) this.text(content.lastUpdated, 80, 'CMS_PAGE_LAST_UPDATED_INVALID', true);
         if (!Array.isArray(content.sections) || content.sections.length < 1 || content.sections.length > 30) {
           throw new Error('CMS_PAGE_POLICY_SECTIONS_INVALID');
         }

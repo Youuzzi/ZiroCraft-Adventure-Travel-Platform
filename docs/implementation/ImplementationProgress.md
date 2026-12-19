@@ -165,3 +165,181 @@ Workstream 05 Catalog & Pricing baru dievaluasi setelah dependency CMS diselesai
 
 Batas implementasi slice ini: tidak membangun page builder, Article/blog, standalone gallery publication, cache/provider infrastructure baru, atau worker baru tanpa kebutuhan V1 yang terbukti. Tidak mengulang MediaAsset storage/scanner/variant/cleanup/Team Directory/CMS Page lifecycle yang sudah tersedia pada main.
 
+### Audit branch integrasi frontend — 2026-12-20
+
+Snapshot kandidat yang diaudit: branch `feat/frontend-rush-integration`, PR #159, exact HEAD `5018b64a4db546271d2bdd396f9909a0c480f0bf`. Perubahan local-development environment pada commit ini telah lulus GitHub Actions run [#50513816124](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50513816124) pada exact SHA tersebut: Rush lint/build/typecheck/test, Prisma validation/generation, migration PostgreSQL 18.7, schema/domain assertions, dan backup runtime SUCCESS. Ini adalah bukti source/CI kandidat branch; belum membuktikan local runtime, browser E2E, staging, atau production.
+
+Audit source pada branch kandidat menemukan:
+- Root `.env` sebelumnya tidak dimuat secara konsisten ketika API dan Prisma CLI dijalankan dari working directory package masing-masing. Commit `5018b64a` menambahkan satu loader root-env untuk API dan path eksplisit root-env pada Prisma config; README dan `.env.example` diperbarui.
+- Media worker kini paused secara default pada local setup bila adapter/credentials belum diprovisikan. Local Media Runtime belum dinyatakan siap; konfigurasi local storage tetap membutuhkan absolute persistent root, HTTPS public base URL, dan dedicated worker DB identities. ClamAV tidak disediakan oleh PostgreSQL-only Compose.
+- `RateLimitService` dan `PublicAccessGrantService` mendekode `RATE_LIMIT_HMAC_KEY` serta `PUBLIC_ACCESS_TOKEN_HMAC_KEY` sebagai Base64 32-byte. Nilai hex 64 karakter bukan format yang valid untuk kedua key tersebut. Nilai secret aktual tidak dicatat di tracker/Git.
+- `AppModule` mendaftarkan CMS Page, Team Directory, dan CMS source Navigation/FAQ/Gallery, tetapi belum ada SiteConfiguration controller/service/public projection/provisioning runtime. Tabel Prisma SiteConfiguration dan revision/media tersedia; kontrak endpoint telah ditulis. Migration grant `cms.site_configuration.read/manage` belum ditemukan pada branch ini.
+- `CatalogModule` saat ini hanya mendaftarkan Catalog Media controller. Belum ada runtime Destination/TravelProduct/Pricing API; repository frontend API untuk Destination dan Package secara eksplisit mengembalikan koleksi kosong dan menolak write.
+- Belum ada runtime module/route Booking checkout, Midtrans adapter/callback, Private Trip Request/Offer, atau refund calculator/policy snapshot lengkap. Keberadaan schema/persistence dan UI scaffold tidak dihitung sebagai workflow selesai.
+- Frontend yang tergabung pada branch ini masih scaffold untuk katalog, checkout, dan Admin workflows. Team Directory dan homepage CMS memiliki pembacaan API; integrasi itu tidak membuktikan seluruh public website/Admin operasional.
+
+Urutan engineering berikutnya tetap mengikuti dependency yang disetujui:
+1. Workstream 04: SiteConfiguration schema registry, initial provisioning yang idempotent, draft/preview/publish/unpublish, public published projection, media association gates, role grants OWNER-only sesuai baseline, dan route/PostgreSQL acceptance. Sebelum implementasi, lengkapi technical field schema Header/Footer dan media usage-role mapping dari kategori konten yang sudah disetujui; jangan membuat arbitrary JSON/page builder atau mengubah keputusan produk.
+2. Verifikasi seluruh CMS/Media authorization dan route-level negative tests; lakukan local PostgreSQL/runtime verification setelah environment lokal siap.
+3. Baru mulai Workstream 05 Catalog & Pricing. Booking/Payment/Private Trip dan integrasi frontend tetap menunggu dependency domain tersebut.
+
+Tidak ada perubahan pada `main`, merge PR, bootstrap Owner, atau deployment pada snapshot audit ini.
+
+
+### SiteConfiguration permission dan contract audit — 2026-12-20
+
+Migration `20261220100000_cms_site_configuration_permissions` telah diterapkan pada branch `feat/frontend-rush-integration` melalui commit `fb7465223937027e12241ae6666bf998cd1b9f45`. GitHub Actions run [#50515589564](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50515589564) berstatus SUCCESS pada exact SHA tersebut. Migration menambahkan `cms.site_configuration.read/manage` dan hanya memberikan keduanya kepada system role OWNER; migration tidak membuat Owner account. System OWNER role dibuat oleh migration CMS/Media role sebelumnya, sehingga urutan dependency migration terpenuhi.
+
+Audit lanjutan mengonfirmasi tabel `site_configurations`, `site_configuration_revisions`, `site_configuration_revision_media`, Navigation, dan FAQ sudah tersedia. `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` juga sudah tersedia dan memeriksa published pointer, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, delivery latch, object version, checksum, serta public variants. Runtime SiteConfiguration controller/service/projection/provisioning tetap belum tersedia.
+
+**Technical contract gap yang harus ditutup sebelum implementasi runtime (tanpa mengubah keputusan produk):** APIContracts.md menetapkan kelompok field SiteConfiguration, aturan Header/Footer/CTA, target navigasi, kontak/sosial, serta media association table, tetapi belum memberikan satu schemaVersion 1 field-level snapshot definition yang lengkap dan allowlist usageRole SiteConfiguration. Jangan menebak schema key, media role, atau menyimpan storage locator dalam snapshot. Existing frontend header/footer hard-coded arrays dapat menjadi input audit, bukan kontrak backend otomatis. FAQ hard-coded frontend juga memuat pilihan DP 60%/70% yang bertentangan dengan keputusan pembayaran final DP 50% atau FULL; jangan menyalinnya sebagai starter FAQ.
+
+Urutan berikutnya: tetapkan mapping teknis fixed snapshot dan media role dari kontrak kategori konten yang telah disetujui; setelah mapping terverifikasi, implementasikan registry + explicit one-time provisioning (transactional, retry no-op), lalu draft/preview/publish/unpublish dan public published-only projection. Tidak ada endpoint create menu dan provisioning tidak dijalankan otomatis saat API startup. PR #159 tetap OPEN/DRAFT, base main; tidak ada merge, perubahan main, Owner bootstrap, atau deployment.
+
+
+**Koreksi batas keputusan SiteConfiguration:** penelusuran riwayat keputusan Owner pada 2026-12-18 mengonfirmasi bahwa schema field-level, DTO/projection publik, menu identity/code, starter navigation items, FAQ seed, provisioning mechanics, dan allowlist media usageRole memang belum disetujui. Contoh logo/brand/CTA/footer/SEO yang pernah dibahas hanya ilustrasi, bukan schema yang disahkan. Tidak ada menu code/name atau starter content yang boleh diasumsikan dari frontend statis. Implementasi SiteConfiguration runtime/provisioning tetap BLOCKED sampai spesifikasi teknis tersebut diajukan dan mendapat persetujuan Owner. Keputusan produk yang sudah disetujui (Header/Footer navigation terpisah, Header CTA, Footer identity/contact/social/policy links, global SEO fallback, dan publikasi melalui immutable published snapshot) tetap dipertahankan; jangan membuka ulang keputusan tersebut.
+
+### Draft technical specification SiteConfiguration — 2026-12-20
+
+Draft proposal dibuat pada `docs/proposals/SiteConfigurationTechnicalSpecification.md`, commit `4fead84e3f87640bfb6e6235618a8737692b750a`. Dokumen memisahkan keputusan produk yang telah disahkan dari detail teknis yang masih memerlukan persetujuan Owner. Isinya mencakup usulan fixed `schemaVersion: 1`, capture Navigation/FAQ source ke immutable revision, lifecycle draft/preview/publish/unpublish, public published-only projection, media delivery gate, authorization Owner-only, acceptance tests, serta daftar keputusan terbuka.
+
+Belum ada runtime SiteConfiguration yang diimplementasikan. Keputusan terbuka mencakup fixed snapshot field schema, brand logo/media role, FAQ target/template, starter Page slugs/content, menu identity codes, Footer starter items, initial Header CTA, FAQ seed, provisioning trigger, dan public unavailable response. Draft secara eksplisit menolak menyalin FAQ frontend yang stale karena masih memuat DP 60%/70%, tidak memperluas SYSTEM_ROUTE allowlist secara diam-diam, dan tidak menambah page builder. Perlu review/persetujuan Owner sebelum implementasi. PR #159 tetap OPEN/DRAFT, base `main`; tidak ada merge, Owner bootstrap, atau deployment.
+
+
+### Owner approval — SiteConfiguration V1 direction — 2026-12-20
+
+Owner approved the baseline direction: fixed `schemaVersion: 1` snapshot; exactly one Header and one Footer menu; navigation targets `PAGE`, `URL`, and allowlisted `SYSTEM_ROUTE=TRIP_CATALOG`; FAQ starter content follows the approved business rules; reuse an existing media `usageRole` only if compatible and never invent one; explicit one-time transactional provisioning, retry no-op, no startup auto-provisioning, and no reseeding/overwriting Owner changes. Frontend is a UI/UX and content-depth reference only; its business logic is not authoritative. Payment remains DP exactly 50% or FULL 100%; stale frontend DP 60%/70% FAQ copy is excluded.
+
+Remaining work is engineering reconciliation, not reopening these decisions: resolve FAQ destination against the fixed CMS Page templates, inspect existing starter Page prerequisites and Footer source contract, determine whether any SiteConfiguration media association is actually needed, and complete the exact DTO/validator from the signed-off API contract. Do not create new media usage roles or expand SYSTEM_ROUTE allowlist. Runtime remains unimplemented until these checks are complete.
+
+## SiteConfiguration FAQ Page decision — 2026-12-20
+
+- Owner approved the fixed CMS Page template `FAQ` at slug `faq`.
+- Page revision owns only page-level `title` and optional `intro`; it does not duplicate FAQ questions/answers.
+- FAQ entries remain in FAQ source records and are exposed publicly only through the published SiteConfiguration snapshot.
+- Public page composition: `GET /public/pages/faq` supplies page title/intro; `GET /public/site` supplies published `faqs[]`. Frontend must not read FAQ source records.
+- Header/Footer FAQ navigation uses `PAGE` target slug `faq`; no new `SYSTEM_ROUTE` key.
+- Initial provisioning creates the FAQ Page with starter content. Provisioning retry after PRIMARY exists remains a no-op and never recreates an intentionally deleted Page.
+- Canonical contract update: `docs/api/APIContracts.md`; technical decision record: `docs/proposals/SiteConfigurationTechnicalSpecification.md`.
+- Documentation commits: `26f221e788c23755983f1d13e83a8ef199dfb0c9` and `e6546d80a26a0022347a69695c970da5f84be0ff`. CI result for these exact commits is pending verification.
+- Scope boundary: frontend contributes UI/UX and informational depth only. Existing frontend FAQ wording with DP 60%/70% is stale and excluded; approved payment choices remain DP 50% or FULL 100%.
+- Runtime implementation remains not started until remaining provisioning details are reconciled with the canonical contracts and existing schema.
+
+### FAQ template implementation slice — 2026-12-20
+
+- Added `FAQ` to the fixed `CmsTemplateRegistry` allowlist.
+- FAQ Page snapshot accepts only `content.title` (required) and `content.intro` (optional), matching the fixed page-level editorial pattern. Unknown `faqs` fields are rejected so FAQ entries cannot be duplicated in Page revisions.
+- Added registry unit coverage for valid FAQ page metadata and rejection of embedded FAQ arrays.
+- Source commits: registry `9b782f2add1bb64eb8873305e7f29790c104bbec`; unit test `4745cd6b19fa42ba411b93a5be528d86ca16678e`.
+- CI run #50519112718 is running against exact test/source commit `4745cd6b19fa42ba411b93a5be528d86ca16678e`; no success claim until completed.
+- Proposal alignment commit: `0daf0beb464ae2fa4da53b98db2def08251a3e98`.
+- This slice does not yet implement SiteConfiguration revision/publication endpoints, FAQ provisioning, or frontend consumption. Frontend FAQ remains static until the backend public contracts are implemented and verified.
+
+## 4. Approved SiteConfiguration V1 decisions (2026-12-20)
+
+- SiteConfiguration is the single publication boundary for public Header/Footer navigation, Header CTA, FAQ content, global SEO defaults, contact, social links, and brand identity.
+- Header and Footer share one brand-logo media association with application allowlist role `BRAND_LOGO`; do not create separate Header/Footer logo uploads, a new media table, or a media service/worker.
+- The association belongs to a SiteConfiguration revision and resolves only through the existing media delivery path. Publication requires the referenced CMS media asset to be `CLEAN`, `PUBLIC`, and have `public_delivery_blocked_at IS NULL`; required public variants must match the current asset version/checksum.
+- Fixed snapshot schema remains `schemaVersion: 1`. Provisioning is explicit, one-time, transactional, idempotent, and a no-op when PRIMARY already exists; it must not recreate removed starter content or overwrite Owner edits.
+- Header/Footer each use one flat menu. The only V1 `SYSTEM_ROUTE` is `TRIP_CATALOG`. FAQ page template `FAQ` at `/faq` renders FAQ entries from the published SiteConfiguration snapshot only; do not duplicate FAQ content in PageRevision or revive legacy frontend FAQ business rules.
+
+### SiteConfiguration implementation slice — in progress (2026-12-20)
+
+- Added the code-owned `SiteConfigurationRegistry` for fixed `schemaVersion: 1` snapshot validation, unknown-key rejection, navigation target allowlists, FAQ/contact/social/SEO field checks, and markup rejection. Added unit coverage in `site-configuration.registry.spec.ts`.
+- Added `SiteConfigurationMediaAssociationDto` with the approved single `BRAND_LOGO` role and required alt text, plus DTO validation tests. Registered the snapshot registry in `CmsModule`.
+- Updated the SiteConfiguration technical specification and API contract: the shared logo is exposed as `brandLogo: PublicMediaRef | null` and uses the existing revision-media association and media delivery path.
+- Relevant source commits: registry `ba1fcd9d791341f25a48c5839c5427ed15193a42`; DTO/tests `2bb1f1fb42ae6146f4c0fb11d385f4e8bde4b93c8` / `28964350335d6527f687fedf8e4d58059581df06`; module registration `868f213ef0ccd1893181c2e529089d35fd9b8499`; API contract `037a5121137fdaba75cc02f69d5fb9294becda3b`; approved media specification `2ef2caa3df5f147878e49ed27e278f43b1403491`.
+- **Not yet verified:** CI/unit tests have not been observed for this latest source slice; SiteConfiguration controller/service, provisioning, revision workflow, publish/unpublish, and public projection are not implemented yet. Do not mark Workstream 04 complete.
+
+### SiteConfiguration read runtime — in progress (2026-12-20)
+
+- Added `SiteConfigurationService.getAdmin()` to read the PRIMARY aggregate, revision pointers, immutable revision snapshots, and revision media associations for the authorized CMS admin endpoint.
+- Added `SiteConfigurationService.getPublic()` and `GET /public/site`. Public reads are restricted to the published PRIMARY pointer and PUBLISHED revision; source Navigation/FAQ records are not read on public requests. Unavailable PAGE navigation targets and the Header CTA are filtered at projection time.
+- The optional shared `BRAND_LOGO` is resolved through the existing `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` and exposed only as `PublicMediaRef | null`. Added service tests for published-only projection, PAGE target filtering, logo resolution, and admin revision/media reads.
+- Source commits: public/admin controllers `300acb50b43b919b4821dbcf7dc1490d7f4733f2` / `13d40021547c8c090fe14db08054558fa4269ae2`; service `68ebdae3aa307c14ed8dffc2227cf4a13e7c38f8`; module wiring `61da2832c0573506e9dbb5fd5d22611869a658a8`; tests `0c0f2ac4b9eb821e1e98f7f751a2ae4c5ff7c7ad`; projection invariant fix `260c83b5c5da6af2bb71e4e4f90aa8545c5a37e4`.
+- CI on previous head `ea54506be6d5b8e1329272134641dd0f6656097e` failed three registry tests because root canonical path `/` was rejected. Fixed by `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. A workflow run for the current head has not yet appeared; current changes remain unverified by CI.
+- **Not implemented yet:** draft save/source capture, preview, publish/unpublish, provisioning, and end-to-end PostgreSQL tests. Do not mark SiteConfiguration complete.
+
+### SiteConfiguration publication workflow — in progress (2026-12-20)
+
+- Added Owner-permission admin routes for `GET /admin/cms/site-configuration`, `POST .../preview`, `POST .../publish`, and `POST .../unpublish`, plus the public `GET /public/site` route.
+- Preview reads only the current DRAFT revision, reports unavailable PAGE targets and media readiness warnings, and records an AuditEvent.
+- Publish locks PRIMARY, verifies the expected draft pointer, validates the fixed snapshot and published POLICY pages, checks BRAND_LOGO eligibility and current public variants, then changes revision and published pointers with the AuditEvent in one transaction.
+- Unpublish requires a reason, changes only aggregate status, retains the last published pointer, and records the AuditEvent in the same transaction.
+- Added unit tests for published-only read, admin read, preview warning, atomic publish path, and unpublish pointer retention.
+- Relevant commits: workflow service `59a954e3ba76ff6accfd894261c7d329af2822db`; DTOs `3bbdc29f1e898d7622b4d1833848ba32491acb23`; controller `34334edb1ca0fbd0eb09a2ff5c5cb4dcfcef0adc`; controller cleanup `899f199dad3b1c5225724dc6b3994b6d76b8ae49`; test setup `183f5dec74197b760aa3984b77f445ea2eaa36da`; workflow tests `8c8b0882ca8b0139925b1d2f4539ba9b50a97888`.
+- **CI status:** the previous head failed three registry tests due the root canonical path case; fixed in `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. GitHub Actions has not yet reported a run for the current branch head, so this workflow slice is not CI-verified.
+- **Still pending:** draft save/source capture, initial provisioning, and PostgreSQL integration tests. The technical specification still has unresolved starter menu codes/content and initial CTA details; do not invent them or mark SiteConfiguration complete.
+
+### Owner-confirmed starter Footer menu detail (2026-12-20)
+
+- Retrieved the earlier Owner-approved Footer Navigation order: `Kebijakan Privasi`, `Syarat & Ketentuan`, `Kebijakan Refund`, `Kontak`. Recorded it in the SiteConfiguration technical specification.
+- The earlier discussion also used the manageable Header CTA label `Pesan Trip`, but did not establish its initial destination. Do not invent a PAGE/URL target. FAQ starter Q&A and policy page legal content are still not confirmed.
+- Added negative publication tests for stale expectedRevisionId and a non-PUBLIC BRAND_LOGO; both assert no publication writes and no success audit.
+
+
+### CI failure diagnosis and correction — 2026-12-20
+
+- GitHub Actions run #50526810801 on head `ac2eeae5ba0354c6686ef5eb7958c067f3b43bdf` completed with failure in the Rush test operation. Install, Prisma validation/generation, PostgreSQL migration/catalog checks, lint, build dependency graph, backup runtime exercise, and typecheck all completed successfully.
+- The only reported failed test was `SiteConfigurationService > publishes atomically after policy and media invariants pass`: its mock expected three `$executeRaw` calls but the test fixture has no previous published revision, so the correct path executes two updates (publish revision + update PRIMARY pointer). Production logic already conditionally executes the third update only when a previous published revision exists.
+- Corrected the test expectation from 3 to 2 in commit `3f64505e7011b6913380713010f2afedbb4255e9`. This is a test expectation correction; no production behavior was changed.
+- A new CI run for the correction has not yet been observed. Keep this slice CI-unverified until the workflow for the corrected head completes successfully.
+
+### Starter FAQ wording draft — 2026-12-20
+
+- Added a proposed four-entry FAQ draft to `docs/proposals/SiteConfigurationTechnicalSpecification.md`: payment options (DP 50% or FULL 100%), H-3 unpaid-balance forfeiture, the approved refund bands, and Open Trip/Private Trip with Camping/official One Day Trip.
+- The wording is explicitly marked as a draft for Owner review. It is not yet provisioned, saved as starter source records, or published. No legacy 60%/70% payment wording was copied and no additional refund or payment promises were introduced.
+
+
+### CI verification after test correction — 2026-12-20
+
+- GitHub Actions CI run #50527296253 (run number 3613) completed **SUCCESS** on exact head `8ba9529e5032d7afa068ca2f0b28ae0346b2a0a8`.
+- The corrected SiteConfiguration publish unit test passed with the full Rush workflow, including lint, build, typecheck, test, PostgreSQL migration/catalog checks, and existing backend validation steps.
+- This confirms the test correction and source state at the exact commit above. It does not prove local Windows runtime, browser E2E, full SiteConfiguration provisioning/draft-save, or production readiness.
+
+
+### SiteConfiguration draft-save runtime — in progress (2026-12-20)
+
+- Added `PUT /admin/cms/site-configuration/draft` with Owner permission `cms.site_configuration.manage`, SessionAuthGuard, CSRF, and no-store response.
+- Request accepts only editable fixed-schema fields (`header`, `footer`, nullable `headerCta`, `seo`, `contact`, `social`) plus zero or one approved `BRAND_LOGO` media association. Client-supplied navigation and FAQ snapshots are rejected.
+- Within one PostgreSQL transaction, the service locks PRIMARY, checks `expectedRevisionId` against the current draft (or last published revision when no draft exists), captures active Header/Footer Navigation items and published FAQ records, validates the complete schemaVersion 1 snapshot, creates a new immutable DRAFT revision, carries forward or replaces the optional media association, advances the draft pointer, and records the AuditEvent.
+- A prior DRAFT revision is marked SUPERSEDED; published pointer/status are not changed. A stale expected revision causes a conflict before source reads or writes.
+- Source menu codes are treated as stable internal identifiers `HEADER_PRIMARY` and `FOOTER_PRIMARY`; initial provisioning must create them exactly once. The endpoint returns an explicit not-provisioned conflict until that prerequisite exists.
+- Unit tests cover source capture/new revision and stale revision rejection. PostgreSQL integration and CI for this exact commit remain pending; this is not yet local-runtime or production evidence.
+
+
+### Frontend FAQ and policy pages — CMS integration in progress (2026-12-20)
+
+- Added a public content reader for the existing published CMS endpoints: `GET /public/pages/:slug` and `GET /public/site`.
+- Replaced the hard-coded public FAQ with the fixed FAQ Page metadata (`/public/pages/faq`) plus published SiteConfiguration `faqs[]` (`/public/site`). The frontend no longer carries the stale FAQ payment wording (DP 60%/70%) or duplicates FAQ source content in the Page.
+- FAQ entries whose question concerns refund/cancellation link to the dedicated `/refund` policy page.
+- Replaced hard-coded Privacy, Terms, and Refund page content with published CMS POLICY Page reads using slugs `privacy`, `terms`, and `refund`. The shared policy renderer now supports optional intro/date metadata and preserves line breaks in section bodies.
+- This is consumer integration only. It does not seed or publish the approved legal text, create starter FAQ source records, provision the three POLICY Pages, or provide a CMS editing UI. Until those Pages and SiteConfiguration are provisioned and published, the frontend correctly returns not-found rather than presenting stale hard-coded content.
+- Source commits: public reader `1e9f4b631810068499b973685451d312be77a51e`; FAQ `9b81c9997c96b825605a1d5d670435f2aa70050f` / typing correction `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; policy renderer `17a304f217a17c1881c75772af486fb2f0711afe`; Refund `bbb8f952598e4036d4160c1e7e6b1041fc0b012d`; Terms `ec54ebf9d4ed9900d87bb8c697c0e091089b6e33`; Privacy `3713768c2db9b159ac19bbd976bbade4a83b854e`.
+- CI run #50532866123 is pending for exact head `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; do not claim validation until it completes.
+- Next dependency: implement and test explicit, transactional, one-time CMS starter provisioning for the FAQ Page, three POLICY Pages, initial FAQ source records, Header/Footer navigation, and SiteConfiguration PRIMARY, without overwriting existing Owner content. Then add final approved FAQ/policy copy to the seed, reconcile placeholder publication date and official contact details, and verify through public endpoints.
+
+
+### CMS starter content provisioning and legal copy — 2026-12-20
+
+- Added Owner-authorized, CSRF-protected `POST /admin/cms/site-configuration/provision`, gated by `cms.site_configuration.manage`; it is an explicit operation and is not run during API startup.
+- Provisioning executes in one PostgreSQL transaction under installation advisory lock. It returns a no-op immediately when SiteConfiguration `PRIMARY` already exists; it does not inspect, repair, recreate, or overwrite any Owner-managed records after initialization.
+- First provisioning creates fixed FAQ Page `faq`, POLICY Pages `refund`, `terms`, `privacy`, eight FAQ source records, exactly one Header Menu and one Footer Menu with the approved initial entries, and SiteConfiguration PRIMARY with a DRAFT revision containing the initial public snapshot. It does not publish any page or site configuration.
+- If a starter page slug (case-insensitive), menu code, or any FAQ source record already exists while PRIMARY is absent, provisioning aborts with a conflict and rolls back; it does not merge or overwrite partial data.
+- FAQ seed follows the approved copy: DP 50% or FULL 100%; H-3 settlement; Midtrans payment without manual transfer proof; one concise refund/cancellation question linking to `/refund`; concise multiple-participant answer; and the other approved trip information questions. No internal V1 terminology or legacy DP 60%/70% wording is seeded.
+- Refund POLICY seed contains the approved refund bands, calculation/process/review/payout sections, and the Owner's exact NUN-cancellation wording under the heading `Bagaimana jika NUN ADVENTURE membatalkan keberangkatan?`. Terms and Privacy use the text supplied by Owner.
+- POLICY Page schema now accepts optional `lastUpdated` metadata and frontend policy pages render it. Initial legal drafts intentionally retain `[Tanggal publikasi]`, `[Nomor resmi]`, and `[Email resmi]` placeholders; no content is auto-published. Replace those placeholders with confirmed publication/contact details before publishing.
+- Added unit coverage for provisioning no-op, atomic starter creation path, collision abort, and policy publication-date validation.
+- Provisioning implementation commit: `e128b5c0d5af7ec15226a79492115e0e2d6d8e36`; API contract documentation commit: `4f1e26b61c396aae1f1d010593feeaa9fe64ec8e`. CI run #50533772204 was pending for the API-contract commit at checkpoint time; no CI success is claimed here.
+- Remaining: inspect CI results; verify provisioning and CMS Page/SiteConfiguration publication against PostgreSQL; reconcile public Home/About/Contact destinations (not created by this provisioning slice) before expecting all initial navigation targets to appear; replace legal placeholders; then verify public FAQ and policy routes from published API responses.
+
+
+## 14. CMS Admin — FAQ dan halaman kebijakan
+
+| Workstream | Status | Evidence | Batas klaim |
+|---|---|---|---|
+| CMS Admin FAQ & Policy editor | IMPLEMENTED ON PR — LATEST FOLLOW-UP CI PENDING | PR #159, branch `feat/frontend-rush-integration`; UI editor tersedia di `apps/web/src/modules/website-content/cms-content-editor.tsx`, route `/dashboard/cms`, dan navigasi dashboard. Commit awal editor: `530521904923f861cb1deac8ab203e414ac1fa18`; follow-up untuk mencegah FAQ diedit sebelum SiteConfiguration provisioning: `06732af0f13cb2a1e6db1c1be2b8889871b03337`. | CI run #3646 SUCCESS pada head sebelumnya `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; follow-up terbaru belum diverifikasi CI. Browser acceptance dan deployment tetap belum dibuktikan. |
+| FAQ | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI membaca dan mengubah FAQ melalui endpoint admin yang tersedia; snapshot SiteConfiguration menangkap FAQ aktif dari sumber database. Akses editor FAQ dikunci sampai SiteConfiguration terdeteksi sudah diprovisikan agar tidak membuat konflik dengan provisioning satu kali. | Tidak ada FAQ yang diubah atau dipublikasikan pada environment klien oleh pekerjaan ini; browser acceptance belum dilakukan. |
+| Halaman FAQ dan kebijakan | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI mengedit draft halaman FAQ, Refund, Terms, dan Privacy; save draft, publish, serta unpublish menggunakan API yang sudah tersedia. Publish halaman mengikuti MFA step-up. | Tidak ada halaman yang diterbitkan. Placeholder tanggal publikasi, nomor resmi, dan email resmi tetap harus diganti sebelum kebijakan dapat dipublikasikan. |
+| Starter CMS provisioning | UI AVAILABLE ON PR — NOT EXECUTED | Tombol provisioning eksplisit memanggil endpoint satu kali yang sudah tersedia; hasil provisioning tetap DRAFT. | Tidak menjalankan provisioning, tidak membuat akun Owner, tidak melakukan publikasi, dan tidak mengubah data deployment. |
+| Dashboard routing | IMPLEMENTED ON PR — CI PENDING | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 tetap Draft/Open dan belum digabung ke `main`. |

@@ -1,0 +1,65 @@
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+let csrfToken: string | undefined;
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+    this.name = 'ApiError';
+  }
+}
+
+export function setCsrfToken(token: string | undefined): void {
+  csrfToken = token;
+}
+
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
+  }
+
+  const method = (init.method ?? 'GET').toUpperCase();
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && csrfToken) {
+    headers.set('X-CSRF-Token', csrfToken);
+  }
+
+  const response = await fetch(`${API_BASE_URL.replace(/\/$/, '')}${path}`, {
+    ...init,
+    method,
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+
+  const payload: unknown =
+    response.status === 204 ? undefined : await response.json().catch(() => undefined);
+
+  if (payload && typeof payload === 'object' && 'csrfToken' in payload) {
+    const token = payload.csrfToken;
+    if (typeof token === 'string' && token.length > 0) csrfToken = token;
+  }
+
+  if (!response.ok) {
+    const error =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? payload.error
+        : undefined;
+    const code =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'REQUEST_FAILED';
+    throw new ApiError(response.status, code);
+  }
+
+  return payload as T;
+}
