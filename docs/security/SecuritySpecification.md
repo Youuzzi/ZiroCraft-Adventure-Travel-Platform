@@ -725,7 +725,7 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 
 | Role sistem | Grants CMS/Media |
 |---|---|
-| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
+| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, `cms.site_configuration.read`, `cms.site_configuration.manage`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
 | `ADMIN` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read` dan `cms.media.upload`. Tidak mendapat `cms.media.manage` secara default. |
 
 - `cms.media.manage` mencakup rescan dan persetujuan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC. Aksi ini dipisahkan dari hak mengedit atau menerbitkan konten; baseline hanya memberikannya kepada Owner.
@@ -735,7 +735,7 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 - Migration hanya membuat katalog permission, role sistem, dan relasi `role_permissions`. Migration tidak membuat akun Owner/Admin dan tidak menambahkan baris `user_roles`; provisioning akun tetap dilakukan melalui jalur bootstrap yang terotorisasi.
 - Role grants dapat diperluas secara eksplisit oleh migration domain berikutnya. Tidak ada pewarisan permission lintas domain hanya berdasarkan nama role.
 
-Keputusan produk Owner mensyaratkan Owner dapat mengelola konfigurasi website/CTA dan Header/Footer Navigation. Secara otorisasi hal itu memerlukan effective `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, dan `cms.navigation.manage`; grant tidak diwarisi dari `cms.page.*`. Migration CMS Source Management memberikan permission Navigation, FAQ, dan Gallery (`read + manage`) kepada system role OWNER dan ADMIN berdasarkan persetujuan Owner. Grant `cms.site_configuration.read/manage` belum tersedia karena runtime SiteConfiguration belum menjadi bagian migration ini; role mapping SiteConfiguration tetap belum ditetapkan dan tidak boleh disimpulkan dari grant Navigation.
+Keputusan produk Owner mensyaratkan Owner dapat mengelola konfigurasi website/CTA dan Header/Footer Navigation. Secara otorisasi hal itu memerlukan effective `cms.site_configuration.read`, `cms.site_configuration.manage`, `cms.navigation.read`, dan `cms.navigation.manage`; grant tidak diwarisi dari `cms.page.*`. Baseline system role OWNER wajib memiliki kedua permission SiteConfiguration tersebut. Migration CMS Source Management memberikan permission Navigation, FAQ, dan Gallery (`read + manage`) kepada system role OWNER dan ADMIN berdasarkan persetujuan Owner. System role ADMIN tidak memperoleh `cms.site_configuration.manage` secara default; akses tambahan hanya dapat diberikan melalui versioned ZiroCraft role-permission migration yang eksplisit. Permission Content Editor/Finance/Operations dan role-to-permission mapping lengkap lainnya tetap mengikuti kebijakan deployment ZiroCraft; tidak boleh disimpulkan dari label aktor produk atau jabatan organisasi.
 
 #### 3.2 Kontrak delegation dan role lifecycle
 
