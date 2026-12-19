@@ -80,6 +80,7 @@ export function CmsContentEditor() {
   const [selectedSlug, setSelectedSlug] = useState('refund');
   const [page, setPage] = useState<CmsPage | null>(null);
   const [faqs, setFaqs] = useState<Faq[]>([]);
+  const [siteConfigurationReady, setSiteConfigurationReady] = useState(false);
   const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
   const [faqForm, setFaqForm] = useState({ question: '', answer: '', category: '', isPublished: true });
   const [title, setTitle] = useState('');
@@ -99,8 +100,19 @@ export function CmsContentEditor() {
         apiRequest<Envelope<PageSummary[]>>('/admin/cms/pages'),
         apiRequest<Envelope<Faq[]>>('/admin/cms/faqs'),
       ]);
+      let configurationReady = true;
+      try {
+        await apiRequest<Envelope<SiteConfiguration>>('/admin/cms/site-configuration');
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED') {
+          configurationReady = false;
+        } else {
+          throw error;
+        }
+      }
       setPages(pageResult.data);
       setFaqs(faqResult.data);
+      setSiteConfigurationReady(configurationReady);
       setMessage('');
     } catch (error) {
       setMessage(errorMessage(error));
@@ -306,14 +318,14 @@ export function CmsContentEditor() {
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
         <button type="button" onClick={() => setTab('pages')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'pages' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>Halaman kebijakan</button>
-        <button type="button" onClick={() => setTab('faq')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'faq' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>FAQ</button>
+        <button type="button" disabled={!siteConfigurationReady} onClick={() => setTab('faq')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'faq' ? 'border-forest text-forest' : 'border-transparent text-slate-500'} disabled:cursor-not-allowed disabled:opacity-40`}>FAQ</button>
       </div>
 
       {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">{message}</p> : null}
 
-      {pages.length === 0 ? <div className="border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-900">CMS belum disiapkan</h2><p className="mt-2 text-sm leading-6 text-slate-600">Provisioning hanya membuat halaman awal dan konfigurasi sebagai draft. Tindakan ini tidak menerbitkan konten.</p><Button type="button" disabled={saving} onClick={() => void provisionStarter()} className="mt-4">Siapkan konten awal CMS</Button></div> : null}
+      {!siteConfigurationReady ? <div className="border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-900">CMS belum disiapkan</h2><p className="mt-2 text-sm leading-6 text-slate-600">Provisioning hanya membuat halaman awal dan konfigurasi sebagai draft. Tindakan ini tidak menerbitkan konten. Pengelolaan FAQ tersedia setelah provisioning selesai.</p><Button type="button" disabled={saving} onClick={() => void provisionStarter()} className="mt-4">Siapkan konten awal CMS</Button></div> : pages.length === 0 ? <p className="text-sm text-slate-600">SiteConfiguration sudah tersedia, tetapi belum ada halaman CMS yang terdaftar.</p> : null}
 
-      {tab === 'pages' ? (
+      {tab === 'pages' || !siteConfigurationReady ? (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
             {Object.entries(pageNames).map(([slug, name]) => (
