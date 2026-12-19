@@ -794,7 +794,7 @@ FAQ, Navigation, dan kontak publik adalah data sumber/draft yang dapat diubah; A
 
 | Metode & path | Public response | Aturan |
 |---|---|---|
-| GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: header/footer, navigasi, FAQ, metadata global, serta kontak/sosial publik terpilih (`contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`) | Owner wajib berstatus PUBLISHED dan memiliki published revision |
+| GET `/public/site` | Snapshot SiteConfiguration yang dipublikasikan: `revisionId`, `brandLogo: PublicMediaRef | null`, header/footer, navigasi, FAQ, metadata global, serta kontak/sosial publik terpilih (`contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`) | Owner wajib berstatus PUBLISHED dan memiliki published revision |
 | GET `/public/pages/{slug}` | Published Page snapshot, template key/version, schema version, revision ID, safe SEO metadata, resolved public media delivery refs | Draft/preview never returned; only owner PUBLISHED + published pointer |
 
 FAQ Page menggunakan CMS Page template tetap `FAQ` dengan slug `faq`. Page revision hanya menyimpan `content.title` (wajib) dan `content.intro` (opsional); FAQ question/answer tidak disalin ke Page snapshot. Frontend merender title/intro dari `GET /public/pages/faq` dan daftar FAQ dari `GET /public/site` (published SiteConfiguration `faqs[]`). Kedua endpoint hanya menyajikan published projection. Navigation FAQ menggunakan target `PAGE` dengan slug `faq`; tidak menambah SYSTEM_ROUTE. Provisioning starter membuat Page FAQ pada instalasi awal dalam transaksi yang sama dengan starter SiteConfiguration. Retry setelah PRIMARY tersedia tetap no-op dan tidak membuat ulang Page yang kemudian dihapus Owner.
