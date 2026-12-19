@@ -5,6 +5,7 @@ import { HomepageContentEditor } from '@/features/website-content/homepage-conte
 import { PackageManagementView } from '@/features/packages/package-management-view';
 import { DestinationManagementView } from '@/features/destinations/destination-management-view';
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
+import { CatalogSourceManagementView } from '@/modules/catalog/catalog-source-management-view';
 
 const sections = {
   bookings: {
@@ -86,6 +87,7 @@ export default async function DashboardSectionPage({
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   if (sectionKey === 'content') return <HomepageContentEditor />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
+  if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
   if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
