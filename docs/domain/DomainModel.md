@@ -70,7 +70,7 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
 | FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
 | NavigationMenu | Satu menu navigasi |
-| NavigationItem | Item menu bertingkat yang merujuk URL, halaman, atau tujuan internal |
+| NavigationItem | Item mandiri dalam daftar menu datar yang merujuk URL, halaman, atau tujuan internal |
 | GalleryAlbum | Kumpulan media galeri |
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches |
