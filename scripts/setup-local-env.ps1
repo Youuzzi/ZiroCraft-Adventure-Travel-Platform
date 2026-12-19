@@ -123,6 +123,17 @@ if ($mediaAdapter -eq 'local') {
     }
 }
 
+$scannerAdapter = Get-EnvValue 'MEDIA_SCANNER_ADAPTER'
+$scannerDb = Get-EnvValue 'MEDIA_SCANNER_DATABASE_URL'
+$scannerGatewayUrl = Get-EnvValue 'MEDIA_SCANNER_GATEWAY_URL'
+$scannerGatewayKey = Get-EnvValue 'MEDIA_SCANNER_GATEWAY_API_KEY'
+$mediaAdapter = Get-EnvValue 'MEDIA_STORAGE_ADAPTER'
+if (($scannerAdapter -eq 'clamav' -and ($mediaAdapter -ne 'local' -or -not $scannerDb))
+    -or ($scannerAdapter -eq 'http' -and (-not $scannerDb -or -not $scannerGatewayUrl -or -not $scannerGatewayKey))) {
+    Set-EnvValue 'MEDIA_SCANNER_ADAPTER' ''
+    $regenerated.Add('MEDIA_SCANNER_ADAPTER (paused; scanner configuration is incomplete)')
+}
+
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($envPath, $content, $utf8NoBom)
 
