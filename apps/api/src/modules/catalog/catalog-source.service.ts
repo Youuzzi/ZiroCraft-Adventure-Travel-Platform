@@ -45,7 +45,7 @@ export class CatalogSourceService {
 
   async updateDestination(id: string, input: UpdateDestinationDto, actor: string, ctx: AuditRequestContext) {
     if (!this.updateFields(input, ['slug', 'name', 'description', 'region', 'status']).length) throw new BadRequestException({ code: 'CATALOG_UPDATE_EMPTY' });
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>("SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at FROM destinations WHERE id=$1::uuid", id);
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>("SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE id=$1::uuid", id);
     if (!rows[0]) throw new NotFoundException({ code: 'CATALOG_DESTINATION_NOT_FOUND' });
     const row = rows[0];
     return this.updateSource('destinations', 'DESTINATION', id, input.expectedUpdatedAt, {
@@ -59,7 +59,7 @@ export class CatalogSourceService {
 
   async updateExperienceCategory(id: string, input: UpdateExperienceCategoryDto, actor: string, ctx: AuditRequestContext) {
     if (!this.updateFields(input, ['slug', 'name', 'description', 'status']).length) throw new BadRequestException({ code: 'CATALOG_UPDATE_EMPTY' });
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>("SELECT id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at FROM experience_categories WHERE id=$1::uuid", id);
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>("SELECT id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM experience_categories WHERE id=$1::uuid", id);
     if (!rows[0]) throw new NotFoundException({ code: 'CATALOG_EXPERIENCE_CATEGORY_NOT_FOUND' });
     const row = rows[0];
     return this.updateSource('experience_categories', 'EXPERIENCE_CATEGORY', id, input.expectedUpdatedAt, {
@@ -79,8 +79,8 @@ export class CatalogSourceService {
       const executor = tx as unknown as CatalogExecutor;
       if (await this.consumeIdempotency(executor, scope, key, hash, id)) return this.loadSnapshot(executor, scope, key);
       const rows = table === 'destinations'
-        ? await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO destinations(id,slug,name,description,region,status) VALUES($1::uuid,$2,$3,$4,$5,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at", id, data.slug, data.name, data.description, data.region ?? null)
-        : await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO experience_categories(id,slug,name,description,status) VALUES($1::uuid,$2,$3,$4,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at", id, data.slug, data.name, data.description);
+        ? await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO destinations(id,slug,name,description,region,status) VALUES($1::uuid,$2,$3,$4,$5,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, data.slug, data.name, data.description, data.region ?? null)
+        : await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO experience_categories(id,slug,name,description,status) VALUES($1::uuid,$2,$3,$4,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, data.slug, data.name, data.description);
       if (!rows[0]) throw new ConflictException({ code: 'CATALOG_SLUG_CONFLICT' });
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
       await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_CREATED' : 'CATALOG_EXPERIENCE_CATEGORY_CREATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { slug: data.slug } });
@@ -91,8 +91,8 @@ export class CatalogSourceService {
   private async updateSource(table: 'destinations' | 'experience_categories', entityType: string, id: string, expectedUpdatedAt: string, next: { slug: string; name: string; description: string | null; region?: string | null; status: string }, actor: string, ctx: AuditRequestContext) {
     return this.prisma.$transaction(async tx => {
       const rows = table === 'destinations'
-        ? await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE destinations SET slug=$2,name=$3,description=$4,region=$5,status=$6,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$7::timestamptz RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at", id, next.slug, next.name, next.description, next.region ?? null, next.status, expectedUpdatedAt)
-        : await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE experience_categories SET slug=$2,name=$3,description=$4,status=$5,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$6::timestamptz RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at", id, next.slug, next.name, next.description, next.status, expectedUpdatedAt);
+        ? await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE destinations SET slug=$2,name=$3,description=$4,region=$5,status=$6,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$7::timestamptz RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, next.slug, next.name, next.description, next.region ?? null, next.status, expectedUpdatedAt)
+        : await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE experience_categories SET slug=$2,name=$3,description=$4,status=$5,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$6::timestamptz RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, next.slug, next.name, next.description, next.status, expectedUpdatedAt);
       if (!rows[0]) {
         const exists = table === 'destinations'
           ? await tx.$queryRawUnsafe<Array<{ id: string }>>('SELECT id FROM destinations WHERE id=$1::uuid', id)
