@@ -114,7 +114,7 @@ Roster kru mengikuti scope sederhana §12.2.10 dan model [Model Domain](../domai
 
 ## 8. Pengelolaan konten
 
-1. Admin mengelola halaman statis dan konfigurasi situs melalui template serta field yang tetap; CMS bukan page builder.
+1. Owner dan staf yang secara eksplisit memiliki permission CMS terkait dapat mengelola halaman statis serta konfigurasi situs melalui template dan field tetap; `cms.site_configuration.manage` tidak diwariskan dari permission Page/Navigation. Baseline Owner memilikinya; Admin tidak memilikinya secara default. CMS bukan page builder.
 2. Produk perjalanan, paket, itinerary, Meeting Point, dan add-on dimiliki Catalog/Pricing, bukan CMS Page.
 3. Direktori Tim merupakan aggregate CMS terpisah dari CrewProfile operasional.
 4. Perubahan disimpan sebagai draf/revision; API publik hanya menyajikan published snapshot.
