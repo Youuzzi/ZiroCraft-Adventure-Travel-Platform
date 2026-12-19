@@ -65,6 +65,19 @@ describe('CmsSourceService input boundaries',()=>{
     expect(tx).not.toHaveBeenCalled();
   });
 
+  it('preserves idempotency hashes for existing parentless navigation requests',async()=>{
+    const menuId='00000000-0000-4000-8000-000000000002';
+    const tx={$queryRaw:vi.fn().mockResolvedValue([{id:menuId}])};
+    const service=new CmsSourceService({$transaction:vi.fn((work:(executor:typeof tx)=>unknown)=>work(tx))} as never,{record:vi.fn()} as never);
+    const consume=vi.fn().mockResolvedValue(true);
+    Reflect.set(service,'consumeIdempotency',consume);
+    stubResolvedMethod(service,'loadResponseSnapshot',[]);
+    const item={label:'Existing item',targetType:'URL' as const,targetValue:'https://example.test',sortOrder:0,isActive:true};
+    await service.replaceNavigation(menuId,[item],'user','existing-navigation-key',context);
+    const hash=Reflect.get(service,'hash') as (value:unknown)=>string;
+    expect(consume.mock.calls[0]?.[3]).toBe(hash([{...item,parentId:null}]));
+  });
+
   it('rejects non-HTTPS navigation targets without touching storage',async()=>{
     const tx=vi.fn(); const svc=new CmsSourceService({$transaction:tx} as never,{record:vi.fn()} as never);
     await expect(svc.replaceNavigation('00000000-0000-4000-8000-000000000002',[{label:'Bad',targetType:'URL',targetValue:'javascript:alert(1)',sortOrder:0,isActive:true}],'user','idempotency-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_TARGET_INVALID'}});
