@@ -1,6 +1,7 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
+import type { PublicMediaRef } from '../media/media-delivery.service.js';
 import { SiteConfigurationRegistry, type SiteConfigurationSnapshotV1 } from './site-configuration.registry.js';
 
 type SiteConfigurationRow = {
@@ -80,7 +81,7 @@ export class SiteConfigurationService {
         ON revision.id = owner.published_revision_id
         AND revision.site_configuration_id = owner.id
         AND revision.publication_state = 'PUBLISHED'
-      WHERE owner.code = 'PRIMARY' AND owner.status IN ('PUBLISHED', 'ACTIVE')
+      WHERE owner.code = 'PRIMARY' AND owner.status = 'PUBLISHED'
       LIMIT 1
     `;
     const current = rows[0];
@@ -96,6 +97,7 @@ export class SiteConfigurationService {
     const pageSlugs = [...new Set([
       ...snapshot.headerNavigation,
       ...snapshot.footerNavigation,
+      ...(snapshot.headerCta ? [snapshot.headerCta] : []),
     ].filter(item => item.targetType === 'PAGE').map(item => item.target))];
     const publishedSlugs = new Set<string>();
     if (pageSlugs.length) {
@@ -128,7 +130,7 @@ export class SiteConfigurationService {
       throw new InternalServerErrorException({ code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_CARDINALITY_INVALID' });
     }
 
-    let brandLogo = null;
+    let brandLogo: PublicMediaRef | null = null;
     const association = mediaRows[0];
     if (association) {
       try {
@@ -142,13 +144,16 @@ export class SiteConfigurationService {
       }
     }
 
+    const headerCta = snapshot.headerCta?.targetType === 'PAGE'
+      && !publishedSlugs.has(snapshot.headerCta.target) ? null : snapshot.headerCta;
+
     return {
       revisionId: current.revision_id,
       brandLogo,
       header: snapshot.header,
       footer: snapshot.footer,
       headerNavigation,
-      headerCta: snapshot.headerCta,
+      headerCta,
       footerNavigation,
       faqs: snapshot.faqs,
       seo: snapshot.seo,
