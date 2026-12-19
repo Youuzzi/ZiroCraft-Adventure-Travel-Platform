@@ -224,3 +224,13 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Documentation commits: `26f221e788c23755983f1d13e83a8ef199dfb0c9` and `e6546d80a26a0022347a69695c970da5f84be0ff`. CI result for these exact commits is pending verification.
 - Scope boundary: frontend contributes UI/UX and informational depth only. Existing frontend FAQ wording with DP 60%/70% is stale and excluded; approved payment choices remain DP 50% or FULL 100%.
 - Runtime implementation remains not started until remaining provisioning details are reconciled with the canonical contracts and existing schema.
+
+### FAQ template implementation slice — 2026-12-20
+
+- Added `FAQ` to the fixed `CmsTemplateRegistry` allowlist.
+- FAQ Page snapshot accepts only `content.title` (required) and `content.intro` (optional), matching the fixed page-level editorial pattern. Unknown `faqs` fields are rejected so FAQ entries cannot be duplicated in Page revisions.
+- Added registry unit coverage for valid FAQ page metadata and rejection of embedded FAQ arrays.
+- Source commits: registry `9b782f2add1bb64eb8873305e7f29790c104bbec`; unit test `4745cd6b19fa42ba411b93a5be528d86ca16678e`.
+- CI run #50519112718 is running against exact test/source commit `4745cd6b19fa42ba411b93a5be528d86ca16678e`; no success claim until completed.
+- Proposal alignment commit: `0daf0beb464ae2fa4da53b98db2def08251a3e98`.
+- This slice does not yet implement SiteConfiguration revision/publication endpoints, FAQ provisioning, or frontend consumption. Frontend FAQ remains static until the backend public contracts are implemented and verified.
