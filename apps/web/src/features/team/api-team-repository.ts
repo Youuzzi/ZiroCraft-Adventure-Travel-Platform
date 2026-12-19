@@ -21,17 +21,10 @@ type ApiTeamMember = {
   ratingValue?: number | null;
   reviewCount?: number | null;
   specialties: string[];
-  credentials?: Array<{
-    name: string;
-    issuer: string | null;
-    year: number | null;
-    displayNote: string | null;
-  }>;
+  credentials?: string[];
   portrait?: ApiMedia | null;
-  media?: Array<{
-    usageRole: string;
-    media: ApiMedia;
-  }>;
+  gallery?: ApiMedia[];
+  cta?: { label: string; whatsappUrl: string } | null;
 };
 
 type ApiList<T> = {
@@ -51,10 +44,7 @@ function toOperationalRole(code: ApiTeamMember['categoryCode']): OperationalTeam
 }
 
 function toProfile(member: ApiTeamMember): DemoTeamProfile {
-  const portrait =
-    member.portrait ??
-    member.media?.find((item) => item.usageRole === 'PORTRAIT')?.media ??
-    null;
+  const portrait = member.portrait ?? null;
 
   return {
     id: member.slug,
@@ -63,9 +53,9 @@ function toProfile(member: ApiTeamMember): DemoTeamProfile {
     operationalRoles: [toOperationalRole(member.categoryCode)],
     organizationalRoles: member.roleLabel ? [member.roleLabel] : [],
     skills: member.specialties ?? [],
-    certifications: (member.credentials ?? []).map((item) =>
-      [item.name, item.issuer, item.year, item.displayNote].filter(Boolean).join(' · '),
-    ),
+    certifications: member.credentials ?? [],
+    galleryUrls: member.gallery?.map((item) => item.url) ?? [],
+    ...(member.cta ? { cta: member.cta } : {}),
     languages: [],
     status: 'ACTIVE',
     portraitStatus: portrait ? 'PUBLISHED_PORTRAIT' : 'PENDING_APPROVED_PORTRAIT',

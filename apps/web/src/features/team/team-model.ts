@@ -22,5 +22,7 @@ export type DemoTeamProfile = {
   status: 'DEMO' | 'ACTIVE';
   portraitStatus: 'PENDING_APPROVED_PORTRAIT' | 'PUBLISHED_PORTRAIT';
   portraitUrl?: string;
+  galleryUrls?: string[];
+  cta?: { label: string; whatsappUrl: string };
   description: string;
 };

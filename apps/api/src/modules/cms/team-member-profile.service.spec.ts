@@ -175,4 +175,73 @@ describe('TeamMemberProfileService', () => {
     expect(queryRawUnsafe.mock.calls[0]?.[0]).not.toContain('revision.publication_state');
   });
 
+  it('projects public team detail through the documented allowlist DTO', async () => {
+    const resolveTeamMemberProfileMedia = vi.fn(async (input: { usageRole: string }) => ({
+      url: `https://media.example/${input.usageRole.toLowerCase()}`,
+      usageRole: input.usageRole,
+      altText: null,
+      caption: null,
+    }));
+    const queryRaw = vi.fn()
+      .mockResolvedValueOnce([{
+        id: '00000000-0000-4000-8000-000000000001',
+        slug: 'sinta',
+        category_code: 'GUIDE',
+        revision_id: '00000000-0000-4000-8000-000000000002',
+        content_snapshot: {
+          displayName: 'Sinta',
+          roleLabel: 'Mountain Guide',
+          biography: 'Experienced guide.',
+          experienceLabel: '12 years',
+          experienceStartYear: 2014,
+          tripCount: 30,
+          ratingValue: 4.9,
+          reviewCount: 12,
+          specialties: ['Mountain trekking'],
+          credentials: [{
+            name: 'Outdoor First Aid',
+            issuer: 'Training Provider',
+            year: 2024,
+            displayNote: 'Valid',
+          }],
+        },
+      }])
+      .mockResolvedValueOnce([
+        {
+          media_asset_id: '00000000-0000-4000-8000-000000000003',
+          usage_role: 'PORTRAIT',
+          sort_order: 0,
+          alt_text: null,
+          caption: null,
+        },
+        {
+          media_asset_id: '00000000-0000-4000-8000-000000000004',
+          usage_role: 'GALLERY_IMAGE',
+          sort_order: 1,
+          alt_text: null,
+          caption: null,
+        },
+      ])
+      .mockResolvedValueOnce([{ whatsapp_number: null }]);
+    const service = new TeamMemberProfileService(
+      { $queryRaw: queryRaw } as never,
+      {} as AuditService,
+      { resolveTeamMemberProfileMedia } as unknown as MediaDeliveryService,
+      {} as MediaStorageGateway,
+    );
+
+    const result = await service.publicDetail('sinta');
+
+    expect(result).toMatchObject({
+      slug: 'sinta',
+      categoryCode: 'GUIDE',
+      credentials: ['Outdoor First Aid · Training Provider · 2024 · Valid'],
+      portrait: { url: 'https://media.example/portrait' },
+      gallery: [{ url: 'https://media.example/gallery_image' }],
+      cta: null,
+    });
+    expect(result).not.toHaveProperty('media');
+  });
+
+
 });

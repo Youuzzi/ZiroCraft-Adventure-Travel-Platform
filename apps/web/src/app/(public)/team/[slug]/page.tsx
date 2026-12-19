@@ -52,6 +52,16 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
           <p className="mt-5 max-w-2xl text-base leading-7 text-ink-secondary">
             {member.description}
           </p>
+          {member.cta ? (
+            <a
+              href={member.cta.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-forest px-6 text-sm font-semibold text-white transition hover:bg-forest-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {member.cta.label}
+            </a>
+          ) : null}
           <div className="mt-8 divide-y divide-slate-200 border-y border-slate-300">
             {sections.map(({ title, icon: Icon, values }) => (
               <div key={title} className="grid gap-3 py-5 sm:grid-cols-[220px_1fr] sm:items-start">
@@ -82,6 +92,23 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
           </p>
         </div>
       </section>
+      {member.galleryUrls?.length ? (
+        <section className="mt-14">
+          <p className="eyebrow">Momen perjalanan</p>
+          <h2 className="mt-3 font-editorial text-3xl text-ink">Galeri tim</h2>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {member.galleryUrls.map((url, index) => (
+              <img
+                key={url}
+                src={url}
+                alt={`Dokumentasi ${member.name} ${index + 1}`}
+                loading="lazy"
+                className="aspect-[4/5] w-full object-cover"
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }
