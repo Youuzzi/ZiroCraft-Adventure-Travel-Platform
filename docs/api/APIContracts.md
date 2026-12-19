@@ -843,7 +843,7 @@ type PublicSiteResponse = {
  footer: object; // versioned SiteConfiguration footer schema
  headerNavigation: Array<{ label: string; targetType: "PAGE" | "URL" | "SYSTEM_ROUTE"; target: string }>;
  headerCta: null | { label: string; targetType: "PAGE" | "URL"; target: string };
- footerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+ footerNavigation: Array<{ label: string; targetType: "PAGE" | "URL" | "SYSTEM_ROUTE"; target: string }>;
  faqs: Array<{ question: string; answer: string; category: string | null }>;
  seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
  contact: { whatsappNumber: string | null; email: string | null };
