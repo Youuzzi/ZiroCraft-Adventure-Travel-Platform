@@ -441,7 +441,7 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 
 > Kontrak sitemap, URL, SEO, dan navigasi V1 untuk frontend terpisah. API/domain contract tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md)–[Kontrak API](../api/APIContracts.md); dokumen ini hanya menetapkan consumer experience dan information architecture.
 >
-> **Batas V1:** UI/UX dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
+> **Batas V1:** UI/UX dirancang ZiroCraft. Tiga Dewa Adventure menjadi referensi utama kesederhanaan, kemudahan penggunaan, dan pola navigasi; ISE Travel menjadi referensi pelengkap kualitas visual, storytelling, dan komposisi editorial. Keduanya bukan template untuk disalin. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
 ### 13.1 Pembagian aplikasi dan domain
 Contoh domain untuk implementasi NUN ADVENTURE:
@@ -549,7 +549,7 @@ Bentuk API untuk memisahkan dua menu dan menyajikan CTA belum ditetapkan; fronte
 - Header menggunakan navbar horizontal biasa dengan daftar item datar; navbar tetap terlihat saat halaman digulir (sticky).
 - V1 tidak menyediakan submenu, dropdown, Mega Menu, accordion navigasi bertingkat, atau panel navigasi bersarang.
 - Item `Paket Trip` menuju katalog perjalanan. Open Trip, Private Trip, Camping, One Day Trip, dan kategori lain ditemukan melalui filter/pencarian di dalam katalog, bukan melalui submenu navbar.
-- CTA Header ditampilkan terpisah dari daftar navigasi dan label/tujuannya berasal dari konfigurasi CMS yang dipublikasikan.
+- CTA Header ditampilkan terpisah di sisi kanan navbar pada desktop; label dan tujuan berasal dari konfigurasi CMS yang dipublikasikan. Penyesuaian presentasi pada layar lebih kecil tidak boleh mengubah struktur Navigation yang datar.
 - Presentasi navbar pada breakpoint desktop, tablet, dan mobile dapat menyesuaikan ruang layar, tetapi tidak boleh mengubah struktur flat atau memperkenalkan hierarki item.
 - Detail visual responsif, ukuran, ikon, animasi, dan interaksi mobile ditetapkan pada fase implementasi frontend; detail tersebut tidak mengubah kontrak data CMS.
 
