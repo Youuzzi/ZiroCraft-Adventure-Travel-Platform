@@ -4,6 +4,8 @@ import { ApiError } from '@/lib/api/client';
 import { buttonStyles } from '@/components/ui/button';
 import { getPublishedFaq, getPublishedPage } from '@/modules/website-content/public-legal-content';
 
+export const dynamic = 'force-dynamic';
+
 export default async function FAQPage() {
   let page: Awaited<ReturnType<typeof getPublishedPage>>;
   let questions: Awaited<ReturnType<typeof getPublishedFaq>>;
