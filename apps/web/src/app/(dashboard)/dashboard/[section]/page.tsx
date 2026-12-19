@@ -4,6 +4,7 @@ import { getDashboardPreviewRows } from '@/features/dashboard/dashboard-preview-
 import { HomepageContentEditor } from '@/features/website-content/homepage-content-editor';
 import { PackageManagementView } from '@/features/packages/package-management-view';
 import { DestinationManagementView } from '@/features/destinations/destination-management-view';
+import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
 
 const sections = {
   bookings: {
@@ -55,6 +56,11 @@ const sections = {
     description: 'Pengelolaan teks hero beranda.',
     emptyMessage: 'Belum ada konten homepage.',
   },
+  cms: {
+    title: 'CMS Website',
+    description: 'Pengelolaan FAQ dan halaman kebijakan.',
+    emptyMessage: 'Konten CMS belum tersedia.',
+  },
   settings: {
     title: 'Pengaturan',
     description:
@@ -79,6 +85,7 @@ export default async function DashboardSectionPage({
   if (!(sectionKey in sections)) notFound();
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   if (sectionKey === 'content') return <HomepageContentEditor />;
+  if (sectionKey === 'cms') return <CmsContentEditor />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
   if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
