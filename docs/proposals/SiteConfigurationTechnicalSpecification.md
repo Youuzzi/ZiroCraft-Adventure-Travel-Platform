@@ -31,7 +31,7 @@ Tidak termasuk: page builder, arbitrary JSON, Article/blog, gallery publication,
 | Publikasi | Source Navigation/FAQ tidak langsung publik. Draft → preview/validasi → publish menjadi immutable snapshot. Public API hanya membaca published snapshot. |
 | Target Page tidak tersedia | Halaman draft/unpublished/deleted menghasilkan 404. Item Navigation yang target Page-nya tidak tersedia disembunyikan dari public projection, tetap disimpan di CMS, dan diberi warning Owner. |
 | SEO | Global metadata menjadi default; metadata resource-specific mengungguli global jika tersedia. Tidak menambah field SEO/OG baru. |
-| Provisioning | Otomatis satu kali, idempotent, dan non-destructive. Setelah PRIMARY ada, retry no-op dan tidak menambal item yang dihapus Owner. |
+| Provisioning | Eksplisit satu kali, transaksional, idempotent, dan non-destructive. Tidak berjalan saat API startup. Setelah PRIMARY ada, retry no-op dan tidak menambal item yang dihapus Owner. |
 
 ## 3. Batas model dan penyimpanan
 
@@ -251,3 +251,19 @@ Setelah keputusan §11 disetujui, implementasi dilakukan sebagai satu vertical s
 6. Update tracker dengan exact commit, CI, dan local runtime evidence.
 
 Tidak ada perubahan pada payment, Catalog/Pricing, Booking, Owner bootstrap, deployment, atau keputusan produk lain dalam slice ini.
+
+
+## Owner approval update — 2026-12-20
+
+Owner approved the following V1 technical direction in the conversation on 2026-12-20:
+
+- Reuse the frontend repository only as a reference for UI/UX and the depth/detail of descriptions and informational content. Frontend business logic and stale content do not override approved backend/business rules.
+- Payment information remains exactly DP 50% or FULL 100%; frontend FAQ text containing DP 60%/70% must not be copied.
+- SiteConfiguration uses a fixed, code-owned `schemaVersion: 1` snapshot; no arbitrary JSON or page builder.
+- Keep exactly one Header Menu and one Footer Menu.
+- Navigation target types remain `PAGE`, `URL`, and allowlisted `SYSTEM_ROUTE`; V1 `SYSTEM_ROUTE` allowlist remains `TRIP_CATALOG` only.
+- Starter FAQ content must follow already approved business rules.
+- Reuse an existing media `usageRole` only if it is demonstrably compatible; do not invent a role/enum value.
+- Provisioning is an explicit, one-time, transactional operation; retries are no-op and must not overwrite Owner edits or recreate intentionally deleted records. It must not run automatically on API startup.
+
+This approval confirms the direction above, not every unresolved seed detail in §11. The implementation must still reconcile FAQ page routing, initial Footer items/CTA, starter Page prerequisites, and whether SiteConfiguration needs any media association at all. Resolve those from the signed-off parent contracts and existing CMS capabilities where possible; ask the Owner only if a genuine product decision remains. Do not reopen the approved decisions listed above.
