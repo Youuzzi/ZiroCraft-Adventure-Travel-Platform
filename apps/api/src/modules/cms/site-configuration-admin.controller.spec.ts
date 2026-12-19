@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { REQUIRED_PERMISSIONS } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
-import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { SiteConfigurationAdminController } from './site-configuration-admin.controller.js';
