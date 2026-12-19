@@ -55,7 +55,7 @@ export class CmsSourceService {
           WHERE navigation_items.menu_id=EXCLUDED.menu_id`;
       }
       const result=await tx.$queryRawUnsafe<Array<Record<string,unknown>>>(
-        `SELECT id,menu_id,label,target_type,target_value,sort_order,is_active,created_at,updated_at WHERE menu_id=$1::uuid ORDER BY sort_order,id`,menuId);
+        `SELECT id,menu_id,label,target_type,target_value,sort_order,is_active,created_at,updated_at FROM navigation_items WHERE menu_id=$1::uuid ORDER BY sort_order,id`,menuId);
       await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_NAVIGATION_REPLACED',entityType:'NAVIGATION_MENU',entityId:menuId,outcome:'SUCCESS',requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{itemCount:normalized.length}});
       return this.saveResponseSnapshot(tx,`cms.navigation.replace:${actor}:${menuId}`,key,result.map(row=>this.navigationProjection(row)));
     });
