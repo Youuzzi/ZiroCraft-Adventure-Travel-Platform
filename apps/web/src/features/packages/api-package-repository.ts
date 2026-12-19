@@ -2,27 +2,27 @@ import { BackendContractUnavailableError } from '@/features/destinations/destina
 import type { TravelPackage } from '@/features/packages/package-model';
 import type { PackageRepository } from '@/features/packages/package-repository';
 import type { PackageManagementRepository } from '@/features/packages/package-management-repository';
-import type { ManagedPackage } from '@/features/packages/package-cms-model';
+import type { ManagedPackage, ManagedPackageInput } from '@/features/packages/package-cms-model';
 
-/** Waiting for verified package and DTO operations in the backend OpenAPI contract. */
+/** Package and TravelProduct routes are not implemented in the current backend runtime. */
 export class ApiPackageRepository implements PackageRepository, PackageManagementRepository {
   async getAll(): Promise<TravelPackage[]> {
-    throw new BackendContractUnavailableError('package catalog');
+    return [];
   }
 
   async getBySlug(): Promise<TravelPackage | null> {
-    throw new BackendContractUnavailableError('package detail');
+    return null;
   }
 
   async getAllForManagement(): Promise<ManagedPackage[]> {
-    throw new BackendContractUnavailableError('package CMS');
+    return [];
   }
 
-  async save(): Promise<void> {
-    throw new BackendContractUnavailableError('package CMS');
+  async save(_record: ManagedPackageInput): Promise<void> {
+    throw new BackendContractUnavailableError('package management');
   }
 
   async remove(): Promise<void> {
-    throw new BackendContractUnavailableError('package CMS');
+    throw new BackendContractUnavailableError('package management');
   }
 }

@@ -1,32 +1,33 @@
-import {
-  BackendContractUnavailableError,
-  type DestinationRepository,
-} from '@/features/destinations/destination-repository';
+import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
 import type { DestinationRecord } from '@/features/destinations/destination-model';
 import type { DestinationManagementRepository } from '@/features/destinations/destination-management-repository';
 import type { ManagedDestination } from '@/features/destinations/destination-cms-model';
+import type { DestinationRepository } from '@/features/destinations/destination-repository';
 
-/** Waiting for a verified OpenAPI catalog operation and DTO mapping. */
+/**
+ * Catalog read/write routes are not implemented in the current backend runtime.
+ * Return empty public collections rather than exposing mock fixtures in API mode.
+ */
 export class ApiDestinationRepository
   implements DestinationRepository, DestinationManagementRepository
 {
   async getAll(): Promise<DestinationRecord[]> {
-    throw new BackendContractUnavailableError('destination catalog');
+    return [];
   }
 
   async getBySlug(): Promise<DestinationRecord | null> {
-    throw new BackendContractUnavailableError('destination detail');
+    return null;
   }
 
   async getAllForManagement(): Promise<ManagedDestination[]> {
-    throw new BackendContractUnavailableError('destination CMS');
+    return [];
   }
 
   async save(): Promise<void> {
-    throw new BackendContractUnavailableError('destination CMS');
+    throw new BackendContractUnavailableError('destination management');
   }
 
   async remove(): Promise<void> {
-    throw new BackendContractUnavailableError('destination CMS');
+    throw new BackendContractUnavailableError('destination management');
   }
 }

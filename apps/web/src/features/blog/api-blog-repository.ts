@@ -1,14 +1,13 @@
-import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
 import type { TravelArticle } from '@/features/blog/blog-model';
 import type { BlogRepository } from '@/features/blog/blog-repository';
 
-/** Waiting for a verified content operation and DTO mapping in backend OpenAPI. */
+/** Article is explicitly outside the current CMS V1 runtime contract. */
 export class ApiBlogRepository implements BlogRepository {
   async getAll(): Promise<TravelArticle[]> {
-    throw new BackendContractUnavailableError('blog content');
+    return [];
   }
 
   async getBySlug(): Promise<TravelArticle | null> {
-    throw new BackendContractUnavailableError('article detail');
+    return null;
   }
 }
