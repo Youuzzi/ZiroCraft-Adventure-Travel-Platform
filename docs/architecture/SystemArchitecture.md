@@ -352,7 +352,7 @@ Keputusan produk memisahkan Header Menu dan Footer Menu untuk pengelolaan Owner 
 
 SEO global SiteConfiguration adalah default; metadata khusus tetap dimiliki resource owner (Page oleh CMS, TravelProduct/destinasi Catalog oleh Catalog) dan mengungguli default saat tersedia. Fallback ke default berlaku saat metadata khusus tidak tersedia. Dukungan teknis tiap resource harus ditutup dalam kontrak owner sebelum perubahan application port atau snapshot diterapkan.
 
-Penyediaan Header/Footer Menu awal adalah tanggung jawab alur instalasi/bootstrap yang sudah ditetapkan untuk instalasi klien; CMS tetap pemilik source menu dan Owner tetap pengelola setelah provisioning. Alur tersebut harus idempotent dan tidak menimpa edit Owner. Penetapan komponen/mekanisme spesifik tetap menunggu Runtime Operations; tidak ada service, worker, atau infrastruktur baru yang tersirat dari keputusan ini.
+Provisioning awal membuat SiteConfiguration PRIMARY, satu menu HEADER, satu menu FOOTER, dan starter items dalam satu transaksi hanya ketika SiteConfiguration PRIMARY belum ada. Jika konfigurasi sudah ada, provisioning menjadi no-op: tidak menambal item yang hilang, membuat ulang item yang dihapus, menduplikasi menu, atau menimpa perubahan Owner. Setelah inisialisasi, CMS menjadi sumber kebenaran dan Owner mengelola source menu; perubahan publik hanya berlaku setelah Draft → Preview → validasi → Publish atomik. Perilaku runtime dan starter content dirinci pada [Operasional Runtime](../runtime/RuntimeOperations.md). Tidak diperlukan service atau worker baru.
 
 Publikasi produk Catalog mengikuti pola revision-pointer yang sama dalam kepemilikan Catalog dan menerbitkan event catalog.product.published.v1. CMS tidak memublikasikan TravelProduct atas nama Catalog.
 
