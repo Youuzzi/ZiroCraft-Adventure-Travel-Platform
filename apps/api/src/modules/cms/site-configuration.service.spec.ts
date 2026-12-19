@@ -96,4 +96,74 @@ describe('SiteConfigurationService', () => {
       mediaAssetId: 'media-1', usageRole: 'BRAND_LOGO', caption: null,
     });
   });
+  it('previews only the current draft and reports unavailable PAGE targets', async () => {
+    const queryRaw = vi.fn()
+      .mockResolvedValueOnce([{ owner_id: 'owner-1', content_snapshot: publishedSnapshot() }])
+      .mockResolvedValueOnce([{ slug: 'home' }])
+      .mockResolvedValueOnce([]);
+    const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+
+    const result = await service.preview('revision-1', 'user-1', {
+      requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test',
+    });
+
+    expect(result.warnings).toContainEqual({
+      code: 'CMS_SITE_CONFIGURATION_PAGE_TARGET_UNAVAILABLE', target: 'about',
+    });
+    expect(audit.record).toHaveBeenCalledOnce();
+  });
+
+  it('publishes atomically after policy and media invariants pass', async () => {
+    const tx = {
+      $queryRaw: vi.fn()
+        .mockResolvedValueOnce([{
+          id: 'owner-1', current_draft_revision_id: 'revision-1', published_revision_id: null,
+        }])
+        .mockResolvedValueOnce([{ content_snapshot: publishedSnapshot() }])
+        .mockResolvedValueOnce([{ slug: 'privacy' }, { slug: 'terms' }, { slug: 'refund' }])
+        .mockResolvedValueOnce([]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+    } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+
+    const result = await service.publish('revision-1', 'user-1', {
+      requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test',
+    });
+
+    expect(result).toEqual({ revisionId: 'revision-1', status: 'PUBLISHED' });
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(3);
+    expect(audit.record).toHaveBeenCalledOnce();
+  });
+
+  it('unpublishes without clearing the last published revision pointer', async () => {
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValueOnce([{
+        id: 'owner-1', status: 'PUBLISHED', published_revision_id: 'revision-1',
+      }]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+    } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+
+    const result = await service.unpublish('Owner requested temporary maintenance', 'user-1', {
+      requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test',
+    });
+
+    expect(result).toEqual({ revisionId: 'revision-1', status: 'UNPUBLISHED' });
+    expect(tx.$executeRaw).toHaveBeenCalledOnce();
+    expect(audit.record).toHaveBeenCalledOnce();
+  });
+
 });
