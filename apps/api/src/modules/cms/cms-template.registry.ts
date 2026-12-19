@@ -74,9 +74,10 @@ export class CmsTemplateRegistry {
         if (content.intro !== undefined) this.text(content.intro, 5000, 'CMS_PAGE_INTRO_INVALID');
         return;
       case 'POLICY':
-        this.onlyKeys(content, ['title', 'intro', 'sections']);
+        this.onlyKeys(content, ['title', 'intro', 'lastUpdated', 'sections']);
         this.text(content.title, 180, 'CMS_PAGE_TITLE_INVALID', true);
         if (content.intro !== undefined) this.text(content.intro, 5000, 'CMS_PAGE_INTRO_INVALID');
+        if (content.lastUpdated !== undefined) this.text(content.lastUpdated, 80, 'CMS_PAGE_LAST_UPDATED_INVALID', true);
         if (!Array.isArray(content.sections) || content.sections.length < 1 || content.sections.length > 30) {
           throw new Error('CMS_PAGE_POLICY_SECTIONS_INVALID');
         }
