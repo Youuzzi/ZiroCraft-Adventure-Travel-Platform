@@ -165,3 +165,22 @@ Workstream 05 Catalog & Pricing baru dievaluasi setelah dependency CMS diselesai
 
 Batas implementasi slice ini: tidak membangun page builder, Article/blog, standalone gallery publication, cache/provider infrastructure baru, atau worker baru tanpa kebutuhan V1 yang terbukti. Tidak mengulang MediaAsset storage/scanner/variant/cleanup/Team Directory/CMS Page lifecycle yang sudah tersedia pada main.
 
+### Audit branch integrasi frontend — 2026-12-20
+
+Snapshot kandidat yang diaudit: branch `feat/frontend-rush-integration`, PR #159, exact HEAD `5018b64a4db546271d2bdd396f9909a0c480f0bf`. Perubahan local-development environment pada commit ini telah lulus GitHub Actions run [#50513816124](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50513816124) pada exact SHA tersebut: Rush lint/build/typecheck/test, Prisma validation/generation, migration PostgreSQL 18.7, schema/domain assertions, dan backup runtime SUCCESS. Ini adalah bukti source/CI kandidat branch; belum membuktikan local runtime, browser E2E, staging, atau production.
+
+Audit source pada branch kandidat menemukan:
+- Root `.env` sebelumnya tidak dimuat secara konsisten ketika API dan Prisma CLI dijalankan dari working directory package masing-masing. Commit `5018b64a` menambahkan satu loader root-env untuk API dan path eksplisit root-env pada Prisma config; README dan `.env.example` diperbarui.
+- Media worker kini paused secara default pada local setup bila adapter/credentials belum diprovisikan. Local Media Runtime belum dinyatakan siap; konfigurasi local storage tetap membutuhkan absolute persistent root, HTTPS public base URL, dan dedicated worker DB identities. ClamAV tidak disediakan oleh PostgreSQL-only Compose.
+- `RateLimitService` dan `PublicAccessGrantService` mendekode `RATE_LIMIT_HMAC_KEY` serta `PUBLIC_ACCESS_TOKEN_HMAC_KEY` sebagai Base64 32-byte. Nilai hex 64 karakter bukan format yang valid untuk kedua key tersebut. Nilai secret aktual tidak dicatat di tracker/Git.
+- `AppModule` mendaftarkan CMS Page, Team Directory, dan CMS source Navigation/FAQ/Gallery, tetapi belum ada SiteConfiguration controller/service/public projection/provisioning runtime. Tabel Prisma SiteConfiguration dan revision/media tersedia; kontrak endpoint telah ditulis. Migration grant `cms.site_configuration.read/manage` belum ditemukan pada branch ini.
+- `CatalogModule` saat ini hanya mendaftarkan Catalog Media controller. Belum ada runtime Destination/TravelProduct/Pricing API; repository frontend API untuk Destination dan Package secara eksplisit mengembalikan koleksi kosong dan menolak write.
+- Belum ada runtime module/route Booking checkout, Midtrans adapter/callback, Private Trip Request/Offer, atau refund calculator/policy snapshot lengkap. Keberadaan schema/persistence dan UI scaffold tidak dihitung sebagai workflow selesai.
+- Frontend yang tergabung pada branch ini masih scaffold untuk katalog, checkout, dan Admin workflows. Team Directory dan homepage CMS memiliki pembacaan API; integrasi itu tidak membuktikan seluruh public website/Admin operasional.
+
+Urutan engineering berikutnya tetap mengikuti dependency yang disetujui:
+1. Workstream 04: SiteConfiguration schema registry, initial provisioning yang idempotent, draft/preview/publish/unpublish, public published projection, media association gates, role grants OWNER-only sesuai baseline, dan route/PostgreSQL acceptance. Sebelum implementasi, lengkapi technical field schema Header/Footer dan media usage-role mapping dari kategori konten yang sudah disetujui; jangan membuat arbitrary JSON/page builder atau mengubah keputusan produk.
+2. Verifikasi seluruh CMS/Media authorization dan route-level negative tests; lakukan local PostgreSQL/runtime verification setelah environment lokal siap.
+3. Baru mulai Workstream 05 Catalog & Pricing. Booking/Payment/Private Trip dan integrasi frontend tetap menunggu dependency domain tersebut.
+
+Tidak ada perubahan pada `main`, merge PR, bootstrap Owner, atau deployment pada snapshot audit ini.
