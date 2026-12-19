@@ -170,13 +170,17 @@ Jika source Navigation/FAQ diubah setelah draft tersimpan, preview/publish revis
 - Media diselesaikan melalui MediaDeliveryService dan hanya PublicMediaRef; tidak mengirim MediaAsset ID, storage key, object version, provider ID, signed bucket URL, atau private preview URL.
 - Header/Footer object menggunakan schemaVersion/template registry tetap.
 
-## 7. Usulan media role
+## 7. Approved media role
 
-Jika logo harus dapat diganti Owner dari CMS, usulan allowlist awal hanya satu role:
+SiteConfiguration V1 uses one optional media association role:
 
-- `BRAND_LOGO`: maksimum satu asosiasi per revision; digunakan bersama untuk Header dan Footer; asset purpose `CMS_CONTENT`; altText wajib; caption null.
+- `BRAND_LOGO`: maximum one association per revision; the same asset is used by Header and Footer.
+- The association is stored in the existing `site_configuration_revision_media` table; no additional table or media infrastructure is introduced.
+- The asset purpose is `CMS_CONTENT`; `altText` is required and `caption` is null.
+- The existing `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` resolves the public reference. Publication requires CLEAN scan, PUBLIC visibility, `public_delivery_blocked_at IS NULL`, no active deletion state, and current matching public variants.
+- The public projection exposes `brandLogo: PublicMediaRef | null`; it never exposes a storage locator or internal MediaAsset ID.
 
-Tidak ada role hero, gallery, banner, favicon, Open Graph, atau media lain pada SiteConfiguration V1. Jika logo tetap berupa asset statis yang dikelola melalui frontend/deployment, asosiasi SiteConfiguration tidak perlu dipakai dan allowlist media SiteConfiguration kosong. **Pilihan ini memerlukan persetujuan Owner** sebelum DTO/media validator ditetapkan.
+No separate Header/Footer logo uploads and no additional hero, gallery, banner, favicon, or Open Graph roles are part of SiteConfiguration V1.
 
 ## 8. Provisioning awal satu kali
 
