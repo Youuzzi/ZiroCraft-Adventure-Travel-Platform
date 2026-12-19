@@ -656,6 +656,8 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **V1 role allowlist:** katalog role manusia hanya mengembalikan `OWNER` dan `ADMIN`; `FINANCE`, `CONTENT_EDITOR`, dan `OPERATIONS` tidak diprovision atau dapat di-assign pada V1.
 - **fixed V1 role grants:** seluruh akun `ADMIN` memperoleh mapping permission yang sama; tidak ada per-user permission override atau role editor runtime.
 - **Owner grant boundary:** `OWNER` hanya dibuat melalui bootstrap deployment; tidak dapat di-grant/revoke melalui Admin API dan tidak muncul sebagai opsi grant UI.
+- **Owner user administration:** `OWNER` dapat menggunakan `identity.user.read/invite/manage` dan `identity.session.revoke`; `ADMIN` tanpa grant eksplisit tidak dapat membaca/mengundang/mengelola staf atau mencabut session user lain.
+- **SiteConfiguration Owner boundary:** `OWNER` dapat membaca/mengelola SiteConfiguration; `ADMIN` ditolak untuk `cms.site_configuration.read/manage` pada baseline V1.
 - **role catalog read:** `identity.role.read` dapat membaca role/permission catalog dan current grants yang aman; tanpa permission ditolak.
 - **valid grant:** grant hanya untuk role existing yang secara eksplisit delegable dan target User INVITED/ACTIVE; current assignment terbentuk satu kali.
 - **delegation ceiling:** tolak grant bila actor tidak memiliki delegation allowlist atau role target membawa permission di luar delegation ceiling actor, termasuk privilege tidak langsung.
