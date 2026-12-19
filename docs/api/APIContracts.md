@@ -838,6 +838,7 @@ type PublicSiteResponse = {
  header: object; // versioned SiteConfiguration header schema
  footer: object; // versioned SiteConfiguration footer schema
  headerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+ headerCta: null | { label: string; targetType: "PAGE" | "URL"; target: string };
  footerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
  faqs: Array<{ question: string; answer: string; category: string | null }>;
  seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
@@ -847,7 +848,7 @@ type PublicSiteResponse = {
 ```
 Header/footer tetap divalidasi oleh versioned SiteConfiguration template registry; object tersebut tidak boleh menjadi arbitrary client-defined JSON.
 
-Public projection memisahkan `headerNavigation` dan `footerNavigation`; kedua daftar berisi item datar tanpa `children`. Bentuk wire untuk CTA Header masih memerlukan spesifikasi teknis terpisah sebelum field ditambahkan. Resource source yang diedit Admin tetap tidak boleh dibaca langsung oleh public endpoint.
+Public projection memisahkan `headerNavigation` dan `footerNavigation`; kedua daftar berisi item datar tanpa `children`. `headerCta` adalah satu CTA terpisah dari daftar Navigation dan bernilai `null` bila Owner belum mengonfigurasikannya. Jika `targetType` adalah `PAGE`, `target` berisi slug halaman internal; jika `URL`, `target` berisi URL absolut dengan skema `https://` atau `http://`. URL eksternal divalidasi server dan skema lain (termasuk `javascript:`) ditolak. CTA hanya menjadi tautan navigasi; tidak menciptakan Booking atau transaksi. Field fisik/form SiteConfiguration tetap harus mengikuti fixed schema/versioned template registry dan tidak boleh menjadi arbitrary client-defined JSON. Resource source yang diedit Admin tetap tidak boleh dibaca langsung oleh public endpoint.
 
 **PublicPageResponse**
 ```ts
