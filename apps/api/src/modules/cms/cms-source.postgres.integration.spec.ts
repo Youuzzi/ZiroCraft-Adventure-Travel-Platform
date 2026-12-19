@@ -9,8 +9,8 @@ const userId = randomUUID();
 const email = `cms-source-${userId}@example.test`;
 const menuId = randomUUID();
 const menuCode = `cms-source-${userId}`;
-const navigationParentId = randomUUID();
-const navigationChildId = randomUUID();
+const navigationItemId = randomUUID();
+const navigationSecondItemId = randomUUID();
 const galleryMediaId = randomUUID();
 const galleryStorageKey = `private/quarantine/cms_content/${galleryMediaId}`;
 const galleryStorageVersion = `cms-source-gallery-version-${galleryMediaId}`;
@@ -135,17 +135,16 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
   it('replays the original Navigation replacement snapshot without another mutation or audit', async () => {
     const input = [
       {
-        id: navigationParentId,
-        label: 'CMS Source Integration Parent',
+        id: navigationItemId,
+        label: 'CMS Source Integration First',
         targetType: 'URL' as const,
         targetValue: 'https://nunadventure.com',
         sortOrder: 0,
         isActive: true,
       },
       {
-        id: navigationChildId,
-        parentId: navigationParentId,
-        label: 'CMS Source Integration Child',
+        id: navigationSecondItemId,
+        label: 'CMS Source Integration Second',
         targetType: 'URL' as const,
         targetValue: 'https://nunadventure.com/trip',
         sortOrder: 1,
@@ -153,7 +152,7 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
       },
     ];
     const first = await source.replaceNavigation(menuId, input, userId, navigationKey, context());
-    await db.$executeRaw`UPDATE navigation_items SET label='CMS Source Integration changed' WHERE id=${navigationParentId}::uuid`;
+    await db.$executeRaw`UPDATE navigation_items SET label='CMS Source Integration changed' WHERE id=${navigationItemId}::uuid`;
     await expect(source.replaceNavigation(menuId, input, userId, navigationKey, context())).resolves.toEqual(first);
 
     const snapshot = await db.$queryRaw<Array<{ response_snapshot: unknown }>>`
@@ -162,7 +161,7 @@ describe.skipIf(!enabled)('CMS Source PostgreSQL idempotency integration', () =>
         AND idempotency_key=${navigationKey}
     `;
     expect(snapshot[0]?.response_snapshot).toEqual(first);
-    const currentNavigation = await db.$queryRaw<Array<{ label: string }>>`SELECT label FROM navigation_items WHERE id=${navigationParentId}::uuid`;
+    const currentNavigation = await db.$queryRaw<Array<{ label: string }>>`SELECT label FROM navigation_items WHERE id=${navigationItemId}::uuid`;
     expect(currentNavigation[0]?.label).toBe('CMS Source Integration changed');
     const audit = await db.$queryRaw<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM audit_events
