@@ -155,13 +155,13 @@ describe('CmsSourceService input boundaries',()=>{
   });
 
   it('replays Navigation replacement from its saved result without mutation or audit',async()=>{
-    const item={id:'00000000-0000-4000-8000-000000000011',menuId:'00000000-0000-4000-8000-000000000012',label:'Saved',targetType:'URL',targetValue:'https://example.test',sortOrder:0,isActive:true,createdAt:'first',updatedAt:'first'};
+    const item={id:'00000000-0000-4000-8000-000000000011',menuId:'00000000-0000-4000-8000-000000000012',parentId:null,label:'Saved',targetType:'URL',targetValue:'https://example.test',sortOrder:0,isActive:true,createdAt:'first',updatedAt:'first'};
     const tx={$queryRaw:vi.fn().mockResolvedValue([{id:item.menuId}]),$executeRaw:vi.fn()};
     const audit={record:vi.fn()};
     const service=new CmsSourceService({$transaction:vi.fn((work:(executor:typeof tx)=>unknown)=>work(tx))} as never,audit as never);
     stubResolvedMethod(service,'consumeIdempotency',true);
     stubResolvedMethod(service,'loadResponseSnapshot',[item]);
-    await expect(service.replaceNavigation(item.menuId,[],'user','navigation-key',context)).resolves.toEqual([item]);
+    await expect(service.replaceNavigation(item.menuId,[],'user','navigation-key',context)).resolves.toEqual([{id:item.id,menuId:item.menuId,label:item.label,targetType:item.targetType,targetValue:item.targetValue,sortOrder:item.sortOrder,isActive:item.isActive,createdAt:item.createdAt,updatedAt:item.updatedAt}]);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });
