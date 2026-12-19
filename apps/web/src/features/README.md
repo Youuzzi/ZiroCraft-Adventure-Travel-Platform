@@ -1,3 +1,5 @@
 # Feature Modules
 
-Place domain-oriented UI and client-side behavior here. Each feature should own its components, hooks, schemas, and view models where practical. Keep route files in `src/app` thin.
+Modul frontend dikelompokkan berdasarkan domain. Setiap folder memiliki model, repository, adapter API/mock, dan komponen yang relevan. Route Next.js tetap tipis di `src/app`; aturan bisnis tetap menjadi tanggung jawab backend.
+
+Gunakan nama file singkat di dalam folder domain: `model.ts`, `repo.ts`, `api.ts`, `mock.ts`, dan `provider.ts`.
