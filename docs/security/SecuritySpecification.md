@@ -726,13 +726,14 @@ Default deny berlaku pada seluruh boundary di atas.
 
 ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Role adalah kumpulan permission; setiap request tetap diperiksa oleh backend.
 
-| Role sistem | Grants CMS/Media |
+| Role sistem | Grants CMS/Media/Catalog source |
 |---|---|
-| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, `cms.site_configuration.read`, `cms.site_configuration.manage`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`. |
-| `ADMIN` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read` dan `cms.media.upload`. Tidak mendapat `cms.media.manage` secara default. |
+| `OWNER` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, `cms.site_configuration.read`, `cms.site_configuration.manage`, serta `cms.media.read`, `cms.media.upload`, dan `cms.media.manage`; seluruh permission Catalog Destination dan Experience Category (`read + manage`). |
+| `ADMIN` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, serta `cms.media.read` dan `cms.media.upload`; seluruh permission Catalog Destination dan Experience Category (`read + manage`). Tidak mendapat `cms.media.manage` secara default. |
 
 - `cms.media.manage` mencakup rescan dan persetujuan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC. Aksi ini dipisahkan dari hak mengedit atau menerbitkan konten; baseline hanya memberikannya kepada Owner.
 - Owner dan Admin sama-sama dapat membaca serta mengelola source Navigation, FAQ, dan Gallery. Permission tersebut tidak menerbitkan source secara langsung: FAQ/Gallery tetap mengikuti publication melalui revision/published SiteConfiguration atau snapshot pemilik konten yang ditetapkan; Gallery tidak memperoleh standalone public endpoint.
+- Owner dan Admin sama-sama menerima `catalog.destination.read`, `catalog.destination.manage`, `catalog.experience_category.read`, dan `catalog.experience_category.manage` melalui migration Catalog yang versioned. Grant ini hanya mencakup source Destination dan Experience Category; tidak memberikan hak Product, Pricing, Booking, Payment, Refund, atau persetujuan visibilitas media Catalog.
 - Kedua role baseline ini tidak memperoleh permission `booking.*`, `payment.*`, `finance.*`, `scheduling.*`, atau `evidence.*` secara otomatis. Jika suatu modul V1 membutuhkan permission tersebut, grant harus ditambahkan secara eksplisit ke `OWNER` atau `ADMIN` melalui migration domain yang versioned, berdasarkan least privilege, dan berlaku sama untuk seluruh akun dengan role tersebut; jangan membuat role manusia ketiga untuk menghindari keputusan mapping.
 - `OWNER` adalah Owner pada instalasi klien, bukan Platform Administrator. Owner tidak otomatis memperoleh seluruh hak operasional.
 - Baseline `OWNER` menerima `identity.user.read`, `identity.user.invite`, `identity.user.manage`, dan `identity.session.revoke` untuk memenuhi tanggung jawab pengelolaan staf, serta `identity.role.read` dan `identity.role.manage`. `ADMIN` hanya menerima `identity.role.read`; tidak menerima hak undang/kelola staf atau grant/revoke role secara default.
