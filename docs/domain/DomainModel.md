@@ -50,7 +50,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | User | Akun staf instalasi; memiliki banyak sesi dan dapat diberi banyak role |
-| Role | Kelompok izin aplikasi seperti Owner, Admin, Finance, Content Editor, Operations |
+| Role | Kelompok izin aplikasi; role manusia aktif V1 hanya `OWNER` dan `ADMIN`. Skema generik tetap mendukung role tambahan di masa depan melalui migration terkontrol |
 | Permission | Aksi spesifik yang dapat diberikan kepada role |
 | UserRole | Relasi User dan Role |
 | RolePermission | Relasi Role dan Permission |
@@ -58,7 +58,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 | MfaCredential | Faktor MFA yang terikat ke User |
 | RecoveryCode | Kode pemulihan sekali pakai yang disimpan dalam bentuk hash |
 
-Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guide, Assistant, dan Porter tidak otomatis menjadi User atau Role.
+Role aplikasi tidak sama dengan jabatan organisasi, area kerja, kategori direktori tim, atau penugasan lapangan. Pada V1 hanya `OWNER` dan `ADMIN` yang merupakan role keamanan manusia aktif; Finance, Content Editor, Operations, Guide, Assistant, Porter, dan Dokumenter bukan role keamanan V1. `SYSTEM_WORKER` adalah workload principal non-manusia, bukan role staf. Penambahan role spesialis di masa depan memerlukan keputusan scope dan migration versioned.
 
 ### CMS dan Media
 
