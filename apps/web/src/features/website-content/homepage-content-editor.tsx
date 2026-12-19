@@ -26,7 +26,11 @@ export function HomepageContentEditor() {
       .then((savedContent) => {
         if (!active) return;
         setContent(savedContent);
-        setMessage(apiMode ? 'Konten dibaca dari halaman HOME yang dipublikasikan. Editor CMS masih dalam integrasi.' : 'Perubahan disimpan di penyimpanan lokal browser ini.');
+        setMessage(
+          apiMode
+            ? 'Konten dibaca dari halaman HOME yang dipublikasikan. Editor CMS masih dalam integrasi.'
+            : 'Perubahan disimpan di penyimpanan lokal browser ini.',
+        );
       })
       .catch(() => {
         if (active) setMessage('Konten homepage belum dapat dimuat dari CMS.');
@@ -78,12 +82,16 @@ export function HomepageContentEditor() {
         <p className="text-xs font-semibold text-forest">Konten publik</p>
         <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Homepage</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
-          {apiMode ? 'Konten hero dibaca dari CMS Page yang dipublikasikan. Editor revisi CMS akan tersedia setelah alur permission dan step-up disambungkan.' : 'Ubah teks hero untuk pratinjau lokal. Perubahan mock dibatasi pada browser ini dan belum dikirim ke server.'}
+          {apiMode
+            ? 'Konten hero dibaca dari CMS Page yang dipublikasikan. Editor revisi CMS akan tersedia setelah alur permission dan step-up disambungkan.'
+            : 'Ubah teks hero untuk pratinjau lokal. Perubahan mock dibatasi pada browser ini dan belum dikirim ke server.'}
         </p>
       </header>
 
       <aside className="border-l-2 border-accent bg-surface p-4 text-sm leading-6 text-ink-secondary sm:p-5">
-        {apiMode ? 'Mode baca CMS. Penyimpanan revisi, publikasi, dan MFA step-up belum diaktifkan pada editor ini.' : 'Mode penyimpanan lokal. Belum ada autentikasi admin atau API CMS; jangan anggap perubahan ini tersimpan di sistem operasional.'}
+        {apiMode
+          ? 'Mode baca CMS. Penyimpanan revisi, publikasi, dan MFA step-up belum diaktifkan pada editor ini.'
+          : 'Mode penyimpanan lokal. Belum ada autentikasi admin atau API CMS; jangan anggap perubahan ini tersimpan di sistem operasional.'}
       </aside>
 
       <form onSubmit={saveContent} className="space-y-5 border-y border-slate-300 py-6">
@@ -103,6 +111,7 @@ export function HomepageContentEditor() {
             ) : (
               <input
                 required
+                disabled={apiMode}
                 maxLength={maxLength}
                 value={content[key]}
                 onChange={(event) => updateField(key, event.target.value)}
@@ -116,7 +125,7 @@ export function HomepageContentEditor() {
         ))}
 
         <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={saving || apiMode}>
             {saving ? 'Menyimpan…' : 'Simpan perubahan'}
           </Button>
           <p role="status" aria-live="polite" className="text-sm text-ink-secondary">
