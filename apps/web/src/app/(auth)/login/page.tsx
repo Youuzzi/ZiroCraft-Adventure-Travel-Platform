@@ -11,6 +11,7 @@ import {
   login,
   startMfaEnrollment,
   verifyMfa,
+  verifyRecoveryCode,
 } from '@/features/identity/auth';
 import { ApiError } from '@/lib/api/client';
 
@@ -32,6 +33,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [challengeMethod, setChallengeMethod] = useState<'totp' | 'recovery'>('totp');
   const [enrollment, setEnrollment] = useState<{ credentialId: string; secret: string }>();
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [showPassword, setShowPassword] = useState(false);
@@ -82,7 +84,11 @@ export default function LoginPage() {
     setErrorMessage('');
     setIsSubmitting(true);
     try {
-      await verifyMfa(code);
+      if (challengeMethod === 'totp') {
+        await verifyMfa(code);
+      } else {
+        await verifyRecoveryCode(code);
+      }
       setCode('');
       await getCurrentSession();
       enterDashboard();
@@ -189,10 +195,33 @@ export default function LoginPage() {
           {phase === 'challenge' ? (
             <form onSubmit={handleChallenge} className="space-y-5">
               <div>
-                <label htmlFor="code" className="mb-2 block text-xs font-semibold text-[#435449]">Kode authenticator</label>
-                <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" className="h-12 w-full rounded-xl border border-[#e1e5dc] bg-[#fbfcf9] px-4 text-center text-lg tracking-[0.35em] text-[#263b30] outline-none focus:border-[#8ca58f] focus:ring-4 focus:ring-[#e7eee8]" />
+                <label htmlFor="code" className="mb-2 block text-xs font-semibold text-[#435449]">
+                  {challengeMethod === 'totp' ? 'Kode authenticator' : 'Kode pemulihan'}
+                </label>
+                <input
+                  id="code"
+                  inputMode={challengeMethod === 'totp' ? 'numeric' : 'text'}
+                  autoComplete={challengeMethod === 'totp' ? 'one-time-code' : 'off'}
+                  autoCapitalize="off"
+                  pattern={challengeMethod === 'totp' ? '[0-9]{6}' : '[A-Za-z0-9_-]{20,40}'}
+                  maxLength={challengeMethod === 'totp' ? 6 : 40}
+                  required
+                  value={code}
+                  onChange={(event) =>
+                    setCode(
+                      challengeMethod === 'totp'
+                        ? event.target.value.replace(/\\D/g, '').slice(0, 6)
+                        : event.target.value.slice(0, 40),
+                    )
+                  }
+                  placeholder={challengeMethod === 'totp' ? '000000' : 'Masukkan kode pemulihan'}
+                  className="h-12 w-full rounded-xl border border-[#e1e5dc] bg-[#fbfcf9] px-4 text-center text-sm tracking-wider text-[#263b30] outline-none focus:border-[#8ca58f] focus:ring-4 focus:ring-[#e7eee8]"
+                />
               </div>
-              <button type="submit" disabled={isSubmitting || code.length !== 6} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1c332c] px-6 text-sm font-semibold text-white disabled:opacity-60">{isSubmitting ? 'Memverifikasi...' : 'Verifikasi dan lanjutkan'} <ArrowRight size={16} /></button>
+              <button type="submit" disabled={isSubmitting || (challengeMethod === 'totp' ? code.length !== 6 : !/^[A-Za-z0-9_-]{20,40}$/.test(code))} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1c332c] px-6 text-sm font-semibold text-white disabled:opacity-60">{isSubmitting ? 'Memverifikasi...' : 'Verifikasi dan lanjutkan'} <ArrowRight size={16} /></button>
+              <button type="button" onClick={() => { setChallengeMethod((value) => value === 'totp' ? 'recovery' : 'totp'); setCode(''); setErrorMessage(''); }} className="w-full text-center text-xs font-semibold text-[#52705b] underline underline-offset-4">
+                {challengeMethod === 'totp' ? 'Gunakan kode pemulihan' : 'Gunakan aplikasi authenticator'}
+              </button>
             </form>
           ) : null}
 
