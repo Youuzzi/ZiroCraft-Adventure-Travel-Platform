@@ -93,6 +93,23 @@ describe('CmsSourceService input boundaries',()=>{
     expect(tx).not.toHaveBeenCalled();
   });
 
+  it('rejects PAGE navigation targets unless the Page has a published revision',async()=>{
+    const menuId='00000000-0000-4000-8000-000000000052';
+    const tx={$queryRaw:vi.fn()
+      .mockResolvedValueOnce([]) // Navigation advisory lock
+      .mockResolvedValueOnce([{id:menuId}]) // Menu lock
+      .mockResolvedValueOnce([]), // No published Page revision
+    };
+    const service=new CmsSourceService({$transaction:vi.fn((work:(executor:typeof tx)=>unknown)=>work(tx))} as never,{record:vi.fn()} as never);
+    stubResolvedMethod(service,'consumeIdempotency',false);
+    await expect(service.replaceNavigation(menuId,[{
+      label:'About',targetType:'PAGE',targetValue:'about',sortOrder:0,isActive:true,
+    }],'user','published-page-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_PAGE_TARGET_INVALID'}});
+    const pageLookup=tx.$queryRaw.mock.calls[2];
+    expect(pageLookup?.[0].join(' ')).toContain("page.status='PUBLISHED'");
+    expect(pageLookup?.[0].join(' ')).toContain("revision.publication_state='PUBLISHED'");
+  });
+
   it('accepts HTTP and HTTPS absolute URLs for navigation',()=>{
     const validate=Reflect.get(new CmsSourceService({} as never,{} as never),'validateNavigationTarget') as (type:string,value:string)=>void;
     expect(()=>validate('URL','http://example.test/contact')).not.toThrow();
