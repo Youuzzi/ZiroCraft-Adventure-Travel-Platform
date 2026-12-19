@@ -98,15 +98,19 @@ export function TeamDirectoryPreview({
             {profiles.map((profile) => (
               <article key={profile.id} className="min-w-0 border-t border-slate-300 pt-4">
                 <div className="relative flex aspect-[4/5] flex-col items-center justify-center bg-surface text-center text-ink-muted">
-                  <UserRound size={42} strokeWidth={1.2} aria-hidden="true" />
-                  <p className="mt-4 max-w-[12ch] text-xs font-medium leading-5">
-                    Foto anggota tim
-                  </p>
+                  {profile.portraitUrl ? (
+                    <img src={profile.portraitUrl} alt={profile.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    <>
+                      <UserRound size={42} strokeWidth={1.2} aria-hidden="true" />
+                      <p className="mt-4 max-w-[12ch] text-xs font-medium leading-5">Foto anggota tim</p>
+                    </>
+                  )}
                   <span
                     data-profile-status={profile.status}
                     className="absolute left-3 top-3 border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold tracking-wide text-ink"
                   >
-                    {profile.status}
+                    {profile.status === 'DEMO' ? 'SAMPLE' : 'PUBLISHED'}
                   </span>
                 </div>
                 <p className="mt-4 text-xs font-medium text-forest">
