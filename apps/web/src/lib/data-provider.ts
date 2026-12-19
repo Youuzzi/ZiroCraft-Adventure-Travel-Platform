@@ -1,12 +1,12 @@
-import { ApiDestinationRepository } from '@/features/destinations/api-destination-repository';
+import { ApiDestinationRepository } from '@/modules/destinations/api';
 import { MockDestinationRepository } from '@/features/destinations/mock-destination-repository';
 import type { DestinationRepository } from '@/features/destinations/destination-repository';
 import type { DestinationManagementRepository } from '@/features/destinations/destination-management-repository';
-import { ApiPackageRepository } from '@/features/packages/api-package-repository';
+import { ApiPackageRepository } from '@/modules/packages/api';
 import { MockPackageRepository } from '@/features/packages/mock-package-repository';
 import type { PackageRepository } from '@/features/packages/package-repository';
 import type { PackageManagementRepository } from '@/features/packages/package-management-repository';
-import { ApiTeamRepository } from '@/features/team/api-team-repository';
+import { ApiTeamRepository } from '@/modules/team/api';
 import { MockTeamRepository } from '@/features/team/mock-team-repository';
 import type { TeamRepository } from '@/features/team/team-repository';
 import { ApiBlogRepository } from '@/features/blog/api-blog-repository';
