@@ -20,6 +20,7 @@ export class CmsSourceService {
 
   async replaceNavigation(menuId: string, inputs: NavigationItemInputDto[], actor: string, key: string, ctx: AuditRequestContext) {
     this.assertKey(key);
+    if (inputs.some(item => Object.hasOwn(item, 'parentId'))) throw new BadRequestException({ code: 'CMS_NAVIGATION_ITEM_INVALID' });
     if (inputs.length > 200 || new Set(inputs.map(x => x.id).filter(Boolean)).size !== inputs.filter(x => x.id).length
       || new Set(inputs.map(x => x.sortOrder)).size !== inputs.length) throw new BadRequestException({ code: 'CMS_NAVIGATION_ORDER_INVALID' });
     const normalized = inputs.map(x => ({ ...x, label: x.label.trim(), targetValue: x.targetValue.trim() }));
