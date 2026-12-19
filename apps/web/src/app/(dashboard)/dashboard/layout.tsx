@@ -23,8 +23,8 @@ import {
 import { Button, buttonStyles } from '@/components/ui/button';
 import { NunAdventureLogo } from '@/components/nun-adventure-logo';
 import { SkipLink } from '@/components/skip-link';
-import { MockAdminAccessGate } from '@/features/dashboard/mock-admin-access-gate';
-import { endMockAdminSession } from '@/features/dashboard/mock-admin-session';
+import { AuthGate } from '@/features/identity/auth-gate';
+import { logout } from '@/features/identity/auth';
 
 const navigation = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
@@ -61,6 +61,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -81,7 +82,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
   }, [menuOpen]);
 
   return (
-    <MockAdminAccessGate>
+    <AuthGate>
       <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
         <SkipLink />
         <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
@@ -148,7 +149,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
               <div className="hidden min-w-0 lg:block">
                 <p className="truncate text-sm font-semibold">Admin NUN ADVENTURE</p>
                 <p className="hidden text-xs text-slate-500 sm:block">
-                  Sesi lokal · data belum tersambung ke backend
+                  Sesi admin terverifikasi
                 </p>
               </div>
               <div className="lg:hidden">
@@ -170,17 +171,22 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
                   UI
                 </div>
                 <div className="hidden sm:block">
-                  <p className="text-xs font-semibold">Admin pratinjau</p>
-                  <p className="text-[11px] text-slate-500">Sesi lokal</p>
+                  <p className="text-xs font-semibold">Admin NUN</p>
+                  <p className="text-[11px] text-slate-500">Sesi terverifikasi</p>
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Keluar dari pratinjau admin"
+                  aria-label="Keluar dari dashboard"
                   title="Keluar"
-                  onClick={() => {
-                    endMockAdminSession();
-                    router.replace('/admin');
+                  onClick={async () => {
+                    setLogoutError(false);
+                    try {
+                      await logout();
+                      router.replace('/admin');
+                    } catch {
+                      setLogoutError(true);
+                    }
                   }}
                 >
                   <LogOut size={17} aria-hidden="true" />
@@ -220,14 +226,18 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
             </nav>
           </header>
           <main id="main-content" className="mx-auto w-full max-w-[1440px] p-4 sm:p-8">
+            {logoutError ? (
+              <p role="alert" className="mb-6 border-l-2 border-red-600 bg-red-50 px-4 py-3 text-xs leading-5 text-red-900">
+                Sesi belum berhasil diakhiri. Periksa koneksi lalu coba kembali.
+              </p>
+            ) : null}
             <p className="mb-6 border-l-2 border-accent bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
-              Admin mock lokal: sesi hanya disimpan di browser ini dan bukan autentikasi atau
-              kontrol keamanan. Data belum tersambung ke backend.
+              Beberapa area masih menampilkan data sample sampai integrasi domain terkait selesai.
             </p>
             {children}
           </main>
         </div>
       </div>
-    </MockAdminAccessGate>
+    </AuthGate>
   );
 }
