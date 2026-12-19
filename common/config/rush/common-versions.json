@@ -1,11 +1,5 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/rush/v5/common-versions.schema.json",
   "preferredVersions": {},
-  "ensureConsistentVersions": true,
-  "allowedAlternativeVersions": {
-    "typescript": [
-      "5.9.3",
-      "6.0.3"
-    ]
-  }
+  "ensureConsistentVersions": true
 }
