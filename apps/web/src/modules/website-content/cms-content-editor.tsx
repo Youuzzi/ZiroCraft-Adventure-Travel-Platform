@@ -1,0 +1,368 @@
+'use client';
+
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ApiError, apiRequest } from '@/lib/api/client';
+import { verifyMfa } from '@/modules/identity/auth';
+import { Button } from '@/components/ui/button';
+
+type Envelope<T> = { data: T };
+type Faq = {
+  id: string;
+  question: string;
+  answer: string;
+  category: string | null;
+  sort_order: number;
+  is_published: boolean;
+};
+type PolicySection = { heading: string; body: string };
+type PageRevision = {
+  id: string;
+  schemaVersion: 1;
+  templateVersion: 1;
+  content: {
+    title: string;
+    intro?: string;
+    lastUpdated?: string;
+    sections?: PolicySection[];
+  };
+  mediaSlots: Record<string, string>;
+  seo?: Record<string, unknown>;
+};
+type CmsPage = {
+  pageId: string;
+  slug: string;
+  templateKey: string;
+  status: string;
+  currentDraftRevisionId: string | null;
+  publishedRevisionId: string | null;
+  draft: PageRevision | null;
+  published: PageRevision | null;
+};
+type PageSummary = {
+  id: string;
+  slug: string;
+  templateKey: string;
+  status: string;
+  currentDraftRevisionId: string | null;
+  publishedRevisionId: string | null;
+};
+type SiteRevision = {
+  id: string;
+  content_snapshot: Record<string, unknown>;
+};
+type SiteConfiguration = {
+  currentDraft: SiteRevision | null;
+  published: SiteRevision | null;
+};
+
+const pageNames: Record<string, string> = {
+  faq: 'FAQ',
+  refund: 'Kebijakan Refund',
+  terms: 'Syarat & Ketentuan',
+  privacy: 'Kebijakan Privasi',
+};
+
+const fieldClass = 'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-forest focus-visible:ring-2 focus-visible:ring-forest/20 disabled:bg-slate-100';
+const labelClass = 'grid gap-2 text-sm font-medium text-slate-800';
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === 'MFA_STEP_UP_REQUIRED') return 'Verifikasi MFA diperlukan. Masukkan kode authenticator untuk melanjutkan publikasi.';
+    if (error.code.includes('STALE')) return 'Data berubah di sesi lain. Muat ulang halaman sebelum menyimpan kembali.';
+    if (error.status === 403) return 'Akun tidak memiliki izin untuk tindakan ini atau sesi MFA perlu diperbarui.';
+    if (error.status === 409) return 'Perubahan bertabrakan dengan data terbaru. Muat ulang lalu coba lagi.';
+    return `Permintaan gagal: ${error.code}`;
+  }
+  return error instanceof Error ? error.message : 'Terjadi kesalahan. Silakan coba lagi.';
+}
+
+export function CmsContentEditor() {
+  const [pages, setPages] = useState<PageSummary[]>([]);
+  const [selectedSlug, setSelectedSlug] = useState('refund');
+  const [page, setPage] = useState<CmsPage | null>(null);
+  const [faqs, setFaqs] = useState<Faq[]>([]);
+  const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
+  const [faqForm, setFaqForm] = useState({ question: '', answer: '', category: '', isPublished: true });
+  const [title, setTitle] = useState('');
+  const [intro, setIntro] = useState('');
+  const [lastUpdated, setLastUpdated] = useState('');
+  const [sections, setSections] = useState<PolicySection[]>([]);
+  const [tab, setTab] = useState<'pages' | 'faq'>('pages');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+
+  async function loadAll() {
+    setLoading(true);
+    try {
+      const [pageResult, faqResult] = await Promise.all([
+        apiRequest<Envelope<PageSummary[]>>('/admin/cms/pages'),
+        apiRequest<Envelope<Faq[]>>('/admin/cms/faqs'),
+      ]);
+      setPages(pageResult.data);
+      setFaqs(faqResult.data);
+      setMessage('');
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadPage(slug: string) {
+    const summary = pages.find((item) => item.slug === slug);
+    if (!summary) return;
+    try {
+      const result = await apiRequest<Envelope<CmsPage>>(`/admin/cms/pages/${summary.id}`);
+      const current = result.data;
+      const revision = current.draft ?? current.published;
+      setPage(current);
+      setTitle(revision?.content.title ?? '');
+      setIntro(revision?.content.intro ?? '');
+      setLastUpdated(revision?.content.lastUpdated ?? '');
+      setSections(revision?.content.sections ?? []);
+    } catch (error) {
+      setMessage(errorMessage(error));
+    }
+  }
+
+  useEffect(() => {
+    void loadAll();
+  }, []);
+
+  useEffect(() => {
+    if (pages.length) void loadPage(selectedSlug);
+  }, [pages, selectedSlug]);
+
+  const hasUnresolvedPlaceholders = useMemo(() => {
+    const values = [lastUpdated, ...sections.flatMap((item) => [item.heading, item.body])];
+    return values.some((value) => /\[(Tanggal publikasi|Nomor resmi|Email resmi)\]/i.test(value));
+  }, [lastUpdated, sections]);
+
+  function updateSection(index: number, field: keyof PolicySection, value: string) {
+    setSections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item));
+  }
+
+  async function savePage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!page) return;
+    const source = page.draft ?? page.published;
+    if (!source) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const contentSnapshot = {
+        schemaVersion: source.schemaVersion,
+        templateVersion: source.templateVersion,
+        mediaSlots: source.mediaSlots,
+        ...(source.seo ? { seo: source.seo } : {}),
+        content: page.templateKey === 'POLICY'
+          ? { title: title.trim(), intro: intro.trim(), lastUpdated: lastUpdated.trim(), sections: sections.map((item) => ({ heading: item.heading.trim(), body: item.body.trim() })) }
+          : { title: title.trim(), intro: intro.trim() },
+      };
+      const result = await apiRequest<Envelope<{ revisionId: string; revisionNumber: number }>>(`/admin/cms/pages/${page.pageId}/draft`, {
+        method: 'PUT',
+        body: JSON.stringify({ expectedRevisionId: source.id, contentSnapshot }),
+      });
+      setMessage(`Draft tersimpan sebagai revisi ${result.data.revisionNumber}. Belum dipublikasikan.`);
+      await loadPage(selectedSlug);
+      await loadAll();
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function publishPage() {
+    if (!page?.draft) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      if (mfaCode.trim()) {
+        await verifyMfa(mfaCode.trim());
+        setMfaCode('');
+      }
+      await apiRequest<Envelope<unknown>>(`/admin/cms/pages/${page.pageId}/publish`, {
+        method: 'POST',
+        body: JSON.stringify({ expectedRevisionId: page.draft.id }),
+      });
+      setMessage('Halaman berhasil dipublikasikan.');
+      await loadAll();
+      await loadPage(selectedSlug);
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function unpublishPage() {
+    if (!page?.publishedRevisionId) return;
+    if (!window.confirm('Tarik halaman ini dari website publik?')) return;
+    setSaving(true);
+    try {
+      await apiRequest<Envelope<unknown>>(`/admin/cms/pages/${page.pageId}/unpublish`, {
+        method: 'POST',
+        body: JSON.stringify({ expectedPublishedRevisionId: page.publishedRevisionId }),
+      });
+      setMessage('Halaman telah ditarik dari website publik.');
+      await loadAll();
+      await loadPage(selectedSlug);
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function chooseFaq(faq: Faq) {
+    setSelectedFaqId(faq.id);
+    setFaqForm({ question: faq.question, answer: faq.answer, category: faq.category ?? '', isPublished: faq.is_published });
+  }
+
+  function newFaq() {
+    setSelectedFaqId(null);
+    setFaqForm({ question: '', answer: '', category: '', isPublished: true });
+  }
+
+  async function saveFaq(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setMessage('');
+    const headers = { 'Idempotency-Key': crypto.randomUUID() };
+    try {
+      if (selectedFaqId) {
+        await apiRequest<Envelope<Faq>>(`/admin/cms/faqs/${selectedFaqId}`, {
+          method: 'PUT', headers,
+          body: JSON.stringify({ question: faqForm.question.trim(), answer: faqForm.answer.trim(), category: faqForm.category.trim() || null, isPublished: faqForm.isPublished }),
+        });
+      } else {
+        await apiRequest<Envelope<Faq>>('/admin/cms/faqs', {
+          method: 'POST', headers,
+          body: JSON.stringify({ question: faqForm.question.trim(), answer: faqForm.answer.trim(), category: faqForm.category.trim() || null, sortOrder: faqs.length, isPublished: faqForm.isPublished }),
+        });
+      }
+      await loadAll();
+      setMessage('FAQ tersimpan sebagai sumber konten. Publikasikan snapshot FAQ agar perubahan tampil di website.');
+      newFaq();
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function publishFaqSnapshot() {
+    setSaving(true);
+    setMessage('');
+    try {
+      const result = await apiRequest<Envelope<SiteConfiguration>>('/admin/cms/site-configuration');
+      const source = result.data.currentDraft ?? result.data.published;
+      if (!source) throw new Error('SiteConfiguration belum memiliki revisi sumber.');
+      const snapshot = source.content_snapshot as Record<string, unknown>;
+      const editable = Object.fromEntries(['header', 'footer', 'headerCta', 'seo', 'contact', 'social']
+        .filter((key) => Object.hasOwn(snapshot, key))
+        .map((key) => [key, snapshot[key]]));
+      const draft = await apiRequest<Envelope<{ revisionId: string }>>('/admin/cms/site-configuration/draft', {
+        method: 'PUT',
+        body: JSON.stringify({ expectedRevisionId: source.id, contentSnapshot: editable }),
+      });
+      await apiRequest<Envelope<unknown>>('/admin/cms/site-configuration/publish', {
+        method: 'POST',
+        body: JSON.stringify({ expectedRevisionId: draft.data.revisionId }),
+      });
+      setMessage('Snapshot FAQ berhasil dipublikasikan ke website.');
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) return <p className="text-sm text-slate-600">Memuat CMS…</p>;
+
+  return (
+    <section className="max-w-5xl space-y-6">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">Konten website</p>
+        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">CMS Website</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">Kelola FAQ dan halaman kebijakan melalui draft dan publikasi CMS. Perubahan draft tidak langsung tampil di website.</p>
+      </header>
+
+      <div className="flex flex-wrap gap-2 border-b border-slate-200">
+        <button type="button" onClick={() => setTab('pages')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'pages' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>Halaman kebijakan</button>
+        <button type="button" onClick={() => setTab('faq')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'faq' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>FAQ</button>
+      </div>
+
+      {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">{message}</p> : null}
+
+      {tab === 'pages' ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(pageNames).filter(([slug]) => slug !== 'faq').map(([slug, name]) => (
+              <button key={slug} type="button" onClick={() => setSelectedSlug(slug)} className={`border px-3 py-2 text-sm ${selectedSlug === slug ? 'border-forest bg-forest text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{name}</button>
+            ))}
+          </div>
+          {page ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 py-4">
+                <div><h2 className="font-editorial text-2xl text-ink">{pageNames[page.slug] ?? page.slug}</h2><p className="mt-1 text-xs text-slate-500">/{page.slug} · Status: {page.status}</p></div>
+                <span className="text-xs text-slate-500">{page.draft ? 'Draft tersedia' : page.published ? 'Menggunakan revisi publikasi' : 'Belum ada revisi'}</span>
+              </div>
+              <form onSubmit={savePage} className="space-y-5">
+                <label className={labelClass}>Judul halaman<input className={fieldClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+                <label className={labelClass}>Pengantar<textarea className={fieldClass} rows={3} maxLength={5000} value={intro} onChange={(event) => setIntro(event.target.value)} /></label>
+                {page.templateKey === 'POLICY' ? (
+                  <>
+                    <label className={labelClass}>Tanggal pembaruan<input className={fieldClass} required maxLength={80} value={lastUpdated} onChange={(event) => setLastUpdated(event.target.value)} /></label>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-900">Isi kebijakan</h3><Button type="button" variant="secondary" onClick={() => setSections((items) => [...items, { heading: '', body: '' }])}>Tambah bagian</Button></div>
+                      {sections.map((item, index) => (
+                        <fieldset key={index} className="space-y-3 border border-slate-200 bg-white p-4">
+                          <div className="flex items-center justify-between"><legend className="text-xs font-semibold text-slate-500">Bagian {index + 1}</legend><button type="button" onClick={() => setSections((items) => items.filter((_, itemIndex) => itemIndex !== index))} className="text-xs text-red-700 underline">Hapus bagian</button></div>
+                          <label className={labelClass}>Subjudul<input className={fieldClass} required maxLength={180} value={item.heading} onChange={(event) => updateSection(index, 'heading', event.target.value)} /></label>
+                          <label className={labelClass}>Isi<textarea className={fieldClass} required rows={7} maxLength={10000} value={item.body} onChange={(event) => updateSection(index, 'body', event.target.value)} /></label>
+                        </fieldset>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+                  <Button type="submit" disabled={saving || !page.currentDraftRevisionId && !page.publishedRevisionId}>{saving ? 'Menyimpan…' : 'Simpan draft'}</Button>
+                  {page.draft ? <Button type="button" disabled={saving || hasUnresolvedPlaceholders} onClick={() => void publishPage()}>Publikasikan</Button> : null}
+                  {page.publishedRevisionId ? <Button type="button" variant="secondary" disabled={saving} onClick={() => void unpublishPage()}>Tarik publikasi</Button> : null}
+                </div>
+                {page.draft ? <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan verifikasi MFA terbaru. {hasUnresolvedPlaceholders ? 'Ganti placeholder tanggal atau kontak sebelum menerbitkan kebijakan.' : ''}</p> : null}
+                {page.draft ? <label className={labelClass}>Kode authenticator untuk verifikasi MFA (jika diminta)<input className={fieldClass} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} placeholder="Kode 6 digit" /></label> : null}
+              </form>
+            </>
+          ) : <p className="text-sm text-slate-600">Halaman belum diprovisikan. Jalankan provisioning CMS terlebih dahulu.</p>}
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between"><h2 className="font-editorial text-2xl text-ink">Daftar FAQ</h2><Button type="button" onClick={newFaq}>Tambah FAQ</Button></div>
+            {faqs.map((faq) => (
+              <button key={faq.id} type="button" onClick={() => chooseFaq(faq)} className={`block w-full border p-4 text-left ${selectedFaqId === faq.id ? 'border-forest bg-forest/5' : 'border-slate-200 bg-white'}`}>
+                <span className="block text-sm font-medium text-slate-900">{faq.question}</span>
+                <span className="mt-2 block text-xs text-slate-500">{faq.category ?? 'Tanpa kategori'} · {faq.is_published ? 'Aktif' : 'Tidak ditampilkan'}</span>
+              </button>
+            ))}
+            <Button type="button" variant="secondary" disabled={saving || !faqs.length} onClick={() => void publishFaqSnapshot()}>Terapkan FAQ ke website</Button>
+            <p className="text-xs leading-5 text-slate-500">FAQ yang disimpan menjadi sumber CMS. Tombol ini membuat dan menerbitkan snapshot SiteConfiguration agar perubahan tampil pada website.</p>
+          </section>
+          <form onSubmit={saveFaq} className="space-y-4 border-y border-slate-200 py-5">
+            <h2 className="font-editorial text-2xl text-ink">{selectedFaqId ? 'Ubah FAQ' : 'FAQ baru'}</h2>
+            <label className={labelClass}>Pertanyaan<input className={fieldClass} required maxLength={500} value={faqForm.question} onChange={(event) => setFaqForm((form) => ({ ...form, question: event.target.value }))} /></label>
+            <label className={labelClass}>Jawaban<textarea className={fieldClass} required rows={8} value={faqForm.answer} onChange={(event) => setFaqForm((form) => ({ ...form, answer: event.target.value }))} /></label>
+            <label className={labelClass}>Kategori<input className={fieldClass} maxLength={100} value={faqForm.category} onChange={(event) => setFaqForm((form) => ({ ...form, category: event.target.value }))} /></label>
+            <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={faqForm.isPublished} onChange={(event) => setFaqForm((form) => ({ ...form, isPublished: event.target.checked }))} /> Tampilkan di website saat snapshot diterbitkan</label>
+            <div className="flex flex-wrap gap-3"><Button type="submit" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan FAQ'}</Button>{selectedFaqId ? <Button type="button" variant="secondary" onClick={newFaq}>Batal edit</Button> : null}</div>
+          </form>
+        </div>
+      )}
+    </section>
+  );
+}
