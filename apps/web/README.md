@@ -5,7 +5,7 @@ Frontend Next.js untuk website publik NUN ADVENTURE dan Admin Dashboard. Package
 ## Struktur
 
 - `src/app`: route dan komposisi halaman Next.js.
-- `src/features`: modul fitur per domain.
+- `src/modules`: modul fitur per domain.
 - `src/components`: komponen visual bersama.
 - `src/lib`: API client, session/CSRF memory, dan utilitas.
 - `public`: logo dan aset visual publik.
