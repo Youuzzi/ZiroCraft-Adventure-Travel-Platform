@@ -1,11 +1,10 @@
-import { Controller, Get, Header, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Post, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { SiteConfigurationService } from './site-configuration.service.js';
 import { auditRequestContext } from '../../common/request-context.js';
-import { Body, Headers, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
