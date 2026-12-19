@@ -93,6 +93,27 @@ describe('CmsSourceService input boundaries',()=>{
     expect(tx).not.toHaveBeenCalled();
   });
 
+  it('accepts HTTP and HTTPS absolute URLs for navigation',()=>{
+    const validate=Reflect.get(new CmsSourceService({} as never,{} as never),'validateNavigationTarget') as (type:string,value:string)=>void;
+    expect(()=>validate('URL','http://example.test/contact')).not.toThrow();
+    expect(()=>validate('URL','https://example.test/contact')).not.toThrow();
+  });
+
+  it('accepts only the allowlisted TRIP_CATALOG system route',()=>{
+    const validate=Reflect.get(new CmsSourceService({} as never,{} as never),'validateNavigationTarget') as (type:string,value:string)=>void;
+    expect(()=>validate('SYSTEM_ROUTE','TRIP_CATALOG')).not.toThrow();
+    expect(()=>validate('SYSTEM_ROUTE','ADMIN_DATABASE')).toThrow();
+    expect(()=>validate('SYSTEM_ROUTE','/trips')).toThrow();
+  });
+
+  it('rejects non-HTTP(S), credential-bearing, and unknown navigation targets',()=>{
+    const validate=Reflect.get(new CmsSourceService({} as never,{} as never),'validateNavigationTarget') as (type:string,value:string)=>void;
+    for(const value of ['javascript:alert(1)','mailto:test@example.test','https://user:pass@example.test']) {
+      expect(()=>validate('URL',value)).toThrow();
+    }
+    expect(()=>validate('UNKNOWN','value')).toThrow();
+  });
+
   it('rejects whitespace-only idempotency keys',async()=>{
     const svc=new CmsSourceService({$transaction:vi.fn()} as never,{record:vi.fn()} as never);
     await expect(svc.reorderFaq([],'user','        ',context)).rejects.toMatchObject({response:{code:'IDEMPOTENCY_KEY_REQUIRED'}});
