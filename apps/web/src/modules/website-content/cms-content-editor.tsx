@@ -301,7 +301,7 @@ export function CmsContentEditor() {
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">Konten website</p>
         <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">CMS Website</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">Kelola FAQ dan halaman kebijakan melalui draft dan publikasi CMS. Perubahan draft tidak langsung tampil di website.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">Kelola halaman FAQ, kebijakan, dan konten FAQ melalui draft dan publikasi CMS. Perubahan draft tidak langsung tampil di website.</p>
       </header>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
@@ -316,7 +316,7 @@ export function CmsContentEditor() {
       {tab === 'pages' ? (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
-            {Object.entries(pageNames).filter(([slug]) => slug !== 'faq').map(([slug, name]) => (
+            {Object.entries(pageNames).map(([slug, name]) => (
               <button key={slug} type="button" onClick={() => setSelectedSlug(slug)} className={`border px-3 py-2 text-sm ${selectedSlug === slug ? 'border-forest bg-forest text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{name}</button>
             ))}
           </div>
