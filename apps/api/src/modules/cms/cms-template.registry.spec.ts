@@ -48,6 +48,20 @@ describe('CmsTemplateRegistry', () => {
     expect(registry.validate('POLICY', snapshot)).toEqual(snapshot);
   });
 
+  it('validates optional policy publication date metadata', () => {
+    const snapshot = envelope({
+      title: 'Kebijakan Refund',
+      lastUpdated: '[Tanggal publikasi]',
+      sections: [{ heading: 'Ketentuan Umum', body: 'Ketentuan refund.' }],
+    });
+    expect(registry.validate('POLICY', snapshot)).toEqual(snapshot);
+    expect(() => registry.validate('POLICY', envelope({
+      title: 'Kebijakan Refund',
+      lastUpdated: '<script>alert(1)</script>',
+      sections: [{ heading: 'Ketentuan Umum', body: 'Ketentuan refund.' }],
+    }))).toThrow('CMS_PAGE_LAST_UPDATED_INVALID');
+  });
+
   it('validates TEAM_DIRECTORY while keeping profile cards outside the page snapshot', () => {
     const snapshot = envelope({
       title: 'Tim NUN ADVENTURE', intro: 'Kenali tim kami.',
