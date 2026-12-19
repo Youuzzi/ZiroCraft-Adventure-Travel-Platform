@@ -1055,6 +1055,9 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 
 ### 4. Katalog Destinasi dan TravelProduct
 
+**Batas Private Trip NUN V1 — keputusan bisnis 2026-12-20:** hanya TravelProduct Private Trip yang telah tersedia dan dipublikasikan pada katalog yang dapat dipesan langsung melalui Booking publik. Permintaan tujuan/perjalanan khusus yang belum tersedia di katalog ditangani melalui komunikasi langsung NUN di luar sistem; V1 tidak mengaktifkan endpoint PrivateTripRequest/Offer, pembuatan quotation khusus, atau konversi Offer menjadi Booking. Jika tabel/tipe persistence terkait masih ada pada schema baseline, keberadaannya tidak mengaktifkan workflow API dan tidak boleh menjadi dependency Catalog/Booking V1. Kontrak harga produk Private Trip katalog publik mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.1.1.
+
+
 #### 4.1 Destinasi dan ExperienceCategory
 
 | Metode & path | Permission | Permintaan | Respons | Notes |
