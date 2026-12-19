@@ -837,12 +837,8 @@ type PublicSiteResponse = {
  revisionId: string;
  header: object; // versioned SiteConfiguration header schema
  footer: object; // versioned SiteConfiguration footer schema
- navigation: Array<{
- label: string;
- targetType: "PAGE" | "URL";
- target: string;
- children?: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
- }>;
+ headerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+ footerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
  faqs: Array<{ question: string; answer: string; category: string | null }>;
  seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
  contact: { whatsappNumber: string | null; email: string | null };
