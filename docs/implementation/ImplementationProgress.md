@@ -289,3 +289,10 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 
 - Added a proposed four-entry FAQ draft to `docs/proposals/SiteConfigurationTechnicalSpecification.md`: payment options (DP 50% or FULL 100%), H-3 unpaid-balance forfeiture, the approved refund bands, and Open Trip/Private Trip with Camping/official One Day Trip.
 - The wording is explicitly marked as a draft for Owner review. It is not yet provisioned, saved as starter source records, or published. No legacy 60%/70% payment wording was copied and no additional refund or payment promises were introduced.
+
+
+### CI verification after test correction — 2026-12-20
+
+- GitHub Actions CI run #50527296253 (run number 3613) completed **SUCCESS** on exact head `8ba9529e5032d7afa068ca2f0b28ae0346b2a0a8`.
+- The corrected SiteConfiguration publish unit test passed with the full Rush workflow, including lint, build, typecheck, test, PostgreSQL migration/catalog checks, and existing backend validation steps.
+- This confirms the test correction and source state at the exact commit above. It does not prove local Windows runtime, browser E2E, full SiteConfiguration provisioning/draft-save, or production readiness.
