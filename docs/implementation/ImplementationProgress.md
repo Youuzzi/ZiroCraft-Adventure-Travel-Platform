@@ -296,3 +296,13 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - GitHub Actions CI run #50527296253 (run number 3613) completed **SUCCESS** on exact head `8ba9529e5032d7afa068ca2f0b28ae0346b2a0a8`.
 - The corrected SiteConfiguration publish unit test passed with the full Rush workflow, including lint, build, typecheck, test, PostgreSQL migration/catalog checks, and existing backend validation steps.
 - This confirms the test correction and source state at the exact commit above. It does not prove local Windows runtime, browser E2E, full SiteConfiguration provisioning/draft-save, or production readiness.
+
+
+### SiteConfiguration draft-save runtime — in progress (2026-12-20)
+
+- Added `PUT /admin/cms/site-configuration/draft` with Owner permission `cms.site_configuration.manage`, SessionAuthGuard, CSRF, and no-store response.
+- Request accepts only editable fixed-schema fields (`header`, `footer`, nullable `headerCta`, `seo`, `contact`, `social`) plus zero or one approved `BRAND_LOGO` media association. Client-supplied navigation and FAQ snapshots are rejected.
+- Within one PostgreSQL transaction, the service locks PRIMARY, checks `expectedRevisionId` against the current draft (or last published revision when no draft exists), captures active Header/Footer Navigation items and published FAQ records, validates the complete schemaVersion 1 snapshot, creates a new immutable DRAFT revision, carries forward or replaces the optional media association, advances the draft pointer, and records the AuditEvent.
+- A prior DRAFT revision is marked SUPERSEDED; published pointer/status are not changed. A stale expected revision causes a conflict before source reads or writes.
+- Source menu codes are treated as stable internal identifiers `HEADER_PRIMARY` and `FOOTER_PRIMARY`; initial provisioning must create them exactly once. The endpoint returns an explicit not-provisioned conflict until that prerequisite exists.
+- Unit tests cover source capture/new revision and stale revision rejection. PostgreSQL integration and CI for this exact commit remain pending; this is not yet local-runtime or production evidence.

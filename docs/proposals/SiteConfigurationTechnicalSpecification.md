@@ -316,3 +316,14 @@ The following FAQ entries are a proposed starter set for the published SiteConfi
    - Category: Paket Perjalanan
 
 Owner review is still required before these exact question/answer strings are inserted into starter FAQ source records. No extra cancellation exception, refund processing timeline, payment channel instruction, or operational promise is added here.
+
+
+## 13. Draft-save implementation note
+
+The draft-save endpoint now follows the source-capture boundary described in §5:
+
+- Client sends only editable fixed-schema fields: `header`, `footer`, `headerCta`, `seo`, `contact`, and `social`. The server owns `schemaVersion`, navigation, and FAQ snapshot fields.
+- The transaction reads active Navigation items from internal menu codes `HEADER_PRIMARY` and `FOOTER_PRIMARY`, and published FAQ source records, then validates the assembled schemaVersion 1 snapshot before creating a revision.
+- The expected revision is the current DRAFT pointer, or the last published revision when no draft exists. This permits a new draft after publish/unpublish while retaining optimistic concurrency.
+- A prior draft is marked `SUPERSEDED`; the published pointer and aggregate publication status are unchanged. Media associations are copied forward when omitted, or replaced by the supplied zero-or-one `BRAND_LOGO` association list.
+- Initial provisioning remains separate and is required to create PRIMARY and the two source menus. It is not invoked by this endpoint or API startup.
