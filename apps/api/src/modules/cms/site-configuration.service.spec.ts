@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
 import type { MediaDeliveryService } from '../media/media-delivery.service.js';
+import type { AuditService } from '../identity-access/audit/audit.service.js';
 import { SiteConfigurationRegistry } from './site-configuration.registry.js';
 import { SiteConfigurationService } from './site-configuration.service.js';
 
@@ -48,7 +49,7 @@ describe('SiteConfigurationService', () => {
         caption: null,
       }),
     } as unknown as MediaDeliveryService;
-    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry());
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), { record: vi.fn() } as unknown as AuditService);
 
     const result = await service.getPublic();
 
