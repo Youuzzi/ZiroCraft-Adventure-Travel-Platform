@@ -139,7 +139,7 @@ describe('SiteConfigurationService', () => {
     });
 
     expect(result).toEqual({ revisionId: 'revision-1', status: 'PUBLISHED' });
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(3);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
     expect(audit.record).toHaveBeenCalledOnce();
   });
 
