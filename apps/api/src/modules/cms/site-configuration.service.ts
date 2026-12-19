@@ -179,8 +179,8 @@ export class SiteConfigurationService {
       || Object.keys(contentInput).some(key => !editableKeys.includes(key))) {
       throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_EDITABLE_CONTENT_INVALID' });
     }
-    if (mediaInput !== undefined && (mediaInput.length > 1
-      || mediaInput.some(item => item.usageRole !== 'BRAND_LOGO' || !item.altText.trim()))) {
+    if (mediaInput !== undefined && (!Array.isArray(mediaInput) || mediaInput.length > 1
+      || mediaInput.some(item => !item || item.usageRole !== 'BRAND_LOGO' || typeof item.altText !== 'string' || !item.altText.trim()))) {
       throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_MEDIA_ASSOCIATION_INVALID' });
     }
 
