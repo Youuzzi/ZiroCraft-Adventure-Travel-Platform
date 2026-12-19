@@ -114,11 +114,15 @@ Roster kru mengikuti scope sederhana §12.2.10 dan model [Model Domain](../domai
 
 ## 8. Pengelolaan konten
 
-1. Admin mengelola halaman statis dan konfigurasi situs melalui template serta field yang tetap; CMS bukan page builder.
+1. Owner dan staf yang secara eksplisit memiliki permission CMS terkait dapat mengelola halaman statis serta konfigurasi situs melalui template dan field tetap; `cms.site_configuration.manage` tidak diwariskan dari permission Page/Navigation. Baseline Owner memilikinya; Admin tidak memilikinya secara default. CMS bukan page builder.
 2. Produk perjalanan, paket, itinerary, Meeting Point, dan add-on dimiliki Catalog/Pricing, bukan CMS Page.
 3. Direktori Tim merupakan aggregate CMS terpisah dari CrewProfile operasional.
 4. Perubahan disimpan sebagai draf/revision; API publik hanya menyajikan published snapshot.
 5. Detail revision, media association, authorization, dan publikasi mengikuti [Kontrak API](../api/APIContracts.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), dan [Operasional Runtime](../runtime/RuntimeOperations.md).
+6. Provisioning Header/Footer dijalankan satu kali hanya bila SiteConfiguration PRIMARY belum ada; pembuatan konfigurasi, menu, dan starter items atomik. Jika konfigurasi sudah ada, retry menjadi no-op dan tidak menambal item yang hilang atau membuat ulang item yang sengaja dihapus Owner. CMS menjadi sumber kebenaran setelah inisialisasi.
+7. Owner dapat mengelola Header Navigation dan Footer Navigation secara independen: label, target, urutan, tambah, hide/disable, dan delete. Item selalu flat; target internal harus Page published, target eksternal URL absolut HTTP/HTTPS. CTA Header terpisah dan opsional/null.
+8. Perubahan CMS mengikuti Draft → Preview → validasi → Publish atomik. Public website hanya membaca published SiteConfiguration snapshot. Kegagalan validasi fatal tidak mengganti snapshot aktif.
+9. Page draft/unpublished/deleted menghasilkan HTTP 404 (kecuali redirect slug eksplisit yang valid). Jika target Page item navigasi tidak tersedia, item disembunyikan dari publik, tetap ada di CMS dengan warning, dan tidak dihapus otomatis. Item invalid yang dapat diisolasi tidak membatalkan publish konten lain yang valid; kegagalan schema/media/concurrency/invariant snapshot fatal tetap menggagalkan seluruh publish.
 
 ## 9. Finance
 
@@ -126,7 +130,7 @@ Finance adalah modul di dalam satu Admin Dashboard, bukan aplikasi atau subdomai
 
 ## 10. Pengguna dan keamanan
 
-Setiap instalasi memiliki satu Owner nyata yang di-bootstrap melalui provisioning aman. Owner mengundang pengguna dan menetapkan akses sesuai tanggung jawab. Tidak ada akun pelanggan, portal peserta, atau login publik V1. Seluruh kontrol autentikasi, MFA, session, CSRF, authorization, audit, dan pencabutan sesi mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+Setiap instalasi memiliki satu Owner nyata yang di-bootstrap melalui provisioning aman. Role aplikasi manusia V1 hanya `OWNER` dan `ADMIN`; Owner mengundang staf dan memberikan role `ADMIN`, sedangkan Finance, Content Editor, dan Operations adalah area tanggung jawab, bukan role keamanan aktif V1. Semua akun `ADMIN` memakai mapping permission yang sama. Tidak ada akun pelanggan, portal peserta, atau login publik V1. Seluruh kontrol autentikasi, MFA, session, CSRF, authorization, audit, dan pencabutan sesi mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
 ## 11. Batas sumber kebenaran dan skenario pengecualian
 
@@ -275,7 +279,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Merchant identity dan settlement account Midtrans adalah milik Owner. Pendaftaran/verifikasi merchant menggunakan identitas dan dokumen usaha Owner; rekening settlement menggunakan rekening atas nama Owner.
 - Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati. Metode yang dapat digunakan mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN; biaya transaksi/provider ditanggung NUN. Metode tidak boleh ditampilkan sebagai aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Domain dan hosting berada di luar harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN. Domain resmi final dikonfirmasi pada onboarding deployment.
-- Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure hanya menjadi referensi arah UI/UX, bukan sumber konten atau identitas NUN.
+- Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure menjadi referensi utama kesederhanaan dan kemudahan penggunaan; ISE Travel menjadi referensi pelengkap kualitas visual, storytelling, dan komposisi editorial. Keduanya bukan sumber konten atau identitas NUN dan tidak boleh disalin.
 - Materi konten dan aset brand diserahkan NUN saat onboarding; pembagian tanggung jawab pengelolaan konten setelah handoff mengikuti §12.2.2.
 - Alamat publik NUN belum dikonfirmasi dan tidak boleh ditampilkan sebagai alamat resmi sebelum Owner menyetujuinya.
 

@@ -50,7 +50,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | User | Akun staf instalasi; memiliki banyak sesi dan dapat diberi banyak role |
-| Role | Kelompok izin aplikasi seperti Owner, Admin, Finance, Content Editor, Operations |
+| Role | Kelompok izin aplikasi; role manusia aktif V1 hanya `OWNER` dan `ADMIN`. Skema generik tetap mendukung role tambahan di masa depan melalui migration terkontrol |
 | Permission | Aksi spesifik yang dapat diberikan kepada role |
 | UserRole | Relasi User dan Role |
 | RolePermission | Relasi Role dan Permission |
@@ -58,7 +58,7 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 | MfaCredential | Faktor MFA yang terikat ke User |
 | RecoveryCode | Kode pemulihan sekali pakai yang disimpan dalam bentuk hash |
 
-Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guide, Assistant, dan Porter tidak otomatis menjadi User atau Role.
+Role aplikasi tidak sama dengan jabatan organisasi, area kerja, kategori direktori tim, atau penugasan lapangan. Pada V1 hanya `OWNER` dan `ADMIN` yang merupakan role keamanan manusia aktif; Finance, Content Editor, Operations, Guide, Assistant, Porter, dan Dokumenter bukan role keamanan V1. `SYSTEM_WORKER` adalah workload principal non-manusia, bukan role staf. Penambahan role spesialis di masa depan memerlukan keputusan scope dan migration versioned.
 
 ### CMS dan Media
 
@@ -69,8 +69,8 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | Article | Model schema yang tersedia untuk artikel/blog; **bukan fitur CMS/public API V1** sampai lifecycle revision dan cakupannya disetujui melalui perubahan scope |
 | ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
 | FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
-| NavigationMenu | Satu menu navigasi |
-| NavigationItem | Item mandiri dalam daftar menu datar yang merujuk URL, halaman, atau tujuan internal |
+| NavigationMenu | Kelompok menu Header atau Footer yang dikelola independen dan diproyeksikan ke satu published SiteConfiguration snapshot |
+| NavigationItem | Item mandiri dalam daftar datar; Owner dapat mengubah label/target/urutan, menambah, menonaktifkan/menyembunyikan, atau menghapus item; target internal harus Page published dan target eksternal URL absolut HTTP/HTTPS |
 | GalleryAlbum | Kumpulan media galeri |
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches |
@@ -83,6 +83,10 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
 Batas kepemilikan lintas modul: MediaModule adalah owner MediaAsset dan MediaAssetUploadIntent beserta metadata/lifecycle storage, object-version pinning, scanner, delivery, dan deletion latches. CMS hanya memiliki Page/SiteConfiguration/TeamMemberProfile/Gallery media associations dan mengakses asset melalui typed Media application ports; Catalog, Payment, Refund, dan Finance juga mempertahankan relasi domain masing-masing tanpa menulis lifecycle MediaAsset.
+
+**Header/Footer CMS lifecycle:** satu NavigationMenu untuk Header dan satu untuk Footer diprovision tepat satu kali ketika SiteConfiguration PRIMARY belum ada, dalam transaksi inisialisasi yang sama dengan seluruh starter items. Jika konfigurasi sudah ada, provisioning no-op dan tidak memperbaiki/mengisi ulang menu/item yang hilang. Setelah inisialisasi, source CMS menjadi sumber kebenaran dan bootstrap ulang tidak boleh mengubah, menghapus, atau membuat ulang Owner edits. SiteConfiguration menyimpan revision snapshot gabungan Header, Footer, headerNavigation, nullable headerCta, footerNavigation, FAQ, SEO default, dan kontak/sosial publik. Public read hanya menggunakan published pointer. Target Page draft/unpublished/deleted menghasilkan HTTP 404; navigation item dengan target Page yang tidak tersedia disembunyikan dari public projection dan diberi warning di CMS tanpa menghapus source item. Item invalid yang dapat diisolasi tidak menggagalkan publish konten valid lainnya; kegagalan invariant snapshot fatal mempertahankan snapshot published lama.
+
+Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guide, Assistant, Porter, Documenter, Founder, Director, Manager, dan kategori Team Directory bukan otomatis User/Role keamanan aplikasi.
 
 ### Katalog Destinasi
 
@@ -518,7 +522,7 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
-Konfigurasi global website mencakup kebutuhan presentasi Header/Footer, CTA utama, Navigation, FAQ, dan default SEO. Navigation memiliki kelompok Header Menu dan Footer Menu yang terpisah dalam pengalaman Owner; keputusan ini belum menetapkan `NavigationMenu.code`, relasi fisik tambahan, atau bentuk DTO untuk membedakan kelompok. Perubahan source Navigation/FAQ tidak menjadi public state langsung: konten global mengikuti published SiteConfigurationRevision. Menu hanya merujuk Page/resource yang dimiliki domain asalnya; CMS tidak mengambil alih ownership Catalog TravelProduct.
+Konfigurasi global website mencakup kebutuhan presentasi Header/Footer, CTA utama, Navigation, FAQ, dan default SEO. Navigation memiliki tepat dua kelompok menu yang terpisah: `NavigationMenu.code=HEADER` dan `NavigationMenu.code=FOOTER`; `navigation_items.menu_id` menghubungkan setiap item ke kelompoknya. Public DTO memproyeksikan keduanya sebagai `headerNavigation` dan `footerNavigation` yang flat. CTA Header bukan NavigationItem; nilainya disimpan terpisah pada SiteConfigurationRevision sebagai `headerCta` nullable. Perubahan source Navigation/FAQ tidak menjadi public state langsung: konten global mengikuti published SiteConfigurationRevision. Menu hanya merujuk Page/resource yang dimiliki domain asalnya; CMS tidak mengambil alih ownership Catalog TravelProduct.
 
 Metadata SEO global berfungsi sebagai default. Metadata khusus Page dimiliki CMS Page revision; metadata khusus TravelProduct/destinasi atau resource perjalanan lain tetap dimiliki aggregate domain terkait (Catalog bila resource tersebut Catalog-owned). Metadata khusus mengungguli default saat tersedia; jika tidak tersedia, gunakan nilai default global. Field serta resource yang secara teknis mendukung metadata khusus tetap mengikuti kontrak masing-masing. Keputusan domain ini tidak menetapkan bahwa seluruh data Header/Footer/CTA berada di satu row atau satu JSON SiteConfiguration.
 

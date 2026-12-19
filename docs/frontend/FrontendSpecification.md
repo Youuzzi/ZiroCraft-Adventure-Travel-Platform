@@ -290,6 +290,8 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 
 Frontend hanya menyajikan aksi yang diizinkan oleh effective permission dari `GET /api/v1/auth/me`. Menyembunyikan tombol bukan kontrol keamanan; backend tetap memvalidasi session, status User, permission, target scope, step-up, dan state transition.
 
+Role manusia aktif V1 hanya `OWNER` dan `ADMIN`. UI grant/revoke hanya menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` hanya berasal dari bootstrap dan tidak boleh dipilih, diberikan, atau dicabut melalui UI. Finance, Content Editor, dan Operations adalah area kerja, bukan opsi role V1. Semua akun `ADMIN` menerima mapping permission yang sama; UI tidak menyediakan per-user permission override atau editor role catalog.
+
 Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memberi otorisasi implementasi runtime.
 
 ### 11.2 Prinsip integrasi bersama
@@ -367,7 +369,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 - Resend: `POST /api/v1/admin/users/{userId}/invitations/resend` dengan `reason` dan Idempotency-Key.
 - Revoke: `POST /api/v1/admin/users/{userId}/invitations/revoke` dengan `reason` dan Idempotency-Key.
 - Ketiga operasi memerlukan `identity.user.invite` dan fresh TOTP step-up. UI tidak boleh mengirim role atau arbitrary permissions pada invitation payload.
-- Role grant adalah alur terpisah. UI hanya menawarkan role yang backend izinkan melalui delegation policy; jangan menebak dari nama role.
+- Role grant adalah alur terpisah. Pada V1 UI hanya boleh menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` tidak pernah menjadi opsi grant. Jangan tampilkan Finance, Content Editor, atau Operations sebagai pilihan role.
 - Resend menggugurkan invitation outstanding sebelumnya. UI harus menampilkan hasil token/delivery secara aman tanpa pernah menampilkan token plaintext kepada Admin.
 - Invitation acceptance: penerima mengirim token dan password ke `POST /api/v1/auth/invitations/accept`. Token single-use, expiry-bound, dan email-bound. Sukses mengaktifkan User setelah password setup dan verifikasi email dalam transaksi server.
 
@@ -441,7 +443,7 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 
 > Kontrak sitemap, URL, SEO, dan navigasi V1 untuk frontend terpisah. API/domain contract tetap dimiliki [Aturan Bisnis](../business/BusinessRules.md)–[Kontrak API](../api/APIContracts.md); dokumen ini hanya menetapkan consumer experience dan information architecture.
 >
-> **Batas V1:** UI/UX dirancang ZiroCraft dengan Tiga Dewa Adventure sebagai referensi. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
+> **Batas V1:** UI/UX dirancang ZiroCraft. Tiga Dewa Adventure menjadi referensi utama kesederhanaan, kemudahan penggunaan, dan pola navigasi; ISE Travel menjadi referensi pelengkap kualitas visual, storytelling, dan komposisi editorial. Keduanya bukan template untuk disalin. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan page builder. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
 ### 13.1 Pembagian aplikasi dan domain
 Contoh domain untuk implementasi NUN ADVENTURE:
@@ -542,14 +544,14 @@ Tidak boleh ada tombol dekoratif yang tampak aktif tetapi tidak memiliki aksi.
 
 Website publik menampilkan Header Navigation dan Footer Navigation sebagai dua kelompok navigasi terpisah. Pengunjung dapat menemukan item yang sama pada kedua kelompok bila Owner mengonfigurasikannya. Perubahan label, tujuan, urutan, status aktif, dan item baru hanya memengaruhi pengunjung setelah mengikuti publikasi CMS dan tersedia pada public snapshot; UI tidak membaca Navigation source records secara langsung. Header memuat identitas brand/logo dan CTA utama. Footer dapat memuat identitas/deskripsi brand, kontak, media sosial, Footer Navigation, serta tautan kebijakan Privasi, Syarat & Ketentuan, dan Refund. Alamat fisik hanya ditampilkan bila Owner memilih mempublikasikannya. Website publik tidak menampilkan tombol login.
 
-Bentuk API untuk memisahkan dua menu dan menyajikan CTA belum ditetapkan; frontend menggunakan hanya field yang kelak disahkan pada [Kontrak API](../api/APIContracts.md), tanpa mengarang route, target CTA, field, atau fallback.
+Public API menyediakan `headerNavigation` dan `footerNavigation` sebagai daftar terpisah serta `headerCta` sebagai satu konfigurasi CTA opsional/null. CTA memakai label dan tujuan yang dipublikasikan; tujuan dapat berupa slug Page internal yang published (`PAGE`) atau URL absolut HTTP/HTTPS (`URL`) sesuai validasi pada [Kontrak API](../api/APIContracts.md). Frontend merender nilai public projection dan tidak menyusun fallback atau mengubah target. Owner dapat mengubah label, target, urutan, menambah, menyembunyikan/menonaktifkan, dan menghapus item Header/Footer melalui CMS. Jika target Page menjadi draft/unpublished/deleted, item disembunyikan dari public projection; source item tetap ada di CMS dengan warning dan tidak dihapus otomatis. Page publik yang tidak published menghasilkan HTTP 404 (kecuali SlugRedirect valid).
 
 #### 13.5.1 Perilaku navigasi V1
 
 - Header menggunakan navbar horizontal biasa dengan daftar item datar; navbar tetap terlihat saat halaman digulir (sticky).
 - V1 tidak menyediakan submenu, dropdown, Mega Menu, accordion navigasi bertingkat, atau panel navigasi bersarang.
 - Item `Paket Trip` menuju katalog perjalanan. Open Trip, Private Trip, Camping, One Day Trip, dan kategori lain ditemukan melalui filter/pencarian di dalam katalog, bukan melalui submenu navbar.
-- CTA Header ditampilkan terpisah dari daftar navigasi dan label/tujuannya berasal dari konfigurasi CMS yang dipublikasikan.
+- CTA Header ditampilkan terpisah di sisi kanan navbar pada desktop; label dan tujuan berasal dari `headerCta` pada konfigurasi CMS yang dipublikasikan. Owner dapat memilih Page internal yang published atau URL absolut HTTP/HTTPS eksternal (termasuk WhatsApp); frontend merender target yang telah divalidasi backend. Jika CTA tidak dikonfigurasi (`null`), frontend tidak membuat CTA pengganti. Penyesuaian presentasi pada layar lebih kecil tidak boleh mengubah struktur Navigation yang datar.
 - Presentasi navbar pada breakpoint desktop, tablet, dan mobile dapat menyesuaikan ruang layar, tetapi tidak boleh mengubah struktur flat atau memperkenalkan hierarki item.
 - Detail visual responsif, ukuran, ikon, animasi, dan interaksi mobile ditetapkan pada fase implementasi frontend; detail tersebut tidak mengubah kontrak data CMS.
 

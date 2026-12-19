@@ -39,12 +39,13 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Kata sandi awal tidak boleh berupa kata sandi bawaan bersama atau kredensial yang tersimpan dalam templat basis data.
 - Provisioning menggunakan kata sandi acak unik atau tautan/token aktivasi sekali pakai dengan masa berlaku.
 - Owner wajib menyelesaikan aktivasi atau mengganti kata sandi sebelum menggunakan akun secara normal.
-- Owner mengelola pembuatan akun Admin, Finance, Content Editor, Operations, dan pengguna lain sesuai kebutuhan.
+- Role aplikasi manusia aktif V1 hanya `OWNER` dan `ADMIN`. Owner mengelola akun staf dan menetapkan role `ADMIN` bagi staf yang membutuhkan akses aplikasi; akun `OWNER` hanya dibuat melalui bootstrap deployment satu kali.
+- Finance, Content Editor, dan Operations adalah area tanggung jawab/aktor fungsional, bukan role keamanan yang aktif atau dapat dipilih pada V1. Staf pada area tersebut menggunakan role `ADMIN` dan menerima mapping permission `ADMIN` yang sama. Pemisahan menjadi role spesialis hanya dapat dilakukan pada pengembangan masa depan melalui keputusan dan migration versioned.
 - Akun, kredensial, sesi, dan data bisnis setiap instalasi harus terisolasi.
 
 ### 3.2 Tanggung jawab konten dan pengalaman pengguna
 
-- ZiroCraft merancang UI/UX website publik dan Admin dengan Tiga Dewa Adventure sebagai referensi pengalaman/navigasi; NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem.
+- ZiroCraft merancang UI/UX website publik dan Admin. Tiga Dewa Adventure menjadi referensi utama kesederhanaan, kemudahan penggunaan, dan navigasi; ISE Travel menjadi referensi pelengkap kualitas visual, storytelling, dan komposisi editorial. NUN tidak diminta menentukan sitemap, layout, komponen, atau desain sistem.
 - ZiroCraft menyediakan template CMS, field, validasi, preview, revision, publication, dan API. NUN mengisi serta mengelola konten bisnis melalui CMS setelah handoff.
 - NUN menyediakan identitas merek final (nama/logo/brand asset) dan informasi kontak resmi. Konten seperti profil perusahaan, visi/misi, deskripsi paket, destinasi, itinerary, inclusions/exclusions, foto/video, dan portofolio merupakan tanggung jawab NUN untuk diisi melalui CMS/Catalog, bukan pertanyaan desain sistem.
 - CMS V1 adalah structured content management dengan template tetap, bukan page builder. Artikel/blog publik tidak termasuk V1.
@@ -57,24 +58,29 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Website publik harus terasa editorial, terpercaya, dan berorientasi perjalanan: navigasi yang jelas, katalog dan detail perjalanan yang mudah dipahami, profil tim/pemandu, FAQ, galeri, kebijakan, dan kontak.
 - Kepemilikan dan pengelolaan konten bisnis mengikuti §3.2; website publik hanya menampilkan konten CMS/Catalog yang telah dipublikasikan.
 - Tidak ada tombol Login pada navigasi website publik. Akses Admin menggunakan entry point/subdomain internal yang terpisah; website publik bukan portal pelanggan.
-- Tigadewa Adventure hanya referensi pola UX/navigation/content discovery. Dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
+- Tiga Dewa Adventure menjadi referensi utama untuk kesederhanaan, kemudahan penggunaan, dan pola navigasi. ISE Travel menjadi referensi pelengkap untuk kualitas visual, storytelling, dan komposisi editorial. Keduanya hanya referensi arah desain; dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
 - Artikel/blog publik, rental, merchandise, dan lini bisnis lain yang tidak disetujui tetap di luar V1 meskipun tersedia pada situs referensi.
 
 ### 3.4 Header, Footer, Navigation, dan SEO website
 
-- Header NUN ADVENTURE memuat logo, identitas/nama brand, Header Navigation, dan CTA utama website yang dapat dikelola Owner. CTA tersebut merupakan tindakan utama pengunjung, misalnya menuju katalog Paket Trip atau proses pemesanan; tujuan final tiap instalasi mengikuti konfigurasi yang disetujui Owner. Header website publik tidak menampilkan tombol login.
-- Footer dapat memuat identitas brand, deskripsi singkat, informasi kontak, media sosial, Footer Navigation, serta tautan Kebijakan Privasi, Syarat & Ketentuan, dan Kebijakan Refund. Susunan informasinya boleh terinspirasi struktur informasi [Tiga Dewa Adventure](https://tigadewaadventure.id/) tanpa menyalin layanan, kategori, identitas, maupun kontennya. Alamat fisik bukan informasi wajib dan hanya ditampilkan bila Owner memilih mempublikasikannya.
-- Navigation V1 menggunakan daftar item datar tanpa parent-child, submenu, dropdown, atau Mega Menu. Navbar Header berupa navigasi horizontal biasa dan tetap terlihat saat halaman digulir (sticky). Item `Paket Trip` menuju katalog; Open Trip, Private Trip, Camping, One Day Trip, dan jenis perjalanan lain ditemukan melalui filter/pencarian di katalog, bukan submenu navbar. CTA Header terpisah dari daftar navigasi dan label/tujuannya dapat dikelola Owner melalui CMS.
-- Header Navigation dan Footer Navigation adalah dua kelompok yang dikelola terpisah. Contoh awal yang disetujui sebagai arah isi, bukan daftar final: Header — Beranda, Tentang Kami, Paket Trip, FAQ, Kontak; Footer — Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. Tautan yang sama boleh tampil di kedua kelompok. Owner dapat mengubah label/tujuan/urutan, menonaktifkan item, dan menambahkan item sesuai kemampuan sistem.
-- Seluruh konten operasional Header/Footer yang disediakan CMS—termasuk logo/media, identitas, CTA, deskripsi, kontak, media sosial, navigation, tautan kebijakan, dan alamat fisik opsional—dapat diperbarui Owner melalui CMS tanpa perubahan source code atau deployment. CMS memakai field terstruktur; keputusan ini tidak mencakup page builder, editor layout drag-and-drop, editor design system, atau perubahan struktur komponen frontend oleh Owner.
-- Perubahan konfigurasi Header/Footer mengikuti lifecycle `Draft → Preview → Publish`. Website publik terus menyajikan konfigurasi terakhir yang berhasil dipublikasikan sampai draft baru dipublikasikan; perubahan pada source/draft saja tidak mengubah website publik.
-- Website menyediakan SEO global sebagai default dan metadata khusus untuk halaman atau resource yang relevan. Metadata khusus resource dipakai bila tersedia; bila tidak, metadata global menjadi fallback. Metadata Paket/produk perjalanan tetap mengikuti kepemilikan resource Catalog dan tidak dipusatkan seluruhnya ke konfigurasi situs.
-- CTA Header, struktur Header/Footer, identitas menu, dan detail teknis metadata belum ditetapkan sebagai field atau bentuk penyimpanan oleh keputusan produk ini; konfigurasi harus dapat dikelola Owner tanpa perubahan source code/deployment untuk perubahan nilai konten.
+- Header NUN ADVENTURE memuat logo, identitas/nama brand, Header Navigation, dan CTA utama opsional yang dapat dikelola Owner. Header website publik tidak menampilkan tombol login.
+- Footer dapat memuat identitas brand, deskripsi singkat, kontak, media sosial, Footer Navigation, tautan Kebijakan Privasi, Syarat & Ketentuan, dan Kebijakan Refund. Alamat fisik opsional dan hanya ditampilkan bila Owner memilih mempublikasikannya.
+- Navigation V1 terdiri dari dua kelompok terpisah (Header dan Footer), masing-masing berupa daftar item datar. Tidak ada parent-child, submenu, dropdown, accordion navigasi bertingkat, atau Mega Menu. Navbar Header horizontal dan sticky. Item Paket Trip menuju katalog; kategori perjalanan ditemukan melalui filter/pencarian di katalog.
+- Starter content provisioning: Header — Beranda, Tentang Kami, Paket Trip, FAQ, Kontak; Footer — Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. Ini nilai awal yang dapat diedit, bukan daftar wajib/final. Tautan yang sama boleh tampil pada kedua kelompok.
+- Owner dapat mengubah label, target, urutan, menambah item, menyembunyikan/menonaktifkan, dan menghapus item pada masing-masing kelompok. Label tidak harus sama dengan judul Page tujuan. Target internal hanya slug Page yang published; target eksternal harus URL absolut HTTP/HTTPS.
+- CTA Header terpisah dari daftar navigasi, nullable/opsional, dan Owner dapat mengatur label serta tujuan PAGE (slug Page published) atau URL absolut HTTP/HTTPS. CTA hanya tautan navigasi, bukan tindakan transaksi/Booking; tidak ada fallback CTA otomatis saat nilainya null.
+- Provisioning awal berjalan satu kali hanya ketika SiteConfiguration PRIMARY belum ada: konfigurasi, dua menu, dan seluruh starter items dibuat dalam satu transaksi. Jika SiteConfiguration sudah ada, provisioning menjadi no-op; tidak menambal item yang hilang, tidak membuat ulang item yang dihapus Owner, tidak membuat duplikat, dan tidak mengubah/menghapus nilai Owner. Setelah inisialisasi, CMS menjadi sumber kebenaran.
+- Perubahan mengikuti Draft → Preview → validasi → Publish atomik melalui SiteConfiguration snapshot. Public website hanya membaca snapshot published. Kegagalan validasi fatal mempertahankan snapshot published sebelumnya.
+- Page draft, unpublished, atau deleted menghasilkan HTTP 404 pada public lookup, kecuali slug lama memiliki SlugRedirect eksplisit yang valid. Jika target Page suatu item navigasi menjadi tidak tersedia, item disembunyikan dari public projection, tetap dipertahankan di CMS dengan warning kepada Owner, dan tidak dihapus otomatis. Item invalid yang dapat diisolasi tidak membatalkan publikasi konten lain yang valid; kegagalan schema, media, concurrency, atau invariant snapshot fatal tetap menggagalkan publish.
+- Seluruh konten operasional Header/Footer (logo/media, identitas, CTA, deskripsi, kontak, media sosial, navigasi, tautan kebijakan, alamat fisik opsional) dikelola melalui field CMS terstruktur tanpa perubahan source code/deployment. CMS bukan page builder, drag-and-drop layout editor, design-system editor, atau sarana mengubah struktur komponen frontend.
+- Struktur komponen, layout, responsive behavior, typography, spacing, design system, dan presentasi desktop/tablet/mobile tetap dimiliki frontend. Penyesuaian visual responsif tidak boleh mengubah struktur navigasi flat.
+- Website menyediakan SEO global sebagai default dan metadata khusus untuk halaman/resource yang didukung. Metadata khusus published resource mengungguli default global; bila tidak tersedia, gunakan global. SEO Catalog/Destination tetap mengikuti schema dan kontrak API domain pemiliknya.
 
 ## 4. Pengguna dan aktor
 
+Tabel berikut memetakan aktor dan area tanggung jawab produk, bukan katalog role keamanan aplikasi. Pada V1, role manusia yang aktif hanya `OWNER` dan `ADMIN`; seluruh akun staf selain Owner yang memerlukan akses aplikasi menggunakan role `ADMIN` dan menerima grant yang sama.
+
 | Aktor | Tanggung jawab utama |
-|---|---|
 | Pengunjung publik | Menjelajahi konten dan produk perjalanan serta mengirim pemesanan sebagai tamu |
 | Owner | Pemilik kendali instalasi dan pengelola pengguna serta konfigurasi utama |
 | Admin | Mengelola kegiatan operasional sesuai izin |

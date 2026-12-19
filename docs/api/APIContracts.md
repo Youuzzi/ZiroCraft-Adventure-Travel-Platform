@@ -220,6 +220,8 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 
 #### Identity lifecycle endpoints
 
+Role catalog V1 hanya memuat dua role aplikasi manusia: `OWNER` dan `ADMIN`. `OWNER` hanya berasal dari first-owner deployment bootstrap; role yang dapat di-grant/revoke melalui Admin API pada V1 hanya `ADMIN`. Role/permission catalog dan mapping tetap dikelola melalui versioned ZiroCraft seed/migration; tidak ada endpoint untuk membuat role atau mengubah mapping. Semua akun `ADMIN` menggunakan effective permission mapping yang sama.
+
 | Method & path | Authorization | Request | Response / behavior |
 |---|---|---|---|
 | GET `/api/v1/admin/roles` | Full session + `identity.role.read` | — | Role catalog and effective permission-code definitions; no request filters |
@@ -757,15 +759,17 @@ Kontrak Page runtime mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `POLIC
 |---|---|---|---|---|
 | GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
 | PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata, and public contact/social fields: `contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`; revision-media table is canonical binary association |
-| POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Admin-only |
+| POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Owner-only pada baseline V1; backend tetap menegakkan permission |
 | POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together; media must be CLEAN + PUBLIC + latch NULL; use `cms.media.manage` MakeMediaPublic before publish |
 | POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
 
-SiteConfiguration merupakan batas publikasi untuk konten global website. Pengeditan record sumber navigasi/FAQ tidak langsung mengubah tampilan publik; draft SiteConfiguration baru harus dipreview dan dipublikasikan.
+SiteConfiguration adalah batas publikasi global website. NavigationMenu/NavigationItem dan FAQ source records merupakan data editing; perubahan source tidak langsung mengubah website publik. Draft SiteConfiguration harus dipreview, seluruh invariant snapshot divalidasi, lalu published pointer diganti secara atomik. Jika publish gagal, published snapshot sebelumnya tetap aktif.
 
-Keputusan produk Owner menetapkan Header Navigation dan Footer Navigation sebagai kelompok yang dikelola terpisah serta CTA utama Header dapat dikelola Owner. Kontrak wire saat ini belum menetapkan struktur Header/Footer/CTA: `contentSnapshot` hanya menyebut schemaVersion dan fixed fields. `PublicSiteResponse` di §2.6 saat ini memiliki satu array `navigation`, sehingga belum menyatakan pemisahan Header/Footer. Ini **NEEDS TECHNICAL SPECIFICATION** sebelum DTO/runtime diperluas; jangan menafsirkan object generik Header/Footer atau array navigation yang ada sebagai bentuk final untuk keputusan baru.
+Header/Footer diproyeksikan sebagai kelompok terpisah: headerNavigation dan footerNavigation, keduanya array item flat tanpa children. headerCta merupakan objek terpisah dan nullable. Setiap item navigasi mendukung label, target PAGE/URL, urutan, dan status aktif; Owner dapat mengubah label/target/urutan, menambah, menyembunyikan/menonaktifkan, dan menghapus item. Label tidak harus sama dengan judul Page tujuan. Target PAGE harus merujuk slug Page yang published; URL harus absolut HTTP/HTTPS. CTA mengikuti aturan target yang sama dan tidak membuat transaksi. Paket Trip menuju katalog; kategori perjalanan ditemukan melalui filter/pencarian katalog.
 
-Navigation V1 adalah daftar item datar dan berurutan; relasi parent-child, submenu, dropdown, dan Mega Menu tidak didukung. Item menerima `targetType` PAGE/URL, `sortOrder`, dan `isActive`. `Paket Trip` mengarah ke katalog; kategori seperti Open Trip, Private Trip, Camping, dan One Day Trip berada di dalam katalog sebagai filter/pencarian. Pemetaan grup Header/Footer ke resource menu dan respons saat Page/resource target belum tersedia tetap memerlukan spesifikasi teknis. Tidak ada endpoint create menu; provisioning sumber menu awal mengikuti spesifikasi Runtime.
+Provisioning satu kali ketika SiteConfiguration PRIMARY belum ada membuat satu Header Menu, satu Footer Menu, dan seluruh starter content dalam satu transaksi. Jika konfigurasi sudah ada, retry menjadi no-op: tidak menambal menu/item yang hilang, tidak membuat ulang item yang sengaja dihapus Owner, tidak membuat duplikat, dan tidak menimpa perubahan Owner. Setelah inisialisasi, CMS adalah sumber kebenaran. Tidak ada endpoint create menu; pengelolaan dilakukan pada source menu yang telah diprovision.
+
+Public lookup Page hanya menyajikan published revision. Draft, unpublished, atau Page yang dihapus menghasilkan HTTP 404; redirect slug lama hanya berlaku bila ada SlugRedirect eksplisit yang valid. Jika target Page navigation item menjadi tidak tersedia, public projection menyembunyikan item tersebut, CMS mempertahankan item dan menampilkan warning kepada Owner, tanpa penghapusan otomatis. Item invalid yang dapat diisolasi tidak membatalkan publish bagian lain yang valid; kegagalan schema/media/concurrency/invariant snapshot tetap membatalkan publish secara atomik.
 
 Untuk POST Navigation replacement, FAQ create/update, Gallery create, CMS Page create, dan Team Member create, replay sukses dengan payload sama mengembalikan response snapshot operasi pertama (hanya field `replayed` yang memang menjadi bagian DTO dapat berubah). Replay tidak membuat audit/event kedua. Record lama yang memiliki key tetapi tidak memiliki snapshot yang diperlukan mengembalikan `IDEMPOTENCY_RESULT_UNAVAILABLE` tanpa membaca resource terkini atau menjalankan mutasi ulang. FAQ reorder, Team Member reorder, dan Gallery item replacement menghasilkan DTO deterministik dari request kanonis; replay tidak menambah field `replayed` jika response pertamanya tidak memakai field tersebut.
 
@@ -776,7 +780,7 @@ SEO global menjadi default; metadata khusus milik Page/Catalog resource harus me
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/navigation-menus` | `cms.navigation.read` | — | Menu list and items | Source/editing records |
-| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?` (UUID; client supplies UUID for new items and existing IDs are retained), `label`, `targetType` (`PAGE` or `URL`), `targetValue` (page slug or HTTPS URL), `sortOrder`, `isActive` | Validated flat ordered item list in camelCase | Whole replacement is transactional; omitted items are removed, retained UUIDs are updated in place, new UUIDs are independent items; duplicate IDs/order, invalid PAGE, and legacy `parentId` input are rejected |
+| PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?` (UUID; client supplies UUID for new items and existing IDs are retained), `label`, `targetType` (`PAGE` or `URL`), `targetValue` (published Page slug or absolute HTTP/HTTPS URL), `sortOrder`, `isActive` | Validated flat ordered item list in camelCase | Whole replacement is transactional; omitted items are removed, retained UUIDs are updated in place, new UUIDs are independent items; duplicate IDs/order, malformed target, unavailable PAGE on direct edit, and legacy `parentId` input are rejected. If an existing target becomes unavailable later, item is retained in CMS with Owner warning and omitted from public projection until valid again |
 | GET `/admin/cms/faqs` | `cms.faq.read` | Query: `category`, `isPublished` | FAQ items | Source/editing records |
 | POST `/admin/cms/faqs` | `cms.faq.manage` | `question`, `answer`, `category?`, `sortOrder`, `isPublished` | FAQ item | Included in next SiteConfiguration publication; `sortOrder` must be unique |
 | PUT `/admin/cms/faqs/{faqId}` | `cms.faq.manage` | Mutable FAQ fields | Updated FAQ item | Audit changes; a supplied `sortOrder` must be unique |
@@ -837,12 +841,9 @@ type PublicSiteResponse = {
  revisionId: string;
  header: object; // versioned SiteConfiguration header schema
  footer: object; // versioned SiteConfiguration footer schema
- navigation: Array<{
- label: string;
- targetType: "PAGE" | "URL";
- target: string;
- children?: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
- }>;
+ headerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+ headerCta: null | { label: string; targetType: "PAGE" | "URL"; target: string };
+ footerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
  faqs: Array<{ question: string; answer: string; category: string | null }>;
  seo: { title: string; description: string | null; canonicalPath: string | null; robots: string | null };
  contact: { whatsappNumber: string | null; email: string | null };
@@ -851,7 +852,7 @@ type PublicSiteResponse = {
 ```
 Header/footer tetap divalidasi oleh versioned SiteConfiguration template registry; object tersebut tidak boleh menjadi arbitrary client-defined JSON.
 
-Pemisahan Header Menu/Footer Menu dan konfigurasi CTA Owner-approved belum terwakili eksplisit oleh `PublicSiteResponse.navigation` tunggal di atas. Response/schema tersebut belum direvisi; bentuk wire yang menyajikan dua kelompok menu dan CTA memerlukan spesifikasi API tersendiri yang konsisten dengan SiteConfiguration publication. Resource source yang diedit Admin tetap tidak boleh dibaca langsung oleh public endpoint.
+Public projection memisahkan `headerNavigation` dan `footerNavigation`; kedua daftar berisi item datar tanpa `children`. `headerCta` adalah satu CTA terpisah dari daftar Navigation dan bernilai `null` bila Owner belum mengonfigurasikannya. Jika `targetType` adalah `PAGE`, `target` berisi slug Page yang published; jika `URL`, `target` berisi URL absolut dengan skema `https://` atau `http://`. URL eksternal divalidasi server dan skema lain (termasuk `javascript:`) ditolak. CTA hanya menjadi tautan navigasi; tidak menciptakan Booking atau transaksi. Jika target Page menjadi draft/unpublished/deleted, item navigasi dihilangkan dari public projection dan warning tersedia di CMS; source item tidak dihapus otomatis. Field fisik/form SiteConfiguration mengikuti fixed schema/versioned template registry dan tidak menjadi arbitrary client-defined JSON. Public endpoint tidak membaca source/draft secara langsung.
 
 **PublicPageResponse**
 ```ts
