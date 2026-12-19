@@ -1,14 +1,97 @@
-import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
-import type { DemoTeamProfile } from '@/features/team/team-model';
+import { apiRequest } from '@/lib/api/client';
+import type { DemoTeamProfile, OperationalTeamRole } from '@/features/team/team-model';
 import type { TeamRepository } from '@/features/team/team-repository';
 
-/** Waiting for verified team operations and DTO mapping in backend OpenAPI. */
+type ApiMedia = {
+  url: string;
+  usageRole: string;
+  altText: string | null;
+  caption: string | null;
+};
+
+type ApiTeamMember = {
+  slug: string;
+  categoryCode: 'GUIDE' | 'ASSISTANT' | 'PORTER' | 'DOCUMENTER' | 'ADMIN';
+  displayName: string;
+  roleLabel?: string | null;
+  biography?: string | null;
+  experienceLabel?: string | null;
+  experienceStartYear?: number | null;
+  tripCount?: number | null;
+  ratingValue?: number | null;
+  reviewCount?: number | null;
+  specialties: string[];
+  credentials?: Array<{
+    name: string;
+    issuer: string | null;
+    year: number | null;
+    displayNote: string | null;
+  }>;
+  portrait?: ApiMedia | null;
+  media?: Array<{
+    usageRole: string;
+    media: ApiMedia;
+  }>;
+};
+
+type ApiList<T> = {
+  data: T[];
+  meta: { page: number; pageSize: number; totalItems: number; totalPages: number };
+};
+
+function toOperationalRole(code: ApiTeamMember['categoryCode']): OperationalTeamRole {
+  const labels: Record<ApiTeamMember['categoryCode'], OperationalTeamRole> = {
+    GUIDE: 'Guide',
+    ASSISTANT: 'Assistant',
+    PORTER: 'Porter',
+    DOCUMENTER: 'Documenter',
+    ADMIN: 'Admin',
+  };
+  return labels[code];
+}
+
+function toProfile(member: ApiTeamMember): DemoTeamProfile {
+  const portrait =
+    member.portrait ??
+    member.media?.find((item) => item.usageRole === 'PORTRAIT')?.media ??
+    null;
+
+  return {
+    id: member.slug,
+    slug: member.slug,
+    name: member.displayName,
+    operationalRoles: [toOperationalRole(member.categoryCode)],
+    organizationalRoles: member.roleLabel ? [member.roleLabel] : [],
+    skills: member.specialties ?? [],
+    certifications: (member.credentials ?? []).map((item) =>
+      [item.name, item.issuer, item.year, item.displayNote].filter(Boolean).join(' · '),
+    ),
+    languages: [],
+    status: 'ACTIVE',
+    portraitStatus: portrait ? 'PUBLISHED_PORTRAIT' : 'PENDING_APPROVED_PORTRAIT',
+    ...(portrait ? { portraitUrl: portrait.url } : {}),
+    description:
+      member.biography?.trim() ||
+      member.experienceLabel?.trim() ||
+      'Profil anggota tim NUN ADVENTURE.',
+  };
+}
+
 export class ApiTeamRepository implements TeamRepository {
   async getAll(): Promise<DemoTeamProfile[]> {
-    throw new BackendContractUnavailableError('team directory');
+    const result = await apiRequest<ApiList<ApiTeamMember>>('/public/team-members?page=1&pageSize=100');
+    return result.data.map(toProfile);
   }
 
-  async getBySlug(): Promise<DemoTeamProfile | null> {
-    throw new BackendContractUnavailableError('team profile');
+  async getBySlug(slug: string): Promise<DemoTeamProfile | null> {
+    try {
+      const result = await apiRequest<{ data: ApiTeamMember }>(
+        `/public/team-members/${encodeURIComponent(slug)}`,
+      );
+      return toProfile(result.data);
+    } catch (error) {
+      if (error instanceof Error && 'status' in error && error.status === 404) return null;
+      throw error;
+    }
   }
 }
