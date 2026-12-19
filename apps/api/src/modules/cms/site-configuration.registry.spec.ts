@@ -38,7 +38,7 @@ describe('SiteConfigurationRegistry', () => {
   it('rejects unknown fields at the root and nested levels', () => {
     expect(() => registry.validate({ ...snapshot(), injected: true })).toThrow('CMS_SITE_CONFIGURATION_FIELD_INVALID');
     const value = snapshot();
-    value.header.extra = 'not allowed';
+    Reflect.set(value.header, 'extra', 'not allowed');
     expect(() => registry.validate(value)).toThrow('CMS_SITE_CONFIGURATION_HEADER_INVALID');
   });
 
