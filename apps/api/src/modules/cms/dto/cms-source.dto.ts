@@ -4,7 +4,7 @@ import { IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLe
 export class NavigationItemInputDto {
   @IsOptional() @IsUUID() id?: string;
   @IsString() @MinLength(1) @MaxLength(160) label!: string;
-  @IsString() @Matches(/^(PAGE|URL)$/) targetType!: 'PAGE' | 'URL';
+  @IsString() @Matches(/^(PAGE|URL|SYSTEM_ROUTE)$/) targetType!: 'PAGE' | 'URL' | 'SYSTEM_ROUTE';
   @IsString() @MinLength(1) @MaxLength(500) targetValue!: string;
   @IsInt() @Min(0) sortOrder!: number;
   @IsBoolean() isActive!: boolean;
