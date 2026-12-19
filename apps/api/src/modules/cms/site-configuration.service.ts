@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
@@ -5,6 +6,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import type { PublicMediaRef } from '../media/media-delivery.service.js';
 import { SiteConfigurationRegistry, type SiteConfigurationSnapshotV1 } from './site-configuration.registry.js';
+import type { SiteConfigurationMediaAssociationDto } from './dto/site-configuration.dto.js';
 
 type SiteConfigurationRow = {
   id: string;
@@ -164,6 +166,159 @@ export class SiteConfigurationService {
       social: snapshot.social,
     };
   }
+
+  async saveDraft(
+    expectedRevisionId: string,
+    contentInput: Record<string, unknown>,
+    mediaInput: SiteConfigurationMediaAssociationDto[] | undefined,
+    actor: string,
+    ctx: AuditRequestContext,
+  ) {
+    const editableKeys = ['header', 'footer', 'headerCta', 'seo', 'contact', 'social'];
+    if (!contentInput || typeof contentInput !== 'object' || Array.isArray(contentInput)
+      || Object.keys(contentInput).some(key => !editableKeys.includes(key))) {
+      throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_EDITABLE_CONTENT_INVALID' });
+    }
+    if (mediaInput !== undefined && (mediaInput.length > 1
+      || mediaInput.some(item => item.usageRole !== 'BRAND_LOGO' || !item.altText.trim()))) {
+      throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_MEDIA_ASSOCIATION_INVALID' });
+    }
+
+    return this.prisma.$transaction(async tx => {
+      const owners = await tx.$queryRaw<Array<{
+        id: string; current_draft_revision_id: string | null; published_revision_id: string | null;
+      }>>`
+        SELECT id, current_draft_revision_id, published_revision_id
+        FROM site_configurations WHERE code = 'PRIMARY' FOR UPDATE
+      `;
+      const owner = owners[0];
+      if (!owner) throw new NotFoundException({ code: 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED' });
+      const sourceRevisionId = owner.current_draft_revision_id ?? owner.published_revision_id;
+      if (!sourceRevisionId || sourceRevisionId !== expectedRevisionId) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_REVISION_STALE' });
+      }
+
+      const sourceRevisions = await tx.$queryRaw<Array<{ publication_state: string }>>`
+        SELECT publication_state FROM site_configuration_revisions
+        WHERE id = ${sourceRevisionId}::uuid AND site_configuration_id = ${owner.id}::uuid
+        FOR UPDATE
+      `;
+      const sourceRevision = sourceRevisions[0];
+      if (!sourceRevision || !['DRAFT', 'PUBLISHED'].includes(sourceRevision.publication_state)) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_SOURCE_REVISION_INVALID' });
+      }
+
+      const menuRows = await tx.$queryRaw<Array<{
+        code: string; label: string | null; target_type: string | null;
+        target_value: string | null; sort_order: number | null;
+      }>>`
+        SELECT menu.code, item.label, item.target_type, item.target_value, item.sort_order
+        FROM navigation_menus menu
+        LEFT JOIN navigation_items item ON item.menu_id = menu.id AND item.is_active = TRUE
+        WHERE menu.code IN ('HEADER_PRIMARY', 'FOOTER_PRIMARY')
+        ORDER BY menu.code, item.sort_order, item.id
+      `;
+      const menuCodes = new Set(menuRows.map(item => item.code));
+      if (!menuCodes.has('HEADER_PRIMARY') || !menuCodes.has('FOOTER_PRIMARY')) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_SOURCE_MENUS_NOT_PROVISIONED' });
+      }
+      const navigation = (code: string) => menuRows
+        .filter(item => item.code === code && item.label !== null)
+        .map(item => ({
+          label: item.label!,
+          targetType: item.target_type!,
+          target: item.target_value!,
+        }));
+      const faqRows = await tx.$queryRaw<Array<{
+        question: string; answer: string; category: string | null;
+      }>>`
+        SELECT question, answer, category
+        FROM faq_items WHERE is_published = TRUE
+        ORDER BY sort_order, id
+      `;
+      const snapshotValue = {
+        schemaVersion: 1,
+        ...contentInput,
+        headerNavigation: navigation('HEADER_PRIMARY'),
+        footerNavigation: navigation('FOOTER_PRIMARY'),
+        faqs: faqRows,
+      };
+      let snapshot: SiteConfigurationSnapshotV1;
+      try {
+        snapshot = this.registry.validate(snapshotValue);
+      } catch {
+        throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_INVALID' });
+      }
+
+      const numbers = await tx.$queryRaw<Array<{ next_revision_number: number }>>`
+        SELECT COALESCE(MAX(revision_number), 0) + 1 AS next_revision_number
+        FROM site_configuration_revisions WHERE site_configuration_id = ${owner.id}::uuid
+      `;
+      const revisionId = randomUUID();
+      const revisionNumber = Number(numbers[0]?.next_revision_number ?? 1);
+      if (!Number.isSafeInteger(revisionNumber) || revisionNumber < 1) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_REVISION_NUMBER_INVALID' });
+      }
+
+      if (owner.current_draft_revision_id) {
+        await tx.$executeRaw`
+          UPDATE site_configuration_revisions SET publication_state = 'SUPERSEDED'
+          WHERE id = ${sourceRevisionId}::uuid AND publication_state = 'DRAFT'
+        `;
+      }
+      await tx.$executeRaw`
+        INSERT INTO site_configuration_revisions (
+          id, site_configuration_id, revision_number, content_snapshot,
+          publication_state, edited_by_user_id
+        ) VALUES (
+          ${revisionId}::uuid, ${owner.id}::uuid, ${revisionNumber},
+          ${JSON.stringify(snapshot)}::jsonb, 'DRAFT', ${actor}::uuid
+        )
+      `;
+
+      if (mediaInput !== undefined) {
+        for (const association of mediaInput) {
+          await tx.$executeRaw`
+            INSERT INTO site_configuration_revision_media (
+              site_configuration_revision_id, media_asset_id, usage_role, sort_order, alt_text, caption
+            ) VALUES (
+              ${revisionId}::uuid, ${association.mediaAssetId}::uuid, 'BRAND_LOGO', 0,
+              ${association.altText.trim()}, NULL
+            )
+          `;
+        }
+      } else {
+        await tx.$executeRaw`
+          INSERT INTO site_configuration_revision_media (
+            site_configuration_revision_id, media_asset_id, usage_role, sort_order, alt_text, caption
+          )
+          SELECT ${revisionId}::uuid, media_asset_id, usage_role, sort_order, alt_text, caption
+          FROM site_configuration_revision_media
+          WHERE site_configuration_revision_id = ${sourceRevisionId}::uuid
+        `;
+      }
+
+      await tx.$executeRaw`
+        UPDATE site_configurations
+        SET current_draft_revision_id = ${revisionId}::uuid, updated_at = clock_timestamp()
+        WHERE id = ${owner.id}::uuid
+      `;
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_DRAFT_SAVED',
+        entityType: 'SITE_CONFIGURATION', entityId: owner.id, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: {
+          revisionId, sourceRevisionId, revisionNumber,
+          headerNavigationCount: snapshot.headerNavigation.length,
+          footerNavigationCount: snapshot.footerNavigation.length,
+          faqCount: snapshot.faqs.length,
+          mediaAssociationCount: mediaInput?.length ?? null,
+        },
+      });
+      return { revisionId, revisionNumber, publicationState: 'DRAFT' };
+    });
+  }
+
   async preview(revisionId: string, actor: string, ctx: AuditRequestContext) {
     const rows = await this.prisma.$queryRaw<Array<{
       owner_id: string; content_snapshot: unknown;

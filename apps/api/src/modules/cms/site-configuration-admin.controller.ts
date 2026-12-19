@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
@@ -8,7 +8,7 @@ import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { PreviewSiteConfigurationDto, PublishSiteConfigurationDto, UnpublishSiteConfigurationDto } from './dto/site-configuration-workflow.dto.js';
+import { PreviewSiteConfigurationDto, PublishSiteConfigurationDto, SaveSiteConfigurationDraftDto, UnpublishSiteConfigurationDto } from './dto/site-configuration-workflow.dto.js';
 
 @Controller('admin/cms/site-configuration')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
@@ -21,6 +21,28 @@ export class SiteConfigurationAdminController {
   async get(@Req() request: ApiRequest) {
     return { data: await this.site.getAdmin(), meta: { requestId: request.requestId } };
   }
+
+  @Put('draft')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('cms.site_configuration.manage')
+  async saveDraft(
+    @Body() body: SaveSiteConfigurationDraftDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return {
+      data: await this.site.saveDraft(
+        body.expectedRevisionId,
+        body.contentSnapshot,
+        body.mediaAssociations,
+        user.userId,
+        auditRequestContext(request),
+      ),
+      meta: { requestId: request.requestId },
+    };
+  }
+
   @Post('preview')
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.site_configuration.read')

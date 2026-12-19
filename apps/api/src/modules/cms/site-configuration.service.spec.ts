@@ -220,4 +220,76 @@ describe('SiteConfigurationService', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
+
+  it('saves a new immutable draft from editable fields and captures active source records', async () => {
+    const tx = {
+      $queryRaw: vi.fn()
+        .mockResolvedValueOnce([{
+          id: 'owner-1', current_draft_revision_id: 'revision-1', published_revision_id: null,
+        }])
+        .mockResolvedValueOnce([{ publication_state: 'DRAFT' }])
+        .mockResolvedValueOnce([
+          { code: 'HEADER_PRIMARY', label: 'Beranda', target_type: 'PAGE', target_value: 'home', sort_order: 0 },
+          { code: 'FOOTER_PRIMARY', label: 'Kontak', target_type: 'PAGE', target_value: 'contact', sort_order: 0 },
+        ])
+        .mockResolvedValueOnce([{
+          question: 'Bagaimana pembayaran?', answer: 'DP 50% atau FULL 100%.', category: 'Pembayaran',
+        }])
+        .mockResolvedValueOnce([{ next_revision_number: 2 }]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+    } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+    const editable = {
+      header: { brandName: 'NUN ADVENTURE' },
+      footer: {
+        brandName: 'NUN ADVENTURE', description: 'Petualangan aman dan berkesan.',
+        physicalAddress: null,
+        policyLinks: {
+          privacy: { label: 'Privasi', pageSlug: 'privacy' },
+          terms: { label: 'Syarat', pageSlug: 'terms' },
+          refund: { label: 'Refund', pageSlug: 'refund' },
+        },
+      },
+      headerCta: null,
+      seo: { title: 'NUN ADVENTURE', description: null, canonicalPath: '/', robots: 'index,follow' },
+      contact: { whatsappNumber: null, email: null },
+      social: { instagramUrl: null, tiktokUrl: null },
+    };
+
+    const result = await service.saveDraft('revision-1', editable, undefined, 'user-1', {
+      requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test',
+    });
+
+    expect(result).toMatchObject({ revisionNumber: 2, publicationState: 'DRAFT' });
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(4);
+    expect(audit.record).toHaveBeenCalledOnce();
+  });
+
+  it('rejects stale draft saves before reading source records or writing', async () => {
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValueOnce([{
+        id: 'owner-1', current_draft_revision_id: 'newer-revision', published_revision_id: null,
+      }]),
+      $executeRaw: vi.fn(),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+    } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn() } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+
+    await expect(service.saveDraft('stale-revision', {}, undefined, 'user-1', {
+      requestId: 'request-1',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
 });
