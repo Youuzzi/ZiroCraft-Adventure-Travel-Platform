@@ -673,7 +673,6 @@ Index `sessions_pending_challenge_expiry_idx` sengaja tidak dibuat: challenge lo
 | `rate_limit_buckets` | (`expires_at`) untuk cleanup bucket kedaluwarsa |
 | `public_private_trip_request_access_grants` | (`expires_at`, `revoked_at`) untuk pencarian grant kedaluwarsa/dicabut (migrasi capability akses publik) |
 | `team_member_profiles` | (`category_code`, `status`, `sort_order`, `id`) untuk filter dan urutan direktori (target additive) |
-| `navigation_items` | (`menu_id, sort_order`) |
 | `page_revisions` | (`page_id, revision_number DESC`) |
 | `travel_product_revisions` | (`travel_product_id, revision_number DESC`) |
 | `site_configuration_revisions` | (`site_configuration_id, revision_number DESC`) |
