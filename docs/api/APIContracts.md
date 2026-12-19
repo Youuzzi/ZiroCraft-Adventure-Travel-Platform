@@ -758,12 +758,14 @@ Kontrak Page runtime mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `FAQ`,
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
-| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata, and public contact/social fields: `contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`; revision-media table is canonical binary association |
+| PUT `/admin/cms/site-configuration/draft` | `cms.site_configuration.manage` | `expectedRevisionId`, `contentSnapshot` (schemaVersion + fixed fields), `mediaAssociations[]?` (zero or one `{ mediaAssetId, usageRole: BRAND_LOGO, altText }`) | New draft revision | Contains header/footer, navigation, FAQ, global SEO/default metadata, and public contact/social fields: `contact.whatsappNumber`, `contact.email`, `social.instagramUrl`, `social.tiktokUrl`; the single optional `BRAND_LOGO` association is shared by Header and Footer and stored in the existing revision-media table |
 | POST `/admin/cms/site-configuration/preview` | `cms.site_configuration.read` | `revisionId` | Preview snapshot | Owner-only pada baseline V1; backend tetap menegakkan permission |
 | POST `/admin/cms/site-configuration/publish` | `cms.site_configuration.manage` | `expectedRevisionId` | Published revision metadata | Publishes navigation/FAQ/header/footer together; media must be CLEAN + PUBLIC + latch NULL; use `cms.media.manage` MakeMediaPublic before publish |
 | POST `/admin/cms/site-configuration/unpublish` | `cms.site_configuration.manage` | `reason` | Owner status UNPUBLISHED | Last published revision retained |
 
 SiteConfiguration adalah batas publikasi global website. NavigationMenu/NavigationItem dan FAQ source records merupakan data editing; perubahan source tidak langsung mengubah website publik. Draft SiteConfiguration harus dipreview, seluruh invariant snapshot divalidasi, lalu published pointer diganti secara atomik. Jika publish gagal, published snapshot sebelumnya tetap aktif.
+
+Media SiteConfiguration menggunakan paling banyak satu asosiasi `BRAND_LOGO` per revision; asset yang sama dipakai oleh Header dan Footer. `altText` wajib dan `caption` bernilai null. Public Site response menyertakan `brandLogo: PublicMediaRef | null`; media diselesaikan melalui `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` dan hanya dikembalikan bila purpose `CMS_CONTENT`, scan `CLEAN`, visibility `PUBLIC`, delivery latch kosong, tidak sedang dihapus, serta varian publik sesuai object version/checksum. Tidak ada storage locator, MediaAsset ID, atau signed storage URL pada response publik.
 
 Header/Footer diproyeksikan sebagai kelompok terpisah: headerNavigation dan footerNavigation, keduanya array item flat tanpa children. headerCta merupakan objek terpisah dan nullable. Setiap item navigasi mendukung label, target PAGE/URL/SYSTEM_ROUTE, urutan, dan status aktif; Owner dapat mengubah label/target/urutan, menambah, menyembunyikan/menonaktifkan, dan menghapus item. Label tidak harus sama dengan judul Page tujuan. PAGE harus merujuk slug Page yang published; URL harus absolut HTTP/HTTPS; SYSTEM_ROUTE harus key allowlisted dan tidak menerima path bebas (V1: TRIP_CATALOG). Frontend memetakan key stabil tersebut ke route aktual. CTA tetap hanya PAGE atau URL dan tidak membuat transaksi. Paket Trip menggunakan SYSTEM_ROUTE TRIP_CATALOG; kategori perjalanan ditemukan melalui filter/pencarian katalog.
 
@@ -840,6 +842,7 @@ type PublicMediaRef = {
 **PublicSiteResponse**
 ```ts
 type PublicSiteResponse = {
+ brandLogo: PublicMediaRef | null;
  revisionId: string;
  header: object; // versioned SiteConfiguration header schema
  footer: object; // versioned SiteConfiguration footer schema
