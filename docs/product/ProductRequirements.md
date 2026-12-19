@@ -101,9 +101,9 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Website publik | Beranda, Tentang, Layanan, Kontak, navigasi, Header/Footer, kebijakan, FAQ, galeri/portofolio, media, metadata SEO | V1 | Konten terstruktur dikelola melalui CMS; hanya konten terbit yang ditampilkan. |
 | CMS | Halaman terstruktur, SiteConfiguration, FAQ, galeri, navigasi, Header/Footer, media, profil tim/pemandu | V1 | Template tetap; draf/terbit, preview, revision, dan snapshot publikasi. Bukan page builder. |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan. |
-| Produk perjalanan | Katalog dan detail Open Trip/Private Trip | V1 | Model partisipasi terpisah dari format/pengalaman perjalanan. |
+| Produk perjalanan | Katalog dan detail Open Trip/Private Trip | V1 | Model partisipasi terpisah dari format/pengalaman perjalanan. Private Trip katalog publik dapat dipesan mulai satu peserta; kebutuhan tujuan khusus di luar katalog ditangani melalui komunikasi langsung di luar sistem V1. |
 | Format/pengalaman | Camping dan One Day Trip | V1 | One Day Trip adalah satu-satunya nama resmi format perjalanan satu hari. |
-| Harga | Paket, titik kumpul, biaya tambahan, dan snapshot harga | V1 | Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. |
+| Harga | Paket, titik kumpul, biaya tambahan, dan snapshot harga | V1 | Harga dasar paket Open Trip dan Private Trip katalog publik per peserta; Private Trip mendukung nominal per peserta bertingkat menurut jumlah peserta yang dikonfigurasi Admin. Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. Basis biaya Meeting Point dan unit harga add-on tetap menunggu keputusan bisnis. |
 | Jadwal | Departure, status, kuota, ketersediaan | V1 | Alokasi kapasitas aman dan atomik. |
 | Pemesanan | Booker tamu, peserta individual, referensi, status, pembatalan, kedaluwarsa | V1 | Tidak mewajibkan akun pelanggan; setiap peserta memiliki record sendiri. |
 | Pembayaran | PaymentObligation, Midtrans, callback/Get Status, exception, rekonsiliasi, refund | V1 | Pilihan FULL 100% atau DP tepat 50% dan satu pelunasan; tidak ada unggah bukti pembayaran pelanggan NUN. |
@@ -130,7 +130,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Open Trip dan Private Trip adalah model partisipasi/penjualan.
 - Camping dan One Day Trip merupakan klasifikasi format/pengalaman yang berbeda dari model partisipasi Open Trip/Private Trip. One Day Trip adalah satu-satunya nama resmi untuk format perjalanan satu hari; tidak ada nama alternatif untuk kategori ini.
 - Status pemesanan dan status pembayaran tidak boleh digabung.
-- Domain harga memiliki aturan harga dan menyimpan snapshot harga saat transaksi dibuat.
+- Domain harga memiliki aturan harga dan menyimpan snapshot harga saat transaksi dibuat. Harga dasar paket Open Trip dan Private Trip katalog publik dihitung per peserta; Private Trip publik mendukung harga per peserta bertingkat menurut jumlah peserta. Aturan Meeting Point dan unit add-on tidak boleh ditebak sebelum disetujui.
 - Domain jadwal memiliki kapasitas keberangkatan. Alokasi kapasitas oleh pemesanan harus atomik agar tidak terjadi kelebihan kuota.
 - Finance mengonsumsi fakta transaksi dan pencatatan keuangan; Finance tidak boleh mengubah status pemesanan atau pembayaran secara langsung di luar alur yang berwenang.
 - Izin menjelaskan tindakan yang boleh dilakukan aktor. Hak fitur/entitlement menjelaskan kemampuan produk yang diaktifkan. Kebijakan status bisnis menentukan transisi data yang sah.
@@ -175,6 +175,7 @@ Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler n
 - Konten bisnis NUN—termasuk profil perusahaan, visi/misi, paket, destinasi, itinerary, inclusions/exclusions, foto/video, profil tim, FAQ, galeri, dan kebijakan—dapat dikelola melalui CMS/Catalog tanpa hardcoding sebagai sumber kebenaran.
 - CMS menggunakan template terstruktur; konten draf tidak muncul pada API/website publik.
 - Pengunjung dapat membuat Booking sebagai tamu tanpa akun pelanggan; Booker mengisi data dirinya dan seluruh peserta dalam satu checkout, dengan record individual per peserta.
+- Pengunjung dapat memesan langsung produk Private Trip yang telah tersedia di katalog publik, termasuk untuk satu peserta. Permintaan tujuan khusus di luar katalog ditangani NUN melalui komunikasi langsung dan tidak memerlukan workflow quotation V1.
 - Pilihan pembayaran NUN V1 hanya FULL 100% atau DP tepat 50% dan satu kali pelunasan; pembayaran pelanggan diproses melalui Midtrans setelah merchant dan metode terkait siap.
 - Status Booking dan PaymentObligation tetap terpisah; kapasitas tidak dapat dialokasikan melebihi kuota.
 - Kebijakan pembatalan, refund, reschedule, expiry instruksi pembayaran awal, dan pelunasan H-3 diterapkan sesuai keputusan bisnis yang tercatat pada Aturan Bisnis.
