@@ -12,7 +12,7 @@ import type { TeamRepository } from '@/features/team/team-repository';
 import { ApiBlogRepository } from '@/features/blog/api-blog-repository';
 import { MockBlogRepository } from '@/features/blog/mock-blog-repository';
 import type { BlogRepository } from '@/features/blog/blog-repository';
-import { ApiWebsiteContentRepository } from '@/features/website-content/api-website-content-repository';
+import { ApiWebsiteContentRepository } from '@/modules/website-content/api';
 import { MockWebsiteContentRepository } from '@/features/website-content/mock-website-content-repository';
 import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
 
