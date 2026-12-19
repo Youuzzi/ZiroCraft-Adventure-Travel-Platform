@@ -174,7 +174,7 @@ Jika source Navigation/FAQ diubah setelah draft tersimpan, preview/publish revis
 
 Jika logo harus dapat diganti Owner dari CMS, usulan allowlist awal hanya satu role:
 
-- `SITE_BRAND_LOGO`: maksimum satu asosiasi per revision; digunakan bersama untuk Header dan Footer; asset purpose `CMS_CONTENT`; altText wajib; caption null.
+- `BRAND_LOGO`: maksimum satu asosiasi per revision; digunakan bersama untuk Header dan Footer; asset purpose `CMS_CONTENT`; altText wajib; caption null.
 
 Tidak ada role hero, gallery, banner, favicon, Open Graph, atau media lain pada SiteConfiguration V1. Jika logo tetap berupa asset statis yang dikelola melalui frontend/deployment, asosiasi SiteConfiguration tidak perlu dipakai dan allowlist media SiteConfiguration kosong. **Pilihan ini memerlukan persetujuan Owner** sebelum DTO/media validator ditetapkan.
 
@@ -230,7 +230,7 @@ Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat
 | # | Topik | Usulan dalam draft | Yang perlu disetujui |
 |---|---|---|---|
 | 1 | Snapshot V1 | Fixed schema pada §4; source Navigation/FAQ dicapture server-side ketika draft disimpan. | Struktur field dan aturan capture ini. |
-| 2 | Brand media | Satu `SITE_BRAND_LOGO` dipakai bersama Header/Footer; altText wajib. | CMS-editable logo atau tetap asset statis; jika editable, setujui role tersebut. |
+| 2 | Brand media | Satu `BRAND_LOGO` dipakai bersama Header/Footer; altText wajib. | **DISETUJUI Owner 2026-12-20:** satu asosiasi media `BRAND_LOGO` dipakai bersama Header/Footer; gunakan media runtime dan tabel revision-media yang ada, tanpa tabel/service/worker baru. |
 | 3 | FAQ destination | Fixed CMS Page template `FAQ` pada slug `faq`; title/intro berada pada Page revision, sedangkan FAQ entries hanya berasal dari published SiteConfiguration. Frontend menggabungkan kedua public read tanpa menduplikasi FAQ. | **DISETUJUI Owner 2026-12-20.** |
 | 4 | Starter pages | HOME, ABOUT, CONTACT, dan tiga POLICY pages dengan slug awal `home`, `about`, `contact`, `privacy`, `terms`, `refund`. | Slug dan konten starter final; validasi collision dengan Page yang mungkin sudah ada. |
 | 5 | Menu identity | Code `HEADER_PRIMARY` dan `FOOTER_PRIMARY`; nama tampilan Header/Footer. | Kode internal ini. |
@@ -282,3 +282,8 @@ Owner approved a fixed CMS Page template `FAQ` at the stable slug `/faq`.
 - This adds one fixed template only. No page builder, duplicate FAQ aggregate, or arbitrary layout/content schema is introduced.
 
 The existing FAQ seed content must be authored or reviewed against approved business rules. Frontend FAQ is a UI/UX and informational-depth reference only; stale DP 60%/70% statements are excluded. Payment wording must state exactly DP 50% or FULL 100%.
+
+
+## Owner approval update — brand media (2026-12-20)
+
+Owner approved one CMS-managed brand logo association using the application allowlist role `BRAND_LOGO`, shared by Header and Footer. The association is stored in the existing `site_configuration_revision_media` table and resolved through the existing `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` path. No separate Header/Footer uploads, new media table, new worker, or new media service are introduced. Publication must enforce the existing CMS media eligibility gates: purpose `CMS_CONTENT`, scan `CLEAN`, visibility `PUBLIC`, `public_delivery_blocked_at IS NULL`, no active deletion state, and current matching public variants. The logo's alt text is required and caption is null.
