@@ -19,6 +19,7 @@ export default async function PrivacyPage() {
       document={{
         title: page.content.title,
         description: page.content.intro,
+        lastUpdated: page.content.lastUpdated,
         sections: page.content.sections,
       }}
     />
