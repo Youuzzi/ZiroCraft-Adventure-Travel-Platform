@@ -69,8 +69,8 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | Article | Model schema yang tersedia untuk artikel/blog; **bukan fitur CMS/public API V1** sampai lifecycle revision dan cakupannya disetujui melalui perubahan scope |
 | ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
 | FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
-| NavigationMenu | Satu menu navigasi |
-| NavigationItem | Item mandiri dalam daftar menu datar yang merujuk URL, halaman, atau tujuan internal |
+| NavigationMenu | Kelompok menu Header atau Footer yang dikelola independen dan diproyeksikan ke satu published SiteConfiguration snapshot |
+| NavigationItem | Item mandiri dalam daftar datar; Owner dapat mengubah label/target/urutan, menambah, menonaktifkan/menyembunyikan, atau menghapus item; target internal harus Page published dan target eksternal URL absolut HTTP/HTTPS |
 | GalleryAlbum | Kumpulan media galeri |
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches |
@@ -83,6 +83,10 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan binary berkas besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
 Batas kepemilikan lintas modul: MediaModule adalah owner MediaAsset dan MediaAssetUploadIntent beserta metadata/lifecycle storage, object-version pinning, scanner, delivery, dan deletion latches. CMS hanya memiliki Page/SiteConfiguration/TeamMemberProfile/Gallery media associations dan mengakses asset melalui typed Media application ports; Catalog, Payment, Refund, dan Finance juga mempertahankan relasi domain masing-masing tanpa menulis lifecycle MediaAsset.
+
+**Header/Footer CMS lifecycle:** satu NavigationMenu untuk Header dan satu untuk Footer diprovision hanya bila belum tersedia. Provisioning idempotent dan non-destructive; setelah inisialisasi, source CMS menjadi sumber kebenaran dan bootstrap ulang tidak boleh mengubah/menghapus Owner edits. SiteConfiguration menyimpan revision snapshot gabungan Header, Footer, headerNavigation, nullable headerCta, footerNavigation, FAQ, SEO default, dan kontak/sosial publik. Public read hanya menggunakan published pointer. Target Page draft/unpublished/deleted menghasilkan HTTP 404; navigation item dengan target Page yang tidak tersedia disembunyikan dari public projection dan diberi warning di CMS tanpa menghapus source item. Item invalid yang dapat diisolasi tidak menggagalkan publish konten valid lainnya; kegagalan invariant snapshot fatal mempertahankan snapshot published lama.
+
+Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guide, Assistant, Porter, Documenter, Founder, Director, Manager, dan kategori Team Directory bukan otomatis User/Role keamanan aplikasi.
 
 ### Katalog Destinasi
 
