@@ -7,7 +7,7 @@ import type { CreateDestinationDto, CreateExperienceCategoryDto, UpdateDestinati
 
 type CatalogRow = {
   id: string; slug: string; name: string; description: string | null;
-  region?: string | null; status: string; created_at: Date; updated_at: Date;
+  region?: string | null; status: string; created_at: string; updated_at: string;
 };
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 
@@ -20,7 +20,7 @@ export class CatalogSourceService {
     const status = this.statusFilter(query.status);
     const search = this.searchFilter(query.search);
     const where = "($1::text IS NULL OR status=$1) AND ($2::text IS NULL OR slug ILIKE '%' || $2 || '%' OR name ILIKE '%' || $2 || '%' OR COALESCE(region,'') ILIKE '%' || $2 || '%')";
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,region,status,created_at,updated_at FROM destinations WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
     const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations WHERE ${where}`, status, search);
     return { items: rows.map(row => this.destinationProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
   }
@@ -30,7 +30,7 @@ export class CatalogSourceService {
     const status = this.statusFilter(query.status);
     const search = this.searchFilter(query.search);
     const where = "($1::text IS NULL OR status=$1) AND ($2::text IS NULL OR slug ILIKE '%' || $2 || '%' OR name ILIKE '%' || $2 || '%')";
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,status,created_at,updated_at FROM experience_categories WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM experience_categories WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
     const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM experience_categories WHERE ${where}`, status, search);
     return { items: rows.map(row => this.categoryProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
   }
@@ -79,8 +79,8 @@ export class CatalogSourceService {
       const executor = tx as unknown as CatalogExecutor;
       if (await this.consumeIdempotency(executor, scope, key, hash, id)) return this.loadSnapshot(executor, scope, key);
       const rows = table === 'destinations'
-        ? await tx.$queryRawUnsafe<CatalogRow[]>('INSERT INTO destinations(id,slug,name,description,region,status) VALUES($1::uuid,$2,$3,$4,$5,\'ACTIVE\') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,region,status,created_at,updated_at', id, data.slug, data.name, data.description, data.region ?? null)
-        : await tx.$queryRawUnsafe<CatalogRow[]>('INSERT INTO experience_categories(id,slug,name,description,status) VALUES($1::uuid,$2,$3,$4,\'ACTIVE\') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,status,created_at,updated_at', id, data.slug, data.name, data.description);
+        ? await tx.$queryRawUnsafe<CatalogRow[]>('INSERT INTO destinations(id,slug,name,description,region,status) VALUES($1::uuid,$2,$3,$4,$5,\'ACTIVE\') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at', id, data.slug, data.name, data.description, data.region ?? null)
+        : await tx.$queryRawUnsafe<CatalogRow[]>('INSERT INTO experience_categories(id,slug,name,description,status) VALUES($1::uuid,$2,$3,$4,\'ACTIVE\') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at', id, data.slug, data.name, data.description);
       if (!rows[0]) throw new ConflictException({ code: 'CATALOG_SLUG_CONFLICT' });
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
       await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_CREATED' : 'CATALOG_EXPERIENCE_CATEGORY_CREATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { slug: data.slug } });
@@ -106,7 +106,7 @@ export class CatalogSourceService {
     });
   }
 
-  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString() }; }
+  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }; }
   private categoryProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, status: row.status, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString() }; }
 
   private pagination(rawPage?: string, rawSize?: string) {
