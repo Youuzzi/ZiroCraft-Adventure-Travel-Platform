@@ -149,7 +149,7 @@ export class CmsStarterProvisioningService {
 
       const slugs = starterPages.map(page => page.slug);
       const pageCollisions = await tx.$queryRaw<Array<{ slug: string }>>`
-        SELECT slug FROM pages WHERE slug = ANY(${slugs}::text[])
+        SELECT slug FROM pages WHERE lower(slug) = ANY(${slugs}::text[])
       `;
       const menuCollisions = await tx.$queryRaw<Array<{ code: string }>>`
         SELECT code FROM navigation_menus WHERE code IN ('HEADER_PRIMARY', 'FOOTER_PRIMARY')
