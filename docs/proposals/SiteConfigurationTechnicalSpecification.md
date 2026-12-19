@@ -26,7 +26,7 @@ Tidak termasuk: page builder, arbitrary JSON, Article/blog, gallery publication,
 | Hak kelola menu | Owner dapat mengubah label, target, urutan, menambah, menyembunyikan/menonaktifkan, dan menghapus item. |
 | Target Navigation | `PAGE`, `URL`, atau `SYSTEM_ROUTE`; PAGE harus published; URL absolut HTTP/HTTPS; SYSTEM_ROUTE hanya key allowlisted, V1 saat ini `TRIP_CATALOG`. |
 | Header CTA | Satu CTA terpisah dan nullable; Owner dapat mengarahkannya ke halaman internal atau URL eksternal. Tidak memulai transaksi. |
-| Footer | Identitas dan deskripsi brand, Footer Navigation, kontak, sosial, tiga tautan Privacy/Terms/Refund, serta alamat fisik opsional. |
+| Footer | Identitas dan deskripsi brand, Footer Navigation, kontak, sosial, tiga tautan Privacy/Terms/Refund, serta alamat fisik opsional. Item awal Footer Navigation: Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. |
 | Kontak | WhatsApp E.164 dan email valid. Instagram/TikTok harus HTTPS pada host resmi. |
 | Publikasi | Source Navigation/FAQ tidak langsung publik. Draft → preview/validasi → publish menjadi immutable snapshot. Public API hanya membaca published snapshot. |
 | Target Page tidak tersedia | Halaman draft/unpublished/deleted menghasilkan 404. Item Navigation yang target Page-nya tidak tersedia disembunyikan dari public projection, tetap disimpan di CMS, dan diberi warning Owner. |
@@ -202,7 +202,7 @@ Header menu awal:
 4. FAQ → target FAQ page/route yang harus disahkan pada §11.
 5. Kontak → PAGE ke starter CONTACT Page.
 
-Footer navigation dan konten FAQ starter harus menggunakan daftar yang disetujui Owner. Tiga policy links menunjuk starter POLICY Pages (Privacy, Terms, Refund). Starter Page menggunakan fixed template HOME, ABOUT, CONTACT, FAQ, dan POLICY. Page FAQ memakai slug `faq` dan hanya menyimpan title/intro; daftar pertanyaan dan jawaban tetap berasal dari FAQ source snapshot SiteConfiguration. Jangan mengarahkan FAQ ke arbitrary URL atau memperluas SYSTEM_ROUTE allowlist.
+Footer navigation awal mengikuti urutan yang telah disetujui: Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. Tiga policy links menunjuk starter POLICY Pages (Privacy, Terms, Refund). Starter Page menggunakan fixed template HOME, ABOUT, CONTACT, FAQ, dan POLICY. Page FAQ memakai slug `faq` dan hanya menyimpan title/intro; daftar pertanyaan dan jawaban tetap berasal dari FAQ source snapshot SiteConfiguration. Jangan mengarahkan FAQ ke arbitrary URL atau memperluas SYSTEM_ROUTE allowlist.
 
 Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat DP 60%/70%, bertentangan dengan keputusan final pembayaran DP tepat 50% atau FULL 100%.
 
@@ -238,7 +238,7 @@ Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat
 | 3 | FAQ destination | Fixed CMS Page template `FAQ` pada slug `faq`; title/intro berada pada Page revision, sedangkan FAQ entries hanya berasal dari published SiteConfiguration. Frontend menggabungkan kedua public read tanpa menduplikasi FAQ. | **DISETUJUI Owner 2026-12-20.** |
 | 4 | Starter pages | HOME, ABOUT, CONTACT, dan tiga POLICY pages dengan slug awal `home`, `about`, `contact`, `privacy`, `terms`, `refund`. | Slug dan konten starter final; validasi collision dengan Page yang mungkin sudah ada. |
 | 5 | Menu identity | Code `HEADER_PRIMARY` dan `FOOTER_PRIMARY`; nama tampilan Header/Footer. | Kode internal ini. |
-| 6 | Footer starter menu | Isi mengikuti Footer Navigation yang telah disetujui; belum menambahkan label/target baru. | Daftar item dan urutannya. |
+| 6 | Footer starter menu | Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. | **DISETUJUI berdasarkan keputusan awal Owner 2026-12-18.** Target slug tiap Page tetap harus cocok dengan starter Page yang tersedia. |
 | 7 | Initial Header CTA | Null sampai Owner mengatur, atau default label `Hubungi Kami` → CONTACT Page. | Pilih perilaku awal. |
 | 8 | FAQ seed | Hanya FAQ yang telah disetujui dan konsisten dengan aturan DP 50%/FULL, H-3, dan refund final. | Konten FAQ starter final; tidak mengambil FAQ frontend yang stale. |
 | 9 | Provisioning trigger | Explicit installation provisioning operation, sekali setelah starter Pages siap; tidak pada API startup. | Persetujuan trigger operasional ini. |
@@ -291,3 +291,8 @@ The existing FAQ seed content must be authored or reviewed against approved busi
 ## Owner approval update — brand media (2026-12-20)
 
 Owner approved one CMS-managed brand logo association using the application allowlist role `BRAND_LOGO`, shared by Header and Footer. The association is stored in the existing `site_configuration_revision_media` table and resolved through the existing `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` path. No separate Header/Footer uploads, new media table, new worker, or new media service are introduced. Publication must enforce the existing CMS media eligibility gates: purpose `CMS_CONTENT`, scan `CLEAN`, visibility `PUBLIC`, `public_delivery_blocked_at IS NULL`, no active deletion state, and current matching public variants. The logo's alt text is required and caption is null.
+
+
+### Confirmed initial Footer Navigation (retrieved from prior Owner discussion)
+
+The initial Footer Menu item labels and order are confirmed as: **Kebijakan Privasi**, **Syarat & Ketentuan**, **Kebijakan Refund**, **Kontak**. This confirms labels/order only; target Page slugs and legal policy content remain subject to the existing starter-page reconciliation. The Header CTA is manageable and was discussed with the label “Pesan Trip”, but its initial destination was not confirmed; do not invent a target.
