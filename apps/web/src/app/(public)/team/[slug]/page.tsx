@@ -12,13 +12,13 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
 
   const sections = [
     {
-      title: 'Posisi organisasi · SAMPLE',
+      title: member.status === 'DEMO' ? 'Posisi organisasi · SAMPLE' : 'Posisi organisasi',
       icon: BriefcaseBusiness,
       values: member.organizationalRoles,
     },
-    { title: 'Peran operasional · SAMPLE', icon: UserRound, values: member.operationalRoles },
-    { title: 'Keahlian · SAMPLE', icon: BadgeCheck, values: member.skills },
-    { title: 'Bahasa · SAMPLE', icon: Languages, values: member.languages },
+    { title: member.status === 'DEMO' ? 'Peran operasional · SAMPLE' : 'Peran operasional', icon: UserRound, values: member.operationalRoles },
+    { title: member.status === 'DEMO' ? 'Keahlian · SAMPLE' : 'Keahlian', icon: BadgeCheck, values: member.skills },
+    { title: member.status === 'DEMO' ? 'Bahasa · SAMPLE' : 'Bahasa', icon: Languages, values: member.languages },
   ];
 
   return (
@@ -30,20 +30,25 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
         <ArrowLeft size={16} aria-hidden="true" /> Kembali ke tim
       </Link>
       <section className="mt-8 grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
-        <div className="flex aspect-[4/5] flex-col items-center justify-center bg-surface-muted text-ink-muted">
-          <UserRound size={54} strokeWidth={1.2} aria-hidden="true" />
-          <p className="mt-4 text-sm">Potret menunggu persetujuan</p>
+        <div className="relative flex aspect-[4/5] flex-col items-center justify-center overflow-hidden bg-surface-muted text-ink-muted">
+          {member.portraitUrl ? (
+            <img src={member.portraitUrl} alt={member.name} className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <>
+              <UserRound size={54} strokeWidth={1.2} aria-hidden="true" />
+              <p className="mt-4 text-sm">Potret belum tersedia</p>
+            </>
+          )}
         </div>
         <div>
           <p className="text-xs font-semibold text-forest">
-            Profil DEMO · bukan anggota terverifikasi
+            {member.status === 'DEMO' ? 'Profil DEMO · bukan anggota terverifikasi' : 'Profil tim NUN ADVENTURE'}
           </p>
           <h1 className="mt-4 font-editorial text-5xl font-normal leading-tight text-ink sm:text-6xl">
             {member.name}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-ink-secondary">
-            {member.description} Peran dalam data contoh ini menunjukkan bahwa satu anggota dapat
-            memiliki beberapa tanggung jawab sekaligus.
+            {member.description}
           </p>
           <div className="mt-8 divide-y divide-slate-200 border-y border-slate-300">
             {sections.map(({ title, icon: Icon, values }) => (
