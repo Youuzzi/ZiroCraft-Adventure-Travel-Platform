@@ -80,7 +80,7 @@ export class SiteConfigurationRegistry {
     this.text(seo.title, 180, 'CMS_SITE_CONFIGURATION_SEO_INVALID', true);
     this.nullableText(seo.description, 320, 'CMS_SITE_CONFIGURATION_SEO_INVALID');
     if (seo.canonicalPath !== null && (typeof seo.canonicalPath !== 'string'
-      || !/^(?:\\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/.test(seo.canonicalPath))) {
+      || !/^(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/.test(seo.canonicalPath))) {
       throw new Error('CMS_SITE_CONFIGURATION_SEO_INVALID');
     }
     if (!['index,follow', 'noindex,follow', 'noindex,nofollow'].includes(String(seo.robots))) {
