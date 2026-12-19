@@ -270,3 +270,9 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Relevant commits: workflow service `59a954e3ba76ff6accfd894261c7d329af2822db`; DTOs `3bbdc29f1e898d7622b4d1833848ba32491acb23`; controller `34334edb1ca0fbd0eb09a2ff5c5cb4dcfcef0adc`; controller cleanup `899f199dad3b1c5225724dc6b3994b6d76b8ae49`; test setup `183f5dec74197b760aa3984b77f445ea2eaa36da`; workflow tests `8c8b0882ca8b0139925b1d2f4539ba9b50a97888`.
 - **CI status:** the previous head failed three registry tests due the root canonical path case; fixed in `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. GitHub Actions has not yet reported a run for the current branch head, so this workflow slice is not CI-verified.
 - **Still pending:** draft save/source capture, initial provisioning, and PostgreSQL integration tests. The technical specification still has unresolved starter menu codes/content and initial CTA details; do not invent them or mark SiteConfiguration complete.
+
+### Owner-confirmed starter Footer menu detail (2026-12-20)
+
+- Retrieved the earlier Owner-approved Footer Navigation order: `Kebijakan Privasi`, `Syarat & Ketentuan`, `Kebijakan Refund`, `Kontak`. Recorded it in the SiteConfiguration technical specification.
+- The earlier discussion also used the manageable Header CTA label `Pesan Trip`, but did not establish its initial destination. Do not invent a PAGE/URL target. FAQ starter Q&A and policy page legal content are still not confirmed.
+- Added negative publication tests for stale expectedRevisionId and a non-PUBLIC BRAND_LOGO; both assert no publication writes and no success audit.
