@@ -544,15 +544,14 @@ Website publik menampilkan Header Navigation dan Footer Navigation sebagai dua k
 
 Bentuk API untuk memisahkan dua menu dan menyajikan CTA belum ditetapkan; frontend menggunakan hanya field yang kelak disahkan pada [Kontrak API](../api/APIContracts.md), tanpa mengarang route, target CTA, field, atau fallback.
 
-#### 13.5.1 Perilaku responsif Hybrid Navigation
+#### 13.5.1 Perilaku navigasi V1
 
-- Desktop menggunakan navigasi horizontal dan mendukung submenu/dropdown melalui pointer maupun klik.
-- Mobile menggunakan pola Hybrid C: Bottom Navigation minimalis dan app-like sebagai akses navigasi utama, dengan Explore sebagai akses ke navigasi yang lebih lengkap. Submenu menggunakan interaksi yang sesuai untuk layar sentuh, seperti accordion atau panel bertingkat; hamburger bukan pola navigasi utama dan dropdown desktop tidak dipaksakan pada layar kecil.
-- Tablet menggunakan adaptive layout berdasarkan ruang dan karakteristik perangkat.
-- Semua perangkat memakai satu sumber data navigasi dan mempertahankan struktur informasi serta tujuan yang konsisten; presentasi dan interaksi dapat berbeda menurut perangkat.
-- Interaksi harus memperhatikan aksesibilitas, keyboard, touchscreen, safe area, dan reduced-motion preference.
-
-Jumlah item Bottom Navigation, label dan ikon, bentuk Explore, animasi/gesture, kedalaman submenu, perilaku per breakpoint, dan struktur DTO/public response tetap belum ditentukan. Bagian ini tidak memilih detail tersebut.
+- Header menggunakan navbar horizontal biasa dengan daftar item datar; navbar tetap terlihat saat halaman digulir (sticky).
+- V1 tidak menyediakan submenu, dropdown, Mega Menu, accordion navigasi bertingkat, atau panel navigasi bersarang.
+- Item `Paket Trip` menuju katalog perjalanan. Open Trip, Private Trip, Camping, One Day Trip, dan kategori lain ditemukan melalui filter/pencarian di dalam katalog, bukan melalui submenu navbar.
+- CTA Header ditampilkan terpisah dari daftar navigasi dan label/tujuannya berasal dari konfigurasi CMS yang dipublikasikan.
+- Presentasi navbar pada breakpoint desktop, tablet, dan mobile dapat menyesuaikan ruang layar, tetapi tidak boleh mengubah struktur flat atau memperkenalkan hierarki item.
+- Detail visual responsif, ukuran, ikon, animasi, dan interaksi mobile ditetapkan pada fase implementasi frontend; detail tersebut tidak mengubah kontrak data CMS.
 
 #### 13.5.2 Batas CMS dan tanggung jawab frontend
 
