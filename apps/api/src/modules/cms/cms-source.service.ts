@@ -26,7 +26,8 @@ export class CmsSourceService {
     const normalized = inputs.map(x => ({ ...x, label: x.label.trim(), targetValue: x.targetValue.trim() }));
     if (normalized.some(x => !x.label || /<\/?[a-z][^>]*>/i.test(x.label))) throw new BadRequestException({ code: 'CMS_NAVIGATION_ITEM_INVALID' });
     for (const item of normalized) this.validateNavigationTarget(item.targetType, item.targetValue);
-    const requestHash = this.hash(normalized);
+    // Keep the pre-flat canonical hash for parentless requests so existing idempotency keys remain replayable.
+    const requestHash = this.hash(normalized.map(item => ({ ...item, parentId: null })));
     return this.prisma.$transaction(async tx => {
       await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${'cms.navigation:' + menuId},0))) AS lock_acquired`;
       const menu = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM navigation_menus WHERE id=${menuId}::uuid FOR UPDATE`;
