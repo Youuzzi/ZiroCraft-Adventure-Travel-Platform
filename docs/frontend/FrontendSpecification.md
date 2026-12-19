@@ -290,6 +290,8 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 
 Frontend hanya menyajikan aksi yang diizinkan oleh effective permission dari `GET /api/v1/auth/me`. Menyembunyikan tombol bukan kontrol keamanan; backend tetap memvalidasi session, status User, permission, target scope, step-up, dan state transition.
 
+Role manusia aktif V1 hanya `OWNER` dan `ADMIN`. UI grant/revoke hanya menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` hanya berasal dari bootstrap dan tidak boleh dipilih, diberikan, atau dicabut melalui UI. Finance, Content Editor, dan Operations adalah area kerja, bukan opsi role V1. Semua akun `ADMIN` menerima mapping permission yang sama; UI tidak menyediakan per-user permission override atau editor role catalog.
+
 Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memberi otorisasi implementasi runtime.
 
 ### 11.2 Prinsip integrasi bersama
@@ -367,7 +369,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 - Resend: `POST /api/v1/admin/users/{userId}/invitations/resend` dengan `reason` dan Idempotency-Key.
 - Revoke: `POST /api/v1/admin/users/{userId}/invitations/revoke` dengan `reason` dan Idempotency-Key.
 - Ketiga operasi memerlukan `identity.user.invite` dan fresh TOTP step-up. UI tidak boleh mengirim role atau arbitrary permissions pada invitation payload.
-- Role grant adalah alur terpisah. UI hanya menawarkan role yang backend izinkan melalui delegation policy; jangan menebak dari nama role.
+- Role grant adalah alur terpisah. Pada V1 UI hanya boleh menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` tidak pernah menjadi opsi grant. Jangan tampilkan Finance, Content Editor, atau Operations sebagai pilihan role.
 - Resend menggugurkan invitation outstanding sebelumnya. UI harus menampilkan hasil token/delivery secara aman tanpa pernah menampilkan token plaintext kepada Admin.
 - Invitation acceptance: penerima mengirim token dan password ke `POST /api/v1/auth/invitations/accept`. Token single-use, expiry-bound, dan email-bound. Sukses mengaktifkan User setelah password setup dan verifikasi email dalam transaksi server.
 
