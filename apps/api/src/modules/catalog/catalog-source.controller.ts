@@ -19,7 +19,12 @@ export class CatalogSourceController {
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('catalog.destination.read')
   async listDestinations(@Query('status') status: string | undefined, @Query('search') search: string | undefined, @Query('page') page: string | undefined, @Query('pageSize') pageSize: string | undefined, @Req() request: ApiRequest) {
-    const result = await this.catalog.listDestinations({ status, search, page, pageSize });
+    const result = await this.catalog.listDestinations({
+      ...(status !== undefined ? { status } : {}),
+      ...(search !== undefined ? { search } : {}),
+      ...(page !== undefined ? { page } : {}),
+      ...(pageSize !== undefined ? { pageSize } : {}),
+    });
     return { data: result.items, meta: { page: result.page, pageSize: result.pageSize, totalItems: result.total, totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId } };
   }
 
@@ -45,7 +50,12 @@ export class CatalogSourceController {
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('catalog.experience_category.read')
   async listExperienceCategories(@Query('status') status: string | undefined, @Query('search') search: string | undefined, @Query('page') page: string | undefined, @Query('pageSize') pageSize: string | undefined, @Req() request: ApiRequest) {
-    const result = await this.catalog.listExperienceCategories({ status, search, page, pageSize });
+    const result = await this.catalog.listExperienceCategories({
+      ...(status !== undefined ? { status } : {}),
+      ...(search !== undefined ? { search } : {}),
+      ...(page !== undefined ? { page } : {}),
+      ...(pageSize !== undefined ? { pageSize } : {}),
+    });
     return { data: result.items, meta: { page: result.page, pageSize: result.pageSize, totalItems: result.total, totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId } };
   }
 
