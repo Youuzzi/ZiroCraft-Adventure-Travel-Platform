@@ -1,11 +1,10 @@
 import {
-  ArgumentsHost,
   Catch,
   HttpException,
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
-import type { ExceptionFilter } from '@nestjs/common';
+import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
 type ErrorEnvelope = {
