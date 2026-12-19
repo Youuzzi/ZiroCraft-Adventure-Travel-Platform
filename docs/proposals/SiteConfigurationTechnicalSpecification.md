@@ -198,7 +198,7 @@ Header menu awal:
 4. FAQ → target FAQ page/route yang harus disahkan pada §11.
 5. Kontak → PAGE ke starter CONTACT Page.
 
-Footer navigation dan konten FAQ starter harus menggunakan daftar yang disetujui Owner. Tiga policy links menunjuk starter POLICY Pages (Privacy, Terms, Refund). Starter Page menggunakan fixed template yang sudah ada: HOME, ABOUT, CONTACT, POLICY. Template FAQ belum ada dalam `CmsTemplateRegistry`; karena FAQ saat ini merupakan source collection, route/page integration harus diputuskan sebelum provisioning. Jangan mengarahkan FAQ ke arbitrary URL atau memperluas SYSTEM_ROUTE allowlist tanpa persetujuan.
+Footer navigation dan konten FAQ starter harus menggunakan daftar yang disetujui Owner. Tiga policy links menunjuk starter POLICY Pages (Privacy, Terms, Refund). Starter Page menggunakan fixed template HOME, ABOUT, CONTACT, FAQ, dan POLICY. Page FAQ memakai slug `faq` dan hanya menyimpan title/intro; daftar pertanyaan dan jawaban tetap berasal dari FAQ source snapshot SiteConfiguration. Jangan mengarahkan FAQ ke arbitrary URL atau memperluas SYSTEM_ROUTE allowlist.
 
 Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat DP 60%/70%, bertentangan dengan keputusan final pembayaran DP tepat 50% atau FULL 100%.
 
