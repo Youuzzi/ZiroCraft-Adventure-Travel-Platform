@@ -47,7 +47,9 @@ export class CmsSourceService {
       for (let i=0;i<normalized.length;i++) {
         const item=normalized[i]!; const id=ids[i]!;
         if (item.targetType==='PAGE') {
-          const page=await tx.$queryRaw<Array<{ id:string }>>`SELECT id FROM pages WHERE slug=${item.targetValue} LIMIT 1`;
+          const page=await tx.$queryRaw<Array<{ id:string }>>`SELECT page.id FROM pages page
+            INNER JOIN page_revisions revision ON revision.id=page.published_revision_id AND revision.page_id=page.id
+            WHERE page.slug=${item.targetValue} AND page.status='PUBLISHED' AND revision.publication_state='PUBLISHED' LIMIT 1`;
           if(!page[0]) throw new BadRequestException({code:'CMS_NAVIGATION_PAGE_TARGET_INVALID'});
         }
         await tx.$executeRaw`INSERT INTO navigation_items(id,menu_id,label,target_type,target_value,sort_order,is_active)
@@ -185,9 +187,21 @@ export class CmsSourceService {
   }
 
   private validateNavigationTarget(type:string,value:string) {
-    if(type==='PAGE') { if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'}); return; }
-    try { const url=new URL(value); if(url.protocol!=='https:'||url.username||url.password||url.port) throw new Error(); }
-    catch { throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'}); }
+    if(type==='PAGE') {
+      if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'});
+      return;
+    }
+    if(type==='SYSTEM_ROUTE') {
+      if(value!=='TRIP_CATALOG') throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'});
+      return;
+    }
+    if(type!=='URL') throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'});
+    try {
+      const url=new URL(value);
+      if(!['http:','https:'].includes(url.protocol)||url.username||url.password) throw new Error();
+    } catch {
+      throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'});
+    }
   }
   private navigationProjection(x:Record<string,unknown>) { return {id:x.id,menuId:x.menu_id,label:x.label,targetType:x.target_type,targetValue:x.target_value,sortOrder:x.sort_order,isActive:x.is_active,createdAt:x.created_at,updatedAt:x.updated_at}; }
   private faqProjection(x:Record<string,unknown>) { return {id:x.id,question:x.question,answer:x.answer,category:x.category,sortOrder:x.sort_order,isPublished:x.is_published,createdAt:x.created_at,updatedAt:x.updated_at}; }

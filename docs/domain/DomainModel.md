@@ -70,7 +70,7 @@ Role aplikasi tidak sama dengan jabatan organisasi, area kerja, kategori direkto
 | ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
 | FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
 | NavigationMenu | Kelompok menu Header atau Footer yang dikelola independen dan diproyeksikan ke satu published SiteConfiguration snapshot |
-| NavigationItem | Item mandiri dalam daftar datar; Owner dapat mengubah label/target/urutan, menambah, menonaktifkan/menyembunyikan, atau menghapus item; target internal harus Page published dan target eksternal URL absolut HTTP/HTTPS |
+| NavigationItem | Item mandiri dalam daftar datar; Owner dapat mengubah label/target/urutan, menambah, menonaktifkan/menyembunyikan, atau menghapus item; target `PAGE` harus Page published, `URL` harus absolut HTTP/HTTPS, dan `SYSTEM_ROUTE` harus key yang di-allowlist (V1: `TRIP_CATALOG`) |
 | GalleryAlbum | Kumpulan media galeri |
 | GalleryItem | Media dan urutan tampil pada album |
 | MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches |
