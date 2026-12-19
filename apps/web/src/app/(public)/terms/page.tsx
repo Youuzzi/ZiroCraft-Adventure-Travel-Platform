@@ -3,6 +3,8 @@ import { ApiError } from '@/lib/api/client';
 import { PolicyStatusPage } from '@/modules/travel/policy-status-page';
 import { getPublishedPage } from '@/modules/website-content/public-legal-content';
 
+export const dynamic = 'force-dynamic';
+
 export default async function TermsPage() {
   let page: Awaited<ReturnType<typeof getPublishedPage>>;
   try {
