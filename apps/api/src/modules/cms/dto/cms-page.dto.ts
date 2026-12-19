@@ -31,8 +31,8 @@ export class CreateCmsPageDto {
   slug!: string;
 
   @IsString()
-  @Matches(/^(HOME|ABOUT|CONTACT|POLICY|TEAM_DIRECTORY)$/)
-  templateKey!: 'HOME' | 'ABOUT' | 'CONTACT' | 'POLICY' | 'TEAM_DIRECTORY';
+  @Matches(/^(HOME|ABOUT|CONTACT|FAQ|POLICY|TEAM_DIRECTORY)$/)
+  templateKey!: 'HOME' | 'ABOUT' | 'CONTACT' | 'FAQ' | 'POLICY' | 'TEAM_DIRECTORY';
 
   @IsObject()
   contentSnapshot!: Record<string, unknown>;
