@@ -119,6 +119,10 @@ Roster kru mengikuti scope sederhana §12.2.10 dan model [Model Domain](../domai
 3. Direktori Tim merupakan aggregate CMS terpisah dari CrewProfile operasional.
 4. Perubahan disimpan sebagai draf/revision; API publik hanya menyajikan published snapshot.
 5. Detail revision, media association, authorization, dan publikasi mengikuti [Kontrak API](../api/APIContracts.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), dan [Operasional Runtime](../runtime/RuntimeOperations.md).
+6. Provisioning Header/Footer hanya membuat konfigurasi dan menu awal bila belum tersedia; retry tidak membuat duplikat dan tidak pernah menimpa/menghapus perubahan Owner. Setelah provisioning, CMS menjadi sumber kebenaran.
+7. Owner dapat mengelola Header Navigation dan Footer Navigation secara independen: label, target, urutan, tambah, hide/disable, dan delete. Item selalu flat; target internal harus Page published, target eksternal URL absolut HTTP/HTTPS. CTA Header terpisah dan opsional/null.
+8. Perubahan CMS mengikuti Draft → Preview → validasi → Publish atomik. Public website hanya membaca published SiteConfiguration snapshot. Kegagalan validasi fatal tidak mengganti snapshot aktif.
+9. Page draft/unpublished/deleted menghasilkan HTTP 404 (kecuali redirect slug eksplisit yang valid). Jika target Page item navigasi tidak tersedia, item disembunyikan dari publik, tetap ada di CMS dengan warning, dan tidak dihapus otomatis. Item invalid yang dapat diisolasi tidak membatalkan publish konten lain yang valid; kegagalan schema/media/concurrency/invariant snapshot fatal tetap menggagalkan seluruh publish.
 
 ## 9. Finance
 
