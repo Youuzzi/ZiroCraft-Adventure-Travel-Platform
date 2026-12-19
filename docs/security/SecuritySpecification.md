@@ -607,7 +607,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `cms.site_configuration.read` | Membaca revision/pointer konfigurasi situs | Admin-only; draft/preview tidak public |
 | `cms.site_configuration.manage` | Mengubah/menerbitkan konfigurasi situs | Expected revision, step-up sesuai policy, audit |
 | `cms.navigation.read` | Membaca navigation source records | Tidak membaca draft/published snapshot lintas scope |
-| `cms.navigation.manage` | Mengubah menu dan item navigasi | Parent harus berada pada menu yang sama; no cycles |
+| `cms.navigation.manage` | Mengubah menu dan item navigasi datar | Item tidak memiliki parent-child; payload legacy `parentId` ditolak |
 | `cms.faq.read` | Membaca FAQ source records | Public hanya melalui published SiteConfiguration snapshot |
 | `cms.faq.manage` | Mengelola FAQ source records | Perubahan public menunggu SiteConfiguration publish |
 | `cms.gallery.read` | Membaca album/item galeri | Hanya metadata; media download tetap terpisah |

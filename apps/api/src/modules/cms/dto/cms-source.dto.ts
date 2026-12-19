@@ -3,7 +3,6 @@ import { IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLe
 
 export class NavigationItemInputDto {
   @IsOptional() @IsUUID() id?: string;
-  @IsOptional() @IsUUID() parentId?: string | null;
   @IsString() @MinLength(1) @MaxLength(160) label!: string;
   @IsString() @Matches(/^(PAGE|URL)$/) targetType!: 'PAGE' | 'URL';
   @IsString() @MinLength(1) @MaxLength(500) targetValue!: string;

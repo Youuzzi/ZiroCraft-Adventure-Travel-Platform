@@ -413,7 +413,6 @@ model NavigationMenu {
 model NavigationItem {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   menu_id String @db.Uuid
-  parent_id String? @db.Uuid
   label String @db.VarChar(160)
   target_type String @db.VarChar(32)
   target_value String @db.VarChar(500)
@@ -423,9 +422,7 @@ model NavigationItem {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_menu_id NavigationMenu @relation("R_navigation_items_menu_id", fields: [menu_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_parent_id NavigationItem? @relation("R_navigation_items_parent_id", fields: [parent_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
-  rel_navigation_items_parent_id NavigationItem[] @relation("R_navigation_items_parent_id")
   @@map("navigation_items")
 }
 
