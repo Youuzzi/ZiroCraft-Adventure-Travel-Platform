@@ -229,6 +229,13 @@ describe('SiteConfigurationService', () => {
         }])
         .mockResolvedValueOnce([{ publication_state: 'DRAFT' }])
         .mockResolvedValueOnce([
+          { id: 'menu-header', code: 'HEADER_PRIMARY' },
+          { id: 'menu-footer', code: 'FOOTER_PRIMARY' },
+        ])
+        .mockResolvedValueOnce([{ locked: 1 }])
+        .mockResolvedValueOnce([{ locked: 1 }])
+        .mockResolvedValueOnce([{ locked: 1 }])
+        .mockResolvedValueOnce([
           { code: 'HEADER_PRIMARY', label: 'Beranda', target_type: 'PAGE', target_value: 'home', sort_order: 0 },
           { code: 'FOOTER_PRIMARY', label: 'Kontak', target_type: 'PAGE', target_value: 'contact', sort_order: 0 },
         ])

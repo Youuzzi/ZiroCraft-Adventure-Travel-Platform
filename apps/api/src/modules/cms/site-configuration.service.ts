@@ -208,6 +208,31 @@ export class SiteConfigurationService {
         throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_SOURCE_REVISION_INVALID' });
       }
 
+      const menus = await tx.$queryRaw<Array<{ id: string; code: string }>>`
+        SELECT id, code FROM navigation_menus
+        WHERE code IN ('HEADER_PRIMARY', 'FOOTER_PRIMARY')
+        ORDER BY code FOR SHARE
+      `;
+      const menuByCode = new Map(menus.map(menu => [menu.code, menu.id]));
+      const headerMenuId = menuByCode.get('HEADER_PRIMARY');
+      const footerMenuId = menuByCode.get('FOOTER_PRIMARY');
+      if (!headerMenuId || !footerMenuId) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_SOURCE_MENUS_NOT_PROVISIONED' });
+      }
+      // Use the same advisory locks as CMS source mutations so the snapshot cannot mix
+      // navigation/FAQ states captured across concurrent edits.
+      for (const menuId of [headerMenuId, footerMenuId]) {
+        await tx.$queryRaw<Array<{ locked: number }>>`
+          SELECT 1::int AS locked FROM (
+            SELECT pg_advisory_xact_lock(hashtextextended(${'cms.navigation:' + menuId}, 0))
+          ) AS lock_acquired
+        `;
+      }
+      await tx.$queryRaw<Array<{ locked: number }>>`
+        SELECT 1::int AS locked FROM (
+          SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order', 0))
+        ) AS lock_acquired
+      `;
       const menuRows = await tx.$queryRaw<Array<{
         code: string; label: string | null; target_type: string | null;
         target_value: string | null; sort_order: number | null;
@@ -215,13 +240,9 @@ export class SiteConfigurationService {
         SELECT menu.code, item.label, item.target_type, item.target_value, item.sort_order
         FROM navigation_menus menu
         LEFT JOIN navigation_items item ON item.menu_id = menu.id AND item.is_active = TRUE
-        WHERE menu.code IN ('HEADER_PRIMARY', 'FOOTER_PRIMARY')
+        WHERE menu.id IN (${headerMenuId}::uuid, ${footerMenuId}::uuid)
         ORDER BY menu.code, item.sort_order, item.id
       `;
-      const menuCodes = new Set(menuRows.map(item => item.code));
-      if (!menuCodes.has('HEADER_PRIMARY') || !menuCodes.has('FOOTER_PRIMARY')) {
-        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_SOURCE_MENUS_NOT_PROVISIONED' });
-      }
       const navigation = (code: string) => menuRows
         .filter(item => item.code === code && item.label !== null)
         .map(item => ({
