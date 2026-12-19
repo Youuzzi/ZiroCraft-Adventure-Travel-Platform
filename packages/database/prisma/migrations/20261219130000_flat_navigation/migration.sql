@@ -2,7 +2,7 @@
 -- their relative sort order is retained and normalized to unique positions.
 WITH ranked_navigation AS (
   SELECT id,
-         ROW_NUMBER() OVER (PARTITION BY menu_id ORDER BY sort_order, id) - 1 AS flat_sort_order
+         (ROW_NUMBER() OVER (PARTITION BY menu_id ORDER BY sort_order, id) - 1)::integer AS flat_sort_order
   FROM navigation_items
 )
 UPDATE navigation_items AS item
