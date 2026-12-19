@@ -97,6 +97,8 @@ if ($mediaAdapter -eq 'local') {
     $root = Get-EnvValue 'MEDIA_STORAGE_ROOT'
     $baseUrl = Get-EnvValue 'MEDIA_STORAGE_PUBLIC_BASE_URL'
     $variantDb = Get-EnvValue 'MEDIA_VARIANT_DATABASE_URL'
+    $deliveryDb = Get-EnvValue 'MEDIA_DELIVERY_DATABASE_URL'
+    $publicReadDb = Get-EnvValue 'MEDIA_PUBLIC_READ_DATABASE_URL'
     $cleanupDb = Get-EnvValue 'MEDIA_CLEANUP_DATABASE_URL'
     $scannerDb = Get-EnvValue 'MEDIA_SCANNER_DATABASE_URL'
     $scannerAdapter = Get-EnvValue 'MEDIA_SCANNER_ADAPTER'
@@ -114,7 +116,7 @@ if ($mediaAdapter -eq 'local') {
     if ($scannerAdapter -eq 'http' -and $scannerDb -and $scannerGatewayUrl -and $scannerGatewayKey) {
         $scannerReady = $true
     }
-    if (-not $absoluteRoot -or -not $httpsBase -or -not $variantDb -or -not $cleanupDb
+    if (-not $absoluteRoot -or -not $httpsBase -or -not $variantDb -or -not $deliveryDb -or -not $publicReadDb -or -not $cleanupDb
         -or [System.Text.Encoding]::UTF8.GetByteCount($signingKey) -lt 32 -or -not $scannerReady) {
         Set-EnvValue 'MEDIA_STORAGE_ADAPTER' ''
         Set-EnvValue 'MEDIA_STORAGE_ROOT' ''
