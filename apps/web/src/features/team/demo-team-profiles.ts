@@ -1,0 +1,73 @@
+import type { DemoTeamProfile } from '@/features/team/team-model';
+
+const demoNote =
+  'Konten ilustratif untuk pratinjau direktori. Profil ini bukan anggota resmi dan tidak menyatakan pengalaman atau ketersediaan nyata.';
+
+// Every record is fictional sample data; replace complete records with verified team data.
+export const demoTeamProfiles: DemoTeamProfile[] = [
+  {
+    id: 'demo-guide-01',
+    slug: 'nara-demo',
+    name: 'Nara Demo',
+    operationalRoles: ['Guide', 'Assistant'],
+    organizationalRoles: ['Founder · SAMPLE'],
+    skills: ['Mountain Guide · SAMPLE', 'First Aid · SAMPLE'],
+    certifications: [],
+    languages: ['Bahasa Indonesia · SAMPLE'],
+    status: 'DEMO',
+    portraitStatus: 'PENDING_APPROVED_PORTRAIT',
+    description: demoNote,
+  },
+  {
+    id: 'demo-assistant-02',
+    slug: 'aruna-demo',
+    name: 'Aruna Demo',
+    operationalRoles: ['Assistant', 'Documenter'],
+    organizationalRoles: ['Operations · SAMPLE'],
+    skills: ['Photography · SAMPLE', 'Logistics · SAMPLE'],
+    certifications: [],
+    languages: ['Bahasa Indonesia · SAMPLE'],
+    status: 'DEMO',
+    portraitStatus: 'PENDING_APPROVED_PORTRAIT',
+    description: demoNote,
+  },
+  {
+    id: 'demo-porter-03',
+    slug: 'bima-demo',
+    name: 'Bima Demo',
+    operationalRoles: ['Porter'],
+    organizationalRoles: ['Crew · SAMPLE'],
+    skills: ['Logistics · SAMPLE'],
+    certifications: [],
+    languages: ['Bahasa Indonesia · SAMPLE'],
+    status: 'DEMO',
+    portraitStatus: 'PENDING_APPROVED_PORTRAIT',
+    description: demoNote,
+  },
+  {
+    id: 'demo-documenter-04',
+    slug: 'senja-demo',
+    name: 'Senja Demo',
+    operationalRoles: ['Documenter'],
+    organizationalRoles: ['Media · SAMPLE'],
+    skills: ['Photography · SAMPLE', 'Videography · SAMPLE'],
+    certifications: [],
+    languages: ['Bahasa Indonesia · SAMPLE'],
+    status: 'DEMO',
+    portraitStatus: 'PENDING_APPROVED_PORTRAIT',
+    description: demoNote,
+  },
+  {
+    id: 'demo-admin-05',
+    slug: 'dara-demo',
+    name: 'Dara Demo',
+    operationalRoles: ['Admin'],
+    organizationalRoles: ['Administration · SAMPLE'],
+    skills: ['Logistics · SAMPLE'],
+    certifications: [],
+    languages: ['Bahasa Indonesia · SAMPLE'],
+    status: 'DEMO',
+    portraitStatus: 'PENDING_APPROVED_PORTRAIT',
+    description: demoNote,
+  },
+];

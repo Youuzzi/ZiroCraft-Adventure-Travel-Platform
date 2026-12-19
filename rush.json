@@ -9,7 +9,9 @@
   "allowedProjectTags": [
     "backend",
     "api",
-    "database"
+    "database",
+    "frontend",
+    "web"
   ],
   "repository": {
     "url": "https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform",
@@ -32,6 +34,14 @@
       "tags": [
         "backend",
         "database"
+      ]
+    },
+    {
+      "packageName": "@zirocraft/travel-web",
+      "projectFolder": "apps/web",
+      "tags": [
+        "frontend",
+        "web"
       ]
     }
   ]

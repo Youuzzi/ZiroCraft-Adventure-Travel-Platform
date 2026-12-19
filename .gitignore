@@ -12,3 +12,7 @@ coverage/
 generated/
 src/generated/
 common/temp/
+
+# Next.js
+.next/
+out/
