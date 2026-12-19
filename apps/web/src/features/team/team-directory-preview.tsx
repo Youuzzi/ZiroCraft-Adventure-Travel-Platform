@@ -8,8 +8,12 @@ import type { DemoTeamCategory, DemoTeamProfile } from '@/features/team/team-mod
 
 export function TeamDirectoryPreview({
   profiles: demoTeamProfiles,
+  title = 'Pendamping untuk setiap langkah perjalanan.',
+  intro = 'Perjalanan didukung oleh peran operasional yang disesuaikan dengan kebutuhan rute dan rombongan. Tim akan menjelaskan susunan pendamping untuk setiap rencana perjalanan.',
 }: {
   profiles: DemoTeamProfile[];
+  title?: string;
+  intro?: string;
 }) {
   const [activeCategory, setActiveCategory] = useState<DemoTeamCategory>('Semua');
   const [query, setQuery] = useState('');
@@ -40,11 +44,10 @@ export function TeamDirectoryPreview({
               id="team-directory-heading"
               className="mt-3 font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl"
             >
-              Pendamping untuk setiap langkah perjalanan.
+              {title}
             </h2>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-ink-secondary">
-              Perjalanan didukung oleh peran operasional yang disesuaikan dengan kebutuhan rute dan
-              rombongan. Tim akan menjelaskan susunan pendamping untuk setiap rencana perjalanan.
+              {intro}
             </p>
           </div>
           <label className="relative block w-full lg:w-72">

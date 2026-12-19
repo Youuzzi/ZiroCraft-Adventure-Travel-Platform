@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api/client';
+import { ApiError, apiRequest } from '@/lib/api/client';
 import type { DemoTeamProfile, OperationalTeamRole } from '@/features/team/team-model';
 import type { TeamRepository } from '@/features/team/team-repository';
 
@@ -90,7 +90,7 @@ export class ApiTeamRepository implements TeamRepository {
       );
       return toProfile(result.data);
     } catch (error) {
-      if (error instanceof Error && 'status' in error && error.status === 404) return null;
+      if (error instanceof ApiError && error.status === 404) return null;
       throw error;
     }
   }
