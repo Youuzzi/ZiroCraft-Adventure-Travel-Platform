@@ -139,6 +139,20 @@ export function CmsContentEditor() {
     return values.some((value) => /\[(Tanggal publikasi|Nomor resmi|Email resmi)\]/i.test(value));
   }, [lastUpdated, sections]);
 
+  async function provisionStarter() {
+    setSaving(true);
+    setMessage('');
+    try {
+      await apiRequest<Envelope<{ provisioned: boolean }>>('/admin/cms/site-configuration/provision', { method: 'POST' });
+      await loadAll();
+      setMessage('Konten awal CMS berhasil disiapkan sebagai draft. Periksa dan lengkapi informasi sebelum publikasi.');
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function updateSection(index: number, field: keyof PolicySection, value: string) {
     setSections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item));
   }
@@ -240,7 +254,7 @@ export function CmsContentEditor() {
       } else {
         await apiRequest<Envelope<Faq>>('/admin/cms/faqs', {
           method: 'POST', headers,
-          body: JSON.stringify({ question: faqForm.question.trim(), answer: faqForm.answer.trim(), category: faqForm.category.trim() || null, sortOrder: faqs.length, isPublished: faqForm.isPublished }),
+          body: JSON.stringify({ question: faqForm.question.trim(), answer: faqForm.answer.trim(), category: faqForm.category.trim() || null, sortOrder: Math.max(-1, ...faqs.map((item) => item.sortOrder)) + 1, isPublished: faqForm.isPublished }),
         });
       }
       await loadAll();
@@ -296,6 +310,8 @@ export function CmsContentEditor() {
       </div>
 
       {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">{message}</p> : null}
+
+      {pages.length === 0 ? <div className="border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-900">CMS belum disiapkan</h2><p className="mt-2 text-sm leading-6 text-slate-600">Provisioning hanya membuat halaman awal dan konfigurasi sebagai draft. Tindakan ini tidak menerbitkan konten.</p><Button type="button" disabled={saving} onClick={() => void provisionStarter()} className="mt-4">Siapkan konten awal CMS</Button></div> : null}
 
       {tab === 'pages' ? (
         <div className="space-y-5">
