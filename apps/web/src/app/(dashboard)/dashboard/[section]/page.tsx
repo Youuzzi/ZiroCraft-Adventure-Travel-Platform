@@ -81,7 +81,32 @@ export default async function DashboardSectionPage({
   if (sectionKey === 'packages') return <PackageManagementView />;
   if (sectionKey === 'destinations') return <DestinationManagementView />;
 
-  const section = sections[sectionKey as keyof typeof sections];
+  const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+  if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
+    return (
+      <DashboardPreviewTable
+        section={{
+          title: sectionKey === 'packages' ? 'Paket perjalanan' : 'Destinasi',
+          description: 'API katalog untuk domain ini belum tersedia. Tidak ada fixture yang ditampilkan atau dapat diubah.',
+          emptyMessage: 'Belum ada data dari backend.',
+        }}
+        rows={[]}
+      />
+    );
+  }
+
+  const baseSection = sections[sectionKey as keyof typeof sections];
+  const section = apiMode
+    ? {
+        ...baseSection,
+        title: sectionKey === 'team' ? 'Tim dan crew' : baseSection.title,
+        description:
+          sectionKey === 'team'
+            ? 'Profil terpublikasi dibaca dari backend. Pengelolaan draft dan publikasi belum tersedia di UI.'
+            : 'API domain ini belum tersedia. Tidak ada data simulasi yang ditampilkan.',
+        emptyMessage: 'Belum ada data backend untuk ditampilkan.',
+      }
+    : baseSection;
   const rows = await getDashboardPreviewRows(sectionKey);
 
   return <DashboardPreviewTable section={section} rows={rows} />;

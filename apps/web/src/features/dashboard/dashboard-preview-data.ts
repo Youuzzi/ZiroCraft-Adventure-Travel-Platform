@@ -19,6 +19,8 @@ const bookingFixtures = [
 ];
 
 export async function getDashboardPreviewRows(section: string): Promise<DashboardPreviewRow[]> {
+  const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+  if (apiMode && (section === 'bookings' || section === 'customers')) return [];
   if (section === 'packages') {
     return (await getPackageRepository().getAll()).map((tripPackage) => ({
       id: tripPackage.id,

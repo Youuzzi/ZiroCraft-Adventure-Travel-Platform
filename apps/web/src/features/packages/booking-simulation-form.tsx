@@ -54,6 +54,19 @@ export function BookingSimulationForm({
   const amountDue =
     lineTotal === null ? null : paymentPlan === 'DEPOSIT' ? Math.ceil(lineTotal / 2) : lineTotal;
 
+  if (process.env.NEXT_PUBLIC_DATA_MODE === 'api') {
+    return (
+      <section className="border border-slate-300 bg-white p-5 sm:p-8">
+        <p className="text-xs font-semibold text-forest">BOOKING BELUM TERSEDIA</p>
+        <h2 className="mt-2 font-editorial text-3xl text-ink">Pemesanan online sedang disiapkan.</h2>
+        <p className="mt-3 text-sm leading-6 text-ink-secondary">
+          Form simulasi tidak ditampilkan pada mode operasional. Booking akan diaktifkan setelah katalog, jadwal, ketersediaan, dan kontrak pembayaran backend siap.
+        </p>
+        <Link href="/contact" className={buttonStyles({ className: 'mt-6' })}>Hubungi tim NUN ADVENTURE</Link>
+      </section>
+    );
+  }
+
   function handlePackageChange(slug: string) {
     setPackageSlug(slug);
     const nextPackage = packages.find((item) => item.slug === slug);

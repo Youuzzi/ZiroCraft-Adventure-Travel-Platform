@@ -7,6 +7,7 @@ import { getTeamRepository } from '@/features/team/team-provider';
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
+  const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   const [packages, destinations, profiles] = await Promise.all([
     getPackageRepository().getAll(),
     getDestinationRepository().getAll(),
@@ -17,28 +18,28 @@ export default async function DashboardPage() {
     {
       label: 'Paket perjalanan',
       value: packages.length,
-      detail: 'Semua data berlabel SAMPLE',
+      detail: apiMode ? 'API katalog belum tersedia' : 'Semua data berlabel SAMPLE',
       icon: Compass,
       href: '/dashboard/packages',
     },
     {
       label: 'Destinasi',
       value: destinations.length,
-      detail: 'Fixture katalog publik',
+      detail: apiMode ? 'API katalog belum tersedia' : 'Fixture katalog publik',
       icon: MapPinned,
       href: '/dashboard/destinations',
     },
     {
       label: 'Profil tim',
       value: profiles.length,
-      detail: 'Anggota fiktif · DEMO',
+      detail: apiMode ? 'Profil terpublikasi dari backend' : 'Anggota fiktif · DEMO',
       icon: UsersRound,
       href: '/dashboard/team',
     },
     {
       label: 'Konten homepage',
-      value: 1,
-      detail: 'Konten editorial · SAMPLE',
+      value: apiMode ? 'CMS' : 1,
+      detail: apiMode ? 'Konten dibaca dari halaman HOME' : 'Konten editorial · SAMPLE',
       icon: FileText,
       href: '/dashboard/content',
     },
@@ -61,28 +62,30 @@ export default async function DashboardPage() {
       detail: 'Belum ada data operasional untuk ditampilkan',
     },
     { label: 'Finance', href: '/dashboard/finance', detail: 'Nilai transaksi tidak disimulasikan' },
-  ];
+  ].filter((item) => !apiMode || item.href !== '/dashboard/bookings');
 
   return (
     <div className="space-y-8">
       <section className="flex flex-col justify-between gap-5 border-b border-slate-300 pb-7 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-forest">Ruang kerja · DEMO</p>
+          <p className="text-sm font-medium text-forest">{apiMode ? 'Ruang kerja · ADMIN' : 'Ruang kerja · DEMO'}</p>
           <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">NUN ADVENTURE</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
-            Sesi admin pratinjau lokal aktif. Data operasional belum tersambung ke backend.
+            {apiMode
+              ? 'Sesi backend terverifikasi. Modul katalog, booking, jadwal, dan pembayaran menunggu API domain terkait.'
+              : 'Sesi admin pratinjau lokal aktif. Data operasional belum tersambung ke backend.'}
           </p>
         </div>
         <Link
-          href="/dashboard/packages"
+          href={apiMode ? '/dashboard/team' : '/dashboard/packages'}
           className="inline-flex min-h-11 items-center justify-center gap-2 bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          Buka katalog demo <ArrowRight size={16} aria-hidden="true" />
+          {apiMode ? 'Lihat direktori tim' : 'Buka katalog demo'} <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>
 
       <section
-        aria-label="Jumlah fixture demo"
+        aria-label={apiMode ? 'Status integrasi modul' : 'Jumlah fixture demo'}
         className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
       >
         {previewCounts.map(({ label, value, detail, icon: Icon, href }) => (
@@ -104,7 +107,7 @@ export default async function DashboardPage() {
       <section className="grid gap-8 border-t border-slate-300 pt-6 xl:grid-cols-[1.2fr_0.8fr]">
         <div>
           <p className="text-sm font-medium text-forest">Modul workspace</p>
-          <h2 className="mt-2 font-editorial text-2xl text-ink">Data pratinjau yang tersedia.</h2>
+          <h2 className="mt-2 font-editorial text-2xl text-ink">{apiMode ? 'Status integrasi modul.' : 'Data pratinjau yang tersedia.'}</h2>
           <div className="mt-5 divide-y divide-slate-200 border-y border-slate-200">
             {overviewLinks.map((item) => (
               <Link
@@ -127,12 +130,12 @@ export default async function DashboardPage() {
         </div>
 
         <aside className="border-l-2 border-accent bg-surface p-5 sm:p-6">
-          <p className="text-xs font-semibold text-forest">Preview only</p>
-          <h2 className="mt-2 font-editorial text-2xl text-ink">Belum ada tindakan operasional.</h2>
+          <p className="text-xs font-semibold text-forest">{apiMode ? 'Integrasi bertahap' : 'Preview only'}</p>
+          <h2 className="mt-2 font-editorial text-2xl text-ink">{apiMode ? 'Modul operasional belum tersedia.' : 'Belum ada tindakan operasional.'}</h2>
           <p className="mt-3 text-sm leading-6 text-ink-secondary">
-            Halaman ini tidak dapat membuat atau mengubah paket, mengonfirmasi booking, menetapkan
-            crew, mengelola jadwal, atau mencatat pembayaran. Semua hitungan di atas berasal dari
-            fixture frontend.
+            {apiMode
+              ? 'Frontend tidak membuat transaksi atau data contoh. Katalog, booking, jadwal, pelanggan, dan pembayaran baru akan aktif setelah endpoint backend masing-masing tersedia.'
+              : 'Halaman ini tidak dapat membuat atau mengubah paket, mengonfirmasi booking, menetapkan crew, mengelola jadwal, atau mencatat pembayaran. Semua hitungan di atas berasal dari fixture frontend.'}
           </p>
         </aside>
       </section>
