@@ -275,7 +275,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Merchant identity dan settlement account Midtrans adalah milik Owner. Pendaftaran/verifikasi merchant menggunakan identitas dan dokumen usaha Owner; rekening settlement menggunakan rekening atas nama Owner.
 - Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati. Metode yang dapat digunakan mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN; biaya transaksi/provider ditanggung NUN. Metode tidak boleh ditampilkan sebagai aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Domain dan hosting berada di luar harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN. Domain resmi final dikonfirmasi pada onboarding deployment.
-- Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure hanya menjadi referensi arah UI/UX, bukan sumber konten atau identitas NUN.
+- Identitas brand final, logo, foto, dan aset brand dikumpulkan sebagai materi onboarding. Tiga Dewa Adventure menjadi referensi utama kesederhanaan dan kemudahan penggunaan; ISE Travel menjadi referensi pelengkap kualitas visual, storytelling, dan komposisi editorial. Keduanya bukan sumber konten atau identitas NUN dan tidak boleh disalin.
 - Materi konten dan aset brand diserahkan NUN saat onboarding; pembagian tanggung jawab pengelolaan konten setelah handoff mengikuti §12.2.2.
 - Alamat publik NUN belum dikonfirmasi dan tidak boleh ditampilkan sebagai alamat resmi sebelum Owner menyetujuinya.
 
