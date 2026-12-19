@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
+  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { auditRequestContext } from '../../../common/request-context.js';
@@ -32,6 +32,7 @@ export class CrewProfilesController {
 
 
   @Get(':crewProfileId/private-contact')
+  @Header('Cache-Control', 'no-store')
   @RequirePermissions('crew.pii.read')
   privateContact(
     @Param('crewProfileId', ParseUUIDPipe) id: string,
