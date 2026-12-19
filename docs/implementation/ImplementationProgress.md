@@ -234,3 +234,11 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - CI run #50519112718 is running against exact test/source commit `4745cd6b19fa42ba411b93a5be528d86ca16678e`; no success claim until completed.
 - Proposal alignment commit: `0daf0beb464ae2fa4da53b98db2def08251a3e98`.
 - This slice does not yet implement SiteConfiguration revision/publication endpoints, FAQ provisioning, or frontend consumption. Frontend FAQ remains static until the backend public contracts are implemented and verified.
+
+## 4. Approved SiteConfiguration V1 decisions (2026-12-20)
+
+- SiteConfiguration is the single publication boundary for public Header/Footer navigation, Header CTA, FAQ content, global SEO defaults, contact, social links, and brand identity.
+- Header and Footer share one brand-logo media association with application allowlist role `BRAND_LOGO`; do not create separate Header/Footer logo uploads, a new media table, or a media service/worker.
+- The association belongs to a SiteConfiguration revision and resolves only through the existing media delivery path. Publication requires the referenced CMS media asset to be `CLEAN`, `PUBLIC`, and have `public_delivery_blocked_at IS NULL`; required public variants must match the current asset version/checksum.
+- Fixed snapshot schema remains `schemaVersion: 1`. Provisioning is explicit, one-time, transactional, idempotent, and a no-op when PRIMARY already exists; it must not recreate removed starter content or overwrite Owner edits.
+- Header/Footer each use one flat menu. The only V1 `SYSTEM_ROUTE` is `TRIP_CATALOG`. FAQ page template `FAQ` at `/faq` renders FAQ entries from the published SiteConfiguration snapshot only; do not duplicate FAQ content in PageRevision or revive legacy frontend FAQ business rules.
