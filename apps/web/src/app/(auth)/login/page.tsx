@@ -128,7 +128,9 @@ export default function LoginPage() {
 
   const description =
     phase === 'challenge'
-      ? 'Masukkan kode enam digit dari aplikasi authenticator.'
+      ? challengeMethod === 'totp'
+        ? 'Masukkan kode enam digit dari aplikasi authenticator.'
+        : 'Masukkan salah satu kode pemulihan yang telah disimpan.'
       : phase === 'enroll'
         ? 'Tambahkan NUN ADVENTURE ke aplikasi authenticator menggunakan kunci berikut.'
         : phase === 'recovery'
