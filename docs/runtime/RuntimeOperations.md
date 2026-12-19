@@ -470,9 +470,9 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 
 #### Provisioning menu awal
 
-Saat instalasi/bootstrap, sistem menyediakan tepat satu Header Menu (`code=HEADER`) dan satu Footer Menu (`code=FOOTER`) beserta starter items. Header starter labels: Beranda, Tentang Kami, Paket Trip, FAQ, Kontak. Footer starter labels: Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. Starter items adalah nilai awal yang dapat diedit Owner; target internal hanya diaktifkan/ditampilkan bila Page tujuan telah published.
+Saat instalasi/bootstrap, jika SiteConfiguration PRIMARY belum ada, sistem membuat SiteConfiguration, tepat satu Header Menu (`code=HEADER`), satu Footer Menu (`code=FOOTER`), dan seluruh starter items berikut dalam satu transaksi atomik. Header starter labels: Beranda, Tentang Kami, Paket Trip, FAQ, Kontak. Footer starter labels: Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. Starter items adalah nilai awal yang dapat diedit Owner; target internal hanya ditampilkan bila Page tujuan telah published.
 
-Provisioning bersifat idempotent dan create-only: buat konfigurasi/menu/item default yang belum ada, jangan membuat duplikat, jangan update label/target/order/status item yang sudah ada, dan jangan menghapus item Owner. Provisioning ulang tidak pernah mengembalikan data ke default. Setelah provisioning pertama, CMS menjadi sumber kebenaran. Menu yang telah tersedia dikelola Owner secara independen; perubahan source hanya menjadi public melalui SiteConfiguration draft/preview/publish snapshot. Perilaku provisioning dan missing-target tidak lagi menunggu keputusan Owner.
+Jika SiteConfiguration PRIMARY sudah ada, provisioning langsung no-op. Tidak ada reseed, repair, re-add default item yang dihapus Owner, update label/target/order/status, atau penghapusan item. Dengan demikian retry tidak mengembalikan data ke default. Setelah provisioning pertama, CMS menjadi sumber kebenaran. Menu dikelola Owner secara independen; perubahan source hanya menjadi public melalui SiteConfiguration draft/preview/publish snapshot.
 
 #### 3.4.1 Kontak resmi dan tautan sosial
 
