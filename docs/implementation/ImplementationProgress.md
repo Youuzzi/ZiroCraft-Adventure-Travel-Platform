@@ -211,3 +211,16 @@ Belum ada runtime SiteConfiguration yang diimplementasikan. Keputusan terbuka me
 Owner approved the baseline direction: fixed `schemaVersion: 1` snapshot; exactly one Header and one Footer menu; navigation targets `PAGE`, `URL`, and allowlisted `SYSTEM_ROUTE=TRIP_CATALOG`; FAQ starter content follows the approved business rules; reuse an existing media `usageRole` only if compatible and never invent one; explicit one-time transactional provisioning, retry no-op, no startup auto-provisioning, and no reseeding/overwriting Owner changes. Frontend is a UI/UX and content-depth reference only; its business logic is not authoritative. Payment remains DP exactly 50% or FULL 100%; stale frontend DP 60%/70% FAQ copy is excluded.
 
 Remaining work is engineering reconciliation, not reopening these decisions: resolve FAQ destination against the fixed CMS Page templates, inspect existing starter Page prerequisites and Footer source contract, determine whether any SiteConfiguration media association is actually needed, and complete the exact DTO/validator from the signed-off API contract. Do not create new media usage roles or expand SYSTEM_ROUTE allowlist. Runtime remains unimplemented until these checks are complete.
+
+## SiteConfiguration FAQ Page decision — 2026-12-20
+
+- Owner approved the fixed CMS Page template `FAQ` at slug `faq`.
+- Page revision owns only page-level `title` and optional `intro`; it does not duplicate FAQ questions/answers.
+- FAQ entries remain in FAQ source records and are exposed publicly only through the published SiteConfiguration snapshot.
+- Public page composition: `GET /public/pages/faq` supplies page title/intro; `GET /public/site` supplies published `faqs[]`. Frontend must not read FAQ source records.
+- Header/Footer FAQ navigation uses `PAGE` target slug `faq`; no new `SYSTEM_ROUTE` key.
+- Initial provisioning creates the FAQ Page with starter content. Provisioning retry after PRIMARY exists remains a no-op and never recreates an intentionally deleted Page.
+- Canonical contract update: `docs/api/APIContracts.md`; technical decision record: `docs/proposals/SiteConfigurationTechnicalSpecification.md`.
+- Documentation commits: `26f221e788c23755983f1d13e83a8ef199dfb0c9` and `e6546d80a26a0022347a69695c970da5f84be0ff`. CI result for these exact commits is pending verification.
+- Scope boundary: frontend contributes UI/UX and informational depth only. Existing frontend FAQ wording with DP 60%/70% is stale and excluded; approved payment choices remain DP 50% or FULL 100%.
+- Runtime implementation remains not started until remaining provisioning details are reconciled with the canonical contracts and existing schema.
