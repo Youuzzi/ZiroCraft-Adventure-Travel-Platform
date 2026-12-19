@@ -362,7 +362,7 @@ export function CmsContentEditor() {
             {faqs.map((faq) => (
               <button key={faq.id} type="button" onClick={() => chooseFaq(faq)} className={`block w-full border p-4 text-left ${selectedFaqId === faq.id ? 'border-forest bg-forest/5' : 'border-slate-200 bg-white'}`}>
                 <span className="block text-sm font-medium text-slate-900">{faq.question}</span>
-                <span className="mt-2 block text-xs text-slate-500">{faq.category ?? 'Tanpa kategori'} · {faq.is_published ? 'Aktif' : 'Tidak ditampilkan'}</span>
+                <span className="mt-2 block text-xs text-slate-500">{faq.category ?? 'Tanpa kategori'} · {faq.isPublished ? 'Aktif' : 'Tidak ditampilkan'}</span>
               </button>
             ))}
             <Button type="button" variant="secondary" disabled={saving || !faqs.length} onClick={() => void publishFaqSnapshot()}>Terapkan FAQ ke website</Button>
