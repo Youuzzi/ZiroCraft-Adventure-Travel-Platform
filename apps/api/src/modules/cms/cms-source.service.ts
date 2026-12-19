@@ -32,7 +32,8 @@ export class CmsSourceService {
       const menu = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM navigation_menus WHERE id=${menuId}::uuid FOR UPDATE`;
       if (!menu[0]) throw new NotFoundException({ code: 'CMS_NAVIGATION_MENU_NOT_FOUND' });
       if (await this.consumeIdempotency(tx, `cms.navigation.replace:${actor}:${menuId}`, key, requestHash, menuId)) {
-        return this.loadResponseSnapshot<Array<Record<string,unknown>>>(tx,`cms.navigation.replace:${actor}:${menuId}`,key);
+        const snapshot=await this.loadResponseSnapshot<Array<Record<string,unknown>>>(tx,`cms.navigation.replace:${actor}:${menuId}`,key);
+        return snapshot.map(item=>Object.fromEntries(Object.entries(item).filter(([field])=>field!=='parentId')));
       }
       const idsToKeep=normalized.flatMap(x=>x.id?[x.id]:[]);
       if(idsToKeep.length) {
