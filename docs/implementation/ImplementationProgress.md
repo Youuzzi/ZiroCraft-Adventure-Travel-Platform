@@ -306,3 +306,15 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - A prior DRAFT revision is marked SUPERSEDED; published pointer/status are not changed. A stale expected revision causes a conflict before source reads or writes.
 - Source menu codes are treated as stable internal identifiers `HEADER_PRIMARY` and `FOOTER_PRIMARY`; initial provisioning must create them exactly once. The endpoint returns an explicit not-provisioned conflict until that prerequisite exists.
 - Unit tests cover source capture/new revision and stale revision rejection. PostgreSQL integration and CI for this exact commit remain pending; this is not yet local-runtime or production evidence.
+
+
+### Frontend FAQ and policy pages — CMS integration in progress (2026-12-20)
+
+- Added a public content reader for the existing published CMS endpoints: `GET /public/pages/:slug` and `GET /public/site`.
+- Replaced the hard-coded public FAQ with the fixed FAQ Page metadata (`/public/pages/faq`) plus published SiteConfiguration `faqs[]` (`/public/site`). The frontend no longer carries the stale FAQ payment wording (DP 60%/70%) or duplicates FAQ source content in the Page.
+- FAQ entries whose question concerns refund/cancellation link to the dedicated `/refund` policy page.
+- Replaced hard-coded Privacy, Terms, and Refund page content with published CMS POLICY Page reads using slugs `privacy`, `terms`, and `refund`. The shared policy renderer now supports optional intro/date metadata and preserves line breaks in section bodies.
+- This is consumer integration only. It does not seed or publish the approved legal text, create starter FAQ source records, provision the three POLICY Pages, or provide a CMS editing UI. Until those Pages and SiteConfiguration are provisioned and published, the frontend correctly returns not-found rather than presenting stale hard-coded content.
+- Source commits: public reader `1e9f4b631810068499b973685451d312be77a51e`; FAQ `9b81c9997c96b825605a1d5d670435f2aa70050f` / typing correction `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; policy renderer `17a304f217a17c1881c75772af486fb2f0711afe`; Refund `bbb8f952598e4036d4160c1e7e6b1041fc0b012d`; Terms `ec54ebf9d4ed9900d87bb8c697c0e091089b6e33`; Privacy `3713768c2db9b159ac19bbd976bbade4a83b854e`.
+- CI run #50532866123 is pending for exact head `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; do not claim validation until it completes.
+- Next dependency: implement and test explicit, transactional, one-time CMS starter provisioning for the FAQ Page, three POLICY Pages, initial FAQ source records, Header/Footer navigation, and SiteConfiguration PRIMARY, without overwriting existing Owner content. Then add final approved FAQ/policy copy to the seed, reconcile placeholder publication date and official contact details, and verify through public endpoints.
