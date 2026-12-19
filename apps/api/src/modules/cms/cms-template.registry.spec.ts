@@ -32,6 +32,14 @@ describe('CmsTemplateRegistry', () => {
     }))).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
   });
 
+  it('validates FAQ page metadata without duplicating FAQ entries', () => {
+    const snapshot = envelope({ title: 'Pertanyaan Umum', intro: 'Informasi sebelum merencanakan perjalanan.' });
+    expect(registry.validate('FAQ', snapshot)).toEqual(snapshot);
+    expect(() => registry.validate('FAQ', envelope({
+      title: 'Pertanyaan Umum', faqs: [{ question: 'DP?', answer: '50%' }],
+    }))).toThrow('CMS_PAGE_CONTENT_FIELD_INVALID');
+  });
+
   it('validates ordered fixed POLICY sections', () => {
     const snapshot = envelope({
       title: 'Kebijakan Privasi',
