@@ -210,7 +210,7 @@ export default function LoginPage() {
                   onChange={(event) =>
                     setCode(
                       challengeMethod === 'totp'
-                        ? event.target.value.replace(/\\D/g, '').slice(0, 6)
+                        ? event.target.value.replace(/\D/g, '').slice(0, 6)
                         : event.target.value.slice(0, 40),
                     )
                   }
