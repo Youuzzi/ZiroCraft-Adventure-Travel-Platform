@@ -63,7 +63,7 @@ describe('SiteConfigurationService', () => {
   it('does not expose draft or unpublished SiteConfiguration snapshots', async () => {
     const prisma = { $queryRaw: vi.fn().mockResolvedValue([]) } as unknown as PrismaService;
     const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
-    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry());
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), { record: vi.fn() } as unknown as AuditService);
 
     await expect(service.getPublic()).rejects.toBeInstanceOf(NotFoundException);
     expect(media.resolveCmsSiteConfigurationMedia).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('SiteConfigurationService', () => {
       }]);
     const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
     const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
-    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry());
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), { record: vi.fn() } as unknown as AuditService);
 
     const result = await service.getAdmin();
 
