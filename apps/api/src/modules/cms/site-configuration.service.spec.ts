@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
 import type { MediaDeliveryService } from '../media/media-delivery.service.js';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
@@ -164,6 +164,60 @@ describe('SiteConfigurationService', () => {
     expect(result).toEqual({ revisionId: 'revision-1', status: 'UNPUBLISHED' });
     expect(tx.$executeRaw).toHaveBeenCalledOnce();
     expect(audit.record).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a stale draft pointer without mutating publication state', async () => {
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValueOnce([{
+        id: 'owner-1', current_draft_revision_id: 'newer-revision', published_revision_id: null,
+      }]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+    } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+
+    await expect(service.publish('stale-revision', 'user-1', {
+      requestId: 'request-1',
+    })).rejects.toBeInstanceOf(ConflictException);
+
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('blocks publication when the associated brand logo is not publicly eligible', async () => {
+    const tx = {
+      $queryRaw: vi.fn()
+        .mockResolvedValueOnce([{
+          id: 'owner-1', current_draft_revision_id: 'revision-1', published_revision_id: null,
+        }])
+        .mockResolvedValueOnce([{ content_snapshot: publishedSnapshot() }])
+        .mockResolvedValueOnce([{ slug: 'privacy' }, { slug: 'terms' }, { slug: 'refund' }])
+        .mockResolvedValueOnce([{
+          usage_role: 'BRAND_LOGO', alt_text: 'Logo NUN ADVENTURE',
+          purpose: 'CMS_CONTENT', scan_status: 'CLEAN', visibility: 'PRIVATE',
+          public_delivery_blocked_at: null, storage_object_version: 'v1',
+          storage_delete_reserved_at: null, storage_delete_started_at: null, storage_deleted_at: null,
+          thumbnail_ready: true, display_ready: true,
+        }]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+    } as unknown as PrismaService;
+    const media = { resolveCmsSiteConfigurationMedia: vi.fn() } as unknown as MediaDeliveryService;
+    const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+    const service = new SiteConfigurationService(prisma, media, new SiteConfigurationRegistry(), audit);
+
+    await expect(service.publish('revision-1', 'user-1', {
+      requestId: 'request-1',
+    })).rejects.toBeInstanceOf(ConflictException);
+
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
 });
