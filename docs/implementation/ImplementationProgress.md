@@ -332,3 +332,14 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Added unit coverage for provisioning no-op, atomic starter creation path, collision abort, and policy publication-date validation.
 - Provisioning implementation commit: `e128b5c0d5af7ec15226a79492115e0e2d6d8e36`; API contract documentation commit: `4f1e26b61c396aae1f1d010593feeaa9fe64ec8e`. CI run #50533772204 was pending for the API-contract commit at checkpoint time; no CI success is claimed here.
 - Remaining: inspect CI results; verify provisioning and CMS Page/SiteConfiguration publication against PostgreSQL; reconcile public Home/About/Contact destinations (not created by this provisioning slice) before expecting all initial navigation targets to appear; replace legal placeholders; then verify public FAQ and policy routes from published API responses.
+
+
+## 14. CMS Admin — FAQ dan halaman kebijakan
+
+| Workstream | Status | Evidence | Batas klaim |
+|---|---|---|---|
+| CMS Admin FAQ & Policy editor | IMPLEMENTED ON PR — CI PENDING | PR #159, branch `feat/frontend-rush-integration`; UI editor ditambahkan pada `apps/web/src/modules/website-content/cms-content-editor.tsx`, route `/dashboard/cms`, dan navigasi dashboard. Commit implementasi editor: `530521904923f861cb1deac8ab203e414ac1fa18`; penyesuaian kontrak API dan halaman FAQ berlanjut hingga commit `f48f57ca3bd6cf6a364b9af07e4478052ff32946`. | Belum membuktikan browser acceptance atau deployment. CI terbaru saat checkpoint masih queued pada commit tersebut; verifikasi akhir harus mengikuti exact head terbaru. |
+| FAQ | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI membaca dan mengubah FAQ melalui endpoint admin yang tersedia; snapshot SiteConfiguration dapat disimpan dan dipublikasikan setelah perubahan FAQ. | Tidak ada FAQ yang diubah atau dipublikasikan pada environment klien oleh pekerjaan ini. |
+| Halaman FAQ dan kebijakan | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI mengedit draft halaman FAQ, Refund, Terms, dan Privacy; save draft, publish, serta unpublish menggunakan API yang sudah tersedia. Publish halaman mengikuti MFA step-up. | Tidak ada halaman yang diterbitkan. Placeholder tanggal publikasi, nomor resmi, dan email resmi tetap harus diganti sebelum kebijakan dapat dipublikasikan. |
+| Starter CMS provisioning | UI AVAILABLE ON PR — NOT EXECUTED | Tombol provisioning eksplisit memanggil endpoint satu kali yang sudah tersedia; hasil provisioning tetap DRAFT. | Tidak menjalankan provisioning, tidak membuat akun Owner, tidak melakukan publikasi, dan tidak mengubah data deployment. |
+| Dashboard routing | IMPLEMENTED ON PR — CI PENDING | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 tetap Draft/Open dan belum digabung ke `main`. |
