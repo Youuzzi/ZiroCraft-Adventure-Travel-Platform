@@ -36,14 +36,14 @@ describe('CatalogSourceService input boundaries', () => {
   });
 
   it('uses parameterized filters and returns a paginated destination projection', async () => {
-    const now = new Date('2026-12-20T10:00:00.000Z');
+    const now = '2026-12-20T10:00:00.000000Z';
     const query = vi.fn()
       .mockResolvedValueOnce([{ id: 'destination-id', slug: 'rinjani', name: 'Rinjani', description: null, region: 'Lombok', status: 'ACTIVE', created_at: now, updated_at: now }])
       .mockResolvedValueOnce([{ total: 1n }]);
     const service = new CatalogSourceService({ $queryRawUnsafe: query } as never, {} as never);
     const result = await service.listDestinations({ status: 'ACTIVE', search: 'Rinjani', page: '1', pageSize: '10' });
     expect(result).toEqual({
-      items: [{ id: 'destination-id', slug: 'rinjani', name: 'Rinjani', description: null, region: 'Lombok', status: 'ACTIVE', createdAt: now.toISOString(), updatedAt: now.toISOString() }],
+      items: [{ id: 'destination-id', slug: 'rinjani', name: 'Rinjani', description: null, region: 'Lombok', status: 'ACTIVE', createdAt: now, updatedAt: now }],
       page: 1, pageSize: 10, total: 1,
     });
     expect(query).toHaveBeenCalledTimes(2);
