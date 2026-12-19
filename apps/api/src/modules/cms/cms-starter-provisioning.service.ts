@@ -161,7 +161,6 @@ export class CmsStarterProvisioningService {
         throw new ConflictException({ code: 'CMS_STARTER_PROVISIONING_EXISTING_SOURCE_CONFLICT' });
       }
 
-      const pageIds = new Map<string, string>();
       for (const page of starterPages) {
         const pageId = randomUUID();
         const revisionId = randomUUID();
@@ -183,7 +182,6 @@ export class CmsStarterProvisioningService {
           UPDATE pages SET current_draft_revision_id = ${revisionId}::uuid, updated_at = clock_timestamp()
           WHERE id = ${pageId}::uuid
         `;
-        pageIds.set(page.slug, pageId);
       }
 
       const faqIds: string[] = [];
