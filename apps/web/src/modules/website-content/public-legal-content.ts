@@ -7,6 +7,7 @@ export type PublicCmsPage = {
   content: {
     title: string;
     intro?: string;
+    lastUpdated?: string;
     sections?: { heading: string; body: string }[];
   };
 };
