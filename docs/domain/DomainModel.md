@@ -107,19 +107,19 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 
 ### Pricing
 
-Cakupan Pricing V1 meliputi harga produk perjalanan, paket, titik kumpul, serta layanan pelengkap yang melekat pada perjalanan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan bila sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada domain Merchandise/Inventory, EquipmentRental, Fleet/VehicleRental, rental kendaraan, atau pengelolaan penginapan mandiri pada model NUN ADVENTURE V1.
+Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Point per peserta, serta layanan pelengkap opsional yang melekat pada perjalanan. Harga paket tetap menjadi komponen dasar; Meeting Point menambah biaya dan tidak mengganti harga paket. Add-on hanya dihitung jika dipilih. Satuan Add-on masih memerlukan allowlist dan kontrak kuantitas yang disahkan. Transportasi boleh menjadi fasilitas/komponen paket atau quotation untuk semua format perjalanan bila sesuai itinerary; penginapan dapat menjadi komponen quotation Private Trip Camping. Tidak ada domain Merchandise/Inventory, EquipmentRental, Fleet/VehicleRental, rental kendaraan, atau pengelolaan penginapan mandiri pada model NUN ADVENTURE V1.
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | PricePackage | Paket harga standar publik untuk TravelProduct dengan aturan harga per peserta/per rombongan; quotation khusus dikelola Booking sebagai PrivateTripOffer |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
-| PackageMeetingPointPrice | Harga atau penyesuaian harga paket berdasarkan titik kumpul |
+| PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga paket |
 | AddOn | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan |
 | ProductAddOn | Add-on yang tersedia untuk produk/paket |
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga standar dibekukan ke BookingPriceSnapshot, sedangkan quotation khusus Private Trip disimpan melalui PrivateTripOffer dan PrivateTripOfferLine yang bertipe. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
+V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga standar dibekukan ke BookingPriceSnapshot, sedangkan quotation khusus Private Trip disimpan melalui PrivateTripOffer dan PrivateTripOfferLine yang bertipe. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
 
 AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan khusus dan snapshot transaksi yang telah disetujui. Snapshot menyimpan nama/label, kuantitas, unit price, diskon/biaya, pajak bila berlaku, total, dan aturan yang digunakan pada saat transaksi. Komponen final mengikuti kebijakan harga yang dikonfirmasi.
 
@@ -875,7 +875,7 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 - Jika tidak ada baris yang berubah, kembalikan hasil kuota tidak tersedia.
 - Pada saat Booking dibuat, `participant_count` sama dengan jumlah BookingParticipant yang dibuat dari checkout slots; `capacity_units` dan counter konsisten dengan unit kapasitas yang dialokasikan. Setelah cancellation/forfeiture, jumlah ACTIVE boleh lebih kecil tanpa mengubah snapshot `Booking.participant_count`.
 
-Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga per peserta, add-on, diskon, biaya, dan pajak dibekukan pada snapshot. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
+Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga paket dan biaya Meeting Point dihitung per peserta; Add-on hanya masuk ke snapshot jika dipilih dan mengikuti unit/quantity yang telah disahkan. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
 ### 5. Private Trip: request, quotation, acceptance
 
