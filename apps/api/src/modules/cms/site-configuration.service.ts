@@ -1,6 +1,8 @@
-import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
+import type { AuditRequestContext } from '../../common/request-context.js';
 import type { PublicMediaRef } from '../media/media-delivery.service.js';
 import { SiteConfigurationRegistry, type SiteConfigurationSnapshotV1 } from './site-configuration.registry.js';
 
@@ -20,6 +22,7 @@ export class SiteConfigurationService {
     private readonly prisma: PrismaService,
     private readonly media: MediaDeliveryService,
     private readonly registry: SiteConfigurationRegistry,
+    private readonly audit: AuditService,
   ) {}
 
   async getAdmin() {
@@ -161,4 +164,224 @@ export class SiteConfigurationService {
       social: snapshot.social,
     };
   }
+  async preview(revisionId: string, actor: string, ctx: AuditRequestContext) {
+    const rows = await this.prisma.$queryRaw<Array<{
+      owner_id: string; content_snapshot: unknown;
+    }>>`
+      SELECT owner.id AS owner_id, revision.content_snapshot
+      FROM site_configurations owner
+      INNER JOIN site_configuration_revisions revision
+        ON revision.site_configuration_id = owner.id
+        AND revision.id = ${revisionId}::uuid
+        AND revision.publication_state = 'DRAFT'
+      WHERE owner.code = 'PRIMARY' AND owner.current_draft_revision_id = revision.id
+      LIMIT 1
+    `;
+    const current = rows[0];
+    if (!current) throw new NotFoundException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_NOT_FOUND' });
+
+    let snapshot: SiteConfigurationSnapshotV1;
+    try {
+      snapshot = this.registry.validate(current.content_snapshot);
+    } catch {
+      throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_INVALID' });
+    }
+
+    const pageSlugs = [...new Set([
+      ...snapshot.headerNavigation,
+      ...snapshot.footerNavigation,
+      ...(snapshot.headerCta ? [snapshot.headerCta] : []),
+    ].filter(item => item.targetType === 'PAGE').map(item => item.target))];
+    const publishedSlugs = new Set<string>();
+    if (pageSlugs.length) {
+      const pages = await this.prisma.$queryRaw<Array<{ slug: string }>>`
+        SELECT page.slug FROM pages page
+        INNER JOIN page_revisions revision
+          ON revision.id = page.published_revision_id AND revision.page_id = page.id
+          AND revision.publication_state = 'PUBLISHED'
+        WHERE page.status = 'PUBLISHED' AND page.slug = ANY(${pageSlugs}::text[])
+      `;
+      for (const page of pages) publishedSlugs.add(page.slug);
+    }
+
+    const warnings = [
+      ...pageSlugs.filter(slug => !publishedSlugs.has(slug)).map(slug => ({
+        code: 'CMS_SITE_CONFIGURATION_PAGE_TARGET_UNAVAILABLE', target: slug,
+      })),
+    ];
+    const mediaRows = await this.prisma.$queryRaw<Array<{
+      media_asset_id: string; usage_role: string; alt_text: string | null;
+      purpose: string; scan_status: string; visibility: string;
+      public_delivery_blocked_at: Date | null; storage_object_version: string | null;
+      storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
+      thumbnail_ready: boolean; display_ready: boolean;
+    }>>`
+      SELECT asset.id AS media_asset_id, association.usage_role, association.alt_text,
+             asset.purpose, asset.scan_status, asset.visibility, asset.public_delivery_blocked_at,
+             asset.storage_object_version, asset.storage_delete_reserved_at,
+             asset.storage_delete_started_at, asset.storage_deleted_at,
+             EXISTS (SELECT 1 FROM media_asset_variants variant
+               WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_THUMBNAIL'
+                 AND variant.source_object_version = asset.storage_object_version
+                 AND variant.source_checksum = asset.checksum) AS thumbnail_ready,
+             EXISTS (SELECT 1 FROM media_asset_variants variant
+               WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_DISPLAY'
+                 AND variant.source_object_version = asset.storage_object_version
+                 AND variant.source_checksum = asset.checksum) AS display_ready
+      FROM site_configuration_revision_media association
+      INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+      WHERE association.site_configuration_revision_id = ${revisionId}::uuid
+      ORDER BY association.id
+    `;
+    if (mediaRows.length > 1 || mediaRows.some(item =>
+      item.usage_role !== 'BRAND_LOGO' || !item.alt_text?.trim()
+      || item.purpose !== 'CMS_CONTENT' || item.scan_status !== 'CLEAN' || item.visibility !== 'PUBLIC'
+      || item.public_delivery_blocked_at || !item.storage_object_version
+      || item.storage_delete_reserved_at || item.storage_delete_started_at || item.storage_deleted_at
+      || !item.thumbnail_ready || !item.display_ready)) {
+      warnings.push({ code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_NOT_READY' });
+    }
+
+    await this.audit.record(this.prisma, {
+      actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_PREVIEWED',
+      entityType: 'SITE_CONFIGURATION', entityId: current.owner_id, outcome: 'SUCCESS',
+      requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+      metadata: { revisionId, warningCount: warnings.length },
+    });
+    return { revisionId, snapshot, warnings };
+  }
+
+  async publish(expectedRevisionId: string, actor: string, ctx: AuditRequestContext) {
+    return this.prisma.$transaction(async tx => {
+      const owners = await tx.$queryRaw<Array<{
+        id: string; current_draft_revision_id: string | null; published_revision_id: string | null;
+      }>>`
+        SELECT id, current_draft_revision_id, published_revision_id
+        FROM site_configurations WHERE code = 'PRIMARY' FOR UPDATE
+      `;
+      const owner = owners[0];
+      if (!owner) throw new NotFoundException({ code: 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED' });
+      if (owner.current_draft_revision_id !== expectedRevisionId) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_REVISION_STALE' });
+      }
+      const revisions = await tx.$queryRaw<Array<{ content_snapshot: unknown }>>`
+        SELECT content_snapshot FROM site_configuration_revisions
+        WHERE id = ${expectedRevisionId}::uuid AND site_configuration_id = ${owner.id}::uuid
+          AND publication_state = 'DRAFT'
+        FOR UPDATE
+      `;
+      if (!revisions[0]) throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_REVISION_INVALID' });
+
+      let snapshot: SiteConfigurationSnapshotV1;
+      try {
+        snapshot = this.registry.validate(revisions[0].content_snapshot);
+      } catch {
+        throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_INVALID' });
+      }
+
+      const policySlugs = [
+        snapshot.footer.policyLinks.privacy.pageSlug,
+        snapshot.footer.policyLinks.terms.pageSlug,
+        snapshot.footer.policyLinks.refund.pageSlug,
+      ];
+      const policyPages = await tx.$queryRaw<Array<{ slug: string }>>`
+        SELECT page.slug FROM pages page
+        INNER JOIN page_revisions revision
+          ON revision.id = page.published_revision_id AND revision.page_id = page.id
+          AND revision.publication_state = 'PUBLISHED'
+        WHERE page.status = 'PUBLISHED' AND page.template_key = 'POLICY'
+          AND page.slug = ANY(${policySlugs}::text[])
+      `;
+      if (new Set(policyPages.map(page => page.slug)).size !== new Set(policySlugs).size) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_POLICY_PAGE_NOT_PUBLISHED' });
+      }
+
+      const mediaRows = await tx.$queryRaw<Array<{
+        usage_role: string; alt_text: string | null; purpose: string; scan_status: string; visibility: string;
+        public_delivery_blocked_at: Date | null; storage_object_version: string | null;
+        storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
+        thumbnail_ready: boolean; display_ready: boolean;
+      }>>`
+        SELECT association.usage_role, association.alt_text, asset.purpose, asset.scan_status, asset.visibility,
+               asset.public_delivery_blocked_at, asset.storage_object_version,
+               asset.storage_delete_reserved_at, asset.storage_delete_started_at, asset.storage_deleted_at,
+               EXISTS (SELECT 1 FROM media_asset_variants variant
+                 WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_THUMBNAIL'
+                   AND variant.source_object_version = asset.storage_object_version
+                   AND variant.source_checksum = asset.checksum) AS thumbnail_ready,
+               EXISTS (SELECT 1 FROM media_asset_variants variant
+                 WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_DISPLAY'
+                   AND variant.source_object_version = asset.storage_object_version
+                   AND variant.source_checksum = asset.checksum) AS display_ready
+        FROM site_configuration_revision_media association
+        INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+        WHERE association.site_configuration_revision_id = ${expectedRevisionId}::uuid
+        ORDER BY asset.id FOR UPDATE OF asset
+      `;
+      if (mediaRows.length > 1 || mediaRows.some(item =>
+        item.usage_role !== 'BRAND_LOGO' || !item.alt_text?.trim()
+        || item.purpose !== 'CMS_CONTENT' || item.scan_status !== 'CLEAN' || item.visibility !== 'PUBLIC'
+        || item.public_delivery_blocked_at || !item.storage_object_version
+        || item.storage_delete_reserved_at || item.storage_delete_started_at || item.storage_deleted_at
+        || !item.thumbnail_ready || !item.display_ready)) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_NOT_READY' });
+      }
+
+      if (owner.published_revision_id) {
+        await tx.$executeRaw`
+          UPDATE site_configuration_revisions SET publication_state = 'SUPERSEDED'
+          WHERE id = ${owner.published_revision_id}::uuid AND publication_state = 'PUBLISHED'
+        `;
+      }
+      await tx.$executeRaw`
+        UPDATE site_configuration_revisions SET publication_state = 'PUBLISHED', published_at = clock_timestamp()
+        WHERE id = ${expectedRevisionId}::uuid
+      `;
+      await tx.$executeRaw`
+        UPDATE site_configurations
+        SET status = 'PUBLISHED', published_revision_id = ${expectedRevisionId}::uuid,
+            current_draft_revision_id = NULL, updated_at = clock_timestamp()
+        WHERE id = ${owner.id}::uuid
+      `;
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_PUBLISHED',
+        entityType: 'SITE_CONFIGURATION', entityId: owner.id, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { revisionId: expectedRevisionId },
+      });
+      return { revisionId: expectedRevisionId, status: 'PUBLISHED' };
+    });
+  }
+
+  async unpublish(reason: string, actor: string, ctx: AuditRequestContext) {
+    const normalizedReason = reason.trim();
+    if (normalizedReason.length < 10 || normalizedReason.length > 240) {
+      throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_UNPUBLISH_REASON_INVALID' });
+    }
+    return this.prisma.$transaction(async tx => {
+      const owners = await tx.$queryRaw<Array<{
+        id: string; status: string; published_revision_id: string | null;
+      }>>`
+        SELECT id, status, published_revision_id
+        FROM site_configurations WHERE code = 'PRIMARY' FOR UPDATE
+      `;
+      const owner = owners[0];
+      if (!owner) throw new NotFoundException({ code: 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED' });
+      if (owner.status !== 'PUBLISHED' || !owner.published_revision_id) {
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_NOT_PUBLISHED' });
+      }
+      await tx.$executeRaw`
+        UPDATE site_configurations SET status = 'UNPUBLISHED', updated_at = clock_timestamp()
+        WHERE id = ${owner.id}::uuid
+      `;
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_UNPUBLISHED',
+        entityType: 'SITE_CONFIGURATION', entityId: owner.id, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: normalizedReason, metadata: { revisionId: owner.published_revision_id },
+      });
+      return { revisionId: owner.published_revision_id, status: 'UNPUBLISHED' };
+    });
+  }
+
 }
