@@ -4,6 +4,7 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { SiteConfigurationService } from './site-configuration.service.js';
+import { CmsStarterProvisioningService } from './cms-starter-provisioning.service.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
@@ -13,7 +14,21 @@ import { PreviewSiteConfigurationDto, PublishSiteConfigurationDto, SaveSiteConfi
 @Controller('admin/cms/site-configuration')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class SiteConfigurationAdminController {
-  constructor(private readonly site: SiteConfigurationService) {}
+  constructor(
+    private readonly site: SiteConfigurationService,
+    private readonly starter: CmsStarterProvisioningService,
+  ) {}
+
+  @Post('provision')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('cms.site_configuration.manage')
+  async provision(@CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    return {
+      data: await this.starter.provision(user.userId, auditRequestContext(request)),
+      meta: { requestId: request.requestId },
+    };
+  }
 
   @Get()
   @Header('Cache-Control', 'no-store')
