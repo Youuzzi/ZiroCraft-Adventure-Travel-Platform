@@ -19,7 +19,8 @@ export type DemoTeamProfile = {
   skills: string[];
   certifications: string[];
   languages: string[];
-  status: 'DEMO';
-  portraitStatus: 'PENDING_APPROVED_PORTRAIT';
+  status: 'DEMO' | 'ACTIVE';
+  portraitStatus: 'PENDING_APPROVED_PORTRAIT' | 'PUBLISHED_PORTRAIT';
+  portraitUrl?: string;
   description: string;
 };
