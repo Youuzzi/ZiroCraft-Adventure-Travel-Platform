@@ -1,7 +1,7 @@
 # SiteConfiguration Technical Specification
 
-> **Status: DRAFT — arah teknis V1 disetujui Owner; detail seed dan kontrak final masih direkonsiliasi.**
-> Dokumen ini mencatat keputusan yang telah disetujui dan rincian teknis yang masih harus dicocokkan dengan kontrak induk. Persetujuan arah tidak otomatis mengesahkan detail yang belum ditetapkan. `APIContracts.md` tetap menjadi sumber kontrak endpoint kanonis.
+> **Status: IMPLEMENTED ON MAIN — keputusan V1 disetujui; catatan ini dipertahankan sebagai rekam teknis.**
+> Kontrak endpoint kanonis tetap berada di `APIContracts.md`; status implementasi dan evidence terbaru berada di `ImplementationProgress.md`. Bagian keputusan lama yang pernah berstatus usulan telah direkonsiliasi pada §11–12 di bawah. Dokumen ini tidak membuka kembali keputusan Owner yang sudah disahkan.
 
 ## 1. Tujuan dan batas
 
@@ -229,33 +229,45 @@ Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat
 11. Owner negative/positive authorization tests; Admin tidak memiliki akses SiteConfiguration pada baseline V1.
 12. Public DTO allowlist tests: tidak ada internal IDs selain revisionId yang diizinkan, storage keys, object versions, private contacts, draft data, atau raw Prisma rows.
 
-## 11. Keputusan yang masih memerlukan persetujuan Owner
+## 11. Keputusan V1 dan status rekonsiliasi
 
-| # | Topik | Usulan dalam draft | Yang perlu disetujui |
-|---|---|---|---|
-| 1 | Snapshot V1 | Fixed schema pada §4; source Navigation/FAQ dicapture server-side ketika draft disimpan. | Struktur field dan aturan capture ini. |
-| 2 | Brand media | Satu `BRAND_LOGO` dipakai bersama Header/Footer; altText wajib. | **DISETUJUI Owner 2026-12-20:** satu asosiasi media `BRAND_LOGO` dipakai bersama Header/Footer; gunakan media runtime dan tabel revision-media yang ada, tanpa tabel/service/worker baru. |
-| 3 | FAQ destination | Fixed CMS Page template `FAQ` pada slug `faq`; title/intro berada pada Page revision, sedangkan FAQ entries hanya berasal dari published SiteConfiguration. Frontend menggabungkan kedua public read tanpa menduplikasi FAQ. | **DISETUJUI Owner 2026-12-20.** |
-| 4 | Starter pages | HOME, ABOUT, CONTACT, dan tiga POLICY pages dengan slug awal `home`, `about`, `contact`, `privacy`, `terms`, `refund`. | Slug dan konten starter final; validasi collision dengan Page yang mungkin sudah ada. |
-| 5 | Menu identity | Code `HEADER_PRIMARY` dan `FOOTER_PRIMARY`; nama tampilan Header/Footer. | Kode internal ini. |
-| 6 | Footer starter menu | Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. | **DISETUJUI berdasarkan keputusan awal Owner 2026-12-18.** Target slug tiap Page tetap harus cocok dengan starter Page yang tersedia. |
-| 7 | Initial Header CTA | Null sampai Owner mengatur, atau default label `Hubungi Kami` → CONTACT Page. | Pilih perilaku awal. |
-| 8 | FAQ seed | Hanya FAQ yang telah disetujui dan konsisten dengan aturan DP 50%/FULL, H-3, dan refund final. | Konten FAQ starter final; tidak mengambil FAQ frontend yang stale. |
-| 9 | Provisioning trigger | Explicit installation provisioning operation, sekali setelah starter Pages siap; tidak pada API startup. | Persetujuan trigger operasional ini. |
-| 10 | Public unavailable response | `GET /public/site` unavailable ketika PRIMARY tidak PUBLISHED; tidak pernah fallback ke draft/source. | Status HTTP/error code final mengikuti konvensi public API. |
+Bagian ini menggantikan tabel persetujuan lama. Keputusan yang telah disahkan tidak lagi berstatus pending.
 
-## 12. Batas implementasi setelah persetujuan
+| Area | Keputusan / status |
+|---|---|
+| Snapshot | Fixed `schemaVersion: 1`; server captures Header/Footer Navigation and published FAQ source records into immutable revisions. |
+| Brand media | **DISETUJUI:** satu asosiasi `BRAND_LOGO` dipakai bersama Header/Footer melalui revision-media dan Media Runtime yang sudah ada; tidak ada tabel, service, atau worker baru. Publication requires CLEAN, PUBLIC, and `public_delivery_blocked_at IS NULL`. |
+| FAQ page | **DISETUJUI:** fixed CMS Page template `FAQ` pada `/faq`; Page revision hanya menyimpan title/intro, sedangkan FAQ entries hanya berasal dari published SiteConfiguration. |
+| Starter content | Starter provisioning membuat FAQ Page, tiga POLICY Pages, delapan FAQ source records, satu Header Menu, satu Footer Menu, dan SiteConfiguration PRIMARY dalam satu transaksi. Konten tetap DRAFT dan tidak dipublikasikan otomatis. |
+| Menu identity | Kode tetap `HEADER_PRIMARY` dan `FOOTER_PRIMARY`. |
+| Footer starter menu | **DISETUJUI:** Kebijakan Privasi, Syarat & Ketentuan, Kebijakan Refund, Kontak. |
+| Header CTA | Nullable dan dapat dikelola Owner. Tujuan awal tidak boleh ditebak; bila tidak dikonfigurasi, CTA tidak ditampilkan. |
+| FAQ seed | Delapan FAQ awal mengikuti keputusan DP 50%/FULL 100%, pelunasan H-3, Midtrans tanpa bukti transfer manual, refund melalui halaman `/refund`, dan informasi trip yang disetujui. |
+| Provisioning | **DISETUJUI dan diimplementasikan:** eksplisit, satu kali, transactional, idempotent; no-op bila PRIMARY sudah ada; tidak dijalankan saat API startup dan tidak menimpa edit Owner. |
+| Public read | `GET /public/site` hanya membaca published snapshot; tidak pernah fallback ke draft/source. Respons unavailable mengikuti kontrak public API. |
+| Authorization | Mutasi memakai session, permission, CSRF, dan AuditEvent. Publish/unpublish memerlukan fresh same-session TOTP step-up maksimal 300 detik sesuai SecuritySpecification. |
 
-Setelah keputusan §11 disetujui, implementasi dilakukan sebagai satu vertical slice modular di CMS:
-1. Fixed schema registry + DTO validation.
-2. One-time provisioning transaction dan test idempotency/non-destructive.
-3. Draft/revision/preview.
-4. Publish/unpublish + media gates + audit.
-5. Public published-only projection + route/PostgreSQL integration tests.
-6. Update tracker dengan exact commit, CI, dan local runtime evidence.
+Legal POLICY starter content sengaja tetap DRAFT selama placeholder `[Tanggal publikasi]`, `[Nomor resmi]`, dan `[Email resmi]` belum diganti dengan informasi resmi yang dikonfirmasi. Tidak ada publikasi otomatis.
 
-Tidak ada perubahan pada payment, Catalog/Pricing, Booking, Owner bootstrap, deployment, atau keputusan produk lain dalam slice ini.
+## 12. Implementasi dan batas verifikasi
 
+Komponen berikut tersedia pada `main` setelah PR #159 merged:
+1. Fixed snapshot registry dan DTO validation.
+2. Explicit one-time starter provisioning dengan transaksi dan collision/no-op behavior.
+3. Draft save, source capture, immutable revision, dan optimistic concurrency.
+4. Preview, publish, unpublish, media eligibility checks, dan AuditEvent.
+5. Public published-only SiteConfiguration projection.
+6. FAQ Page template dan integrasi halaman FAQ/policy frontend dengan public CMS API.
+7. CMS Admin UI untuk FAQ dan halaman kebijakan.
+
+Ketersediaan source dan CI tidak membuktikan seluruh acceptance operasional. Hal berikut tetap memerlukan evidence terpisah:
+- Negative authorization tests untuk seluruh route dan role.
+- Fresh MFA step-up untuk SiteConfiguration publish/unpublish (perbaikan keamanan sedang disiapkan pada branch audit; belum tersedia di `main`).
+- Browser acceptance pada Admin dan website publik.
+- Populated client database/storage preflight, deployment VPS, staging lifecycle, dan backup/restore drill.
+- Penggantian placeholder legal dengan tanggal dan kontak resmi yang telah dikonfirmasi sebelum publikasi.
+
+Jangan membuat akun Owner pertama, menjalankan provisioning pada deployment klien, mempublikasikan konten, atau melakukan deployment sebagai bagian dari perubahan kode ini tanpa otorisasi eksplisit.
 
 ## Owner approval update — 2026-12-20
 
