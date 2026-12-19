@@ -354,7 +354,8 @@ Aturan:
 - Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
 - `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §2.3 harus disediakan. Booker boleh mengisi seluruh object peserta dalam satu sesi checkout; tidak ada pengisian atau konfirmasi individual oleh peserta.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
-- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
+- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure; biaya Meeting Point per peserta ditambahkan ke harga paket.
+- `addOns` bersifat opsional. Field tidak dikirim atau array kosong berarti tidak membeli Add-on; hanya item yang dikirim yang divalidasi, dihitung, dan disimpan.
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = satu tahap pembayaran atas grand total sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.5.
