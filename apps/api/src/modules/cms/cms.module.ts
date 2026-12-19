@@ -11,10 +11,11 @@ import { TeamMemberProfilePublicController } from './team-member-profile-public.
 import { TeamMemberProfileService } from './team-member-profile.service.js';
 import { CmsSourceController } from './cms-source.controller.js';
 import { CmsSourceService } from './cms-source.service.js';
+import { SiteConfigurationRegistry } from './site-configuration.registry.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
   controllers: [CmsMediaController, CmsPageAdminController, CmsPagePublicController, CmsSourceController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
-  providers: [CmsPageService, CmsTemplateRegistry, CmsSourceService, TeamMemberProfileService],
+  providers: [CmsPageService, CmsTemplateRegistry, CmsSourceService, SiteConfigurationRegistry, TeamMemberProfileService],
 })
 export class CmsModule {}
