@@ -1,0 +1,138 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, Search, UserRound } from 'lucide-react';
+import { demoTeamCategories } from '@/features/team/team-model';
+import type { DemoTeamCategory, DemoTeamProfile } from '@/features/team/team-model';
+
+export function TeamDirectoryPreview({
+  profiles: demoTeamProfiles,
+}: {
+  profiles: DemoTeamProfile[];
+}) {
+  const [activeCategory, setActiveCategory] = useState<DemoTeamCategory>('Semua');
+  const [query, setQuery] = useState('');
+
+  const profiles = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase('id-ID');
+
+    return demoTeamProfiles.filter((profile) => {
+      const matchesCategory =
+        activeCategory === 'Semua' || profile.operationalRoles.includes(activeCategory);
+      const matchesQuery =
+        normalizedQuery.length === 0 ||
+        `${profile.name} ${profile.operationalRoles.join(' ')} ${profile.organizationalRoles.join(' ')} ${profile.skills.join(' ')}`
+          .toLocaleLowerCase('id-ID')
+          .includes(normalizedQuery);
+
+      return matchesCategory && matchesQuery;
+    });
+  }, [activeCategory, query]);
+
+  return (
+    <section aria-labelledby="team-directory-heading" className="bg-surface-muted">
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="grid gap-6 border-b border-slate-300 pb-8 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <p className="text-sm font-medium text-forest">Tim perjalanan</p>
+            <h2
+              id="team-directory-heading"
+              className="mt-3 font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl"
+            >
+              Pendamping untuk setiap langkah perjalanan.
+            </h2>
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-ink-secondary">
+              Perjalanan didukung oleh peran operasional yang disesuaikan dengan kebutuhan rute dan
+              rombongan. Tim akan menjelaskan susunan pendamping untuk setiap rencana perjalanan.
+            </p>
+          </div>
+          <label className="relative block w-full lg:w-72">
+            <span className="sr-only">Cari anggota tim berdasarkan nama, peran, atau keahlian</span>
+            <Search
+              size={17}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Cari tim atau keahlian"
+              className="min-h-11 w-full border border-slate-300 bg-white py-2 pl-10 pr-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus"
+            />
+          </label>
+        </div>
+
+        <div
+          className="flex gap-2 overflow-x-auto py-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+          role="group"
+          aria-label="Filter kategori tim"
+        >
+          {demoTeamCategories.map((category) => {
+            const isActive = category === activeCategory;
+
+            return (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setActiveCategory(category)}
+                className={`min-h-10 shrink-0 border px-4 text-sm font-medium transition-colors duration-fast ease-travel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                  isActive
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-slate-300 bg-transparent text-ink-secondary hover:border-ink hover:text-ink'
+                }`}
+              >
+                {category}
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="sr-only" aria-live="polite">
+          Menampilkan {profiles.length} anggota tim.
+        </p>
+        {profiles.length > 0 ? (
+          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {profiles.map((profile) => (
+              <article key={profile.id} className="min-w-0 border-t border-slate-300 pt-4">
+                <div className="relative flex aspect-[4/5] flex-col items-center justify-center bg-surface text-center text-ink-muted">
+                  <UserRound size={42} strokeWidth={1.2} aria-hidden="true" />
+                  <p className="mt-4 max-w-[12ch] text-xs font-medium leading-5">
+                    Foto anggota tim
+                  </p>
+                  <span
+                    data-profile-status={profile.status}
+                    className="absolute left-3 top-3 border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold tracking-wide text-ink"
+                  >
+                    {profile.status}
+                  </span>
+                </div>
+                <p className="mt-4 text-xs font-medium text-forest">
+                  {profile.operationalRoles.join(' · ')}
+                </p>
+                <h3 className="mt-1 font-editorial text-2xl leading-tight text-ink">
+                  {profile.name}
+                </h3>
+                <p className="mt-3 text-xs leading-5 text-ink-secondary">{profile.description}</p>
+                <Link
+                  href={`/team/${profile.slug}`}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-ink underline decoration-border underline-offset-4 hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  Lihat profil <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="border-y border-slate-300 py-8 text-sm text-ink-secondary">
+            <span className="mx-auto block max-w-xl text-center">
+              Informasi profil dan spesialisasi anggota tim akan ditampilkan di sini.
+            </span>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
