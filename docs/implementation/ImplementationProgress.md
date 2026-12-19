@@ -352,3 +352,27 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 | Halaman FAQ dan kebijakan | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI mengedit draft halaman FAQ, Refund, Terms, dan Privacy; save draft, publish, serta unpublish menggunakan API yang sudah tersedia. Publish halaman mengikuti MFA step-up. | Tidak ada halaman yang diterbitkan. Placeholder tanggal publikasi, nomor resmi, dan email resmi tetap harus diganti sebelum kebijakan dapat dipublikasikan. |
 | Starter CMS provisioning | UI AVAILABLE ON PR — NOT EXECUTED | Tombol provisioning eksplisit memanggil endpoint satu kali yang sudah tersedia; hasil provisioning tetap DRAFT. | Tidak menjalankan provisioning, tidak membuat akun Owner, tidak melakukan publikasi, dan tidak mengubah data deployment. |
 | Dashboard routing | MERGED ON MAIN — CI VERIFIED | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 merged; post-merge CI #3649 SUCCESS pada main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`. Browser acceptance dan deployment tetap belum dibuktikan. |
+
+
+### Audit ulang Pricing, Meeting Point, dan Add-on — 2026-12-20
+
+Audit dilakukan terhadap `main` pada SHA `eff9818a12695bb6a30c979328026c48ab617d81` dan source tree aktual.
+
+**Keputusan bisnis yang telah direkonsiliasi:**
+- Harga paket adalah harga dasar per peserta; biaya Meeting Point merupakan biaya tambahan per peserta, bukan full-price override.
+- Add-on opsional. Request tanpa `addOns` atau `addOns: []` berarti tidak ada Add-on yang dibeli dan tidak boleh menambah harga.
+- Hanya Add-on yang dipilih yang disimpan sebagai `BookingAddOn` dan masuk kalkulasi setelah unit/quantity ditetapkan.
+- Admin/Owner menetapkan nominal harga. Sistem tidak menghitung biaya operasional, jarak, rute, armada, atau cost basis.
+
+**Temuan source aktual pada `main`:**
+- `apps/api/src/modules/catalog/catalog-source.*` hanya mengimplementasikan CRUD Destination dan ExperienceCategory. Tidak ditemukan runtime Catalog/Pricing API untuk PricePackage, MeetingPoint, AddOn, ProductAddOn, quote, maupun Booking checkout.
+- Tidak ditemukan backend Booking/checkout runtime atau calculator harga pada source tree `apps/api/src`.
+- `apps/web/src/modules/packages/*` masih memakai mock/local repository untuk pengelolaan dan pembacaan paket; `package-model.ts` menyimpan `pricePerPerson` pada MeetingPoint, sedangkan Admin form menampilkan harga Meeting Point terpisah dari harga paket dan daftar Add-on berupa teks editorial. Ini bukan integrasi backend atau customer Add-on selection.
+- Prisma schema sudah memiliki PricePackage, PackageMeetingPointPrice, AddOn, ProductAddOn, BookingAddOn, BookingPriceSnapshot, dan DepartureMeetingPoint, tetapi keberadaan schema bukan bukti workflow runtime.
+- Schema masih mengizinkan `package_meeting_point_prices.amount` NULL dengan makna legacy full-price fallback, dan `departure_meeting_points.price_adjustment` masih ada. Keduanya harus direkonsiliasi melalui migration forward-only sebelum quote runtime; migration historis tidak diubah.
+- Allowlist/unit dan basis kuantitas Add-on masih terbuka. Jangan mengaktifkan kalkulator/CRUD Add-on sebelum keputusan itu ditetapkan.
+- Private Trip publik juga masih memiliki gap schema: PricePackage unique `(travel_product_id, code)` belum mendukung tier harga per group-size untuk satu slot paket; Booking PRIVATE_TRIP masih terkait ke PrivateTripOffer. Ini perlu desain terpisah dan tidak diselesaikan dengan mengubah jalur Open Trip.
+
+**Status:** Workstream Catalog & Pricing belum siap implementasi end-to-end. Perubahan UI pada slice audit ini hanya memperjelas makna biaya Meeting Point sebagai tambahan per peserta dan Add-on sebagai daftar opsional pada mock admin; UI tersebut tidak dianggap sebagai runtime pricing/booking. Tidak ada klaim bahwa backend calculator, checkout, atau customer Add-on selection telah selesai.
+
+**Urutan sebelum implementasi runtime:** tetapkan allowlist/quantity basis Add-on; rekonsiliasi `PackageMeetingPointPrice.amount` dan legacy `DepartureMeetingPoint.price_adjustment`; selesaikan tier harga Private Trip publik; kemudian implementasikan backend Catalog/Pricing dan quote validation, Booking snapshot/checkout, lalu integrasi frontend terhadap API.
