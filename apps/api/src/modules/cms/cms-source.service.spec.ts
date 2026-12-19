@@ -58,25 +58,16 @@ function stubResolvedMethod(target:object,key:string,value:unknown) {
 }
 
 describe('CmsSourceService input boundaries',()=>{
-  it('rejects navigation parent outside the replacement set and cycles before database access',async()=>{
+  it('rejects legacy parentId payloads because navigation is flat',async()=>{
     const tx=vi.fn(); const svc=new CmsSourceService({$transaction:tx} as never,{record:vi.fn()} as never);
-    const rows=[{id:'00000000-0000-4000-8000-000000000001',parentId:'00000000-0000-4000-8000-000000000099',label:'Child',targetType:'PAGE' as const,targetValue:'home',sortOrder:0,isActive:true}];
-    await expect(svc.replaceNavigation('00000000-0000-4000-8000-000000000002',rows,'user','idempotency-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_PARENT_INVALID'}});
+    const item={id:'00000000-0000-4000-8000-000000000001',parentId:null,label:'Item',targetType:'PAGE' as const,targetValue:'home',sortOrder:0,isActive:true};
+    await expect(svc.replaceNavigation('00000000-0000-4000-8000-000000000002',[item] as never,'user','idempotency-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_ITEM_INVALID'}});
     expect(tx).not.toHaveBeenCalled();
   });
 
   it('rejects non-HTTPS navigation targets without touching storage',async()=>{
     const tx=vi.fn(); const svc=new CmsSourceService({$transaction:tx} as never,{record:vi.fn()} as never);
     await expect(svc.replaceNavigation('00000000-0000-4000-8000-000000000002',[{label:'Bad',targetType:'URL',targetValue:'javascript:alert(1)',sortOrder:0,isActive:true}],'user','idempotency-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_TARGET_INVALID'}});
-    expect(tx).not.toHaveBeenCalled();
-  });
-
-  it('rejects self-parent and a real parent cycle before database access',async()=>{
-    const tx=vi.fn(); const svc=new CmsSourceService({$transaction:tx} as never,{record:vi.fn()} as never);
-    const a='00000000-0000-4000-8000-000000000001', b='00000000-0000-4000-8000-000000000002';
-    const item=(id:string,parentId:string|undefined,sortOrder:number)=>({id,...(parentId?{parentId}:{}),label:'Item',targetType:'PAGE' as const,targetValue:'home',sortOrder,isActive:true});
-    await expect(svc.replaceNavigation('00000000-0000-4000-8000-000000000003',[item(a,a,0)],'user','idempotency-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_PARENT_INVALID'}});
-    await expect(svc.replaceNavigation('00000000-0000-4000-8000-000000000003',[item(a,b,0),item(b,a,1)],'user','idempotency-key',context)).rejects.toMatchObject({response:{code:'CMS_NAVIGATION_CYCLE'}});
     expect(tx).not.toHaveBeenCalled();
   });
 
@@ -164,7 +155,7 @@ describe('CmsSourceService input boundaries',()=>{
   });
 
   it('replays Navigation replacement from its saved result without mutation or audit',async()=>{
-    const item={id:'00000000-0000-4000-8000-000000000011',menuId:'00000000-0000-4000-8000-000000000012',parentId:null,label:'Saved',targetType:'URL',targetValue:'https://example.test',sortOrder:0,isActive:true,createdAt:'first',updatedAt:'first'};
+    const item={id:'00000000-0000-4000-8000-000000000011',menuId:'00000000-0000-4000-8000-000000000012',label:'Saved',targetType:'URL',targetValue:'https://example.test',sortOrder:0,isActive:true,createdAt:'first',updatedAt:'first'};
     const tx={$queryRaw:vi.fn().mockResolvedValue([{id:item.menuId}]),$executeRaw:vi.fn()};
     const audit={record:vi.fn()};
     const service=new CmsSourceService({$transaction:vi.fn((work:(executor:typeof tx)=>unknown)=>work(tx))} as never,audit as never);
