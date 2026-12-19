@@ -220,6 +220,8 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 
 #### Identity lifecycle endpoints
 
+Role catalog V1 hanya memuat dua role aplikasi manusia: `OWNER` dan `ADMIN`. `OWNER` hanya berasal dari first-owner deployment bootstrap; role yang dapat di-grant/revoke melalui Admin API pada V1 hanya `ADMIN`. Role/permission catalog dan mapping tetap dikelola melalui versioned ZiroCraft seed/migration; tidak ada endpoint untuk membuat role atau mengubah mapping. Semua akun `ADMIN` menggunakan effective permission mapping yang sama.
+
 | Method & path | Authorization | Request | Response / behavior |
 |---|---|---|---|
 | GET `/api/v1/admin/roles` | Full session + `identity.role.read` | — | Role catalog and effective permission-code definitions; no request filters |
