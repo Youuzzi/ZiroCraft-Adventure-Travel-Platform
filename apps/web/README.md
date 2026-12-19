@@ -17,3 +17,11 @@ Frontend Next.js untuk website publik NUN ADVENTURE dan Admin Dashboard. Package
 - Session menggunakan cookie HttpOnly backend. CSRF token hanya disimpan di memory; jangan simpan session, PII, atau token di browser storage.
 - Di dalam folder domain, gunakan nama file pendek dan jelas seperti `model.ts`, `repo.ts`, `api.ts`, `mock.ts`, dan `provider.ts`.
 - Mode mock hanya untuk pratinjau lokal. Deployment memakai `NEXT_PUBLIC_DATA_MODE=api`.
+
+## Batas V1
+
+- Website publik berfokus pada Open Trip, Private Trip, Camping, One Day Trip, destinasi, tim, informasi kontak, FAQ, dan kebijakan.
+- Dashboard mengikuti domain operasional yang sudah ditetapkan backend.
+- Booking dan pembayaran tidak boleh disimulasikan sebagai transaksi nyata. UI menunggu API katalog, jadwal, Booking, dan pembayaran yang belum tersedia.
+- Merchandise, rental, partnership, layanan transportasi terpisah, dan blog bukan bagian dari V1.
+- Galeri hanya berisi inspirasi visual; foto perjalanan bukan penawaran layanan tambahan.
