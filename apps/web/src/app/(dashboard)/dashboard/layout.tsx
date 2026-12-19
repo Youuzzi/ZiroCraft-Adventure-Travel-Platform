@@ -36,7 +36,8 @@ const navigation = [
   { label: 'Jadwal', href: '/dashboard/schedules', icon: CalendarDays },
   { label: 'Operasional trip', href: '/dashboard/trips', icon: Plane },
   { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet },
-  { label: 'Konten website', href: '/dashboard/content', icon: FileText },
+  { label: 'Konten homepage', href: '/dashboard/content', icon: FileText },
+  { label: 'CMS Website', href: '/dashboard/cms', icon: FileText },
 ];
 
 const secondaryNavigation = [
