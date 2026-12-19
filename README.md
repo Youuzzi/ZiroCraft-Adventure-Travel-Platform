@@ -42,8 +42,8 @@ Rationale, versi toolchain, dan batas kompatibilitas berada pada [Arsitektur Sis
 ## Local development
 
 1. Install Node.js 26 dan Microsoft Rush 5.182.1; PNPM 10.27.0 dikelola oleh Rush.
-2. Salin `.env.example` menjadi `.env`. Ubah `POSTGRES_PASSWORD` dan samakan password pada `DATABASE_URL`.
-3. Buat kunci Base64 32-byte untuk `CSRF_HMAC_KEY`, `RATE_LIMIT_HMAC_KEY`, dan `PUBLIC_ACCESS_TOKEN_HMAC_KEY`. Buat juga `MFA_ENCRYPTION_KEY_V1` dan `IDENTITY_DELIVERY_ENCRYPTION_KEY_V1` sebelum menguji alur MFA atau pengiriman invitation/reset. Jangan gunakan nilai hex untuk kunci yang secara eksplisit meminta Base64.
+2. Jalankan `./scripts/setup-local-env.ps1` dari PowerShell. Script membuat `.env` bila belum ada, mengisi/memperbaiki key Base64 32-byte yang invalid, membuat password PostgreSQL lokal bila masih placeholder, dan mempertahankan secret valid yang sudah ada. Nilai secret tidak ditampilkan.
+3. Jangan gunakan key hex untuk variabel yang meminta Base64. Script menyiapkan key untuk CSRF, rate limit, public access token, MFA, dan identity delivery.
 4. Jalankan PostgreSQL: `docker compose up -d postgres`.
 5. Install dependencies dari root: `rush install`.
 6. Generate Prisma Client dan terapkan migration:
