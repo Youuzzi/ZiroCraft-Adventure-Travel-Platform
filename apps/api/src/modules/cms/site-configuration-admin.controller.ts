@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Post, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
