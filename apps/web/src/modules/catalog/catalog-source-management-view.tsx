@@ -1,0 +1,323 @@
+'use client';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Plus, RefreshCw, Search, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ApiError, apiRequest } from '@/lib/api/client';
+
+type SourceKind = 'destinations' | 'experience-categories';
+type SourceStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+
+type CatalogSource = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  region?: string | null;
+  status: SourceStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ListResponse = {
+  data: CatalogSource[];
+  meta: { page: number; pageSize: number; totalItems: number; totalPages: number; requestId: string };
+};
+
+type FormState = {
+  id?: string;
+  slug: string;
+  name: string;
+  description: string;
+  region: string;
+  status: SourceStatus;
+  expectedUpdatedAt?: string;
+};
+
+const emptyForm: FormState = {
+  slug: '',
+  name: '',
+  description: '',
+  region: '',
+  status: 'ACTIVE',
+};
+
+const fieldClass =
+  'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus';
+const labelClass = 'grid gap-1.5 text-sm font-medium text-ink';
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    const messages: Record<string, string> = {
+      CATALOG_SLUG_CONFLICT: 'Slug sudah digunakan. Gunakan slug lain.',
+      REVISION_CONFLICT: 'Data berubah sejak dibuka. Muat ulang sebelum mengedit lagi.',
+      CATALOG_SLUG_INVALID: 'Format slug tidak valid.',
+      CATALOG_TEXT_INVALID: 'Nama atau deskripsi tidak boleh berisi markup.',
+      IDEMPOTENCY_KEY_REQUIRED: 'Permintaan tidak memiliki kunci idempotensi yang valid.',
+    };
+    return messages[error.code] ?? `Permintaan gagal (${error.code}).`;
+  }
+  return 'Terjadi kendala saat menghubungi backend. Coba lagi.';
+}
+
+export function CatalogSourceManagementView() {
+  const [kind, setKind] = useState<SourceKind>('destinations');
+  const [records, setRecords] = useState<CatalogSource[]>([]);
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [editing, setEditing] = useState(false);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<'ALL' | SourceStatus>('ALL');
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [requestError, setRequestError] = useState('');
+
+  const resourceLabel = kind === 'destinations' ? 'destinasi' : 'kategori pengalaman';
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setRequestError('');
+    try {
+      const params = new URLSearchParams({ page: String(page), pageSize: '20' });
+      if (search.trim()) params.set('search', search.trim());
+      if (status !== 'ALL') params.set('status', status);
+      const result = await apiRequest<ListResponse>(
+        `/admin/catalog/${kind}?${params.toString()}`,
+      );
+      setRecords(result.data);
+      setPageCount(Math.max(1, result.meta.totalPages));
+      setTotal(result.meta.totalItems);
+    } catch (error) {
+      setRecords([]);
+      setRequestError(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  }, [kind, page, search, status]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    setPage(1);
+    setEditing(false);
+    setForm(emptyForm);
+    setNotice('');
+  }, [kind, search, status]);
+
+  function beginCreate() {
+    setForm(emptyForm);
+    setEditing(true);
+    setNotice('');
+  }
+
+  function beginEdit(record: CatalogSource) {
+    setForm({
+      id: record.id,
+      slug: record.slug,
+      name: record.name,
+      description: record.description ?? '',
+      region: record.region ?? '',
+      status: record.status,
+      expectedUpdatedAt: record.updatedAt,
+    });
+    setEditing(true);
+    setNotice('');
+  }
+
+  function closeEditor() {
+    setEditing(false);
+    setForm(emptyForm);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setNotice('');
+    try {
+      const body = {
+        slug: form.slug.trim().toLowerCase(),
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        ...(kind === 'destinations' ? { region: form.region.trim() || null } : {}),
+        ...(form.id ? { status: form.status, expectedUpdatedAt: form.expectedUpdatedAt } : {}),
+      };
+      if (form.id) {
+        await apiRequest(`/admin/catalog/${kind}/${form.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        });
+        setNotice(`${kind === 'destinations' ? 'Destinasi' : 'Kategori'} berhasil diperbarui.`);
+      } else {
+        await apiRequest(`/admin/catalog/${kind}`, {
+          method: 'POST',
+          headers: { 'Idempotency-Key': crypto.randomUUID() },
+          body: JSON.stringify(body),
+        });
+        setNotice(`${kind === 'destinations' ? 'Destinasi' : 'Kategori'} berhasil ditambahkan.`);
+      }
+      closeEditor();
+      await load();
+    } catch (error) {
+      setNotice(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeStatus(record: CatalogSource, nextStatus: SourceStatus) {
+    setNotice('');
+    try {
+      await apiRequest(`/admin/catalog/${kind}/${record.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: nextStatus, expectedUpdatedAt: record.updatedAt }),
+      });
+      setNotice('Status berhasil diperbarui.');
+      await load();
+    } catch (error) {
+      setNotice(errorMessage(error));
+    }
+  }
+
+  return (
+    <section className="space-y-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-semibold text-forest">Katalog perjalanan</p>
+          <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">
+            Sumber katalog
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
+            Kelola destinasi dan kategori pengalaman yang digunakan produk perjalanan.
+          </p>
+        </div>
+        <Button type="button" onClick={beginCreate}>
+          <Plus size={16} aria-hidden="true" />
+          Tambah {kind === 'destinations' ? 'destinasi' : 'kategori'}
+        </Button>
+      </header>
+
+      <div className="flex flex-wrap gap-2 border-b border-slate-200">
+        <button
+          type="button"
+          onClick={() => setKind('destinations')}
+          aria-pressed={kind === 'destinations'}
+          className={`border-b-2 px-3 py-3 text-sm font-medium ${kind === 'destinations' ? 'border-forest text-forest' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
+        >
+          Destinasi
+        </button>
+        <button
+          type="button"
+          onClick={() => setKind('experience-categories')}
+          aria-pressed={kind === 'experience-categories'}
+          className={`border-b-2 px-3 py-3 text-sm font-medium ${kind === 'experience-categories' ? 'border-forest text-forest' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
+        >
+          Kategori pengalaman
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <label className="relative flex-1">
+          <span className="sr-only">Cari {resourceLabel}</span>
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input className={`${fieldClass} pl-9`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Cari nama atau slug ${resourceLabel}…`} />
+        </label>
+        <label className="sr-only" htmlFor="catalog-source-status">Filter status</label>
+        <select id="catalog-source-status" className={fieldClass + ' sm:w-48'} value={status} onChange={(event) => setStatus(event.target.value as 'ALL' | SourceStatus)}>
+          <option value="ALL">Semua status</option>
+          <option value="ACTIVE">Aktif</option>
+          <option value="INACTIVE">Nonaktif</option>
+          <option value="ARCHIVED">Diarsipkan</option>
+        </select>
+        <Button type="button" variant="secondary" onClick={() => void load()} disabled={loading}>
+          <RefreshCw size={15} aria-hidden="true" />
+          Muat ulang
+        </Button>
+      </div>
+
+      {notice ? <p role="status" className="text-sm text-slate-700">{notice}</p> : null}
+      {requestError ? <p role="alert" className="text-sm text-red-700">{requestError}</p> : null}
+
+      {editing ? (
+        <form onSubmit={submit} className="grid gap-4 border border-slate-200 bg-white p-5 sm:grid-cols-2">
+          <div className="flex items-center justify-between sm:col-span-2">
+            <h2 className="font-semibold text-ink">{form.id ? 'Ubah' : 'Tambah'} {resourceLabel}</h2>
+            <button type="button" onClick={closeEditor} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Tutup formulir"><X size={18} /></button>
+          </div>
+          <label className={labelClass}>
+            Nama
+            <input className={fieldClass} required maxLength={180} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+          </label>
+          <label className={labelClass}>
+            Slug
+            <input className={fieldClass} required maxLength={kind === 'destinations' ? 180 : 120} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={form.slug} onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))} />
+          </label>
+          {kind === 'destinations' ? (
+            <label className={labelClass}>
+              Wilayah
+              <input className={fieldClass} maxLength={160} value={form.region} onChange={(event) => setForm((current) => ({ ...current, region: event.target.value }))} />
+            </label>
+          ) : null}
+          <label className={labelClass + ' sm:col-span-2'}>
+            Deskripsi
+            <textarea className={fieldClass + ' min-h-24'} maxLength={5000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
+          </label>
+          {form.id ? (
+            <label className={labelClass}>
+              Status
+              <select className={fieldClass} value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as SourceStatus }))}>
+                <option value="ACTIVE">Aktif</option>
+                <option value="INACTIVE">Nonaktif</option>
+                <option value="ARCHIVED">Diarsipkan</option>
+              </select>
+            </label>
+          ) : null}
+          <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
+            <Button type="button" variant="secondary" onClick={closeEditor}>Batal</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan'}</Button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="overflow-hidden border border-slate-200 bg-white">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 text-sm text-slate-600">
+          <span>{total} {resourceLabel}</span>
+          <span>{loading ? 'Memuat…' : `Halaman ${page} dari ${pageCount}`}</span>
+        </div>
+        {loading ? (
+          <p className="p-6 text-sm text-slate-500">Memuat data katalog…</p>
+        ) : records.length === 0 ? (
+          <p className="p-6 text-sm text-slate-500">Belum ada {resourceLabel} yang cocok dengan filter ini.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {records.map((record) => (
+              <li key={record.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">{record.name}</p>
+                  <p className="mt-1 text-xs text-slate-500">/{record.slug}{record.region ? ` · ${record.region}` : ''}</p>
+                  {record.description ? <p className="mt-2 line-clamp-2 text-sm text-slate-600">{record.description}</p> : null}
+                  <p className="mt-2 text-xs text-slate-500">Status: {record.status}</p>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" variant="secondary" onClick={() => beginEdit(record)}>Ubah</Button>
+                  {record.status !== 'ACTIVE' ? <Button type="button" size="sm" variant="secondary" onClick={() => void changeStatus(record, 'ACTIVE')}>Aktifkan</Button> : null}
+                  {record.status === 'ACTIVE' ? <Button type="button" size="sm" variant="secondary" onClick={() => void changeStatus(record, 'INACTIVE')}>Nonaktifkan</Button> : null}
+                  {record.status !== 'ARCHIVED' ? <Button type="button" size="sm" variant="ghost" onClick={() => void changeStatus(record, 'ARCHIVED')}>Arsipkan</Button> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+          <Button type="button" size="sm" variant="secondary" disabled={page <= 1 || loading} onClick={() => setPage((current) => current - 1)}>Sebelumnya</Button>
+          <span className="text-xs text-slate-500">Halaman {page} / {pageCount}</span>
+          <Button type="button" size="sm" variant="secondary" disabled={page >= pageCount || loading} onClick={() => setPage((current) => current + 1)}>Berikutnya</Button>
+        </div>
+      </div>
+    </section>
+  );
+}
