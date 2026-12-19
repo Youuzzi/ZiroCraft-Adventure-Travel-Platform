@@ -17,8 +17,8 @@ Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keput
 
 | Evidence | Snapshot terverifikasi | Batas klaim |
 |---|---|---|
-| Backend `main` | SHA `cdfdb977f95877a60ef7057676e35149b19742aa` setelah PR #159 merged; post-merge CI #3649 SUCCESS pada exact main SHA. | Source dan CI membuktikan baseline repository dan integrasi frontend/CMS pada exact SHA; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, browser acceptance, atau seluruh workflow V1. |
-| Dokumentasi | PR #139, #153, #154, #155 dan perubahan dokumentasi terkait telah merged; audit 2026-12-20 menemukan tracker dan proposal SiteConfiguration tertinggal, serta kontradiksi harga price_adjustment. | Dokumen induk tetap stabil kecuali koreksi faktual/kontrak yang disetujui. Koreksi pada branch fix/audit-security-docs menyelaraskan DatabaseSchema dengan kontrak fail-closed dan memperbarui proposal/tracker; belum menjadi main sampai PR merge. |
+| Backend `main` | Audit Pricing terbaru menggunakan SHA `eff9818a12695bb6a30c979328026c48ab617d81`; PR #159 dan perubahan setelahnya sudah menjadi bagian baseline. CI #3665 SUCCESS pada exact main SHA menurut evidence PR #162. | Source dan CI membuktikan baseline repository; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, browser acceptance, atau seluruh workflow V1. |
+| Dokumentasi | PR #139, #153, #154, #155 dan perubahan dokumentasi terkait telah merged. Audit pricing 2026-12-20 menemukan kontradiksi full-price override vs biaya Meeting Point tambahan serta belum tegasnya optionality Add-on. | Koreksi kontrak dan audit source diajukan pada PR #164; belum menjadi main sampai PR ditinjau dan di-merge. |
 | Frontend `apps/web` dalam monorepo | Terintegrasi melalui PR #159; PR head `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; CI #3646 SUCCESS dan post-merge CI #3649 SUCCESS pada main `cdfdb977f95877a60ef7057676e35149b19742aa`. | Public FAQ/Policy dan CMS FAQ/Policy editor sudah memakai CMS API. Destination/Package repositories masih empty-state adapter; halaman Booking belum menjalankan checkout; order lookup masih demo; sebagian dashboard masih preview. Browser acceptance dan deployment belum dibuktikan. |
 
 ## 2.1. Current-state correction — 2026-12-20
@@ -28,7 +28,7 @@ The historical entries below retain their original checkpoint context. They must
 - Current baseline is main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`; PR #159 is MERGED, not Draft/Open. Post-merge CI #3649 succeeded on that exact main SHA.
 - SiteConfiguration runtime and CMS Admin UI are available on main. Remaining Workstream 04 gaps are acceptance/environment evidence and the security correction recorded in Workstream 03—not missing SiteConfiguration source implementation.
 - PR #160 remains an open Draft. Its first CI #3650 failed at TypeScript compilation; fix commit `b9d8d082fefa0a8285b4127228e01b1833861a8a` omits undefined optional query properties. The corrected head `b9d8d082fefa0a8285b4127228e01b1833861a8a` passed CI #3651 SUCCESS.
-- DatabaseSchema.md and APIContracts.md must agree that non-zero price_adjustment is not interpreted until its business sign and per-participant/per-Booking basis are approved. The database column's signed numeric capability is a storage fact, not a quote rule.
+- DatabaseSchema.md and APIContracts.md now agree that `PackageMeetingPointPrice.amount` is the additive per-participant Meeting Point fee. `DepartureMeetingPoint.price_adjustment` is legacy and is not a second V1 pricing input; schema cleanup/reconciliation remains pending.
 - The audit security fixes for SiteConfiguration publish/unpublish step-up and CrewProfile private-contact no-store are on fix/audit-security-docs and are not merged or CI-verified yet.
 ## 3. Tracker workstream
 
