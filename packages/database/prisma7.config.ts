@@ -1,5 +1,9 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { resolve } from 'node:path';
 import { defineConfig } from 'prisma/config';
+
+// Prisma CLI runs from packages/database; load the single repository-root env file.
+config({ path: resolve(import.meta.dirname, '../../.env') });
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
