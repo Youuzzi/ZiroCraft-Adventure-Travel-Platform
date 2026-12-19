@@ -184,3 +184,14 @@ Urutan engineering berikutnya tetap mengikuti dependency yang disetujui:
 3. Baru mulai Workstream 05 Catalog & Pricing. Booking/Payment/Private Trip dan integrasi frontend tetap menunggu dependency domain tersebut.
 
 Tidak ada perubahan pada `main`, merge PR, bootstrap Owner, atau deployment pada snapshot audit ini.
+
+
+### SiteConfiguration permission dan contract audit — 2026-12-20
+
+Migration `20261220100000_cms_site_configuration_permissions` telah diterapkan pada branch `feat/frontend-rush-integration` melalui commit `fb7465223937027e12241ae6666bf998cd1b9f45`. GitHub Actions run [#50515589564](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50515589564) berstatus SUCCESS pada exact SHA tersebut. Migration menambahkan `cms.site_configuration.read/manage` dan hanya memberikan keduanya kepada system role OWNER; migration tidak membuat Owner account. System OWNER role dibuat oleh migration CMS/Media role sebelumnya, sehingga urutan dependency migration terpenuhi.
+
+Audit lanjutan mengonfirmasi tabel `site_configurations`, `site_configuration_revisions`, `site_configuration_revision_media`, Navigation, dan FAQ sudah tersedia. `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` juga sudah tersedia dan memeriksa published pointer, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, delivery latch, object version, checksum, serta public variants. Runtime SiteConfiguration controller/service/projection/provisioning tetap belum tersedia.
+
+**Technical contract gap yang harus ditutup sebelum implementasi runtime (tanpa mengubah keputusan produk):** APIContracts.md menetapkan kelompok field SiteConfiguration, aturan Header/Footer/CTA, target navigasi, kontak/sosial, serta media association table, tetapi belum memberikan satu schemaVersion 1 field-level snapshot definition yang lengkap dan allowlist usageRole SiteConfiguration. Jangan menebak schema key, media role, atau menyimpan storage locator dalam snapshot. Existing frontend header/footer hard-coded arrays dapat menjadi input audit, bukan kontrak backend otomatis. FAQ hard-coded frontend juga memuat pilihan DP 60%/70% yang bertentangan dengan keputusan pembayaran final DP 50% atau FULL; jangan menyalinnya sebagai starter FAQ.
+
+Urutan berikutnya: tetapkan mapping teknis fixed snapshot dan media role dari kontrak kategori konten yang telah disetujui; setelah mapping terverifikasi, implementasikan registry + explicit one-time provisioning (transactional, retry no-op), lalu draft/preview/publish/unpublish dan public published-only projection. Tidak ada endpoint create menu dan provisioning tidak dijalankan otomatis saat API startup. PR #159 tetap OPEN/DRAFT, base main; tidak ada merge, perubahan main, Owner bootstrap, atau deployment.
