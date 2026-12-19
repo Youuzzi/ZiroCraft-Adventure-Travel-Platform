@@ -1121,7 +1121,7 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 
 A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
 
-**Kontrak belum lengkap untuk implementasi CRUD paket:** allowlist nilai `pricingMode` dan `pricingUnit` belum ditetapkan sebagai keputusan bisnis kanonis. Field database saat ini berupa `varchar(24)` dan tidak boleh dianggap sebagai enum bebas. Jangan menebak nilai, menambahkan enum/constraint, atau mengaktifkan package CRUD/quote calculation sebelum allowlist dan semantik setiap nilai disetujui serta dicatat pada dokumen pemilik domain.
+**Kontrak belum lengkap untuk implementasi CRUD paket:** allowlist nilai `pricingMode` PricePackage serta `pricingUnit` PricePackage/AddOn belum ditetapkan sebagai keputusan bisnis kanonis. Field database saat ini berupa `varchar(24)` dan tidak boleh dianggap sebagai enum bebas. Jangan menebak nilai, menambahkan enum/constraint, atau mengaktifkan package/AddOn CRUD dan quote calculation sebelum allowlist serta semantik unit (termasuk basis kuantitas AddOn) disetujui dan dicatat pada dokumen pemilik domain.
 
 #### 5.2 Inclusions paket
 
