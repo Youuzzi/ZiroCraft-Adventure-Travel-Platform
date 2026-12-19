@@ -841,7 +841,7 @@ type PublicSiteResponse = {
  revisionId: string;
  header: object; // versioned SiteConfiguration header schema
  footer: object; // versioned SiteConfiguration footer schema
- headerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
+ headerNavigation: Array<{ label: string; targetType: "PAGE" | "URL" | "SYSTEM_ROUTE"; target: string }>;
  headerCta: null | { label: string; targetType: "PAGE" | "URL"; target: string };
  footerNavigation: Array<{ label: string; targetType: "PAGE" | "URL"; target: string }>;
  faqs: Array<{ question: string; answer: string; category: string | null }>;
