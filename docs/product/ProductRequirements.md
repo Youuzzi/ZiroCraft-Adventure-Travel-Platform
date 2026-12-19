@@ -57,7 +57,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Website publik harus terasa editorial, terpercaya, dan berorientasi perjalanan: navigasi yang jelas, katalog dan detail perjalanan yang mudah dipahami, profil tim/pemandu, FAQ, galeri, kebijakan, dan kontak.
 - Kepemilikan dan pengelolaan konten bisnis mengikuti §3.2; website publik hanya menampilkan konten CMS/Catalog yang telah dipublikasikan.
 - Tidak ada tombol Login pada navigasi website publik. Akses Admin menggunakan entry point/subdomain internal yang terpisah; website publik bukan portal pelanggan.
-- Tigadewa Adventure hanya referensi pola UX/navigation/content discovery. Dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
+- Tiga Dewa Adventure menjadi referensi utama untuk kesederhanaan, kemudahan penggunaan, dan pola navigasi. ISE Travel menjadi referensi pelengkap untuk kualitas visual, storytelling, dan komposisi editorial. Keduanya hanya referensi arah desain; dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
 - Artikel/blog publik, rental, merchandise, dan lini bisnis lain yang tidak disetujui tetap di luar V1 meskipun tersedia pada situs referensi.
 
 ### 3.4 Header, Footer, Navigation, dan SEO website
