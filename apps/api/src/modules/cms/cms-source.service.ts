@@ -13,7 +13,7 @@ export class CmsSourceService {
     const menus = await this.prisma.$queryRaw<Array<{ id: string; code: string; name: string }>>`
       SELECT id,code,name FROM navigation_menus ORDER BY code,id`;
     const items = await this.prisma.$queryRaw<Array<Record<string, unknown> & { menu_id: string }>>`
-      SELECT id,menu_id,parent_id,label,target_type,target_value,sort_order,is_active,created_at,updated_at
+      SELECT id,menu_id,label,target_type,target_value,sort_order,is_active,created_at,updated_at
       FROM navigation_items ORDER BY menu_id,sort_order,id`;
     return menus.map(menu => ({ ...menu, items: items.filter(item => item.menu_id === menu.id).map(item => this.navigationProjection(item)) }));
   }
@@ -22,18 +22,9 @@ export class CmsSourceService {
     this.assertKey(key);
     if (inputs.length > 200 || new Set(inputs.map(x => x.id).filter(Boolean)).size !== inputs.filter(x => x.id).length
       || new Set(inputs.map(x => x.sortOrder)).size !== inputs.length) throw new BadRequestException({ code: 'CMS_NAVIGATION_ORDER_INVALID' });
-    const normalized = inputs.map(x => ({ ...x, label: x.label.trim(), targetValue: x.targetValue.trim(), parentId: x.parentId || null }));
+    const normalized = inputs.map(x => ({ ...x, label: x.label.trim(), targetValue: x.targetValue.trim() }));
     if (normalized.some(x => !x.label || /<\/?[a-z][^>]*>/i.test(x.label))) throw new BadRequestException({ code: 'CMS_NAVIGATION_ITEM_INVALID' });
     for (const item of normalized) this.validateNavigationTarget(item.targetType, item.targetValue);
-    const byId = new Map(normalized.filter(x => x.id).map(x => [x.id!, x]));
-    for (const item of normalized) {
-      if (item.parentId && (!byId.has(item.parentId) || item.parentId === item.id)) throw new BadRequestException({ code: 'CMS_NAVIGATION_PARENT_INVALID' });
-      const seen = new Set<string>(); let current = item;
-      while (current.parentId) {
-        if (seen.has(current.parentId)) throw new BadRequestException({ code: 'CMS_NAVIGATION_CYCLE' });
-        seen.add(current.parentId); current = byId.get(current.parentId)!;
-      }
-    }
     const requestHash = this.hash(normalized);
     return this.prisma.$transaction(async tx => {
       await tx.$queryRaw<Array<{ locked: number }>>`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${'cms.navigation:' + menuId},0))) AS lock_acquired`;
@@ -48,8 +39,6 @@ export class CmsSourceService {
         if(foreign.length) throw new BadRequestException({code:'CMS_NAVIGATION_ITEM_SCOPE_INVALID'});
       }
       const ids = normalized.map(x => x.id ?? randomUUID());
-      // Clear the self-reference first so a replacement can safely reorder or reparent atomically.
-      await tx.$executeRaw`UPDATE navigation_items SET parent_id=NULL WHERE menu_id=${menuId}::uuid`;
       if (ids.length) await tx.$executeRaw`DELETE FROM navigation_items WHERE menu_id=${menuId}::uuid AND NOT (id=ANY(${ids}::uuid[]))`;
       else await tx.$executeRaw`DELETE FROM navigation_items WHERE menu_id=${menuId}::uuid`;
       for (let i=0;i<normalized.length;i++) {
@@ -58,17 +47,14 @@ export class CmsSourceService {
           const page=await tx.$queryRaw<Array<{ id:string }>>`SELECT id FROM pages WHERE slug=${item.targetValue} LIMIT 1`;
           if(!page[0]) throw new BadRequestException({code:'CMS_NAVIGATION_PAGE_TARGET_INVALID'});
         }
-        await tx.$executeRaw`INSERT INTO navigation_items(id,menu_id,parent_id,label,target_type,target_value,sort_order,is_active)
-          VALUES(${id}::uuid,${menuId}::uuid,NULL,${item.label},${item.targetType},${item.targetValue},${item.sortOrder},${item.isActive})
+        await tx.$executeRaw`INSERT INTO navigation_items(id,menu_id,label,target_type,target_value,sort_order,is_active)
+          VALUES(${id}::uuid,${menuId}::uuid,${item.label},${item.targetType},${item.targetValue},${item.sortOrder},${item.isActive})
           ON CONFLICT (id) DO UPDATE SET label=EXCLUDED.label,target_type=EXCLUDED.target_type,target_value=EXCLUDED.target_value,
             sort_order=EXCLUDED.sort_order,is_active=EXCLUDED.is_active,updated_at=clock_timestamp()
           WHERE navigation_items.menu_id=EXCLUDED.menu_id`;
       }
-      for (let i=0;i<normalized.length;i++) if(normalized[i]!.parentId) {
-        await tx.$executeRaw`UPDATE navigation_items SET parent_id=${normalized[i]!.parentId!}::uuid WHERE id=${ids[i]!}::uuid`;
-      }
       const result=await tx.$queryRawUnsafe<Array<Record<string,unknown>>>(
-        `SELECT id,menu_id,parent_id,label,target_type,target_value,sort_order,is_active,created_at,updated_at FROM navigation_items WHERE menu_id=$1::uuid ORDER BY sort_order,id`,menuId);
+        `SELECT id,menu_id,label,target_type,target_value,sort_order,is_active,created_at,updated_at WHERE menu_id=$1::uuid ORDER BY sort_order,id`,menuId);
       await this.audit.record(tx,{actorType:'HUMAN',actorUserId:actor,action:'CMS_NAVIGATION_REPLACED',entityType:'NAVIGATION_MENU',entityId:menuId,outcome:'SUCCESS',requestId:ctx.requestId,sourceIp:ctx.sourceIp,userAgent:ctx.userAgent,metadata:{itemCount:normalized.length}});
       return this.saveResponseSnapshot(tx,`cms.navigation.replace:${actor}:${menuId}`,key,result.map(row=>this.navigationProjection(row)));
     });
@@ -200,7 +186,7 @@ export class CmsSourceService {
     try { const url=new URL(value); if(url.protocol!=='https:'||url.username||url.password||url.port) throw new Error(); }
     catch { throw new BadRequestException({code:'CMS_NAVIGATION_TARGET_INVALID'}); }
   }
-  private navigationProjection(x:Record<string,unknown>) { return {id:x.id,menuId:x.menu_id,parentId:x.parent_id,label:x.label,targetType:x.target_type,targetValue:x.target_value,sortOrder:x.sort_order,isActive:x.is_active,createdAt:x.created_at,updatedAt:x.updated_at}; }
+  private navigationProjection(x:Record<string,unknown>) { return {id:x.id,menuId:x.menu_id,label:x.label,targetType:x.target_type,targetValue:x.target_value,sortOrder:x.sort_order,isActive:x.is_active,createdAt:x.created_at,updatedAt:x.updated_at}; }
   private faqProjection(x:Record<string,unknown>) { return {id:x.id,question:x.question,answer:x.answer,category:x.category,sortOrder:x.sort_order,isPublished:x.is_published,createdAt:x.created_at,updatedAt:x.updated_at}; }
   private galleryProjection(x:Record<string,unknown>) { return {id:x.id,slug:x.slug,title:x.title,description:x.description,status:x.status,createdAt:x.created_at,updatedAt:x.updated_at,...('items' in x ? {items:x.items} : {})}; }
   private assertKey(rawKey:string) { const key=rawKey?.trim()??''; if(key!==rawKey||key.length<8||key.length>200||/[\u0000-\u001f\u007f]/.test(key)) throw new BadRequestException({code:'IDEMPOTENCY_KEY_REQUIRED'}); }
