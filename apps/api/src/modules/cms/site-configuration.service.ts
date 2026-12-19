@@ -204,7 +204,7 @@ export class SiteConfigurationService {
       for (const page of pages) publishedSlugs.add(page.slug);
     }
 
-    const warnings = [
+    const warnings: Array<{ code: string; target?: string }> = [
       ...pageSlugs.filter(slug => !publishedSlugs.has(slug)).map(slug => ({
         code: 'CMS_SITE_CONFIGURATION_PAGE_TARGET_UNAVAILABLE', target: slug,
       })),
