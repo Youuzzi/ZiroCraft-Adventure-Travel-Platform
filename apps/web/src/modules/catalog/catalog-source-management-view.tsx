@@ -170,6 +170,7 @@ export function CatalogSourceManagementView() {
   }
 
   async function changeStatus(record: CatalogSource, nextStatus: SourceStatus) {
+    if (nextStatus === 'ARCHIVED' && !window.confirm(`Arsipkan “${record.name}”?`)) return;
     setNotice('');
     try {
       await apiRequest(`/admin/catalog/${kind}/${record.id}`, {
@@ -250,7 +251,7 @@ export function CatalogSourceManagementView() {
           </div>
           <label className={labelClass}>
             Nama
-            <input className={fieldClass} required maxLength={180} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+            <input className={fieldClass} required maxLength={kind === 'destinations' ? 180 : 120} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
           </label>
           <label className={labelClass}>
             Slug
