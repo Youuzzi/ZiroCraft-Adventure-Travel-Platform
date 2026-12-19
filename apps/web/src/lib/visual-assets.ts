@@ -93,6 +93,16 @@ export const visualAssets = {
     source: 'Unsplash',
     sourceHref: unsplashLicense,
   },
+  roadTrip: {
+    src: '/images/library/road-trip-editorial.webp',
+    alt: 'Sebuah van berada di jalan tanah dengan lanskap pegunungan di latar belakang.',
+    caption: 'Perjalanan darat menuju alam terbuka',
+    photographer: 'Leo_Visions',
+    photoHref:
+      'https://unsplash.com/photos/a-van-parked-on-a-dirt-road-in-front-of-a-mountain-7b-CbzOh_aI',
+    source: 'Unsplash',
+    sourceHref: unsplashLicense,
+  },
   documentation: {
     src: '/images/library/documentation-photographer.webp',
     alt: 'Seseorang memotret pemandangan pegunungan dengan kamera.',

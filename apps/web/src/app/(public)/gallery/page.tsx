@@ -42,7 +42,7 @@ const gallery = [
     frameClassName: 'aspect-[4/3]',
   },
   {
-    ...visualAssets.transport,
+    ...visualAssets.roadTrip,
     title: 'Perjalanan menuju alam',
     className: 'md:col-span-4 md:pt-24',
     frameClassName: 'aspect-[4/3]',
