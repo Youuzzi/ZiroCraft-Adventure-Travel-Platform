@@ -5,8 +5,8 @@ import { buttonStyles } from '@/components/ui/button';
 import { getPublishedFaq, getPublishedPage } from '@/modules/website-content/public-legal-content';
 
 export default async function FAQPage() {
-  let page;
-  let questions;
+  let page: Awaited<ReturnType<typeof getPublishedPage>>;
+  let questions: Awaited<ReturnType<typeof getPublishedFaq>>;
   try {
     [page, questions] = await Promise.all([getPublishedPage('faq'), getPublishedFaq()]);
   } catch (error) {
