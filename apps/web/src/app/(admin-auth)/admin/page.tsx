@@ -1,5 +1,5 @@
-import { MockAdminLogin } from '@/features/dashboard/mock-admin-login';
+import { redirect } from 'next/navigation';
 
 export default function AdminLoginPage() {
-  return <MockAdminLogin />;
+  redirect('/login');
 }
