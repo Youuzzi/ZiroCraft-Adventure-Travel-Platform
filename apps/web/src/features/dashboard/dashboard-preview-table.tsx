@@ -96,7 +96,7 @@ export function DashboardPreviewTable({
                   Rincian
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Status demo
+                  {apiMode ? 'Status' : 'Status demo'}
                 </th>
               </tr>
             </thead>
@@ -116,7 +116,11 @@ export function DashboardPreviewTable({
       ) : (
         <div className="border-y border-slate-300 py-8">
           <p className="font-editorial text-2xl text-ink">
-            {rows.length ? 'Tidak ada data demo yang cocok.' : section.emptyMessage}
+            {rows.length
+              ? apiMode
+                ? 'Tidak ada data yang cocok.'
+                : 'Tidak ada data demo yang cocok.'
+              : section.emptyMessage}
           </p>
           <p className="mt-2 text-sm leading-6 text-ink-secondary">
             {rows.length

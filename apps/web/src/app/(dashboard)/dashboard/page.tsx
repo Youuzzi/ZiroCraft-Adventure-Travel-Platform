@@ -49,7 +49,7 @@ export default async function DashboardPage() {
     {
       label: 'Paket perjalanan',
       href: '/dashboard/packages',
-      detail: 'Cari fixture yang juga digunakan katalog publik',
+      detail: apiMode ? 'API katalog belum tersedia' : 'Cari fixture yang juga digunakan katalog publik',
     },
     {
       label: 'Booking demo',
@@ -59,9 +59,9 @@ export default async function DashboardPage() {
     {
       label: 'Jadwal dan kapasitas',
       href: '/dashboard/schedules',
-      detail: 'Belum ada data operasional untuk ditampilkan',
+      detail: apiMode ? 'API jadwal belum tersedia' : 'Belum ada data operasional untuk ditampilkan',
     },
-    { label: 'Finance', href: '/dashboard/finance', detail: 'Nilai transaksi tidak disimulasikan' },
+    { label: 'Finance', href: '/dashboard/finance', detail: apiMode ? 'API finance belum disambungkan ke UI' : 'Nilai transaksi tidak disimulasikan' },
   ].filter((item) => !apiMode || item.href !== '/dashboard/bookings');
 
   return (

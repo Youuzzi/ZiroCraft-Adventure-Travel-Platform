@@ -77,11 +77,10 @@ export default async function DashboardSectionPage({
 }) {
   const { section: sectionKey } = await params;
   if (!(sectionKey in sections)) notFound();
-  if (sectionKey === 'content') return <HomepageContentEditor />;
-  if (sectionKey === 'packages') return <PackageManagementView />;
-  if (sectionKey === 'destinations') return <DestinationManagementView />;
-
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+  if (sectionKey === 'content') return <HomepageContentEditor />;
+  if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
+  if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
   if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
     return (
       <DashboardPreviewTable
