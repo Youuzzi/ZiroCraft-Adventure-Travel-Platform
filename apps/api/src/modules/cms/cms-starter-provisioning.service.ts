@@ -266,7 +266,7 @@ export class CmsStarterProvisioningService {
 
       await tx.$executeRaw`
         INSERT INTO site_configurations (id, code, status)
-        VALUES (${siteId}::uuid, 'PRIMARY', 'UNPUBLISHED')
+        VALUES (${siteId}::uuid, 'PRIMARY', 'DRAFT')
       `;
       await tx.$executeRaw`
         INSERT INTO site_configuration_revisions (
