@@ -1,0 +1,253 @@
+# SiteConfiguration Technical Specification
+
+> **Status: DRAFT — menunggu persetujuan Owner.**
+> Dokumen ini adalah usulan kontrak teknis untuk SiteConfiguration V1. Ini bukan persetujuan implementasi. Sampai Owner menyetujui bagian keputusan terbuka pada §11, runtime SiteConfiguration tetap belum boleh dibangun. Dokumen kontrak induk `APIContracts.md` tetap menjadi sumber kontrak yang disahkan; setelah draft ini disetujui, keputusan final akan dikonsolidasikan ke sana.
+
+## 1. Tujuan dan batas
+
+SiteConfiguration adalah satu aggregate global per instalasi (`code = PRIMARY`) yang mengendalikan satu publikasi website secara konsisten. Scope V1 hanya:
+
+- Identitas Header dan Footer.
+- Header Navigation dan Footer Navigation sebagai dua menu terpisah, datar, tanpa children/submenu.
+- Satu Header CTA opsional, terpisah dari menu.
+- Footer description, kontak, sosial, optional physical address, dan tiga tautan kebijakan.
+- FAQ publik yang berasal dari FAQ source records.
+- Global SEO default.
+- Snapshot publik immutable yang menjadi satu-satunya sumber data untuk `GET /public/site`.
+
+Tidak termasuk: page builder, arbitrary JSON, Article/blog, gallery publication, frontend responsive implementation, SEO resource-specific Catalog/Destination/Package, atau workflow transaksi.
+
+## 2. Keputusan produk yang sudah disahkan
+
+| Area | Keputusan |
+|---|---|
+| Navigasi | Header dan Footer dikelola terpisah; keduanya flat tanpa children. |
+| Header menu awal | `Beranda`, `Tentang Kami`, `Paket Trip`, `FAQ`, `Kontak`. |
+| Hak kelola menu | Owner dapat mengubah label, target, urutan, menambah, menyembunyikan/menonaktifkan, dan menghapus item. |
+| Target Navigation | `PAGE`, `URL`, atau `SYSTEM_ROUTE`; PAGE harus published; URL absolut HTTP/HTTPS; SYSTEM_ROUTE hanya key allowlisted, V1 saat ini `TRIP_CATALOG`. |
+| Header CTA | Satu CTA terpisah dan nullable; Owner dapat mengarahkannya ke halaman internal atau URL eksternal. Tidak memulai transaksi. |
+| Footer | Identitas dan deskripsi brand, Footer Navigation, kontak, sosial, tiga tautan Privacy/Terms/Refund, serta alamat fisik opsional. |
+| Kontak | WhatsApp E.164 dan email valid. Instagram/TikTok harus HTTPS pada host resmi. |
+| Publikasi | Source Navigation/FAQ tidak langsung publik. Draft → preview/validasi → publish menjadi immutable snapshot. Public API hanya membaca published snapshot. |
+| Target Page tidak tersedia | Halaman draft/unpublished/deleted menghasilkan 404. Item Navigation yang target Page-nya tidak tersedia disembunyikan dari public projection, tetap disimpan di CMS, dan diberi warning Owner. |
+| SEO | Global metadata menjadi default; metadata resource-specific mengungguli global jika tersedia. Tidak menambah field SEO/OG baru. |
+| Provisioning | Otomatis satu kali, idempotent, dan non-destructive. Setelah PRIMARY ada, retry no-op dan tidak menambal item yang dihapus Owner. |
+
+## 3. Batas model dan penyimpanan
+
+Gunakan model yang sudah ada; tidak menambah tabel atau service infrastructure baru:
+
+- `site_configurations`: singleton owner, `code = PRIMARY`, status, draft pointer, published pointer.
+- `site_configuration_revisions`: revision immutable dan `content_snapshot`.
+- `site_configuration_revision_media`: relasi media binary per revision.
+- `navigation_menus` / `navigation_items`: source editing Header/Footer.
+- `faq_items`: source editing FAQ.
+- `pages` / `page_revisions`: konten halaman internal.
+- `media_assets` / variants: media yang telah melalui Media Runtime.
+
+Semua mutasi multi-record dilakukan dalam transaksi PostgreSQL yang sama dengan AuditEvent. Gunakan optimistic concurrency `expectedRevisionId` dan row lock pada SiteConfiguration PRIMARY. Revision number unik per aggregate. Jangan mengubah isi revision lama; setiap save draft membuat revision baru dan memindahkan current-draft pointer secara atomik.
+
+## 4. Usulan fixed snapshot schemaVersion 1
+
+Usulan bentuk `content_snapshot` berikut adalah fixed allowlist, bukan arbitrary JSON. Semua object menolak unknown keys. Field wajib/opsional dan batas panjang menjadi bagian validator code-owned.
+
+```ts
+type SiteConfigurationSnapshotV1 = {
+  schemaVersion: 1;
+  header: {
+    brandName: string;
+  };
+  footer: {
+    brandName: string;
+    description: string;
+    physicalAddress: string | null;
+    policyLinks: {
+      privacy: { label: string; pageSlug: string };
+      terms: { label: string; pageSlug: string };
+      refund: { label: string; pageSlug: string };
+    };
+  };
+  headerCta: null | {
+    label: string;
+    targetType: "PAGE" | "URL";
+    target: string;
+  };
+  headerNavigation: Array<{
+    label: string;
+    targetType: "PAGE" | "URL" | "SYSTEM_ROUTE";
+    target: string;
+  }>;
+  footerNavigation: Array<{
+    label: string;
+    targetType: "PAGE" | "URL" | "SYSTEM_ROUTE";
+    target: string;
+  }>;
+  faqs: Array<{
+    question: string;
+    answer: string;
+    category: string | null;
+  }>;
+  seo: {
+    title: string;
+    description: string | null;
+    canonicalPath: string | null;
+    robots: "index,follow" | "noindex,follow" | "noindex,nofollow";
+  };
+  contact: {
+    whatsappNumber: string | null;
+    email: string | null;
+  };
+  social: {
+    instagramUrl: string | null;
+    tiktokUrl: string | null;
+  };
+};
+```
+
+Catatan:
+- Logo/brand image tidak disimpan sebagai storage URL atau key di JSON. Jika Owner memang perlu mengganti logo dari CMS, asosiasi media memakai tabel revision-media dan public resolver. Usulan role media ada di §7.
+- Header/Footer Navigation dan FAQ pada snapshot adalah salinan publik dari source state pada saat draft dibuat. Perubahan source setelah draft dibuat tidak mengubah revision tersebut; Owner harus membuat draft revision baru agar perubahan ikut dipublikasikan.
+- `headerNavigation`, `footerNavigation`, dan `faqs` disusun server-side dari source records; client tidak boleh mengirim atau memalsukan salinan source tersebut pada draft update.
+- Public DTO tetap mengikuti allowlist pada `APIContracts.md`; snapshot internal tidak diserialisasi langsung.
+
+### Validasi field yang diusulkan
+
+| Field | Validasi |
+|---|---|
+| `brandName` | Trim; 1–120 karakter; teks biasa tanpa markup. |
+| Footer `description` | Trim; 1–1.000 karakter; teks biasa. |
+| `physicalAddress` | Nullable; jika diisi 1–500 karakter. |
+| Policy label | 1–80 karakter; teks biasa. Setiap slug harus menunjuk Page POLICY yang published saat publish. |
+| Navigation label | 1–160 karakter; teks biasa. |
+| Navigation target | PAGE: slug Page published; URL: absolute HTTP/HTTPS; SYSTEM_ROUTE: allowlist `TRIP_CATALOG` saja. |
+| Header CTA | Nullable; label 1–120 karakter; target PAGE atau absolute HTTP/HTTPS URL saja. |
+| FAQ | question 1–500 karakter; answer 1–10.000 karakter; category nullable maksimal 100 karakter. |
+| SEO | title 1–180; description nullable maksimal 320; canonicalPath nullable dan harus path lokal; robots hanya tiga nilai allowlist. |
+| WhatsApp | Nullable; E.164. |
+| Email | Nullable; trim + lowercase + valid email. |
+| Instagram/TikTok | Nullable; HTTPS dan host resmi masing-masing platform, tanpa arbitrary host. |
+
+## 5. Source capture dan draft revision
+
+Usulan alur `PUT /admin/cms/site-configuration/draft`:
+
+1. Wajib `cms.site_configuration.manage`, session Owner, CSRF, dan `expectedRevisionId` sesuai current draft pointer.
+2. Request hanya membawa field editable fixed-schema Header/Footer/CTA/SEO/contact/social dan `mediaAssociations[]?`; tidak membawa source Navigation/FAQ.
+3. Dalam satu transaksi, lock PRIMARY, cek expected revision, baca source Header/Footer menu serta FAQ yang berstatus published/active, validasi target/format, lalu buat snapshot immutable baru.
+4. Copy Navigation item aktif berdasarkan `sort_order,id`; copy FAQ dengan `is_published=true` berdasarkan `sort_order,id`.
+5. Buat revision-media associations untuk revision baru. Draft pointer dipindahkan ke revision baru. AuditEvent mencatat actor, revision, dan field names—bukan isi kontak atau data sensitif.
+6. Jika expected revision stale, return conflict dan tidak ada perubahan.
+
+Jika source Navigation/FAQ diubah setelah draft tersimpan, preview/publish revision tersebut tetap menampilkan data yang tertangkap saat draft dibuat. Owner harus save draft baru untuk mengambil perubahan source terbaru.
+
+## 6. Preview, publish, unpublish, dan public read
+
+### Preview
+- `POST /admin/cms/site-configuration/preview` dengan `revisionId`.
+- Owner-only baseline V1, permission `cms.site_configuration.read`.
+- Hanya revision milik PRIMARY; response `Cache-Control: no-store`; tidak mengirim storage locator/private URL.
+- Menampilkan warning untuk item PAGE target yang tidak lagi published dan item media yang tidak eligible.
+
+### Publish
+- `POST /admin/cms/site-configuration/publish` dengan `expectedRevisionId`.
+- Owner-only, `cms.site_configuration.manage`, CSRF, row lock, dan compare-and-set terhadap current draft pointer.
+- Validasi seluruh fixed schema dan invariant aggregate.
+- Media harus purpose `CMS_CONTENT`, scan `CLEAN`, visibility `PUBLIC`, `public_delivery_blocked_at IS NULL`, tidak dalam proses delete, dan memiliki variant yang cocok dengan object version/checksum. Gunakan `MediaDeliveryService.resolveCmsSiteConfigurationMedia()`; media tidak eligible menggagalkan publish jika association wajib, sesuai aturan association yang disetujui.
+- Dalam satu transaksi: revision DRAFT menjadi PUBLISHED, revision published sebelumnya tidak lagi menjadi current published revision, published pointer diganti, status owner menjadi PUBLISHED, dan AuditEvent dicatat.
+- Jika validasi/concurrency/media/audit gagal, transaksi rollback; snapshot published lama tetap aktif.
+- Item Navigation PAGE target yang tidak tersedia dapat diisolasi: tidak disajikan pada public projection, tetap di source, warning ke Owner. Kegagalan struktur snapshot atau association media wajib tetap membatalkan seluruh publish.
+
+### Unpublish
+- `POST /admin/cms/site-configuration/unpublish` dengan reason.
+- Owner-only; status PRIMARY menjadi UNPUBLISHED; published pointer dan revision terakhir dipertahankan untuk audit/re-publish.
+- `GET /public/site` tidak mengembalikan draft atau snapshot ketika owner tidak PUBLISHED; gunakan respons unavailable sesuai pola public endpoint yang disepakati.
+
+### Public projection
+- Query hanya melalui PRIMARY.published_revision_id dan revision dengan state PUBLISHED.
+- `GET /public/site` memproyeksikan DTO persis sesuai `APIContracts.md`: `revisionId`, `header`, `footer`, `headerNavigation[]`, `headerCta`, `footerNavigation[]`, `faqs[]`, `seo`, `contact`, `social`.
+- Tidak membaca NavigationMenu, NavigationItem, atau FaqItem secara langsung pada public request.
+- PAGE target harus masih published saat projection dibentuk; jika tidak, item dihilangkan. URL dan SYSTEM_ROUTE divalidasi kembali.
+- Media diselesaikan melalui MediaDeliveryService dan hanya PublicMediaRef; tidak mengirim MediaAsset ID, storage key, object version, provider ID, signed bucket URL, atau private preview URL.
+- Header/Footer object menggunakan schemaVersion/template registry tetap.
+
+## 7. Usulan media role
+
+Jika logo harus dapat diganti Owner dari CMS, usulan allowlist awal hanya satu role:
+
+- `SITE_BRAND_LOGO`: maksimum satu asosiasi per revision; digunakan bersama untuk Header dan Footer; asset purpose `CMS_CONTENT`; altText wajib; caption null.
+
+Tidak ada role hero, gallery, banner, favicon, Open Graph, atau media lain pada SiteConfiguration V1. Jika logo tetap berupa asset statis yang dikelola melalui frontend/deployment, asosiasi SiteConfiguration tidak perlu dipakai dan allowlist media SiteConfiguration kosong. **Pilihan ini memerlukan persetujuan Owner** sebelum DTO/media validator ditetapkan.
+
+## 8. Provisioning awal satu kali
+
+Usulan mekanisme:
+- Dipanggil sebagai explicit installation provisioning operation setelah CMS Page starter content siap; tidak berjalan otomatis pada setiap API startup dan tidak membuat Owner account.
+- Satu transaksi PostgreSQL dengan advisory lock untuk installation-level key.
+- Jika SiteConfiguration `PRIMARY` sudah ada, return no-op tanpa memeriksa/menambal menu/item/FAQ/Page yang dihapus atau diedit Owner.
+- Jika PRIMARY belum ada, buat tepat satu SiteConfiguration PRIMARY, Header Menu, Footer Menu, revision DRAFT awal, dan starter records yang disepakati. Semua pointer dan revision dibuat dalam transaksi yang sama.
+- Gunakan unique constraints yang ada; collision data existing yang tidak sesuai menyebabkan rollback dan error eksplisit, bukan overwrite.
+- Tidak ada endpoint create menu baru. Sesudah provisioning, menu dikelola melalui endpoint source yang sudah ada.
+- Provisioning tidak publish otomatis; Owner melakukan preview dan publish awal.
+
+### Starter content yang diketahui
+
+Header menu awal:
+1. Beranda → PAGE ke starter HOME Page.
+2. Tentang Kami → PAGE ke starter ABOUT Page.
+3. Paket Trip → SYSTEM_ROUTE `TRIP_CATALOG`.
+4. FAQ → target FAQ page/route yang harus disahkan pada §11.
+5. Kontak → PAGE ke starter CONTACT Page.
+
+Footer navigation dan konten FAQ starter harus menggunakan daftar yang disetujui Owner. Tiga policy links menunjuk starter POLICY Pages (Privacy, Terms, Refund). Starter Page menggunakan fixed template yang sudah ada: HOME, ABOUT, CONTACT, POLICY. Template FAQ belum ada dalam `CmsTemplateRegistry`; karena FAQ saat ini merupakan source collection, route/page integration harus diputuskan sebelum provisioning. Jangan mengarahkan FAQ ke arbitrary URL atau memperluas SYSTEM_ROUTE allowlist tanpa persetujuan.
+
+Jangan menyalin FAQ frontend saat ini tanpa koreksi: teks pembayaran lama memuat DP 60%/70%, bertentangan dengan keputusan final pembayaran DP tepat 50% atau FULL 100%.
+
+## 9. Authorization dan audit
+
+- SiteConfiguration read/manage tetap Owner-only pada baseline V1, sesuai migration permission khusus.
+- Admin tidak otomatis mendapat permission SiteConfiguration hanya karena memiliki CMS Navigation/FAQ source permissions.
+- Guard menggunakan SessionAuthGuard, PermissionsGuard, CSRF untuk mutasi, dan current authenticated user. Tidak membuat RBAC bypass khusus.
+- Semua create/update/preview/publish/unpublish menghasilkan AuditEvent sesuai tindakan; mutation dan audit atomik.
+- Response Admin no-store. Public response hanya snapshot published dan safe media refs.
+
+## 10. Acceptance tests minimum
+
+1. Snapshot schemaVersion 1 menerima field valid dan menolak unknown keys, tipe salah, markup, URL scheme/host tidak valid, E.164/email invalid, dan SYSTEM_ROUTE di luar allowlist.
+2. Draft membuat revision baru; revision lama immutable; stale expectedRevisionId ditolak.
+3. Navigation dan FAQ source edits tidak mengubah published public response sebelum draft baru dipublish.
+4. Preview hanya Owner, hanya revision PRIMARY, no-store, tidak membocorkan storage locator.
+5. Publish atomik; rollback mempertahankan published pointer lama ketika schema, concurrency, media, atau audit gagal.
+6. Media harus CMS_CONTENT + CLEAN + PUBLIC + latch NULL + valid variants; blocked/deleting/stale variant tidak dapat dipublish.
+7. Unpublish mempertahankan published pointer tetapi public API tidak menyajikan konten.
+8. Public projection tidak membaca source tables dan tidak pernah mengembalikan draft/unpublished records.
+9. PAGE target unpublished/deleted disembunyikan dari menu publik dan menghasilkan warning Admin; Page endpoint tetap 404.
+10. Provisioning pertama membuat satu set starter records; retry no-op; item yang sengaja dihapus Owner tidak dibuat ulang; data tidak ditimpa.
+11. Owner negative/positive authorization tests; Admin tidak memiliki akses SiteConfiguration pada baseline V1.
+12. Public DTO allowlist tests: tidak ada internal IDs selain revisionId yang diizinkan, storage keys, object versions, private contacts, draft data, atau raw Prisma rows.
+
+## 11. Keputusan yang masih memerlukan persetujuan Owner
+
+| # | Topik | Usulan dalam draft | Yang perlu disetujui |
+|---|---|---|---|
+| 1 | Snapshot V1 | Fixed schema pada §4; source Navigation/FAQ dicapture server-side ketika draft disimpan. | Struktur field dan aturan capture ini. |
+| 2 | Brand media | Satu `SITE_BRAND_LOGO` dipakai bersama Header/Footer; altText wajib. | CMS-editable logo atau tetap asset statis; jika editable, setujui role tersebut. |
+| 3 | FAQ destination | Tambahkan fixed CMS Page template `FAQ` untuk slug `faq`, berisi title/intro; FAQ entries tetap berasal dari FAQ source snapshot. | Penambahan satu template tetap atau alternatif route mapping yang disetujui. |
+| 4 | Starter pages | HOME, ABOUT, CONTACT, dan tiga POLICY pages dengan slug awal `home`, `about`, `contact`, `privacy`, `terms`, `refund`. | Slug dan konten starter final; validasi collision dengan Page yang mungkin sudah ada. |
+| 5 | Menu identity | Code `HEADER_PRIMARY` dan `FOOTER_PRIMARY`; nama tampilan Header/Footer. | Kode internal ini. |
+| 6 | Footer starter menu | Isi mengikuti Footer Navigation yang telah disetujui; belum menambahkan label/target baru. | Daftar item dan urutannya. |
+| 7 | Initial Header CTA | Null sampai Owner mengatur, atau default label `Hubungi Kami` → CONTACT Page. | Pilih perilaku awal. |
+| 8 | FAQ seed | Hanya FAQ yang telah disetujui dan konsisten dengan aturan DP 50%/FULL, H-3, dan refund final. | Konten FAQ starter final; tidak mengambil FAQ frontend yang stale. |
+| 9 | Provisioning trigger | Explicit installation provisioning operation, sekali setelah starter Pages siap; tidak pada API startup. | Persetujuan trigger operasional ini. |
+| 10 | Public unavailable response | `GET /public/site` unavailable ketika PRIMARY tidak PUBLISHED; tidak pernah fallback ke draft/source. | Status HTTP/error code final mengikuti konvensi public API. |
+
+## 12. Batas implementasi setelah persetujuan
+
+Setelah keputusan §11 disetujui, implementasi dilakukan sebagai satu vertical slice modular di CMS:
+1. Fixed schema registry + DTO validation.
+2. One-time provisioning transaction dan test idempotency/non-destructive.
+3. Draft/revision/preview.
+4. Publish/unpublish + media gates + audit.
+5. Public published-only projection + route/PostgreSQL integration tests.
+6. Update tracker dengan exact commit, CI, dan local runtime evidence.
+
+Tidak ada perubahan pada payment, Catalog/Pricing, Booking, Owner bootstrap, deployment, atau keputusan produk lain dalam slice ini.
