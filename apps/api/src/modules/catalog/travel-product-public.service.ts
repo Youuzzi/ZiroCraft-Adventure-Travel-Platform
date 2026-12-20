@@ -26,7 +26,7 @@ export class TravelProductPublicService {
       FROM travel_products product
       INNER JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
         AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
-      WHERE product.status IN ('PUBLISHED', 'ACTIVE')
+      WHERE product.status = 'PUBLISHED'
         AND (${search}::text IS NULL OR product.slug ILIKE '%' || ${search} || '%'
           OR COALESCE(revision.content_snapshot->'content'->>'title','') ILIKE '%' || ${search} || '%')
         AND (${participationType}::text IS NULL OR product.participation_type = ${participationType})
@@ -54,7 +54,7 @@ export class TravelProductPublicService {
       FROM travel_products product
       INNER JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
         AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
-      WHERE product.slug = ${slug} AND product.status IN ('PUBLISHED', 'ACTIVE') LIMIT 1
+      WHERE product.slug = ${slug} AND product.status = 'PUBLISHED' LIMIT 1
     `;
     const product = rows[0];
     if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
