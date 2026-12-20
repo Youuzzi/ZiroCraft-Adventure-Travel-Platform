@@ -1122,7 +1122,7 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 
 A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
 
-**Kontrak belum lengkap untuk implementasi CRUD paket:** allowlist nilai `pricingMode` PricePackage serta `pricingUnit` PricePackage/AddOn belum ditetapkan sebagai keputusan bisnis kanonis. Field database saat ini berupa `varchar(24)` dan tidak boleh dianggap sebagai enum bebas. Jangan menebak nilai, menambahkan enum/constraint, atau mengaktifkan package/AddOn CRUD dan quote calculation sebelum allowlist serta semantik unit (termasuk basis kuantitas AddOn) disetujui dan dicatat pada dokumen pemilik domain.
+**Kontrak belum lengkap untuk implementasi CRUD paket/Add-on:** allowlist nilai `pricingMode` PricePackage dan nilai teknis `pricingUnit` belum ditetapkan. Prinsip bisnis Add-on sudah disetujui: satuan penagihan ditentukan per Add-on sesuai jenisnya, bukan satu satuan universal; contoh konseptual meliputi per peserta, per Booking, atau per unit. Field database berupa `varchar(24)` bukan enum bebas. Sebelum CRUD/quote calculation diaktifkan, tetapkan nilai allowlist yang persis, pemetaan satuan ke basis kuantitas, aturan siapa/jumlah yang dapat dipilih customer, serta validasi batas kuantitas. Jangan menebak nilai enum atau menambahkan constraint sebelum kontrak itu lengkap.
 
 #### 5.2 Inclusions paket
 
@@ -1162,7 +1162,7 @@ Rules:
 - Add-on tidak wajib dipilih. `addOns` boleh tidak dikirim atau berupa array kosong; kedua kondisi berarti tidak ada Add-on yang dibeli dan tidak menambahkan biaya.
 - Setiap item pada `addOns[]` hanya menyatakan Add-on yang dipilih pelanggan beserta `addOnId` dan `quantity`; client tidak mengirim `unitAmount` atau `lineTotal`.
 - Backend hanya membuat `BookingAddOn` untuk item yang benar-benar dipilih setelah memvalidasi AddOn aktif, ProductAddOn tersedia untuk TravelProduct, kuantitas dalam batas, harga/currency dari konfigurasi server, dan tidak ada duplikasi/overlap manfaat yang sudah termasuk dalam paket.
-- Satuan harga dan basis kuantitas Add-on masih harus ditetapkan per allowlist sebelum CRUD/quote runtime diaktifkan. `minQuantity = 0` pada mapping katalog tidak menjadikan Add-on wajib; tidak dipilih berarti tidak ada baris BookingAddOn.
+- Satuan harga Add-on ditetapkan per Add-on sesuai jenisnya, bukan satu satuan universal. Nilai allowlist teknis dan aturan basis kuantitas per satuan masih harus dirinci sebelum CRUD/quote runtime diaktifkan. `minQuantity = 0` pada mapping katalog tidak menjadikan Add-on wajib; tidak dipilih berarti tidak ada baris BookingAddOn.
 - Total akhir dihitung backend dari harga paket + biaya Meeting Point + Add-on yang dipilih, sesuai unit yang telah disahkan. Backend tidak menerima harga atau total dari browser.
 
 ### 6. Endpoint itinerary
