@@ -102,7 +102,14 @@ export function PublicSiteHeader() {
         <div id="public-mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigasi NUN ADVENTURE"
           className="fixed inset-0 top-[72px] z-40 overflow-y-auto bg-black px-6 pb-10 pt-5 md:hidden">
           <div className="mx-auto flex min-h-full max-w-2xl flex-col">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-white/45">Jelajahi NUN ADVENTURE</p>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/45">Jelajahi NUN ADVENTURE</p>
+              <button type="button" onClick={() => setMenuOpen(false)}
+                className="inline-flex h-10 w-10 items-center justify-center border border-white/25 text-white transition-colors hover:bg-white/10"
+                aria-label="Tutup navigasi">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
             <nav aria-label="Navigasi utama mobile" className="flex-1">
               {navigation.map((item, index) => (
                 <NavigationLink key={`${item.targetType}:${item.target}:${index}`} item={item} pathname={pathname} mobile onNavigate={() => setMenuOpen(false)} />
