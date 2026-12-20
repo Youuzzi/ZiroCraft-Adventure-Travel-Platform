@@ -1119,6 +1119,7 @@ TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_rev
     "pricingUnit": "PER_PARTICIPANT", "currency": "ISO-4217",
     "tiers": [{ "id": "uuid", "minParticipants": 1, "maxParticipants": "integer|null", "unitAmount": "decimal-string" }],
     "inclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],
+    "exclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],
     "meetingPoints": [{ "id": "uuid", "code": "string", "name": "string", "address": "string", "additionalFeePerParticipant": "decimal-string", "currency": "ISO-4217" }],
     "addOns": [{ "productAddOnId": "uuid", "addOnId": "uuid", "code": "string", "name": "string", "pricingUnit": "PER_PARTICIPANT|PER_BOOKING|PER_UNIT|PER_GUIDE", "unitAmount": "decimal-string", "currency": "ISO-4217", "minQuantity": 0, "maxQuantity": "integer|null", "eligibleDepartureIds": ["uuid"] }],
     "itineraries": [{ "id": "uuid", "title": "string", "summary": "string|null", "durationDays": 1, "days": [{ "dayNumber": 1, "title": "string", "description": "string|null", "items": [{ "sortOrder": 0, "timeLabel": "string|null", "title": "string", "description": "string|null" }] }] }]
@@ -1126,11 +1127,11 @@ TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_rev
 }
 ```
 
-`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `media` dikirim sebagai association list dan disimpan kanonis pada TravelProductRevisionMedia, bukan sebagai URL. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai decimal string dan currency. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
+`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion/exclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `media` dikirim sebagai association list dan disimpan kanonis pada TravelProductRevisionMedia, bukan sebagai URL. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai decimal string dan currency. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
 
 Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable. Publish memvalidasi semua relasi dan media lalu menulis snapshot lengkap dalam transaksi yang sama dengan penggantian published pointer. Revision lama berubah menjadi SUPERSEDED; content_snapshot dan association media revision lama tidak diubah.
 
-**Batas publikasi harga:** perubahan pada PricePackage metadata yang memengaruhi penawaran, PricePackageTier, PackageInclusion, PackageMeetingPointPrice, ProductAddOn/AddOn nominal atau unit, ProductAddOnEligibility, dan itinerary tidak mengubah public projection yang sudah terbit. Nilai tersebut baru tampil pada public catalog setelah draft TravelProductRevision baru berhasil dipublikasikan. `GET /public/travel-products` dan detail selalu membaca harga serta opsi dari published snapshot; checkout harus menggunakan nominal yang sama dari published revision yang dipilih dan menyimpan hasil akhirnya ke BookingPriceSnapshot. Mutable source tables tetap menjadi Admin editing source, bukan public price source. Operasional availability Departure/capacity/booking window tetap divalidasi secara live dan dapat membuat opsi yang ada di snapshot tidak bookable; ini tidak mengubah snapshot atau harga yang ditampilkan.
+**Batas publikasi harga:** perubahan pada PricePackage metadata yang memengaruhi penawaran, PricePackageTier, PackageInclusion, PackageExclusion, PackageMeetingPointPrice, ProductAddOn/AddOn nominal atau unit, ProductAddOnEligibility, dan itinerary tidak mengubah public projection yang sudah terbit. Nilai tersebut baru tampil pada public catalog setelah draft TravelProductRevision baru berhasil dipublikasikan. `GET /public/travel-products` dan detail selalu membaca harga serta opsi dari published snapshot; checkout harus menggunakan nominal yang sama dari published revision yang dipilih dan menyimpan hasil akhirnya ke BookingPriceSnapshot. Mutable source tables tetap menjadi Admin editing source, bukan public price source. Operasional availability Departure/capacity/booking window tetap divalidasi secara live dan dapat membuat opsi yang ada di snapshot tidak bookable; ini tidak mengubah snapshot atau harga yang ditampilkan.
 
 #### 4.3 Pengelolaan relasi produk
 
@@ -1180,6 +1181,14 @@ A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termura
 | PUT `/admin/pricing/packages/{packageId}/inclusions` | `pricing.package.manage` | Ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package inclusions |
 
 Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan AddOn, bukan inclusion. Snapshot Booking membekukan daftar inclusion saat pembelian.
+
+#### 5.2.1 Exclusions paket
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| PUT `/admin/pricing/packages/{packageId}/exclusions` | `pricing.package.manage` | Ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package exclusions |
+
+Exclusion adalah item yang tidak termasuk dalam harga paket dan dikelola independen untuk setiap PricePackage A/B/C. Exclusion bukan AddOn dan tidak otomatis menimbulkan biaya; layanan berbayar tambahan hanya ditagihkan bila dikonfigurasi sebagai AddOn dan dipilih secara eksplisit. Hanya exclusion aktif yang masuk ke published TravelProductRevision. Untuk revision lama yang belum memiliki properti `exclusions`, consumer memperlakukannya sebagai daftar kosong; revision baru memproyeksikan `exclusions` sebagai array (termasuk array kosong).
 
 #### 5.3 Harga paket bertingkat
 
