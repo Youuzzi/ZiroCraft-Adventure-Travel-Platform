@@ -2,23 +2,16 @@ import { ApiError, apiRequest } from '@/lib/api/client';
 import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
 import {
   defaultHomepageHeroContent,
+  defaultPublicSiteHeaderConfiguration,
   type HomepageHeroContent,
+  type PublicSiteHeaderConfiguration,
 } from '@/features/website-content/website-content-model';
 import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
 
-type HomePageResponse = {
-  data: {
-    content: {
-      hero: {
-        title: string;
-        subtitle?: string;
-        body?: string;
-      };
-    };
-  };
-};
+type HomePageResponse = { data: { content: { hero: { title: string; subtitle?: string; body?: string } } } };
+type PublicSiteResponse = { data: PublicSiteHeaderConfiguration };
 
-/** Reads the published fixed HOME Page; draft editing remains unavailable until its UI is wired. */
+/** Reads published CMS projections only; draft editing remains unavailable until its UI is wired. */
 export class ApiWebsiteContentRepository implements WebsiteContentRepository {
   async getHomepageHero(): Promise<HomepageHeroContent> {
     try {
@@ -29,9 +22,17 @@ export class ApiWebsiteContentRepository implements WebsiteContentRepository {
         description: page.data.content.hero.body?.trim() || defaultHomepageHeroContent.description,
       };
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        return defaultHomepageHeroContent;
-      }
+      if (error instanceof ApiError && error.status === 404) return defaultHomepageHeroContent;
+      throw error;
+    }
+  }
+
+  async getPublicSiteHeaderConfiguration(): Promise<PublicSiteHeaderConfiguration> {
+    try {
+      const response = await apiRequest<PublicSiteResponse>('/public/site');
+      return response.data;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return defaultPublicSiteHeaderConfiguration;
       throw error;
     }
   }
