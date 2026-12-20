@@ -15,6 +15,7 @@ export type PublicSiteHeaderConfiguration = {
 
 export const defaultPublicSiteHeaderConfiguration: PublicSiteHeaderConfiguration = {
   header: { brandName: 'NUN ADVENTURE' },
+  brandLogo: null,
   headerNavigation: [
     { label: 'Beranda', targetType: 'PAGE', target: 'home' },
     { label: 'Tentang Kami', targetType: 'PAGE', target: 'about' },
