@@ -302,7 +302,7 @@ Kebijakan session, MFA, Origin/CSRF, key custody, PII, audit, dan privileged rec
 | POST `/public/checkout/contexts` | Publik; dibatasi rate | Header `Idempotency-Key`; `checkoutKind`, typed target (`departureId` untuk Open Trip maupun Private Trip katalog publik), `participantCount`; tidak ada Request grant untuk Private Trip katalog publik | Context ID opaque, participant slot ID yang dibuat server, expiry; response menetapkan cookie context host-only Secure/HttpOnly dan mengembalikan `csrfToken` untuk Open Trip maupun Private Trip katalog publik bootstrap | Open Trip dan Private Trip katalog publik memakai origin-only bootstrap dengan target Departure; PrivateTripOffer bukan target checkout V1. Tepat satu typed target; jumlah peserta/slot immutable; context ID bukan credential |
 | Tidak ada endpoint input NIK | — | — | — | Foto/scan KTP tidak dikumpulkan pada V1; NIK dikirim sebagai field teks pada payload peserta |
 
-Checkout context adalah state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang tidak dapat diubah; perubahan salah satunya mewajibkan pencabutan context lama dan pembuatan context baru. Credential cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Target V1 untuk Open Trip dan Private Trip katalog adalah satu Departure; keduanya memakai origin-only bootstrap dengan exact Origin/Referer, rate limit, anti-abuse, dan Idempotency-Key, lalu response no-store mengembalikan csrfToken yang terikat pada cookie context. `POST /public/bookings` mengirim token itu melalui `X-CSRF-Token`. PrivateTripRequest/Offer grant flow adalah legacy/deferred dan tidak diaktifkan pada V1. Catatan schema: PublicCheckoutContext saat ini hanya mengenal OPEN_TRIP_BOOKING dan PRIVATE_TRIP_OFFER_ACCEPTANCE; dukungan Private Trip katalog memerlukan migration forward-only sebelum runtime/endpoint ini diaktifkan. Semua mutasi cookie-capability memvalidasi token + Origin/Referer.
+Checkout context adalah state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang tidak dapat diubah; perubahan salah satunya mewajibkan pencabutan context lama dan pembuatan context baru. Credential cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Target V1 untuk Open Trip dan Private Trip katalog adalah satu Departure; keduanya memakai origin-only bootstrap dengan exact Origin/Referer, rate limit, anti-abuse, dan Idempotency-Key, lalu response no-store mengembalikan csrfToken yang terikat pada cookie context. `POST /public/bookings` mengirim token itu melalui `X-CSRF-Token`. PrivateTripRequest/Offer grant flow adalah legacy/deferred dan tidak diaktifkan pada V1. Catatan schema: migration `20261220120000_catalog_tier_checkout_eligibility` menambahkan `PRIVATE_TRIP_BOOKING` yang terikat pada Departure; target ini sudah lolos CI schema/behavior tests. Endpoint dan Booking runtime tetap harus diimplementasikan sebelum kontrak dianggap aktif. `PRIVATE_TRIP_OFFER_ACCEPTANCE` hanya legacy/deferred dan tidak digunakan untuk pemesanan katalog V1. Semua mutasi cookie-capability memvalidasi token + Origin/Referer.
 
 Lifecycle checkout context hanya mengelola context dan slot peserta. Tidak ada proses unggah, pemindaian, atau penyimpanan foto KTP pada V1.
 
@@ -353,8 +353,8 @@ Aturan:
 - Checkout V1 menerapkan eligibility WNI-only. Tidak ada `region`/nationality field, nationality selector, passport field, atau WNA flow pada payload V1. Kebijakan ini tidak boleh dijadikan constraint permanen pada identity model; dukungan WNA kelak memerlukan identity-document abstraction dan perubahan API/schema yang additive.
 - Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
 - `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §2.3 harus disediakan. Booker boleh mengisi seluruh object peserta dalam satu sesi checkout; tidak ada pengisian atau konfirmasi individual oleh peserta.
-- `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
-- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure; biaya Meeting Point per peserta ditambahkan ke harga paket. Add-on yang dikirim harus aktif dan tersedia untuk produk/paket serta Departure yang dipilih; ketiadaan mapping/ketersediaan atau perubahan status sebelum commit ditolak.
+- `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure. Backend memilih tepat satu `PricePackageTier` yang rentang peserta inklusifnya cocok dengan `participantCount`; client tidak mengirim `pricePackageTierId` atau nominal harga.
+- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure; biaya Meeting Point per peserta ditambahkan ke harga tier paket. Add-on yang dikirim harus aktif, tersedia pada ProductAddOn, dan memiliki ProductAddOnEligibility aktif untuk kombinasi produk/paket/Departure yang dipilih; ketiadaan mapping/ketersediaan atau perubahan status sebelum commit ditolak.
 - `addOns` bersifat opsional. Field tidak dikirim atau array kosong berarti tidak membeli Add-on; hanya item yang dikirim yang divalidasi, dihitung, dan disimpan. Setiap item memakai `{ addOnId, quantity }`; client tidak mengirim satuan atau harga. Satuan ditentukan dari konfigurasi server: `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, atau `PER_GUIDE`. `PER_PARTICIPANT` menerima quantity 0..participantCount dan berarti jumlah peserta yang membutuhkan layanan, tanpa pemetaan nama peserta; `PER_BOOKING` quantity harus tepat 1; `PER_UNIT` dan `PER_GUIDE` mengikuti minimum/maksimum yang dikonfigurasi Admin. Item dengan quantity 0 tidak dibuat sebagai BookingAddOn. Quantity di luar batas ditolak.
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
@@ -1147,7 +1147,20 @@ A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termura
 
 Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan AddOn, bukan inclusion. Snapshot Booking membekukan daftar inclusion saat pembelian.
 
-#### 5.3 Kelayakan dan harga Meeting Point
+#### 5.3 Harga paket bertingkat
+
+| Metode & path | Permission | Permintaan | Respons |
+|---|---|---|---|
+| GET `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.read` | — | Tier peserta: `minParticipants`, `maxParticipants`, `baseAmount`, `currency` |
+| PUT `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.manage` | `items[]`: `minParticipants`, `maxParticipants?`, `baseAmount`, `currency` | Jadwal tier paket yang tersimpan |
+
+Rules:
+- PricePackage adalah identitas stabil untuk pilihan A/B/C; satu PricePackage memiliki satu atau lebih PricePackageTier.
+- Rentang peserta bersifat inklusif, tidak boleh overlap, dan setiap PricePackage harus mempertahankan minimal satu tier. Gap antar-rentang diperbolehkan tetapi checkout dengan jumlah peserta yang tidak cocok harus ditolak.
+- `baseAmount` adalah harga per peserta pada tier tersebut. Backend memilih tier berdasarkan `participantCount`; browser tidak memilih atau mengirim tier ID/harga.
+- `price_packages.min_participants`, `max_participants`, dan `base_amount` adalah ringkasan turunan dari tier, bukan sumber quote.
+
+### 5.3 Kelayakan dan harga Meeting Point
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
@@ -1158,10 +1171,10 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 
 Rules:
 - Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
-- `additionalFeePerParticipant` adalah biaya tambahan per peserta dan dipetakan ke `package_meeting_point_prices.amount`. Nilai ini ditambahkan ke `price_packages.base_amount`; bukan harga penuh/override. Nilai `0` berarti Meeting Point tersebut tidak menambah biaya. NULL bukan fallback ke harga paket dan harus ditolak sampai data lama direkonsiliasi melalui migration forward-only.
+- `additionalFeePerParticipant` adalah biaya tambahan per peserta dan dipetakan ke `package_meeting_point_prices.amount`. Nilai ini ditambahkan ke `price_package_tiers.base_amount`; bukan harga penuh/override. Nilai `0` berarti Meeting Point tersebut tidak menambah biaya. Kolom amount wajib NOT NULL; NULL bukan fallback ke harga paket dan migration fail-closed sampai data lama direkonsiliasi.
 - Mata uang harus sama dengan mata uang paket.
 - `DepartureMeetingPoint.price_adjustment` tidak boleh ditambahkan lagi ke harga pada V1 karena akan menjadi sumber biaya kedua yang bertentangan dengan biaya per kombinasi paket/Meeting Point. Kolom legacy tetap ada pada schema saat ini; migration/cleanup-nya harus ditangani terpisah setelah audit data. Runtime quote tidak boleh membaca nilai non-zero sebagai surcharge.
-- Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure tersebut. Private Trip menggunakan Meeting Point dan harga komersial dari snapshot Offer yang diterima; tidak membuat pemetaan package publik palsu.
+- Booking Open Trip maupun Private Trip katalog publik hanya dapat memilih Meeting Point yang dipetakan untuk Departure + PricePackage tersebut. Private Trip katalog memakai jalur harga dan eligibility yang sama; tidak menggunakan snapshot Offer.
 
 #### 5.4 Endpoint add-on
 
@@ -1171,12 +1184,13 @@ Rules:
 | POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency` | AddOn | No merchandise/equipment rental |
 | PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `priceOverride?`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
+| PUT `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `catalog.product.update` | `items[]`: `pricePackageId`, `departureId`, `isAvailable` | ProductAddOnEligibility mapping | Every package and Departure must belong to the same TravelProduct; absence means not eligible |
 
 ### 5.5 Perilaku Add-on opsional
 
 - Add-on tidak wajib dipilih. `addOns` boleh tidak dikirim atau berupa array kosong; kedua kondisi berarti tidak ada Add-on yang dibeli dan tidak menambahkan biaya.
 - Setiap item pada `addOns[]` hanya menyatakan Add-on yang dipilih pelanggan beserta `addOnId` dan `quantity`; client tidak mengirim `unitAmount` atau `lineTotal`.
-- Backend hanya membuat `BookingAddOn` untuk item yang benar-benar dipilih setelah memvalidasi AddOn aktif, ProductAddOn tersedia untuk TravelProduct, kuantitas dalam batas, harga/currency dari konfigurasi server, dan tidak ada duplikasi/overlap manfaat yang sudah termasuk dalam paket.
+- Backend hanya membuat `BookingAddOn` untuk item yang benar-benar dipilih setelah memvalidasi AddOn aktif, ProductAddOn tersedia untuk TravelProduct, ProductAddOnEligibility aktif untuk PricePackage + Departure yang dipilih, kuantitas dalam batas, harga/currency dari konfigurasi server, dan tidak ada duplikasi/overlap manfaat yang sudah termasuk dalam paket.
 - Satuan harga Add-on ditetapkan per Add-on sesuai jenisnya. Allowlist V1 adalah `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, dan `PER_GUIDE`: kuantitas per peserta 0..participantCount tanpa pemilihan identitas peserta; per Booking tepat 1 saat dipilih; per unit/per guide mengikuti min/max konfigurasi Admin. Admin menetapkan unit dan nominal harga. `minQuantity = 0` pada mapping katalog tidak menjadikan Add-on wajib; tidak dipilih berarti tidak ada baris BookingAddOn.
 - Total akhir dihitung backend dari harga paket + biaya Meeting Point + Add-on yang dipilih, sesuai unit yang telah disahkan. Backend tidak menerima harga atau total dari browser.
 
