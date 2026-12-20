@@ -123,6 +123,7 @@ export function CmsContentEditor() {
   const [siteConfiguration, setSiteConfiguration] = useState<SiteConfiguration | null>(null);
   const [siteEditable, setSiteEditable] = useState<SiteConfigurationEditable>(defaultSiteEditable);
   const [sitePreviewWarnings, setSitePreviewWarnings] = useState<Array<{ code: string; target?: string }>>([]);
+  const [sitePreviewRevisionId, setSitePreviewRevisionId] = useState<string | null>(null);
   const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
   const [faqForm, setFaqForm] = useState({ question: '', answer: '', category: '', isPublished: true });
   const [title, setTitle] = useState('');
@@ -344,6 +345,8 @@ export function CmsContentEditor() {
         method: 'PUT',
         body: JSON.stringify({ expectedRevisionId: source.id, contentSnapshot: siteEditable }),
       });
+      setSitePreviewWarnings([]);
+      setSitePreviewRevisionId(null);
       setMessage(`Draft konfigurasi tersimpan sebagai revisi ${result.data.revisionNumber}. Belum dipublikasikan.`);
       await loadAll();
     } catch (error) {
@@ -364,6 +367,7 @@ export function CmsContentEditor() {
         body: JSON.stringify({ revisionId: draft.id }),
       });
       setSitePreviewWarnings(result.data.warnings);
+      setSitePreviewRevisionId(result.data.revisionId);
       setMessage(result.data.warnings.length
         ? 'Preview selesai. Periksa peringatan sebelum publikasi.'
         : 'Preview selesai tanpa peringatan validasi.');
@@ -470,7 +474,7 @@ export function CmsContentEditor() {
             <label className={labelClass}>Canonical path<input className={fieldClass} placeholder="/" value={siteEditable.seo.canonicalPath ?? ''} onChange={event => setSiteEditable(s => ({ ...s, seo: { ...s.seo, canonicalPath: event.target.value || null } }))} /></label>
             <label className={labelClass}>Robots<select className={fieldClass} value={siteEditable.seo.robots} onChange={event => setSiteEditable(s => ({ ...s, seo: { ...s.seo, robots: event.target.value as SiteConfigurationEditable['seo']['robots'] } }))}><option value="index,follow">Index, follow</option><option value="noindex,follow">No index, follow</option><option value="noindex,nofollow">No index, no follow</option></select></label>
           </fieldset>
-          <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5"><Button type="submit" disabled={saving || !siteConfiguration?.currentDraft && !siteConfiguration?.published}>{saving ? 'Menyimpan…' : 'Simpan draft konfigurasi'}</Button><Button type="button" variant="secondary" disabled={saving || !siteConfiguration?.currentDraft} onClick={() => void previewSiteConfiguration()}>Preview draft</Button><Button type="button" disabled={saving || !siteConfiguration?.currentDraft || sitePreviewWarnings.length > 0} onClick={() => void publishSiteConfiguration()}>Publikasikan konfigurasi</Button></div>
+          <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5"><Button type="submit" disabled={saving || !siteConfiguration?.currentDraft && !siteConfiguration?.published}>{saving ? 'Menyimpan…' : 'Simpan draft konfigurasi'}</Button><Button type="button" variant="secondary" disabled={saving || !siteConfiguration?.currentDraft} onClick={() => void previewSiteConfiguration()}>Preview draft</Button><Button type="button" disabled={saving || !siteConfiguration?.currentDraft || sitePreviewRevisionId !== siteConfiguration.currentDraft.id || sitePreviewWarnings.length > 0} onClick={() => void publishSiteConfiguration()}>Publikasikan konfigurasi</Button></div>
           {sitePreviewWarnings.length ? <div role="alert" className="border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-semibold">Preview menemukan hal yang perlu diperiksa:</p><ul className="mt-2 list-disc space-y-1 pl-5">{sitePreviewWarnings.map((warning, index) => <li key={`${warning.code}-${warning.target ?? index}`}>{warning.code}{warning.target ? ` — ${warning.target}` : ''}</li>)}</ul><p className="mt-2 text-xs">Perbaiki sumber terkait, simpan ulang draft, lalu jalankan preview kembali.</p></div> : null}
           <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan MFA terbaru. Preview memeriksa target halaman dan kesiapan logo; publikasi hanya tersedia setelah preview tanpa peringatan. Nilai Header/Footer tampil setelah revisi dipublikasikan.</p>
         </form>
