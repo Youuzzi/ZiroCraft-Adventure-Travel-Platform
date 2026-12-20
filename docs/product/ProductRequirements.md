@@ -131,7 +131,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 - Camping dan One Day Trip merupakan klasifikasi format/pengalaman yang berbeda dari model partisipasi Open Trip/Private Trip. One Day Trip adalah satu-satunya nama resmi untuk format perjalanan satu hari; tidak ada nama alternatif untuk kategori ini.
 - Status pemesanan dan status pembayaran tidak boleh digabung.
 - Domain harga memiliki aturan harga dan menyimpan snapshot harga saat transaksi dibuat.
-- Pelanggan wajib memilih satu paket dan satu Meeting Point yang eligible. Biaya Meeting Point ditambahkan ke harga paket, bukan menggantikan harga paket.
+- Pelanggan wajib memilih satu paket dan satu Meeting Point yang eligible. Biaya Meeting Point ditambahkan ke harga paket, bukan menggantikan harga paket. Harga mulai yang ditampilkan pada katalog publik berasal dari harga Paket A; biaya Meeting Point dan Add-on tidak menggantikan angka harga mulai tersebut.
 - Add-on bersifat opsional: nol, satu, atau beberapa dapat dipilih; hanya pilihan aktual yang dihitung dan disimpan pada snapshot Booking. Tidak memilih Add-on tidak menimbulkan biaya.
 - Domain jadwal memiliki kapasitas keberangkatan. Alokasi kapasitas oleh pemesanan harus atomik agar tidak terjadi kelebihan kuota.
 - Finance mengonsumsi fakta transaksi dan pencatatan keuangan; Finance tidak boleh mengubah status pemesanan atau pembayaran secara langsung di luar alur yang berwenang.
