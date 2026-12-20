@@ -1024,13 +1024,13 @@ Payload upload-intent tidak menerima field `visibility`. Server menetapkan visib
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/catalog/media` | `catalog.product.media.read` | Query: `scanStatus`, `visibility`, pagination | Metadata list including `updatedAt` | Always scoped to CATALOG_CONTENT; no CMS/payment/refund/finance metadata |
-| POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksumSha256` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT and visibility under Catalog owner policy; purpose/visibility are not client inputs |
+| POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksumSha256` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT and PRIVATE quarantine; purpose/visibility are not client inputs |
 | POST `/admin/catalog/media/{mediaAssetId}/complete` | `catalog.product.media.upload` | — (binary upload has completed at the short-lived target) | Safe metadata + scan state | Server verifies object; scanner alone sets CLEAN |
 | POST `/admin/catalog/media/{mediaAssetId}/rescan` | `catalog.product.media.manage` | `reason`, `Idempotency-Key` | Scan job reference and `alreadyQueued` | Requeues only `PENDING_SCAN` with pinned object version; does not reset terminal scan outcomes; avoids duplicate active scan jobs; AuditEvent + Outbox atomik |
 | POST `/admin/catalog/media/{mediaAssetId}/make-public` | `catalog.product.media.manage` + fresh step-up | `reason`, `expectedUpdatedAt`, `Idempotency-Key` | Visibility PUBLIC; clear delivery-revocation latch; updatedAt | Requires CATALOG_CONTENT + CLEAN + at least one Catalog owner association; asset-level approval applies to all valid same-purpose associations; AuditEvent + OutboxMessage `media.asset.public_delivery_approved.v1` atomik; public delivery still requires published TravelProductRevision association |
 | GET `/admin/catalog/media/{mediaAssetId}` | `catalog.product.media.read` | — | Safe metadata, scan state, and `updatedAt` | Binary access separately authorized |
 
-Asosiasi media produk Catalog menggunakan `catalog.product.media.manage` (atau use case product-update yang sudah ada dengan pemeriksaan resource yang sama) dan hanya menerima CATALOG_CONTENT. Permission media CMS tidak boleh digunakan.
+Asosiasi media produk Catalog menggunakan `catalog.product.media.manage` (atau use case product-update yang sudah ada dengan pemeriksaan resource yang sama) dan hanya menerima CATALOG_CONTENT. OWNER dan ADMIN sama-sama memiliki permission ini; tidak ada approval Owner tambahan. Permission media CMS tidak boleh digunakan.
 
 Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan oleh storage adapter yang dipilih. Provider storage belum dipilih; kontrak API tidak boleh mengunci header atau nama bucket khusus provider.
 
@@ -1090,7 +1090,7 @@ One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan s
 |---|---|---|---|---|
 | GET `/admin/catalog/travel-products` | `catalog.product.read` | Query: `participationType`, `status`, `search`, pagination | Product summaries and revision pointers | Draft/public status explicit |
 | POST `/admin/catalog/travel-products` | `catalog.product.create` | `slug`, `participationType`, `contentSnapshot` | Product + initial draft revision | No publication by creation |
-| GET `/admin/catalog/travel-products/{productId}` | `catalog.product.read` | — | Product identity, relations and revision metadata | Draft access Admin-only |
+| GET `/admin/catalog/travel-products/{productId}` | `catalog.product.read` | — | Product identity, relations and revision metadata | Draft access requires authenticated OWNER/ADMIN Catalog permission |
 | PUT `/admin/catalog/travel-products/{productId}/draft` | `catalog.product.update` | `expectedRevisionId`, `contentSnapshot` | New draft revision | Optimistic concurrency |
 | POST `/admin/catalog/travel-products/{productId}/preview` | `catalog.product.read` | `revisionId` | Preview of that revision | No public cache |
 | POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Validates all relations/media and immutable snapshot |
