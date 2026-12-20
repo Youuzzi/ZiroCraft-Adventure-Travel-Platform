@@ -7,10 +7,12 @@ import { CatalogSourceController } from './catalog-source.controller.js';
 import { CatalogSourceService } from './catalog-source.service.js';
 import { CatalogPricingService } from './catalog-pricing.service.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+import { TravelProductPublicController } from './travel-product-public.controller.js';
+import { TravelProductPublicService } from './travel-product-public.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController],
-  providers: [CatalogSourceService, CatalogPricingService, TravelProductSnapshotRegistry],
+  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, TravelProductPublicController],
+  providers: [CatalogSourceService, CatalogPricingService, TravelProductSnapshotRegistry, TravelProductPublicService],
 })
 export class CatalogModule {}
