@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { verifyMfa } from '@/modules/identity/auth';
+import { verifyStepUp } from '@/modules/identity/auth';
 import { Button } from '@/components/ui/button';
 
 type Envelope<T> = { data: T };
@@ -200,15 +200,18 @@ export function CmsContentEditor() {
     }
   }
 
+  async function requireStepUp() {
+    if (!mfaCode.trim()) throw new Error('Masukkan kode authenticator untuk melanjutkan tindakan ini.');
+    await verifyStepUp(mfaCode.trim());
+    setMfaCode('');
+  }
+
   async function publishPage() {
     if (!page?.draft || !page.currentDraftRevisionId) return;
     setSaving(true);
     setMessage('');
     try {
-      if (mfaCode.trim()) {
-        await verifyMfa(mfaCode.trim());
-        setMfaCode('');
-      }
+      await requireStepUp();
       await apiRequest<Envelope<unknown>>(`/admin/cms/pages/${page.pageId}/publish`, {
         method: 'POST',
         body: JSON.stringify({ expectedRevisionId: page.currentDraftRevisionId }),
@@ -228,6 +231,7 @@ export function CmsContentEditor() {
     if (!window.confirm('Tarik halaman ini dari website publik?')) return;
     setSaving(true);
     try {
+      await requireStepUp();
       await apiRequest<Envelope<unknown>>(`/admin/cms/pages/${page.pageId}/unpublish`, {
         method: 'POST',
         body: JSON.stringify({ expectedPublishedRevisionId: page.publishedRevisionId }),
@@ -283,6 +287,7 @@ export function CmsContentEditor() {
     setSaving(true);
     setMessage('');
     try {
+      await requireStepUp();
       const result = await apiRequest<Envelope<SiteConfiguration>>('/admin/cms/site-configuration');
       const source = result.data.currentDraft ?? result.data.published;
       if (!source) throw new Error('SiteConfiguration belum memiliki revisi sumber.');
@@ -323,6 +328,8 @@ export function CmsContentEditor() {
 
       {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">{message}</p> : null}
 
+      <label className={labelClass}>Kode authenticator untuk publikasi atau penarikan konten<input className={fieldClass} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} placeholder="Kode 6 digit" /></label>
+
       {!siteConfigurationReady ? <div className="border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-900">CMS belum disiapkan</h2><p className="mt-2 text-sm leading-6 text-slate-600">Provisioning hanya membuat halaman awal dan konfigurasi sebagai draft. Tindakan ini tidak menerbitkan konten. Pengelolaan FAQ tersedia setelah provisioning selesai.</p><Button type="button" disabled={saving} onClick={() => void provisionStarter()} className="mt-4">Siapkan konten awal CMS</Button></div> : pages.length === 0 ? <p className="text-sm text-slate-600">SiteConfiguration sudah tersedia, tetapi belum ada halaman CMS yang terdaftar.</p> : null}
 
       {tab === 'pages' || !siteConfigurationReady ? (
@@ -362,7 +369,6 @@ export function CmsContentEditor() {
                   {page.publishedRevisionId ? <Button type="button" variant="secondary" disabled={saving} onClick={() => void unpublishPage()}>Tarik publikasi</Button> : null}
                 </div>
                 {page.draft ? <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan verifikasi MFA terbaru. {hasUnresolvedPlaceholders ? 'Ganti placeholder tanggal atau kontak sebelum menerbitkan kebijakan.' : ''}</p> : null}
-                {page.draft ? <label className={labelClass}>Kode authenticator untuk verifikasi MFA (jika diminta)<input className={fieldClass} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} placeholder="Kode 6 digit" /></label> : null}
               </form>
             </>
           ) : <p className="text-sm text-slate-600">Halaman belum diprovisikan. Jalankan provisioning CMS terlebih dahulu.</p>}
