@@ -74,6 +74,7 @@ export function CatalogSourceManagementView() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [requestError, setRequestError] = useState('');
+  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);
 
   const resourceLabel = kind === 'destinations' ? 'destinasi' : 'kategori pengalaman';
 
@@ -153,11 +154,15 @@ export function CatalogSourceManagementView() {
         });
         setNotice(`${kind === 'destinations' ? 'Destinasi' : 'Kategori'} berhasil diperbarui.`);
       } else {
+        const fingerprint = JSON.stringify({ kind, body });
+        const key = pendingCreate?.fingerprint === fingerprint ? pendingCreate.key : crypto.randomUUID();
+        setPendingCreate({ fingerprint, key });
         await apiRequest(`/admin/catalog/${kind}`, {
           method: 'POST',
-          headers: { 'Idempotency-Key': crypto.randomUUID() },
+          headers: { 'Idempotency-Key': key },
           body: JSON.stringify(body),
         });
+        setPendingCreate(null);
         setNotice(`${kind === 'destinations' ? 'Destinasi' : 'Kategori'} berhasil ditambahkan.`);
       }
       closeEditor();
