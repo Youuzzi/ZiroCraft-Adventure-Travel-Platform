@@ -605,3 +605,10 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 - Workstreams 06–07 remain NOT READY for runtime.
 - Workstreams 08–09 remain NOT READY for Booking/Payment runtime.
 - This audit changes no runtime, Prisma schema, migration, or V1 business decision. The detailed migration sequence and safety gates are recorded in DatabaseSchema.md §15.
+
+### Read-only schema data preflight — prepared, not executed
+
+- Added `packages/database/prisma/preflight/catalog_booking_payment_schema_readiness.sql` in PR #176.
+- The SQL runs inside `BEGIN TRANSACTION READ ONLY` and inventories affected rows for Catalog/Pricing, Meeting Point, Add-on, legacy Private Trip checkout, Booking snapshots, PaymentObligation, PaymentTransaction, and BookingAddOn.
+- No populated client database was connected or queried. No output or zero-row result is claimed.
+- Next gate: run the script against a representative populated clone with read-only credentials, classify every non-zero row, and only then prepare backfill/migration SQL. Never infer historical nominal price or map NULL to zero.

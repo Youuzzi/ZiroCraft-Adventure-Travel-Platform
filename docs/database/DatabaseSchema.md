@@ -984,3 +984,9 @@ Audit baseline: repository `main` at `0caec8f9bf9d4a06858d8e09ec7c6ab0ae0cec55`;
 - Prisma schema and generated migration must agree; raw SQL triggers/partial indexes/composite constraints require matching schema catalog assertions and behavior tests.
 - Migration CI against an empty database is necessary but not sufficient. Populated-client preflight, rehearsal, backup verification, and controlled restore evidence remain separate release gates.
 - This plan records implementation sequencing and unresolved technical modeling choices; it does not authorize production migration or change approved V1 business rules.
+
+### 16. Read-only populated-data preflight script
+
+Added `packages/database/prisma/preflight/catalog_booking_payment_schema_readiness.sql` on branch `audit/schema-data-preflight`. The script uses a read-only PostgreSQL transaction and reports affected counts/rows for PricePackage and Departure references, unresolved Meeting Point amounts, DepartureMeetingPoint package/legacy-adjustment mismatches, Add-on quantity/amount anomalies, legacy Private Trip Offer-backed Bookings, PublicCheckoutContext target/completion combinations, Booking snapshot coverage/header consistency, PaymentObligation DP/FULL invariants, PaymentTransaction legacy/manual links, and BookingAddOn arithmetic.
+
+**Execution boundary:** this is a prepared query artifact only. It has not been run against any populated client database because no target database was connected or supplied. Do not treat its output as known. Run against a representative database clone with read-only credentials and retain the output as migration evidence. Every returned row must be classified by an Owner-approved business meaning before any backfill or constraint change. The script intentionally does not infer prices, update data, or mutate schema.
