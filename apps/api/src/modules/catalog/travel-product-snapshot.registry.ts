@@ -22,7 +22,7 @@ export class TravelProductSnapshotRegistry {
       throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
     }
     const content = value.content;
-    this.onlyKeys(content, ['title', 'shortDescription', 'description', 'highlights']);
+    this.onlyKeys(content, ['title', 'shortDescription', 'description', 'highlights', 'facilities', 'requirements', 'safetyNotices']);
     this.text(content.title, 180, 'TRAVEL_PRODUCT_TITLE_INVALID', true);
     this.text(content.description, 20000, 'TRAVEL_PRODUCT_DESCRIPTION_INVALID', true);
     if (content.shortDescription !== undefined && content.shortDescription !== null) {
@@ -39,6 +39,18 @@ export class TravelProductSnapshotRegistry {
         if (item.description !== undefined && item.description !== null) {
           this.text(item.description, 500, 'TRAVEL_PRODUCT_HIGHLIGHT_INVALID');
         }
+      }
+    }
+    if (content.facilities !== undefined) this.validateEditorialRows(content.facilities, 'facility');
+    if (content.requirements !== undefined) this.validateEditorialRows(content.requirements, 'requirement');
+    if (content.safetyNotices !== undefined) {
+      if (!Array.isArray(content.safetyNotices) || content.safetyNotices.length > 50) throw new Error('TRAVEL_PRODUCT_SAFETY_NOTICES_INVALID');
+      for (const item of content.safetyNotices) {
+        if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_SAFETY_NOTICE_INVALID');
+        this.onlyKeys(item, ['title', 'content', 'severity'], 'TRAVEL_PRODUCT_SAFETY_NOTICE_INVALID');
+        this.text(item.title, 180, 'TRAVEL_PRODUCT_SAFETY_NOTICE_INVALID', true);
+        this.text(item.content, 5000, 'TRAVEL_PRODUCT_SAFETY_NOTICE_INVALID', true);
+        if (!['INFO', 'WARNING', 'CRITICAL'].includes(String(item.severity))) throw new Error('TRAVEL_PRODUCT_SAFETY_NOTICE_INVALID');
       }
     }
     if (value.seo !== undefined) this.validateSeo(value.seo);
@@ -91,6 +103,25 @@ export class TravelProductSnapshotRegistry {
       }
     }
     return value;
+  }
+
+  private validateEditorialRows(value: unknown, kind: 'facility' | 'requirement') {
+    const code = kind === 'facility' ? 'TRAVEL_PRODUCT_FACILITIES_INVALID' : 'TRAVEL_PRODUCT_REQUIREMENTS_INVALID';
+    if (!Array.isArray(value) || value.length > 100) throw new Error(code);
+    for (const item of value) {
+      if (!this.record(item)) throw new Error(code);
+      if (kind === 'facility') {
+        this.onlyKeys(item, ['name', 'description', 'isIncluded'], code);
+        this.text(item.name, 180, code, true);
+        this.nullableText(item.description, 2000, code);
+        if (typeof item.isIncluded !== 'boolean') throw new Error(code);
+      } else {
+        this.onlyKeys(item, ['title', 'description', 'isMandatory'], code);
+        this.text(item.title, 180, code, true);
+        this.nullableText(item.description, 2000, code);
+        if (typeof item.isMandatory !== 'boolean') throw new Error(code);
+      }
+    }
   }
 
   private validateDestination(value: unknown) {
