@@ -19,6 +19,18 @@ describe('TravelProductPublicService', () => {
     await expect(service.list({})).resolves.toMatchObject({ items: [{ id: uuid, slug: 'gunung-a', title: 'Gunung A', startingPrice: '250000.00', currency: 'IDR' }], total: 1 });
     expect(prisma.$queryRaw).toHaveBeenCalledOnce();
   });
+  it('compares high-value decimal prices without floating-point rounding', async () => {
+    const large = { ...snapshot, packages: [{ ...snapshot.packages[0], tiers: [
+      { ...snapshot.packages[0].tiers[0], unitAmount: '999999999999.99' },
+      { ...snapshot.packages[0].tiers[0], id: '123e4567-e89b-42d3-a456-426614174001', unitAmount: '999999999999.98' },
+    ] }] };
+    prisma.$queryRaw.mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
+      revision_number: 3, content_snapshot: large, published_at: new Date(), total: 1n }]);
+    await expect(service.list({})).resolves.toMatchObject({
+      items: [{ startingPrice: '999999999999.98' }],
+    });
+  });
+
   it('rejects invalid filters before querying', async () => {
     await expect(service.list({ participationType: 'CAMPING' })).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.getBySlug('../draft')).rejects.toBeInstanceOf(BadRequestException);
