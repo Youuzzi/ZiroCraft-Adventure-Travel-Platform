@@ -305,7 +305,7 @@ export class CatalogPricingService {
     const rows = await this.prisma.$queryRawUnsafe<ProductAddOnRow[]>(
       `SELECT pa.id, pa.travel_product_id, pa.add_on_id, a.code, a.name, a.pricing_unit,
               a.base_amount::text AS base_amount, trim(a.currency) AS currency, a.is_active,
-              pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override,
+              pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override
        FROM product_add_ons pa JOIN add_ons a ON a.id = pa.add_on_id
        WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
       productId,
@@ -343,7 +343,7 @@ export class CatalogPricingService {
       const rows = await tx.$queryRawUnsafe<ProductAddOnRow[]>(
         `SELECT pa.id, pa.travel_product_id, pa.add_on_id, a.code, a.name, a.pricing_unit,
                 a.base_amount::text AS base_amount, trim(a.currency) AS currency, a.is_active,
-                pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override,
+                pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override
          FROM product_add_ons pa JOIN add_ons a ON a.id = pa.add_on_id
          WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
         productId,
