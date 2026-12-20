@@ -11,8 +11,9 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import {
-  CreatePricePackageDto, CreatePricePackageTierDto, ReplaceProductAddOnEligibilityDto,
-  UpdatePricePackageDto, UpdatePricePackageTierDto,
+  CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
+  ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
+  UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
 import { CatalogPricingService } from './catalog-pricing.service.js';
 
@@ -20,6 +21,150 @@ import { CatalogPricingService } from './catalog-pricing.service.js';
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class CatalogPricingController {
   constructor(private readonly pricing: CatalogPricingService) {}
+
+  @Get('meeting-points')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.meeting_point.read')
+  async listMeetingPoints(
+    @Query('isActive') isActive: string | undefined,
+    @Query('search') search: string | undefined,
+    @Req() request: ApiRequest,
+  ) {
+    if (isActive !== undefined && isActive !== 'true' && isActive !== 'false') {
+      throw new Error('isActive must be true or false');
+    }
+    const data = await this.pricing.listMeetingPoints({
+      isActive: isActive === undefined ? undefined : isActive === 'true',
+      search,
+    });
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post('meeting-points')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.meeting_point.manage')
+  async createMeetingPoint(
+    @Body() body: CreateMeetingPointDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.createMeetingPoint(body, user.userId, key ?? '', auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put('meeting-points/:meetingPointId')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.meeting_point.manage')
+  async updateMeetingPoint(
+    @Param('meetingPointId', ParseUUIDPipe) meetingPointId: string,
+    @Body() body: UpdateMeetingPointDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.updateMeetingPoint(meetingPointId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Get('pricing/packages/:packageId/meeting-points')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.package.read')
+  async listPackageMeetingPointPrices(
+    @Param('packageId', ParseUUIDPipe) packageId: string,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.listPackageMeetingPointPrices(packageId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put('pricing/packages/:packageId/meeting-points')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.package.manage')
+  async replacePackageMeetingPointPrices(
+    @Param('packageId', ParseUUIDPipe) packageId: string,
+    @Body() body: ReplacePackageMeetingPointPricesDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.replacePackageMeetingPointPrices(
+      packageId, body, user.userId, auditRequestContext(request),
+    );
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Get('pricing/add-ons')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.add_on.read')
+  async listAddOns(
+    @Query('isActive') isActive: string | undefined,
+    @Query('search') search: string | undefined,
+    @Req() request: ApiRequest,
+  ) {
+    if (isActive !== undefined && isActive !== 'true' && isActive !== 'false') {
+      throw new Error('isActive must be true or false');
+    }
+    const data = await this.pricing.listAddOns({
+      isActive: isActive === undefined ? undefined : isActive === 'true',
+      search,
+    });
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post('pricing/add-ons')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.add_on.manage')
+  async createAddOn(
+    @Body() body: CreateAddOnDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.createAddOn(body, user.userId, key ?? '', auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put('pricing/add-ons/:addOnId')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.add_on.manage')
+  async updateAddOn(
+    @Param('addOnId', ParseUUIDPipe) addOnId: string,
+    @Body() body: UpdateAddOnDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.updateAddOn(addOnId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Get('catalog/travel-products/:productId/add-ons')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.add_on.read')
+  async listProductAddOns(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.listProductAddOns(productId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put('catalog/travel-products/:productId/add-ons')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.update')
+  async replaceProductAddOns(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceProductAddOnsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.replaceProductAddOns(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
 
   @Get('catalog/travel-products/:productId/packages')
   @Header('Cache-Control', 'no-store')
