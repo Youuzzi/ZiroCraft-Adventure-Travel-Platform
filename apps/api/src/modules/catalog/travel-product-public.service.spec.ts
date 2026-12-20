@@ -1,4 +1,4 @@
-import { BadRequestException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TravelProductPublicService } from './travel-product-public.service.js';
 const uuid = '123e4567-e89b-42d3-a456-426614174000';
@@ -14,18 +14,18 @@ describe('TravelProductPublicService', () => {
   beforeEach(() => { vi.resetAllMocks(); registry.validatePublished.mockImplementation(value => value as Record<string, unknown>);
     service = new TravelProductPublicService(prisma as never, registry as never, media as never); });
   it('lists only published revisions and derives display price from the frozen snapshot', async () => {
-    prisma.$queryRaw.mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
-      revision_number: 3, content_snapshot: snapshot, published_at: new Date(), total: 1n }]);
+    prisma.$queryRaw.mockResolvedValueOnce([{ total: 1n }]).mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
+      revision_number: 3, content_snapshot: snapshot, published_at: new Date() }]);
     await expect(service.list({})).resolves.toMatchObject({ items: [{ id: uuid, slug: 'gunung-a', title: 'Gunung A', startingPrice: '250000.00', currency: 'IDR' }], total: 1 });
-    expect(prisma.$queryRaw).toHaveBeenCalledOnce();
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
   });
   it('compares high-value decimal prices without floating-point rounding', async () => {
     const large = { ...snapshot, packages: [{ ...snapshot.packages[0], tiers: [
       { ...snapshot.packages[0].tiers[0], unitAmount: '999999999999.99' },
       { ...snapshot.packages[0].tiers[0], id: '123e4567-e89b-42d3-a456-426614174001', unitAmount: '999999999999.98' },
     ] }] };
-    prisma.$queryRaw.mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
-      revision_number: 3, content_snapshot: large, published_at: new Date(), total: 1n }]);
+    prisma.$queryRaw.mockResolvedValueOnce([{ total: 1n }]).mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
+      revision_number: 3, content_snapshot: large, published_at: new Date() }]);
     await expect(service.list({})).resolves.toMatchObject({
       items: [{ startingPrice: '999999999999.98' }],
     });
@@ -58,4 +58,16 @@ describe('TravelProductPublicService', () => {
       revision_number: 1, content_snapshot: {}, published_at: new Date() }]);
     await expect(service.getBySlug('gunung-a')).rejects.toBeInstanceOf(InternalServerErrorException);
   });
+  it('retains the real total when a requested page has no rows', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([{ total: 7n }]).mockResolvedValueOnce([]);
+    await expect(service.list({ page: '9', pageSize: '1' })).resolves.toMatchObject({ items: [], total: 7, page: 9 });
+  });
+  it('does not hide public media infrastructure failures', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
+      revision_number: 3, content_snapshot: snapshot, published_at: new Date() }]).mockResolvedValueOnce([
+      { media_asset_id: uuid, usage_role: 'COVER', sort_order: 0, alt_text: null, caption: null }]);
+    media.resolveCatalogTravelProductMedia.mockRejectedValueOnce(new ServiceUnavailableException());
+    await expect(service.getBySlug('gunung-a')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
 });
