@@ -1188,7 +1188,7 @@ Rules:
 | GET `/admin/pricing/add-ons` | `pricing.add_on.read` | Query: `isActive`, search | AddOn list | Service supplements only |
 | POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency` | AddOn | No merchandise/equipment rental |
 | PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
-| PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `priceOverride?`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
+| PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
 | GET `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.read` | — | Daftar kombinasi package + Departure yang tersimpan | Rows include availability state |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.manage` | `items[]`: `pricePackageId`, `departureId`, `isAvailable` | ProductAddOnEligibility mapping | Full replacement: omitted prior rows become unavailable, not deleted; package and Departure must belong to the same TravelProduct; absence means not eligible |
 
@@ -1197,6 +1197,7 @@ Rules:
 - Add-on tidak wajib dipilih. `addOns` boleh tidak dikirim atau berupa array kosong; kedua kondisi berarti tidak ada Add-on yang dibeli dan tidak menambahkan biaya.
 - Setiap item pada `addOns[]` hanya menyatakan Add-on yang dipilih pelanggan beserta `addOnId` dan `quantity`; client tidak mengirim `unitAmount` atau `lineTotal`.
 - Backend hanya membuat `BookingAddOn` untuk item yang benar-benar dipilih setelah memvalidasi AddOn aktif, ProductAddOn tersedia untuk TravelProduct, ProductAddOnEligibility aktif untuk PricePackage + Departure yang dipilih, kuantitas dalam batas, harga/currency dari konfigurasi server, dan tidak ada duplikasi/overlap manfaat yang sudah termasuk dalam paket.
+- Field legacy `ProductAddOn.price_override` tidak diekspos pada kontrak Admin V1 dan tidak boleh dipakai sebagai sumber quote sampai Owner menyetujui precedence terhadap nominal master AddOn. Create mapping baru menyimpan NULL; update mapping tidak mengubah nilai historis.
 - Satuan harga Add-on ditetapkan per Add-on sesuai jenisnya. Allowlist V1 adalah `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, dan `PER_GUIDE`: kuantitas per peserta 0..participantCount tanpa pemilihan identitas peserta; per Booking tepat 1 saat dipilih; per unit/per guide mengikuti min/max konfigurasi Admin. Admin menetapkan unit dan nominal harga. `minQuantity = 0` pada mapping katalog tidak menjadikan Add-on wajib; tidak dipilih berarti tidak ada baris BookingAddOn.
 - Total akhir dihitung backend dari harga paket + biaya Meeting Point + Add-on yang dipilih, sesuai unit yang telah disahkan. Backend tidak menerima harga atau total dari browser.
 
