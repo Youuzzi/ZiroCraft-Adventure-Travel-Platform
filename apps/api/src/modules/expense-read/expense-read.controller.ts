@@ -9,6 +9,13 @@ import { ExpenseReadService } from './expense-read.service.js';
 export class ExpenseReadController {
   constructor(private readonly expenses: ExpenseReadService) {}
 
+  @Get('categories')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('finance.expense.read')
+  categories() {
+    return this.expenses.listActiveCategories();
+  }
+
   @Get()
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('finance.expense.read')
