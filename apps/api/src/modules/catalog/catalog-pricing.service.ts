@@ -41,7 +41,7 @@ type ProductAddOnRow = {
   id: string; travel_product_id: string; add_on_id: string; code: string; name: string;
   pricing_unit: string; base_amount: string; currency: string; is_active: boolean;
   is_available: boolean; min_quantity: number; max_quantity: number | null;
-  has_legacy_price_override: boolean; created_at: string; updated_at: string;
+  has_legacy_price_override: boolean;
 };
 type PackageMeetingPointPriceRow = {
   id: string; price_package_id: string; meeting_point_id: string; code: string; name: string;
@@ -306,8 +306,6 @@ export class CatalogPricingService {
       `SELECT pa.id, pa.travel_product_id, pa.add_on_id, a.code, a.name, a.pricing_unit,
               a.base_amount::text AS base_amount, trim(a.currency) AS currency, a.is_active,
               pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override,
-              to_char(pa.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
-              to_char(pa.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
        FROM product_add_ons pa JOIN add_ons a ON a.id = pa.add_on_id
        WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
       productId,
@@ -322,7 +320,7 @@ export class CatalogPricingService {
     return this.prisma.$transaction(async tx => {
       await this.requireProduct(tx as unknown as PricingExecutor, productId, true);
       await tx.$executeRawUnsafe(
-        'UPDATE product_add_ons SET is_available = FALSE, updated_at = clock_timestamp() WHERE travel_product_id = $1::uuid',
+        'UPDATE product_add_ons SET is_available = FALSE WHERE travel_product_id = $1::uuid',
         productId,
       );
       for (const item of items) {
@@ -338,8 +336,7 @@ export class CatalogPricingService {
            ON CONFLICT (travel_product_id, add_on_id)
            DO UPDATE SET is_available = EXCLUDED.is_available,
                          min_quantity = EXCLUDED.min_quantity,
-                         max_quantity = EXCLUDED.max_quantity,
-                         updated_at = clock_timestamp()`,
+                         max_quantity = EXCLUDED.max_quantity`,
           randomUUID(), productId, item.addOnId, item.isAvailable, item.minQuantity, item.maxQuantity ?? null,
         );
       }
@@ -347,8 +344,6 @@ export class CatalogPricingService {
         `SELECT pa.id, pa.travel_product_id, pa.add_on_id, a.code, a.name, a.pricing_unit,
                 a.base_amount::text AS base_amount, trim(a.currency) AS currency, a.is_active,
                 pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override,
-                to_char(pa.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
-                to_char(pa.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
          FROM product_add_ons pa JOIN add_ons a ON a.id = pa.add_on_id
          WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
         productId,
@@ -844,7 +839,6 @@ export class CatalogPricingService {
       baseAmount: row.base_amount, currency: row.currency.trim(), addOnIsActive: row.is_active,
       isAvailable: row.is_available, minQuantity: row.min_quantity, maxQuantity: row.max_quantity,
       hasLegacyPriceOverride: row.has_legacy_price_override,
-      createdAt: row.created_at, updatedAt: row.updated_at,
     };
   }
 
