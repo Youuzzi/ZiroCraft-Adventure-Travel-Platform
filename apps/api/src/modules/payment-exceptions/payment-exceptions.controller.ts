@@ -26,6 +26,8 @@ export class PaymentExceptionsController {
   @Get('payment-exceptions')
   @RequirePermissions('payment.exception.read')
   list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
     @Query('status') status?: string,
     @Query('providerCode') providerCode?: string,
     @Query('bookingId') bookingId?: string,
@@ -33,8 +35,6 @@ export class PaymentExceptionsController {
     @Query('to') to?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
-    @CurrentUser() user: AuthenticatedUser,
-    @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.list({
       status, providerCode, bookingId, from, to,
