@@ -113,7 +113,7 @@ function toForm(record: ManagedPackage): PackageForm {
     meetingPoints: tripPackage.meetingPoints.map((point) => ({
       id: point.id,
       name: point.name,
-      price: point.pricePerPerson?.toString() ?? '',
+      price: point.additionalFeePerParticipant?.toString() ?? '',
     })),
     itinerary: tripPackage.itinerary,
     inclusions: tripPackage.inclusions.join('\n'),
@@ -159,7 +159,7 @@ function toRecord(
         .map((point) => ({
           id: point.id,
           name: point.name.trim(),
-          pricePerPerson: point.price ? Number(point.price) : null,
+          additionalFeePerParticipant: point.price ? Number(point.price) : null,
         })),
       itinerary: form.itinerary.map((day, index) => ({ ...day, day: index + 1 })),
       inclusions: splitLines(form.inclusions),
