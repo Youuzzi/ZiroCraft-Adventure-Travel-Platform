@@ -571,7 +571,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 - `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
 
-## Akses Private Trip Request/Offer melalui website
+## Akses Private Trip Request/Offer melalui website (legacy/deferred)
 
 > Legacy/deferred contract. NUN V1 tidak menerbitkan PrivateTripRequest, Offer, atau PublicPrivateTripRequestAccessGrant untuk customer journey. Private Trip katalog publik memakai PublicBookingAccessGrant setelah checkout Booking standar; permintaan khusus ditangani di luar sistem. Poin-poin berikut hanya mempertahankan invariant keamanan historis jika persistence legacy ditinjau; seluruh route/flow ini tidak termasuk V1 acceptance dan tidak boleh diaktifkan.
 
