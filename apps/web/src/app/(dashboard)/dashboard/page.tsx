@@ -59,9 +59,9 @@ export default async function DashboardPage() {
     {
       label: 'Jadwal dan kapasitas',
       href: '/dashboard/schedules',
-      detail: apiMode ? 'API jadwal belum tersedia' : 'Belum ada data operasional untuk ditampilkan',
+      detail: apiMode ? 'Departure dan kapasitas dari backend' : 'Belum ada data operasional untuk ditampilkan',
     },
-    { label: 'Finance', href: '/dashboard/finance', detail: apiMode ? 'API finance belum disambungkan ke UI' : 'Nilai transaksi tidak disimulasikan' },
+    { label: 'Finance', href: '/dashboard/finance', detail: apiMode ? 'Expense tercatat dari backend' : 'Nilai transaksi tidak disimulasikan' },
   ].filter((item) => !apiMode || item.href !== '/dashboard/bookings');
 
   return (
@@ -72,7 +72,7 @@ export default async function DashboardPage() {
           <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">NUN ADVENTURE</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
             {apiMode
-              ? 'Sesi backend terverifikasi. Modul katalog, booking, jadwal, dan pembayaran menunggu API domain terkait.'
+              ? 'Sesi backend terverifikasi. Katalog, jadwal, dan sebagian Finance telah membaca backend; alur Booking dan pembayaran masih dalam implementasi.'
               : 'Sesi admin pratinjau lokal aktif. Data operasional belum tersambung ke backend.'}
           </p>
         </div>
@@ -131,10 +131,10 @@ export default async function DashboardPage() {
 
         <aside className="border-l-2 border-accent bg-surface p-5 sm:p-6">
           <p className="text-xs font-semibold text-forest">{apiMode ? 'Integrasi bertahap' : 'Preview only'}</p>
-          <h2 className="mt-2 font-editorial text-2xl text-ink">{apiMode ? 'Modul operasional belum tersedia.' : 'Belum ada tindakan operasional.'}</h2>
+          <h2 className="mt-2 font-editorial text-2xl text-ink">{apiMode ? 'Sebagian modul operasional tersedia.' : 'Belum ada tindakan operasional.'}</h2>
           <p className="mt-3 text-sm leading-6 text-ink-secondary">
             {apiMode
-              ? 'Frontend tidak membuat transaksi atau data contoh. Katalog, booking, jadwal, pelanggan, dan pembayaran baru akan aktif setelah endpoint backend masing-masing tersedia.'
+              ? 'Frontend tidak membuat transaksi atau data contoh. Jadwal dan Expense ditampilkan dari API; Booking, checkout, Payment, dan Refund tetap nonaktif sampai workflow backend terkait selesai.'
               : 'Halaman ini tidak dapat membuat atau mengubah paket, mengonfirmasi booking, menetapkan crew, mengelola jadwal, atau mencatat pembayaran. Semua hitungan di atas berasal dari fixture frontend.'}
           </p>
         </aside>
