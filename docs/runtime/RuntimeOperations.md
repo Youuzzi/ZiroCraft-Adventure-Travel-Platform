@@ -64,13 +64,13 @@ Controller tetap tipis: membaca DTO, menjalankan guard tingkat request, memanggi
 
 Endpoint kanonis: `POST /public/checkout/contexts`.
 
-- Terima tepat satu typed target: `departureId` untuk Open Trip atau `privateTripOfferId` untuk penerimaan Private Trip Offer.
+- Terima tepat satu typed target `departureId` untuk Open Trip atau Private Trip katalog publik. privateTripOfferId bukan target checkout V1.
 - Terima `participantCount` immutable dan jenis checkout.
-- Validasi target memenuhi syarat dan terlihat untuk checkout publik; penerimaan Private Trip juga memerlukan akses penerima Offer yang telah diverifikasi.
+- Validasi Departure, product, PricePackage, publikasi, booking window, dan participantCount untuk kedua jenis produk. Request/Offer grant tidak digunakan pada V1.
 - Buat satu context dan tepat sebanyak `participantCount` participant slot dalam satu transaksi.
 - Ikat context pada satu target dan jumlah peserta. Perubahan salah satunya mengharuskan context lama dicabut/kedaluwarsa dan context baru dibuat.
 - Simpan credential context opaque hanya pada cookie host-only, Secure, HttpOnly. Jangan pernah mengembalikan cookie secret dalam JSON, URL, log, analytics, atau client storage.
-- Context ID dan slot ID adalah identifier, bukan credential. Open Trip context creation tanpa cookie context sebelumnya adalah origin-only bootstrap; response menetapkan cookie dan mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip Offer context creation harus memakai `PublicPrivateTripRequestAccessGrant` + `X-CSRF-Token` Request grant. Mutasi berikutnya wajib cookie binding + `X-CSRF-Token` capability yang sesuai + exact Origin/Referer.
+- Context ID dan slot ID adalah identifier, bukan credential. Open Trip dan Private Trip katalog publik menggunakan origin-only bootstrap; response menetapkan cookie dan mengembalikan csrfToken no-store yang terikat pada cookie context. Mutasi berikutnya wajib cookie binding + X-CSRF-Token capability yang sesuai + exact Origin/Referer.
 - Terapkan rate limit dan kontrol penyalahgunaan dengan kombinasi IP, context, dan target yang sesuai tanpa mencatat data identitas mentah.
 
 #### 4.2 State context

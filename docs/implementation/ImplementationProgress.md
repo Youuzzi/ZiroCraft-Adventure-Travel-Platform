@@ -361,25 +361,22 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 | Dashboard routing | MERGED ON MAIN — CI VERIFIED | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 merged; post-merge CI #3649 SUCCESS pada main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`. Browser acceptance dan deployment tetap belum dibuktikan. |
 
 
-### Audit ulang Pricing, Meeting Point, dan Add-on — 2026-12-20
+### Full V1 docs/source reconciliation — 2026-12-20
 
-Audit dilakukan terhadap `main` pada SHA `eff9818a12695bb6a30c979328026c48ab617d81` dan source tree aktual.
+Audit awal dilakukan terhadap main SHA 9d0e41ab3ba1a724f4871997515b41229d096983 dan source tree yang berisi 456 tracked files serta 42 migration directories.
 
-**Keputusan bisnis yang telah direkonsiliasi:**
-- Harga paket adalah harga dasar per peserta; biaya Meeting Point merupakan biaya tambahan per peserta, bukan full-price override.
-- Add-on opsional. Request tanpa `addOns` atau `addOns: []` berarti tidak ada Add-on yang dibeli dan tidak boleh menambah harga.
-- Hanya Add-on yang dipilih yang disimpan sebagai `BookingAddOn` dan masuk kalkulasi. Satuan V1 disetujui: PER_PARTICIPANT (quantity 0..participantCount), PER_BOOKING (quantity 1), PER_UNIT dan PER_GUIDE (quantity mengikuti min/max Admin); customer tidak perlu memilih nama peserta tertentu.
-- Add-on harus aktif dan eligible untuk kombinasi product/package/Departure; backend memvalidasi ulang quantity dan menyimpan unit, quantity, unit amount, currency, serta subtotal pada snapshot Booking. Schema saat ini belum secara eksplisit memodelkan eligibility package/Departure pada ProductAddOn dan perlu direkonsiliasi sebelum runtime.
+**Keputusan yang direkonsiliasi pada branch audit ini:**
+- Harga paket adalah harga dasar per peserta; Meeting Point merupakan biaya tambahan per peserta; Add-on opsional dengan unit PER_PARTICIPANT, PER_BOOKING, PER_UNIT, atau PER_GUIDE dan aturan quantity sesuai Business Rules.
+- Private Trip katalog publik dapat dipesan langsung mulai satu peserta dengan tier harga per peserta yang dikonfigurasi Admin; permintaan tujuan khusus di luar katalog ditangani NUN di luar sistem V1. PrivateTripRequest/Offer adalah legacy/deferred.
+- BookingPriceSnapshot immutable menjadi sumber komersial PaymentObligation. PaymentAttempt terpisah untuk setiap upaya Midtrans Snap; PaymentTransaction hanya mencatat dana yang berhasil diverifikasi. Webhook wajib signature-verified/idempoten, dan Get Status dipakai untuk rekonsiliasi.
+- Keputusan Payment sudah didokumentasikan pada Business Rules, Domain Model, Database Schema, API Contracts, Runtime Operations, dan Testing. Tidak ada klaim bahwa runtime PaymentAttempt/Midtrans sudah diimplementasikan.
 
-**Temuan source aktual pada `main`:**
-- `apps/api/src/modules/catalog/catalog-source.*` hanya mengimplementasikan CRUD Destination dan ExperienceCategory. Tidak ditemukan runtime Catalog/Pricing API untuk PricePackage, MeetingPoint, AddOn, ProductAddOn, quote, maupun Booking checkout.
-- Tidak ditemukan backend Booking/checkout runtime atau calculator harga pada source tree `apps/api/src`.
-- `apps/web/src/modules/packages/*` masih memakai mock/local repository untuk pengelolaan dan pembacaan paket; model menyimpan biaya tambahan Meeting Point per peserta, sedangkan Admin form menampilkannya terpisah dari harga paket dan daftar Add-on masih berupa teks editorial. Model frontend belum menyediakan `PricePackage.base_amount` untuk harga Paket A. Sebelumnya kartu katalog dan pengurutan harga keliru memakai biaya Meeting Point sebagai harga mulai; PR #164 menghapus tampilan/pengurutan harga tersebut sampai harga Paket A yang benar diintegrasikan. Ini bukan integrasi backend atau customer Add-on selection.
-- Prisma schema sudah memiliki PricePackage, PackageMeetingPointPrice, AddOn, ProductAddOn, BookingAddOn, BookingPriceSnapshot, dan DepartureMeetingPoint, tetapi keberadaan schema bukan bukti workflow runtime.
-- Schema masih mengizinkan `package_meeting_point_prices.amount` NULL dengan makna legacy full-price fallback, dan `departure_meeting_points.price_adjustment` masih ada. Keduanya harus direkonsiliasi melalui migration forward-only sebelum quote runtime; migration historis tidak diubah.
-- **Keputusan Owner disetujui (2026-12-20):** satuan penagihan ditentukan per Add-on sesuai jenisnya, bukan satu satuan universal. Admin/Owner menetapkan satuan dan nominal harga; snapshot Booking menyimpan pilihan, kuantitas, harga satuan, dan subtotal Add-on terpilih. Nilai allowlist teknis yang persis serta aturan basis kuantitas/customer selection per satuan masih terbuka; jangan mengaktifkan kalkulator/CRUD Add-on sebelum rincian kontrak tersebut diselesaikan.
-- Private Trip publik juga masih memiliki gap schema: PricePackage unique `(travel_product_id, code)` belum mendukung tier harga per group-size untuk satu slot paket; Booking PRIVATE_TRIP masih terkait ke PrivateTripOffer. Ini perlu desain terpisah dan tidak diselesaikan dengan mengubah jalur Open Trip.
+**Temuan implementasi awal:**
+- API Catalog hanya mengelola Destination dan ExperienceCategory; TravelProduct lifecycle, PricePackage, MeetingPoint, Add-on, quote calculator, Booking checkout, core Payment, dan Scheduling runtime belum ditemukan sebagai modul backend.
+- Schema memiliki sebagian besar persistence Booking/Pricing/Payment, tetapi beberapa bagian tidak sesuai keputusan: Private Trip tier/Booking relation, Add-on eligibility package/Departure, nullable Meeting Point amount, legacy DepartureMeetingPoint price_adjustment, dan belum adanya PaymentAttempt.
+- Frontend CMS FAQ/Policy dan Destination/ExperienceCategory UI terhubung; halaman katalog/package masih memakai mock/empty adapters dan Booking checkout belum terintegrasi.
+- PR #164 sudah merged; CI #3687 SUCCESS dan post-merge CI run 50595952073 SUCCESS pada main SHA 9d0e41ab3ba1a724f4871997515b41229d096983.
+- PR #162 tetap Draft/tidak di-merge; Private Trip decision diambil selektif, bukan merge PR secara keseluruhan.
+- Security branch fix/audit-security-docs memiliki CI SUCCESS pada head 9a134f7a79477e941fcdb6bbdcdb3496b8c70665, tetapi masih diverged 20 ahead/3 behind dari main dan belum di-merge. Wajib review/reconcile sebelum merge.
 
-**Status:** Workstream Catalog & Pricing belum siap implementasi end-to-end. Perubahan UI pada slice audit ini hanya memperjelas makna biaya Meeting Point sebagai tambahan per peserta dan Add-on sebagai daftar opsional pada mock admin; UI tersebut tidak dianggap sebagai runtime pricing/booking. Tidak ada klaim bahwa backend calculator, checkout, atau customer Add-on selection telah selesai.
-
-**Urutan sebelum implementasi runtime:** rincikan allowlist teknis dan basis kuantitas/customer selection untuk satuan Add-on per jenis; rekonsiliasi `PackageMeetingPointPrice.amount` dan legacy `DepartureMeetingPoint.price_adjustment`; selesaikan tier harga Private Trip publik; kemudian implementasikan backend Catalog/Pricing dan quote validation, Booking snapshot/checkout, lalu integrasi frontend terhadap API.
+**Prioritas penyelesaian setelah audit docs:** security fixes dan route coverage; Catalog/TravelProduct; Pricing schema + runtime; MeetingPoint/Itinerary; Departure/Capacity; Booking/Participant + immutable snapshot; PaymentAttempt/Midtrans; Refund/Finance UI; public/admin integration; environment acceptance/release. Status final tetap dicatat pada tracker §3 dengan exact evidence.

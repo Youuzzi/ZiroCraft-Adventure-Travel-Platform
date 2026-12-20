@@ -452,7 +452,7 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 - **commercial snapshot isolation:** Booking membekukan package, inclusion, harga/override, Meeting Point, AddOn terpilih, pricing unit, quantity, unit amount, currency, subtotal, dan itinerary yang dipilih. Edit/deactivate master setelah commit tidak mengubah snapshot Booking atau nominal historis.
 
 ### Jadwal Keberangkatan
-- **create source and package boundary:** Departure Open Trip standar harus memiliki TravelProduct dan PricePackage yang cocok; Departure Private Trip khusus hanya dibuat dari konversi PrivateTripOffer yang diterima, bukan endpoint create Departure generik. Product/package mismatch ditolak.
+- **create source and package boundary:** Departure Open Trip dan Private Trip katalog publik harus memiliki TravelProduct dan PricePackage yang cocok; PrivateTripOffer conversion bukan jalur V1. Product/package mismatch ditolak.
 - **schedule and capacity constraints:** `endsAt > startsAt`, `bookingOpensAt < bookingClosesAt <= startsAt`, capacity unit/total valid, dan initial allocated counter tidak melebihi capacity. Request invalid ditolak tanpa Departure parsial.
 - **publish eligibility:** hanya Departure DRAFT yang dapat dipublikasikan sesuai transition allowlist dan validasi product/package, jadwal, serta capacity. Jangan mengasumsikan publish mewajibkan itinerary mapping; `itinerary_variant_id` boleh NULL selama konfigurasi dan menjadi gate sebelum Booking.
 - **lifecycle ownership:** transisi Departure mengikuti DRAFT → PUBLISHED/CANCELLED dan PUBLISHED → CANCELLED/ABORTED/COMPLETED sesuai precondition. CANCELLED/ABORTED/COMPLETED terminal; IN_PROGRESS adalah status TripExecution, bukan Departure. ABORTED/COMPLETED hanya melalui lifecycle TripExecution.
@@ -610,6 +610,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 ### Booking Financial Snapshot dan Midtrans PaymentAttempt
 
 - Saat Booking dibuat, BookingPriceSnapshot harus menyimpan semua komponen harga yang dipilih, quantity/unit, unit amount, currency, subtotal, dan grand total; snapshot tidak dapat diubah setelah commit.
+- Private Trip katalog publik dapat dipesan mulai satu peserta; harga per peserta dipilih dari tier yang dikonfigurasi Admin untuk jumlah/rentang peserta. Tier yang tidak ada atau ambigu harus fail-closed; tidak boleh fallback ke Offer atau menghitung harga dari asumsi biaya.
 - Perubahan harga Package, Meeting Point, atau Add-on setelah Booking dibuat tidak mengubah snapshot maupun PaymentObligation.amount_due.
 - PaymentObligation.amount_due harus sama persis dengan grand total snapshot. FULL bernilai 100%; DEPOSIT bernilai tepat 50% dan dihitung backend; BALANCE memakai collectibleBalance yang diturunkan dari paid-share peserta ACTIVE.
 - Setiap PaymentAttempt memiliki provider order reference unik. Idempotency-Key dan request hash sama menghasilkan attempt yang sama; retry yang sah menghasilkan attempt baru tanpa menimpa attempt sebelumnya.
@@ -969,7 +970,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 
 ### 15.4 Snapshot komersial Booking
 - **Open Trip source snapshot:** saat Open Trip checkout commit, Booking menyimpan product/package, harga efektif, currency, Meeting Point, itinerary, add-on, terms, dan refund-policy snapshot yang berasal dari pilihan/konfigurasi yang tervalidasi pada transaksi tersebut.
-- **Private Trip source snapshot:** saat Offer diterima, Booking mengambil nilai komersial dari Offer SENT yang diterima dan membekukan harga, currency, participant_count, Meeting Point, itinerary, line items, terms, dan policy yang disepakati; bukan membaca ulang harga master publik.
+- **Private Trip catalog snapshot:** saat Booking Private Trip katalog dibuat, sistem memilih tier harga per peserta yang cocok dengan participantCount dari konfigurasi server, lalu membekukan product/package/tier, nominal per peserta, Meeting Point, Add-on terpilih, currency, itinerary, terms, dan policy dalam BookingPriceSnapshot. Tidak ada Offer acceptance.
 - **master revision isolation:** perubahan atau publikasi baru pada Product, PricePackage, MeetingPoint, itinerary, add-on, atau refund policy setelah Booking commit tidak mengubah snapshot Booking yang sudah ada.
 - **atomicity and immutability:** kegagalan checkout/Offer acceptance me-rollback Booking, participant, snapshot, PaymentObligation, dan CapacityAllocation bersama-sama; snapshot historis tidak dapat diedit/dihapus melalui Admin API atau mutasi master.
 - **participant roster freeze:** setelah Booking commit, tidak ada API/use case untuk menambah, mengganti, atau menghapus BookingParticipant; `participant_count` dan allocation participant snapshot tetap. CANCELLED/FORFEITED hanya mengubah lifecycle/eligibility, bukan participant snapshot, capacity units, atau slot peserta lain.
@@ -1288,6 +1289,8 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Backup/restore dan log redaction tidak mengubah NIK menjadi plaintext atau menghilangkan key-version provenance.:**
 
 ### Private Trip Request
+
+> Legacy/deferred test cases. Tidak termasuk acceptance V1 dan tidak boleh digunakan untuk menyatakan Private Trip runtime selesai. Private Trip katalog publik wajib diuji melalui alur Booking standar dan price tier.
 - **Public create PrivateTripRequest memvalidasi field minimum, rate limit, idempotency, dan tidak membuat Booking/Departure/Capacity.:**
 - **Request grant dibuat bersama Request secara atomik:** cookie secret ditampilkan satu kali dan hanya hash tersimpan.
 - **GET current hanya mengembalikan Request yang terikat pada cookie:** ID/reference Request lain tidak dapat dipakai sebagai credential.
