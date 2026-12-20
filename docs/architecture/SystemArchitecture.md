@@ -45,7 +45,7 @@ Tabel ini adalah peta tanggung jawab logis, bukan kewajiban membuat satu package
 | Destination Catalog | Destination, TravelProduct, kategori pengalaman, itinerary, fasilitas, dan persyaratan. |
 | Pricing | Paket, inclusions, Meeting Point, add-on, quotation, kalkulasi, dan price snapshot. |
 | Scheduling | Departure, availability, capacity, allocation/release, dan cancellation event/resolution. |
-| Booking | Booker, participant, Booking, Private Trip Request/Offer, customer cancellation request, dan Booking lifecycle. |
+| Booking | Booker, participant, Booking, customer cancellation request, dan Booking lifecycle. PrivateTripRequest/Offer hanya legacy/deferred persistence, bukan workflow V1. |
 | Payment | BookingPriceSnapshot, PaymentObligation, PaymentAttempt, verified PaymentTransaction, participant allocation ledger, exception, refund, dan payout. PaymentInstruction hanya legacy persistence. |
 | Operations | Manifest, TripExecution, execution checklist, dan Departure History. |
 | Crew | CrewProfile dan relasi roster administratif Departure; terpisah dari TeamMemberProfile CMS. |
@@ -393,7 +393,7 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 Field peserta checkout, enkripsi/masking NIK, larangan foto KTP, kebijakan usia/WNI, dan kontrol pembacaan data sensitif dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) serta [Aturan Bisnis](../business/BusinessRules.md). Request/response dan validasi field dimiliki [Kontrak API](../api/APIContracts.md). Kontrak integrasi ini hanya menetapkan orkestrasi aplikasi Booking dan batas persistence peserta. Tidak ada identity service peserta, intake link, atau alur unggah bukti baru.
 #### 4.3 Private Trip Offer acceptance
 
-> Legacy/deferred; tidak diimplementasikan untuk NUN V1. Private Trip publik tidak membuat PrivateTripRequest/Offer dan tidak dikonversi dari Offer menjadi Booking.
+> Legacy/deferred; tidak diimplementasikan untuk NUN V1. Private Trip publik tidak membuat PrivateTripRequest/Offer dan tidak dikonversi dari Offer menjadi Booking. Seluruh urutan/orchestrator di bawah adalah referensi historis untuk persistence legacy saja; jangan dipakai sebagai V1 implementation path.
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
 
