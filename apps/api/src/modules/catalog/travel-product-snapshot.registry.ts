@@ -11,7 +11,7 @@ export type TravelProductDraftSnapshot = {
 };
 
 type RecordValue = Record<string, unknown>;
-const DECIMAL = /^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$/;
+const DECIMAL = /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class TravelProductSnapshotRegistry {
@@ -117,7 +117,7 @@ export class TravelProductSnapshotRegistry {
     this.nullableText(value.description, 320, 'TRAVEL_PRODUCT_SEO_INVALID');
     if (value.canonicalPath !== undefined && value.canonicalPath !== null
       && (typeof value.canonicalPath !== 'string'
-        || !/^\\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(value.canonicalPath))) {
+        || !/^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(value.canonicalPath))) {
       throw new Error('TRAVEL_PRODUCT_SEO_INVALID');
     }
   }
@@ -126,7 +126,7 @@ export class TravelProductSnapshotRegistry {
     if (value !== undefined && value !== null) this.text(value, max, code);
   }
   private text(value: unknown, max: number, code: string, required = false) {
-    if (typeof value !== 'string' || required && !value.trim() || value.length > max || /<\\/?[a-z][^>]*>/i.test(value)) {
+    if (typeof value !== 'string' || required && !value.trim() || value.length > max || /<\/?[a-z][^>]*>/i.test(value)) {
       throw new Error(code);
     }
   }
