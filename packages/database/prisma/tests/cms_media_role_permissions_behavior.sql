@@ -109,10 +109,10 @@ BEGIN
     INNER JOIN permissions permission ON permission.id = grant_row.permission_id
     WHERE grant_row.role_id IN (owner_role_id, admin_role_id)
       AND (
-        permission.code LIKE 'finance.%'
+        (permission.code LIKE 'finance.%' AND permission.code <> 'finance.expense.read')
         OR permission.code LIKE 'payment.%'
         OR permission.code LIKE 'booking.%'
-        OR permission.code LIKE 'scheduling.%'
+        OR (permission.code LIKE 'scheduling.%' AND permission.code <> 'scheduling.departure.read')
         OR permission.code LIKE 'evidence.%'
       )
   ) THEN
