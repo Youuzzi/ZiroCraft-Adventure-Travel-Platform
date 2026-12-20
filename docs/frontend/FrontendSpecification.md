@@ -25,7 +25,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Perlakukan response server sebagai sumber kebenaran untuk harga, kapasitas, kelayakan, status unggahan, status pembayaran, status publikasi, dan permission.
 - Jangan menyimpan PII peserta, NIK, file identitas, catatan kesehatan, signed upload target, credential context, atau signed read URL pada localStorage, sessionStorage, analytics, browser log, maupun payload pelaporan error.
 - Simpan credential anonymous checkout context dan cookie `PublicBookingAccessGrant` hanya pada cookie Secure/HttpOnly yang diterbitkan server. JavaScript tidak boleh membaca atau menyalin credential tersebut.
-- Semua mutasi cookie-capability mengirim `X-CSRF-Token` terikat pada capability utama yang mengotorisasi request, plus credentials dan exact Origin/Referer. Untuk Open Trip, `POST /public/checkout/contexts` tanpa cookie context adalah origin-only bootstrap dan response no-store mengembalikan token terikat pada cookie context; `POST /public/bookings` memakai token tersebut. Untuk Private Trip, `POST /public/private-trip-requests` adalah origin-only bootstrap dan response mengembalikan token terikat pada `PublicPrivateTripRequestAccessGrant`; `GET /public/private-trip-requests/current` mengembalikan token yang sama no-store untuk reload. Checkout-context creation/accept/decline pada Private Trip memakai token Request grant, sementara checkout context tetap wajib sebagai binding Offer. Token disimpan hanya di memory dan tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
+- Semua mutasi cookie-capability V1 mengirim `X-CSRF-Token` terikat pada capability utama yang mengotorisasi request, plus credentials dan exact Origin/Referer. Open Trip dan Private Trip katalog memakai `POST /public/checkout/contexts` sebagai origin-only bootstrap dan `POST /public/bookings` memakai token yang terikat pada checkout context/Booking grant. Tidak ada Request grant, Offer acceptance, atau `/public/private-trip-requests` route pada customer journey V1; detail tersebut hanya legacy/deferred reference di bagian 3.7. Token V1 disimpan hanya di memory dan tidak boleh berada di URL, persistent storage, analytics, logs, atau error reporting. Token/capability dari resource lain tidak boleh dipakai.
 - Jangan mengirim purpose, visibility, owner, scan status, object key, storage provider, atau scanner result sebagai input client yang dianggap otoritatif.
 - Pertahankan ID slot/resource stabil dari server ketika kartu atau baris diurutkan ulang.
 - Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
@@ -95,7 +95,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Jika berhasil, arahkan ke halaman Booking/pembayaran first-party menggunakan route/reference aman dari response dan verified access context yang ditetapkan backend.
 - Tampilkan Booking sebagai PENDING_PAYMENT sampai server menyatakan status lain. Checkout berhasil tidak berarti Booking otomatis CONFIRMED.
 
-### 3.7 Penerimaan Private Trip Offer
+### 3.7 Penerimaan Private Trip Offer (legacy/deferred)
 
 > Legacy/deferred; bukan layar V1 dan tidak boleh menjadi bagian dari navigation/customer journey. Private Trip katalog publik menggunakan detail produk dan checkout Booking standar.
 

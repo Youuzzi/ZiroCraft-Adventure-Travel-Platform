@@ -566,20 +566,20 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 ## Akses publik Booking tanpa akun pelanggan
 
 - `bookingReference` hanya locator, bukan credential. Public Booking read/mutation setelah checkout memerlukan cookie capability `PublicBookingAccessGrant` yang hash-nya cocok dengan Booking tujuan.
-- Cookie diterbitkan setelah Booking/Offer acceptance commit, host-only, Secure, HttpOnly, SameSite=Lax, dan path-scoped ke resource Booking terkait. Cookie tidak pernah dikirim melalui JSON/URL atau dicatat pada log.
+- Cookie diterbitkan setelah Booking standar commit, host-only, Secure, HttpOnly, SameSite=Lax, dan path-scoped ke resource Booking terkait. Offer acceptance adalah legacy/deferred dan tidak menerbitkan PublicBookingAccessGrant. Cookie tidak pernah dikirim melalui JSON/URL atau dicatat pada log.
 - Grant hanya mengizinkan ringkasan aman serta pembacaan instruksi/status pembayaran Midtrans untuk Booking yang sama. Tidak ada upload bukti pembayaran, PaymentSubmission, akses binary evidence, full participant PII, KTP, Finance, atau Booking lain.
 - `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
 
-## Akses Private Trip Request/Offer melalui website
+## Akses Private Trip Request/Offer melalui website (legacy/deferred)
 
-> Legacy/deferred contract. NUN V1 tidak menerbitkan PrivateTripRequest, Offer, atau PublicPrivateTripRequestAccessGrant untuk customer journey. Private Trip katalog publik memakai PublicBookingAccessGrant setelah checkout Booking standar; permintaan khusus ditangani di luar sistem.
+> Legacy/deferred contract. NUN V1 tidak menerbitkan PrivateTripRequest, Offer, atau PublicPrivateTripRequestAccessGrant untuk customer journey. Private Trip katalog publik memakai PublicBookingAccessGrant setelah checkout Booking standar; permintaan khusus ditangani di luar sistem. Poin-poin berikut hanya mempertahankan invariant keamanan historis jika persistence legacy ditinjau; seluruh route/flow ini tidak termasuk V1 acceptance dan tidak boleh diaktifkan.
 
-- Pelanggan membaca Request/Offer dan menerima/menolaknya melalui website dengan cookie `PublicPrivateTripRequestAccessGrant` yang dibuat saat Request dikirim.
+- Legacy only: model lama mengizinkan pelanggan membaca Request/Offer melalui cookie `PublicPrivateTripRequestAccessGrant`; tidak ada penerbitan grant atau route tersebut pada V1.
 - `offerCode` dan `offerReference` hanya locator; keduanya tidak memberi otorisasi tanpa cookie grant yang valid.
 - Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
-- Kontrak endpoint public read/accept/decline tersedia pada API Booking & Payment. `PublicPrivateTripRequestAccessGrant` adalah authority schema untuk Request-scoped access. Cookie issuance, public read/accept/decline, revocation, dan browser acceptance wajib mengikuti kontrak [Kontrak API](../api/APIContracts.md)/[Operasional Runtime](../runtime/RuntimeOperations.md)/[Pengujian dan Rilis](../testing/TestingAndRelease.md); persistence saja tidak memberikan akses.
+- Route read/accept/decline hanya tersimpan sebagai legacy reference di [Kontrak API](../api/APIContracts.md) §3; tidak ada route aktif pada V1. `PublicPrivateTripRequestAccessGrant` bukan authority customer journey V1. Jangan memprovisioning TTL atau mengimplementasikan cookie issuance/revocation/browser acceptance legacy.
 
 ## Batas API edge dan deployment authorization
 
