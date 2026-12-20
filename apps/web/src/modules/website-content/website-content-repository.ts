@@ -2,6 +2,7 @@ import type { HomepageHeroContent, PublicSiteHeaderConfiguration, PublicSiteFoot
 
 export interface WebsiteContentRepository {
   getHomepageHero(): Promise<HomepageHeroContent>;
-  getPublicSiteHeaderConfiguration(): Promise<PublicSiteHeaderConfiguration>;\n  getPublicSiteFooterConfiguration(): Promise<PublicSiteFooterConfiguration>;
+  getPublicSiteHeaderConfiguration(): Promise<PublicSiteHeaderConfiguration>;
+  getPublicSiteFooterConfiguration(): Promise<PublicSiteFooterConfiguration>;
   saveHomepageHero(content: HomepageHeroContent): Promise<void>;
 }

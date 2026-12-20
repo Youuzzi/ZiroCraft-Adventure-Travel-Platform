@@ -2,14 +2,17 @@ import { ApiError, apiRequest } from '@/lib/api/client';
 import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
 import {
   defaultHomepageHeroContent,
-  defaultPublicSiteHeaderConfiguration,\n  defaultPublicSiteFooterConfiguration,
+  defaultPublicSiteHeaderConfiguration,
+  defaultPublicSiteFooterConfiguration,
   type HomepageHeroContent,
-  type PublicSiteHeaderConfiguration,\n  type PublicSiteFooterConfiguration,
+  type PublicSiteHeaderConfiguration,
+  type PublicSiteFooterConfiguration,
 } from '@/features/website-content/website-content-model';
 import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
 
 type HomePageResponse = { data: { content: { hero: { title: string; subtitle?: string; body?: string } } } };
-type PublicSiteResponse = { data: PublicSiteHeaderConfiguration };\ntype PublicSiteFooterResponse = { data: PublicSiteFooterConfiguration };
+type PublicSiteResponse = { data: PublicSiteHeaderConfiguration };
+type PublicSiteFooterResponse = { data: PublicSiteFooterConfiguration };
 
 /** Reads published CMS projections only; draft editing remains unavailable until its UI is wired. */
 export class ApiWebsiteContentRepository implements WebsiteContentRepository {
