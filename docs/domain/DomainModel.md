@@ -369,9 +369,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 
 #### 2.3 PaymentObligation
 
-#### 2.3.1 PaymentAttempt
 
-PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu payment stage. Attempt mempunyai provider order reference unik, nominal/currency yang dihitung backend, status provider, dan provider expiry bila tersedia. Attempt dapat berulang setelah attempt sebelumnya terminal atau statusnya direkonsiliasi; attempt PENDING/UNKNOWN tidak boleh diduplikasi. PaymentAttempt bukan fakta dana diterima dan tidak menggantikan PaymentTransaction.
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan Aturan Bisnis §12.2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
 - Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
@@ -382,6 +380,11 @@ Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - PAID terminal.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
 - Status harus direkonsiliasi dari PaymentTransactions dalam transaksi yang sama.
+
+
+#### 2.3.1 PaymentAttempt
+
+PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu payment stage. Attempt mempunyai provider order reference unik, nominal/currency yang dihitung backend, status provider, dan provider expiry bila tersedia. Attempt dapat berulang setelah attempt sebelumnya terminal atau statusnya direkonsiliasi; attempt PENDING/UNKNOWN tidak boleh diduplikasi. PaymentAttempt bukan fakta dana diterima dan tidak menggantikan PaymentTransaction.
 
 #### 2.4 PaymentInstruction
 Allowlist: ACTIVE, SUPERSEDED, REVOKED.
