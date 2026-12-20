@@ -134,12 +134,12 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | Skenario | Hasil wajib |
 |---|---|
 | Dua Open Trip booking berebut slot terakhir | Tepat satu berhasil; counter dan allocation ledger konsisten |
-| Dua request menerima Offer yang sama/Offer revision berbeda pada Request sama | Hanya satu Offer diterima dan satu Booking tercipta |
+| Private Trip katalog dipesan langsung melalui checkout standar | Satu Booking tercipta dari Departure + PricePackage tier yang cocok dengan participantCount; tidak ada Request/Offer conversion |
 | Checkout mengirim jumlah peserta berbeda dari `participantCount`, satu peserta tidak lengkap, atau `bookerAttestation` tidak diberikan | Request ditolak sebelum commit; tidak ada Booking, BookingParticipant, allocation, atau payment obligation parsial |
 | Dua peserta berbeda dalam Booking yang sama mengajukan pembatalan bersamaan; request scope BOOKING dan PARTICIPANT juga berlomba | Request peserta berbeda boleh aktif bersamaan; request duplikat untuk peserta sama ditolak; scope BOOKING dan PARTICIPANT tidak boleh aktif bersamaan; hanya peserta sasaran yang berubah status |
 | Checkout mengirim NIK salah format, field hilang, atau data peserta tidak lengkap | Request ditolak sebelum commit; NIK 16 digit sebagai string, dienkripsi, tidak ada upload KTP/evidence claim |
 | Finalize checkout concurrent/retry dengan idempotency key sama | Satu Booking, satu peserta per slot, satu capacity allocation, satu PaymentObligation; tidak ada temporary KTP upload atau evidence claim |
-| Booking berhasil dibuat atau Private Trip Offer diterima | Response menerbitkan cookie `PublicBookingAccessGrant`; cookie terikat pada satu Booking dan tidak muncul di body/URL/log |
+| Open Trip atau Private Trip katalog berhasil dibuat melalui Booking standar | Response menerbitkan cookie `PublicBookingAccessGrant`; cookie terikat pada satu Booking dan tidak muncul di body/URL/log |
 | Cookie valid untuk Booking A dipakai pada Booking B atau tanpa cookie | Ditolak tanpa membocorkan keberadaan/PII Booking B |
 | Response checkout hilang lalu request idempotent yang sama diulang dengan context cookie yang sama | Booking tidak diduplikasi; grant dirotasi dan cookie baru diterbitkan |
 | Grant Booking expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
@@ -151,10 +151,10 @@ Setiap test concurrency harus menggunakan setidaknya dua koneksi/transaksi terpi
 | Backfill record legacy dengan ciphertext opaque | Jenis dokumen tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; backfill hanya boleh memakai provenance yang dapat dibuktikan dan policy instalasi yang berlaku |
 | Claim evidence identitas pada instalasi yang memang mensyaratkannya | Evidence generik tetap di Restricted Evidence, terikat pada peserta+Booking+slot yang tepat; tidak aktif pada checkout NUN V1 dan tidak dapat dialihkan ke MediaAsset |
 | Request/Offer legacy dibuat, dibaca, diterima/ditolak | Legacy/deferred; tidak termasuk acceptance NUN V1. Bila persistence historis diuji, cookie `PublicPrivateTripRequestAccessGrant` harus scope satu Request dan tidak memberi akses lintas Request. |
-| Admin menutup Request dengan target status yang diizinkan lifecycle | Hanya SUBMITTED→CLOSED, UNDER_REVIEW→CANCELLED/CLOSED, atau OFFERED→CANCELLED/CLOSED; alasan dan actor tercatat; target invalid/terminal ditolak |
-| Request close/cancel berhadapan dengan Offer acceptance atau mutasi Offer | Parent Request lock menserialisasi; tepat satu operasi menang; tidak ada Booking, Departure, PaymentObligation, atau GROUP allocation parsial bila closure menang |
-| Request ditutup saat memiliki satu atau lebih active access grant dan Offer DRAFT/SENT | Semua grant aktif dicabut dan seluruh Offer DRAFT/SENT menjadi WITHDRAWN dalam transaksi yang sama; AuditEvent/Outbox wajib atomik; kegagalan membuat closure, revocation, dan withdrawal rollback bersama |
-| Close request di-replay dengan Idempotency-Key atau expectedUpdatedAt stale | Replay identik mengembalikan hasil pertama; payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`; stale version ditolak; tidak ada event/grant revocation ganda |
+| Admin menutup PrivateTripRequest legacy | Legacy/deferred; bukan endpoint atau acceptance V1. Bila persistence historis diuji, status/actor/reason tetap mengikuti legacy schema guard |
+| Request close/cancel berhadapan dengan Offer acceptance atau mutasi Offer (legacy/deferred; bukan V1 acceptance) | Jika persistence historis diuji, parent Request lock menserialisasi; tidak ada customer workflow V1 untuk skenario ini |
+| Request legacy ditutup saat memiliki access grant dan Offer DRAFT/SENT | Legacy/deferred; bukan V1 workflow. Jika diuji sebagai historical persistence, closure/revocation/withdrawal harus atomik |
+| Close PrivateTripRequest legacy di-replay dengan Idempotency-Key atau expectedUpdatedAt stale | Legacy/deferred; bukan V1 endpoint atau acceptance. Jika historical path diuji, idempotency/optimistic version tetap dijaga |
 | Nominal/tahap pembayaran tidak cocok atau dana diterima di luar kewajiban | Receipt tercatat sebagai PaymentException; tidak membuat PaymentTransaction atau mengonfirmasi Booking otomatis; resolusi Admin diaudit dan idempoten |
 | Receipt berasal dari webhook dengan signature valid atau rekonsiliasi bank/provider yang diverifikasi Admin | Sumber tidak tepercaya ditolak; browser/client tidak dapat membuat fakta penerimaan dana |
 | Provider mengirim event/reference yang sama berulang atau paralel | UNIQUE provider event/reference dan idempotency mencegah PaymentException duplikat |
@@ -628,7 +628,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
 - Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; NIK peserta harus tervalidasi, terenkripsi, dimasking, dan tidak terekspos pada log/telemetry. Checkout tidak meminta foto/scan KTP.
 - **DP tetap 50%:** CHECK `payment_obligations_deposit_amount_ck` menegakkan `deposit_amount = ROUND(amount_due * 0.50, 2)` untuk DEPOSIT_AND_BALANCE. Uji target dengan `amount_due=100.00`: 50.00 diterima; 49.99, 50.01, 99.99, 100.00, dan NULL ditolak. FULL menggunakan 100% tanpa `deposit_amount`. PaymentObligation bersifat agregat per Booking. Preflight migration harus mendeteksi seluruh kewajiban legacy dengan `deposit_amount <> ROUND(amount_due * 0.50, 2)`; bila ada, migration berhenti tanpa mengubah nilai historis dan memerlukan rekonsiliasi eksplisit.
-- Private Trip Request bukan Booking; Offer acceptance mengonversi semua resource atomik.
+- PrivateTripRequest/Offer adalah legacy/deferred dan tidak digunakan pada V1. Private Trip katalog membuat Booking langsung dengan Departure + PricePackage tier; custom destination di luar katalog ditangani NUN di luar sistem.
 - Meeting Point dan itinerary snapshots konsisten.
 - FULL 100% atau satu DP agregat tepat 50% per Booking + satu pelunasan seluruh sisa; nominal DP dihitung server-side tanpa input persentase/nominal dari client.
 - Satu Booking memiliki satu PaymentObligation dan transaksi provider agregat. Setiap transaksi terverifikasi dialokasikan ke peserta melalui ledger internal; total alokasi harus sama dengan transaksi sumber. Sisa kewajiban, paid-share, refund ceiling, dan forfeiture dihitung per peserta.
@@ -1247,7 +1247,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Context Open Trip hanya diterbitkan untuk Departure PUBLISHED dan booking window aktif:** product/package/Meeting Point/itinerary harus kompatibel.
 - **Context menyimpan installation, target type/ID, expiry, dan slot count:** client tidak dapat mengganti target atau jumlah slot setelah penerbitan.
 - **Context expired, revoked, completed, atau target tidak lagi eligible menolak checkout tanpa membuat Booking.:**
-- **Context Private Trip hanya terikat pada Offer SENT tertentu:** context Offer lain atau Open Trip tidak dapat dipertukarkan.
+- **Legacy/deferred only — Context Private Trip terikat pada Offer SENT tertentu:** bukan target checkout V1. Private Trip katalog checkout context terikat pada Departure dan memakai PricePackage tier.
 - **Slot participant dibuat server-side dengan ID stabil:** duplicate, missing, foreign-context, atau consumed slot ditolak.
 - **Cookie context opaque, HttpOnly, Secure, SameSite sesuai kontrak:** token mentah tidak disimpan dan tidak masuk log.
 - **GET context/current hanya mengungkap state minimum milik cookie yang benar:** tanpa cookie atau cookie lain ditolak aman.
@@ -1451,7 +1451,7 @@ Tabel berikut memetakan kebutuhan checkout dan pengelolaan media ke kelompok ske
 | Context, cookie, Origin/CSRF, slot, dan Booker attestation | Penerbitan context, kepemilikan cookie, validasi Origin/CSRF, binding slot, dan attestation Booker. |
 | Field peserta, NIK, usia, enkripsi, dan privasi | Validasi data peserta, NIK typed-only, batas usia, enkripsi, masking, dan redaksi. |
 | Checkout Open Trip, atomicity, dan idempotency | Pembuatan Booking atomik, alokasi kapasitas, idempotensi, rollback, dan retry. |
-| Private Trip Request, access grant, Offer, expiry, dan acceptance race | Otorisasi grant, masa berlaku Offer, penutupan Request, dan perlombaan acceptance/expiry. |
+| Private Trip Request, access grant, Offer, expiry, dan acceptance race (legacy/deferred) | Tidak termasuk requirement-to-scenario acceptance V1; referensi persistence historis saja. |
 | DP/FULL, satu kewajiban agregat, allocation per peserta, dan Midtrans | DP 50% atau FULL 100%, kewajiban agregat, pembagian nominal peserta, validasi callback, dan rekonsiliasi provider. |
 | Expiry instruksi awal, pembayaran terlambat, dan forfeiture H-3 | Expiry provider, callback terlambat, pemeriksaan status, serta forfeiture peserta pada H-3. |
 | Pembatalan peserta/Booking, refund, dan reschedule | Pembatalan parsial, kalkulasi refund dari paid-share, satu payout sukses, dan batas reschedule. |
@@ -1466,7 +1466,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | Kebutuhan / skenario | Lapisan minimum | Bukti yang diharapkan |
 |---|---|---|
 | Pembuatan context dengan tepat satu target bertipe | API + PostgreSQL | Satu context, jumlah slot tepat, target/jumlah immutable |
-| Cookie/`X-CSRF-Token`, Origin, context, target, expiry, atau state revoked tidak sesuai; Open Trip bootstrap Origin-only token issuance dan PrivateTripRequest grant-bound token recovery salah | API/keamanan | Ditolak; token hanya berlaku untuk cookie authority yang tepat, tidak ada perubahan state atau kebocoran informasi |
+| Cookie/`X-CSRF-Token`, Origin, context, target, expiry, atau state revoked tidak sesuai; Open Trip bootstrap salah (PrivateTripRequest grant-bound token recovery adalah legacy/deferred) | API/keamanan | Open Trip dan Private Trip katalog menolak token/authority yang tidak cocok; Request-grant recovery tidak termasuk V1 acceptance |
 | Kepemilikan slot dan binding stabil setelah urutan UI berubah | API + frontend | Slot tetap terikat ke peserta yang sama; lintas-slot ditolak |
 | Field wajib, jumlah peserta, NIK string/angka nol di depan, kosakata gender | Unit + API + PostgreSQL | Input tidak valid ditolak sebelum transaksi; nilai kanonis tersimpan |
 | Batas usia 16/17 dan perilaku jam server | Unit + API | Usia di bawah 17 ditolak; usia 17+ diterima berdasarkan hitungan server |
@@ -1480,13 +1480,13 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | Retry dengan key/payload sama dan key sama/payload berbeda | Konkurensi API + PostgreSQL | Retry menghasilkan satu hasil logis; payload berbeda menghasilkan conflict deterministik |
 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
 | Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
-| Race acceptance/expiry dan atomic conversion Private Trip Offer | PostgreSQL concurrency + API integration | Request → grant → Offer lock order dan database-time expiry; satu hasil terminal; Departure, Booking, participants, snapshots, PaymentObligation, GROUP allocation, grant revocation, AuditEvent, dan Outbox commit atomik atau rollback seluruhnya. Rujuk skenario penerimaan race Private Trip pada bagian ini. |
-| Dua Offer revision dari Request yang sama diterima bersamaan | Konkurensi PostgreSQL + API | Tepat satu Offer accepted dan satu Booking; unique request-scope tetap menjadi pertahanan terakhir. Rujuk skenario penerimaan pada bagian ini. |
-| Dua Offer berbeda berebut unit kapasitas GROUP terakhir pada Departure yang sama | Konkurensi PostgreSQL | Tepat satu alokasi berhasil; counter dan ledger konsisten. Rujuk skenario penerimaan pada bagian ini. |
-| Snapshot komersial Offer tetap immutable setelah master product/Meeting Point/itinerary berubah | API + PostgreSQL | Booking memakai nilai snapshot Offer yang dikirim/disetujui; perubahan master tidak mengubah Offer SENT atau Booking hasil konversi. Rujuk skenario penerimaan pada bagian ini. |
-| Request ditutup ketika acceptance sedang berlangsung | Konkurensi PostgreSQL + API | Request close dan acceptance memiliki satu pemenang; grant dicabut; tidak ada Booking atau alokasi kapasitas parsial. Rujuk skenario penerimaan pada bagian ini. |
-| Create/revise/send/supersede/withdraw Offer berlomba dengan acceptance | Konkurensi PostgreSQL + API | Parent Request lock menyerialisasi operasi; hanya revision SENT yang masih valid dapat diterima; tidak ada Booking ganda. Rujuk skenario penerimaan pada bagian ini. |
-| Admin withdraw SENT Offer bersamaan dengan acceptance | Konkurensi PostgreSQL + API | Withdrawal mengubah lifecycle tanpa mengubah snapshot komersial; acceptance/withdrawal hanya memiliki satu pemenang dan replay tidak menggandakan event. Rujuk skenario penerimaan pada bagian ini. |
+| Race acceptance/expiry dan atomic conversion Private Trip Offer (legacy/deferred) | PostgreSQL concurrency + API integration | Tidak termasuk V1 acceptance. Private Trip katalog diuji melalui Booking standar, Departure/PricePackage eligibility, participant tier, dan capacity allocation. |
+| Dua Offer revision dari Request yang sama diterima bersamaan (legacy/deferred) | Konkurensi PostgreSQL + API | Tidak termasuk V1 acceptance; persistence historis saja. |
+| Dua Offer berbeda berebut unit kapasitas GROUP terakhir pada Departure yang sama (legacy/deferred) | Konkurensi PostgreSQL | Tidak termasuk V1 acceptance; Private Trip katalog memakai capacity rule Booking standar. |
+| Snapshot komersial Offer tetap immutable setelah master product/Meeting Point/itinerary berubah (legacy/deferred) | API + PostgreSQL | Tidak termasuk V1 acceptance; Booking katalog memakai BookingPriceSnapshot. |
+| Request ditutup ketika Offer acceptance sedang berlangsung (legacy/deferred) | Konkurensi PostgreSQL + API | Tidak termasuk V1 acceptance. |
+| Create/revise/send/supersede/withdraw Offer berlomba dengan acceptance (legacy/deferred) | Konkurensi PostgreSQL + API | Tidak termasuk V1 acceptance. |
+| Admin withdraw SENT Offer bersamaan dengan acceptance (legacy/deferred) | Konkurensi PostgreSQL + API | Tidak termasuk V1 acceptance. |
 | Batas nominal FULL dan DP agregat Booking pada kedua jenis perjalanan | Unit + API + PostgreSQL | FULL=100%; satu DP agregat tepat 50%; satu pelunasan sisa; PostgreSQL harus menerima tepat 50.00% dan menolak 49.99%, 50.01%, 99.99%, 100%, serta NULL; tanpa PaymentObligation/transaksi provider per peserta; ledger alokasi internal tetap tersedia |
 | Midtrans provider event tervalidasi vs transaksi diakui dan status agregat | Adapter + API + PostgreSQL | Tidak ada PaymentSubmission/customer proof upload untuk NUN V1; hanya callback/Get Status tervalidasi yang dapat mengakui dana; UNPAID/PARTIALLY_PAID/PAID diturunkan dari PaymentObligation agregat dan terpisah dari status Booking |
 | Booking rombongan dengan banyak peserta dan satu pembayaran Midtrans DP agregat | API + PostgreSQL | Satu PaymentObligation dan satu instruksi/transaksi provider agregat per Booking; Booking CONFIRMED dapat bersamaan dengan PaymentObligation PARTIALLY_PAID; ledger alokasi immutable memetakan nominal ke peserta tanpa membuat transaksi provider/status kewajiban individual |
