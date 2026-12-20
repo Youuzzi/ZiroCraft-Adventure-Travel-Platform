@@ -48,3 +48,78 @@ export class ReplaceProductAddOnEligibilityDto {
   @Type(() => ReplaceProductAddOnEligibilityItemDto)
   items!: ReplaceProductAddOnEligibilityItemDto[];
 }
+
+export class CreatePricePackageDto {
+  @IsIn(['A', 'B', 'C'])
+  code!: 'A' | 'B' | 'C';
+
+  @IsString()
+  @MaxLength(180)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsOptional()
+  @IsString()
+  terms?: string | null;
+
+  @IsInt()
+  @Min(1)
+  minParticipants!: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxParticipants?: number | null;
+
+  @IsString()
+  @Matches(amountPattern)
+  baseAmount!: string;
+
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublic?: boolean;
+
+  @IsISO8601({ strict: true })
+  validFrom!: string;
+
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  validUntil?: string | null;
+}
+
+export class UpdatePricePackageDto {
+  @IsISO8601({ strict: true })
+  expectedUpdatedAt!: string;
+
+  @IsString()
+  @MaxLength(180)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsOptional()
+  @IsString()
+  terms?: string | null;
+
+  @IsBoolean()
+  isPublic!: boolean;
+
+  @IsBoolean()
+  isActive!: boolean;
+
+  @IsISO8601({ strict: true })
+  validFrom!: string;
+
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  validUntil?: string | null;
+}
