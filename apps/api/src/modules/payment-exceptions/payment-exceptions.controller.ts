@@ -33,17 +33,23 @@ export class PaymentExceptionsController {
     @Query('to') to?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.list({
       status, providerCode, bookingId, from, to,
       limit: Number(limit ?? 50), offset: Number(offset ?? 0),
-    });
+    }, user.userId, auditRequestContext(request));
   }
 
   @Get('payment-exceptions/:exceptionId')
   @RequirePermissions('payment.exception.read')
-  detail(@Param('exceptionId', ParseUUIDPipe) id: string) {
-    return this.paymentExceptions.detail(id);
+  detail(
+    @Param('exceptionId', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.paymentExceptions.detail(id, user.userId, auditRequestContext(request));
   }
 
   @Post('payment-exceptions/:exceptionId/return-payout-attempts')
