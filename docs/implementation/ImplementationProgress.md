@@ -725,7 +725,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | CMS-08 — Homepage editor belum menyimpan draft/publish | OPEN | Alur penyimpanan dan publication homepage belum dibuktikan tersedia. |
 | CMS-09 — Gallery public/Admin integration | PARTIAL | Source management tersedia; public Gallery endpoint dan UI integrasi belum lengkap. |
 | CMS-10 — Template halaman editor terbatas | OPEN | Cakupan editor belum sesuai semua fixed template yang tersedia/diizinkan. |
-| FIN-01 — FinanceAdjustment read/list | OPEN | Create tersedia; read/list belum dibuktikan tersedia. |
+| FIN-01 — FinanceAdjustment read/list | IMPLEMENTED — CI VERIFIED | `GET /admin/finance/adjustments` supports reference type/ID, currency, date range, pagination, permission guard, no-store response and audited reads; exact PR head CI passed. |
 | FIN-02 — Expense list/create/attachment workflow | OPEN | Expense void tersedia, bukan keseluruhan Expense workflow. |
 | FIN-03 — Finance reconciliation/reporting | PARTIAL | Reconciliation list/create/reverse dan importer tersedia; Finance overview/report/export tetap belum tersedia. |
 | FIN-04 — Finance overview/report/export/download authorization | OPEN | Belum ada report/export job/API dan download authorization runtime. |
@@ -758,10 +758,10 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 
 ### 8.7 Current branch verification snapshot
 
-- PR #177 masih OPEN dan DRAFT; base main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8; latest branch head e0e5a56f10d9def496b844d859ac573e6413052b (documentation reconciliation; source implementation head reviewed was 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd).
-- CI run #50661951651 pada source implementation head 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd berstatus FAILURE di Build dependency graph. Setup, install, Prisma validation/generation, PostgreSQL migrations/schema assertions/behavior checks, serta Rush lint berhasil. Typecheck, Rush tests, dan langkah setelahnya SKIPPED. Root cause step failure belum dianalisis; jangan menyebut source implementation head tersebut green.
-- CI #50663025638 berjalan pada dokumentasi reconciliation head sebelumnya f5d02746818608a39f898a258ae9f4152fc350c1 saat snapshot ini dicatat. Commit dokumentasi e0e5a56f10d9def496b844d859ac573e6413052b adalah head lebih baru; belum ada hasil CI exact-head yang dapat diklaim.
-- CI #50639026106, #50639793771, #50642850815, #50643295113 dan #50659318775 adalah evidence historis untuk SHA yang tertulis pada catatan masing-masing; tidak menggantikan CI exact current head.
+- PR #177 masih OPEN dan DRAFT; branch `remediation/audit-findings-2026-12-20`; base `main`; current head `ce244d786fede1b34e6e1571af040a9bac3c7cd0`.
+- CI run #50665685127 pada exact current PR head `ce244d786fede1b34e6e1571af040a9bac3c7cd0` berstatus COMPLETED / SUCCESS. Ini memverifikasi pipeline pada snapshot tersebut, bukan penyelesaian seluruh acceptance V1.
+- Eksekusi lanjutan wajib mempertahankan tiga kelompok paralel: (1) fondasi Catalog/Pricing/Scheduling/Departure/Itinerary/Capacity; (2) CMS/Finance/Admin-Security secara independen sesuai dependency; (3) Booking/Participant/Payment/Midtrans/Refund setelah kontrak fondasi tersedia. Jangan membatasi pekerjaan pada satu modul.
+- Frontend UI/UX yang ada dipertahankan. Static/mock content diganti dengan backend published data sesuai kontrak; jangan memetakan atau mengarang field yang belum tersedia. Visual assets yang berfungsi sebagai aset desain tetap dipertahankan.
+- Midtrans Sandbox credential belum diperlukan untuk membangun persistence, payment-attempt lifecycle, provider adapter contract, dan webhook verification. Minta credential sandbox hanya saat tes integrasi provider sungguhan siap; jangan meminta Server Key melalui chat.
 - Tidak ada populated client DB, staging/production, live Midtrans account, browser UAT, atau production restore drill yang diakses/diklaim.
 - Persentase progres audit harus dihitung dari jumlah temuan unik baseline yang FIXED dan didukung evidence, bukan jumlah checkbox workstream atau jumlah file. PARTIAL tidak dihitung sebagai temuan selesai.
-
