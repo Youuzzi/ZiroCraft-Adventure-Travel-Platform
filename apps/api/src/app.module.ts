@@ -14,6 +14,7 @@ import { CmsModule } from './modules/cms/cms.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { ExpenseReadModule } from './modules/expense-read/expense-read.module.js';
+import { ExpenseCreateModule } from './modules/expense-create/expense-create.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { ExpenseReadModule } from './modules/expense-read/expense-read.module.js
     CatalogModule,
     SchedulingModule,
     ExpenseReadModule,
+    ExpenseCreateModule,
   ],
 })
 export class AppModule {}
