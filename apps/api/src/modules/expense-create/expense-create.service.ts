@@ -6,7 +6,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { CreateExpenseDto } from './create-expense.dto.js';
 
 interface IdempotencyRow { request_hash: string; response_reference: string; }
-interface ExpenseResult {
+export interface ExpenseResult {
   id: string;
   expenseCategoryId: string;
   categoryName: string;
