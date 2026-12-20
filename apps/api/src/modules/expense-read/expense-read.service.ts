@@ -5,6 +5,13 @@ import { PrismaService } from '@zirocraft/database';
 export class ExpenseReadService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listActiveCategories() {
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string; name: string }>>(
+      'SELECT id, name FROM expense_categories WHERE is_active = true ORDER BY name ASC, id ASC',
+    );
+    return { data: rows };
+  }
+
   async list(filters: {
     categoryId?: string; status?: string; from?: string; to?: string; limit?: string; offset?: string;
   }) {
