@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, Header, Headers, Param, ParseUUIDPipe, Post,
+  BadRequestException, Body, Controller, Delete, Get, Header, Headers, Param, ParseUUIDPipe, Post,
   Put, Query, Req, UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
@@ -31,7 +31,7 @@ export class CatalogPricingController {
     @Req() request: ApiRequest,
   ) {
     if (isActive !== undefined && isActive !== 'true' && isActive !== 'false') {
-      throw new Error('isActive must be true or false');
+      throw new BadRequestException({ code: 'QUERY_PARAMETER_INVALID', field: 'isActive' });
     }
     const data = await this.pricing.listMeetingPoints({
       isActive: isActive === undefined ? undefined : isActive === 'true',
