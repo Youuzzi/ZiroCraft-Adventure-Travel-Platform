@@ -20,8 +20,10 @@ Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keput
 | Backend `main` | Main saat pembaruan tracker berada pada merge commit `c19636cd83585481444d2e6638d6b310a1c30ce3` setelah PR #173 merged; PR #173 exact-head CI #50606518293 SUCCESS; post-merge main CI #50606764586 SUCCESS. | Source dan CI membuktikan baseline repository; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, browser acceptance, atau seluruh workflow V1. |
 | Dokumentasi | PR #139, #153, #154, #155, #164, #165, #166, #167, #168, #169, #170, #171, #172, dan #173 telah merged. PR #169–#172 mencatat deep source audit; PR #173 menyelaraskan semua referensi PrivateTripRequest/Offer menjadi legacy/deferred. | Dokumen induk diperbarui; keputusan tidak menyatakan runtime yang belum tersedia sebagai selesai. |
 | Frontend `apps/web` dalam monorepo | Terintegrasi melalui PR #159; PR head `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; CI #3646 SUCCESS dan post-merge CI #3649 SUCCESS pada main `cdfdb977f95877a60ef7057676e35149b19742aa`. Main terbaru `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge main CI #50606764586 SUCCESS. | Public FAQ/Policy dan CMS FAQ/Policy editor memakai CMS API. Admin Destination/ExperienceCategory memakai Catalog source API; public Destination/Package API adapter masih empty-state; Booking belum menjalankan checkout dan order lookup masih demo. Browser acceptance dan deployment belum dibuktikan. |
+| Final audit `main` baseline | `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; 457 tracked files; 42 migration directories; CI #50621065442 SUCCESS. | Final source audit only; populated-client DB preflight, staging/production, provider onboarding, browser UAT, and restore drill remain unverified. |
+| Remediation branch | PR draft #177, `remediation/audit-findings-2026-12-20`, head `98ad1b130a547e0dffb942501c0b040d7eeb7dac`; CI #50637566658 SUCCESS. | Validates only the changes currently in the draft; all remaining audit findings are still open. Not approved for merge or production.
 
-## 2.1. Current-state correction — 2026-12-20
+## 2.1. Historical repository snapshot before final audit — 2026-12-20
 
 Snapshot repository yang diverifikasi pada audit ini:
 
@@ -616,10 +618,15 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 
 ## Remediation branch — 2026-12-20
 
-- Branch: `remediation/audit-findings-2026-12-20`, created from `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8` (457 tracked files; 42 migration directories).
-- Scope: consolidated fixes for the final source audit. Do not merge to `main` until all approved remediation work, tests, schema assertions, and review gates are complete.
+- Branch: `remediation/audit-findings-2026-12-20`, created from `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`.
+- PR: draft #177; do not merge until the complete audit register, dependency work, review, and release gates are resolved.
 - Completed source changes:
-  - Refund payout exception proof upload now rejects `application/pdf`; the supported JPEG/PNG policy matches the local storage and ClamAV pipeline. Added a service test for PDF rejection.
-  - Payment exception list and detail reads now write audit events in the same database transaction as the read. Controller passes authenticated actor and request context; added service tests for both read paths.
-- Validation: tests have been added but have not yet been executed on this branch. No successful CI run is associated with the remediation commits yet. No populated client database, staging/production, or provider environment was accessed.
+  - Refund payout exception proof accepts JPEG/PNG only, consistently across DTO, service, local storage, and ClamAV. Added PDF rejection coverage.
+  - Payment Exception list/detail reads write audit events in the same transaction as their reads; controller passes authenticated actor/request context. Added service tests.
+  - Payment Exception return-payout attempts now have attempt-bound restricted proof upload-intent and completion routes. MediaRuntime verifies the exact attempt binding and sends proof through the existing private storage/scanner pipeline. The capability responses are `no-store`.
+  - A completed proof upload remains eligible for finalization after its upload-capability expiry; expiry limits the upload window, not the already uploaded and pinned proof.
+  - CMS page publish/unpublish and FAQ snapshot publication now call the MFA step-up endpoint; the login-challenge endpoint is no longer misused. Backend StepUpGuard remains enforced.
+  - README, FrontendSpecification, TestingAndRelease, and APIContracts were aligned with the monorepo, approved mobile/desktop navigation, catalog-based Private Trip checkout, and return-payout proof completion route.
+- Validation: CI #50637566658 SUCCESS on exact head `98ad1b130a547e0dffb942501c0b040d7eeb7dac`. Rush lint, dependency graph, Prisma validation/generation, PostgreSQL 18.7 migrations/schema assertions, typecheck, and all Rush tests passed. CI uses an ephemeral database; it is not a populated client DB preflight.
+- No populated client database, staging/production, live provider account, browser UAT, or production restore drill was accessed or claimed.
 - Remaining audit findings are still open and must be addressed in dependency order; this section is a progress record, not a declaration that the audit findings are resolved.
