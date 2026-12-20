@@ -1479,7 +1479,7 @@ Kasus yang secara eksplisit memerlukan browser E2E, provider sandbox, populated-
 | Data peserta tidak lengkap atau jumlah tidak cocok | API + PostgreSQL | Tidak ada penulisan parsial Booking, peserta, alokasi, atau kewajiban |
 | Retry dengan key/payload sama dan key sama/payload berbeda | Konkurensi API + PostgreSQL | Retry menghasilkan satu hasil logis; payload berbeda menghasilkan conflict deterministik |
 | Perlombaan slot kapasitas terakhir dan validasi ulang harga/state | Konkurensi PostgreSQL | Satu pemenang valid; tidak ada oversell atau state parsial |
-| Binding context/penerima/expiry/jumlah peserta Private Trip Offer | Integrasi API | Hanya penerima terverifikasi dan Offer yang tepat dapat diterima |
+| Binding context/penerima/expiry/jumlah peserta Private Trip Offer (legacy/deferred) | Integrasi API | Tidak termasuk V1 acceptance; Private Trip katalog memakai context Departure + PricePackage tier dan Booking standar |
 | Race acceptance/expiry dan atomic conversion Private Trip Offer (legacy/deferred) | PostgreSQL concurrency + API integration | Tidak termasuk V1 acceptance. Private Trip katalog diuji melalui Booking standar, Departure/PricePackage eligibility, participant tier, dan capacity allocation. |
 | Dua Offer revision dari Request yang sama diterima bersamaan (legacy/deferred) | Konkurensi PostgreSQL + API | Tidak termasuk V1 acceptance; persistence historis saja. |
 | Dua Offer berbeda berebut unit kapasitas GROUP terakhir pada Departure yang sama (legacy/deferred) | Konkurensi PostgreSQL | Tidak termasuk V1 acceptance; Private Trip katalog memakai capacity rule Booking standar. |
