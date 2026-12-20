@@ -607,6 +607,22 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 
 ## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
+### Booking Financial Snapshot dan Midtrans PaymentAttempt
+
+- Saat Booking dibuat, BookingPriceSnapshot harus menyimpan semua komponen harga yang dipilih, quantity/unit, unit amount, currency, subtotal, dan grand total; snapshot tidak dapat diubah setelah commit.
+- Perubahan harga Package, Meeting Point, atau Add-on setelah Booking dibuat tidak mengubah snapshot maupun PaymentObligation.amount_due.
+- PaymentObligation.amount_due harus sama persis dengan grand total snapshot. FULL bernilai 100%; DEPOSIT bernilai tepat 50% dan dihitung backend; BALANCE memakai collectibleBalance yang diturunkan dari paid-share peserta ACTIVE.
+- Setiap PaymentAttempt memiliki provider order reference unik. Idempotency-Key dan request hash sama menghasilkan attempt yang sama; retry yang sah menghasilkan attempt baru tanpa menimpa attempt sebelumnya.
+- Attempt PENDING/UNKNOWN tidak boleh memunculkan attempt payable kedua untuk stage yang sama. Get Status harus menyelesaikan status ambigu sebelum retry.
+- Snap token hanya dikirim ke pemegang PublicBookingAccessGrant melalui response no-store. Server Key/Signature Secret Key tidak pernah ada di browser, response, snapshot, atau log.
+- Webhook dengan signature invalid, merchant/environment salah, order reference tidak dikenal, amount/currency mismatch, atau status yang tidak diizinkan tidak membuat PaymentTransaction atau mengubah Booking menjadi lunas.
+- Webhook identik yang dikirim berulang hanya menghasilkan satu efek; provider transaction reference/order reference unik dan claim idempotency dilakukan atomik.
+- Webhook out-of-order, hilang, atau status ambigu memicu Get Status reconciliation. Status reversal/chargeback/refund tidak menghapus fakta transaksi historis dan harus menghasilkan state/exception yang dapat diaudit.
+- Satu PaymentTransaction sukses yang diakui per obligation/stage. Duplicate successful payment, late payment setelah Booking expiry/cancellation, atau mismatch masuk PaymentException/reconciliation; tidak menggandakan participant allocation.
+- PaymentTransaction yang diakui menghasilkan alokasi peserta immutable dengan total alokasi sama persis dengan nominal transaksi; duplicate callback tidak menggandakan alokasi.
+- Test tidak boleh mengandalkan status/nominal yang dikirim browser sebagai bukti pembayaran.
+
+
 - Open Trip Booking membuat satu Booking, participant per orang, snapshots, capacity allocation dan PaymentObligation secara atomik; satu Booker-level attestation mencakup seluruh peserta.
 - Booker dapat mengisi seluruh participant forms dalam satu checkout; tidak ada participant self-confirmation, guardian flow, customer account, OTP atau intake link.
 - Setiap BookingParticipant menyimpan checkout slot ID yang sesuai; NIK peserta harus tervalidasi, terenkripsi, dimasking, dan tidak terekspos pada log/telemetry. Checkout tidak meminta foto/scan KTP.

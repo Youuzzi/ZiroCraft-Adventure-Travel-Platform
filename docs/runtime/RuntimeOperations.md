@@ -149,6 +149,10 @@ Dalam transaksi:
 
 #### 7.2 Penerimaan Private Trip Offer
 
+> Legacy/deferred; tidak digunakan pada NUN V1. Private Trip katalog publik langsung masuk Booking menggunakan PricePackage/tier per peserta. Konsultasi tujuan khusus dilakukan di luar sistem. Jangan mengaktifkan Request/Offer conversion atau mengalokasikan kapasitas melalui Offer pada V1.
+
+<!-- Legacy contract retained below for historical schema/reference only. -->
+
 Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Wajibkan `PublicPrivateTripRequestAccessGrant` penerima Offer yang valid, `X-CSRF-Token` yang terikat pada grant tersebut, exact Origin/Referer, dan checkout context yang terikat pada Offer yang sama. Token diambil dari create Request response atau `GET /public/private-trip-requests/current` no-store.
@@ -158,6 +162,19 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Satu Request hanya boleh memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Transaksi gagal tidak boleh meninggalkan konversi parsial.
 
 #### 7.3 Payment plan
+
+#### 7.3.1 Booking snapshot, PaymentAttempt, dan Midtrans Snap
+
+- Booking transaction menyimpan BookingPriceSnapshot immutable dan PaymentObligation agregat dalam transaksi bisnis yang sama; PaymentObligation.amount_due harus sama dengan snapshot.grand_total.
+- PaymentAttempt dibuat setelah Booking/obligation siap dibayar. Backend menghitung amount dari snapshot/payment stage; client tidak dapat mengirim nominal otoritatif.
+- Setiap PaymentAttempt mempunyai order_id unik. Attempt yang PENDING/UNKNOWN tidak boleh diduplikasi; retry hanya setelah status sebelumnya terminal atau direkonsiliasi melalui Midtrans Get Status.
+- Backend meminta transaksi Snap kepada Midtrans, menyimpan reference/status/expiry dan data display yang diizinkan, lalu mengembalikan Snap token kepada frontend melalui no-store response. Token hanya boleh diakses oleh grant Booking terkait; server credentials tidak pernah masuk browser.
+- Notification endpoint menerima HTTPS machine-to-machine webhook, memverifikasi signature dan seluruh identitas/nominal transaksi, menyimpan event idempotency secara durable, lalu menjalankan transisi payment secara atomik. Duplicate webhook menjadi no-op; conflicting duplicate/out-of-order status memicu Get Status reconciliation.
+- PaymentTransaction hanya dibuat satu kali untuk stage yang cocok dan status provider sukses yang diakui. Mismatch, payment late, duplicate success, cancellation/reversal, atau event untuk Booking yang tidak eligible masuk PaymentException/reconciliation.
+- Get Status dipakai untuk callback hilang, state ambigu, expiry, atau out-of-order. Rekonsiliasi tidak membuat PaymentTransaction kedua dan seluruh perubahan status/exception memiliki audit serta correlation reference.
+- Jangan simpan raw provider payload, Server Key, Signature Secret Key, atau token di log. Jika Snap token harus dipersistenkan agar attempt dapat dilanjutkan, lindungi sebagai data sementara yang sensitif dan batasi akses/retensinya.
+
+### 7.3 Payment plan
 
 - `FULL`: satu pembayaran penuh sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.5.
 - `DEPOSIT_AND_BALANCE`: satu pembayaran awal sesuai rasio [Aturan Bisnis](../business/BusinessRules.md) §12.2.5, lalu satu pembayaran akhir seluruh sisa kewajiban.

@@ -433,6 +433,9 @@ Schema decision:
 
 ### 3. Private Trip Request dan Offer
 
+> **Batas NUN V1:** endpoint Request/Offer pada bagian ini adalah legacy/deferred contract dan tidak diaktifkan untuk jalur Private Trip V1. Produk Private Trip yang dipublikasikan di katalog dipesan langsung melalui Booking publik menggunakan paket/tier harga per peserta. Permintaan perjalanan khusus di luar katalog ditangani langsung oleh NUN di luar sistem; tidak membuat Request/Offer/Booking melalui workflow ini.
+
+
 #### 3.1 Membuat Request
 
 | Metode & path | Aktor | Permintaan | Respons | Invariant |
@@ -560,6 +563,17 @@ Ketentuan:
 NUN V1 menggunakan Midtrans sebagai jalur pembayaran pelanggan. Pelanggan tidak mengunggah foto struk, screenshot QRIS, bukti transfer, atau file pembayaran lain. Tidak ada endpoint publik `payment-proof-upload-intents`, `payment-submissions`, atau akses binary `PAYMENT_PROOF` untuk checkout NUN V1.
 
 Backend membuat instruksi/transaksi provider berdasarkan PaymentObligation dan payment stage FULL, DEPOSIT, atau BALANCE. `order_id`/provider reference harus terikat pada satu Booking, PaymentObligation, dan stage; nominal/currency ditentukan backend dan tidak pernah diterima sebagai nilai otoritatif dari browser.
+
+**PaymentAttempt dan Booking Financial Snapshot — kontrak V1 yang disetujui:**
+
+- Booking harus memiliki satu BookingPriceSnapshot immutable sebelum PaymentObligation dibuat. Snapshot memuat komponen harga yang dipilih, unit, kuantitas, harga satuan, currency, subtotal, dan grand total. PaymentObligation.amount_due sama dengan grand total snapshot; perubahan master Catalog/Pricing tidak mengubah snapshot Booking.
+- PaymentAttempt adalah record terpisah untuk setiap upaya transaksi Midtrans. Setiap attempt terikat ke satu PaymentObligation dan satu stage (FULL, DEPOSIT, atau BALANCE), menyimpan nominal/currency yang dihitung backend, provider_order_reference unik, status, dan provider expiry bila tersedia.
+- Idempotency-Key yang sama dengan request hash sama mengembalikan attempt yang sama. Request berbeda untuk attempt yang masih PENDING/UNKNOWN tidak boleh membuat transaksi payable kedua. Retry hanya setelah status attempt sebelumnya terminal atau Get Status memastikan statusnya.
+- Backend membuat transaksi Midtrans Snap dan mengembalikan Snap token yang dibutuhkan frontend melalui response no-store yang dibatasi pada PublicBookingAccessGrant. Browser menjalankan Snap di website NUN. Server Key dan Signature Secret Key tidak pernah dikirim ke browser.
+- Webhook diverifikasi signature dan dicocokkan dengan merchant/environment, order reference, amount, currency, dan provider status. Event yang sama diproses idempoten; event duplikat tidak membuat PaymentTransaction/alokasi kedua. Event out-of-order/ambigu harus direkonsiliasi melalui Get Status.
+- PaymentTransaction adalah fakta dana yang telah diakui, bukan attempt atau instruksi. Hanya status provider yang diizinkan dan cocok dengan amount/currency/stage yang dapat membuat PaymentTransaction. Satu transaksi sukses yang diakui per obligation/stage; pembayaran sukses tambahan, terlambat, atau mismatch masuk PaymentException/reconciliation.
+- Status reversal/chargeback/refund dari provider tidak boleh menghapus atau menimpa fakta transaksi historis. Status attempt dan konsekuensi ke Booking/Refund diproses melalui rekonsiliasi domain yang diaudit.
+- Raw webhook payload, Server Key, Signature Secret Key, dan credential provider tidak boleh disimpan di response, log, atau snapshot bisnis. Simpan hanya normalized allowlisted fields, digest, provider references, status, dan timestamp yang diperlukan untuk audit/reconciliation.
 
 Notifikasi provider diproses melalui adapter Midtrans terautentikasi dengan kontrak berikut:
 - Endpoint notification adalah exact machine-to-machine route per instalasi, hanya HTTPS, tanpa redirect, tanpa Admin cookie/session, dan tanpa CORS credentials. Route ini tidak membutuhkan Origin/Referer; sebelum callback adapter aktif, global browser-origin middleware harus diubah menjadi route-classified policy sehingga hanya exact callback route ini dikecualikan dari browser CSRF/Origin gate. Tidak boleh ada broad `/webhooks/*` atau all-POST bypass. Handler wajib memverifikasi `signature_key` menggunakan Signature Secret Key Midtrans dan constant-time comparison. Jangan mencatat atau mengembalikan secret/signature mentah. Signature Secret Key adalah credential khusus untuk verifikasi notifikasi; jangan menganggap Server Key sebagai pengganti otomatis. Rotasi secret memakai dual-configuration window yang terkontrol: deploy secret baru, verifikasi traffic dengan secret baru, lalu revoke secret lama; secret disimpan di secret manager dan tidak pernah di database bisnis/log.

@@ -140,8 +140,8 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | Booker | Data kontak pemesan tamu; bukan akun login |
-| PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
-| PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
+| PrivateTripRequest | Legacy/deferred persistence; bukan workflow Private Trip NUN V1. Permintaan tujuan khusus ditangani di luar sistem. |
+| PrivateTripOffer | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1. |
 | PublicPrivateTripRequestAccessGrant | Persistence migrasi capability akses publik milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
@@ -154,14 +154,15 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | BookingStatusHistory | Riwayat transisi status pemesanan |
 | IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; primitive infrastruktur yang dipakai Booking, Payment, dan worker |
 
-Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sumber harga (PricePackage publik atau PrivateTripOffer khusus), satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih add-on. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
+Booking V1 memiliki satu produk perjalanan utama, satu Departure, satu paket publik yang dipilih, satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih Add-on terpilih. Produk Private Trip katalog publik memakai PricePackage dengan tier harga per peserta sesuai jumlah peserta; tidak menggunakan PrivateTripOffer. PrivateTripRequest/Offer yang masih tersimpan pada schema adalah legacy/deferred dan tidak mengaktifkan workflow tersebut pada NUN V1. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
 
 ### Payment
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
-| PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
+| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi, bersumber dari grand total BookingPriceSnapshot; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
+| PaymentAttempt | Satu upaya transaksi Midtrans untuk satu PaymentObligation dan payment stage; memiliki order reference unik, nominal/currency server-calculated, status provider, dan expiry bila tersedia. Attempt berbeda dari fakta dana yang diakui. |
+| PaymentInstruction | Legacy/general payment instruction persistence; tidak menjadi bukti pembayaran dan perlu direkonsiliasi terhadap PaymentAttempt sebelum runtime Midtrans diaktifkan. |
 | PaymentSubmission | Generic manual-payment extension untuk instalasi yang mengaktifkannya; bukan alur NUN V1 Midtrans dan tidak menerima customer receipt upload pada instalasi NUN |
 | PaymentTransaction | Fakta pembayaran agregat yang telah diakui setelah verifikasi atau konfirmasi penyedia |
 | PaymentTransactionParticipantAllocation | Ledger immutable yang mengalokasikan nominal setiap transaksi agregat kepada peserta berdasarkan snapshot harga dan tahap pembayaran; tidak mengidentifikasi pengirim dana |
@@ -179,7 +180,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 | RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
 | RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
-Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation dan settlement provider tetap agregat per Booking; setiap PaymentTransaction yang diakui menghasilkan alokasi internal immutable per peserta. Adjustment hanya boleh berupa batch zero-sum yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund peserta hanya dapat memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
+BookingPriceSnapshot immutable adalah sumber komersial untuk PaymentObligation. PaymentAttempt merekam setiap permintaan/percobaan pembayaran provider dan tidak pernah dianggap sebagai uang yang diterima. PaymentTransaction adalah fakta dana yang berhasil diverifikasi dan harus terikat pada PaymentAttempt yang tepat. Retry membuat PaymentAttempt baru dengan order reference baru; attempt pending/unknown tidak boleh diduplikasi sebagai transaksi payable. Webhook Midtrans diproses secara signature-verified, idempoten, dan direkonsiliasi melalui Get Status saat ambigu atau tidak berurutan. Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation dan settlement provider tetap agregat per Booking; setiap PaymentTransaction yang diakui menghasilkan alokasi internal immutable per peserta. Adjustment hanya boleh berupa batch zero-sum yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund peserta hanya dapat memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
 
 ### Operations dan Kru
 
@@ -661,7 +662,7 @@ Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola
 
 ### 6. Invariant model pembayaran
 
-PaymentObligation dan settlement provider tetap agregat per Booking. Setiap PaymentTransaction yang diakui dapat memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada Aturan Bisnis, bukan diulang pada katalog lifecycle ini.
+BookingPriceSnapshot immutable adalah sumber komersial untuk PaymentObligation. PaymentAttempt merupakan jejak setiap attempt provider dan dapat berulang pada satu stage, tetapi hanya satu PaymentTransaction yang diakui per stage. Setiap PaymentTransaction yang diakui memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada Aturan Bisnis, bukan diulang pada katalog lifecycle ini.
 
 ## Aturan Transaksi dan Konsistensi
 

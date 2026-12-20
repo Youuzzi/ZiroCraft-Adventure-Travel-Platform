@@ -55,32 +55,26 @@ Jika transaksi gagal, seluruh perubahan harus rollback. Jika kapasitas berubah s
 
 ## 4. Pemesanan Private Trip
 
-Batas produk, penggunaan transportasi/penginapan sebagai komponen quotation, dan larangan layanan rental mandiri mengikuti §12.2.1.
+Private Trip V1 memiliki dua jalur yang berbeda:
 
-1. Pengunjung memilih produk Private Trip, paket publik (jika tersedia), tanggal, jumlah peserta, dan Meeting Point.
-2. Jika kebutuhan sesuai paket publik, pelanggan dapat melanjutkan pemesanan sesuai ketersediaan.
-3. Jika kebutuhan memerlukan penawaran khusus, pelanggan mengirim PrivateTripRequest.
-4. Backend mencatat Request tanpa mengalokasikan kapasitas.
-5. Petugas meninjau kebutuhan dan membuat Offer dengan rincian, harga, ketentuan, dan masa berlaku.
-6. Booker menerima atau menolak Offer. Penerimaan hanya dapat dilakukan satu kali untuk revisi yang masih valid.
-7. Setelah Offer diterima, sistem mengonversi Request menjadi Booking dan mengalokasikan kapasitas secara atomik.
-8. Booker mengisi data pemesan dan seluruh data peserta sesuai §12.2.4, lalu memilih payment plan sesuai §12.2.5.
-9. Booking hasil konversi memiliki peserta individual, snapshot komersial, CapacityAllocation, dan satu PaymentObligation agregat.
-10. Instruksi dan status pembayaran tersedia pada website NUN; ketentuan pembayaran yang sama dengan Open Trip berlaku.
+1. **Produk Private Trip yang tersedia di katalog publik.** Pengunjung memilih TravelProduct Private Trip yang sudah dipublikasikan, paket yang tersedia, tanggal/Departure, jumlah peserta, dan Meeting Point. Booking dilakukan langsung melalui checkout publik. Produk katalog dapat dipesan mulai satu peserta. Harga per peserta mengikuti tier jumlah peserta yang dikonfigurasi Admin secara eksplisit; sistem tidak membuat harga tier melalui rumus biaya atau persentase.
+2. **Permintaan tujuan/perjalanan khusus yang belum tersedia di katalog publik.** Pelanggan menghubungi NUN melalui kanal komunikasi resmi. Admin dan pelanggan membahas kebutuhan, harga, dan pengaturan perjalanan secara langsung di luar sistem. V1 tidak menyediakan workflow PrivateTripRequest/Offer atau kalkulator quotation khusus untuk jalur ini.
 
-PrivateTripRequest dan Offer yang belum diterima bukan Booking resmi dan tidak menahan kapasitas.
+Jalur konsultasi khusus tidak membuat Booking, Offer, atau alokasi kapasitas di sistem. Jika pelanggan kemudian ingin memesan produk yang tersedia di katalog publik, pelanggan menggunakan alur Booking publik yang berlaku.
 
 ## 5. Pembayaran
 
-1. Booker memilih salah satu payment plan yang telah disetujui pada §12.2.5.
-2. Backend membuat satu PaymentObligation agregat untuk Booking. Nominal provider tetap agregat, sedangkan alokasi internal per peserta digunakan untuk saldo, refund, dan forfeiture.
-3. Booker tetap berada di website NUN untuk melihat instruksi dan status pembayaran. Pelanggan tidak mengunggah bukti pembayaran; metode yang tersedia mengikuti aktivasi merchant Midtrans.
-4. Status transaksi berasal dari callback provider yang tervalidasi dan rekonsiliasi Get Status sesuai kontrak integrasi. Callback yang tidak valid atau ambigu tidak mengubah Booking menjadi lunas.
-5. Admin dapat melakukan rekonsiliasi manual hanya berdasarkan dana nyata yang diverifikasi, dengan actor, waktu, referensi, alasan, nominal, dan audit.
-6. Finance membaca fakta pembayaran yang telah diakui; Finance tidak membuat atau mengubah fakta provider.
-7. Deadline pelunasan, expiry provider, late payment, collectibleBalance, dan dampak peserta CANCELLED mengikuti §12.2.5 dan §12.2.9.
+1. Booker memilih payment plan FULL atau DEPOSIT_AND_BALANCE sesuai §12.2.5. Backend membuat Booking Financial Snapshot yang immutable saat Booking resmi dibuat; total PaymentObligation berasal dari snapshot tersebut.
+2. Backend membuat satu PaymentObligation agregat untuk total Booking. Nominal provider tetap agregat, sedangkan alokasi internal per peserta digunakan untuk saldo, refund, dan forfeiture.
+3. Setiap permintaan pembayaran ke Midtrans dicatat sebagai PaymentAttempt tersendiri. PaymentAttempt memiliki order reference unik dan stage pembayaran; retry yang sah membuat attempt baru, bukan menimpa attempt lama.
+4. PaymentAttempt bukan bukti dana diterima. PaymentTransaction hanya dibuat setelah status provider yang sah diverifikasi dan nominal/currency/stage cocok. Satu PaymentTransaction yang diakui per tahap pembayaran; pembayaran sukses duplikat/terlambat yang tidak dapat diterapkan masuk PaymentException.
+5. Booker tetap berada di website NUN. Backend membuat transaksi Midtrans Snap dan memberikan token pembayaran yang diperlukan ke frontend melalui response no-store; Server Key dan Signature Secret Key tidak pernah dikirim ke browser.
+6. Status transaksi berasal dari webhook Midtrans yang signature-nya tervalidasi dan rekonsiliasi Get Status. Pemrosesan webhook wajib idempoten; notifikasi berulang tidak boleh menggandakan transaksi/alokasi. Status ambigu, tidak berurutan, nominal tidak cocok, atau reversal tidak boleh otomatis dianggap lunas.
+7. Admin dapat melakukan rekonsiliasi manual hanya berdasarkan dana nyata yang diverifikasi, dengan actor, waktu, referensi, alasan, nominal, dan audit.
+8. Finance membaca fakta pembayaran yang telah diakui; Finance tidak membuat atau mengubah fakta provider.
+9. Deadline pelunasan, expiry provider, late payment, collectibleBalance, dan dampak peserta CANCELLED mengikuti §12.2.5 dan §12.2.9.
 
-V1 hanya mendukung FULL atau DP 50% diikuti satu kali pelunasan. Cicilan tahap ketiga dan customer payment-proof upload tidak tersedia.
+V1 hanya mendukung FULL atau DP tepat 50% diikuti satu kali pelunasan. Cicilan tahap ketiga dan customer payment-proof upload tidak tersedia.
 
 ## 6. Pembatalan, refund, dan kedaluwarsa
 
@@ -155,6 +149,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Transportasi boleh menjadi fasilitas/add-on/komponen paket atau quotation trip bila relevan; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada sistem rental/fleet mandiri.
 - Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan nol atau lebih Add-on opsional yang melekat pada perjalanan; tidak ada multi-trip cart V1.
 - Harga paket adalah harga dasar pilihan paket, bukan harga yang diganti oleh pilihan Meeting Point. Harga mulai yang ditampilkan pada katalog adalah harga Paket A (`price_packages.base_amount`), bukan biaya Meeting Point atau Add-on. Subtotal standar per peserta adalah harga paket yang dipilih + biaya Meeting Point per peserta. Add-on hanya ditambahkan bila dipilih, mengikuti satuan dan kuantitas yang disahkan untuk Add-on tersebut; jangan menganggap semua Add-on otomatis per peserta. Total Booking dihitung dari subtotal peserta dan biaya Add-on terpilih sesuai unit masing-masing. Nominal seluruh komponen ditetapkan Admin/Owner; sistem hanya memvalidasi pilihan dan menghitung total dari konfigurasi server.
+- Untuk produk Private Trip yang tersedia di katalog publik, Admin mengonfigurasi nominal harga per peserta berdasarkan jumlah peserta atau rentang jumlah peserta. Tier harus eksplisit, tidak tumpang tindih, dan mencakup jumlah peserta yang dapat dipesan; satu paket dapat memiliki beberapa tier. Sistem memilih tier yang cocok dengan participantCount, lalu mengalikan harga per peserta dengan jumlah peserta. Private Trip katalog dapat dipesan mulai satu peserta. Permintaan tujuan khusus di luar katalog ditangani langsung oleh NUN di luar sistem V1.
 - Meeting Point wajib dipilih dari opsi yang tersedia untuk paket dan Departure. Biayanya merupakan komponen tambahan terhadap harga paket; biaya nol tetap sah bila Admin/Owner menetapkan tidak ada tambahan biaya untuk kombinasi tersebut.
 - Add-on sepenuhnya opsional. Add-on yang tidak dipilih tidak dibuat sebagai BookingAddOn dan tidak boleh masuk ke total harga. Add-on yang dipilih harus tersedia untuk produk, aktif, dan memenuhi aturan kuantitas/harga. Add-on yang sudah termasuk dalam PackageInclusion tidak boleh ditagihkan lagi untuk manfaat yang sama.
 - Setiap Add-on memiliki satuan penagihan sesuai jenis layanan/barangnya; satuan tidak dipaksakan sama untuk seluruh Add-on. Satuan V1 yang disetujui adalah `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, dan `PER_GUIDE`. Admin/Owner menetapkan satuan dan nominal harga; untuk Add-on per unit/per guide Admin juga menetapkan batas kuantitas yang dapat dipesan. Kuantitas per peserta berada pada rentang 0 sampai jumlah peserta Booking; customer memasukkan jumlah peserta yang membutuhkan layanan tanpa wajib memilih identitas peserta tertentu. Kuantitas per Booking tetap 1 ketika dipilih. Kuantitas per unit/per guide berada pada rentang minimum/maksimum konfigurasi Admin. Add-on yang tidak dipilih tidak menghasilkan biaya atau BookingAddOn. Add-on hanya dapat dipilih bila aktif dan tersedia untuk kombinasi produk/paket serta Departure yang dipesan; backend memvalidasi ulang ketersediaan dan kuantitas saat checkout. Ketersediaan bukan inventaris atau reservasi aset; V1 tidak membangun stock/fulfillment system. Booking snapshot menyimpan Add-on terpilih, satuan, kuantitas, harga satuan, dan subtotal.
@@ -212,6 +207,9 @@ Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
 - Payment plan V1 hanya `FULL` 100% atau `DEPOSIT_AND_BALANCE` dengan DP tepat **50%**, lalu satu kali pelunasan seluruh sisa collectibleBalance peserta ACTIVE. Tidak ada persentase DP lain, nominal bebas, atau cicilan tahap ketiga. Booker hanya memilih `paymentPlan`; backend menghitung DP 50% dari total Booking dan client tidak mengirim `depositPercentage`/ `depositAmount`. Jika peserta CANCELLED, unpaid remainingAmount miliknya dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share tetap mengikuti refund policy.
+- Saat Booking dibuat, backend menyimpan BookingPriceSnapshot immutable yang memuat versi/sumber konfigurasi, seluruh komponen harga terpilih, unit, kuantitas, harga satuan, currency, subtotal setiap baris, dan grand total. Perubahan harga katalog setelah Booking dibuat tidak mengubah snapshot atau PaymentObligation yang sudah terbentuk. PaymentObligation.amount_due sama dengan grand total snapshot.
+- PaymentAttempt adalah setiap upaya membuat transaksi Midtrans untuk satu tahap (FULL, DEPOSIT, atau BALANCE), dengan order_id unik, amount/currency yang dihitung backend, status provider, serta expiry provider bila tersedia. Retry hanya dibuat setelah attempt sebelumnya dipastikan terminal/expired/failed atau direkonsiliasi; attempt pending/unknown tidak boleh memunculkan attempt payable kedua untuk tahap yang sama.
+- Webhook Midtrans wajib diverifikasi signature, merchant/environment, order reference, amount, currency, dan status. Event diproses idempoten dan tahan terhadap duplikasi/out-of-order. Jika webhook hilang/ambigu, backend memeriksa Get Status API. Hanya fakta provider yang terverifikasi membentuk PaymentTransaction; status reversal/chargeback/refund atau mismatch diarahkan ke rekonsiliasi/exception, bukan menghapus sejarah transaksi.
 - Satu Booking memiliki satu PaymentObligation untuk total tagihan dan satu transaksi provider agregat per tahap pembayaran. Walaupun demikian, Core wajib menyimpan atribusi/alokasi nominal internal per peserta agar pembatalan, refund, pelunasan, dan forfeiture dapat dihitung per peserta. Alokasi bukan transaksi provider individual dan tidak menyatakan siapa yang secara pribadi mengirim uang. Rincian algoritme, pembulatan, rekonsiliasi, dan koreksi audit merupakan tanggung jawab engineering ZiroCraft.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
 - **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50% atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi Booking secara atomik. Peserta menjadi eligible untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada registrasi Operations atau attendance write. Sisa DP tetap jatuh tempo H-3.
