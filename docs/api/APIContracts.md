@@ -1151,13 +1151,16 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
+| GET `/admin/catalog/travel-products/{productId}/packages` | `pricing.package.read` | — | Daftar PricePackage A/B/C dan ringkasan tier |
+| POST `/admin/catalog/travel-products/{productId}/packages` | `pricing.package.manage` | `code`, `name`, `description?`, `terms?`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic?`, `validFrom`, `validUntil?`; wajib `Idempotency-Key` | PricePackage baru; server menetapkan TIERED/PER_PARTICIPANT dan database membuat tier awal |
+| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | `expectedUpdatedAt`, `name`, `description?`, `terms?`, `isPublic`, `isActive`, `validFrom`, `validUntil?` | Metadata/visibility/validity PricePackage; code dan summary harga tidak dapat diedit langsung |
 | GET `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.read` | — | Daftar tier peserta |
 | POST `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.manage` | `minParticipants`, `maxParticipants?`, `baseAmount` (decimal string), `currency`; wajib `Idempotency-Key` | Tier paket baru |
 | PUT `/admin/pricing/packages/{packageId}/tiers/{tierId}` | `pricing.package.manage` | `expectedUpdatedAt`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency` | Tier paket yang diperbarui |
 | DELETE `/admin/pricing/packages/{packageId}/tiers/{tierId}?expectedUpdatedAt=...` | `pricing.package.manage` | Optimistic concurrency timestamp | Tier dihapus bila bukan tier terakhir dan tidak direferensikan Booking |
 
 Rules:
-- PricePackage adalah identitas stabil untuk pilihan A/B/C; satu PricePackage memiliki satu atau lebih PricePackageTier.
+- PricePackage adalah identitas stabil untuk pilihan A/B/C; satu PricePackage memiliki satu atau lebih PricePackageTier. Create PricePackage membuat tier awal dari min/max/baseAmount; server selalu menetapkan pricingMode `TIERED` dan pricingUnit `PER_PARTICIPANT`.
 - Rentang peserta bersifat inklusif, tidak boleh overlap, dan setiap PricePackage harus mempertahankan minimal satu tier. Gap antar-rentang diperbolehkan tetapi checkout dengan jumlah peserta yang tidak cocok harus ditolak. DB trigger menjaga overlap/last-tier; FK Booking mencegah menghapus tier yang sudah dipakai.
 - `baseAmount` adalah harga per peserta pada tier tersebut. Backend memilih tier berdasarkan `participantCount`; browser tidak memilih atau mengirim tier ID/harga. Create wajib memakai `Idempotency-Key`; update/delete memakai `expectedUpdatedAt`.
 - `price_packages.min_participants`, `max_participants`, dan `base_amount` adalah ringkasan turunan dari tier, bukan sumber quote.
