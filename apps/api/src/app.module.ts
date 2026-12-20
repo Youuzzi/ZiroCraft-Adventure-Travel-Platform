@@ -12,6 +12,7 @@ import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-ad
 import { FinanceReconciliationModule } from './modules/finance-reconciliation/finance-reconciliation.module.js';
 import { CmsModule } from './modules/cms/cms.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
     FinanceReconciliationModule,
     CmsModule,
     CatalogModule,
+    SchedulingModule,
   ],
 })
 export class AppModule {}
