@@ -95,7 +95,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Jika berhasil, arahkan ke halaman Booking/pembayaran first-party menggunakan route/reference aman dari response dan verified access context yang ditetapkan backend.
 - Tampilkan Booking sebagai PENDING_PAYMENT sampai server menyatakan status lain. Checkout berhasil tidak berarti Booking otomatis CONFIRMED.
 
-### 3.7 Penerimaan Private Trip Offer
+### 3.7 Penerimaan Private Trip Offer (legacy/deferred)
 
 > Legacy/deferred; bukan layar V1 dan tidak boleh menjadi bagian dari navigation/customer journey. Private Trip katalog publik menggunakan detail produk dan checkout Booking standar.
 
