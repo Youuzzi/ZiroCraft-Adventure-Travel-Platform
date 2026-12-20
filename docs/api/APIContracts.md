@@ -1151,13 +1151,15 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| GET `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.read` | — | Tier peserta: `minParticipants`, `maxParticipants`, `baseAmount`, `currency` |
-| PUT `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.manage` | `items[]`: `minParticipants`, `maxParticipants?`, `baseAmount`, `currency` | Jadwal tier paket yang tersimpan |
+| GET `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.read` | — | Daftar tier peserta |
+| POST `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.manage` | `minParticipants`, `maxParticipants?`, `baseAmount` (decimal string), `currency`; wajib `Idempotency-Key` | Tier paket baru |
+| PUT `/admin/pricing/packages/{packageId}/tiers/{tierId}` | `pricing.package.manage` | `expectedUpdatedAt`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency` | Tier paket yang diperbarui |
+| DELETE `/admin/pricing/packages/{packageId}/tiers/{tierId}?expectedUpdatedAt=...` | `pricing.package.manage` | Optimistic concurrency timestamp | Tier dihapus bila bukan tier terakhir dan tidak direferensikan Booking |
 
 Rules:
 - PricePackage adalah identitas stabil untuk pilihan A/B/C; satu PricePackage memiliki satu atau lebih PricePackageTier.
-- Rentang peserta bersifat inklusif, tidak boleh overlap, dan setiap PricePackage harus mempertahankan minimal satu tier. Gap antar-rentang diperbolehkan tetapi checkout dengan jumlah peserta yang tidak cocok harus ditolak.
-- `baseAmount` adalah harga per peserta pada tier tersebut. Backend memilih tier berdasarkan `participantCount`; browser tidak memilih atau mengirim tier ID/harga.
+- Rentang peserta bersifat inklusif, tidak boleh overlap, dan setiap PricePackage harus mempertahankan minimal satu tier. Gap antar-rentang diperbolehkan tetapi checkout dengan jumlah peserta yang tidak cocok harus ditolak. DB trigger menjaga overlap/last-tier; FK Booking mencegah menghapus tier yang sudah dipakai.
+- `baseAmount` adalah harga per peserta pada tier tersebut. Backend memilih tier berdasarkan `participantCount`; browser tidak memilih atau mengirim tier ID/harga. Create wajib memakai `Idempotency-Key`; update/delete memakai `expectedUpdatedAt`.
 - `price_packages.min_participants`, `max_participants`, dan `base_amount` adalah ringkasan turunan dari tier, bukan sumber quote.
 
 ### 5.3 Kelayakan dan harga Meeting Point
@@ -1184,7 +1186,8 @@ Rules:
 | POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency` | AddOn | No merchandise/equipment rental |
 | PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `priceOverride?`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
-| PUT `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `catalog.product.update` | `items[]`: `pricePackageId`, `departureId`, `isAvailable` | ProductAddOnEligibility mapping | Every package and Departure must belong to the same TravelProduct; absence means not eligible |
+| GET `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.read` | — | Daftar kombinasi package + Departure yang tersimpan | Rows include availability state |
+| PUT `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.manage` | `items[]`: `pricePackageId`, `departureId`, `isAvailable` | ProductAddOnEligibility mapping | Full replacement: omitted prior rows become unavailable, not deleted; package and Departure must belong to the same TravelProduct; absence means not eligible |
 
 ### 5.5 Perilaku Add-on opsional
 
