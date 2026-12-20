@@ -389,7 +389,7 @@ Contoh response:
 
 Response tidak mengembalikan identity reference lengkap, storage key internal, URL bukti Payment, atau data peserta lain yang tidak dibutuhkan.
 
-Selain response JSON, server mengirim cookie `__Secure-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [Model Domain](../domain/DomainModel.md).
+Selain response JSON, server mengirim cookie `__Host-zc-booking-access-{bookingReference}` melalui header `Set-Cookie`. Cookie berisi token acak 256-bit untuk `PublicBookingAccessGrant`; nilai token tidak pernah dimasukkan ke JSON. Detail scope, expiry, rotasi idempotent, dan penanganan kehilangan cookie mengikuti [Model Domain](../domain/DomainModel.md).
 
 #### 2.2 Membaca Booking
 
