@@ -1288,7 +1288,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Search/filter/export/report tidak menerima atau mengeluarkan full NIK:** pencarian menggunakan mekanisme yang disetujui tanpa plaintext leakage.
 - **Backup/restore dan log redaction tidak mengubah NIK menjadi plaintext atau menghilangkan key-version provenance.:**
 
-### Private Trip Request
+### Private Trip Request (legacy/deferred)
 
 > Legacy/deferred test cases. Tidak termasuk acceptance V1 dan tidak boleh digunakan untuk menyatakan Private Trip runtime selesai. Private Trip katalog publik wajib diuji melalui alur Booking standar dan price tier.
 - **Public create PrivateTripRequest memvalidasi field minimum, rate limit, idempotency, dan tidak membuat Booking/Departure/Capacity.:**
@@ -1298,7 +1298,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Concurrent duplicate submission dengan idempotency sama membuat satu Request dan satu grant.:**
 - **Audit/outbox failure menggagalkan create atomik:** tidak ada Request tanpa grant atau grant tanpa Request.
 
-### Private Trip request-scoped access
+### Private Trip request-scoped access (legacy/deferred)
 - **Cookie grant mengakses hanya satu PrivateTripRequest dalam installation yang sama.:**
 - **Offer reference adalah locator, bukan credential:** tanpa request grant akses ditolak.
 - **Request grant yang revoked/expired/closed tidak dapat membaca Offer atau menerima/menolak Offer.:**
@@ -1310,7 +1310,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Cookie rotation/revocation segera membuat token lama tidak berlaku dan response menggunakan no-store.:**
 - **Access denial tidak membocorkan keberadaan Request/Offer di luar grant scope.:**
 
-### Private Trip Offer
+### Private Trip Offer (legacy/deferred)
 
 > Legacy/deferred test cases; tidak termasuk acceptance V1. Private Trip katalog publik menggunakan Booking langsung dan tier harga per peserta.
 - **Create Offer hanya untuk Request OPEN yang belum ditutup:** Offer tidak membuat Booking/Departure/Capacity.
