@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -18,6 +18,7 @@ export class FinanceAdjustmentController {
   constructor(private readonly adjustments: FinanceAdjustmentService) {}
 
   @Get()
+  @Header('Cache-Control', 'no-store')
   @RequirePermissions('finance.adjustment.read')
   list(
     @Query('referenceType') referenceType: string | undefined,

@@ -21,7 +21,8 @@ function setup(handler: (sql: string) => unknown[], sourceExists = true) {
   const execute = vi.fn(async () => 1);
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
   const prisma = { $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) } as unknown as PrismaService;
-  return { service: new FinanceAdjustmentService(prisma), prisma, query, execute };
+  const audit = { record: vi.fn(async () => undefined) };
+  return { service: new FinanceAdjustmentService(prisma, audit as never), prisma, query, execute, audit };
 }
 
 describe('FinanceAdjustmentService', () => {
@@ -165,5 +166,19 @@ describe('FinanceAdjustmentService', () => {
       : []);
     await expect(service.create(body, 'reused-key', actorId, context)).rejects.toBeInstanceOf(ConflictException);
     await expect(service.create(body, undefined, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('lists adjustments with validated filters and records an audit event', async () => {
+    const rows = [{ id: sourceId, reference_type: 'BOOKING', reference_id: referenceId, amount: '10.00', currency: 'IDR', reason: 'Reporting correction', reversal_of_adjustment_id: null, idempotency_record_id: null, created_at: new Date() }];
+    const { service, audit } = setup(sql => sql.includes('FROM finance_adjustments') ? rows : []);
+    await expect(service.list({ referenceType: 'booking', currency: 'idr', limit: '25', offset: '0' }, actorId, context)).resolves.toEqual(rows);
+    expect(audit.record).toHaveBeenCalledOnce();
+  });
+
+  it('rejects invalid adjustment list filters and pagination', async () => {
+    const { service, prisma } = setup(() => []);
+    await expect(service.list({ referenceType: 'UNKNOWN' }, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.list({ limit: '101' }, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
