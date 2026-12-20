@@ -147,7 +147,7 @@ Dalam transaksi:
 - Jangan membuat record attendance saat checkout atau konfirmasi Booking.
 - Commit seluruh fakta database secara atomik.
 
-#### 7.2 Penerimaan Private Trip Offer
+#### 7.2 Penerimaan Private Trip Offer (legacy/deferred)
 
 > Legacy/deferred; tidak digunakan pada NUN V1. Private Trip katalog publik langsung masuk Booking menggunakan PricePackage/tier per peserta. Konsultasi tujuan khusus dilakukan di luar sistem. Jangan mengaktifkan Request/Offer conversion atau mengalokasikan kapasitas melalui Offer pada V1.
 
