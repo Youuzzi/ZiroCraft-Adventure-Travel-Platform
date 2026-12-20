@@ -4,14 +4,20 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type {
-  CreatePricePackageTierDto,
-  ReplaceProductAddOnEligibilityDto,
-  UpdatePricePackageTierDto,
+  CreatePricePackageDto, CreatePricePackageTierDto,
+  ReplaceProductAddOnEligibilityDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
 
 type PricingExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 
 type PackageRow = { id: string; travel_product_id: string; currency: string };
+type ProductRow = { id: string; status: string };
+type PackageSummaryRow = {
+  id: string; travel_product_id: string; code: string; name: string; description: string | null;
+  terms: string | null; pricing_mode: string; pricing_unit: string; min_participants: number;
+  max_participants: number | null; base_amount: string; currency: string; is_public: boolean;
+  is_active: boolean; valid_from: string; valid_until: string | null; created_at: string; updated_at: string;
+};
 type TierRow = {
   id: string; price_package_id: string; min_participants: number; max_participants: number | null;
   base_amount: string; currency: string; created_at: string; updated_at: string;
@@ -25,6 +31,125 @@ type EligibilityRow = {
 @Injectable()
 export class CatalogPricingService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+
+  async listPackages(productId: string) {
+    await this.requireProduct(this.prisma, productId);
+    const rows = await this.prisma.$queryRawUnsafe<PackageSummaryRow[]>(
+      `SELECT id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
+              min_participants, max_participants, base_amount::text AS base_amount,
+              trim(currency) AS currency, is_public, is_active,
+              to_char(valid_from AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS valid_from,
+              CASE WHEN valid_until IS NULL THEN NULL ELSE
+                to_char(valid_until AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS valid_until,
+              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM price_packages WHERE travel_product_id = $1::uuid ORDER BY code`,
+      productId,
+    );
+    return rows.map(row => this.packageProjection(row));
+  }
+
+  async createPackage(
+    productId: string, input: CreatePricePackageDto, actor: string, key: string, ctx: AuditRequestContext,
+  ) {
+    const tier = this.validateTierInput(input);
+    this.validateValidityWindow(input.validFrom, input.validUntil);
+    this.assertIdempotencyKey(key);
+    const data = {
+      code: input.code, name: input.name, description: input.description ?? null, terms: input.terms ?? null,
+      minParticipants: tier.minParticipants, maxParticipants: tier.maxParticipants,
+      baseAmount: tier.baseAmount, currency: tier.currency, isPublic: input.isPublic ?? false,
+      validFrom: input.validFrom, validUntil: input.validUntil ?? null,
+    };
+    const id = randomUUID();
+    const scope = `pricing.package.create:${productId}:${actor}`;
+    const requestHash = this.hash(data);
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const executor = tx as unknown as PricingExecutor;
+        if (await this.consumeIdempotency(executor, scope, key, requestHash, id)) {
+          return this.loadSnapshot(executor, scope, key);
+        }
+        const product = await this.requireProduct(executor, productId, true);
+        if (product.status === 'ARCHIVED') throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
+        await tx.$executeRawUnsafe(
+          `INSERT INTO price_packages
+             (id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
+              min_participants, max_participants, base_amount, currency, is_public, is_active, valid_from, valid_until)
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, 'TIERED', 'PER_PARTICIPANT',
+                   $7, $8, $9::numeric, $10, $11, TRUE, $12::timestamptz, $13::timestamptz)`,
+          id, productId, data.code, data.name, data.description, data.terms, data.minParticipants,
+          data.maxParticipants, data.baseAmount, data.currency, data.isPublic, data.validFrom, data.validUntil,
+        );
+        const rows = await tx.$queryRawUnsafe<PackageSummaryRow[]>(
+          `SELECT id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
+                  min_participants, max_participants, base_amount::text AS base_amount,
+                  trim(currency) AS currency, is_public, is_active,
+                  to_char(valid_from AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS valid_from,
+                  CASE WHEN valid_until IS NULL THEN NULL ELSE
+                    to_char(valid_until AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS valid_until,
+                  to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+                  to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+           FROM price_packages WHERE id = $1::uuid`,
+          id,
+        );
+        if (!rows[0]) throw new ConflictException({ code: 'PRICE_PACKAGE_CREATE_FAILED' });
+        const result = this.packageProjection(rows[0]);
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_CREATED',
+          entityType: 'PRICE_PACKAGE', entityId: id, outcome: 'SUCCESS',
+          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          metadata: { productId, code: data.code },
+        });
+        return this.saveSnapshot(executor, scope, key, result);
+      });
+    } catch (error) {
+      this.mapPackageWriteError(error);
+    }
+  }
+
+  async updatePackage(
+    packageId: string, input: UpdatePricePackageDto, actor: string, ctx: AuditRequestContext,
+  ) {
+    this.validateValidityWindow(input.validFrom, input.validUntil);
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const rows = await tx.$queryRawUnsafe<PackageSummaryRow[]>(
+          `UPDATE price_packages
+           SET name = $2, description = $3, terms = $4, is_public = $5, is_active = $6,
+               valid_from = $7::timestamptz, valid_until = $8::timestamptz, updated_at = clock_timestamp()
+           WHERE id = $1::uuid AND updated_at = $9::timestamptz
+           RETURNING id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
+             min_participants, max_participants, base_amount::text AS base_amount,
+             trim(currency) AS currency, is_public, is_active,
+             to_char(valid_from AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS valid_from,
+             CASE WHEN valid_until IS NULL THEN NULL ELSE
+               to_char(valid_until AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS valid_until,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          packageId, input.name, input.description ?? null, input.terms ?? null,
+          input.isPublic, input.isActive, input.validFrom, input.validUntil ?? null, input.expectedUpdatedAt,
+        );
+        if (!rows[0]) {
+          const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+            'SELECT id FROM price_packages WHERE id = $1::uuid', packageId,
+          );
+          if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
+          throw new ConflictException({ code: 'REVISION_CONFLICT' });
+        }
+        const result = this.packageProjection(rows[0]);
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_UPDATED',
+          entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
+          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          metadata: { code: result.code, isActive: result.isActive, isPublic: result.isPublic },
+        });
+        return result;
+      });
+    } catch (error) {
+      this.mapPackageWriteError(error);
+    }
+  }
 
   async listPackageTiers(packageId: string) {
     await this.requirePackage(this.prisma, packageId);
@@ -228,6 +353,35 @@ export class CatalogPricingService {
     });
   }
 
+  private async requireProduct(tx: PricingExecutor, productId: string, lock = false): Promise<ProductRow> {
+    const rows = await tx.$queryRawUnsafe<ProductRow[]>(
+      `SELECT id, status FROM travel_products WHERE id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
+      productId,
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+    return rows[0];
+  }
+
+  private packageProjection(row: PackageSummaryRow) {
+    return {
+      id: row.id, travelProductId: row.travel_product_id, code: row.code, name: row.name,
+      description: row.description, terms: row.terms, pricingMode: row.pricing_mode,
+      pricingUnit: row.pricing_unit, minParticipants: row.min_participants,
+      maxParticipants: row.max_participants, baseAmount: row.base_amount,
+      currency: row.currency.trim(), isPublic: row.is_public, isActive: row.is_active,
+      validFrom: row.valid_from, validUntil: row.valid_until,
+      createdAt: row.created_at, updatedAt: row.updated_at,
+    };
+  }
+
+  private validateValidityWindow(validFrom: string, validUntil?: string | null) {
+    const start = Date.parse(validFrom);
+    const end = validUntil ? Date.parse(validUntil) : null;
+    if (!Number.isFinite(start) || (end !== null && (!Number.isFinite(end) || end <= start))) {
+      throw new BadRequestException({ code: 'PRICE_PACKAGE_VALIDITY_INVALID' });
+    }
+  }
+
   private async requirePackage(tx: PricingExecutor, packageId: string, lock = false): Promise<PackageRow> {
     const rows = await tx.$queryRawUnsafe<PackageRow[]>(
       `SELECT id, travel_product_id, trim(currency) AS currency
@@ -336,6 +490,17 @@ export class CatalogPricingService {
     );
     if (changed !== 1) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
     return snapshot;
+  }
+
+  private mapPackageWriteError(error: unknown): never {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('price_packages_travel_product_id_code_key') || message.includes('price_packages_travel_product_id_code')) {
+      throw new ConflictException({ code: 'PRICE_PACKAGE_CODE_CONFLICT' });
+    }
+    if (message.includes('price_packages')) {
+      throw new ConflictException({ code: 'PRICE_PACKAGE_INVALID_OR_IN_USE' });
+    }
+    throw error;
   }
 
   private mapTierWriteError(error: unknown): never {
