@@ -43,7 +43,7 @@ Tabel ini adalah peta tanggung jawab logis, bukan kewajiban membuat satu package
 | CMS | Structured content, page/revision, SiteConfiguration, navigation/FAQ/gallery, publikasi, dan TeamMemberProfile. CMS memiliki content/revision association, bukan lifecycle MediaAsset. |
 | Media | MediaAsset/upload intent, storage/object-version lifecycle, scan provenance, delivery/revocation, approval, dan cleanup; digunakan domain lain melalui typed ports. |
 | Destination Catalog | Destination, TravelProduct, kategori pengalaman, itinerary, fasilitas, dan persyaratan. |
-| Pricing | Paket, inclusions, Meeting Point, add-on, quotation, kalkulasi, dan price snapshot. |
+| Pricing | Paket, tier harga, inclusions dan exclusions per paket, Meeting Point, add-on, kalkulasi, dan price snapshot. |
 | Scheduling | Departure, availability, capacity, allocation/release, dan cancellation event/resolution. |
 | Booking | Booker, participant, Booking, customer cancellation request, dan Booking lifecycle. PrivateTripRequest/Offer hanya legacy/deferred persistence, bukan workflow V1. |
 | Payment | BookingPriceSnapshot, PaymentObligation, PaymentAttempt, verified PaymentTransaction, participant allocation ledger, exception, refund, dan payout. PaymentInstruction hanya legacy persistence. |
