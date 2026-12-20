@@ -17,7 +17,7 @@ Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keput
 
 | Evidence | Snapshot terverifikasi | Batas klaim |
 |---|---|---|
-| Backend `main` | Main saat pembaruan tracker berada pada merge commit `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged; post-merge CI run `50601583236` IN_PROGRESS pada exact SHA. | Source dan CI membuktikan baseline repository; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, browser acceptance, atau seluruh workflow V1. |
+| Backend `main` | Main saat pembaruan tracker berada pada merge commit `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged; post-merge CI run `50601583236` SUCCESS pada exact SHA. | Source dan CI membuktikan baseline repository; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, browser acceptance, atau seluruh workflow V1. |
 | Dokumentasi | PR #139, #153, #154, #155, #164, #165, #166, dan #167 telah merged. PR #164 menyelaraskan Meeting Point/Add-on; PR #165 merekonsiliasi keputusan V1, Private Trip katalog, BookingPriceSnapshot, PaymentAttempt, dan source audit; PR #167 mencatat Pricing/Meeting Point/Add-on dan batas legacy Private Trip. | Dokumen induk diperbarui; keputusan tidak menyatakan runtime yang belum tersedia sebagai selesai. |
 | Frontend `apps/web` dalam monorepo | Terintegrasi melalui PR #159; PR head `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; CI #3646 SUCCESS dan post-merge CI #3649 SUCCESS pada main `cdfdb977f95877a60ef7057676e35149b19742aa`. Main terbaru `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42`; post-merge CI #50601583236 SUCCESS. | Public FAQ/Policy dan CMS FAQ/Policy editor memakai CMS API. Admin Destination/ExperienceCategory memakai Catalog source API; public Destination/Package API adapter masih empty-state; Booking belum menjalankan checkout dan order lookup masih demo. Browser acceptance dan deployment belum dibuktikan. |
 
@@ -25,7 +25,7 @@ Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keput
 
 Snapshot repository yang diverifikasi pada audit ini:
 
-- Main berada pada merge commit `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged; PR #167 exact-head CI `50601336383` SUCCESS pada `ee20c045e13a0a090a328d49986db104917ed48b`; post-merge CI run `50601583236` IN_PROGRESS pada exact main SHA.
+- Main berada pada merge commit `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged; PR #167 exact-head CI `50601336383` SUCCESS pada `ee20c045e13a0a090a328d49986db104917ed48b`; post-merge CI run `50601583236` SUCCESS pada exact main SHA.
 - PR #164 (Pricing Meeting Point/Add-on contract + koreksi frontend mock) merged; CI #3687 SUCCESS pada exact head 34460de509e6150996163ab38a7a716c4a5e1f3e. Post-merge CI main run 50595952073 SUCCESS pada exact main SHA 9d0e41ab3ba1a724f4871997515b41229d096983.
 - CI main sebelumnya #3685 SUCCESS pada SHA 6d351775f56670d6e0ea0904fe68942ac2f64713.
 - Main tree saat audit berisi 456 tracked files dan 42 migration directories. PR #165, #166, dan #167 mengubah dokumentasi saja; source runtime dan migration tidak berubah. CI/source membuktikan baseline repository saja; bukan bukti staging/production, populated-client DB preflight, browser acceptance, provider onboarding, atau seluruh workflow V1.
