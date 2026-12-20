@@ -20,6 +20,13 @@ export class ExpenseReadController {
     @Query('limit') limit: string | undefined,
     @Query('offset') offset: string | undefined,
   ) {
-    return this.expenses.list({ categoryId, status, from, to, limit, offset });
+    const filters: { categoryId?: string; status?: string; from?: string; to?: string; limit?: string; offset?: string } = {};
+    if (categoryId !== undefined) filters.categoryId = categoryId;
+    if (status !== undefined) filters.status = status;
+    if (from !== undefined) filters.from = from;
+    if (to !== undefined) filters.to = to;
+    if (limit !== undefined) filters.limit = limit;
+    if (offset !== undefined) filters.offset = offset;
+    return this.expenses.list(filters);
   }
 }
