@@ -14,9 +14,12 @@ const verified = {
 };
 
 function setup(status = 'AUTHORIZED', purpose = 'CMS_CONTENT', objectVersion: string | null = null,
-  deletionReserved = false, visibility = 'PRIVATE', exceptionId: string | null = null, createdBy = actor) {
+  deletionReserved = false, visibility = 'PRIVATE', exceptionId: string | null = null, createdBy = actor,
+  paymentAttemptId: string | null = null) {
   const intent = { id: '33333333-3333-4333-8333-333333333333', status,
-    expires_at: new Date(Date.now() + 60_000), is_expired: false, refund_payout_exception_id: exceptionId, created_by_user_id: createdBy };
+    expires_at: new Date(Date.now() + 60_000), is_expired: false,
+    refund_payout_exception_id: exceptionId, payment_exception_return_payout_attempt_id: paymentAttemptId,
+    created_by_user_id: createdBy };
   const asset = {
     id: mediaAssetId, storage_key: 'private/quarantine/asset-1', original_filename: 'photo.png',
     mime_type: 'image/png', size_bytes: 128n, checksum: 'a'.repeat(64),
@@ -196,6 +199,46 @@ describe('MediaRuntimeService.issueRefundPayoutExceptionProofUploadTarget', () =
       sizeBytes: 128, checksumSha256: 'a'.repeat(64),
     }, actor, ctx)).rejects.toMatchObject({ response: { code: 'REFUND_PROOF_UPLOAD_INTENT_NOT_ISSUABLE' } });
     expect(storage.createUploadTarget).not.toHaveBeenCalled();
+  });
+});
+
+describe('MediaRuntimeService payment exception return proof', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('issues an upload target only for the exact restricted return payout attempt intent', async () => {
+    const attemptId = '77777777-7777-4777-8777-777777777777';
+    const { service, storage } = setup(
+      'AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED', null, actor, attemptId,
+    );
+
+    await expect(service.issuePaymentExceptionReturnPayoutProofUploadTarget({
+      mediaAssetId, uploadIntentId: '33333333-3333-4333-8333-333333333333',
+      attemptId, storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
+      sizeBytes: 128, checksumSha256: 'a'.repeat(64),
+    }, actor, ctx)).resolves.toEqual(uploadTarget);
+
+    expect(storage.createUploadTarget).toHaveBeenCalledWith(expect.objectContaining({
+      storageKey: 'private/quarantine/asset-1', mimeType: 'image/png',
+    }));
+  });
+
+  it('completes a return payout proof through the shared scanner pipeline', async () => {
+    const attemptId = '77777777-7777-4777-8777-777777777777';
+    const { service, storage, execute } = setup(
+      'AUTHORIZED', 'REFUND_PROOF', null, false, 'RESTRICTED', null, actor, attemptId,
+    );
+
+    await expect(service.completePaymentExceptionReturnPayoutProofUpload(
+      mediaAssetId, attemptId, actor, ctx,
+    )).resolves.toEqual({
+      mediaAssetId, uploadStatus: 'UPLOADED', scanStatus: 'PENDING_SCAN', replayed: false,
+    });
+
+    expect(storage.verifyUploadedObject).toHaveBeenCalledWith({
+      storageKey: 'private/quarantine/asset-1', expectedSizeBytes: 128,
+      expectedMimeType: 'image/png', expectedChecksumSha256: 'a'.repeat(64),
+    });
+    expect(execute).toHaveBeenCalledTimes(3);
   });
 });
 
