@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, X } from 'lucide-react';
 import { buttonStyles } from '@/components/ui/button';
@@ -76,7 +77,9 @@ export function PublicSiteHeader() {
     <header className={`sticky top-0 z-30 border-b border-white/10 text-white transition-[background-color,backdrop-filter] duration-300 ${isScrolled ? 'bg-black/90 backdrop-blur-md' : 'bg-black'}`}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
         <Link href="/" className="flex min-w-0 items-center" aria-label={`${configuration?.header.brandName ?? 'NUN ADVENTURE'} — beranda`}>
-          <NunAdventureLogo />
+          {configuration?.brandLogo?.url ? (
+            <Image src={configuration.brandLogo.url} alt={configuration.brandLogo.altText ?? configuration.header.brandName} width={220} height={64} unoptimized className="h-12 w-auto object-contain" />
+          ) : <NunAdventureLogo />}
         </Link>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Navigasi utama">
           {navigation.map((item, index) => <NavigationLink key={`${item.targetType}:${item.target}:${index}`} item={item} pathname={pathname} />)}
@@ -97,7 +100,7 @@ export function PublicSiteHeader() {
           </button>
         </div>
       </div>
-      {loadFailed && <p role="alert" className="sr-only">Navigasi situs belum dapat dimuat.</p>}
+      {loadFailed && <p role="alert" className="border-t border-white/10 px-4 py-2 text-center text-xs text-white/60">Navigasi situs belum dapat dimuat. Silakan coba kembali nanti.</p>}
       {menuOpen && (
         <div id="public-mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigasi NUN ADVENTURE"
           className="fixed inset-0 top-[72px] z-40 overflow-y-auto bg-black px-6 pb-10 pt-5 md:hidden">
