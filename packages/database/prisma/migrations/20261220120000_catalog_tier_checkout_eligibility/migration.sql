@@ -31,7 +31,7 @@ CREATE TABLE price_package_tiers (
   CONSTRAINT price_package_tiers_min_participants_ck CHECK (min_participants > 0),
   CONSTRAINT price_package_tiers_max_participants_ck CHECK (max_participants IS NULL OR max_participants >= min_participants),
   CONSTRAINT price_package_tiers_base_amount_ck CHECK (base_amount >= 0),
-  CONSTRAINT price_package_tiers_price_package_currency_fkey
+  CONSTRAINT price_package_tiers_price_package_id_currency_fkey
     FOREIGN KEY (price_package_id, currency)
     REFERENCES price_packages (id, currency)
     ON DELETE RESTRICT ON UPDATE RESTRICT
