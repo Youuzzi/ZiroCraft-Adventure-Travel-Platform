@@ -37,11 +37,11 @@ export class TravelProductPublicService {
       const snapshot = this.validatePublished(row.content_snapshot);
       const content = snapshot.content as Record<string, unknown>;
       const packages = Array.isArray(snapshot.packages) ? snapshot.packages as Array<Record<string, unknown>> : [];
-      const amounts = packages.flatMap(pkg => Array.isArray(pkg.tiers) ? (pkg.tiers as Array<Record<string, unknown>>).map(t => Number(t.unitAmount)) : []).filter(Number.isFinite);
+      const startingPrice = this.minimumAmount(packages.flatMap(pkg => Array.isArray(pkg.tiers) ? (pkg.tiers as Array<Record<string, unknown>>).map(t => t.unitAmount) : []));
       return { id: row.id, slug: row.slug, participationType: row.participation_type,
         revisionId: row.revision_id, revisionNumber: row.revision_number, title: content.title,
         shortDescription: content.shortDescription ?? null,
-        startingPrice: amounts.length ? Math.min(...amounts).toFixed(2) : null, currency: packages[0]?.currency ?? null };
+        startingPrice, currency: packages[0]?.currency ?? null };
     });
     return { items, page, pageSize, total: Number(rows[0]?.total ?? 0) };
   }
@@ -75,6 +75,17 @@ export class TravelProductPublicService {
     return { id: product.id, slug: product.slug, participationType: product.participation_type,
       revisionId: product.revision_id, revisionNumber: product.revision_number, publishedAt: product.published_at,
       ...snapshot, media: media.filter((item): item is NonNullable<typeof item> => item !== null) };
+  }
+
+  private minimumAmount(values: unknown[]): string | null {
+    const parsed = values.filter((value): value is string => typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$/.test(value))
+      .map(value => {
+        const [whole, fraction = ''] = value.split('.');
+        return { minor: BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0')), value };
+      });
+    if (!parsed.length) return null;
+    const min = parsed.reduce((best, item) => item.minor < best.minor ? item : best);
+    return (min.minor / 100n).toString() + '.' + (min.minor % 100n).toString().padStart(2, '0');
   }
 
   private validatePublished(value: unknown): Record<string, unknown> {
