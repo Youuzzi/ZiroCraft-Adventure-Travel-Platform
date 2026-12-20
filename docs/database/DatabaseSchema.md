@@ -117,7 +117,7 @@ PriceCalculation adalah hasil kalkulasi sementara di aplikasi dan tidak dipersis
 
 ## 5. Booking dan Private Trip
 
-> **Scope V1 dan schema gap:** PrivateTripRequest, PrivateTripOffer, offer lines, dan PublicPrivateTripRequestAccessGrant masih ada pada baseline sebagai legacy/deferred persistence; tidak ada workflow Request/Offer yang diaktifkan pada NUN V1. Private Trip katalog publik harus memakai PricePackage/tier dan Booking langsung. Schema saat ini belum mendukungnya: Booking PRIVATE_TRIP masih bergantung pada private_trip_offer_id, PricePackage belum mendukung beberapa tier untuk satu kode paket, dan Departure masih mengizinkan price_package_id NULL untuk Private Trip khusus. Diperlukan desain serta migration forward-only sebelum runtime diaktifkan.
+> **Scope V1 dan schema gap:** PrivateTripRequest, PrivateTripOffer, offer lines, dan PublicPrivateTripRequestAccessGrant masih ada pada baseline sebagai legacy/deferred persistence; tidak ada workflow Request/Offer yang diaktifkan pada NUN V1. Private Trip katalog publik harus memakai PricePackage/tier dan Booking langsung. Schema saat ini belum mendukungnya: Booking PRIVATE_TRIP masih bergantung pada private_trip_offer_id, PricePackage belum mendukung beberapa tier untuk satu kode paket, Departure masih mengizinkan price_package_id NULL untuk Private Trip khusus, dan PublicCheckoutContext hanya mengenal OPEN_TRIP_BOOKING atau PRIVATE_TRIP_OFFER_ACCEPTANCE. Semua perlu direkonsiliasi sebelum checkout Private Trip katalog diaktifkan. Diperlukan desain serta migration forward-only sebelum runtime diaktifkan.
 
 | Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
 |---|---|---|---|
@@ -151,6 +151,9 @@ migrasi integritas DP dan Booker (`20261212110000_payment_plan_booker_integrity`
 Validasi aplikasi tetap wajib dan membatasi nama ternormalisasi maksimal 180 karakter. Preflight deployment atas database berisi data tetap diperlukan sesuai prosedur migration; jangan melakukan trim atau menulis ulang nama historis secara otomatis.
 
 ## 6. Payment, Refund, Finance
+
+> **Audit finding:** BookingPriceSnapshot header and lines already exist in Prisma/PostgreSQL, but the current source has no Booking runtime to create and protect them. The initial migration creates the snapshot tables; M3A adds ownership/allocation constraints and a new-line allocation-scope guard, but no append-only guard for snapshot header/lines is evidenced. Treat immutability as an approved contract, not a completed enforcement mechanism. Before Booking V1 is considered ready, add the appropriate forward-only database protection and domain-level prohibition on update/delete, with tests.
+
 
 | Tabel | Kolom dan tipe | Nullability/default | Kunci dan validasi |
 |---|---|---|---|
