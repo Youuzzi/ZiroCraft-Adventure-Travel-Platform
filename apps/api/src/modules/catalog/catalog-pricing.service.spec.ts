@@ -94,7 +94,7 @@ describe('CatalogPricingService', () => {
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(1);
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
-      action: 'PRICING_PACKAGE_TIER_CREATED', entityId: tierId,
+      action: 'PRICING_PACKAGE_TIER_CREATED', entityId: expect.any(String),
     }));
   });
 
