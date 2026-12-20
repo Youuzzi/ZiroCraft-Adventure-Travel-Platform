@@ -620,6 +620,7 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 
 - Branch: `remediation/audit-findings-2026-12-20`, created from `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`.
 - PR: draft #177; do not merge until the complete audit register, dependency work, review, and release gates are resolved.
+- Interpretasi tracker: temuan pada audit baseline/main dan deep-audit sections di atas adalah snapshot historis pada SHA yang disebut di masing-masing bagian, bukan pernyataan kondisi branch remediation saat ini. Untuk status sesudah perbaikan, gunakan daftar `Completed source changes` dan `Validation` pada bagian ini; Private Trip katalog V1 sekarang memakai direct checkout berbasis Departure + PricePackage + PricePackageTier, sedangkan Request/Offer tetap legacy/deferred.
 - Completed source changes:
   - Refund payout exception proof accepts JPEG/PNG only across DTO, service, local storage, and ClamAV. Added PDF rejection coverage.
   - Payment Exception list/detail reads write audit events in the same transaction as their reads; controller passes authenticated actor/request context. Added service tests.
