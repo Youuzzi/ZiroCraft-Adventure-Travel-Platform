@@ -684,6 +684,64 @@ export class CatalogPricingService {
     });
   }
 
+  private normalizeMeetingPointInput(input: CreateMeetingPointDto | (UpdateMeetingPointDto & { code: string })) {
+    const latitude = input.latitude ?? null;
+    const longitude = input.longitude ?? null;
+    if ((latitude === null) !== (longitude === null)
+      || (latitude !== null && (latitude < -90 || latitude > 90))
+      || (longitude !== null && (longitude < -180 || longitude > 180))) {
+      throw new BadRequestException({ code: 'MEETING_POINT_COORDINATES_INVALID' });
+    }
+    return {
+      code: 'code' in input ? input.code : undefined,
+      name: input.name, description: input.description ?? null, address: input.address,
+      latitude, longitude, mapUrl: input.mapUrl ?? null,
+      meetingInstructions: input.meetingInstructions ?? null,
+    };
+  }
+
+  private normalizeAddOnInput(input: CreateAddOnDto | UpdateAddOnDto) {
+    if (!/^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$/.test(input.baseAmount)
+      || !/^[A-Z]{3}$/.test(input.currency)
+      || !['PER_PARTICIPANT', 'PER_BOOKING', 'PER_UNIT', 'PER_GUIDE'].includes(input.pricingUnit)) {
+      throw new BadRequestException({ code: 'ADD_ON_CONFIGURATION_INVALID' });
+    }
+    return {
+      code: 'code' in input ? input.code : undefined,
+      name: input.name, description: input.description ?? null,
+      pricingUnit: input.pricingUnit, baseAmount: input.baseAmount, currency: input.currency,
+    };
+  }
+
+  private normalizePackageMeetingPointItems(items: ReplacePackageMeetingPointPricesDto['items']) {
+    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'PACKAGE_MEETING_POINT_INVALID' });
+    const seen = new Set<string>();
+    return items.map(item => {
+      if (!item || !item.meetingPointId || !/^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$/.test(item.additionalFeePerParticipant)
+        || !/^[A-Z]{3}$/.test(item.currency) || seen.has(item.meetingPointId)) {
+        throw new BadRequestException({ code: 'PACKAGE_MEETING_POINT_INVALID' });
+      }
+      seen.add(item.meetingPointId);
+      return item;
+    });
+  }
+
+  private normalizeProductAddOnItems(items: ReplaceProductAddOnsDto['items']) {
+    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'PRODUCT_ADD_ON_INVALID' });
+    const seen = new Set<string>();
+    return items.map(item => {
+      if (!item || !item.addOnId || typeof item.isAvailable !== 'boolean'
+        || !Number.isSafeInteger(item.minQuantity) || item.minQuantity < 0
+        || (item.maxQuantity !== undefined && item.maxQuantity !== null
+          && (!Number.isSafeInteger(item.maxQuantity) || item.maxQuantity < item.minQuantity))
+        || seen.has(item.addOnId)) {
+        throw new BadRequestException({ code: 'PRODUCT_ADD_ON_INVALID' });
+      }
+      seen.add(item.addOnId);
+      return item;
+    });
+  }
+
   private async requireProduct(tx: PricingExecutor, productId: string, lock = false): Promise<ProductRow> {
     const rows = await tx.$queryRawUnsafe<ProductRow[]>(
       `SELECT id, status FROM travel_products WHERE id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
@@ -762,6 +820,42 @@ export class CatalogPricingService {
     });
   }
 
+  private meetingPointProjection(row: MeetingPointRow) {
+    return {
+      id: row.id, code: row.code, name: row.name, description: row.description,
+      address: row.address, latitude: row.latitude, longitude: row.longitude,
+      mapUrl: row.map_url, meetingInstructions: row.meeting_instructions,
+      isActive: row.is_active, createdAt: row.created_at, updatedAt: row.updated_at,
+    };
+  }
+
+  private addOnProjection(row: AddOnRow) {
+    return {
+      id: row.id, code: row.code, name: row.name, description: row.description,
+      pricingUnit: row.pricing_unit, baseAmount: row.base_amount, currency: row.currency.trim(),
+      isActive: row.is_active, createdAt: row.created_at, updatedAt: row.updated_at,
+    };
+  }
+
+  private productAddOnProjection(row: ProductAddOnRow) {
+    return {
+      id: row.id, travelProductId: row.travel_product_id, addOnId: row.add_on_id,
+      code: row.code, name: row.name, pricingUnit: row.pricing_unit,
+      baseAmount: row.base_amount, currency: row.currency.trim(), addOnIsActive: row.is_active,
+      isAvailable: row.is_available, minQuantity: row.min_quantity, maxQuantity: row.max_quantity,
+      hasLegacyPriceOverride: row.has_legacy_price_override,
+      createdAt: row.created_at, updatedAt: row.updated_at,
+    };
+  }
+
+  private packageMeetingPointProjection(row: PackageMeetingPointPriceRow) {
+    return {
+      id: row.id, pricePackageId: row.price_package_id, meetingPointId: row.meeting_point_id,
+      code: row.code, name: row.name, address: row.address,
+      additionalFeePerParticipant: row.amount, currency: row.currency.trim(), isActive: row.is_active,
+    };
+  }
+
   private tierProjection(row: TierRow) {
     return {
       id: row.id, pricePackageId: row.price_package_id, minParticipants: row.min_participants,
@@ -821,6 +915,18 @@ export class CatalogPricingService {
     );
     if (changed !== 1) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
     return snapshot;
+  }
+
+  private mapCatalogWriteError(error: unknown, entity: 'MEETING_POINT' | 'ADD_ON'): never {
+    const message = error instanceof Error ? error.message : String(error);
+    const table = entity === 'MEETING_POINT' ? 'meeting_points' : 'add_ons';
+    if (message.includes(table) && (message.includes('_code_key') || message.includes('unique constraint'))) {
+      throw new ConflictException({ code: entity === 'MEETING_POINT' ? 'MEETING_POINT_CODE_CONFLICT' : 'ADD_ON_CODE_CONFLICT' });
+    }
+    if (message.includes('package_meeting_point_prices') || message.includes('departure_meeting_points')) {
+      throw new ConflictException({ code: 'MEETING_POINT_MAPPING_IN_USE' });
+    }
+    throw error;
   }
 
   private mapPackageWriteError(error: unknown): never {
