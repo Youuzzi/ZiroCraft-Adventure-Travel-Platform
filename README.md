@@ -7,7 +7,7 @@ Platform backend reusable untuk operator wisata petualangan, dibangun sebagai Co
 - **Modular monolith** dengan batas modul dan domain ownership yang eksplisit.
 - Setiap klien memiliki deployment backend dan database terisolasi; proyek ini bukan multi-tenant SaaS/control plane.
 - NUN ADVENTURE merupakan implementasi klien pertama dan referensi penerapan Core.
-- Website publik dan Admin Dashboard berada pada repository frontend terpisah.
+- Website publik dan Admin Dashboard berada di workspace monorepo ini pada `apps/web`; API berada pada `apps/api`.
 - Kontrak API dan dokumentasi integrasi menjadi penghubung backend dengan frontend.
 - Konten, paket, destinasi, itinerary, dan halaman publik NUN dikelola melalui CMS/Catalog, bukan di-hardcode pada frontend.
 
