@@ -202,7 +202,7 @@ describe('PaymentExceptionsService', () => {
       if (sql.includes('FROM payment_exception_return_payout_attempts') && sql.includes('FOR UPDATE')) return [attempt];
       if (sql.includes('SUM(applied_amount)')) return [{ applied: '100.00', returned: '0.00' }];
       if (sql.includes('FROM media_asset_upload_intents')) {
-        return [{ id: intentId, media_asset_id: assetId, purpose: 'REFUND_PROOF', status: 'UPLOADED', expires_at: new Date(Date.now() + 60_000) }];
+        return [{ id: intentId, media_asset_id: assetId, purpose: 'REFUND_PROOF', status: 'UPLOADED', expires_at: new Date(Date.now() - 60_000) }];
       }
       if (sql.includes('FROM media_assets')) return [{ id: assetId, purpose: 'REFUND_PROOF', visibility: 'RESTRICTED', scan_status: 'CLEAN' }];
       throw new Error(`Unexpected SQL: ${sql}`);
