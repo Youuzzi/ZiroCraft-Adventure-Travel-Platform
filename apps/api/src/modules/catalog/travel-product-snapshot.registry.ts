@@ -98,11 +98,102 @@ export class TravelProductSnapshotRegistry {
           throw new Error('TRAVEL_PRODUCT_TIER_INVALID');
         }
       }
-      for (const key of ['inclusions', 'meetingPoints', 'addOns', 'itineraries']) {
-        if (!Array.isArray(item[key])) throw new Error('TRAVEL_PRODUCT_PACKAGE_INVALID');
-      }
+      this.validatePackageChildren(item);
     }
     return value;
+  }
+
+  private validatePackageChildren(pkg: RecordValue) {
+    const inclusions = pkg.inclusions;
+    if (!Array.isArray(inclusions) || inclusions.length > 100) throw new Error('TRAVEL_PRODUCT_INCLUSIONS_INVALID');
+    for (const item of inclusions) {
+      if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_INCLUSION_INVALID');
+      this.onlyKeys(item, ['title', 'description', 'sortOrder'], 'TRAVEL_PRODUCT_INCLUSION_INVALID');
+      this.text(item.title, 180, 'TRAVEL_PRODUCT_INCLUSION_INVALID', true);
+      this.nullableText(item.description, 2000, 'TRAVEL_PRODUCT_INCLUSION_INVALID');
+      if (!Number.isSafeInteger(item.sortOrder) || Number(item.sortOrder) < 0) throw new Error('TRAVEL_PRODUCT_INCLUSION_INVALID');
+    }
+
+    const meetingPoints = pkg.meetingPoints;
+    if (!Array.isArray(meetingPoints) || meetingPoints.length > 100) throw new Error('TRAVEL_PRODUCT_MEETING_POINTS_INVALID');
+    for (const item of meetingPoints) {
+      if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+      this.onlyKeys(item, ['id', 'code', 'name', 'address', 'additionalFeePerParticipant', 'currency'], 'TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+      if (!UUID.test(String(item.id))) throw new Error('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+      this.text(item.code, 64, 'TRAVEL_PRODUCT_MEETING_POINT_INVALID', true);
+      this.text(item.name, 180, 'TRAVEL_PRODUCT_MEETING_POINT_INVALID', true);
+      this.text(item.address, 5000, 'TRAVEL_PRODUCT_MEETING_POINT_INVALID', true);
+      if (typeof item.additionalFeePerParticipant !== 'string' || !DECIMAL.test(item.additionalFeePerParticipant)
+        || item.currency !== pkg.currency) throw new Error('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+    }
+
+    const addOns = pkg.addOns;
+    if (!Array.isArray(addOns) || addOns.length > 100) throw new Error('TRAVEL_PRODUCT_ADD_ONS_INVALID');
+    const addOnIds = new Set<string>();
+    for (const item of addOns) {
+      if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_ADD_ON_INVALID');
+      this.onlyKeys(item, ['productAddOnId', 'addOnId', 'code', 'name', 'pricingUnit', 'unitAmount', 'currency', 'minQuantity', 'maxQuantity', 'eligibleDepartureIds'], 'TRAVEL_PRODUCT_ADD_ON_INVALID');
+      if (!UUID.test(String(item.productAddOnId)) || !UUID.test(String(item.addOnId))
+        || addOnIds.has(String(item.productAddOnId))) throw new Error('TRAVEL_PRODUCT_ADD_ON_INVALID');
+      addOnIds.add(String(item.productAddOnId));
+      this.text(item.code, 64, 'TRAVEL_PRODUCT_ADD_ON_INVALID', true);
+      this.text(item.name, 180, 'TRAVEL_PRODUCT_ADD_ON_INVALID', true);
+      if (!['PER_PARTICIPANT', 'PER_BOOKING', 'PER_UNIT', 'PER_GUIDE'].includes(String(item.pricingUnit))
+        || typeof item.unitAmount !== 'string' || !DECIMAL.test(item.unitAmount) || item.currency !== pkg.currency
+        || !Number.isSafeInteger(item.minQuantity) || Number(item.minQuantity) < 0
+        || item.maxQuantity !== null && item.maxQuantity !== undefined
+          && (!Number.isSafeInteger(item.maxQuantity) || Number(item.maxQuantity) < Number(item.minQuantity))
+        || !Array.isArray(item.eligibleDepartureIds)
+        || item.eligibleDepartureIds.some(id => typeof id !== 'string' || !UUID.test(id))
+        || new Set(item.eligibleDepartureIds).size !== item.eligibleDepartureIds.length) {
+        throw new Error('TRAVEL_PRODUCT_ADD_ON_INVALID');
+      }
+    }
+
+    const itineraries = pkg.itineraries;
+    if (!Array.isArray(itineraries) || itineraries.length > 100) throw new Error('TRAVEL_PRODUCT_ITINERARIES_INVALID');
+    const itineraryIds = new Set<string>();
+    for (const item of itineraries) {
+      if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_ITINERARY_INVALID');
+      this.onlyKeys(item, ['id', 'title', 'summary', 'durationDays', 'days'], 'TRAVEL_PRODUCT_ITINERARY_INVALID');
+      if (!UUID.test(String(item.id)) || itineraryIds.has(String(item.id))
+        || !Number.isSafeInteger(item.durationDays) || Number(item.durationDays) < 1
+        || Number(item.durationDays) > 365 || !Array.isArray(item.days)
+        || item.days.length !== Number(item.durationDays)) throw new Error('TRAVEL_PRODUCT_ITINERARY_INVALID');
+      itineraryIds.add(String(item.id));
+      this.text(item.title, 200, 'TRAVEL_PRODUCT_ITINERARY_INVALID', true);
+      this.nullableText(item.summary, 5000, 'TRAVEL_PRODUCT_ITINERARY_INVALID');
+      const dayNumbers = new Set<number>();
+      for (const day of item.days) {
+        if (!this.record(day)) throw new Error('TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+        this.onlyKeys(day, ['dayNumber', 'title', 'description', 'items'], 'TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+        if (!Number.isSafeInteger(day.dayNumber) || Number(day.dayNumber) < 1 || Number(day.dayNumber) > Number(item.durationDays)
+          || dayNumbers.has(Number(day.dayNumber)) || !Array.isArray(day.items)) throw new Error('TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+        dayNumbers.add(Number(day.dayNumber));
+        this.text(day.title, 200, 'TRAVEL_PRODUCT_ITINERARY_DAY_INVALID', true);
+        this.nullableText(day.description, 5000, 'TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+        for (const child of day.items) {
+          if (!this.record(child)) throw new Error('TRAVEL_PRODUCT_ITINERARY_ITEM_INVALID');
+          this.onlyKeys(child, ['sortOrder', 'timeLabel', 'title', 'description'], 'TRAVEL_PRODUCT_ITINERARY_ITEM_INVALID');
+          if (!Number.isSafeInteger(child.sortOrder) || Number(child.sortOrder) < 0) throw new Error('TRAVEL_PRODUCT_ITINERARY_ITEM_INVALID');
+          this.nullableText(child.timeLabel, 80, 'TRAVEL_PRODUCT_ITINERARY_ITEM_INVALID');
+          this.text(child.title, 200, 'TRAVEL_PRODUCT_ITINERARY_ITEM_INVALID', true);
+          this.nullableText(child.description, 5000, 'TRAVEL_PRODUCT_ITINERARY_ITEM_INVALID');
+        }
+      }
+      if (dayNumbers.size !== Number(item.durationDays)) throw new Error('TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+    }
+
+    const tiers = pkg.tiers as Array<RecordValue>;
+    const sorted = [...tiers].sort((a, b) => Number(a.minParticipants) - Number(b.minParticipants));
+    for (let index = 1; index < sorted.length; index += 1) {
+      const previous = sorted[index - 1]!;
+      const current = sorted[index]!;
+      if (previous.maxParticipants === null || previous.maxParticipants === undefined
+        || Number(previous.maxParticipants) >= Number(current.minParticipants)) {
+        throw new Error('TRAVEL_PRODUCT_TIER_OVERLAP');
+      }
+    }
   }
 
   private validateEditorialRows(value: unknown, kind: 'facility' | 'requirement') {
