@@ -33,10 +33,10 @@ export class CatalogPricingController {
     if (isActive !== undefined && isActive !== 'true' && isActive !== 'false') {
       throw new BadRequestException({ code: 'QUERY_PARAMETER_INVALID', field: 'isActive' });
     }
-    const data = await this.pricing.listMeetingPoints({
-      isActive: isActive === undefined ? undefined : isActive === 'true',
-      search,
-    });
+    const filters: { isActive?: boolean; search?: string } = {};
+    if (isActive !== undefined) filters.isActive = isActive === 'true';
+    if (search !== undefined) filters.search = search;
+    const data = await this.pricing.listMeetingPoints(filters);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -106,10 +106,10 @@ export class CatalogPricingController {
     if (isActive !== undefined && isActive !== 'true' && isActive !== 'false') {
       throw new Error('isActive must be true or false');
     }
-    const data = await this.pricing.listAddOns({
-      isActive: isActive === undefined ? undefined : isActive === 'true',
-      search,
-    });
+    const filters: { isActive?: boolean; search?: string } = {};
+    if (isActive !== undefined) filters.isActive = isActive === 'true';
+    if (search !== undefined) filters.search = search;
+    const data = await this.pricing.listAddOns(filters);
     return { data, meta: { requestId: request.requestId } };
   }
 
