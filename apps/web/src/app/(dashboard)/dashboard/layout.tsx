@@ -30,7 +30,7 @@ const navigation = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Booking demo', href: '/dashboard/bookings', icon: CalendarDays },
   { label: 'Paket', href: '/dashboard/packages', icon: Compass },
-  { label: 'Destinasi', href: '/dashboard/destinations', icon: MapPinned },
+  { label: 'Destinasi & kategori', href: '/dashboard/destinations', icon: MapPinned },
   { label: 'Pelanggan demo', href: '/dashboard/customers', icon: Users },
   { label: 'Tim dan crew', href: '/dashboard/team', icon: Users },
   { label: 'Jadwal', href: '/dashboard/schedules', icon: CalendarDays },
