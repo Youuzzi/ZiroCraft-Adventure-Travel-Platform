@@ -8,6 +8,7 @@ export type SiteNavigationItem = {
 
 export type PublicSiteHeaderConfiguration = {
   header: { brandName: string };
+  brandLogo: null | { url: string; usageRole: string; altText: string | null; caption: string | null };
   headerNavigation: SiteNavigationItem[];
   headerCta: null | { label: string; targetType: 'PAGE' | 'URL'; target: string };
 };
