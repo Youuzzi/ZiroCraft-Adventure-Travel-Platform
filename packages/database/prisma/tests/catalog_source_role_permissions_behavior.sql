@@ -64,15 +64,28 @@ BEGIN
     FROM role_permissions grant_row
     INNER JOIN permissions permission ON permission.id = grant_row.permission_id
     WHERE grant_row.role_id IN (owner_role_id, admin_role_id)
-      AND permission.code IN (
-        'cms.media.manage',
-        'cms.site_configuration.manage',
-        'booking.manage',
-        'payment.manage',
-        'refund.manage'
-      )
+      AND permission.code IN ('booking.manage', 'payment.manage', 'refund.manage')
   ) THEN
-    RAISE EXCEPTION 'Catalog/Pricing grants must not imply CMS management, Booking, Payment, or Refund permissions';
+    RAISE EXCEPTION 'Catalog/Pricing grants must not imply Booking, Payment, or Refund permissions';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM role_permissions grant_row
+    INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+    WHERE grant_row.role_id = admin_role_id
+      AND permission.code IN ('cms.media.manage', 'cms.site_configuration.read', 'cms.site_configuration.manage')
+  ) THEN
+    RAISE EXCEPTION 'ADMIN Catalog permissions must not grant Owner-only CMS media or SiteConfiguration management';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM role_permissions grant_row
+    INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+    WHERE grant_row.role_id = owner_role_id AND permission.code = 'cms.media.manage'
+  ) THEN
+    RAISE EXCEPTION 'OWNER must retain existing CMS media management permission';
   END IF;
 END;
 $catalog_source_role_grants$;
