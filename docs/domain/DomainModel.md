@@ -731,7 +731,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 12. PaymentExceptionReturnPayoutAttempt rows, urut UUID menaik bila transfer RETURN_FUNDS sedang difinalisasi.
 13. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
 14. PaymentSubmission (hanya generic manual-payment extension).
-15. PaymentInstruction/provider-reference claim, bila use case memvalidasi atau mengakui instruksi provider.
+15. PaymentAttempt/provider-order claim, bila use case memvalidasi atau mengakui upaya transaksi provider.
 16. PaymentTransaction, urut UUID menaik bila lebih dari satu.
 17. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
 18. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
