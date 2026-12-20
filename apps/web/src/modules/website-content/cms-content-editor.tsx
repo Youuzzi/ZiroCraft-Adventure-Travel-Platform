@@ -53,6 +53,45 @@ type SiteConfiguration = {
   currentDraft: SiteRevision | null;
   published: SiteRevision | null;
 };
+type SiteConfigurationEditable = {
+  header: { brandName: string };
+  footer: { brandName: string; description: string; physicalAddress: string | null; policyLinks: {
+    privacy: { label: string; pageSlug: string };
+    terms: { label: string; pageSlug: string };
+    refund: { label: string; pageSlug: string };
+  } };
+  headerCta: null | { label: string; targetType: 'PAGE' | 'URL'; target: string };
+  seo: { title: string; description: string | null; canonicalPath: string | null; robots: 'index,follow' | 'noindex,follow' | 'noindex,nofollow' };
+  contact: { whatsappNumber: string | null; email: string | null };
+  social: { instagramUrl: string | null; tiktokUrl: string | null };
+};
+const defaultSiteEditable: SiteConfigurationEditable = {
+  header: { brandName: 'NUN ADVENTURE' },
+  footer: {
+    brandName: 'NUN ADVENTURE',
+    description: '',
+    physicalAddress: null,
+    policyLinks: {
+      privacy: { label: 'Kebijakan Privasi', pageSlug: 'privacy' },
+      terms: { label: 'Syarat dan Ketentuan', pageSlug: 'terms' },
+      refund: { label: 'Kebijakan Refund', pageSlug: 'refund' },
+    },
+  },
+  headerCta: { label: 'Hubungi kami', targetType: 'PAGE', target: 'contact' },
+  seo: { title: 'NUN ADVENTURE', description: null, canonicalPath: '/', robots: 'index,follow' },
+  contact: { whatsappNumber: null, email: null },
+  social: { instagramUrl: null, tiktokUrl: null },
+};
+function editableSiteSnapshot(snapshot: Record<string, unknown>): SiteConfigurationEditable {
+  return {
+    header: (snapshot.header as SiteConfigurationEditable['header']) ?? defaultSiteEditable.header,
+    footer: (snapshot.footer as SiteConfigurationEditable['footer']) ?? defaultSiteEditable.footer,
+    headerCta: (snapshot.headerCta as SiteConfigurationEditable['headerCta']) ?? defaultSiteEditable.headerCta,
+    seo: (snapshot.seo as SiteConfigurationEditable['seo']) ?? defaultSiteEditable.seo,
+    contact: (snapshot.contact as SiteConfigurationEditable['contact']) ?? defaultSiteEditable.contact,
+    social: (snapshot.social as SiteConfigurationEditable['social']) ?? defaultSiteEditable.social,
+  };
+}
 
 const pageNames: Record<string, string> = {
   faq: 'FAQ',
@@ -81,13 +120,15 @@ export function CmsContentEditor() {
   const [page, setPage] = useState<CmsPage | null>(null);
   const [faqs, setFaqs] = useState<Faq[]>([]);
   const [siteConfigurationReady, setSiteConfigurationReady] = useState(false);
+  const [siteConfiguration, setSiteConfiguration] = useState<SiteConfiguration | null>(null);
+  const [siteEditable, setSiteEditable] = useState<SiteConfigurationEditable>(defaultSiteEditable);
   const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
   const [faqForm, setFaqForm] = useState({ question: '', answer: '', category: '', isPublished: true });
   const [title, setTitle] = useState('');
   const [intro, setIntro] = useState('');
   const [lastUpdated, setLastUpdated] = useState('');
   const [sections, setSections] = useState<PolicySection[]>([]);
-  const [tab, setTab] = useState<'pages' | 'faq'>('pages');
+  const [tab, setTab] = useState<'pages' | 'faq' | 'site'>('pages');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -102,10 +143,15 @@ export function CmsContentEditor() {
       ]);
       let configurationReady = true;
       try {
-        await apiRequest<Envelope<SiteConfiguration>>('/admin/cms/site-configuration');
+        const configurationResult = await apiRequest<Envelope<SiteConfiguration>>('/admin/cms/site-configuration');
+        setSiteConfiguration(configurationResult.data);
+        const configurationSource = configurationResult.data.currentDraft ?? configurationResult.data.published;
+        if (configurationSource) setSiteEditable(editableSiteSnapshot(configurationSource.content_snapshot));
       } catch (error) {
         if (error instanceof ApiError && error.code === 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED') {
           configurationReady = false;
+          setSiteConfiguration(null);
+          setSiteEditable(defaultSiteEditable);
         } else {
           throw error;
         }
@@ -283,6 +329,49 @@ export function CmsContentEditor() {
     }
   }
 
+  async function saveSiteConfigurationDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const source = siteConfiguration?.currentDraft ?? siteConfiguration?.published;
+    if (!source) {
+      setMessage('SiteConfiguration belum memiliki revisi sumber. Jalankan provisioning CMS terlebih dahulu.');
+      return;
+    }
+    setSaving(true);
+    setMessage('');
+    try {
+      const result = await apiRequest<Envelope<{ revisionId: string; revisionNumber: number }>>('/admin/cms/site-configuration/draft', {
+        method: 'PUT',
+        body: JSON.stringify({ expectedRevisionId: source.id, contentSnapshot: siteEditable }),
+      });
+      setMessage(`Draft konfigurasi tersimpan sebagai revisi ${result.data.revisionNumber}. Belum dipublikasikan.`);
+      await loadAll();
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function publishSiteConfiguration() {
+    const draft = siteConfiguration?.currentDraft;
+    if (!draft) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      await requireStepUp();
+      await apiRequest<Envelope<unknown>>('/admin/cms/site-configuration/publish', {
+        method: 'POST',
+        body: JSON.stringify({ expectedRevisionId: draft.id }),
+      });
+      setMessage('SiteConfiguration berhasil dipublikasikan. Website publik akan menggunakan revisi terbaru.');
+      await loadAll();
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function publishFaqSnapshot() {
     setSaving(true);
     setMessage('');
@@ -324,6 +413,7 @@ export function CmsContentEditor() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
         <button type="button" onClick={() => setTab('pages')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'pages' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>Halaman kebijakan</button>
         <button type="button" disabled={!siteConfigurationReady} onClick={() => setTab('faq')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'faq' ? 'border-forest text-forest' : 'border-transparent text-slate-500'} disabled:cursor-not-allowed disabled:opacity-40`}>FAQ</button>
+        <button type="button" disabled={!siteConfigurationReady} onClick={() => setTab('site')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'site' ? 'border-forest text-forest' : 'border-transparent text-slate-500'} disabled:cursor-not-allowed disabled:opacity-40`}>Identitas & SEO</button>
       </div>
 
       {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">{message}</p> : null}
@@ -332,7 +422,36 @@ export function CmsContentEditor() {
 
       {!siteConfigurationReady ? <div className="border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-900">CMS belum disiapkan</h2><p className="mt-2 text-sm leading-6 text-slate-600">Provisioning hanya membuat halaman awal dan konfigurasi sebagai draft. Tindakan ini tidak menerbitkan konten. Pengelolaan FAQ tersedia setelah provisioning selesai.</p><Button type="button" disabled={saving} onClick={() => void provisionStarter()} className="mt-4">Siapkan konten awal CMS</Button></div> : pages.length === 0 ? <p className="text-sm text-slate-600">SiteConfiguration sudah tersedia, tetapi belum ada halaman CMS yang terdaftar.</p> : null}
 
-      {tab === 'pages' || !siteConfigurationReady ? (
+      {tab === 'site' && siteConfigurationReady ? (
+        <form onSubmit={saveSiteConfigurationDraft} className="space-y-6">
+          <div className="border-b border-slate-200 pb-4"><h2 className="font-editorial text-2xl text-ink">Identitas website & SEO</h2><p className="mt-1 text-sm text-ink-secondary">Perubahan disimpan sebagai draft SiteConfiguration. Navigasi Header/Footer tetap dikelola melalui menu Navigation.</p></div>
+          <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2"><legend className="px-1 text-sm font-semibold text-slate-900">Identitas brand</legend>
+            <label className={labelClass}>Nama brand Header<input className={fieldClass} required maxLength={120} value={siteEditable.header.brandName} onChange={event => setSiteEditable(s => ({ ...s, header: { brandName: event.target.value } }))} /></label>
+            <label className={labelClass}>Nama brand Footer<input className={fieldClass} required maxLength={120} value={siteEditable.footer.brandName} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, brandName: event.target.value } }))} /></label>
+            <label className={`${labelClass} sm:col-span-2`}>Deskripsi Footer<textarea className={fieldClass} rows={3} maxLength={1000} value={siteEditable.footer.description} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, description: event.target.value } }))} /></label>
+            <label className={`${labelClass} sm:col-span-2`}>Alamat fisik<input className={fieldClass} maxLength={500} value={siteEditable.footer.physicalAddress ?? ''} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, physicalAddress: event.target.value || null } }))} /></label>
+          </fieldset>
+          <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2"><legend className="px-1 text-sm font-semibold text-slate-900">CTA Header</legend>
+            <label className={labelClass}>Label CTA<input className={fieldClass} maxLength={120} value={siteEditable.headerCta?.label ?? ''} onChange={event => setSiteEditable(s => ({ ...s, headerCta: event.target.value ? { label: event.target.value, targetType: s.headerCta?.targetType ?? 'PAGE', target: s.headerCta?.target ?? 'contact' } : null }))} /></label>
+            <label className={labelClass}>Jenis target<select className={fieldClass} value={siteEditable.headerCta?.targetType ?? 'PAGE'} onChange={event => setSiteEditable(s => ({ ...s, headerCta: s.headerCta ? { ...s.headerCta, targetType: event.target.value as 'PAGE' | 'URL' } : { label: 'Hubungi kami', targetType: event.target.value as 'PAGE' | 'URL', target: '' } }))}><option value="PAGE">Halaman internal</option><option value="URL">URL eksternal</option></select></label>
+            <label className={`${labelClass} sm:col-span-2`}>{siteEditable.headerCta?.targetType === 'URL' ? 'URL absolut (HTTP/HTTPS)' : 'Slug halaman terpublikasi'}<input className={fieldClass} maxLength={500} value={siteEditable.headerCta?.target ?? ''} onChange={event => setSiteEditable(s => ({ ...s, headerCta: s.headerCta ? { ...s.headerCta, target: event.target.value } : { label: 'Hubungi kami', targetType: 'PAGE', target: event.target.value } }))} /></label>
+          </fieldset>
+          <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2"><legend className="px-1 text-sm font-semibold text-slate-900">Kontak & media sosial</legend>
+            <label className={labelClass}>WhatsApp (+kode negara)<input className={fieldClass} placeholder="+6281234567890" value={siteEditable.contact.whatsappNumber ?? ''} onChange={event => setSiteEditable(s => ({ ...s, contact: { ...s.contact, whatsappNumber: event.target.value || null } }))} /></label>
+            <label className={labelClass}>Email<input className={fieldClass} type="email" maxLength={320} value={siteEditable.contact.email ?? ''} onChange={event => setSiteEditable(s => ({ ...s, contact: { ...s.contact, email: event.target.value.trim().toLowerCase() || null } }))} /></label>
+            <label className={labelClass}>Instagram URL<input className={fieldClass} type="url" placeholder="https://www.instagram.com/..." value={siteEditable.social.instagramUrl ?? ''} onChange={event => setSiteEditable(s => ({ ...s, social: { ...s.social, instagramUrl: event.target.value || null } }))} /></label>
+            <label className={labelClass}>TikTok URL<input className={fieldClass} type="url" placeholder="https://www.tiktok.com/@..." value={siteEditable.social.tiktokUrl ?? ''} onChange={event => setSiteEditable(s => ({ ...s, social: { ...s.social, tiktokUrl: event.target.value || null } }))} /></label>
+          </fieldset>
+          <fieldset className="grid gap-4 border border-slate-200 bg-white p-4"><legend className="px-1 text-sm font-semibold text-slate-900">SEO dasar</legend>
+            <label className={labelClass}>Judul SEO<input className={fieldClass} required maxLength={180} value={siteEditable.seo.title} onChange={event => setSiteEditable(s => ({ ...s, seo: { ...s.seo, title: event.target.value } }))} /></label>
+            <label className={labelClass}>Deskripsi SEO<textarea className={fieldClass} rows={3} maxLength={320} value={siteEditable.seo.description ?? ''} onChange={event => setSiteEditable(s => ({ ...s, seo: { ...s.seo, description: event.target.value || null } }))} /></label>
+            <label className={labelClass}>Canonical path<input className={fieldClass} placeholder="/" value={siteEditable.seo.canonicalPath ?? ''} onChange={event => setSiteEditable(s => ({ ...s, seo: { ...s.seo, canonicalPath: event.target.value || null } }))} /></label>
+            <label className={labelClass}>Robots<select className={fieldClass} value={siteEditable.seo.robots} onChange={event => setSiteEditable(s => ({ ...s, seo: { ...s.seo, robots: event.target.value as SiteConfigurationEditable['seo']['robots'] } }))}><option value="index,follow">Index, follow</option><option value="noindex,follow">No index, follow</option><option value="noindex,nofollow">No index, no follow</option></select></label>
+          </fieldset>
+          <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5"><Button type="submit" disabled={saving || !siteConfiguration?.currentDraft && !siteConfiguration?.published}>{saving ? 'Menyimpan…' : 'Simpan draft konfigurasi'}</Button><Button type="button" disabled={saving || !siteConfiguration?.currentDraft} onClick={() => void publishSiteConfiguration()}>Publikasikan konfigurasi</Button></div>
+          <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan MFA terbaru. Nilai Header/Footer hanya tampil di website setelah revisi dipublikasikan. Logo dikelola melalui Media CMS.</p>
+        </form>
+      ) : tab === 'pages' || !siteConfigurationReady ? (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
             {Object.entries(pageNames).map(([slug, name]) => (
