@@ -901,7 +901,7 @@ PrivateTripRequest menyimpan kebutuhan pelanggan. Pembuatan request:
 - tidak mengunci atau mengalokasikan kapasitas;
 - tidak menjanjikan harga atau jadwal sebelum penawaran resmi diterbitkan.
 
-Paket Private Trip standar yang tersedia untuk pembelian publik mengikuti jalur Booking standar. Kebutuhan di luar penawaran publik mengikuti quotation khusus.
+Paket Private Trip standar yang tersedia untuk pembelian publik mengikuti jalur Booking standar. Kebutuhan di luar katalog ditangani langsung melalui kanal komunikasi resmi NUN di luar sistem; tidak ada quotation khusus atau Request/Offer workflow di dalam NUN V1.
 
 #### 5.2 Penerbitan penawaran
 
