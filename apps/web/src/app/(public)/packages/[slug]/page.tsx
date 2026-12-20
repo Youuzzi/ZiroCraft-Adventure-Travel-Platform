@@ -260,7 +260,7 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
           <div>
             <p className="text-sm font-medium text-forest">Meeting point</p>
             <h2 className="mt-3 font-editorial text-3xl leading-tight text-ink sm:text-4xl">
-              Titik kumpul dan harga per peserta.
+              Titik kumpul dan biaya tambahan.
             </h2>
             <p className="mt-4 text-sm leading-6 text-ink-secondary">
               Pilih titik yang paling sesuai. Jadwal dan ketersediaan keberangkatan dapat berubah;
@@ -274,9 +274,9 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
                   <MapPin size={16} className="text-forest" aria-hidden="true" /> {point.name}
                 </span>
                 <span className="text-sm text-ink-secondary">
-                  {point.pricePerPerson === null
-                    ? 'Harga belum dicantumkan'
-                    : formatRupiah(point.pricePerPerson)}
+                  {point.additionalFeePerParticipant === null
+                    ? 'Biaya tambahan belum dicantumkan'
+                    : `Tambahan ${formatRupiah(point.additionalFeePerParticipant)} / peserta`}
                 </span>
               </li>
             ))}
