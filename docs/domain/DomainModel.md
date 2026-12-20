@@ -143,7 +143,7 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | PrivateTripRequest | Legacy/deferred persistence; bukan workflow Private Trip NUN V1. Permintaan tujuan khusus ditangani di luar sistem. |
 | PrivateTripOffer | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1. |
 | PublicPrivateTripRequestAccessGrant | Legacy/deferred persistence; tidak diterbitkan pada customer journey NUN V1. |
-| PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
+| PrivateTripOfferLine | Legacy/deferred persistence; bukan rincian harga Booking Private Trip katalog publik V1. |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
 | BookingParticipant | Data peserta yang terikat pada Booking |
@@ -289,8 +289,8 @@ PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasi
 Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.md) adalah satu-satunya sumber kebijakan NUN. Dokumen ini hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
 
 - Open Trip dan Private Trip tetap merupakan model partisipasi yang berbeda dari format pengalaman seperti Camping dan One Day Trip.
-- Satu Booking memiliki satu produk utama, satu Departure, satu sumber harga (PricePackage atau PrivateTripOffer), satu PaymentObligation agregat, banyak BookingParticipant, dan snapshot transaksi yang immutable.
-- PrivateTripRequest/Offer bukan Booking dan tidak menahan kapasitas. Penerimaan Offer mengonversi Request menjadi Booking dengan satu GROUP allocation.
+- Satu Booking V1 memiliki satu produk utama, satu Departure, satu PricePackage publik, satu BookingPriceSnapshot, satu PaymentObligation agregat, dan banyak BookingParticipant. PrivateTripOffer adalah legacy/deferred, bukan sumber harga Booking V1.
+- PrivateTripRequest/Offer adalah legacy/deferred dan tidak menahan kapasitas pada V1. Private Trip katalog publik membuat Booking langsung melalui Departure dan PricePackage, lalu memakai aturan capacity allocation standar; tidak ada Offer conversion.
 - Pembayaran provider dan PaymentObligation tetap agregat per Booking. Atribusi paid-share, remaining balance, refund, dan forfeiture per peserta direpresentasikan melalui ledger internal immutable, bukan transaksi provider per peserta.
 - Manifest adalah read model dari Booking dan CapacityAllocation yang eligible; bukan aggregate attendance/check-in. PRE_TRIP coordination tetap di luar Core V1.
 - CrewProfile/DepartureCrewRosterEntry adalah data operasional kru; TeamMemberProfile adalah konten publik CMS. Keduanya tidak boleh digabung.
@@ -443,7 +443,7 @@ Allowlist: ACTIVE, RELEASED.
 - ACTIVE → RELEASED hanya melalui operasi Scheduling yang sah dan idempoten, misalnya cancellation atau reschedule; perubahan status dan penghitung capacity berada dalam transaksi yang sama.
 - Maksimal satu allocation ACTIVE per Booking. `allocation_sequence` bernilai 1 untuk alokasi awal dan 2 untuk satu kali reschedule; tidak ada sequence ketiga.
 - Allocation ACTIVE wajib menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED boleh mempertahankan Departure historis setelah reschedule. `capacity_units` dan `participant_count` adalah snapshot; perubahan status peserta CANCELLED/FORFEITED tidak mengubahnya otomatis.
-- Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest tidak menahan kapasitas; allocation GROUP dibuat saat Offer diterima dan Booking dikonversi atomik.
+- Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest/Offer bukan alur V1; Private Trip katalog publik memakai allocation normal pada Booking standar.
 
 #### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
 - Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
