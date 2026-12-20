@@ -269,7 +269,7 @@ export class PaymentExceptionsService {
   ) {
     const mediaAssetId = await this.prisma.$transaction(async tx => {
       const lookups = await tx.$queryRawUnsafe<Array<{ payment_exception_id: string }>>(
-        'SELECT payment_exception_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE',
+        'SELECT payment_exception_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid',
         attemptId,
       );
       if (!lookups[0]) throw new NotFoundException({ code: 'RETURN_PAYOUT_ATTEMPT_NOT_FOUND' });
