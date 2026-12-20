@@ -1123,7 +1123,6 @@ TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_rev
     "addOns": [{ "productAddOnId": "uuid", "addOnId": "uuid", "code": "string", "name": "string", "pricingUnit": "PER_PARTICIPANT|PER_BOOKING|PER_UNIT|PER_GUIDE", "unitAmount": "decimal-string", "currency": "ISO-4217", "minQuantity": 0, "maxQuantity": "integer|null", "eligibleDepartureIds": ["uuid"] }],
     "itineraries": [{ "id": "uuid", "title": "string", "summary": "string|null", "durationDays": 1, "days": [{ "dayNumber": 1, "title": "string", "description": "string|null", "items": [{ "sortOrder": 0, "timeLabel": "string|null", "title": "string", "description": "string|null" }] }] }]
   }],
-  "media": [{ "mediaAssetId": "uuid", "usageRole": "COVER|GALLERY", "sortOrder": 0, "altText": "string|null", "caption": "string|null" }]
 }
 ```
 
