@@ -889,7 +889,7 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 
 Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga paket dan biaya Meeting Point dihitung per peserta; Add-on hanya masuk ke snapshot jika dipilih dan mengikuti unit/quantity yang telah disahkan. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
-### 5. Private Trip: request, quotation, acceptance
+### 5. Private Trip legacy: Request/Offer/acceptance (deferred)
 
 > Legacy/deferred. Tidak ada Request/Offer/acceptance/conversion workflow pada NUN V1. Private Trip katalog publik memakai alur Booking standar; kebutuhan tujuan khusus di luar katalog ditangani NUN di luar sistem.
 
@@ -901,7 +901,7 @@ PrivateTripRequest menyimpan kebutuhan pelanggan. Pembuatan request:
 - tidak mengunci atau mengalokasikan kapasitas;
 - tidak menjanjikan harga atau jadwal sebelum penawaran resmi diterbitkan.
 
-Paket Private Trip standar yang tersedia untuk pembelian publik mengikuti jalur Booking standar. Kebutuhan di luar penawaran publik mengikuti quotation khusus.
+Paket Private Trip standar yang tersedia untuk pembelian publik mengikuti jalur Booking standar. Kebutuhan di luar katalog ditangani langsung melalui kanal komunikasi resmi NUN di luar sistem; tidak ada quotation khusus atau Request/Offer workflow di dalam NUN V1.
 
 #### 5.2 Penerbitan penawaran
 
