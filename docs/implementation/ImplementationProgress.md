@@ -726,7 +726,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | CMS-09 — Gallery public/Admin integration | PARTIAL | Source management tersedia; public Gallery endpoint dan UI integrasi belum lengkap. |
 | CMS-10 — Template halaman editor terbatas | OPEN | Cakupan editor belum sesuai semua fixed template yang tersedia/diizinkan. |
 | FIN-01 — FinanceAdjustment read/list | IMPLEMENTED — CI VERIFIED | `GET /admin/finance/adjustments` supports reference type/ID, currency, date range, pagination, permission guard, no-store response and audited reads; exact PR head CI passed. |
-| FIN-02 — Expense list/create/attachment workflow | OPEN | Expense void tersedia, bukan keseluruhan Expense workflow. |
+| FIN-02 — Expense list/create/attachment workflow | PARTIAL | Expense list + active category read, idempotent create, and existing void lifecycle are implemented. Attachment workflow and browser acceptance remain open. |
 | FIN-03 — Finance reconciliation/reporting | PARTIAL | Reconciliation list/create/reverse dan importer tersedia; Finance overview/report/export tetap belum tersedia. |
 | FIN-04 — Finance overview/report/export/download authorization | OPEN | Belum ada report/export job/API dan download authorization runtime. |
 | PRIV-01 — Privacy access/export/erasure | OPEN | Belum ada controller/service runtime. |
@@ -758,7 +758,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 
 ### 8.7 Current branch verification snapshot
 
-- PR #177 masih OPEN dan DRAFT; branch `remediation/audit-findings-2026-12-20`; base `main`; current head `ec154f2e95327968bd1fc2f031a5fdf50bb94ef0`.
+- PR #177 masih OPEN dan DRAFT; branch `remediation/audit-findings-2026-12-20`; base `main`; current head diperbarui pada §8.8.
 - CI run #50666270955 pada exact current PR head `ec154f2e95327968bd1fc2f031a5fdf50bb94ef0` berstatus COMPLETED / SUCCESS. Ini memverifikasi pipeline pada snapshot tersebut, bukan penyelesaian seluruh acceptance V1.
 - Eksekusi wajib mempertahankan empat workstream paralel: (1) fondasi operasional Catalog/Pricing/Scheduling/Departure/Itinerary/Capacity; (2) modul independen CMS/Finance/Admin-Security sesuai dependency; (3) alur transaksi Booking/Participant/Payment/Midtrans/Refund setelah kontrak fondasi siap; dan (4) Frontend sebagai workstream kelas satu yang menghubungkan halaman publik/Admin ke API nyata secara incremental. Jangan membatasi pekerjaan pada satu modul.
 - Frontend UI/UX existing wajib dipertahankan: layout, komposisi, warna, tipografi, spacing, responsive behavior, interaksi, dan visual assets. Konten statis/mock yang merupakan data bisnis harus diganti dengan published/backend data; jangan mengarang field atau menyamarkan endpoint yang belum tersedia dengan mock. Lengkapi loading, empty, error, dan fallback state. Pisahkan navigasi mobile dari desktop sesuai keputusan Owner.
@@ -767,3 +767,12 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 - Midtrans Sandbox credential belum diperlukan untuk membangun persistence, payment-attempt lifecycle, provider adapter contract, dan webhook verification. Minta credential sandbox hanya saat tes integrasi provider sungguhan siap; jangan meminta Server Key melalui chat.
 - Tidak ada populated client DB, staging/production, live Midtrans account, browser UAT, atau production restore drill yang diakses/diklaim.
 - Persentase progres audit harus dihitung dari jumlah temuan unik baseline yang FIXED dan didukung evidence, bukan jumlah checkbox workstream atau jumlah file. PARTIAL tidak dihitung sebagai temuan selesai.
+
+
+### 8.8 Implementasi lanjutan — Finance Expense dan integrasi SiteConfiguration frontend (2026-12-21)
+
+**Finance Expense — PARTIAL:** `GET /admin/finance/expenses/categories` menampilkan kategori aktif dengan permission `finance.expense.read`. Admin Finance UI membaca daftar Expense dan kategori aktif dari API, menyediakan form create dengan validasi input dasar, menggunakan `Idempotency-Key`, menampilkan loading/error/empty/success state, dan memuat ulang daftar setelah create. Backend create tetap menghitung/memvalidasi nominal dan kategori aktif, menulis audit dalam transaksi, serta idempotency replay. Expense void backend tetap memiliki step-up dan idempotency; UI void/attachment belum diklaim tersedia. CI #50676333583 SUCCESS pada SHA `ea7bb27bf74540313a2d3807c7e49d733e8ead39` memverifikasi Expense Create integration sebelum perubahan CMS di bawah.
+
+**CMS public SiteConfiguration — frontend integration added, pending exact-head CI:** Header kini membaca logo BRAND_LOGO yang dipublikasikan dari `/public/site`; Footer membaca konfigurasi terpublikasi untuk logo, navigation/policy links, alamat, WhatsApp, email, Instagram, dan TikTok. Repository API tidak lagi mengganti HTTP 404 dari published SiteConfiguration/Homepage dengan default content yang dapat menyamarkan CMS yang belum dipublikasikan; kegagalan konfigurasi ditangani sebagai unavailable/error state. Header/Footer layout existing dipertahankan. Keputusan mobile navigation terpisah masih memerlukan browser acceptance dan tidak ditandai selesai hanya dari perubahan ini.
+
+**Exact branch verification:** PR #177 tetap OPEN/DRAFT, base `main`, branch `remediation/audit-findings-2026-12-20`. Head saat catatan ini ditulis: `740807634773cc5eccf0a05cdd9c4fb71fd12942`. CI run #50677037808 untuk exact head tersebut sedang berjalan; belum ada kesimpulan CI yang dapat diklaim. Tidak ada perubahan pada `main` atau D1–D10 canonical docs.
