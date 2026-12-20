@@ -43,6 +43,7 @@ Kondisi gagal: slug tidak ditemukan, konten belum terbit, produk tidak aktif, at
 ## 3. Pemesanan Open Trip
 
 1. Pengunjung memilih produk, Departure, tepat satu paket yang tersedia, Meeting Point yang diizinkan, jumlah peserta, serta nol atau lebih Add-on opsional. Tidak memilih Add-on adalah pilihan yang sah dan tidak menambah biaya.
+   - Paket A/B/C adalah alternatif, bukan komponen harga kumulatif. Backend memilih satu tier harga per peserta yang rentangnya cocok dengan jumlah peserta; harga tier, biaya Meeting Point per peserta, dan Add-on terpilih dihitung sebagai komponen terpisah.
 2. Frontend memeriksa ketersediaan terbaru; pemeriksaan ini belum menjadi reservasi kapasitas permanen.
 3. Booker mengisi data pemesan dan seluruh data peserta pada checkout yang sama. Persyaratan field, identitas, attestation, dan privasi mengikuti §12.2.4.
 4. Backend memvalidasi katalog, harga, jumlah peserta, kapasitas, dan kelengkapan data.
