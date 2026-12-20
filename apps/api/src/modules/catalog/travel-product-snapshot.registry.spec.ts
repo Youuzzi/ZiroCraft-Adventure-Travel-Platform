@@ -76,4 +76,43 @@ describe('TravelProductSnapshotRegistry', () => {
       ...base, packages: [{ ...pkg, tiers: [{ ...pkg.tiers[0], unitAmount: '1e6' }] }],
     })).toThrow('TRAVEL_PRODUCT_TIER_INVALID');
   });
+  it('validates every published package child against the V1 contract', () => {
+    const pkg = {
+      id: uuid, code: 'A', name: 'Paket A', description: null, terms: null,
+      pricingUnit: 'PER_PARTICIPANT', currency: 'IDR',
+      tiers: [{ id: uuid, minParticipants: 1, maxParticipants: null, unitAmount: '250000.00' }],
+      inclusions: [{ title: 'Guide', description: null, sortOrder: 0 }],
+      meetingPoints: [{ id: uuid, code: 'JKT', name: 'Jakarta', address: 'Jakarta', additionalFeePerParticipant: '0.00', currency: 'IDR' }],
+      addOns: [{ productAddOnId: uuid, addOnId: '123e4567-e89b-42d3-a456-426614174001', code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE', unitAmount: '100000.00', currency: 'IDR', minQuantity: 0, maxQuantity: 2, eligibleDepartureIds: [] }],
+      itineraries: [{ id: '123e4567-e89b-42d3-a456-426614174002', title: 'Dua hari', summary: null, durationDays: 2, days: [
+        { dayNumber: 1, title: 'Hari pertama', description: null, items: [{ sortOrder: 0, timeLabel: '08:00', title: 'Berangkat', description: null }] },
+        { dayNumber: 2, title: 'Hari kedua', description: null, items: [] },
+      ] }],
+    };
+    expect(registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [pkg] })).toBeTruthy();
+    expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
+      { ...pkg, meetingPoints: [{ ...pkg.meetingPoints[0], currency: 'USD' }] },
+    ] })).toThrow('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+    expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
+      { ...pkg, addOns: [{ ...pkg.addOns[0], unitAmount: '1e6' }] },
+    ] })).toThrow('TRAVEL_PRODUCT_ADD_ON_INVALID');
+    expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
+      { ...pkg, itineraries: [{ ...pkg.itineraries[0], days: [{ ...pkg.itineraries[0].days[0], dayNumber: 2 }] }] },
+    ] })).toThrow('TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+  });
+
+  it('rejects overlapping participant tiers in the published snapshot', () => {
+    const pkg = {
+      id: uuid, code: 'A', name: 'Paket A', description: null, terms: null,
+      pricingUnit: 'PER_PARTICIPANT', currency: 'IDR',
+      tiers: [
+        { id: uuid, minParticipants: 1, maxParticipants: 5, unitAmount: '250000.00' },
+        { id: '123e4567-e89b-42d3-a456-426614174001', minParticipants: 5, maxParticipants: null, unitAmount: '225000.00' },
+      ],
+      inclusions: [], meetingPoints: [], addOns: [], itineraries: [],
+    };
+    expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [pkg] }))
+      .toThrow('TRAVEL_PRODUCT_TIER_OVERLAP');
+  });
+
 });
