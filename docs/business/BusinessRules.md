@@ -64,7 +64,7 @@ Jalur konsultasi khusus tidak membuat Booking, Offer, atau alokasi kapasitas di 
 
 ## 5. Pembayaran
 
-1. Booker memilih payment plan FULL atau DEPOSIT_AND_BALANCE sesuai §12.2.5. Backend membuat Booking Financial Snapshot yang immutable saat Booking resmi dibuat; total PaymentObligation berasal dari snapshot tersebut.
+1. Booker memilih payment plan FULL atau DEPOSIT_AND_BALANCE sesuai §12.2.5. Backend membuat `BookingPriceSnapshot` yang immutable saat Booking resmi dibuat; total PaymentObligation berasal dari snapshot tersebut.
 2. Backend membuat satu PaymentObligation agregat untuk total Booking. Nominal provider tetap agregat, sedangkan alokasi internal per peserta digunakan untuk saldo, refund, dan forfeiture.
 3. Setiap permintaan pembayaran ke Midtrans dicatat sebagai PaymentAttempt tersendiri. PaymentAttempt memiliki order reference unik dan stage pembayaran; retry yang sah membuat attempt baru, bukan menimpa attempt lama.
 4. PaymentAttempt bukan bukti dana diterima. PaymentTransaction hanya dibuat setelah status provider yang sah diverifikasi dan nominal/currency/stage cocok. Satu PaymentTransaction yang diakui per tahap pembayaran; pembayaran sukses duplikat/terlambat yang tidak dapat diterapkan masuk PaymentException.
