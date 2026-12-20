@@ -1354,6 +1354,7 @@ model PaymentObligation {
   rel_payment_instructions_payment_obligation_id PaymentInstruction[] @relation("R_payment_instructions_payment_obligation_id")
   rel_payment_submissions_payment_obligation_id PaymentSubmission[] @relation("R_payment_submissions_payment_obligation_id")
   rel_payment_transactions_payment_obligation_id PaymentTransaction[] @relation("R_payment_transactions_payment_obligation_id")
+  rel_payment_attempts_payment_obligation_id PaymentAttempt[] @relation("R_payment_attempts_payment_obligation_id")
   rel_refunds_payment_obligation_id Refund[] @relation("R_refunds_payment_obligation_id")
   @@unique([id, booking_id, currency])
   @@unique([booking_id])
@@ -1361,6 +1362,34 @@ model PaymentObligation {
   @@unique([id, currency])
   @@map("payment_obligations")
   rel_payment_exceptions_payment_obligation_id PaymentException[] @relation("R_payment_exceptions_payment_obligation_id")
+}
+
+model PaymentAttempt {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  payment_obligation_id String @db.Uuid
+  payment_stage String @db.VarChar(16)
+  attempt_number Int
+  provider String @db.VarChar(24)
+  provider_order_reference String @db.VarChar(64)
+  provider_transaction_reference String? @db.VarChar(180)
+  amount Decimal @db.Decimal(14, 2)
+  currency String @db.Char(3)
+  status String @db.VarChar(24)
+  provider_status String? @db.VarChar(40)
+  provider_expires_at DateTime? @db.Timestamptz(6)
+  provider_transaction_at DateTime? @db.Timestamptz(6)
+  provider_display_data Json?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  rel_payment_obligation_id PaymentObligation @relation("R_payment_attempts_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_transaction PaymentTransaction? @relation("R_payment_transactions_payment_attempt_id")
+
+  @@unique([provider_order_reference])
+  @@unique([payment_obligation_id, payment_stage, attempt_number])
+  @@unique([id, payment_obligation_id, currency])
+  @@index([payment_obligation_id, payment_stage, status])
+  @@map("payment_attempts")
 }
 
 model PaymentInstruction {
@@ -1419,6 +1448,7 @@ model PaymentTransaction {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   transaction_reference String @db.VarChar(40)
   payment_obligation_id String @db.Uuid
+  payment_attempt_id String? @unique @db.Uuid
   payment_submission_id String? @db.Uuid
   payment_stage String @db.VarChar(16)
   amount Decimal @db.Decimal(14, 2)
@@ -1429,6 +1459,7 @@ model PaymentTransaction {
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_payment_obligation_id PaymentObligation @relation("R_payment_transactions_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_attempt PaymentAttempt? @relation("R_payment_transactions_payment_attempt_id", fields: [payment_attempt_id, payment_obligation_id, currency], references: [id, payment_obligation_id, currency], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_submission_id PaymentSubmission? @relation("R_payment_transactions_payment_submission_id", fields: [payment_submission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_recorded_by_user_id User? @relation("R_payment_transactions_recorded_by_user_id", fields: [recorded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
