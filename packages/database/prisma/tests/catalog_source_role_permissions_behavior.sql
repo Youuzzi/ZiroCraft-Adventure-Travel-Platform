@@ -11,7 +11,22 @@ DECLARE
     'catalog.destination.read',
     'catalog.destination.manage',
     'catalog.experience_category.read',
-    'catalog.experience_category.manage'
+    'catalog.experience_category.manage',
+    'catalog.product.read',
+    'catalog.product.create',
+    'catalog.product.update',
+    'catalog.product.publish',
+    'catalog.product.media.read',
+    'catalog.product.media.upload',
+    'catalog.product.media.manage',
+    'catalog.itinerary.read',
+    'catalog.itinerary.manage',
+    'pricing.package.read',
+    'pricing.package.manage',
+    'pricing.meeting_point.read',
+    'pricing.meeting_point.manage',
+    'pricing.add_on.read',
+    'pricing.add_on.manage'
   ];
   missing_count INTEGER;
 BEGIN
@@ -41,7 +56,7 @@ BEGIN
         AND permission.code = expected.code
     )
   ) THEN
-    RAISE EXCEPTION 'Both OWNER and ADMIN must receive all four Catalog source permissions';
+    RAISE EXCEPTION 'Both OWNER and ADMIN must receive every approved Catalog and Pricing permission';
   END IF;
 
   IF EXISTS (
@@ -50,14 +65,14 @@ BEGIN
     INNER JOIN permissions permission ON permission.id = grant_row.permission_id
     WHERE grant_row.role_id IN (owner_role_id, admin_role_id)
       AND permission.code IN (
-        'catalog.product.media.manage',
-        'catalog.itinerary.manage',
+        'cms.media.manage',
+        'cms.site_configuration.manage',
         'booking.manage',
         'payment.manage',
         'refund.manage'
       )
   ) THEN
-    RAISE EXCEPTION 'Catalog source grants must not imply Product media, Itinerary, Booking, Payment, or Refund permissions';
+    RAISE EXCEPTION 'Catalog/Pricing grants must not imply CMS management, Booking, Payment, or Refund permissions';
   END IF;
 END;
 $catalog_source_role_grants$;
