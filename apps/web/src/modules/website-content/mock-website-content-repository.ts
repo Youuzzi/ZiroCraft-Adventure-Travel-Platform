@@ -1,5 +1,5 @@
-import { defaultHomepageHeroContent, defaultPublicSiteHeaderConfiguration } from '@/features/website-content/website-content-model';
-import type { HomepageHeroContent, PublicSiteHeaderConfiguration } from '@/features/website-content/website-content-model';
+import { defaultHomepageHeroContent, defaultPublicSiteHeaderConfiguration, defaultPublicSiteFooterConfiguration } from '@/features/website-content/website-content-model';
+import type { HomepageHeroContent, PublicSiteHeaderConfiguration, PublicSiteFooterConfiguration } from '@/features/website-content/website-content-model';
 import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
 
 const storageKey = 'nun-adventure:mock:homepage-hero:v1';
@@ -28,7 +28,7 @@ export class MockWebsiteContentRepository implements WebsiteContentRepository {
     return defaultPublicSiteHeaderConfiguration;
   }
 
-  async saveHomepageHero(content: HomepageHeroContent): Promise<void> {
+  async getPublicSiteFooterConfiguration(): Promise<PublicSiteFooterConfiguration> {\n    return defaultPublicSiteFooterConfiguration;\n  }\n\n  async saveHomepageHero(content: HomepageHeroContent): Promise<void> {
     if (typeof window === 'undefined') throw new Error('Penyimpanan konten lokal hanya tersedia di browser.');
     window.localStorage.setItem(storageKey, JSON.stringify(content));
     window.dispatchEvent(new Event(changeEvent));

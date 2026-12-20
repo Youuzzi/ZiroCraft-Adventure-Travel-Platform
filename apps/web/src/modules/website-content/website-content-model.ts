@@ -24,6 +24,41 @@ export const defaultPublicSiteHeaderConfiguration: PublicSiteHeaderConfiguration
   headerCta: { label: 'Hubungi kami', targetType: 'PAGE', target: 'contact' },
 };
 
+export type PublicSiteFooterConfiguration = {
+  footer: {
+    brandName: string;
+    description: string;
+    physicalAddress: string | null;
+    policyLinks: {
+      privacy: { label: string; pageSlug: string };
+      terms: { label: string; pageSlug: string };
+      refund: { label: string; pageSlug: string };
+    };
+  };
+  footerNavigation: SiteNavigationItem[];
+  brandLogo: null | { url: string; usageRole: string; altText: string | null; caption: string | null };
+};
+
+export const defaultPublicSiteFooterConfiguration: PublicSiteFooterConfiguration = {
+  footer: {
+    brandName: 'NUN ADVENTURE',
+    description: 'Petualangan dimulai dari rasa ingin tahu dan persiapan yang baik.',
+    physicalAddress: null,
+    policyLinks: {
+      privacy: { label: 'Kebijakan Privasi', pageSlug: 'privacy' },
+      terms: { label: 'Syarat dan Ketentuan', pageSlug: 'terms' },
+      refund: { label: 'Pembatalan dan Refund', pageSlug: 'refund' },
+    },
+  },
+  footerNavigation: [
+    { label: 'Tentang kami', targetType: 'PAGE', target: 'about' },
+    { label: 'Kontak', targetType: 'PAGE', target: 'contact' },
+    { label: 'FAQ', targetType: 'PAGE', target: 'faq' },
+    { label: 'Paket perjalanan', targetType: 'SYSTEM_ROUTE', target: 'TRIP_CATALOG' },
+  ],
+  brandLogo: null,
+};
+
 export const defaultHomepageHeroContent: HomepageHeroContent = {
   eyebrow: 'Naluri Negeri Adventure Indonesia',
   heading: 'Jelajahi lebih jauh. Dekatkan diri pada alam.',
