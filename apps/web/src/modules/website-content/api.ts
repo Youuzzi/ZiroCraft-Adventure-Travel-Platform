@@ -15,34 +15,22 @@ type PublicSiteFooterResponse = { data: PublicSiteFooterConfiguration };
 /** Reads published CMS projections only; draft editing remains unavailable until its UI is wired. */
 export class ApiWebsiteContentRepository implements WebsiteContentRepository {
   async getHomepageHero(): Promise<HomepageHeroContent> {
-    try {
-      const page = await apiRequest<HomePageResponse>('/public/pages/home');
-      return {
-        eyebrow: page.data.content.hero.subtitle?.trim() || defaultHomepageHeroContent.eyebrow,
-        heading: page.data.content.hero.title,
-        description: page.data.content.hero.body?.trim() || defaultHomepageHeroContent.description,
-      };
-    } catch (error) {
-      throw error;
-    }
+    const page = await apiRequest<HomePageResponse>('/public/pages/home');
+    return {
+      eyebrow: page.data.content.hero.subtitle?.trim() || defaultHomepageHeroContent.eyebrow,
+      heading: page.data.content.hero.title,
+      description: page.data.content.hero.body?.trim() || defaultHomepageHeroContent.description,
+    };
   }
 
   async getPublicSiteHeaderConfiguration(): Promise<PublicSiteHeaderConfiguration> {
-    try {
-      const response = await apiRequest<PublicSiteResponse>('/public/site');
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
+    const response = await apiRequest<PublicSiteResponse>('/public/site');
+    return response.data;
   }
 
   async getPublicSiteFooterConfiguration(): Promise<PublicSiteFooterConfiguration> {
-    try {
-      const response = await apiRequest<PublicSiteFooterResponse>('/public/site');
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
+    const response = await apiRequest<PublicSiteFooterResponse>('/public/site');
+    return response.data;
   }
 
   async saveHomepageHero(): Promise<void> {
