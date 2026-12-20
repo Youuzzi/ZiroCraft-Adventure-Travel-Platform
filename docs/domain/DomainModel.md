@@ -95,7 +95,7 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | Destination | Destinasi yang dapat dihubungkan dengan satu atau lebih produk |
 | ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
 | TravelProduct | Identitas produk/routing stabil dengan current draft dan published revision pointer; tidak menyimpan public content mutable sebagai source of truth |
-| TravelProductRevision | Revision immutable berisi schemaVersion/templateVersion, editorial content, SEO resource metadata, serta snapshot relasi dan commercial presentation yang disalin saat publish |
+| TravelProductRevision | Revision immutable berisi schemaVersion/templateVersion, editorial content, SEO resource metadata, serta snapshot relasi dan commercial presentation (termasuk inclusions dan exclusions per paket) yang disalin saat publish |
 | ProductDestination | Relasi produk dan destinasi |
 | ProductExperience | Relasi produk dan kategori pengalaman |
 | ItineraryDay | Urutan hari pada itinerary produk |
@@ -113,6 +113,8 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | PricePackage | Identitas paket harga standar publik A/B/C untuk TravelProduct; bukan satu baris harga untuk setiap rentang peserta. PrivateTripOffer quotation adalah legacy/deferred. |
+| PackageInclusion | Item fasilitas/layanan yang termasuk dalam satu PricePackage; dikelola sebagai daftar terurut dan diproyeksikan ke TravelProductRevision saat publish | 
+| PackageExclusion | Item fasilitas/layanan/biaya yang tidak termasuk dalam satu PricePackage; dikelola sebagai daftar terurut terpisah per PricePackage dan diproyeksikan ke TravelProductRevision saat publish |
 | PricePackageTier | Tier harga per peserta milik satu PricePackage, dengan rentang peserta inklusif dan nominal per peserta; tier dipilih backend dari participantCount dan tidak dipilih browser. |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
 | PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga tier paket |
