@@ -184,7 +184,7 @@ export class RefundPayoutExceptionsService {
     actor: string, ctx: AuditRequestContext,
   ) {
     const originalFilename = input.originalFilename.trim().replace(/[\\/\u0000-\u001f]/g, '_');
-    const allowedTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+    const allowedTypes = new Set(['image/jpeg', 'image/png']);
     if (!originalFilename || originalFilename.length > 255 || !allowedTypes.has(input.mimeType)
       || !Number.isInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > 10 * 1024 * 1024
       || !/^[a-f0-9]{64}$/i.test(input.checksumSha256)) {
