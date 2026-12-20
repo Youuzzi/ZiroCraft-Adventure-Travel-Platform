@@ -12,7 +12,7 @@ export type TravelPackage = {
   duration: string;
   destination: Pick<DestinationRecord, 'slug' | 'name' | 'city' | 'province' | 'image' | 'gallery'>;
   /** Additional Meeting Point fee per participant; added to the selected package price. */
-  meetingPoints: { id: string; name: string; pricePerPerson: number | null }[];
+  meetingPoints: { id: string; name: string; additionalFeePerParticipant: number | null }[];
   itinerary: DestinationRecord['itinerary'];
   inclusions: string[];
   exclusions: string[];
