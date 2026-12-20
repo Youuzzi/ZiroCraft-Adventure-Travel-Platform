@@ -46,7 +46,7 @@ Tabel ini adalah peta tanggung jawab logis, bukan kewajiban membuat satu package
 | Pricing | Paket, inclusions, Meeting Point, add-on, quotation, kalkulasi, dan price snapshot. |
 | Scheduling | Departure, availability, capacity, allocation/release, dan cancellation event/resolution. |
 | Booking | Booker, participant, Booking, Private Trip Request/Offer, customer cancellation request, dan Booking lifecycle. |
-| Payment | PaymentObligation, PaymentInstruction, provider adapter, recognized transaction, participant allocation ledger, exception, refund, dan payout. |
+| Payment | BookingPriceSnapshot, PaymentObligation, PaymentAttempt, verified PaymentTransaction, participant allocation ledger, exception, refund, dan payout. PaymentInstruction hanya legacy persistence. |
 | Operations | Manifest, TripExecution, execution checklist, dan Departure History. |
 | Crew | CrewProfile dan relasi roster administratif Departure; terpisah dari TeamMemberProfile CMS. |
 | Finance | Expense, adjustment, reconciliation, reporting, dan Finance evidence association sesuai scope V1. |
@@ -378,7 +378,7 @@ Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi 
 
 Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, CapacityAllocation, access grant, AuditEvent, dan OutboxMessage harus di-rollback. Checkout identitas tidak membuat upload atau evidence claim. Jangan memanggil email/payment provider sebelum commit.
 
-> Kontrak detail dan gerbang desain saat ini: [checkout dan identitas peserta Design V1](../runtime/RuntimeOperations.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
+> Kontrak detail dan gerbang desain saat ini: [checkout dan identitas peserta Design V1](../runtime/RuntimeOperations.md). Context checkout publik V1 terikat pada satu Departure (Open Trip maupun Private Trip katalog) dan participant_count; PrivateTripOffer bukan target checkout V1. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
 #### 4.2.2 Konfirmasi Booking dan manifest Departure
 
@@ -392,6 +392,8 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 
 Field peserta checkout, enkripsi/masking NIK, larangan foto KTP, kebijakan usia/WNI, dan kontrol pembacaan data sensitif dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) serta [Aturan Bisnis](../business/BusinessRules.md). Request/response dan validasi field dimiliki [Kontrak API](../api/APIContracts.md). Kontrak integrasi ini hanya menetapkan orkestrasi aplikasi Booking dan batas persistence peserta. Tidak ada identity service peserta, intake link, atau alur unggah bukti baru.
 #### 4.3 Private Trip Offer acceptance
+
+> Legacy/deferred; tidak diimplementasikan untuk NUN V1. Private Trip publik tidak membuat PrivateTripRequest/Offer dan tidak dikonversi dari Offer menjadi Booking.
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
 
@@ -682,17 +684,19 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 ### 7. Booking dan Private Trip
 
+> **Scope correction NUN V1:** Private Trip publik adalah produk katalog yang dipesan langsung melalui Booking standar, memakai Departure dan PricePackage dengan tier harga per peserta. Request/Offer flow yang dijelaskan pada bagian historis di bawah adalah legacy/deferred dan bukan dependency runtime V1. Permintaan tujuan khusus ditangani di luar sistem.
+
 | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Batas verifikasi utama |
 |---|---|---|---|---|
 | Membuat Booking Open Trip | Publik; product/Departure/package valid | Membuat Booking, record BookingParticipant dari checkout `participants[]`, snapshot, alokasi kapasitas, dan payment obligation | Satu product + satu Departure + `participantCount` + add-on perjalanan; atomik/idempoten | Race kursi terakhir, request duplikat, rollback |
 | Memvalidasi dan menyimpan form checkout peserta | Checkout publik; pembuatan Booking | Memvalidasi `participants[]` dan membuat satu BookingParticipant per orang dalam transaksi Booking | Satu form per peserta; seluruh field wajib lengkap termasuk NIK 16 digit; satu attestation tingkat Booker; tidak ada konfirmasi individual/token/link/OTP atau upload KTP | Ketidakcocokan jumlah, field wajib hilang, submission/idempotency duplikat, redaksi/enkripsi PII |
 | Membaca ringkasan Booking | Publik; cookie akses Booker yang valid | Mengembalikan ringkasan Booking minimum | Reference saja bukan otorisasi; tidak ada PII peserta yang tidak diperlukan | Cookie tidak valid/kedaluwarsa, enumeration, scope |
-| Membuat Private Trip Request dan grant akses | Publik | Menyimpan Request dan menerbitkan cookie `PublicPrivateTripRequestAccessGrant` | Request bukan Booking; grant hash-only, scope satu Request, maksimum 180 hari, tidak ada akun/OTP/link pelanggan | Idempotency duplikat, grant tidak bocor ke JSON/URL/log, revoke dan expiry |
-| Membaca Request/Offer Private Trip | Publik; cookie request-scoped valid | Membaca ringkasan Request dan Offer SENT yang customer-facing | Locator bukan credential; cookie wajib; tidak ada enumeration atau internal notes | Cookie hilang/expired/revoked, akses lintas Request, enumeration, Offer revision salah |
-| Menutup atau membatalkan Private Trip Request | Admin; `booking.private_trip.close` + fresh MFA step-up | Mengubah Request ke `CANCELLED` atau `CLOSED` sesuai transisi lifecycle; mencabut seluruh grant aktif dan mengubah seluruh Offer DRAFT/SENT menjadi WITHDRAWN | Reason, `expectedUpdatedAt`, Idempotency-Key, parent Request → grant → Offer lock; AuditEvent atomik; tidak membuat/mengubah Booking, Departure, PaymentObligation, atau CapacityAllocation | Target status/transisi invalid, grant revoke rollback, acceptance-vs-close race, replay, audit failure |
-| Membuat/merevisi/mengirim/menarik Private Trip Offer | Admin; permission Private Trip Offer | Membuat snapshot/revision atau menarik Offer DRAFT/SENT menjadi WITHDRAWN | SENT bersifat immutable; penarikan hanya mengubah lifecycle, tidak mengedit snapshot; perubahan material membuat revision baru | Revision, withdraw-vs-accept race, pengiriman data usang, audit |
-| Menerima Private Trip Offer | Penerima; request-scoped access terverifikasi dan checkout context untuk Offer yang sama | Mengubah Offer yang diterima menjadi Departure, Booking, allocation GROUP, dan payment obligation secara atomik | Satu Offer diterima per Request; satu Booking per Offer; urutan lock kanonis | Penerimaan bersamaan, replay, rollback pada setiap tahap |
-| Menolak/mengakhiri Offer | Penerima/sistem | Memperbarui lifecycle dan mempertahankan riwayat | Expiry/penolakan tidak boleh membuat Booking atau kapasitas | Penerimaan bersamaan dengan expiry |
+| Membuat Private Trip Request dan grant akses | Legacy/deferred — tidak digunakan pada NUN V1 | — | — | — |
+| Membaca Request/Offer Private Trip | Legacy/deferred — tidak digunakan pada NUN V1 | — | — | — |
+| Menutup atau membatalkan Private Trip Request | Legacy/deferred — tidak digunakan pada NUN V1 | — | — | — |
+| Membuat/merevisi/mengirim/menarik Private Trip Offer | Legacy/deferred — tidak digunakan pada NUN V1 | — | — | — |
+| Menerima Private Trip Offer | Legacy/deferred — tidak digunakan pada NUN V1 | — | — | — |
+| Menolak/mengakhiri Offer | Legacy/deferred — tidak digunakan pada NUN V1 | — | — | — |
 | Mencatat permintaan pembatalan Booking dari pelanggan | Admin; booking cancellation permission | Admin mencatat permintaan yang diterima melalui kanal resmi NUN | Tidak ada formulir/endpoint pembatalan publik; pencatatan tidak otomatis membatalkan Booking/melepas kapasitas/membuat Refund | Duplicate active request, invalid Booking scope, audit actor/time |
 | Meninjau permintaan pembatalan | Admin; permission review | Menyetujui/menolak untuk peserta terkait dengan aktor, alasan, dan snapshot policy | Hanya peserta target berubah state; peserta lain tetap aktif; jika seluruh peserta menjadi terminal, Booking.status tidak berubah otomatis; keputusan kapasitas dan refund tetap terpisah | Review bersamaan, keputusan duplikat, audit |
 | Mengakhiri Booking yang tidak dibayar | System worker | Menerapkan expiry transaksi provider untuk tahap `FULL`/`DEPOSIT`/`BALANCE` dan forfeiture peserta H-3 | Expiry mengikuti konfigurasi/response provider yang terverifikasi; tidak ada TTL lokal 15 menit dan tidak mengarang expiry bila provider tidak memberikannya. Setelah provider expiry dikonfirmasi melalui Get Status/callback dan tidak ada transaksi sukses sebelum expiry, Booking menjadi EXPIRED serta CapacityAllocation dilepas satu kali secara atomik. H-3 adalah deadline pelunasan peserta yang terpisah: peserta yang tidak melunasi paid-share sampai H-3 menjadi FORFEITED; slot dan seluruh paid-share peserta tersebut hangus tanpa refund, unpaid share tidak lagi ditagih, peserta lain tetap aktif bila kewajibannya terpenuhi. Callback terlambat direkonsiliasi memakai timestamp provider terautentikasi dan tidak mengaktifkan ulang Booking otomatis | Worker duplikat, provider tidak memberi expiry, provider status belum final, callback terlambat, H-3/provider expiry tertukar, alokasi peserta salah, tidak ada reaktivasi otomatis |
@@ -795,8 +799,8 @@ Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/
 | Catalog | Destination, TravelProduct, category, itinerary, facilities, requirements, dan safety notices | Public read hanya published revision; tidak membaca mutable draft. |
 | Pricing | Package, inclusion, MeetingPoint, add-on, quotation, dan price snapshot | Backend menjadi sumber harga; Booking menyimpan snapshot yang immutable. |
 | Scheduling | Departure, availability, CapacityAllocation, operator cancellation event/resolution | Tidak menulis Booking atau Payment secara langsung. |
-| Booking | Booker, participant, Booking, PrivateTripRequest, PrivateTripOffer, cancellation request, dan Booking history | Booking menjadi satu-satunya writer status Booking dan participant lifecycle. |
-| Payment | PaymentObligation, PaymentInstruction, provider transaction, participant allocation ledger, exception, Refund, dan payout | Provider transaction menjadi fakta pembayaran; alokasi peserta adalah ledger internal yang immutable. |
+| Booking | Booker, participant, Booking, cancellation request, Booking history; PrivateTripRequest/Offer hanya legacy/deferred persistence | Booking menjadi satu-satunya writer status Booking dan participant lifecycle. |
+| Payment | Booking Financial Snapshot, PaymentObligation, PaymentAttempt, provider PaymentTransaction, participant allocation ledger, exception, Refund, dan payout | PaymentAttempt mencatat percobaan; hanya PaymentTransaction terverifikasi menjadi fakta dana; alokasi peserta adalah ledger internal immutable. |
 | Operations | TripExecution, checklist, notes, dan Departure History | Tidak mengubah Booking, peserta, atau kapasitas secara langsung. |
 | Crew | CrewProfile dan DepartureCrewRosterEntry | Roster kru bersifat administratif; tidak menciptakan User, CrewAssignment, atau workflow availability. |
 | Finance | Expense, adjustment, reconciliation, dan typed evidence association | Finance membaca source facts yang telah diakui; tidak mengubah fakta sumber. |

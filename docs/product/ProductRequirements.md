@@ -101,12 +101,12 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Website publik | Beranda, Tentang, Layanan, Kontak, navigasi, Header/Footer, kebijakan, FAQ, galeri/portofolio, media, metadata SEO | V1 | Konten terstruktur dikelola melalui CMS; hanya konten terbit yang ditampilkan. |
 | CMS | Halaman terstruktur, SiteConfiguration, FAQ, galeri, navigasi, Header/Footer, media, profil tim/pemandu | V1 | Template tetap; draf/terbit, preview, revision, dan snapshot publikasi. Bukan page builder. |
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan. |
-| Produk perjalanan | Katalog dan detail Open Trip/Private Trip | V1 | Model partisipasi terpisah dari format/pengalaman perjalanan. |
+| Produk perjalanan | Katalog dan detail Open Trip/Private Trip | V1 | Private Trip katalog publik dapat dipesan langsung mulai satu peserta dengan tier harga per peserta yang dikonfigurasi Admin; permintaan tujuan khusus di luar katalog ditangani langsung oleh NUN di luar sistem. Tidak ada Request/Offer workflow V1. |
 | Format/pengalaman | Camping dan One Day Trip | V1 | One Day Trip adalah satu-satunya nama resmi format perjalanan satu hari. |
 | Harga | Paket, biaya tambahan Meeting Point, Add-on opsional, dan snapshot harga | V1 | Harga paket + biaya Meeting Point + Add-on yang dipilih; Add-on boleh tidak dipilih. Satuan Add-on: per peserta, per Booking, per unit, atau per guide; kuantitas divalidasi sesuai satuan dan batas Admin. Add-on harus tersedia untuk paket/Departure. Snapshot membekukan unit, kuantitas, harga satuan, dan subtotal. Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. |
 | Jadwal | Departure, status, kuota, ketersediaan | V1 | Alokasi kapasitas aman dan atomik. |
 | Pemesanan | Booker tamu, peserta individual, referensi, status, pembatalan, kedaluwarsa | V1 | Tidak mewajibkan akun pelanggan; setiap peserta memiliki record sendiri. |
-| Pembayaran | PaymentObligation, Midtrans, callback/Get Status, exception, rekonsiliasi, refund | V1 | Pilihan FULL 100% atau DP tepat 50% dan satu pelunasan; tidak ada unggah bukti pembayaran pelanggan NUN. |
+| Pembayaran | Booking Financial Snapshot immutable, PaymentObligation, PaymentAttempt, Midtrans Snap, callback/Get Status, PaymentTransaction, exception, rekonsiliasi, refund | V1 | Pilihan FULL 100% atau DP tepat 50% dan satu pelunasan; PaymentAttempt terpisah dari fakta PaymentTransaction; tidak ada unggah bukti pembayaran pelanggan NUN. |
 | Notifikasi | Notifikasi portal dan email | V1 terbatas | Otomatisasi WhatsApp ditunda; koordinasi NUN melalui WhatsApp/telepon dilakukan manual. |
 | Portal Admin | Login, dashboard, dan menu berbasis izin | V1 | Satu aplikasi internal; otorisasi selalu ditegakkan backend. |
 | Finance | Pemasukan, biaya dasar, rekonsiliasi, dan rekap | V1 terbatas | Pencatatan operasional; bukan ERP, general ledger, atau akuntansi penuh. |

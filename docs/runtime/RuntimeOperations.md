@@ -64,13 +64,13 @@ Controller tetap tipis: membaca DTO, menjalankan guard tingkat request, memanggi
 
 Endpoint kanonis: `POST /public/checkout/contexts`.
 
-- Terima tepat satu typed target: `departureId` untuk Open Trip atau `privateTripOfferId` untuk penerimaan Private Trip Offer.
+- Terima tepat satu typed target `departureId` untuk Open Trip atau Private Trip katalog publik. privateTripOfferId bukan target checkout V1.
 - Terima `participantCount` immutable dan jenis checkout.
-- Validasi target memenuhi syarat dan terlihat untuk checkout publik; penerimaan Private Trip juga memerlukan akses penerima Offer yang telah diverifikasi.
+- Validasi Departure, product, PricePackage, publikasi, booking window, dan participantCount untuk kedua jenis produk. Request/Offer grant tidak digunakan pada V1.
 - Buat satu context dan tepat sebanyak `participantCount` participant slot dalam satu transaksi.
 - Ikat context pada satu target dan jumlah peserta. Perubahan salah satunya mengharuskan context lama dicabut/kedaluwarsa dan context baru dibuat.
 - Simpan credential context opaque hanya pada cookie host-only, Secure, HttpOnly. Jangan pernah mengembalikan cookie secret dalam JSON, URL, log, analytics, atau client storage.
-- Context ID dan slot ID adalah identifier, bukan credential. Open Trip context creation tanpa cookie context sebelumnya adalah origin-only bootstrap; response menetapkan cookie dan mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip Offer context creation harus memakai `PublicPrivateTripRequestAccessGrant` + `X-CSRF-Token` Request grant. Mutasi berikutnya wajib cookie binding + `X-CSRF-Token` capability yang sesuai + exact Origin/Referer.
+- Context ID dan slot ID adalah identifier, bukan credential. Open Trip dan Private Trip katalog publik menggunakan origin-only bootstrap; response menetapkan cookie dan mengembalikan csrfToken no-store yang terikat pada cookie context. Mutasi berikutnya wajib cookie binding + X-CSRF-Token capability yang sesuai + exact Origin/Referer.
 - Terapkan rate limit dan kontrol penyalahgunaan dengan kombinasi IP, context, dan target yang sesuai tanpa mencatat data identitas mentah.
 
 #### 4.2 State context
@@ -127,7 +127,7 @@ Restricted Evidence tetap merupakan domain generik terpisah untuk kebutuhan inst
 
 ### 7. Use case pembuatan Booking
 
-#### 7.1 Open Trip
+#### 7.1 Open Trip dan Private Trip katalog publik
 
 Endpoint kanonis: `POST /public/bookings`.
 
@@ -149,6 +149,10 @@ Dalam transaksi:
 
 #### 7.2 Penerimaan Private Trip Offer
 
+> Legacy/deferred; tidak digunakan pada NUN V1. Private Trip katalog publik langsung masuk Booking menggunakan PricePackage/tier per peserta. Konsultasi tujuan khusus dilakukan di luar sistem. Jangan mengaktifkan Request/Offer conversion atau mengalokasikan kapasitas melalui Offer pada V1.
+
+<!-- Legacy contract retained below for historical schema/reference only. -->
+
 Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 - Wajibkan `PublicPrivateTripRequestAccessGrant` penerima Offer yang valid, `X-CSRF-Token` yang terikat pada grant tersebut, exact Origin/Referer, dan checkout context yang terikat pada Offer yang sama. Token diambil dari create Request response atau `GET /public/private-trip-requests/current` no-store.
@@ -157,11 +161,24 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Validasi Offer/Request/recipient/expiry, buat atau tetapkan Departure, buat Booking/peserta/snapshot/alokasi kapasitas GROUP/PaymentObligation, cabut Request grant, dan transisikan Offer/Request secara atomik. Tidak ada upload/claim identity evidence atau payment proof dari browser.
 - Satu Request hanya boleh memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Transaksi gagal tidak boleh meninggalkan konversi parsial.
 
-#### 7.3 Payment plan
+### 7.3 Pembayaran
+
+#### 7.3.1 Booking snapshot, PaymentAttempt, dan Midtrans Snap
+
+- Booking transaction menyimpan BookingPriceSnapshot immutable dan PaymentObligation agregat dalam transaksi bisnis yang sama; PaymentObligation.amount_due harus sama dengan snapshot.grand_total.
+- PaymentAttempt dibuat setelah Booking/obligation siap dibayar. Backend menghitung amount dari snapshot/payment stage; client tidak dapat mengirim nominal otoritatif.
+- Setiap PaymentAttempt mempunyai order_id unik. Attempt yang PENDING/UNKNOWN tidak boleh diduplikasi; retry hanya setelah status sebelumnya terminal atau direkonsiliasi melalui Midtrans Get Status.
+- Backend meminta transaksi Snap kepada Midtrans, menyimpan reference/status/expiry dan data display yang diizinkan, lalu mengembalikan Snap token kepada frontend melalui no-store response. Token hanya boleh diakses oleh grant Booking terkait; server credentials tidak pernah masuk browser.
+- Notification endpoint menerima HTTPS machine-to-machine webhook, memverifikasi signature dan seluruh identitas/nominal transaksi, lalu menyimpan event idempotency dan menjalankan transisi PaymentAttempt/PaymentTransaction secara synchronous dalam satu transaksi database atomik sebelum ACK. Duplicate webhook menjadi no-op; conflicting duplicate/out-of-order status memicu Get Status reconciliation. Tidak diperlukan dedicated worker untuk V1.
+- PaymentTransaction hanya dibuat satu kali untuk stage yang cocok dan status provider sukses yang diakui. Mismatch, payment late, duplicate success, cancellation/reversal, atau event untuk Booking yang tidak eligible masuk PaymentException/reconciliation.
+- Get Status dipakai untuk callback hilang, state ambigu, expiry, atau out-of-order. Rekonsiliasi dilakukan melalui operasi Admin atau command terkontrol; tidak membuat PaymentTransaction kedua dan seluruh perubahan status/exception memiliki audit serta correlation reference.
+- Jangan simpan raw provider payload, Server Key, Signature Secret Key, atau token di log. Jika Snap token harus dipersistenkan agar attempt dapat dilanjutkan, lindungi sebagai data sementara yang sensitif dan batasi akses/retensinya.
+
+#### 7.3.2 Payment plan
 
 - `FULL`: satu pembayaran penuh sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.5.
-- `DEPOSIT_AND_BALANCE`: satu pembayaran awal sesuai rasio [Aturan Bisnis](../business/BusinessRules.md) §12.2.5, lalu satu pembayaran akhir seluruh sisa kewajiban.
-- Open Trip dan Private Trip mendukung kedua pilihan.
+- `DEPOSIT_AND_BALANCE`: satu pembayaran awal berupa DP tepat 50%, dihitung backend, lalu satu pembayaran akhir seluruh sisa kewajiban.
+- Open Trip dan Private Trip katalog publik mendukung kedua pilihan.
 - Tidak ada cicilan tahap ketiga.
 - Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
 - Deadline pelunasan sisa kewajiban mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal yang di-hardcode. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
@@ -169,10 +186,10 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 #### 7.4 Expiry instruksi pembayaran dan rekonsiliasi pembayaran terlambat
 
 - Expiry transaksi ditetapkan dari konfigurasi/response Midtrans yang benar-benar terverifikasi setelah merchant onboarding. Server menyimpan fakta expiry provider; browser hanya menampilkan `providerExpiresAt` bila tersedia dan tidak membuat countdown/deadline lokal pengganti.
-- Terapkan perilaku yang sama untuk Open Trip publik dan penerimaan Private Trip Offer publik, tanpa membedakan format perjalanan.
-- Simpan expiry provider yang diverifikasi pada target additive `PaymentInstruction.provider_expires_at` dan tampilkan sebagai `providerExpiresAt` bila tersedia pada response API payment-instructions. Kolom legacy `valid_until` bukan sumber kebenaran expiry Midtrans. Nilai expiry berasal dari konfigurasi/response provider, bukan dihitung dengan TTL lokal.
+- Terapkan perilaku yang sama untuk Open Trip dan Private Trip katalog publik, tanpa membedakan format perjalanan.
+- Simpan expiry provider yang diverifikasi pada `PaymentAttempt.provider_expires_at` dan tampilkan sebagai `providerExpiresAt` bila tersedia pada response API payment-instructions. Kolom legacy `payment_instructions.valid_until` bukan sumber kebenaran expiry Midtrans. Nilai expiry berasal dari konfigurasi/response provider, bukan dihitung dengan TTL lokal.
 - Instruksi `BALANCE` mengikuti expiry Midtrans yang dikonfigurasi dan diverifikasi dengan cara yang sama seperti instruksi awal. Business deadline pelunasan sesuai [Aturan Bisnis](../business/BusinessRules.md) §12.2.9 adalah aturan terpisah, bukan TTL transaksi provider.
-- Saat callback Midtrans tervalidasi atau rekonsiliasi Get Status yang diotorisasi membuktikan transaksi telah expired, jalankan satu use case transaksional dengan urutan lock kanonis: ubah Booking `PENDING_PAYMENT` → `EXPIRED`, CapacityAllocation aktif `ACTIVE` → `RELEASED`, dan PaymentInstruction awal aktif `ACTIVE` → `REVOKED`; status PaymentObligation tetap diturunkan dari transaksi yang diakui. Ini adalah state schema yang sudah ada; jangan menambahkan status PaymentInstruction `EXPIRED` yang tidak didukung. Simpan transisi/outbox secara atomik dan buat callback/reconciliation race idempoten.
+- Saat callback Midtrans tervalidasi atau rekonsiliasi Get Status yang diotorisasi membuktikan transaksi telah expired, jalankan satu use case transaksional dengan urutan lock kanonis: ubah Booking `PENDING_PAYMENT` → `EXPIRED`, CapacityAllocation aktif `ACTIVE` → `RELEASED`, dan tandai PaymentAttempt terminal sesuai status provider yang terverifikasi; tidak ada PaymentAttempt payable aktif untuk stage tersebut. Status PaymentObligation tetap diturunkan dari PaymentTransaction yang diakui. Simpan transisi/outbox secara atomik dan buat callback/reconciliation race idempoten.
 - Callback yang diterima setelah expiry provider tidak otomatis berarti pembayaran terlambat: bandingkan timestamp transaksi provider yang terautentikasi dengan `provider_expires_at` yang diverifikasi. Pembayaran yang terbukti berhasil sebelum expiry tidak diklasifikasikan terlambat hanya karena webhook tertunda; rekonsiliasi tetap memeriksa status provider dan state Booking/kapasitas saat ini. Jika expiry telah melepas kapasitas, tidak ada reaktivasi atau reacquisition otomatis; pemulihan hanya melalui keputusan Admin yang diaudit setelah pemeriksaan kapasitas. `transferredAt` dari pelanggan dan jam browser bukan bukti provider yang otoritatif.
 - Untuk status callback yang hilang, ambigu, atau out-of-order, backend melakukan Get Status API server-to-server dengan credential Midtrans dan mencocokkan merchant/environment, order/transaction ID, amount, currency, serta status. Admin hanya dapat menjalankan rekonsiliasi terbatas bila diberi permission, reason, idempotency, dan audit; ini bukan verifikasi rutin atau penerimaan manual berdasarkan klaim pelanggan. Pemulihan kapasitas/Booking hanya melalui operasi terotorisasi dan tidak boleh menjual melebihi kapasitas. Jangan menjual melebihi kapasitas atau mengambil kapasitas secara otomatis.
 - **Mekanisme V1 tanpa payment-expiry worker:** callback provider tervalidasi memicu pemeriksaan status dan transisi expiry bila provider mengonfirmasi expired. Jika callback tidak diterima atau status ambigu, Admin melakukan rekonsiliasi Get Status secara terotorisasi dan diaudit. Tidak ada scheduler/polling worker khusus untuk expiry Booking pada V1. Selama expiry belum dapat diverifikasi, Booking dan alokasi kapasitas tidak dilepas berdasarkan jam lokal; status tetap menunggu rekonsiliasi. Ini menghindari worker baru dan TTL buatan, dengan konsekuensi kapasitas dapat tertahan sampai callback atau rekonsiliasi Admin.

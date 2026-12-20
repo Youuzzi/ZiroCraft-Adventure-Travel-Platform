@@ -111,7 +111,7 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PricePackage | Paket harga standar publik untuk TravelProduct dengan aturan harga per peserta/per rombongan; quotation khusus dikelola Booking sebagai PrivateTripOffer |
+| PricePackage | Paket harga standar publik untuk TravelProduct; Open Trip memakai harga per peserta dan Private Trip katalog publik memakai tier harga per peserta berdasarkan jumlah peserta. PrivateTripOffer quotation adalah legacy/deferred. |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
 | PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga paket |
 | AddOn | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan |
@@ -119,7 +119,7 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga standar dibekukan ke BookingPriceSnapshot, sedangkan quotation khusus Private Trip disimpan melalui PrivateTripOffer dan PrivateTripOfferLine yang bertipe. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
+V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga publik Open Trip dan Private Trip katalog dibekukan ke BookingPriceSnapshot. PrivateTripOffer/PrivateTripOfferLine adalah legacy/deferred dan bukan jalur harga V1. Harga per peserta dihitung dari paket/tier yang dipilih + biaya Meeting Point per peserta + Add-on terpilih sesuai unit Add-on yang telah disahkan. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
 
 AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Pricing unit yang disetujui: PER_PARTICIPANT, PER_BOOKING, PER_UNIT, dan PER_GUIDE. PER_PARTICIPANT memakai jumlah peserta yang membutuhkan layanan (0..participantCount), PER_BOOKING memakai quantity 1, sedangkan PER_UNIT/PER_GUIDE mengikuti batas minimum/maksimum Admin. Customer tidak perlu memilih identitas peserta tertentu untuk Add-on per peserta. Hanya Add-on terpilih dengan ketersediaan valid yang menjadi BookingAddOn. BookingPriceSnapshot/lines membekukan Add-on, nama, pricing unit, quantity, unit amount, currency, dan subtotal. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan komersial dan snapshot transaksi. V1 tidak menambahkan inventory, stock, atau fulfillment subsystem.
 
@@ -140,10 +140,10 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | Booker | Data kontak pemesan tamu; bukan akun login |
-| PrivateTripRequest | Permintaan perjalanan privat sebelum menjadi pemesanan resmi |
-| PrivateTripOffer | Revisi penawaran harga/line, terms, jadwal yang ditawarkan, Meeting Point reference+snapshot, dan itinerary khusus snapshot dengan masa berlaku |
-| PublicPrivateTripRequestAccessGrant | Persistence migrasi capability akses publik milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
-| PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
+| PrivateTripRequest | Legacy/deferred persistence; bukan workflow Private Trip NUN V1. Permintaan tujuan khusus ditangani di luar sistem. |
+| PrivateTripOffer | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1. |
+| PublicPrivateTripRequestAccessGrant | Legacy/deferred persistence; tidak diterbitkan pada customer journey NUN V1. |
+| PrivateTripOfferLine | Legacy/deferred persistence; bukan rincian harga Booking Private Trip katalog publik V1. |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
 | BookingParticipant | Data peserta yang terikat pada Booking |
@@ -154,14 +154,15 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | BookingStatusHistory | Riwayat transisi status pemesanan |
 | IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; primitive infrastruktur yang dipakai Booking, Payment, dan worker |
 
-Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sumber harga (PricePackage publik atau PrivateTripOffer khusus), satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih add-on. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Kebutuhan field peserta dibatasi pada data yang benar-benar diperlukan untuk kontak, operasional, dan keselamatan. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
+Booking V1 memiliki satu produk perjalanan utama, satu Departure, satu paket publik yang dipilih, satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih Add-on terpilih. Produk Private Trip katalog publik memakai PricePackage dengan tier harga per peserta sesuai jumlah peserta; tidak menggunakan PrivateTripOffer. PrivateTripRequest/Offer yang masih tersimpan pada schema adalah legacy/deferred dan tidak mengaktifkan workflow tersebut pada NUN V1. Booker dan peserta adalah data berbeda: satu pemesan dapat mendaftarkan banyak peserta, dan pemesan tidak harus menjadi peserta. Pembelian beberapa produk perjalanan utama dalam satu Booking ditunda.
 
 ### Payment
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
-| PaymentInstruction | Instruksi transfer, rekening tujuan, nominal, dan masa berlaku |
+| PaymentObligation | Satu kewajiban pembayaran agregat untuk total Booking resmi, bersumber dari grand total BookingPriceSnapshot; tidak membuat kewajiban atau transaksi provider individual per peserta; paid-share dan status peserta diturunkan dari ledger alokasi internal |
+| PaymentAttempt | Satu upaya transaksi Midtrans untuk satu PaymentObligation dan payment stage; memiliki order reference unik, nominal/currency server-calculated, status provider, dan expiry bila tersedia. Attempt berbeda dari fakta dana yang diakui. |
+| PaymentInstruction | Legacy/general payment instruction persistence; tidak menjadi bukti pembayaran dan perlu direkonsiliasi terhadap PaymentAttempt sebelum runtime Midtrans diaktifkan. |
 | PaymentSubmission | Generic manual-payment extension untuk instalasi yang mengaktifkannya; bukan alur NUN V1 Midtrans dan tidak menerima customer receipt upload pada instalasi NUN |
 | PaymentTransaction | Fakta pembayaran agregat yang telah diakui setelah verifikasi atau konfirmasi penyedia |
 | PaymentTransactionParticipantAllocation | Ledger immutable yang mengalokasikan nominal setiap transaksi agregat kepada peserta berdasarkan snapshot harga dan tahap pembayaran; tidak mengidentifikasi pengirim dana |
@@ -179,7 +180,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure, tepat satu sum
 | RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
 | RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
 
-Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation dan settlement provider tetap agregat per Booking; setiap PaymentTransaction yang diakui menghasilkan alokasi internal immutable per peserta. Adjustment hanya boleh berupa batch zero-sum yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund peserta hanya dapat memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
+BookingPriceSnapshot immutable adalah sumber komersial untuk PaymentObligation. PaymentAttempt merekam setiap permintaan/percobaan pembayaran provider dan tidak pernah dianggap sebagai uang yang diterima. PaymentTransaction adalah fakta dana yang berhasil diverifikasi dan harus terikat pada PaymentAttempt yang tepat. Retry membuat PaymentAttempt baru dengan order reference baru; attempt pending/unknown tidak boleh diduplikasi sebagai transaksi payable. Webhook Midtrans diproses secara signature-verified, idempoten, dan direkonsiliasi melalui Get Status saat ambigu atau tidak berurutan. Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation dan settlement provider tetap agregat per Booking; setiap PaymentTransaction yang diakui menghasilkan alokasi internal immutable per peserta. Adjustment hanya boleh berupa batch zero-sum yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund peserta hanya dapat memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
 
 ### Operations dan Kru
 
@@ -288,8 +289,8 @@ PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasi
 Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.md) adalah satu-satunya sumber kebijakan NUN. Dokumen ini hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
 
 - Open Trip dan Private Trip tetap merupakan model partisipasi yang berbeda dari format pengalaman seperti Camping dan One Day Trip.
-- Satu Booking memiliki satu produk utama, satu Departure, satu sumber harga (PricePackage atau PrivateTripOffer), satu PaymentObligation agregat, banyak BookingParticipant, dan snapshot transaksi yang immutable.
-- PrivateTripRequest/Offer bukan Booking dan tidak menahan kapasitas. Penerimaan Offer mengonversi Request menjadi Booking dengan satu GROUP allocation.
+- Satu Booking V1 memiliki satu produk utama, satu Departure, satu PricePackage publik, satu BookingPriceSnapshot, satu PaymentObligation agregat, dan banyak BookingParticipant. PrivateTripOffer adalah legacy/deferred, bukan sumber harga Booking V1.
+- PrivateTripRequest/Offer adalah legacy/deferred dan tidak menahan kapasitas pada V1. Private Trip katalog publik membuat Booking langsung melalui Departure dan PricePackage, lalu memakai aturan capacity allocation standar; tidak ada Offer conversion.
 - Pembayaran provider dan PaymentObligation tetap agregat per Booking. Atribusi paid-share, remaining balance, refund, dan forfeiture per peserta direpresentasikan melalui ledger internal immutable, bukan transaksi provider per peserta.
 - Manifest adalah read model dari Booking dan CapacityAllocation yang eligible; bukan aggregate attendance/check-in. PRE_TRIP coordination tetap di luar Core V1.
 - CrewProfile/DepartureCrewRosterEntry adalah data operasional kru; TeamMemberProfile adalah konten publik CMS. Keduanya tidak boleh digabung.
@@ -317,7 +318,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 | Penerimaan Private Trip Offer | Booking; Scheduling dan Payment melalui command port | Request/Offer, Departure, Booking, peserta, Offer snapshot, GROUP allocation, PaymentObligation, access grant, history, audit, Outbox, dan grant revocation |
 | Booking reschedule | Booking orchestrator; Scheduling mengelola allocation/counter | Booking.departure_id, allocation lama RELEASED, allocation baru ACTIVE, counter asal/tujuan, dan history dalam satu transaction context |
 | Pengakuan pembayaran | Payment; Booking transition melalui command port | Provider fact tervalidasi, PaymentTransaction agregat, ledger alokasi peserta, PaymentObligation, Booking confirmation bila syarat terpenuhi, history, audit, dan Outbox |
-| Expiry instruksi awal | Booking/Payment sesuai ownership worker | Booking EXPIRED, allocation/counter release, PaymentInstruction REVOKED, history, audit, dan Outbox; tidak ada auto-reactivation setelah late payment |
+| Expiry transaksi awal | Booking/Payment melalui callback atau rekonsiliasi terotorisasi | Booking EXPIRED, allocation/counter release, PaymentAttempt terminal sesuai status provider, history, audit, dan Outbox; tidak ada auto-reactivation setelah late payment |
 | Pembatalan peserta dan refund | Booking mengelola participant/cancellation; Payment mengelola Refund/payout | Participant state dan collectible balance berubah sesuai keputusan; paid-share dihitung dari ledger; Refund hanya dari sumber dana peserta; gross PaymentObligation dan transaksi historis tidak ditulis ulang |
 | Pembatalan Departure oleh NUN | Scheduling orchestrator; Booking dan Payment melalui command port | Departure event/resolution/allocation, Booking cancellation atau reschedule, BookingStatusHistory, dan Refund yang relevan; payout setelah commit |
 | TripExecution complete/abort | Operations orchestrator; Scheduling dan Booking melalui command port bila diperlukan | TripExecution dan Departure terminal konsisten; ABORTED tidak membuat remedy/refund/reschedule otomatis atau mengubah allocation; History difinalisasi Admin terpisah |
@@ -367,6 +368,8 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai payment plan dan policy Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
 #### 2.3 PaymentObligation
+
+
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan Aturan Bisnis §12.2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
 - Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
@@ -377,6 +380,11 @@ Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - PAID terminal.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
 - Status harus direkonsiliasi dari PaymentTransactions dalam transaksi yang sama.
+
+
+#### 2.3.1 PaymentAttempt
+
+PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu payment stage. Attempt mempunyai provider order reference unik, nominal/currency yang dihitung backend, status provider, dan provider expiry bila tersedia. Attempt dapat berulang setelah attempt sebelumnya terminal atau statusnya direkonsiliasi; attempt PENDING/UNKNOWN tidak boleh diduplikasi. PaymentAttempt bukan fakta dana diterima dan tidak menggantikan PaymentTransaction.
 
 #### 2.4 PaymentInstruction
 Allowlist: ACTIVE, SUPERSEDED, REVOKED.
@@ -400,6 +408,8 @@ Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capab
 Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5 dan §12.2.9. Tidak ada cicilan tahap ketiga.
 
 #### 2.8 PrivateTripRequest
+
+> Seluruh state machine Request/Offer berikut adalah legacy/deferred persistence, bukan lifecycle NUN V1. Private Trip katalog publik memakai PricePackage tier dan Booking langsung.
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
 - SUBMITTED → UNDER_REVIEW atau CLOSED.
 - UNDER_REVIEW → OFFERED, CANCELLED, atau CLOSED.
@@ -433,7 +443,7 @@ Allowlist: ACTIVE, RELEASED.
 - ACTIVE → RELEASED hanya melalui operasi Scheduling yang sah dan idempoten, misalnya cancellation atau reschedule; perubahan status dan penghitung capacity berada dalam transaksi yang sama.
 - Maksimal satu allocation ACTIVE per Booking. `allocation_sequence` bernilai 1 untuk alokasi awal dan 2 untuk satu kali reschedule; tidak ada sequence ketiga.
 - Allocation ACTIVE wajib menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED boleh mempertahankan Departure historis setelah reschedule. `capacity_units` dan `participant_count` adalah snapshot; perubahan status peserta CANCELLED/FORFEITED tidak mengubahnya otomatis.
-- Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest tidak menahan kapasitas; allocation GROUP dibuat saat Offer diterima dan Booking dikonversi atomik.
+- Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest/Offer bukan alur V1; Private Trip katalog publik memakai allocation normal pada Booking standar.
 
 #### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
 - Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
@@ -661,7 +671,7 @@ Keputusan bisnis CONFIRMED, nilai konfigurasi, dan informasi onboarding dikelola
 
 ### 6. Invariant model pembayaran
 
-PaymentObligation dan settlement provider tetap agregat per Booking. Setiap PaymentTransaction yang diakui dapat memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada Aturan Bisnis, bukan diulang pada katalog lifecycle ini.
+BookingPriceSnapshot immutable adalah sumber komersial untuk PaymentObligation. PaymentAttempt merupakan jejak setiap attempt provider dan dapat berulang pada satu stage, tetapi hanya satu PaymentTransaction yang diakui per stage. Setiap PaymentTransaction yang diakui memiliki ledger alokasi nominal internal immutable per BookingParticipant; ledger ini menjadi dasar perhitungan paid-share, remaining amount, refund ceiling, dan forfeiture, tetapi tidak mengidentifikasi pengirim dana. Refund peserta hanya boleh memakai sumber transaksi yang memiliki alokasi untuk peserta yang sama. Tidak ada transaksi provider atau PaymentObligation individual per peserta. Nilai DP, deadline, refund schedule, dan konsekuensi komersial tetap ditentukan pada Aturan Bisnis, bukan diulang pada katalog lifecycle ini.
 
 ## Aturan Transaksi dan Konsistensi
 
@@ -721,7 +731,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 12. PaymentExceptionReturnPayoutAttempt rows, urut UUID menaik bila transfer RETURN_FUNDS sedang difinalisasi.
 13. PaymentExceptionResolution rows yang sudah ada, bila resolusi sedang ditinjau/dikoreksi; row baru bersifat append-only.
 14. PaymentSubmission (hanya generic manual-payment extension).
-15. PaymentInstruction/provider-reference claim, bila use case memvalidasi atau mengakui instruksi provider.
+15. PaymentAttempt/provider-order claim, bila use case memvalidasi atau mengakui upaya transaksi provider.
 16. PaymentTransaction, urut UUID menaik bila lebih dari satu.
 17. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
 18. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
@@ -759,11 +769,13 @@ Pembuatan Legal Hold wajib mengunci semua RetentionSubject target dalam urutan U
 
 Setiap module hanya menulis tabel milik domainnya. Orchestrator boleh mengoordinasikan beberapa module dalam satu TransactionRunner/connection, tetapi perubahan ke tabel module lain wajib melalui application command port milik module tersebut; query lintas module menggunakan query port/read contract. Jangan menggunakan repository/Prisma model module lain untuk direct table write. Command ports menerima transaction context yang sama sehingga atomicity tidak berubah menjadi beberapa commit. Outbox/event dipakai untuk efek setelah commit seperti payout, notifikasi, dan sinkronisasi resolution.
 
-Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant (untuk verifikasi/revoke grant) → PrivateTripOffer → Departure → PublicCheckoutContext/CheckoutParticipantSlots → Booking → CapacityAllocation → BookingParticipant rows → PaymentObligation. Create/revise/send/supersede/withdraw/accept/decline/expiry dan close Request harus mengunci parent Request terlebih dahulu, lalu grant (bila ada untuk public capability), lalu Offer agar revision mutation, acceptance, expiry, dan closure memiliki urutan konsisten. Admin withdraw memindahkan Offer DRAFT atau SENT ke WITHDRAWN tanpa mengubah snapshot; close/cancel Request juga memindahkan seluruh revision DRAFT/SENT miliknya ke WITHDRAWN dalam transaksi yang sama. Grant Request yang dicabut pada penutupan/konversi harus dikunci setelah parent Request dan sebelum Offer/Departure. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
+> **Legacy/deferred — bukan workflow NUN V1.** Urutan berikut dipertahankan hanya sebagai referensi persistence historis; jangan implementasikan sebagai jalur Private Trip katalog.
+>
+> Konversi PrivateTripOffer adalah satu-satunya alur yang memakai urutan khusus: IdempotencyRecord (jika digunakan) → PrivateTripRequest → PublicPrivateTripRequestAccessGrant (untuk verifikasi/revoke grant) → PrivateTripOffer → Departure → PublicCheckoutContext/CheckoutParticipantSlots → Booking → CapacityAllocation → BookingParticipant rows → PaymentObligation. Create/revise/send/supersede/withdraw/accept/decline/expiry dan close Request harus mengunci parent Request terlebih dahulu, lalu grant (bila ada untuk public capability), lalu Offer agar revision mutation, acceptance, expiry, dan closure memiliki urutan konsisten. Admin withdraw memindahkan Offer DRAFT atau SENT ke WITHDRAWN tanpa mengubah snapshot; close/cancel Request juga memindahkan seluruh revision DRAFT/SENT miliknya ke WITHDRAWN dalam transaksi yang sama. Grant Request yang dicabut pada penutupan/konversi harus dikunci setelah parent Request dan sebelum Offer/Departure. Tidak ada alur lain yang boleh mengunci PrivateTripOffer setelah mengunci Departure atau Booking. Dengan demikian tidak terbentuk siklus lock balik antara konversi quotation dan use case Booking lainnya. PublicCheckoutContext dan CheckoutParticipantSlot hanya dikunci saat finalisasi checkout. Tidak ada upload intent identitas atau upload KTP yang mengunci checkout context. Penguncian MediaAssetUploadIntent, MediaAsset, dan resource tujuan mengikuti kontrak Media terpisah serta tidak boleh membalik urutan lock Departure/Booking; cleanup media tidak boleh mengambil lock parent setelah mengunci objek upload.
 
 - Pembatalan dan reschedule membaca departure_id Booking tanpa lock terlebih dahulu, mengunci Departure terkait, lalu Booking, CapacityAllocation, BookingParticipant yang terlibat, dan BookingCancellationRequest sesuai scope/urutan kanonis sebelum memvalidasi ulang departure_id. Jika departure berubah sebelum lock diperoleh, ulangi transaksi secara aman.
 - Reschedule membaca Departure asal tanpa lock, lalu mengunci Departure asal dan tujuan dalam urutan UUID menaik, kemudian Booking dan CapacityAllocation; setelah lock diperoleh, validasi ulang `bookings.departure_id` dan allocation ACTIVE agar tidak memakai sumber stale.
-- Pengakuan pembayaran Midtrans yang dapat mengubah Booking menjadi CONFIRMED mengklaim provider-event IdempotencyRecord terlebih dahulu, membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentInstruction/provider-reference claim → PaymentTransaction → PaymentTransactionParticipantAllocation rows dalam urutan peserta yang stabil. PaymentSubmission tidak menjadi source/lock pada NUN V1. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
+- Pengakuan pembayaran Midtrans yang dapat mengubah Booking menjadi CONFIRMED mengklaim provider-event IdempotencyRecord terlebih dahulu, membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentAttempt/provider-order claim → PaymentTransaction → PaymentTransactionParticipantAllocation rows dalam urutan peserta yang stabil. PaymentSubmission tidak menjadi source/lock pada NUN V1. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
 - Konfirmasi Booking, penulisan roster kru Departure, pembaruan jadwal Departure, dan finalisasi history mengunci Departure sebelum row turunan yang berada dalam scope-nya. Konfirmasi Booking tidak mengunci Booking sebelum Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for roster kru sederhana V1.
 - Awal TripExecution mengunci Departure dan membuat TripExecution; proses ini tidak mengunci atau memvalidasi Preparation PRE_TRIP dan tidak menyalin row roster kru.
@@ -846,7 +858,7 @@ Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkrip
 #### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim IdempotencyRecord.
-2. Untuk Open Trip, kunci Departure. Untuk Private Trip, gunakan urutan khusus PrivateTripRequest → PrivateTripOffer → Departure.
+2. Untuk Open Trip maupun Private Trip katalog publik, kunci Departure dan PricePackage dalam urutan kanonis; urutan khusus PrivateTripRequest → PrivateTripOffer hanya legacy/deferred dan tidak digunakan pada NUN V1.
 3. Kunci PublicCheckoutContext dan validasi cookie credential, target, status/expiry/count, serta membership seluruh slot peserta. Tidak ada row upload KTP atau pemanggilan storage/scanner.
 4. Revalidasi status Departure/Offer, booking window, package, Meeting Point, participant count, refund-policy snapshot requirement, dan kapasitas.
 5. Hitung ulang harga dari data server yang konsisten.
@@ -878,6 +890,8 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga paket dan biaya Meeting Point dihitung per peserta; Add-on hanya masuk ke snapshot jika dipilih dan mengikuti unit/quantity yang telah disahkan. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
 ### 5. Private Trip: request, quotation, acceptance
+
+> Legacy/deferred. Tidak ada Request/Offer/acceptance/conversion workflow pada NUN V1. Private Trip katalog publik memakai alur Booking standar; kebutuhan tujuan khusus di luar katalog ditangani NUN di luar sistem.
 
 #### 5.1 Request bukan Booking
 
@@ -974,7 +988,7 @@ PaymentSubmission dan PaymentVerification tetap dapat dipakai oleh instalasi Cor
 Dalam satu transaksi setelah callback/status Midtrans tervalidasi:
 1. Klaim IdempotencyRecord/provider-event key; signature/authenticity dan provider reference harus sudah diverifikasi sebelum transaksi bisnis.
 2. Baca departure_id Booking tanpa lock; kunci Departure, lalu Booking dan validasi ulang relasinya.
-3. Kunci PaymentObligation dan PaymentInstruction/provider-reference claim; validasi order/reference, stage, amount, currency, provider status sukses, dan timestamp transaksi.
+3. Kunci PaymentObligation dan PaymentAttempt/provider-order claim; validasi provider order reference, stage, amount, currency, provider status sukses, dan timestamp transaksi.
 4. Pastikan tidak ada PaymentTransaction yang sudah diakui untuk obligation/stage dan provider transaction reference belum pernah digunakan.
 5. Buat PaymentTransaction tanpa PaymentSubmission/PaymentVerification; buat PaymentTransactionParticipantAllocation immutable dan pastikan totalnya sama dengan nominal transaksi.
 6. Hitung ulang PaymentObligation dan paid-share peserta; terapkan Booking transition yang diizinkan hanya dari fakta provider tervalidasi.
@@ -982,9 +996,9 @@ Dalam satu transaksi setelah callback/status Midtrans tervalidasi:
 
 Callback tidak valid hanya menghasilkan security event dan tidak pernah membuat PaymentException receipt. Handler notification memvalidasi Signature Secret Key Midtrans, merchant/environment, signature dengan constant-time comparison, order_id/transaction_id, status code, gross amount, currency, payment type, transaction/fraud status, dan timestamp yang relevan sebelum durable acceptance. Signature Secret Key disimpan pada secret manager; rotasi credential menggunakan overlap terkontrol dan revoke secret lama setelah traffic terverifikasi memakai secret baru. Jangan menyimpan secret atau raw notification body; simpan normalized allowlist, payload digest, correlation/event reference, dan hasil validasi.
 
-Notification endpoint hanya HTTPS dan tidak boleh redirect. Handler mengembalikan 2xx hanya setelah event tervalidasi berhasil disimpan durable ke provider inbox/idempotency claim; target respons di bawah 5 detik. Kegagalan durable write menghasilkan non-2xx agar Midtrans dapat retry. Worker bisnis melanjutkan pemrosesan dengan idempotency yang sama; duplicate identik di-ACK tanpa side effect, sedangkan collision event/reference dengan isi berbeda dikarantina dan diaudit. Event key tidak boleh menggunakan received-at time. Provider event/reference dan transaction ID memiliki unique guard.
+Notification endpoint hanya HTTPS dan tidak boleh redirect. Handler mengembalikan 2xx hanya setelah event tervalidasi berhasil disimpan durable ke provider inbox/idempotency claim; target respons di bawah 5 detik. Kegagalan durable write menghasilkan non-2xx agar Midtrans dapat retry. Webhook handler menyelesaikan perubahan PaymentAttempt, PaymentTransaction, alokasi, dan state domain dalam transaksi database yang bounded sebelum mengembalikan 2xx; tidak ada dedicated worker untuk pemrosesan pembayaran V1. Duplicate identik di-ACK tanpa side effect, sedangkan collision event/reference dengan isi berbeda dikarantina dan diaudit. Event key tidak boleh menggunakan received-at time. Provider event/reference dan transaction ID memiliki unique guard.
 
-State provider bersifat monotonic terhadap fakta sukses: callback PENDING/EXPIRE/CANCEL/DENY yang terlambat tidak boleh menurunkan SETTLEMENT/CAPTURE yang sudah diakui. Callback out-of-order/ambigu memicu Get Status API server-to-server; hasilnya harus dicocokkan kembali dengan merchant/environment, order/transaction ID, nominal, currency, payment method dan PaymentInstruction sebelum keputusan bisnis. Rekonsiliasi terjadwal untuk pending/uncertain/missing callback memakai internal workload atau Admin operation terbatas dengan permission, reason, idempotency, audit, provider rate limit dan backoff. Tidak ada public endpoint untuk memaksa paid. Simpan provider transaction time dan settlement time secara terpisah; PaymentTransaction.received_at merepresentasikan waktu provider yang menyatakan dana sukses/settled (settlement time bila tersedia), bukan waktu webhook diterima atau waktu transaksi dimulai.
+State provider bersifat monotonic terhadap fakta sukses: callback PENDING/EXPIRE/CANCEL/DENY yang terlambat tidak boleh menurunkan SETTLEMENT/CAPTURE yang sudah diakui. Callback out-of-order/ambigu memicu Get Status API server-to-server; hasilnya harus dicocokkan kembali dengan merchant/environment, order/transaction ID, nominal, currency, payment method dan PaymentAttempt sebelum keputusan bisnis. Rekonsiliasi pending/uncertain/missing callback dilakukan melalui Admin operation terbatas atau command terkontrol dengan permission, reason, idempotency, audit, dan provider rate limit. Tidak ada scheduled worker khusus atau public endpoint untuk memaksa paid. Simpan provider transaction time dan settlement time secara terpisah; PaymentTransaction.received_at merepresentasikan waktu provider yang menyatakan dana sukses/settled (settlement time bila tersedia), bukan waktu webhook diterima atau waktu transaksi dimulai.
 
 Callback yang signature-nya tidak valid hanya menghasilkan security event. Provider event yang sah tetapi tidak dapat diakui karena mismatch, pembayaran terlambat, status belum final, atau Booking terminal masuk PaymentException/reconciliation dan tidak mengaktifkan Booking/kapasitas otomatis.
 #### 7.4 Invariant tahap
@@ -1019,7 +1033,7 @@ Setiap dana yang benar-benar diterima tetapi belum dapat diakui sebagai PaymentT
 - `PaymentObligation.amount_due` adalah gross snapshot nilai Booking dan tidak diturunkan atau ditulis ulang ketika peserta CANCELLED/FORFEITED.
 - `participantAmountDue` berasal dari snapshot harga/komponen peserta; `paidAmount` berasal dari ledger PaymentTransactionParticipantAllocation setelah adjustment yang sah; `remainingAmount = max(participantAmountDue - paidAmount, 0)`.
 - `collectibleBalance = SUM(remainingAmount)` untuk BookingParticipant ACTIVE saja. Peserta CANCELLED langsung dikeluarkan dari jumlah yang dapat ditagih; unpaid share tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti refund policy snapshot [Aturan Bisnis](../business/BusinessRules.md). Peserta FORFEITED juga dikeluarkan dan paid-share hangus tanpa refund. Worker mengubah ACTIVE dengan remainingAmount > 0 menjadi FORFEITED pada business deadline [Aturan Bisnis](../business/BusinessRules.md) dan mencatat AuditEvent/Outbox atomik bersama lifecycle peserta.
-- Nominal PaymentInstruction BALANCE dan PaymentTransaction BALANCE harus sama persis dengan collectibleBalance pada saat tahap diproses. Instruksi BALANCE aktif yang menjadi stale setelah lifecycle peserta berubah harus direvoke/supersede dan diterbitkan ulang setelah nilai baru dihitung; provider callback tidak boleh mengakui nominal lama yang tidak lagi sesuai.
+- Nominal PaymentAttempt BALANCE dan PaymentTransaction BALANCE harus sama persis dengan collectibleBalance pada saat tahap diproses. PaymentAttempt BALANCE yang stale setelah lifecycle peserta berubah tidak boleh diakui; attempt payable baru hanya dibuat setelah status attempt lama terminal atau direkonsiliasi, menggunakan nominal collectibleBalance terbaru.
 - Jika tidak ada perubahan peserta, collectibleBalance sama dengan `amount_due - deposit_amount`. Jika ada peserta CANCELLED/FORFEITED, collectibleBalance menghitung hanya peserta ACTIVE; gross PaymentObligation dan transaksi historis tidak ditulis ulang. Perubahan lifecycle peserta wajib memicu recompute serta revoke/supersede instruksi BALANCE stale secara atomik.
 - Status PaymentObligation UNPAID/PARTIALLY_PAID/PAID tetap menunjukkan coverage pembayaran terhadap gross amount_due. `collectibleBalance` adalah metrik terpisah dan menjadi dasar tagihan BALANCE serta Finance outstanding. Status PARTIALLY_PAID dapat tetap tampil ketika sebagian gross amount telah hangus dan collectibleBalance sudah nol; UI/API wajib menampilkan keduanya agar tidak memberi kesan masih ada tagihan.
 
@@ -1128,7 +1142,7 @@ Jika reserve counter tujuan atau langkah berikutnya gagal, seluruh transaksi rol
 
 ### 11. Booking expiry dan worker
 
-Expiry transaksi Midtrans yang dikonfigurasi/dikembalikan dan diverifikasi setelah merchant onboarding disimpan pada target additive `PaymentInstruction.provider_expires_at`; kolom legacy `valid_until` bukan sumber expiry provider. Tidak boleh mengasumsikan `issued_at + 15 minutes`. Jika provider menyatakan transaksi expired, proses expiry mengunci Booking/Departure/PaymentInstruction sesuai urutan lock kanonis, memeriksa Get Status dan timestamp transaksi provider, lalu mengubah Booking menjadi `EXPIRED`, instruksi terkait menjadi `REVOKED`, dan CapacityAllocation menjadi `RELEASED` secara atomik/idempoten tepat satu kali. Callback yang terlambat tidak otomatis berarti pembayaran terlambat. Tidak ada reaktivasi Booking atau reacquisition kapasitas otomatis. Business deadline peserta tetap merupakan policy terpisah yang dimiliki [Aturan Bisnis](../business/BusinessRules.md).
+Expiry transaksi Midtrans yang dikonfigurasi/dikembalikan dan diverifikasi setelah merchant onboarding disimpan pada `PaymentAttempt.provider_expires_at`; kolom legacy `payment_instructions.valid_until` bukan sumber expiry provider. Tidak boleh mengasumsikan `issued_at + 15 minutes`. Jika provider menyatakan transaksi expired, proses expiry mengunci Booking/Departure/PaymentAttempt sesuai urutan lock kanonis, memeriksa Get Status dan timestamp transaksi provider, lalu mengubah Booking menjadi `EXPIRED`, menandai PaymentAttempt terminal sesuai status provider, dan mengubah CapacityAllocation menjadi `RELEASED` secara atomik/idempoten tepat satu kali. Callback yang terlambat tidak otomatis berarti pembayaran terlambat. Tidak ada reaktivasi Booking atau reacquisition kapasitas otomatis. Business deadline peserta tetap merupakan policy terpisah yang dimiliki [Aturan Bisnis](../business/BusinessRules.md).
 
 Worker:
 1. Memilih kandidat yang due dengan query terindeks dan `FOR UPDATE SKIP LOCKED`.
