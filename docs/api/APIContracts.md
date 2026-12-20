@@ -1096,9 +1096,42 @@ One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan s
 | POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Validates all relations/media and immutable snapshot |
 | POST `/admin/catalog/travel-products/{productId}/unpublish` | `catalog.product.publish` | `reason` | Status UNPUBLISHED | Last published revision retained |
 
-TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_revision_id/published_revision_id. Snapshot revision merupakan sumber kebenaran untuk tampilan publik. Halaman detail produk dimiliki Catalog dan tidak boleh diduplikasi sebagai row CMS Page. TravelProductRevision.content_snapshot wajib memuat schemaVersion dan templateVersion. Isinya merupakan presentasi produk tervalidasi yang diperlukan public renderer: judul/nama dan deskripsi produk, referensi destinasi/pengalaman, fasilitas, persyaratan, safety notice, definisi/inclusions paket, Meeting Point yang memenuhi syarat beserta konfigurasi harga, variasi itinerary, dan referensi media publik. Registry field yang tepat diberi versi melalui `contentSnapshot.schemaVersion`; perubahan memerlukan keputusan kompatibilitas/migration dan pembaruan schema OpenAPI.
+TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_revision_id/published_revision_id. Snapshot revision merupakan sumber kebenaran untuk tampilan publik. Halaman detail produk dimiliki Catalog dan tidak boleh diduplikasi sebagai row CMS Page. TravelProductRevision.content_snapshot wajib memuat schemaVersion dan templateVersion. Registry `TRAVEL_PRODUCT` V1 menggunakan `schemaVersion: 1` dan `templateVersion: 1`; unknown keys, versi yang tidak didukung, markup, storage URL, dan storage key ditolak. Bentuk snapshot kanonis:
 
-Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable.
+```json
+{
+  "schemaVersion": 1,
+  "templateVersion": 1,
+  "content": {
+    "title": "string",
+    "shortDescription": "string|null",
+    "description": "string",
+    "highlights": [{ "title": "string", "description": "string|null" }],
+    "facilities": [{ "name": "string", "description": "string|null", "isIncluded": true }],
+    "requirements": [{ "title": "string", "description": "string|null", "isMandatory": true }],
+    "safetyNotices": [{ "title": "string", "content": "string", "severity": "INFO|WARNING|CRITICAL" }]
+  },
+  "seo": { "title": "string|null", "description": "string|null", "canonicalPath": "string|null" },
+  "destinations": [{ "id": "uuid", "slug": "string", "name": "string", "region": "string|null" }],
+  "experienceCategories": [{ "id": "uuid", "slug": "string", "name": "string" }],
+  "packages": [{
+    "id": "uuid", "code": "A|B|C", "name": "string", "description": "string|null", "terms": "string|null",
+    "pricingUnit": "PER_PARTICIPANT", "currency": "ISO-4217",
+    "tiers": [{ "id": "uuid", "minParticipants": 1, "maxParticipants": "integer|null", "unitAmount": "decimal-string" }],
+    "inclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],
+    "meetingPoints": [{ "id": "uuid", "code": "string", "name": "string", "address": "string", "additionalFeePerParticipant": "decimal-string", "currency": "ISO-4217" }],
+    "addOns": [{ "productAddOnId": "uuid", "addOnId": "uuid", "code": "string", "name": "string", "pricingUnit": "PER_PARTICIPANT|PER_BOOKING|PER_UNIT|PER_GUIDE", "unitAmount": "decimal-string", "currency": "ISO-4217", "minQuantity": 0, "maxQuantity": "integer|null", "eligibleDepartureIds": ["uuid"] }],
+    "itineraries": [{ "id": "uuid", "title": "string", "summary": "string|null", "durationDays": 1, "days": [{ "dayNumber": 1, "title": "string", "description": "string|null", "items": [{ "sortOrder": 0, "timeLabel": "string|null", "title": "string", "description": "string|null" }] }] }]
+  }],
+  "media": [{ "mediaAssetId": "uuid", "usageRole": "COVER|GALLERY", "sortOrder": 0, "altText": "string|null", "caption": "string|null" }]
+}
+```
+
+`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `media` dikirim sebagai association list dan disimpan kanonis pada TravelProductRevisionMedia, bukan sebagai URL. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai decimal string dan currency. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
+
+Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable. Publish memvalidasi semua relasi dan media lalu menulis snapshot lengkap dalam transaksi yang sama dengan penggantian published pointer. Revision lama berubah menjadi SUPERSEDED; content_snapshot dan association media revision lama tidak diubah.
+
+**Batas publikasi harga:** perubahan pada PricePackage metadata yang memengaruhi penawaran, PricePackageTier, PackageInclusion, PackageMeetingPointPrice, ProductAddOn/AddOn nominal atau unit, ProductAddOnEligibility, dan itinerary tidak mengubah public projection yang sudah terbit. Nilai tersebut baru tampil pada public catalog setelah draft TravelProductRevision baru berhasil dipublikasikan. `GET /public/travel-products` dan detail selalu membaca harga serta opsi dari published snapshot; checkout harus menggunakan nominal yang sama dari published revision yang dipilih dan menyimpan hasil akhirnya ke BookingPriceSnapshot. Mutable source tables tetap menjadi Admin editing source, bukan public price source. Operasional availability Departure/capacity/booking window tetap divalidasi secara live dan dapat membuat opsi yang ada di snapshot tidak bookable; ini tidak mengubah snapshot atau harga yang ditampilkan.
 
 #### 4.3 Pengelolaan relasi produk
 
