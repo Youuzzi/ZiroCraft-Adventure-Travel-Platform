@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { NunAdventureLogo } from '@/components/nun-adventure-logo';
+import { Instagram, Mail, MessageCircle, Music2 } from 'lucide-react';
 import { getDataRepositories } from '@/lib/data-provider';
 import type { PublicSiteFooterConfiguration, SiteNavigationItem } from '@/features/website-content/website-content-model';
 
@@ -36,6 +37,8 @@ export function PublicSiteFooter() {
   const footer = configuration?.footer;
   const policies = footer?.policyLinks;
   const navigation = configuration?.footerNavigation ?? [];
+  const contact = configuration?.contact;
+  const social = configuration?.social;
   const groups = [
     { heading: 'Jelajahi', links: navigation },
     { heading: 'Kebijakan', links: policies ? [
@@ -58,6 +61,18 @@ export function PublicSiteFooter() {
             {footer?.description ?? 'Petualangan dimulai dari rasa ingin tahu dan persiapan yang baik.'}
           </p>
           {footer?.physicalAddress && <p className="mt-4 max-w-sm text-sm leading-6 text-white/55">{footer.physicalAddress}</p>}
+          {(contact?.whatsappNumber || contact?.email) && (
+            <div className="mt-5 flex flex-col items-start gap-3">
+              {contact.whatsappNumber && <a href={`https://wa.me/${contact.whatsappNumber.replace('+', '')}`} className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white"><MessageCircle size={15} aria-hidden="true" /> WhatsApp</a>}
+              {contact.email && <a href={`mailto:${contact.email}`} className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white"><Mail size={15} aria-hidden="true" /> {contact.email}</a>}
+            </div>
+          )}
+          {(social?.instagramUrl || social?.tiktokUrl) && (
+            <div className="mt-5 flex items-center gap-4">
+              {social.instagramUrl && <a href={social.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram NUN ADVENTURE" className="text-white/65 transition-colors hover:text-white"><Instagram size={18} /></a>}
+              {social.tiktokUrl && <a href={social.tiktokUrl} target="_blank" rel="noreferrer" aria-label="TikTok NUN ADVENTURE" className="text-white/65 transition-colors hover:text-white"><Music2 size={18} /></a>}
+            </div>
+          )}
           {loadFailed && <p role="status" className="mt-3 text-xs text-white/45">Informasi footer belum dapat dimuat.</p>}
         </div>
         {groups.map((group) => (
