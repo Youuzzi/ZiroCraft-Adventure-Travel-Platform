@@ -1165,7 +1165,7 @@ Rules:
 - `baseAmount` adalah harga per peserta pada tier tersebut. Backend memilih tier berdasarkan `participantCount`; browser tidak memilih atau mengirim tier ID/harga. Create wajib memakai `Idempotency-Key`; update/delete memakai `expectedUpdatedAt`.
 - `price_packages.min_participants`, `max_participants`, dan `base_amount` adalah ringkasan turunan dari tier, bukan sumber quote.
 
-### 5.3 Kelayakan dan harga Meeting Point
+### 5.4 Kelayakan dan harga Meeting Point
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
@@ -1181,7 +1181,7 @@ Rules:
 - `DepartureMeetingPoint.price_adjustment` tidak boleh ditambahkan lagi ke harga pada V1 karena akan menjadi sumber biaya kedua yang bertentangan dengan biaya per kombinasi paket/Meeting Point. Kolom legacy tetap ada pada schema saat ini; migration/cleanup-nya harus ditangani terpisah setelah audit data. Runtime quote tidak boleh membaca nilai non-zero sebagai surcharge.
 - Booking Open Trip maupun Private Trip katalog publik hanya dapat memilih Meeting Point yang dipetakan untuk Departure + PricePackage tersebut. Private Trip katalog memakai jalur harga dan eligibility yang sama; tidak menggunakan snapshot Offer.
 
-#### 5.4 Endpoint add-on
+### 5.5 Endpoint add-on
 
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
@@ -1192,7 +1192,7 @@ Rules:
 | GET `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.read` | — | Daftar kombinasi package + Departure yang tersimpan | Rows include availability state |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.manage` | `items[]`: `pricePackageId`, `departureId`, `isAvailable` | ProductAddOnEligibility mapping | Full replacement: omitted prior rows become unavailable, not deleted; package and Departure must belong to the same TravelProduct; absence means not eligible |
 
-### 5.5 Perilaku Add-on opsional
+### 5.6 Perilaku Add-on opsional
 
 - Add-on tidak wajib dipilih. `addOns` boleh tidak dikirim atau berupa array kosong; kedua kondisi berarti tidak ada Add-on yang dibeli dan tidak menambahkan biaya.
 - Setiap item pada `addOns[]` hanya menyatakan Add-on yang dipilih pelanggan beserta `addOnId` dan `quantity`; client tidak mengirim `unitAmount` atau `lineTotal`.
