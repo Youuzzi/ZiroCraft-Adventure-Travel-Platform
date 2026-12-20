@@ -1,9 +1,7 @@
-import { ApiError, apiRequest } from '@/lib/api/client';
+import { apiRequest } from '@/lib/api/client';
 import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
 import {
   defaultHomepageHeroContent,
-  defaultPublicSiteHeaderConfiguration,
-  defaultPublicSiteFooterConfiguration,
   type HomepageHeroContent,
   type PublicSiteHeaderConfiguration,
   type PublicSiteFooterConfiguration,
@@ -25,7 +23,6 @@ export class ApiWebsiteContentRepository implements WebsiteContentRepository {
         description: page.data.content.hero.body?.trim() || defaultHomepageHeroContent.description,
       };
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return defaultHomepageHeroContent;
       throw error;
     }
   }
@@ -35,7 +32,6 @@ export class ApiWebsiteContentRepository implements WebsiteContentRepository {
       const response = await apiRequest<PublicSiteResponse>('/public/site');
       return response.data;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return defaultPublicSiteHeaderConfiguration;
       throw error;
     }
   }
@@ -45,7 +41,6 @@ export class ApiWebsiteContentRepository implements WebsiteContentRepository {
       const response = await apiRequest<PublicSiteFooterResponse>('/public/site');
       return response.data;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return defaultPublicSiteFooterConfiguration;
       throw error;
     }
   }
