@@ -11,6 +11,14 @@ describe('ExpenseReadService', () => {
     service = new ExpenseReadService(prisma as never);
   });
 
+  it('returns only active expense categories in stable order', async () => {
+    const rows = [{ id: 'category-1', name: 'Transport' }];
+    prisma.$queryRawUnsafe.mockResolvedValueOnce(rows);
+    await expect(service.listActiveCategories()).resolves.toEqual({ data: rows });
+    expect(prisma.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('is_active = true');
+    expect(prisma.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('ORDER BY name ASC');
+  });
+
   it('returns expense metadata with bounded pagination and category joins', async () => {
     const row = { id: 'expense-1', amount: '125000.00', currency: 'IDR', status: 'RECORDED' };
     prisma.$queryRawUnsafe.mockResolvedValueOnce([row]);
