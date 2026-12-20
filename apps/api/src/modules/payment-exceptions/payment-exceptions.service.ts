@@ -511,7 +511,6 @@ export class PaymentExceptionsService {
         `SELECT id, media_asset_id, purpose, status, expires_at
          FROM media_asset_upload_intents
          WHERE id = $1::uuid AND payment_exception_return_payout_attempt_id = $2::uuid
-           AND expires_at > NOW()
          FOR UPDATE`,
         input.uploadIntentId, attemptId,
       );
