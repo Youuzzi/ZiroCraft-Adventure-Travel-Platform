@@ -763,7 +763,7 @@ model PricePackageTier {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_price_package_id PricePackage @relation("R_price_package_tiers_price_package_id", fields: [price_package_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict)
+  rel_price_package_id PricePackage @relation("R_price_package_tiers_price_package_id", fields: [price_package_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict, map: "price_package_tiers_price_package_id_currency_fkey")
   rel_bookings_price_package_tier_id Booking[] @relation("R_bookings_price_package_tier_id")
   @@unique([price_package_id, min_participants])
   @@unique([id, price_package_id, currency])
@@ -867,7 +867,7 @@ model ProductAddOnEligibility {
   rel_product_add_on_id ProductAddOn @relation("R_product_add_on_eligibilities_product_add_on_id", fields: [product_add_on_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_price_package_id PricePackage @relation("R_product_add_on_eligibilities_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_departure_id Departure @relation("R_product_add_on_eligibilities_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  @@unique([product_add_on_id, price_package_id, departure_id])
+  @@unique([product_add_on_id, price_package_id, departure_id], map: "product_add_on_eligibilities_unique")
   @@index([departure_id, price_package_id])
   @@map("product_add_on_eligibilities")
 }
