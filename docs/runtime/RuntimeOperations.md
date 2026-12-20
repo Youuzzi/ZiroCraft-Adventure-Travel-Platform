@@ -161,7 +161,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Validasi Offer/Request/recipient/expiry, buat atau tetapkan Departure, buat Booking/peserta/snapshot/alokasi kapasitas GROUP/PaymentObligation, cabut Request grant, dan transisikan Offer/Request secara atomik. Tidak ada upload/claim identity evidence atau payment proof dari browser.
 - Satu Request hanya boleh memiliki satu Offer yang diterima dan satu Offer hanya menghasilkan satu Booking. Transaksi gagal tidak boleh meninggalkan konversi parsial.
 
-#### 7.3 Payment plan
+### 7.3 Pembayaran
 
 #### 7.3.1 Booking snapshot, PaymentAttempt, dan Midtrans Snap
 
@@ -174,11 +174,11 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 - Get Status dipakai untuk callback hilang, state ambigu, expiry, atau out-of-order. Rekonsiliasi dilakukan melalui operasi Admin atau command terkontrol; tidak membuat PaymentTransaction kedua dan seluruh perubahan status/exception memiliki audit serta correlation reference.
 - Jangan simpan raw provider payload, Server Key, Signature Secret Key, atau token di log. Jika Snap token harus dipersistenkan agar attempt dapat dilanjutkan, lindungi sebagai data sementara yang sensitif dan batasi akses/retensinya.
 
-### 7.3 Payment plan
+#### 7.3.2 Payment plan
 
 - `FULL`: satu pembayaran penuh sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.5.
-- `DEPOSIT_AND_BALANCE`: satu pembayaran awal sesuai rasio [Aturan Bisnis](../business/BusinessRules.md) §12.2.5, lalu satu pembayaran akhir seluruh sisa kewajiban.
-- Open Trip dan Private Trip mendukung kedua pilihan.
+- `DEPOSIT_AND_BALANCE`: satu pembayaran awal berupa DP tepat 50%, dihitung backend, lalu satu pembayaran akhir seluruh sisa kewajiban.
+- Open Trip dan Private Trip katalog publik mendukung kedua pilihan.
 - Tidak ada cicilan tahap ketiga.
 - Backend menghitung ulang dan memvalidasi semua nominal; jangan mempercayai total dari client.
 - Deadline pelunasan sisa kewajiban mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Expiry transaksi provider untuk `FULL`/`DEPOSIT`/`BALANCE` mengikuti konfigurasi dan response Midtrans yang diverifikasi setelah merchant onboarding; tidak ada TTL lokal yang di-hardcode. Jika provider tidak memberikan expiry yang dapat diverifikasi, jangan mengarang tenggat lokal. Booking hanya menjadi EXPIRED setelah expiry provider dan status pembayaran direkonsiliasi; dana terlambat/ambigu tidak pernah mengaktifkan ulang Booking otomatis dan masuk rekonsiliasi.
