@@ -97,7 +97,10 @@ describe('TravelProductSnapshotRegistry', () => {
       { ...pkg, addOns: [{ ...pkg.addOns[0], unitAmount: '1e6' }] },
     ] })).toThrow('TRAVEL_PRODUCT_ADD_ON_INVALID');
     expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
-      { ...pkg, itineraries: [{ ...pkg.itineraries[0]!, days: [{ ...pkg.itineraries[0]!.days[0]!, dayNumber: 2 }] }] },
+      { ...pkg, itineraries: [{ ...pkg.itineraries[0]!, days: [
+        { ...pkg.itineraries[0]!.days[0]!, dayNumber: 3 },
+        pkg.itineraries[0]!.days[1]!,
+      ] }] },
     ] })).toThrow('TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
   });
 
