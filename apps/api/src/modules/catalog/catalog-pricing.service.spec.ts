@@ -48,6 +48,41 @@ describe('CatalogPricingService', () => {
     expect(invokePrivate(service, 'normalizeEligibilityItems', [])).toEqual([]);
   });
 
+  it('creates a stable A/B/C package with a server-created default participant tier', async () => {
+    const packageRow = {
+      id: '99999999-9999-4999-8999-999999999999', travel_product_id: productId,
+      code: 'A', name: 'Package A', description: null, terms: null,
+      pricing_mode: 'TIERED', pricing_unit: 'PER_PARTICIPANT',
+      min_participants: 1, max_participants: 4, base_amount: '250000.00', currency: 'IDR',
+      is_public: false, is_active: true, valid_from: now, valid_until: null,
+      created_at: now, updated_at: now,
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([packageRow]),
+      $executeRawUnsafe: vi.fn(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new CatalogPricingService(prisma as never, audit as never);
+
+    await expect(service.createPackage(productId, {
+      code: 'A', name: 'Package A', minParticipants: 1, maxParticipants: 4,
+      baseAmount: '250000.00', currency: 'IDR', validFrom: now,
+    }, actorId, 'package-create-key-01', requestContext)).resolves.toMatchObject({
+      id: packageRow.id, code: 'A', pricingMode: 'TIERED', pricingUnit: 'PER_PARTICIPANT',
+      minParticipants: 1, maxParticipants: 4, baseAmount: '250000.00',
+    });
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'PRICING_PACKAGE_CREATED', entityType: 'PRICE_PACKAGE', entityId: expect.any(String),
+    }));
+  });
+
   it('lists tiers using exact package scope and decimal-string projection', async () => {
     const query = vi.fn()
       .mockResolvedValueOnce([{ id: packageId, travel_product_id: productId, currency: 'IDR' }])
