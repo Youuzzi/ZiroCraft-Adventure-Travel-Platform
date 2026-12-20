@@ -391,7 +391,7 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 #### 4.2.1 Identity dan PII checkout ownership
 
 Field peserta checkout, enkripsi/masking NIK, larangan foto KTP, kebijakan usia/WNI, dan kontrol pembacaan data sensitif dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) serta [Aturan Bisnis](../business/BusinessRules.md). Request/response dan validasi field dimiliki [Kontrak API](../api/APIContracts.md). Kontrak integrasi ini hanya menetapkan orkestrasi aplikasi Booking dan batas persistence peserta. Tidak ada identity service peserta, intake link, atau alur unggah bukti baru.
-#### 4.3 Private Trip Offer acceptance
+#### 4.3 Private Trip Offer acceptance (legacy/deferred)
 
 > Legacy/deferred; tidak diimplementasikan untuk NUN V1. Private Trip publik tidak membuat PrivateTripRequest/Offer dan tidak dikonversi dari Offer menjadi Booking. Seluruh urutan/orchestrator di bawah adalah referensi historis untuk persistence legacy saja; jangan dipakai sebagai V1 implementation path.
 
