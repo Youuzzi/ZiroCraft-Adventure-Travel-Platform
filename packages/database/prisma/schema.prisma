@@ -1469,6 +1469,7 @@ model PaymentTransaction {
   rel_payment_allocation_adjustments_payment_transaction_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_payment_transaction_id")
   rel_reconciliation_records_payment_transaction_id ReconciliationRecord[] @relation("R_reconciliation_records_payment_transaction_id")
   @@unique([payment_obligation_id, payment_stage])
+  @@unique([payment_attempt_id, payment_obligation_id, currency], map: "payment_transactions_attempt_scope_uq")
   @@unique([id, payment_obligation_id, currency])
   @@unique([id, currency])
   @@unique([transaction_reference])
