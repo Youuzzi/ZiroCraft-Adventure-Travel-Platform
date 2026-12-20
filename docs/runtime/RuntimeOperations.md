@@ -127,7 +127,7 @@ Restricted Evidence tetap merupakan domain generik terpisah untuk kebutuhan inst
 
 ### 7. Use case pembuatan Booking
 
-#### 7.1 Open Trip
+#### 7.1 Open Trip dan Private Trip katalog publik
 
 Endpoint kanonis: `POST /public/bookings`.
 
