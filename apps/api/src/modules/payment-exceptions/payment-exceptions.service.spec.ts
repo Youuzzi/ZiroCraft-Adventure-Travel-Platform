@@ -38,6 +38,35 @@ function setup(queryHandler: (sql: string) => unknown[]) {
 describe('PaymentExceptionsService', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('audits payment exception list reads in the same transaction', async () => {
+    const { service, audit } = setup(sql => {
+      if (sql.includes('FROM payment_exceptions')) return [exception];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+
+    await service.list({ limit: 10 }, actorId, ctx);
+
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_EXCEPTION_LIST_READ', actorUserId: actorId,
+    }));
+  });
+
+  it('audits payment exception detail reads in the same transaction', async () => {
+    const { service, audit } = setup(sql => {
+      if (sql.includes('FROM payment_exceptions')) return [exception];
+      if (sql.includes('FROM payment_exception_applications')) return [];
+      if (sql.includes('FROM payment_exception_return_payout_attempts')) return [];
+      if (sql.includes('FROM payment_exception_resolutions')) return [];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+
+    await service.detail(exceptionId, actorId, ctx);
+
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_EXCEPTION_DETAIL_READ', actorUserId: actorId, entityId: exceptionId,
+    }));
+  });
+
   it('creates a return payout attempt only within the unapplied receipt ceiling', async () => {
     const { service, execute, audit } = setup(sql => {
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idem-id' }];
