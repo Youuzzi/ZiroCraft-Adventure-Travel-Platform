@@ -572,3 +572,36 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 - Operations/Crew PARTIAL: CrewProfile/CrewRoster backend aman dan memiliki concurrency evidence; TripExecution dan Admin UI belum tersedia. Jangan membangun ulang roster atau mengaktifkan CrewAssignment/attendance.
 - Notifications/Quality PARTIAL: email identity dan media workers bersifat domain-specific dengan bounded processing; tidak ada alasan membuat generic Outbox consumer. Observability operational acceptance belum ada.
 - Deployment/Recovery NOT READY: backup create/verify source tersedia, tetapi off-site copy, controlled restore evidence, per-client staging/preflight, key recovery, dan release gate belum terbukti.
+
+### Schema readiness audit — 2026-12-20 (main 0caec8f)
+
+**Baseline verification**
+- GitHub `main`: `0caec8f9bf9d4a06858d8e09ec7c6ab0ae0cec55`.
+- Post-merge CI run `50607285132`: SUCCESS on the exact baseline SHA.
+- Prisma schema: `packages/database/prisma/schema.prisma`; 42 migration directories in `packages/database/prisma/migrations`.
+- Scope inspected: schema models, initial schema, integrity constraints, public checkout migration, M1B payment-plan integrity, M1C capacity history, M3A participant payment allocation, Catalog permission migration, schema catalog assertions, schema integrity behavior, DatabaseSchema and this tracker.
+- Source-only audit. No populated client database or production/staging database was accessed; no migration was run.
+
+**Verified findings**
+- BookingPriceSnapshot header is protected by `booking_price_snapshots_append_only`; snapshot lines are protected by M3A `booking_price_snapshot_lines_immutable` plus ownership/allocation-scope guards. This corrects any earlier statement that append-only enforcement was not present. Atomic Booking creation remains unimplemented.
+- PaymentObligation is unique per Booking and M1B enforces exactly 50% DP or FULL with no deposit amount. PaymentAttempt is absent. PaymentTransaction is append-only and unique per obligation/stage; it is a recorded money fact, not a provider-attempt state machine. PaymentInstruction/Submission/Verification remain manual-payment legacy persistence and are not the NUN V1 Midtrans flow.
+- Private Trip catalog checkout remains blocked by Booking's legacy source-exclusive CHECK, PublicCheckoutContext's Offer-only Private Trip target, nullable Departure package reference for legacy special trips, and PricePackage UNIQUE (travel_product_id, code).
+- PricePackage already stores participant min/max and base amount, but cannot represent multiple tiers for one A/B/C package code. The relational representation of stable package identity vs tier records must be settled before migration.
+- PackageMeetingPointPrice.amount remains nullable. Historical NULL values require read-only classification and explicit backfill evidence before NOT NULL.
+- DepartureMeetingPoint UNIQUE (departure_id, meeting_point_id) conflicts with package-specific availability. price_adjustment remains a legacy field and must not be used in V1 quote calculation; audit non-zero values before any cleanup.
+- ProductAddOn currently expresses product-level mapping only; approved package/Departure eligibility still needs typed schema representation.
+- CapacityAllocation preserves released history and one ACTIVE allocation per Booking; counter/allocation consistency remains a transaction invariant to implement and test.
+
+**Next migration work, in dependency order**
+1. Read-only populated-data preflight and inventory for all affected rows/constraints.
+2. Pricing schema: package/tier model, Meeting Point amount resolution, package-specific Departure/Meeting Point mapping, Add-on package/Departure eligibility.
+3. Private Trip catalog checkout: Booking source constraints, Departure/package requirement for new catalog trips, PublicCheckoutContext typed target and completion guard; preserve legacy Offer data.
+4. Payment persistence: PaymentAttempt, immutable commercial identity on PaymentObligation, verified PaymentTransaction linkage, idempotency and provider-reference uniqueness.
+5. Migration rehearsals, schema assertions, PostgreSQL behavior/concurrency tests, then runtime work.
+
+**Status**
+- Workstream 02 remains READY WITH CONDITIONS; schema-level audit is recorded, but populated-data preflight/rehearsal are not complete.
+- Workstream 05 remains PARTIAL; Catalog source API exists but TravelProduct lifecycle and Pricing runtime are not complete.
+- Workstreams 06–07 remain NOT READY for runtime.
+- Workstreams 08–09 remain NOT READY for Booking/Payment runtime.
+- This audit changes no runtime, Prisma schema, migration, or V1 business decision. The detailed migration sequence and safety gates are recorded in DatabaseSchema.md §15.
