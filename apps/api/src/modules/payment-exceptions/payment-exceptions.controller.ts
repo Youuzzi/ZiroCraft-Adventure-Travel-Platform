@@ -13,6 +13,7 @@ import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { ClosePaymentExceptionDto } from './dto/close-payment-exception.dto.js';
 import { CreateReturnPayoutAttemptDto } from './dto/create-return-payout-attempt.dto.js';
+import { CreateReturnPayoutProofIntentDto } from './dto/create-return-payout-proof-intent.dto.js';
 import { FailReturnPayoutAttemptDto } from './dto/fail-return-payout-attempt.dto.js';
 import { MarkReturnPayoutUnknownDto } from './dto/mark-return-payout-unknown.dto.js';
 import { SucceedReturnPayoutAttemptDto } from './dto/succeed-return-payout-attempt.dto.js';
@@ -65,6 +66,36 @@ export class PaymentExceptionsController {
   ) {
     return this.paymentExceptions.createReturnAttempt(
       id, body.intendedAmount, body.reason, key, user.userId, auditRequestContext(request),
+    );
+  }
+
+  @Post('payment-exception-return-payout-attempts/:attemptId/proof-upload-intents')
+  @UseGuards(CsrfGuard)
+  @RequirePermissions('payment.exception.resolve')
+  @RequireStepUp(300)
+  createReturnProofUploadIntent(
+    @Param('attemptId', ParseUUIDPipe) id: string,
+    @Body() body: CreateReturnPayoutProofIntentDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.paymentExceptions.createReturnAttemptProofUploadIntent(
+      id, body, user.userId, auditRequestContext(request),
+    );
+  }
+
+  @Post('payment-exception-return-payout-attempts/:attemptId/proof-upload-intents/:uploadIntentId/complete')
+  @UseGuards(CsrfGuard)
+  @RequirePermissions('payment.exception.resolve')
+  @RequireStepUp(300)
+  completeReturnProofUpload(
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Param('uploadIntentId', ParseUUIDPipe) uploadIntentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.paymentExceptions.completeReturnAttemptProofUpload(
+      attemptId, uploadIntentId, user.userId, auditRequestContext(request),
     );
   }
 
