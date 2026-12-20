@@ -31,6 +31,24 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 - Gunakan label aksesibel, navigasi keyboard, pengelolaan fokus, error validasi yang diumumkan, dukungan reduced-motion, serta state loading/disabled yang jelas.
 - Jangan menampilkan keberhasilan sebelum server mengonfirmasikannya. Scan unggahan yang masih pending, verifikasi pembayaran yang masih pending, dan konfirmasi Booking merupakan state yang berbeda.
 
+### 2.1 Admin Catalog Product Workspace
+
+Pengelolaan TravelProduct dan PricePackage dilakukan melalui Catalog/Pricing workspace di dalam satu Admin Dashboard, bukan melalui CMS Page editor. Workspace mengelola data bisnis terstruktur; tidak memberikan Owner/Admin kemampuan mengubah layout, struktur komponen, urutan elemen website, warna, typography, spacing, responsive behavior, animasi, atau design system frontend.
+
+Pola pengalaman yang digunakan adalah **Product Workspace** yang berorientasi pada pekerjaan, bukan satu form panjang atau wizard linear sebagai satu-satunya cara mengedit:
+
+- **Product list / entry:** tampilkan produk yang dapat dicari dan difilter, dengan identitas, status publikasi, status draft, dan ringkasan kelengkapan yang berasal dari data server. Aksi utama adalah membuka workspace produk yang dipilih.
+- **Product overview:** tampilkan ringkasan identitas produk, status draft/published, dan kelompok area pengelolaan. Navigasi bagian tetap terlihat agar Admin dapat berpindah langsung tanpa harus menyelesaikan langkah sebelumnya.
+- **Contextual sections:** kelompokkan konten produk, media, paket, perjalanan/itinerary, Meeting Point, Add-on, persyaratan, keselamatan, dan SEO pada bagian yang sesuai ownership Catalog/Pricing. Tampilkan detail lanjutan secara progressive disclosure; jangan membanjiri satu layar dengan semua field.
+- **Package workspace:** tampilkan Package A/B/C sebagai item/panel terpisah dengan status aktif/nonaktif dan ringkasan. Admin mengaktifkan paket yang memang ditawarkan; detail paket baru ditampilkan ketika panelnya dibuka. Paket nonaktif tidak ditampilkan sebagai pilihan yang dapat dipesan pada public projection. Status aktivasi tidak boleh menghapus histori atau snapshot terdahulu.
+- **Package detail:** kelompokkan nama/deskripsi/ketentuan, tier harga, inclusions, exclusions, Meeting Point eligibility, dan Add-on eligibility sesuai kontrak domain. Inclusions dan exclusions adalah daftar terurut independen milik masing-masing paket. Daftar berulang menggunakan item editor ringkas dengan add/edit/remove/reorder dan validasi per item; bukan grid tabel lebar yang memaksa banyak kolom.
+- **Content editing:** gunakan kontrol input sesuai tipe data (teks, rich text terkontrol bila diizinkan template, nominal desimal, tanggal, pilihan, media picker, dan daftar terstruktur). Inline/contextual editing boleh dipakai untuk perubahan sederhana bila state dan validasi tetap jelas. Jangan memaksakan inline editing untuk field kompleks atau transaksi berisiko.
+- **Draft, preview, publish:** simpan perubahan sebagai draft sesuai optimistic concurrency/revision contract. Preview harus merender revision yang tepat menggunakan tampilan frontend publik yang sebenarnya, tanpa membuka draft ke publik. Publish hanya tersedia setelah validasi server berhasil dan mengikuti permission/step-up yang ditetapkan kontrak API dan Security.
+- **Status dan recovery:** tampilkan dirty/saving/saved/error/conflict state secara jelas; pertahankan input yang aman saat kegagalan jaringan; retry mutation menggunakan Idempotency-Key yang sama hanya untuk payload logis yang sama. Jangan menampilkan status tersimpan/published sebelum server mengonfirmasi.
+- **Aksesibilitas dan efisiensi:** navigasi keyboard, label dan focus state yang jelas, kontrol reorder yang dapat diakses tanpa drag-and-drop, validasi inline yang terkait dengan item, dan layout yang tetap usable pada viewport Admin yang didukung.
+
+Workspace boleh memakai tab, side navigation, expandable panel, summary cards, atau detail drawer sesuai hasil implementasi visual. Pola tersebut hanya mengatur navigasi dan pengeditan data; tidak menjadi page builder dan tidak mengubah layout website publik. API route, DTO, permission, lifecycle, dan keberadaan runtime tetap mengikuti [Kontrak API](../api/APIContracts.md); spesifikasi UX ini tidak membuktikan endpoint atau layar sudah diimplementasikan.
+
 ## 3. Alur Checkout Publik
 
 > **Scope NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route request-scoped di bawah merupakan legacy/deferred; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem. Pada source saat ini, form Private Trip publik hanya menyusun pesan WhatsApp di browser; tidak membuat request record atau Booking di backend.
