@@ -31,6 +31,17 @@ describe('TravelProductSnapshotRegistry', () => {
       .toThrow('TRAVEL_PRODUCT_TITLE_INVALID');
   });
 
+  it('validates facilities, requirements, and safety notices in editorial content', () => {
+    const value = { ...validDraft, content: { ...validDraft.content,
+      facilities: [{ name: 'Tenda', description: 'Tenda untuk peserta.', isIncluded: true }],
+      requirements: [{ title: 'Sepatu', description: 'Sepatu trekking.', isMandatory: true }],
+      safetyNotices: [{ title: 'Cuaca', content: 'Ikuti arahan guide.', severity: 'WARNING' }],
+    } };
+    expect(registry.validateDraft(value)).toEqual(value);
+    expect(() => registry.validateDraft({ ...value, content: { ...value.content, safetyNotices: [{ title: 'x', content: 'y', severity: 'BAD' }] } }))
+      .toThrow('TRAVEL_PRODUCT_SAFETY_NOTICE_INVALID');
+  });
+
   it('rejects unsafe SEO paths and markup', () => {
     expect(() => registry.validateDraft({ ...validDraft, seo: { canonicalPath: 'https://example.com' } }))
       .toThrow('TRAVEL_PRODUCT_SEO_INVALID');
