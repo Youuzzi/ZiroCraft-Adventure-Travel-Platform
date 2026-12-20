@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -70,6 +70,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exception-return-payout-attempts/:attemptId/proof-upload-intents')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
@@ -85,6 +86,7 @@ export class PaymentExceptionsController {
   }
 
   @Post('payment-exception-return-payout-attempts/:attemptId/proof-upload-intents/:uploadIntentId/complete')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
   @RequireStepUp(300)
