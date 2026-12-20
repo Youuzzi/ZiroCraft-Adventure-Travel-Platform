@@ -59,12 +59,9 @@ export default function DestinationDetailPage({ params }: DestinationDetailPageP
               name: tripPackage.name,
               tripType: tripPackage.tripType,
               experience: tripPackage.experience,
-              priceFrom: tripPackage.meetingPoints.reduce<number | null>((lowest, point) => {
-                if (point.pricePerPerson === null) return lowest;
-                return lowest === null
-                  ? point.pricePerPerson
-                  : Math.min(lowest, point.pricePerPerson);
-              }, null),
+              // Package A base price is not available in this mock package model yet.
+              // Do not derive the advertised starting price from a Meeting Point fee.
+              priceFrom: null,
               description: tripPackage.description,
               includes: tripPackage.inclusions,
             }));
