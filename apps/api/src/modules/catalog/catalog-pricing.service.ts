@@ -164,7 +164,8 @@ export class CatalogPricingService {
     packageId: string, input: ReplacePackageMeetingPointPricesDto, actor: string, ctx: AuditRequestContext,
   ) {
     const items = this.normalizePackageMeetingPointItems(input.items);
-    return this.prisma.$transaction(async tx => {
+    try {
+      return await this.prisma.$transaction(async tx => {
       const pkg = await this.requirePackage(tx as unknown as PricingExecutor, packageId, true);
       for (const item of items) {
         if (item.currency !== pkg.currency) throw new BadRequestException({ code: 'CURRENCY_MISMATCH' });
@@ -208,7 +209,10 @@ export class CatalogPricingService {
         metadata: { meetingPointCount: items.length },
       });
       return rows.map(row => this.packageMeetingPointProjection(row));
-    });
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'MEETING_POINT');
+    }
   }
 
   async listAddOns(filters: { isActive?: boolean; search?: string }) {
@@ -317,7 +321,8 @@ export class CatalogPricingService {
     productId: string, input: ReplaceProductAddOnsDto, actor: string, ctx: AuditRequestContext,
   ) {
     const items = this.normalizeProductAddOnItems(input.items);
-    return this.prisma.$transaction(async tx => {
+    try {
+      return await this.prisma.$transaction(async tx => {
       await this.requireProduct(tx as unknown as PricingExecutor, productId, true);
       await tx.$executeRawUnsafe(
         'UPDATE product_add_ons SET is_available = FALSE WHERE travel_product_id = $1::uuid',
@@ -355,7 +360,10 @@ export class CatalogPricingService {
         metadata: { addOnCount: items.length },
       });
       return rows.map(row => this.productAddOnProjection(row));
-    });
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'ADD_ON');
+    }
   }
 
   async listPackages(productId: string) {
@@ -631,7 +639,8 @@ export class CatalogPricingService {
     actor: string, ctx: AuditRequestContext,
   ) {
     const items = this.normalizeEligibilityItems(input.items);
-    return this.prisma.$transaction(async tx => {
+    try {
+      return await this.prisma.$transaction(async tx => {
       await this.requireProductAddOn(tx as unknown as PricingExecutor, productId, productAddOnId, true);
       await tx.$executeRawUnsafe(
         `UPDATE product_add_on_eligibilities
@@ -676,7 +685,10 @@ export class CatalogPricingService {
         metadata: { productId, eligiblePairCount: items.length },
       });
       return rows.map(row => this.eligibilityProjection(row));
-    });
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'ADD_ON');
+    }
   }
 
   private normalizeMeetingPointInput(input: CreateMeetingPointDto | (UpdateMeetingPointDto & { code: string })) {
@@ -914,11 +926,17 @@ export class CatalogPricingService {
   private mapCatalogWriteError(error: unknown, entity: 'MEETING_POINT' | 'ADD_ON'): never {
     const message = error instanceof Error ? error.message : String(error);
     const table = entity === 'MEETING_POINT' ? 'meeting_points' : 'add_ons';
-    if (message.includes(table) && (message.includes('_code_key') || message.includes('unique constraint'))) {
-      throw new ConflictException({ code: entity === 'MEETING_POINT' ? 'MEETING_POINT_CODE_CONFLICT' : 'ADD_ON_CODE_CONFLICT' });
+    if (message.includes('product_add_on_eligibilities')) {
+      throw new ConflictException({ code: 'ADD_ON_ELIGIBILITY_CONFLICT' });
+    }
+    if (message.includes('product_add_ons')) {
+      throw new ConflictException({ code: 'PRODUCT_ADD_ON_MAPPING_CONFLICT' });
     }
     if (message.includes('package_meeting_point_prices') || message.includes('departure_meeting_points')) {
       throw new ConflictException({ code: 'MEETING_POINT_MAPPING_IN_USE' });
+    }
+    if (message.includes(table) && (message.includes('_code_key') || message.includes('unique constraint'))) {
+      throw new ConflictException({ code: entity === 'MEETING_POINT' ? 'MEETING_POINT_CODE_CONFLICT' : 'ADD_ON_CODE_CONFLICT' });
     }
     throw error;
   }
