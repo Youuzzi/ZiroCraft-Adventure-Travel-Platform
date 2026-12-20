@@ -1,6 +1,6 @@
 # Spesifikasi Frontend ZiroCraft Adventure Travel Platform
 
-> Dokumen ini menetapkan kontrak integrasi frontend V1 untuk repository terpisah `Youuzzi/ZiroCraft-Travel-Frontend`. Spesifikasi ini memisahkan pengalaman UI, consumer behavior, dan browser constraints dari API/domain/security contract yang dimiliki dokumen domain terkait. Status implementasi frontend/backend, exact SHA, pengujian/CI, dan bukti environment hanya dicatat pada tracker `ImplementationProgress.md`.
+> Dokumen ini menetapkan kontrak integrasi frontend V1 untuk workspace `apps/web` di monorepo ZiroCraft Adventure Travel Platform. Spesifikasi ini memisahkan pengalaman UI, consumer behavior, dan browser constraints dari API/domain/security contract yang dimiliki dokumen domain terkait. Status implementasi frontend/backend, exact SHA, pengujian/CI, dan bukti environment hanya dicatat pada tracker `ImplementationProgress.md`.
 >
 > Arah presentasi website NUN ADVENTURE adalah **Premium Adventure Editorial**: charcoal/black-white, forest green, gold, dan warm neutral; serif untuk heading dan sans-serif untuk UI. Hindari terracotta, gradient, dan desain yang didominasi rounded card generik. Ini arah visual, bukan token atau spesifikasi layout. NUN ADVENTURE adalah identitas produk; ZiroCraft hanya tampil sebagai watermark/identitas teknologi secara halus. Referensi pengalaman pengguna TigaDewa Adventure tidak menggantikan identitas, suara, atau konten NUN. Konten editorial publik yang perlu dikelola berasal dari resource CMS yang telah dipublikasikan; produk, paket, itinerary, dan data perjalanan menggunakan sumber terkelola pada Catalog/API terkait. Frontend tidak menanam salinan konten operasional atau editorial sebagai sumber kebenaran.
 
@@ -553,12 +553,12 @@ Public API menyediakan `headerNavigation` dan `footerNavigation` sebagai daftar 
 
 #### 13.5.1 Perilaku navigasi V1
 
-- Header menggunakan navbar horizontal biasa dengan daftar item datar; navbar tetap terlihat saat halaman digulir (sticky).
-- V1 tidak menyediakan submenu, dropdown, Mega Menu, accordion navigasi bertingkat, atau panel navigasi bersarang.
+- Desktop memakai navbar horizontal biasa dan datar dengan urutan awal `Beranda | Tentang Kami | Paket Trip | FAQ | Kontak`. Label, urutan, visibilitas, dan target item tetap dapat diubah Owner melalui CMS. Navbar desktop sticky; kondisi awal solid atau sedikit translucent, lalu memakai blur halus saat halaman digulir tanpa mengurangi keterbacaan konten.
+- V1 tidak menyediakan submenu, dropdown, Mega Menu, accordion navigasi bertingkat, atau panel navigasi bersarang pada desktop.
 - Item `Paket Trip` menggunakan `SYSTEM_ROUTE: TRIP_CATALOG` menuju katalog perjalanan. Frontend memiliki mapping routeKey → path; perubahan path katalog hanya mengubah mapping frontend, bukan data CMS. Open Trip, Private Trip, Camping, One Day Trip, dan kategori lain ditemukan melalui filter/pencarian di dalam katalog, bukan melalui submenu navbar.
-- CTA Header ditampilkan terpisah di sisi kanan navbar pada desktop; label dan tujuan berasal dari `headerCta` pada konfigurasi CMS yang dipublikasikan. Owner dapat memilih Page internal yang published atau URL absolut HTTP/HTTPS eksternal (termasuk WhatsApp); frontend merender target yang telah divalidasi backend. Jika CTA tidak dikonfigurasi (`null`), frontend tidak membuat CTA pengganti. Penyesuaian presentasi pada layar lebih kecil tidak boleh mengubah struktur Navigation yang datar.
-- Presentasi navbar pada breakpoint desktop, tablet, dan mobile dapat menyesuaikan ruang layar, tetapi tidak boleh mengubah struktur flat atau memperkenalkan hierarki item.
-- Detail visual responsif, ukuran, ikon, animasi, dan interaksi mobile ditetapkan pada fase implementasi frontend; detail tersebut tidak mengubah kontrak data CMS.
+- CTA Header ditampilkan terpisah di sisi kanan navbar pada desktop; label dan tujuan berasal dari `headerCta` pada konfigurasi CMS yang dipublikasikan. Owner dapat memilih Page internal yang published atau URL absolut HTTP/HTTPS eksternal (termasuk WhatsApp); frontend merender target yang telah divalidasi backend. Jika CTA tidak dikonfigurasi (`null`), frontend tidak membuat CTA pengganti.
+- Mobile memiliki pola navigasi dan komposisi Header tersendiri yang terasa seperti aplikasi native; jangan mengecilkan atau memakai ulang navbar desktop, jangan memakai hamburger menu, dan jangan mengganti navbar desktop menjadi drawer/panel hamburger. Navigasi mobile tetap datar dan mengambil item yang sama dari konfigurasi CMS, tetapi interaksi serta layout-nya dirancang khusus untuk layar mobile.
+- Presentasi tablet dapat menyesuaikan ruang layar tanpa memperkenalkan submenu atau hierarki item.
 
 #### 13.5.2 Batas CMS dan tanggung jawab frontend
 
