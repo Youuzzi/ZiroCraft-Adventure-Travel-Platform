@@ -315,7 +315,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 | Use case | Orkestrasi dan pemilik | Fakta yang harus konsisten dalam transaksi |
 |---|---|---|
 | Open Trip Booking | Booking; Scheduling dan Payment melalui command port | Booking, Booker, peserta, snapshot, add-on, CapacityAllocation/counter, PaymentObligation, access grant, history, audit, Outbox, dan idempotency |
-| Penerimaan Private Trip Offer | Booking; Scheduling dan Payment melalui command port | Request/Offer, Departure, Booking, peserta, Offer snapshot, GROUP allocation, PaymentObligation, access grant, history, audit, Outbox, dan grant revocation |
+| Penerimaan Private Trip Offer (legacy/deferred) | Tidak digunakan pada NUN V1 | Tidak ada Request/Offer conversion atau GROUP allocation dari Offer pada customer journey V1 |
 | Booking reschedule | Booking orchestrator; Scheduling mengelola allocation/counter | Booking.departure_id, allocation lama RELEASED, allocation baru ACTIVE, counter asal/tujuan, dan history dalam satu transaction context |
 | Pengakuan pembayaran | Payment; Booking transition melalui command port | Provider fact tervalidasi, PaymentTransaction agregat, ledger alokasi peserta, PaymentObligation, Booking confirmation bila syarat terpenuhi, history, audit, dan Outbox |
 | Expiry transaksi awal | Booking/Payment melalui callback atau rekonsiliasi terotorisasi | Booking EXPIRED, allocation/counter release, PaymentAttempt terminal sesuai status provider, history, audit, dan Outbox; tidak ada auto-reactivation setelah late payment |
@@ -631,7 +631,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 #### 2.30 PublicPrivateTripRequestAccessGrant
 
-`PublicPrivateTripRequestAccessGrant` adalah capability browser hash-only yang terikat pada satu PrivateTripRequest, bukan akun pelanggan. Cookie, public read/accept/decline routes, expiry/revocation, dan security mengikuti kontrak Kontrak API/Spesifikasi Keamanan/Operasional Runtime; acceptance E2E dimiliki Pengujian dan Rilis.
+> Legacy/deferred persistence only — `PublicPrivateTripRequestAccessGrant` tidak diterbitkan pada customer journey NUN V1. Private Trip katalog publik memakai `PublicBookingAccessGrant` setelah Booking standar. Detail grant di bawah dipertahankan hanya sebagai referensi schema historis, bukan route/customer acceptance.
 - Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
 - Dicabut saat Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking memakai `PublicBookingAccessGrant` terpisah.
 - Expiry diturunkan dari timestamp; tidak memerlukan kolom status.
@@ -953,7 +953,7 @@ Pelepasan dilakukan dengan transisi bersyarat ACTIVE → RELEASED:
 
 #### 6.3 Imutabilitas jumlah peserta setelah Booking dibuat
 
-NUN ADVENTURE V1 tidak mendukung penambahan, penggantian, atau penghapusan peserta setelah Booking dibuat. `Booking.participant_count` dan snapshot `CapacityAllocation.participant_count` tetap mencatat jumlah saat checkout/Offer acceptance; perubahan status peserta menjadi CANCELLED/FORFEITED tidak mengubah keduanya dan tidak otomatis mengubah `capacity_units` maupun counter Departure. Tidak ada transfer slot kepada peserta lain.
+NUN ADVENTURE V1 tidak mendukung penambahan, penggantian, atau penghapusan peserta setelah Booking dibuat. `Booking.participant_count` dan snapshot `CapacityAllocation.participant_count` tetap mencatat jumlah saat checkout standar (Offer acceptance hanya legacy/deferred); perubahan status peserta menjadi CANCELLED/FORFEITED tidak mengubah keduanya dan tidak otomatis mengubah `capacity_units` maupun counter Departure. Tidak ada transfer slot kepada peserta lain.
 
 Jika kebutuhan operasional mengharuskan perubahan unit kapasitas yang ditahan, tindakan itu merupakan use case Admin Scheduling terpisah: wajib authorization, reason, optimistic concurrency, idempotency, audit, lock Departure → Booking → CapacityAllocation, conditional counter update, dan perubahan counter/ledger dalam satu transaksi. Aksi tersebut tidak menambah/mengganti BookingParticipant dan tidak menulis ulang snapshot participant_count. Perubahan peserta di luar lifecycle cancellation/forfeiture bukan bagian V1.
 
