@@ -7,7 +7,7 @@
 
 ## 1. Konvensi umum
 
-**Batas bisnis V1:** data dictionary ini tidak mendefinisikan tabel merchandise/stock, equipment rental, fleet/vehicle rental, atau transportasi mandiri. `add_ons` dan `product_add_ons` hanya untuk layanan pelengkap yang melekat pada produk perjalanan; tidak memiliki stok, identitas unit aset, periode sewa, serah-terima, atau pengembalian. Transportasi boleh dicatat sebagai fasilitas/komponen paket atau quotation untuk semua format perjalanan jika sesuai itinerary; penginapan boleh dicatat sebagai komponen quotation Private Trip Camping. Keduanya tidak membuka bisnis rental mandiri.
+**Batas bisnis V1:** data dictionary ini tidak mendefinisikan tabel merchandise/stock, equipment rental, fleet/vehicle rental, atau transportasi mandiri. `add_ons` dan `product_add_ons` hanya untuk layanan pelengkap yang melekat pada produk perjalanan; tidak memiliki stok, identitas unit aset, periode sewa, serah-terima, atau pengembalian. Transportasi dan penginapan hanya dapat dicatat sebagai inclusion paket atau Add-on perjalanan yang dikonfigurasi Admin bila relevan. V1 tidak menyediakan quotation khusus di dalam sistem untuk tujuan di luar katalog; permintaan tersebut ditangani NUN di luar sistem.
 
 | Konsep | Tipe PostgreSQL | Aturan |
 |---|---|---|
