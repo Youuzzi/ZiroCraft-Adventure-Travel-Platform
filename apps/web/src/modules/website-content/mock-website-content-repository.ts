@@ -28,7 +28,11 @@ export class MockWebsiteContentRepository implements WebsiteContentRepository {
     return defaultPublicSiteHeaderConfiguration;
   }
 
-  async getPublicSiteFooterConfiguration(): Promise<PublicSiteFooterConfiguration> {\n    return defaultPublicSiteFooterConfiguration;\n  }\n\n  async saveHomepageHero(content: HomepageHeroContent): Promise<void> {
+  async getPublicSiteFooterConfiguration(): Promise<PublicSiteFooterConfiguration> {
+    return defaultPublicSiteFooterConfiguration;
+  }
+
+  async saveHomepageHero(content: HomepageHeroContent): Promise<void> {
     if (typeof window === 'undefined') throw new Error('Penyimpanan konten lokal hanya tersedia di browser.');
     window.localStorage.setItem(storageKey, JSON.stringify(content));
     window.dispatchEvent(new Event(changeEvent));
