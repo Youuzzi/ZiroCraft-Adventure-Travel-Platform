@@ -21,8 +21,8 @@ describe('TravelProductPublicService', () => {
   });
   it('compares high-value decimal prices without floating-point rounding', async () => {
     const large = { ...snapshot, packages: [{ ...snapshot.packages[0], tiers: [
-      { ...snapshot.packages[0].tiers[0], unitAmount: '999999999999.99' },
-      { ...snapshot.packages[0].tiers[0], id: '123e4567-e89b-42d3-a456-426614174001', unitAmount: '999999999999.98' },
+      { ...snapshot.packages[0]!.tiers[0]!, unitAmount: '999999999999.99' },
+      { ...snapshot.packages[0]!.tiers[0]!, id: '123e4567-e89b-42d3-a456-426614174001', unitAmount: '999999999999.98' },
     ] }] };
     prisma.$queryRaw.mockResolvedValueOnce([{ total: 1n }]).mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
       revision_number: 3, content_snapshot: large, published_at: new Date() }]);
