@@ -746,7 +746,6 @@ model PricePackage {
   rel_departures_price_package_id Departure[] @relation("R_departures_price_package_id")
   rel_departure_meeting_points_price_package_id DepartureMeetingPoint[] @relation("R_departure_meeting_points_price_package_id")
   rel_bookings_price_package_id Booking[] @relation("R_bookings_price_package_id")
-  rel_bookings_price_package_tier_id Booking[] @relation("R_bookings_price_package_tier_id")
   @@unique([travel_product_id, code])
   @@unique([id, currency])
   @@unique([id, travel_product_id, currency])
@@ -811,7 +810,7 @@ model PackageMeetingPointPrice {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   price_package_id String @db.Uuid
   meeting_point_id String @db.Uuid
-  amount Decimal? @db.Decimal(14, 2)
+  amount Decimal @db.Decimal(14, 2)
   currency String @db.Char(3)
 
   rel_price_package_id PricePackage @relation("R_package_meeting_point_prices_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
