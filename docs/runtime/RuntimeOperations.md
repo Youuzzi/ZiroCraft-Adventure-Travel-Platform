@@ -134,7 +134,7 @@ Endpoint kanonis: `POST /public/bookings`.
 Sebelum transaksi:
 1. Validasi idempotency key dan bentuk request.
 2. Ambil context aktif dari cookie terlindungi; verifikasi target Departure dan jumlah peserta secara tepat.
-3. Validasi product/Departure/package/Meeting Point/add-on yang masih dapat dipesan secara publik serta seluruh input harga immutable.
+3. Validasi product/Departure/package/Meeting Point/Add-on yang masih dapat dipesan secara publik. Untuk setiap Add-on terpilih, backend membaca pricing unit dan harga dari konfigurasi server, memvalidasi eligibility product/package/Departure serta quantity (PER_PARTICIPANT 0..participantCount; PER_BOOKING tepat 1; PER_UNIT/PER_GUIDE sesuai min/max Admin), dan menolak unit/harga/total yang dikirim client.
 4. Validasi Booker dan seluruh field peserta; hitung usia di server.
 5. Validasi NIK setiap peserta sebagai string 16 digit; tidak ada unggahan atau verifikasi file identitas.
 6. Validasi payment plan terpilih dan hitung nilai uang dengan aturan decimal/minor-unit yang aman terhadap mata uang.
@@ -143,7 +143,7 @@ Sebelum transaksi:
 Dalam transaksi:
 - Kunci resource mengikuti urutan lock kanonis pada desain checkout dan identitas peserta.
 - Validasi ulang kapasitas, state Departure/product, input snapshot harga, state context, idempotency, dan claimability evidence setelah lock diperoleh.
-- Buat Booking berstatus `PENDING_PAYMENT`, snapshot/attestation Booker, tepat satu BookingParticipant per peserta yang dikirim, snapshot immutable product/package/Meeting Point/itinerary/price/terms/refund policy, hanya Add-on yang dipilih (jika ada), CapacityAllocation/counter, satu PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, dan penyelesaian context satu kali.
+- Buat Booking berstatus `PENDING_PAYMENT`, snapshot/attestation Booker, tepat satu BookingParticipant per peserta yang dikirim, snapshot immutable product/package/Meeting Point/itinerary/price/terms/refund policy, hanya Add-on yang dipilih (jika ada) beserta pricing unit, quantity, unit amount, currency, dan subtotal, CapacityAllocation/counter, satu PaymentObligation, BookingStatusHistory, AuditEvent, OutboxMessage, IdempotencyRecord, dan penyelesaian context satu kali.
 - Jangan membuat record attendance saat checkout atau konfirmasi Booking.
 - Commit seluruh fakta database secara atomik.
 
