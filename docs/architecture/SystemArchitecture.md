@@ -46,7 +46,7 @@ Tabel ini adalah peta tanggung jawab logis, bukan kewajiban membuat satu package
 | Pricing | Paket, inclusions, Meeting Point, add-on, quotation, kalkulasi, dan price snapshot. |
 | Scheduling | Departure, availability, capacity, allocation/release, dan cancellation event/resolution. |
 | Booking | Booker, participant, Booking, Private Trip Request/Offer, customer cancellation request, dan Booking lifecycle. |
-| Payment | PaymentObligation, PaymentInstruction, provider adapter, recognized transaction, participant allocation ledger, exception, refund, dan payout. |
+| Payment | BookingPriceSnapshot, PaymentObligation, PaymentAttempt, verified PaymentTransaction, participant allocation ledger, exception, refund, dan payout. PaymentInstruction hanya legacy persistence. |
 | Operations | Manifest, TripExecution, execution checklist, dan Departure History. |
 | Crew | CrewProfile dan relasi roster administratif Departure; terpisah dari TeamMemberProfile CMS. |
 | Finance | Expense, adjustment, reconciliation, reporting, dan Finance evidence association sesuai scope V1. |
