@@ -63,7 +63,7 @@ describe('CatalogPricingService', () => {
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
         .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
         .mockResolvedValueOnce([packageRow]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
@@ -114,7 +114,7 @@ describe('CatalogPricingService', () => {
           id: tierId, price_package_id: packageId, min_participants: 2, max_participants: 4,
           base_amount: '125000.00', currency: 'IDR', created_at: now, updated_at: now,
         }]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
@@ -145,7 +145,7 @@ describe('CatalogPricingService', () => {
         .mockResolvedValueOnce([{ id: productAddOnId }])
         .mockResolvedValueOnce([{ id: packageId }])
         .mockResolvedValueOnce([eligibilityRow]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
@@ -167,7 +167,7 @@ describe('CatalogPricingService', () => {
       $queryRawUnsafe: vi.fn()
         .mockResolvedValueOnce([{ id: productAddOnId }])
         .mockResolvedValueOnce([]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const mismatchPrisma = { $transaction: vi.fn(async (work: (value: typeof mismatchTx) => unknown) => work(mismatchTx)) };
     const mismatchService = new CatalogPricingService(mismatchPrisma as never, audit as never);
@@ -210,7 +210,7 @@ describe('CatalogPricingService', () => {
         .mockResolvedValueOnce([{ id: packageId, travel_product_id: productId, currency: 'IDR' }])
         .mockResolvedValueOnce([{ id: meetingPointId }])
         .mockResolvedValueOnce([mappingRow]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
@@ -242,7 +242,7 @@ describe('CatalogPricingService', () => {
         .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
         .mockResolvedValueOnce([{ id: addOnId }])
         .mockResolvedValueOnce([productAddOnRow]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
@@ -282,14 +282,14 @@ describe('CatalogPricingService', () => {
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
         .mockResolvedValueOnce([meetingPointRow]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const txAddOn = {
       $queryRawUnsafe: vi.fn()
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
         .mockResolvedValueOnce([addOnRow]),
-      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = {
       $transaction: vi.fn()
