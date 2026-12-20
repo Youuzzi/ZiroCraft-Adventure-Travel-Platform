@@ -1170,15 +1170,15 @@ Rules:
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/meeting-points` | `pricing.meeting_point.read` | Query: `isActive`, search | Meeting Point master list |
-| POST `/admin/meeting-points` | `pricing.meeting_point.manage` | `code`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?` | Meeting Point |
-| PUT `/admin/meeting-points/{id}` | `pricing.meeting_point.manage` | Mutable fields | Meeting Point |
-| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `additionalFeePerParticipant`, `currency` | Package Meeting Point eligibility and additional fee per participant |
+| POST `/admin/meeting-points` | `pricing.meeting_point.manage` | `code`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?`; wajib `Idempotency-Key` | Meeting Point |
+| PUT `/admin/meeting-points/{id}` | `pricing.meeting_point.manage` | `expectedUpdatedAt`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?`, `isActive` | Meeting Point |
+| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `additionalFeePerParticipant` (decimal string), `currency` | Full replacement of package Meeting Point eligibility and additional fee per participant |
 
 Rules:
 - Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
 - `additionalFeePerParticipant` adalah biaya tambahan per peserta dan dipetakan ke `package_meeting_point_prices.amount`. Nilai ini ditambahkan ke `price_package_tiers.base_amount`; bukan harga penuh/override. Nilai `0` berarti Meeting Point tersebut tidak menambah biaya. Kolom amount wajib NOT NULL; NULL bukan fallback ke harga paket dan migration fail-closed sampai data lama direkonsiliasi.
 - Mata uang harus sama dengan mata uang paket.
-- `DepartureMeetingPoint.price_adjustment` tidak boleh ditambahkan lagi ke harga pada V1 karena akan menjadi sumber biaya kedua yang bertentangan dengan biaya per kombinasi paket/Meeting Point. Kolom legacy tetap ada pada schema saat ini; migration/cleanup-nya harus ditangani terpisah setelah audit data. Runtime quote tidak boleh membaca nilai non-zero sebagai surcharge.
+- `DepartureMeetingPoint.price_adjustment` tidak boleh ditambahkan lagi ke harga pada V1 karena akan menjadi sumber biaya kedua yang bertentangan dengan biaya per kombinasi paket/Meeting Point. Kolom legacy tetap ada pada schema saat ini; runtime quote tidak boleh membaca nilai non-zero sebagai surcharge. Menghapus mapping PackageMeetingPointPrice yang masih direferensikan DepartureMeetingPoint ditolak oleh FK.
 - Booking Open Trip maupun Private Trip katalog publik hanya dapat memilih Meeting Point yang dipetakan untuk Departure + PricePackage tersebut. Private Trip katalog memakai jalur harga dan eligibility yang sama; tidak menggunakan snapshot Offer.
 
 ### 5.5 Endpoint add-on
@@ -1186,9 +1186,9 @@ Rules:
 | Metode & path | Permission | Permintaan | Respons | Notes |
 |---|---|---|---|---|
 | GET `/admin/pricing/add-ons` | `pricing.add_on.read` | Query: `isActive`, search | AddOn list | Service supplements only |
-| POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency` | AddOn | No merchandise/equipment rental |
-| PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
-| PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
+| POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount` (decimal string), `currency`; wajib `Idempotency-Key` | AddOn | No merchandise/equipment rental |
+| PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | `expectedUpdatedAt`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency`, `isActive` | AddOn | Historical BookingAddOn snapshot unchanged |
+| PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `isAvailable`, `minQuantity`, `maxQuantity?` | Full replacement of ProductAddOn mapping; omitted rows become unavailable | Validate quantity bounds; new mappings set legacy price_override NULL and updates preserve it |
 | GET `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.read` | — | Daftar kombinasi package + Departure yang tersimpan | Rows include availability state |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.manage` | `items[]`: `pricePackageId`, `departureId`, `isAvailable` | ProductAddOnEligibility mapping | Full replacement: omitted prior rows become unavailable, not deleted; package and Departure must belong to the same TravelProduct; absence means not eligible |
 
