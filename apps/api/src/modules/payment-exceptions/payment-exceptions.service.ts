@@ -89,7 +89,7 @@ export class PaymentExceptionsService {
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PAYMENT_EXCEPTION_LIST_READ',
-        entityType: 'PAYMENT_EXCEPTION', entityId: null, outcome: 'SUCCESS',
+        entityType: 'PAYMENT_EXCEPTION_LIST_QUERY', entityId: randomUUID(), outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         reason: 'Read payment exception list',
         metadata: { status, providerCode: provider, bookingId, from: from?.toISOString() ?? null,
@@ -158,8 +158,7 @@ export class PaymentExceptionsService {
         entityType: 'PAYMENT_EXCEPTION', entityId: exceptionId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         reason: 'Read payment exception detail',
-        metadata: { status: exception.status, applicationCount: applications.length,
-          returnPayoutAttemptCount: attempts.length, resolutionCount: resolutions.length },
+        metadata: { status: exception.status, relatedRecordsRead: true },
       });
       return result;
     });
