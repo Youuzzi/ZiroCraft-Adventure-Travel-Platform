@@ -63,7 +63,7 @@ describe('CatalogPricingService', () => {
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
         .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
         .mockResolvedValueOnce([packageRow]),
-      $executeRawUnsafe: vi.fn(async () => 1),
+      $executeRawUnsafe: vi.fn(async (..._args: unknown[]) => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
