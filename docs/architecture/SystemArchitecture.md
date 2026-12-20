@@ -378,7 +378,7 @@ Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi 
 
 Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementasi yang konsisten, tetapi seluruh perubahan harus berada dalam transaksi yang sama. Bila salah satu langkah gagal, seluruh perubahan termasuk counter/ledger, Booking/peserta, PaymentObligation, CapacityAllocation, access grant, AuditEvent, dan OutboxMessage harus di-rollback. Checkout identitas tidak membuat upload atau evidence claim. Jangan memanggil email/payment provider sebelum commit.
 
-> Kontrak detail dan gerbang desain saat ini: [checkout dan identitas peserta Design V1](../runtime/RuntimeOperations.md). Context terikat pada satu target Departure atau PrivateTripOffer yang bertipe jelas, bukan hanya `participant_count`. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
+> Kontrak detail dan gerbang desain saat ini: [checkout dan identitas peserta Design V1](../runtime/RuntimeOperations.md). Context checkout publik V1 terikat pada satu Departure (Open Trip maupun Private Trip katalog) dan participant_count; PrivateTripOffer bukan target checkout V1. Setelah checkout selesai, context tidak digunakan untuk akses Booking; akses pelanggan memakai `PublicBookingAccessGrant` yang terpisah.
 
 #### 4.2.2 Konfirmasi Booking dan manifest Departure
 
@@ -392,6 +392,8 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 
 Field peserta checkout, enkripsi/masking NIK, larangan foto KTP, kebijakan usia/WNI, dan kontrol pembacaan data sensitif dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) serta [Aturan Bisnis](../business/BusinessRules.md). Request/response dan validasi field dimiliki [Kontrak API](../api/APIContracts.md). Kontrak integrasi ini hanya menetapkan orkestrasi aplikasi Booking dan batas persistence peserta. Tidak ada identity service peserta, intake link, atau alur unggah bukti baru.
 #### 4.3 Private Trip Offer acceptance
+
+> Legacy/deferred; tidak diimplementasikan untuk NUN V1. Private Trip publik tidak membuat PrivateTripRequest/Offer dan tidak dikonversi dari Offer menjadi Booking.
 
 Satu Private Trip Acceptance Orchestrator menjalankan satu transaksi sesuai urutan khusus:
 
@@ -682,6 +684,8 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 
 ### 7. Booking dan Private Trip
 
+> **Scope correction NUN V1:** Private Trip publik adalah produk katalog yang dipesan langsung melalui Booking standar, memakai Departure dan PricePackage dengan tier harga per peserta. Request/Offer flow yang dijelaskan pada bagian historis di bawah adalah legacy/deferred dan bukan dependency runtime V1. Permintaan tujuan khusus ditangani di luar sistem.
+
 | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Batas verifikasi utama |
 |---|---|---|---|---|
 | Membuat Booking Open Trip | Publik; product/Departure/package valid | Membuat Booking, record BookingParticipant dari checkout `participants[]`, snapshot, alokasi kapasitas, dan payment obligation | Satu product + satu Departure + `participantCount` + add-on perjalanan; atomik/idempoten | Race kursi terakhir, request duplikat, rollback |
@@ -795,8 +799,8 @@ Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/
 | Catalog | Destination, TravelProduct, category, itinerary, facilities, requirements, dan safety notices | Public read hanya published revision; tidak membaca mutable draft. |
 | Pricing | Package, inclusion, MeetingPoint, add-on, quotation, dan price snapshot | Backend menjadi sumber harga; Booking menyimpan snapshot yang immutable. |
 | Scheduling | Departure, availability, CapacityAllocation, operator cancellation event/resolution | Tidak menulis Booking atau Payment secara langsung. |
-| Booking | Booker, participant, Booking, PrivateTripRequest, PrivateTripOffer, cancellation request, dan Booking history | Booking menjadi satu-satunya writer status Booking dan participant lifecycle. |
-| Payment | PaymentObligation, PaymentInstruction, provider transaction, participant allocation ledger, exception, Refund, dan payout | Provider transaction menjadi fakta pembayaran; alokasi peserta adalah ledger internal yang immutable. |
+| Booking | Booker, participant, Booking, cancellation request, Booking history; PrivateTripRequest/Offer hanya legacy/deferred persistence | Booking menjadi satu-satunya writer status Booking dan participant lifecycle. |
+| Payment | Booking Financial Snapshot, PaymentObligation, PaymentAttempt, provider PaymentTransaction, participant allocation ledger, exception, Refund, dan payout | PaymentAttempt mencatat percobaan; hanya PaymentTransaction terverifikasi menjadi fakta dana; alokasi peserta adalah ledger internal immutable. |
 | Operations | TripExecution, checklist, notes, dan Departure History | Tidak mengubah Booking, peserta, atau kapasitas secara langsung. |
 | Crew | CrewProfile dan DepartureCrewRosterEntry | Roster kru bersifat administratif; tidak menciptakan User, CrewAssignment, atau workflow availability. |
 | Finance | Expense, adjustment, reconciliation, dan typed evidence association | Finance membaca source facts yang telah diakui; tidak mengubah fakta sumber. |

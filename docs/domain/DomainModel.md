@@ -111,7 +111,7 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PricePackage | Paket harga standar publik untuk TravelProduct dengan aturan harga per peserta/per rombongan; quotation khusus dikelola Booking sebagai PrivateTripOffer |
+| PricePackage | Paket harga standar publik untuk TravelProduct; Open Trip memakai harga per peserta dan Private Trip katalog publik memakai tier harga per peserta berdasarkan jumlah peserta. PrivateTripOffer quotation adalah legacy/deferred. |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
 | PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga paket |
 | AddOn | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan |
@@ -119,7 +119,7 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga standar dibekukan ke BookingPriceSnapshot, sedangkan quotation khusus Private Trip disimpan melalui PrivateTripOffer dan PrivateTripOfferLine yang bertipe. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
+V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga publik Open Trip dan Private Trip katalog dibekukan ke BookingPriceSnapshot. PrivateTripOffer/PrivateTripOfferLine adalah legacy/deferred dan bukan jalur harga V1. Harga per peserta dihitung dari paket/tier yang dipilih + biaya Meeting Point per peserta + Add-on terpilih sesuai unit Add-on yang telah disahkan. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
 
 AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Pricing unit yang disetujui: PER_PARTICIPANT, PER_BOOKING, PER_UNIT, dan PER_GUIDE. PER_PARTICIPANT memakai jumlah peserta yang membutuhkan layanan (0..participantCount), PER_BOOKING memakai quantity 1, sedangkan PER_UNIT/PER_GUIDE mengikuti batas minimum/maksimum Admin. Customer tidak perlu memilih identitas peserta tertentu untuk Add-on per peserta. Hanya Add-on terpilih dengan ketersediaan valid yang menjadi BookingAddOn. BookingPriceSnapshot/lines membekukan Add-on, nama, pricing unit, quantity, unit amount, currency, dan subtotal. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan komersial dan snapshot transaksi. V1 tidak menambahkan inventory, stock, atau fulfillment subsystem.
 
@@ -142,7 +142,7 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | Booker | Data kontak pemesan tamu; bukan akun login |
 | PrivateTripRequest | Legacy/deferred persistence; bukan workflow Private Trip NUN V1. Permintaan tujuan khusus ditangani di luar sistem. |
 | PrivateTripOffer | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1. |
-| PublicPrivateTripRequestAccessGrant | Persistence migrasi capability akses publik milik PrivateTripRequest: capability browser hash-only yang scope-nya satu Request, maksimum 180 hari, dicabut saat Request ditutup atau dikonversi menjadi Booking |
+| PublicPrivateTripRequestAccessGrant | Legacy/deferred persistence; tidak diterbitkan pada customer journey NUN V1. |
 | PrivateTripOfferLine | Rincian item dalam satu revisi penawaran |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
 | PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
@@ -368,6 +368,10 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai payment plan dan policy Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
 #### 2.3 PaymentObligation
+
+#### 2.3.1 PaymentAttempt
+
+PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu payment stage. Attempt mempunyai provider order reference unik, nominal/currency yang dihitung backend, status provider, dan provider expiry bila tersedia. Attempt dapat berulang setelah attempt sebelumnya terminal atau statusnya direkonsiliasi; attempt PENDING/UNKNOWN tidak boleh diduplikasi. PaymentAttempt bukan fakta dana diterima dan tidak menggantikan PaymentTransaction.
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan Aturan Bisnis §12.2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
 - Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
@@ -401,6 +405,8 @@ Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capab
 Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5 dan §12.2.9. Tidak ada cicilan tahap ketiga.
 
 #### 2.8 PrivateTripRequest
+
+> Seluruh state machine Request/Offer berikut adalah legacy/deferred persistence, bukan lifecycle NUN V1. Private Trip katalog publik memakai PricePackage tier dan Booking langsung.
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
 - SUBMITTED → UNDER_REVIEW atau CLOSED.
 - UNDER_REVIEW → OFFERED, CANCELLED, atau CLOSED.
@@ -847,7 +853,7 @@ Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkrip
 #### 4.2.1 Urutan transaksi Booking
 
 1. Mulai transaksi dan klaim IdempotencyRecord.
-2. Untuk Open Trip, kunci Departure. Untuk Private Trip, gunakan urutan khusus PrivateTripRequest → PrivateTripOffer → Departure.
+2. Untuk Open Trip maupun Private Trip katalog publik, kunci Departure dan PricePackage dalam urutan kanonis; urutan khusus PrivateTripRequest → PrivateTripOffer hanya legacy/deferred dan tidak digunakan pada NUN V1.
 3. Kunci PublicCheckoutContext dan validasi cookie credential, target, status/expiry/count, serta membership seluruh slot peserta. Tidak ada row upload KTP atau pemanggilan storage/scanner.
 4. Revalidasi status Departure/Offer, booking window, package, Meeting Point, participant count, refund-policy snapshot requirement, dan kapasitas.
 5. Hitung ulang harga dari data server yang konsisten.
@@ -879,6 +885,8 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga paket dan biaya Meeting Point dihitung per peserta; Add-on hanya masuk ke snapshot jika dipilih dan mengikuti unit/quantity yang telah disahkan. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
 ### 5. Private Trip: request, quotation, acceptance
+
+> Legacy/deferred. Tidak ada Request/Offer/acceptance/conversion workflow pada NUN V1. Private Trip katalog publik memakai alur Booking standar; kebutuhan tujuan khusus di luar katalog ditangani NUN di luar sistem.
 
 #### 5.1 Request bukan Booking
 

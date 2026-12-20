@@ -573,6 +573,8 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 
 ## Akses Private Trip Request/Offer melalui website
 
+> Legacy/deferred contract. NUN V1 tidak menerbitkan PrivateTripRequest, Offer, atau PublicPrivateTripRequestAccessGrant untuk customer journey. Private Trip katalog publik memakai PublicBookingAccessGrant setelah checkout Booking standar; permintaan khusus ditangani di luar sistem.
+
 - Pelanggan membaca Request/Offer dan menerima/menolaknya melalui website dengan cookie `PublicPrivateTripRequestAccessGrant` yang dibuat saat Request dikirim.
 - `offerCode` dan `offerReference` hanya locator; keduanya tidak memberi otorisasi tanpa cookie grant yang valid.
 - Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.

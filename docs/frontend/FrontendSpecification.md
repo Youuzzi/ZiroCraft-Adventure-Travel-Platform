@@ -33,12 +33,14 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 ## 3. Alur Checkout Publik
 
+> **Scope NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route request-scoped di bawah merupakan legacy/deferred; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem.
+
 ### 3.1 Masuk dan membuat checkout context
 
-1. Pelanggan memilih Departure Open Trip yang memenuhi syarat atau masuk ke perjalanan penerimaan Private Trip Offer yang valid.
+1. Pelanggan memilih Departure dari produk Open Trip atau Private Trip katalog publik yang memenuhi syarat.
 2. Website menampilkan jumlah peserta otoritatif dan rincian checkout yang diwajibkan.
-3. Untuk Open Trip, frontend memanggil `POST /public/checkout/contexts` sebagai origin-only bootstrap (belum ada cookie context) dengan tepat satu typed target dan jumlah peserta. Untuk Private Trip Offer, request harus menyertakan `PublicPrivateTripRequestAccessGrant` dan `X-CSRF-Token` yang diperoleh dari Request.
-4. Server menetapkan cookie checkout context yang dilindungi dan mengembalikan identifier context/slot yang opaque; Open Trip response juga mengembalikan `csrfToken` no-store yang terikat pada cookie context. Private Trip tetap memakai token Request grant.
+3. Untuk Open Trip maupun Private Trip katalog publik, frontend memanggil `POST /public/checkout/contexts` sebagai origin-only bootstrap dengan satu target `departureId` dan jumlah peserta; tidak ada Request grant atau Offer acceptance pada V1.
+4. Server menetapkan cookie checkout context yang dilindungi dan mengembalikan identifier context/slot yang opaque serta `csrfToken` no-store yang terikat pada cookie context.
 5. Frontend menyimpan ID slot hanya pada state checkout dalam memori dan menghubungkan setiap kartu formulir ke slot tersebut. Pengurutan ulang kartu tidak boleh mengubah binding.
 6. Jika target atau jumlah peserta berubah, buang context lama melalui lifecycle yang didokumentasikan dan buat context baru. Jangan mengubah target/jumlah context lama hanya di sisi client.
 
@@ -94,6 +96,8 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Tampilkan Booking sebagai PENDING_PAYMENT sampai server menyatakan status lain. Checkout berhasil tidak berarti Booking otomatis CONFIRMED.
 
 ### 3.7 Penerimaan Private Trip Offer
+
+> Legacy/deferred; bukan layar V1 dan tidak boleh menjadi bagian dari navigation/customer journey. Private Trip katalog publik menggunakan detail produk dan checkout Booking standar.
 
 - Pertahankan konteks penerima Offer yang telah diverifikasi. `GET /public/private-trip-requests/current` mengembalikan `csrfToken` no-store yang terikat pada Request grant; token disimpan di memory dan dikirim melalui `X-CSRF-Token` pada create checkout context, accept, atau decline. Ikat checkout context pada Offer yang tepat.
 - Tampilkan terms, jadwal, harga, jumlah peserta, dan expiry Offer yang immutable dari server.
@@ -482,11 +486,11 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /booking/success | Hasil pembuatan Booking (belum otomatis berarti CONFIRMED) | Pemesanan |
 | /booking/check | Pemeriksaan status pemesanan | Pemesanan dan verifikasi |
 | /booking/:reference | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya locator |
-| /private-trip/request | Pengajuan Private Trip | PrivateTripRequest; akses browser context dibuat sebelum pengiriman |
-| /private-trip/request/:requestReference | Status Request dan penawaran | Request-scoped access grant; reference hanya locator |
+| /private-trip/request | Legacy/deferred — tidak digunakan pada NUN V1 | — |
+| /private-trip/request/:requestReference | Legacy/deferred — tidak digunakan pada NUN V1 | — |
 | /private-trip/offer/:offerCode | Detail Offer, terima atau tolak | Offer access grant; `offerCode` hanya locator, bukan credential |
 
-Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Rute Private Trip memakai `PublicPrivateTripRequestAccessGrant` yang terikat pada Request; cookie/context hanya berlaku pada browser yang mengajukan Request. Kehilangan akses ditangani melalui kanal resmi NUN, bukan OTP atau magic link.
+Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Route Private Trip Request/Offer lama tidak termasuk customer journey V1; konsultasi perjalanan khusus ditangani melalui kanal resmi NUN di luar sistem.
 
 ### 13.3 Sitemap portal internal
 
