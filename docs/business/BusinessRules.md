@@ -42,7 +42,7 @@ Kondisi gagal: slug tidak ditemukan, konten belum terbit, produk tidak aktif, at
 
 ## 3. Pemesanan Open Trip
 
-1. Pengunjung memilih produk, Departure, paket, Meeting Point, add-on, dan jumlah peserta.
+1. Pengunjung memilih produk, Departure, tepat satu paket yang tersedia, Meeting Point yang diizinkan, jumlah peserta, serta nol atau lebih Add-on opsional. Tidak memilih Add-on adalah pilihan yang sah dan tidak menambah biaya.
 2. Frontend memeriksa ketersediaan terbaru; pemeriksaan ini belum menjadi reservasi kapasitas permanen.
 3. Booker mengisi data pemesan dan seluruh data peserta pada checkout yang sama. Persyaratan field, identitas, attestation, dan privasi mengikuti §12.2.4.
 4. Backend memvalidasi katalog, harga, jumlah peserta, kapasitas, dan kelengkapan data.
@@ -153,7 +153,11 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Open Trip dan Private Trip adalah dua model partisipasi. Camping dan One Day Trip adalah format/pengalaman perjalanan. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan dalam produk, CMS, website, maupun dokumentasi NUN.
 - V1 tidak mencakup merchandise, penyewaan alat mandiri, transportasi/armada mandiri, rental kendaraan, atau inventaris/reservasi penginapan mandiri.
 - Transportasi boleh menjadi fasilitas/add-on/komponen paket atau quotation trip bila relevan; penginapan boleh menjadi komponen quotation Private Trip Camping. Tidak ada sistem rental/fleet mandiri.
-- Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan add-on yang melekat pada perjalanan; tidak ada multi-trip cart V1.
+- Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan nol atau lebih Add-on opsional yang melekat pada perjalanan; tidak ada multi-trip cart V1.
+- Harga paket adalah harga dasar pilihan paket, bukan harga yang diganti oleh pilihan Meeting Point. Harga mulai yang ditampilkan pada katalog adalah harga Paket A (`price_packages.base_amount`), bukan biaya Meeting Point atau Add-on. Subtotal standar per peserta adalah harga paket yang dipilih + biaya Meeting Point per peserta. Add-on hanya ditambahkan bila dipilih, mengikuti satuan dan kuantitas yang disahkan untuk Add-on tersebut; jangan menganggap semua Add-on otomatis per peserta. Total Booking dihitung dari subtotal peserta dan biaya Add-on terpilih sesuai unit masing-masing. Nominal seluruh komponen ditetapkan Admin/Owner; sistem hanya memvalidasi pilihan dan menghitung total dari konfigurasi server.
+- Meeting Point wajib dipilih dari opsi yang tersedia untuk paket dan Departure. Biayanya merupakan komponen tambahan terhadap harga paket; biaya nol tetap sah bila Admin/Owner menetapkan tidak ada tambahan biaya untuk kombinasi tersebut.
+- Add-on sepenuhnya opsional. Add-on yang tidak dipilih tidak dibuat sebagai BookingAddOn dan tidak boleh masuk ke total harga. Add-on yang dipilih harus tersedia untuk produk, aktif, dan memenuhi aturan kuantitas/harga. Add-on yang sudah termasuk dalam PackageInclusion tidak boleh ditagihkan lagi untuk manfaat yang sama.
+- Setiap Add-on memiliki satuan penagihan sesuai jenis layanan/barangnya; satuan tidak dipaksakan sama untuk seluruh Add-on. Satuan V1 yang disetujui adalah `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, dan `PER_GUIDE`. Admin/Owner menetapkan satuan dan nominal harga; untuk Add-on per unit/per guide Admin juga menetapkan batas kuantitas yang dapat dipesan. Kuantitas per peserta berada pada rentang 0 sampai jumlah peserta Booking; customer memasukkan jumlah peserta yang membutuhkan layanan tanpa wajib memilih identitas peserta tertentu. Kuantitas per Booking tetap 1 ketika dipilih. Kuantitas per unit/per guide berada pada rentang minimum/maksimum konfigurasi Admin. Add-on yang tidak dipilih tidak menghasilkan biaya atau BookingAddOn. Add-on hanya dapat dipilih bila aktif dan tersedia untuk kombinasi produk/paket serta Departure yang dipesan; backend memvalidasi ulang ketersediaan dan kuantitas saat checkout. Ketersediaan bukan inventaris atau reservasi aset; V1 tidak membangun stock/fulfillment system. Booking snapshot menyimpan Add-on terpilih, satuan, kuantitas, harga satuan, dan subtotal.
 
 #### 12.2.2 Arsitektur, CMS, dan website
 - Instalasi klien berdiri sendiri dengan backend, database, deployment, domain, dan kredensial sendiri. Tidak ada shared operational database lintas klien untuk V1.
@@ -285,7 +289,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 
 #### 12.3.2 Informasi operasional yang tidak memblokir desain
 - SLA pengembalian dana tidak dijanjikan sebagai komitmen publik sampai NUN menentukan target. Finance V1 tetap mencatat persetujuan dan payout aktual tanpa mengotomatisasi janji SLA.
-- Penyesuaian harga Meeting Point dikonfigurasi ZiroCraft. Jika NUN belum menetapkan biaya khusus, nilai awal adalah nol; konfirmasi nilai dilakukan saat konfigurasi katalog dan tidak menghambat desain.
+- Admin/Owner NUN menetapkan nominal biaya tambahan Meeting Point untuk setiap kombinasi paket dan Meeting Point. Nilai nol berarti tidak ada biaya tambahan; biaya Meeting Point tidak menggantikan harga paket. Satuan biaya Meeting Point mengikuti harga per peserta pada kontrak harga V1.
 - Persetujuan dasar hukum formal, kategori retensi finansial, dan pengecualian lain mengikuti kebijakan privasi §12.2.4.1 dan harus diperoleh sebelum policy terkait diaktifkan.
 - Persyaratan dokumen khusus gunung/izin mengikuti §12.2.4.2 dan hanya ditambahkan bila ketentuan resmi tujuan telah diverifikasi.
 

@@ -354,12 +354,13 @@ Aturan:
 - Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
 - `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §2.3 harus disediakan. Booker boleh mengisi seluruh object peserta dalam satu sesi checkout; tidak ada pengisian atau konfirmasi individual oleh peserta.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure.
-- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure.
+- Meeting Point harus diizinkan oleh package dan terdaftar pada Departure; biaya Meeting Point per peserta ditambahkan ke harga paket. Add-on yang dikirim harus aktif dan tersedia untuk produk/paket serta Departure yang dipilih; ketiadaan mapping/ketersediaan atau perubahan status sebelum commit ditolak.
+- `addOns` bersifat opsional. Field tidak dikirim atau array kosong berarti tidak membeli Add-on; hanya item yang dikirim yang divalidasi, dihitung, dan disimpan. Setiap item memakai `{ addOnId, quantity }`; client tidak mengirim satuan atau harga. Satuan ditentukan dari konfigurasi server: `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, atau `PER_GUIDE`. `PER_PARTICIPANT` menerima quantity 0..participantCount dan berarti jumlah peserta yang membutuhkan layanan, tanpa pemetaan nama peserta; `PER_BOOKING` quantity harus tepat 1; `PER_UNIT` dan `PER_GUIDE` mengikuti minimum/maksimum yang dikonfigurasi Admin. Item dengan quantity 0 tidak dibuat sebagai BookingAddOn. Quantity di luar batas ditolak.
 - Backend menghitung seluruh nominal dari published snapshot dan konfigurasi harga; request tidak menerima `unitAmount`, `grandTotal`, `discountTotal`, atau `capacityUnits`.
 - Payment plan hanya `FULL` atau `DEPOSIT_AND_BALANCE`.
 - FULL = satu tahap pembayaran atas grand total sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.5.
 - DEPOSIT_AND_BALANCE = satu pembayaran awal dan satu kali pelunasan sebesar collectibleBalance peserta ACTIVE sesuai payment policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.5. Backend menghitung `depositAmount` dari trusted gross Booking total; client hanya memilih payment plan dan tidak mengirim `depositPercentage` atau `depositAmount`. Tidak ada nominal bebas atau payment plan tambahan. Peserta CANCELLED/FORFEITED dikeluarkan dari collectibleBalance; unpaid share CANCELLED tidak dialihkan ke peserta lain dan paid-share CANCELLED mengikuti refund policy snapshot [Aturan Bisnis](../business/BusinessRules.md).
-- Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, add-on, PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
+- Transaksi checkout awal mencakup Booking, row BookingParticipant, snapshot harga/terms/refund policy, hanya row BookingAddOn yang benar-benar dipilih (bila ada), PaymentObligation, capacity allocation, PublicBookingAccessGrant, BookingStatusHistory, audit, Outbox, hasil idempotency, dan penyelesaian checkout context. Setiap BookingAddOn dan baris harga terkait membekukan Add-on ID/referensi, nama, pricing unit, quantity, unit amount, currency, dan subtotal yang benar-benar digunakan. `history` berarti BookingStatusHistory, bukan DepartureHistory. Booking dibuat `PENDING_PAYMENT`. Ketika Booking menjadi `CONFIRMED`, peserta eligible masuk ke Departure manifest melalui pembacaan Booking dan CapacityAllocation; tidak dibuat attendance row, check-in record, atau Operations attendance port. Setiap peserta dikirim sebagai objek terpisah dalam payload checkout; jumlahnya harus sama dengan participantCount dan seluruh required fields harus lengkap sebelum commit.
 - Form peserta ditampilkan per orang dalam satu sesi checkout website dan dapat seluruhnya diisi oleh Booker. Satu persetujuan Booker mencakup pengiriman data seluruh peserta. Tidak ada akun pelanggan, konfirmasi individual peserta, token intake, undangan/link peserta, delivery channel, reissue, OTP, atau unggahan foto KTP. NIK dikirim sebagai string dan dilindungi sebagai PII.
 
 Contoh response:
@@ -1121,7 +1122,7 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 
 A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
 
-**Kontrak belum lengkap untuk implementasi CRUD paket:** allowlist nilai `pricingMode` PricePackage serta `pricingUnit` PricePackage/AddOn belum ditetapkan sebagai keputusan bisnis kanonis. Field database saat ini berupa `varchar(24)` dan tidak boleh dianggap sebagai enum bebas. Jangan menebak nilai, menambahkan enum/constraint, atau mengaktifkan package/AddOn CRUD dan quote calculation sebelum allowlist serta semantik unit (termasuk basis kuantitas AddOn) disetujui dan dicatat pada dokumen pemilik domain.
+**Kontrak belum lengkap untuk implementasi CRUD paket/Add-on:** allowlist nilai `pricingMode` PricePackage dan nilai teknis `pricingUnit` belum ditetapkan. Prinsip bisnis Add-on sudah disetujui: satuan penagihan ditentukan per Add-on sesuai jenisnya, bukan satu satuan universal; contoh konseptual meliputi per peserta, per Booking, atau per unit. Field database berupa `varchar(24)` bukan enum bebas. Sebelum CRUD/quote calculation diaktifkan, tetapkan nilai allowlist yang persis, pemetaan satuan ke basis kuantitas, aturan siapa/jumlah yang dapat dipilih customer, serta validasi batas kuantitas. Jangan menebak nilai enum atau menambahkan constraint sebelum kontrak itu lengkap.
 
 #### 5.2 Inclusions paket
 
@@ -1138,14 +1139,14 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 | GET `/admin/meeting-points` | `pricing.meeting_point.read` | Query: `isActive`, search | Meeting Point master list |
 | POST `/admin/meeting-points` | `pricing.meeting_point.manage` | `code`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?` | Meeting Point |
 | PUT `/admin/meeting-points/{id}` | `pricing.meeting_point.manage` | Mutable fields | Meeting Point |
-| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `fullPriceOverride?`, `currency` | Package Meeting Point eligibility and price overrides |
+| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `additionalFeePerParticipant`, `currency` | Package Meeting Point eligibility and additional fee per participant |
 
 Rules:
 - Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
-- `fullPriceOverride` dipetakan ke `package_meeting_point_prices.amount`; jika NULL, gunakan `price_packages.base_amount`. Nilai ini menggantikan harga penuh, bukan biaya tambahan.
+- `additionalFeePerParticipant` adalah biaya tambahan per peserta dan dipetakan ke `package_meeting_point_prices.amount`. Nilai ini ditambahkan ke `price_packages.base_amount`; bukan harga penuh/override. Nilai `0` berarti Meeting Point tersebut tidak menambah biaya. NULL bukan fallback ke harga paket dan harus ditolak sampai data lama direkonsiliasi melalui migration forward-only.
 - Mata uang harus sama dengan mata uang paket.
-- `DepartureMeetingPoint.price_adjustment` merupakan penyesuaian terpisah pada tingkat jadwal. Tanda nilai dan dasar penerapannya secara bisnis (per peserta atau per Booking) tetap menjadi keputusan NUN. Sampai keputusan tersebut dinyatakan secara eksplisit, quote calculator tidak boleh menafsirkan nilai non-nol secara diam-diam.
-- Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure tersebut. Private Trip menggunakan snapshot Meeting Point dari Offer yang diterima dan tidak membuat pemetaan package publik palsu.
+- `DepartureMeetingPoint.price_adjustment` tidak boleh ditambahkan lagi ke harga pada V1 karena akan menjadi sumber biaya kedua yang bertentangan dengan biaya per kombinasi paket/Meeting Point. Kolom legacy tetap ada pada schema saat ini; migration/cleanup-nya harus ditangani terpisah setelah audit data. Runtime quote tidak boleh membaca nilai non-zero sebagai surcharge.
+- Booking Open Trip hanya dapat memilih Meeting Point yang dipetakan ke Departure tersebut. Private Trip menggunakan Meeting Point dan harga komersial dari snapshot Offer yang diterima; tidak membuat pemetaan package publik palsu.
 
 #### 5.4 Endpoint add-on
 
@@ -1155,6 +1156,14 @@ Rules:
 | POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency` | AddOn | No merchandise/equipment rental |
 | PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | Mutable fields | AddOn | Historical BookingAddOn snapshot unchanged |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `priceOverride?`, `isAvailable`, `minQuantity`, `maxQuantity?` | ProductAddOn mapping | Validate quantity bounds and currency |
+
+### 5.5 Perilaku Add-on opsional
+
+- Add-on tidak wajib dipilih. `addOns` boleh tidak dikirim atau berupa array kosong; kedua kondisi berarti tidak ada Add-on yang dibeli dan tidak menambahkan biaya.
+- Setiap item pada `addOns[]` hanya menyatakan Add-on yang dipilih pelanggan beserta `addOnId` dan `quantity`; client tidak mengirim `unitAmount` atau `lineTotal`.
+- Backend hanya membuat `BookingAddOn` untuk item yang benar-benar dipilih setelah memvalidasi AddOn aktif, ProductAddOn tersedia untuk TravelProduct, kuantitas dalam batas, harga/currency dari konfigurasi server, dan tidak ada duplikasi/overlap manfaat yang sudah termasuk dalam paket.
+- Satuan harga Add-on ditetapkan per Add-on sesuai jenisnya, bukan satu satuan universal. Nilai allowlist teknis dan aturan basis kuantitas per satuan masih harus dirinci sebelum CRUD/quote runtime diaktifkan. `minQuantity = 0` pada mapping katalog tidak menjadikan Add-on wajib; tidak dipilih berarti tidak ada baris BookingAddOn.
+- Total akhir dihitung backend dari harga paket + biaya Meeting Point + Add-on yang dipilih, sesuai unit yang telah disahkan. Backend tidak menerima harga atau total dari browser.
 
 ### 6. Endpoint itinerary
 

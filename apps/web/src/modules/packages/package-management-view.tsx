@@ -113,7 +113,7 @@ function toForm(record: ManagedPackage): PackageForm {
     meetingPoints: tripPackage.meetingPoints.map((point) => ({
       id: point.id,
       name: point.name,
-      price: point.pricePerPerson?.toString() ?? '',
+      price: point.additionalFeePerParticipant?.toString() ?? '',
     })),
     itinerary: tripPackage.itinerary,
     inclusions: tripPackage.inclusions.join('\n'),
@@ -159,7 +159,7 @@ function toRecord(
         .map((point) => ({
           id: point.id,
           name: point.name.trim(),
-          pricePerPerson: point.price ? Number(point.price) : null,
+          additionalFeePerParticipant: point.price ? Number(point.price) : null,
         })),
       itinerary: form.itinerary.map((day, index) => ({ ...day, day: index + 1 })),
       inclusions: splitLines(form.inclusions),
@@ -515,7 +515,7 @@ export function PackageManagementView() {
           </fieldset>
 
           <fieldset className="space-y-4 border-t border-slate-200 pt-6">
-            <legend className="mb-4 font-semibold text-ink">Harga per meeting point</legend>
+            <legend className="mb-4 font-semibold text-ink">Biaya tambahan Meeting Point</legend>
             {form.meetingPoints.map((point, index) => (
               <div key={point.id} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className={labelClass}>
@@ -535,10 +535,10 @@ export function PackageManagementView() {
                   />
                 </label>
                 <label className={labelClass}>
-                  Harga per peserta (Rp)
+                  Biaya tambahan per peserta (Rp)
                   <input
                     required
-                    min="1"
+                    min="0"
                     step="1000"
                     type="number"
                     className={inputClass}
@@ -704,7 +704,7 @@ export function PackageManagementView() {
                 ['inclusions', 'Termasuk'],
                 ['exclusions', 'Tidak termasuk'],
                 ['equipment', 'Perlengkapan'],
-                ['addOns', 'Add-on'],
+                ['addOns', 'Daftar Add-on opsional (boleh kosong)'],
               ] as const
             ).map(([key, label]) => (
               <label key={key} className={labelClass}>

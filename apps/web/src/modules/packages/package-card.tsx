@@ -3,19 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, Clock3, MapPin } from 'lucide-react';
 import type { TravelPackage } from '@/features/packages/package-model';
 
-const formatRupiah = (amount: number) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-
 export function PackageCard({ tripPackage }: { tripPackage: TravelPackage }) {
-  const lowestPrice = tripPackage.meetingPoints.reduce<number | null>((lowest, point) => {
-    if (point.pricePerPerson === null) return lowest;
-    return lowest === null ? point.pricePerPerson : Math.min(lowest, point.pricePerPerson);
-  }, null);
-
   return (
     <article className="group min-w-0 border-b border-slate-300 pb-6">
       <Link
@@ -60,13 +48,7 @@ export function PackageCard({ tripPackage }: { tripPackage: TravelPackage }) {
         <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-secondary">
           {tripPackage.description}
         </p>
-        <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-200 pt-3">
-          <span>
-            <span className="block text-xs text-ink-muted">Harga mulai dari</span>
-            <span className="mt-1 block text-sm font-semibold text-ink">
-              {lowestPrice === null ? 'Hubungi tim' : formatRupiah(lowestPrice)}
-            </span>
-          </span>
+        <div className="mt-4 flex items-center justify-end border-t border-slate-200 pt-3">
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-forest">
             Lihat perjalanan <ArrowRight size={15} aria-hidden="true" />
           </span>

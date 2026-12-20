@@ -53,18 +53,6 @@ export function PackageCatalogInteractive({ packages }: { packages: TravelPackag
       return matchesQuery && matchesTripType && matchesExperience && matchesDifficulty;
     });
 
-    if (sort === 'price') {
-      return matching.toSorted((a, b) => {
-        const aPrice = Math.min(
-          ...a.meetingPoints.map((point) => point.pricePerPerson ?? Infinity),
-        );
-        const bPrice = Math.min(
-          ...b.meetingPoints.map((point) => point.pricePerPerson ?? Infinity),
-        );
-        return aPrice - bPrice;
-      });
-    }
-
     if (sort === 'duration') {
       return matching.toSorted((a, b) => a.duration.localeCompare(b.duration, 'id-ID'));
     }
@@ -163,7 +151,6 @@ export function PackageCatalogInteractive({ packages }: { packages: TravelPackag
                 className="min-h-11 border border-slate-300 bg-white px-3 text-sm text-ink outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <option value="recommended">Rekomendasi</option>
-                <option value="price">Harga</option>
                 <option value="duration">Durasi</option>
               </select>
             </label>

@@ -81,7 +81,8 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Tampilkan teks/versi Booker-level attestation kanonis yang disediakan kontrak produk/API.
 - Wajibkan tindakan persetujuan eksplisit sebelum pengiriman.
 - Jangan meminta setiap peserta melakukan konfirmasi sendiri.
-- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, trip/package/add-on yang dipilih, dan harga dari server. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
+- Kartu katalog menampilkan harga mulai dari Paket A (`price_packages.base_amount`); jangan memakai biaya tambahan Meeting Point atau Add-on sebagai harga mulai. Harga aktual pada checkout berasal dari paket dan Meeting Point yang dipilih, ditambah Add-on hanya bila dipilih.
+- Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, paket dan Meeting Point yang dipilih, Add-on hanya bila dipilih, serta harga akhir dari server. Pilihan tanpa Add-on harus ditampilkan sebagai tidak ada tambahan Add-on, bukan dianggap pilihan belum lengkap. Untuk Add-on per peserta, customer memasukkan jumlah peserta yang membutuhkan layanan (tanpa pemilihan nama peserta); per Booking hanya satu pilihan; per unit/per guide memakai kontrol kuantitas dengan batas Admin. Tampilkan batas dan subtotal secara jelas, tetapi server tetap menjadi sumber harga final. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
 - Frontend tidak membuat timestamp atau nilai versi attestation.
 
 ### 3.6 Pengiriman Open Trip
