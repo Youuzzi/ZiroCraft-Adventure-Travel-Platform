@@ -39,6 +39,8 @@ export type PublicSiteFooterConfiguration = {
   };
   footerNavigation: SiteNavigationItem[];
   brandLogo: null | { url: string; usageRole: string; altText: string | null; caption: string | null };
+  contact: { whatsappNumber: string | null; email: string | null };
+  social: { instagramUrl: string | null; tiktokUrl: string | null };
 };
 
 export const defaultPublicSiteFooterConfiguration: PublicSiteFooterConfiguration = {
@@ -59,6 +61,8 @@ export const defaultPublicSiteFooterConfiguration: PublicSiteFooterConfiguration
     { label: 'Paket perjalanan', targetType: 'SYSTEM_ROUTE', target: 'TRIP_CATALOG' },
   ],
   brandLogo: null,
+  contact: { whatsappNumber: null, email: null },
+  social: { instagramUrl: null, tiktokUrl: null },
 };
 
 export const defaultHomepageHeroContent: HomepageHeroContent = {
