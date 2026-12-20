@@ -435,11 +435,11 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - FULL/capacity exhausted dan booking window open/closed diturunkan dari capacity dan timestamp, bukan status.
 - Allocation ACTIVE harus menunjuk Departure yang sama dengan `Booking.departure_id`; allocation RELEASED boleh mempertahankan Departure historis setelah reschedule.
 - IN_PROGRESS dimiliki TripExecution, bukan Departure.
-- Private Trip accepted offer membuat Departure yang terhubung dan berisi snapshot jadwal/Meeting Point/itinerary.
+- Legacy/deferred only: PrivateTripOffer acceptance historically membuat Departure dari snapshot Offer. Private Trip katalog V1 memakai Departure dan PricePackage standar; tidak ada Offer conversion.
 
 #### 2.10.1 CapacityAllocation
 Allowlist: ACTIVE, RELEASED.
-- Alokasi baru dibuat sebagai ACTIVE melalui Scheduling dalam transaksi atomik dengan Booking/PrivateTrip conversion yang memilikinya.
+- Alokasi baru dibuat sebagai ACTIVE melalui Scheduling dalam transaksi atomik dengan Booking yang memilikinya. PrivateTripOffer conversion bukan writer V1.
 - ACTIVE → RELEASED hanya melalui operasi Scheduling yang sah dan idempoten, misalnya cancellation atau reschedule; perubahan status dan penghitung capacity berada dalam transaksi yang sama.
 - Maksimal satu allocation ACTIVE per Booking. `allocation_sequence` bernilai 1 untuk alokasi awal dan 2 untuk satu kali reschedule; tidak ada sequence ketiga.
 - Allocation ACTIVE wajib menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED boleh mempertahankan Departure historis setelah reschedule. `capacity_units` dan `participant_count` adalah snapshot; perubahan status peserta CANCELLED/FORFEITED tidak mengubahnya otomatis.
@@ -812,7 +812,7 @@ Pembuatan record key dan hasil bisnis harus berada pada transaksi yang sama. Jik
 #### 3.2 Operasi yang wajib idempoten
 
 - Pembuatan Booking.
-- Penerimaan PrivateTripOffer.
+- Penerimaan PrivateTripOffer (legacy/deferred; bukan operasi idempoten V1).
 - Pengiriman PaymentSubmission (generic manual-payment extension; tidak tersedia pada NUN V1 Midtrans).
 - Verifikasi PaymentSubmission (generic manual-payment extension; tidak tersedia pada NUN V1 Midtrans).
 - Webhook provider pembayaran.
@@ -1321,7 +1321,7 @@ Pengujian wajib memakai PostgreSQL nyata dengan dua atau lebih koneksi/transaksi
 
 Keputusan komersial dan batas operasional NUN dimiliki [Aturan Bisnis](../business/BusinessRules.md); model aggregate, state, dan pemilik data dimiliki [Model Domain](./DomainModel.md); dokumen ini menetapkan transaction context, isolation, lock order, idempotency, rollback, dan concurrency. Physical schema/FK/constraint/migration dimiliki Database Schema; route/DTO/error/permission API dimiliki Kontrak API; module boundary dan Outbox envelope dimiliki Arsitektur Sistem; frontend contract Spesifikasi Frontend; privacy/security Spesifikasi Keamanan; worker/storage/deployment runtime Operasional Runtime; skenario pengujian, acceptance, dan release gate Pengujian dan Rilis. Peta pemilik keputusan lintas domain berada di [Pengujian dan Rilis §17.2.1](../testing/TestingAndRelease.md).
 
-PrivateTripRequest/Offer tidak menahan kapasitas; GROUP allocation dibuat ketika Offer diterima dan Booking dikonversi dalam satu transaction context. Expiry transaksi provider mengikuti konfigurasi/response Midtrans yang diverifikasi, sedangkan business deadline tetap mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Tidak ada provider/HTTP/email/WhatsApp/scanner/object-storage call saat PostgreSQL transaction lock masih ditahan; Outbox mencatat efek setelah commit.
+PrivateTripRequest/Offer dan GROUP allocation dari Offer adalah legacy/deferred, bukan workflow V1. Private Trip katalog publik memakai Booking + Departure + CapacityAllocation standar dengan unit sesuai konfigurasi Departure; tidak ada Offer acceptance. Expiry transaksi provider mengikuti konfigurasi/response Midtrans yang diverifikasi, sedangkan business deadline tetap mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Tidak ada provider/HTTP/email/WhatsApp/scanner/object-storage call saat PostgreSQL transaction lock masih ditahan; Outbox mencatat efek setelah commit.
 
 ### 20. Acceptance dan bukti
 
