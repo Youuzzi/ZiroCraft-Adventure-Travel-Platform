@@ -972,7 +972,7 @@ Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/Cr
 - **Open Trip source snapshot:** saat Open Trip checkout commit, Booking menyimpan product/package, harga efektif, currency, Meeting Point, itinerary, add-on, terms, dan refund-policy snapshot yang berasal dari pilihan/konfigurasi yang tervalidasi pada transaksi tersebut.
 - **Private Trip catalog snapshot:** saat Booking Private Trip katalog dibuat, sistem memilih tier harga per peserta yang cocok dengan participantCount dari konfigurasi server, lalu membekukan product/package/tier, nominal per peserta, Meeting Point, Add-on terpilih, currency, itinerary, terms, dan policy dalam BookingPriceSnapshot. Tidak ada Offer acceptance.
 - **master revision isolation:** perubahan atau publikasi baru pada Product, PricePackage, MeetingPoint, itinerary, add-on, atau refund policy setelah Booking commit tidak mengubah snapshot Booking yang sudah ada.
-- **atomicity and immutability:** kegagalan checkout/Offer acceptance me-rollback Booking, participant, snapshot, PaymentObligation, dan CapacityAllocation bersama-sama; snapshot historis tidak dapat diedit/dihapus melalui Admin API atau mutasi master.
+- **atomicity and immutability:** kegagalan checkout me-rollback Booking, participant, snapshot, PaymentObligation, dan CapacityAllocation bersama-sama; snapshot historis tidak dapat diedit/dihapus melalui Admin API atau mutasi master.
 - **participant roster freeze:** setelah Booking commit, tidak ada API/use case untuk menambah, mengganti, atau menghapus BookingParticipant; `participant_count` dan allocation participant snapshot tetap. CANCELLED/FORFEITED hanya mengubah lifecycle/eligibility, bukan participant snapshot, capacity units, atau slot peserta lain.
 - Uji source-to-snapshot currency/amount consistency dan pastikan nilai Open Trip serta Private Trip tidak tercampur atau diambil dari source revision yang salah.
 ### 15.5 Input NIK tanpa unggahan KTP
@@ -1311,6 +1311,8 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Access denial tidak membocorkan keberadaan Request/Offer di luar grant scope.:**
 
 ### Private Trip Offer
+
+> Legacy/deferred test cases; tidak termasuk acceptance V1. Private Trip katalog publik menggunakan Booking langsung dan tier harga per peserta.
 - **Create Offer hanya untuk Request OPEN yang belum ditutup:** Offer tidak membuat Booking/Departure/Capacity.
 - **Offer DRAFT memiliki line items tervalidasi dan tidak terlihat sebagai penawaran yang dapat diterima Booker.:**
 - **Update DRAFT memerlukan expectedUpdatedAt:** stale update konflik tanpa partial mutation.
