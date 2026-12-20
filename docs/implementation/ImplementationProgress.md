@@ -21,7 +21,7 @@ Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keput
 | Dokumentasi | PR #139, #153, #154, #155, #164, #165, #166, #167, #168, #169, #170, #171, #172, dan #173 telah merged. PR #169–#172 mencatat deep source audit; PR #173 menyelaraskan semua referensi PrivateTripRequest/Offer menjadi legacy/deferred. | Dokumen induk diperbarui; keputusan tidak menyatakan runtime yang belum tersedia sebagai selesai. |
 | Frontend `apps/web` dalam monorepo | Terintegrasi melalui PR #159; PR head `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; CI #3646 SUCCESS dan post-merge CI #3649 SUCCESS pada main `cdfdb977f95877a60ef7057676e35149b19742aa`. Main terbaru `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge main CI #50606764586 SUCCESS. | Public FAQ/Policy dan CMS FAQ/Policy editor memakai CMS API. Admin Destination/ExperienceCategory memakai Catalog source API; public Destination/Package API adapter masih empty-state; Booking belum menjalankan checkout dan order lookup masih demo. Browser acceptance dan deployment belum dibuktikan. |
 | Final audit `main` baseline | `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; 457 tracked files; 42 migration directories; CI #50621065442 SUCCESS. | Final source audit only; populated-client DB preflight, staging/production, provider onboarding, browser UAT, and restore drill remain unverified. |
-| Remediation branch | PR draft #177, `remediation/audit-findings-2026-12-20`; inspected head `0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd`; latest inspected CI #50661951651 FAILURE at Build dependency graph. | Earlier successful runs validate earlier exact SHAs only. Current run passed Prisma validation/generation, PostgreSQL migrations/schema assertions/behavior checks and Rush lint; typecheck and Rush tests were skipped. Not approved for merge or production. |
+| Remediation branch | PR draft #177, `remediation/audit-findings-2026-12-20`; latest branch head `f5d02746818608a39f898a258ae9f4152fc350c1` (documentation reconciliation commit; last implementation head `0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd`); latest inspected CI #50661951651 FAILURE at Build dependency graph. | Earlier successful runs validate earlier exact SHAs only. Current run passed Prisma validation/generation, PostgreSQL migrations/schema assertions/behavior checks and Rush lint; typecheck and Rush tests were skipped. Not approved for merge or production. |
 
 ## 2.1. Historical repository snapshot before final audit — 2026-12-20
 
@@ -656,13 +656,13 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 **Remaining implementation:** TravelProduct Admin create/list/detail/draft/preview/publish/unpublish; transactional snapshot builder from product-owned Catalog/Pricing/Itinerary source rows; revision media association management and publish-time validation/pinning; checkout binding to published revision; PostgreSQL lifecycle and HTTP authorization/idempotency/audit tests. Public read endpoints are implemented but Catalog lifecycle is not ready until these remaining gates and CI pass.
 
 
-## 7. Rekonsiliasi temuan audit asli terhadap remediation — 2026-12-21
+## 8. Rekonsiliasi temuan audit asli terhadap remediation — 2026-12-21
 
 Bagian ini menjadi register status temuan dari dokumen audit/final audit pass yang dikirim Owner. ID dan substansi temuan dipertahankan; status hanya berubah bila ada perubahan source/test pada branch remediation yang dapat ditunjuk. Temuan baseline adalah snapshot historis pada main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8; status berikut direkonsiliasi terhadap PR draft #177 pada exact head 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd.
 
 **Arti status:** FIXED = source/schema dan test relevan tersedia; PARTIAL = sebagian lapisan tersedia tetapi use case/acceptance belum lengkap; OPEN = belum ada implementasi yang menutup temuan; DEFERRED/LEGACY = secara eksplisit bukan workflow V1 atau menunggu keputusan/data disposition. FIXED tidak berarti deployed atau lolos populated-client migration, browser UAT, atau production acceptance.
 
-### 7.1 Blocker V1 — B01 sampai B10
+### 8.1 Blocker V1 — B01 sampai B10
 
 | ID | Status saat ini | Rekonsiliasi dan bukti |
 |---|---|---|
@@ -677,7 +677,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | B09 — Admin step-up MFA UI | PARTIAL | CMS page publish/unpublish dan FAQ snapshot publication kini menggunakan step-up; backend guard tetap aktif. Pengelolaan/enrollment MFA Admin dan seluruh operasi sensitif belum memiliki browser acceptance lengkap. |
 | B10 — Privacy access/export dan erasure review | OPEN | Controller/service runtime untuk permintaan access/export dan erasure review belum tersedia. |
 
-### 7.2 Defect dan schema mismatch — D01 sampai D10
+### 8.2 Defect dan schema mismatch — D01 sampai D10
 
 | ID | Status saat ini | Rekonsiliasi dan bukti |
 |---|---|---|
@@ -692,7 +692,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | D09 — Payment Exception list/detail tidak audit-read | FIXED | List/detail read menulis audit event dalam transaksi yang sama; actor/request context diteruskan controller dan service tests ditambahkan. |
 | D10 — Proof upload/application route Payment Exception tidak lengkap | FIXED — route/pipeline | Attempt-bound restricted proof upload-intent dan completion routes tersedia; MediaRuntime memverifikasi binding attempt dan menggunakan private scan/storage pipeline. Bukti yang sudah dipin tetap dapat difinalisasi setelah capability upload kedaluwarsa. |
 
-### 7.3 Temuan database final pass — DB-01 sampai DB-07
+### 8.3 Temuan database final pass — DB-01 sampai DB-07
 
 | ID | Status saat ini | Rekonsiliasi dan batas |
 |---|---|---|
@@ -704,7 +704,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | DB-06 — Private Trip katalog checkout | FIXED — schema/context | Booking tier binding dan direct catalog checkout context ditambahkan; Booking runtime belum tersedia. |
 | DB-07 — PaymentTransaction belum terikat PaymentAttempt/provider | OPEN | PaymentAttempt/provider linkage belum dibangun. |
 
-### 7.4 Backend API, CMS, Finance, Privacy dan Admin
+### 8.4 Backend API, CMS, Finance, Privacy dan Admin
 
 | ID | Status saat ini | Rekonsiliasi dan bukti |
 |---|---|---|
@@ -730,10 +730,10 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | FIN-03 — Finance reconciliation/reporting | PARTIAL | Reconciliation list/create/reverse dan importer tersedia; Finance overview/report/export tetap belum tersedia. |
 | FIN-04 — Finance overview/report/export/download authorization | OPEN | Belum ada report/export job/API dan download authorization runtime. |
 | PRIV-01 — Privacy access/export/erasure | OPEN | Belum ada controller/service runtime. |
-| ADMIN-01 — Identity Admin lifecycle UI | OPEN | Invite/password reset/role management/MFA settings UI belum lengkap. |
+| ADMIN-01 — Identity Admin lifecycle UI | PARTIAL | Invite/password reset/role management/MFA settings UI belum lengkap. |
 | ADMIN-02 — Domain Admin UI | PARTIAL | Catalog Pricing backend API bertambah, tetapi UI TravelProduct/Pricing/Booking/Finance/Payment/Refund/Team/Gallery/Media belum lengkap sesuai domain. |
 
-### 7.5 Test, dokumentasi, dan release acceptance
+### 8.5 Test, dokumentasi, dan release acceptance
 
 | Area | Status saat ini | Bukti/batas |
 |---|---|---|
@@ -748,7 +748,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | Populated-client DB preflight dan migration rehearsal | OPEN | Read-only preflight SQL tersedia dari PR #176, tetapi belum dijalankan pada populated clone/client DB; tidak ada data disposition atau rehearsal evidence. |
 | Staging/production, provider onboarding, backup restore drill, monitoring/on-call | OPEN / NOT VERIFIED | Tidak ada environment evidence yang diakses atau diklaim. |
 
-### 7.6 Pertanyaan alignment dan legacy yang tidak boleh dihapus sepihak
+### 8.6 Pertanyaan alignment dan legacy yang tidak boleh dihapus sepihak
 
 - ProductAddOn.price_override: V1 CatalogPricing API tidak mengekspos atau memakai field ini; mapping baru menyetelnya NULL dan update mempertahankan nilai historis. Ini bukan keputusan untuk menghapus kolom. Pertahankan sebagai pertanyaan alignment dan lakukan audit data historis sebelum perubahan schema.
 - DepartureMeetingPoint.price_adjustment: dipertahankan untuk kompatibilitas historis dan tidak digunakan dalam V1 quote. Klasifikasikan nilai non-zero sebelum cleanup.
@@ -756,9 +756,9 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 - PaymentInstruction/PaymentSubmission/PaymentVerification: legacy manual-payment persistence, bukan flow Midtrans V1.
 - Tidak termasuk V1: ERP/general ledger/tax engine, kalkulasi transport/jarak/kendaraan/cost basis, custom-destination Private Trip quotation, attendance/check-in, public participant portal, foto/scan KTP, customer payment-proof upload, crew self-service/assignment engine, generic Restricted Evidence workflow, generic cross-domain worker, dan infrastruktur tambahan tanpa kebutuhan terukur.
 
-### 7.7 Current branch verification snapshot
+### 8.7 Current branch verification snapshot
 
-- PR #177 masih OPEN dan DRAFT; base main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8; inspected head 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd.
+- PR #177 masih OPEN dan DRAFT; base main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8; latest branch head f5d02746818608a39f898a258ae9f4152fc350c1 (documentation-only reconciliation commit; implementation head reviewed was 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd).
 - CI run #50661951651 pada exact head berstatus FAILURE di Build dependency graph. Setup, install, Prisma validation/generation, PostgreSQL migrations/schema assertions/behavior checks, serta Rush lint berhasil. Typecheck, Rush tests, dan langkah setelahnya SKIPPED. Root cause step failure belum dianalisis; jangan menyebut current branch green.
 - CI #50639026106, #50639793771, #50642850815, #50643295113 dan #50659318775 adalah evidence historis untuk SHA yang tertulis pada catatan masing-masing; tidak menggantikan CI exact current head.
 - Tidak ada populated client DB, staging/production, live Midtrans account, browser UAT, atau production restore drill yang diakses/diklaim.
