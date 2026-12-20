@@ -147,8 +147,11 @@ jobs:
       - name: Lint all Rush projects
         run: rush lint
 
-      - name: Build dependency graph
-        run: rush build
+      - name: Build API and database dependency graph
+        run: rush build --to @zirocraft/travel-api --verbose
+
+      - name: Build web application
+        run: rush build --to @zirocraft/travel-web --verbose
 
       - name: Prepare trusted Finance reconciliation importer fixture
         run: |
