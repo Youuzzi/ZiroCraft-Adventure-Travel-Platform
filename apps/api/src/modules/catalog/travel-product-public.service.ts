@@ -90,8 +90,9 @@ export class TravelProductPublicService {
   private minimumAmount(values: unknown[]): string | null {
     const parsed = values.filter((value): value is string => typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(value))
       .map(value => {
-        const [whole, fraction = ''] = value.split('.');
-        return { minor: BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0')), value };
+        const [wholePart, fractionPart = ''] = value.split('.');
+        const whole = wholePart ?? '0';
+        return { minor: BigInt(whole) * 100n + BigInt(fractionPart.padEnd(2, '0')), value };
       });
     if (!parsed.length) return null;
     const min = parsed.reduce((best, item) => item.minor < best.minor ? item : best);
