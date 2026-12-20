@@ -33,7 +33,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 ## 3. Alur Checkout Publik
 
-> **Scope NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route request-scoped di bawah merupakan legacy/deferred; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem.
+ > **Scope NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route request-scoped di bawah merupakan legacy/deferred; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem. Pada source saat ini, form Private Trip publik hanya menyusun pesan WhatsApp di browser; tidak membuat request record atau Booking di backend.
 
 ### 3.1 Masuk dan membuat checkout context
 
