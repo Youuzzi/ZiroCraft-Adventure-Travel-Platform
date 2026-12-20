@@ -169,7 +169,7 @@ Kontrak CSRF V1 untuk current session-cookie browser mutation mewajibkan synchro
 
 - Admin login adalah origin-only bootstrap karena tidak memiliki session cookie sebelumnya. `POST /auth/login` mengembalikan `csrfToken` no-store yang terikat pada cookie session baru, termasuk `MFA_PENDING`. `POST /auth/mfa/verify` dan `/auth/mfa/recovery` wajib memakai token challenge; response sukses merotasi/mempromosikan cookie session dan mengembalikan token baru. `GET /auth/me` mengembalikan token aktif no-store agar frontend dapat pulih setelah reload. Seluruh unsafe Admin session mutations memakai header tersebut.
 - Open Trip checkout: `POST /public/checkout/contexts` adalah origin-only bootstrap ketika belum ada cookie context; response mengembalikan token yang terikat pada cookie context. `POST /public/bookings` wajib memakai token tersebut.
-- Private Trip: `POST /public/private-trip-requests` adalah origin-only bootstrap; response dan `GET /public/private-trip-requests/current` mengembalikan token no-store yang terikat pada `PublicPrivateTripRequestAccessGrant`. Checkout-context creation untuk Offer, accept, dan decline memakai token Request grant; accept juga memerlukan checkout context cookie yang terikat pada Offer. Setelah conversion, Request grant dicabut dan Booking grant V1 hanya read-only.
+- PrivateTripRequest/Offer capability flow adalah legacy/deferred dan tidak aktif pada NUN V1. Private Trip katalog publik menggunakan checkout context dan PublicBookingAccessGrant pada alur Booking standar.
 - Invitation acceptance dan password reset request/confirm tidak memiliki cookie session; gunakan exact Origin/Referer, one-time operation-bound token, rate limit, dan no-store, bukan synchronizer token.
 
 Login, logout, MFA enrollment/challenge, recovery, dan step-up tetap dilindungi terhadap login-CSRF sesuai kontrol yang dipasang pada masing-masing route. CORS bukan CSRF defense; `Sec-Fetch-Site` dan `SameSite=Lax` hanya defense-in-depth. Tidak ada global CSRF `APP_GUARD` pada `AppModule`. Setiap unsafe cookie-authenticated browser mutation wajib memakai synchronizer-token `CsrfGuard` yang terikat pada session/capability authority; Origin middleware, CORS, `Sec-Fetch-Site`, dan `SameSite=Lax` hanya defense-in-depth. Invitation acceptance/password reset yang tidak memakai session cookie menggunakan exact Origin/Referer, token operasi, dan rate limit. Provider callback merupakan machine-to-machine boundary terpisah dan tidak boleh mewarisi Admin session/cookie guard. Route inventory, positive/negative skenario penerimaan, dan release acceptance dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); status guard dan hasil pemeriksaan aktual per route hanya dicatat pada `ImplementationProgress.md`.
@@ -185,7 +185,7 @@ Workload auth V1 mengikuti batas modular monolith: worker in-process memakai sat
 - TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung untuk Express/Nest proxy trust. Nilainya harus berupa exact hop count atau explicit trusted proxy CIDR set; default 0. TRUSTED_PROXY_HOPS bukan alias yang didukung dan harus ditolak oleh deployment config validation. Startup/deployment validation wajib menolak nilai malformed, boolean true, wildcard, dan trust-all; silent fallback tidak diizinkan.
 - Edge proxy wajib menghapus client-supplied Forwarded/X-Forwarded-* lalu menulis ulang nilai canonical. App hanya menerima forwarded host/proto/client IP dari peer proxy yang berada pada trust set; canonical public host berasal dari konfigurasi instalasi, bukan Host/forwarded host request.
 - Origin/Referer exact allowlist tetap wajib untuk unsafe cookie-authenticated methods. Browser cookie mutation juga wajib menggunakan synchronizer CSRF token yang terikat pada session aktif (tidak di URL; response Cache-Control: no-store; perbandingan constant-time). Missing/mismatch token ditolak. SameSite cookie dan Sec-Fetch-Site hanya defense-in-depth. Login, logout, enrollment, recovery, dan step-up memiliki perlindungan login-CSRF yang setara.
-- Public Booking/PrivateTripRequest cookie-capability mutation juga memerlukan token yang terikat capability, ditambah Origin validation. Tidak ada pengecualian hanya karena endpoint tidak memakai akun customer.
+- Public Booking cookie-capability mutation memerlukan token yang terikat capability, ditambah Origin validation. PrivateTripRequest capability flow legacy/deferred tidak diaktifkan pada V1.
 - GET/HEAD/OPTIONS tidak boleh mengubah state. Callback provider tidak menerima cookie session dan tidak boleh melewati provider authentication melalui pengecualian Origin.
 
 ## 8. Rate limiting durable
@@ -210,7 +210,7 @@ Required actions:
 - MFA enrollment verification.
 - Step-up.
 - Recovery code rotation/reset.
-- Public Private Trip Request dan Booking anti-abuse (melalui public abuse policy yang terpisah).
+- Public Booking anti-abuse (melalui public abuse policy yang terpisah); PrivateTripRequest API tidak aktif pada V1.
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (default 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (default 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (default 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
@@ -650,9 +650,9 @@ Default deny berlaku pada seluruh boundary di atas.
 | `scheduling.departure.meeting_point.manage` | Mengelola mapping Meeting Point/itinerary pada Departure | Open Trip mapping; product/package compatibility |
 | `scheduling.departure.cancel` | Membatalkan Departure sebagai operator | Step-up, reason, resolutions, audit; bukan customer cancellation |
 | `booking.read` | Membaca Booking | Field-level PII policy; booking scope sesuai tanggung jawab |
-| `booking.private_trip.read` | Membaca Private Trip Request/Offer pada Dashboard Admin | Kontak dan quotation dibatasi pada kebutuhan tugas |
-| `booking.private_trip.public.read` | Membaca Request/Offer melalui browser pelanggan | Hanya cookie `PublicPrivateTripRequestAccessGrant` yang valid; scope satu Request; tidak ada PII peserta atau internal notes |
-| `booking.private_trip.offer` | Membuat/revisi/kirim/menarik Offer | Step-up bila mengubah nilai/komitmen; penarikan DRAFT/SENT mempertahankan snapshot historis; snapshot SENT tidak dapat diedit |
+| `booking.private_trip.read` | Legacy/deferred; tidak digunakan pada NUN V1 | — |
+| `booking.private_trip.public.read` | Legacy/deferred; tidak digunakan pada NUN V1 | — |
+| `booking.private_trip.offer` | Legacy/deferred; tidak digunakan pada NUN V1 | — |
 | `booking.private_trip.close` | Menutup atau membatalkan PrivateTripRequest melalui target status yang diizinkan lifecycle | Fresh MFA step-up, reason, `expectedUpdatedAt`, Idempotency-Key; parent Request lock, revoke seluruh grant aktif, AuditEvent atomik; tidak membuat Booking/Departure/Payment/Capacity |
 | `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, policy snapshot wajib; bukan izin payout |

@@ -33,7 +33,7 @@ Kontrak API menjadi sumber kebenaran untuk route, DTO, permission, dan error cod
 
 ## 3. Alur Checkout Publik
 
- > **Scope NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route request-scoped di bawah merupakan legacy/deferred; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem. Pada source saat ini, form Private Trip publik hanya menyusun pesan WhatsApp di browser; tidak membuat request record atau Booking di backend.
+> **Scope NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route request-scoped di bawah merupakan legacy/deferred; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem. Pada source saat ini, form Private Trip publik hanya menyusun pesan WhatsApp di browser; tidak membuat request record atau Booking di backend.
 
 ### 3.1 Masuk dan membuat checkout context
 
@@ -488,7 +488,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /booking/:reference | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya locator |
 | /private-trip/request | Legacy/deferred — tidak digunakan pada NUN V1 | — |
 | /private-trip/request/:requestReference | Legacy/deferred — tidak digunakan pada NUN V1 | — |
-| /private-trip/offer/:offerCode | Detail Offer, terima atau tolak | Offer access grant; `offerCode` hanya locator, bukan credential |
+| /private-trip/offer/:offerCode | Legacy/deferred — tidak digunakan pada NUN V1 | — |
 
 Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya locator dan bukan credential. Halaman pemeriksaan status menampilkan Booking lifecycle dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Route Private Trip Request/Offer lama tidak termasuk customer journey V1; konsultasi perjalanan khusus ditangani melalui kanal resmi NUN di luar sistem.
 
