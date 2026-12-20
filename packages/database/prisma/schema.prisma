@@ -864,9 +864,9 @@ model ProductAddOnEligibility {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_product_add_on_id ProductAddOn @relation("R_product_add_on_eligibilities_product_add_on_id", fields: [product_add_on_id, travel_product_id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
-  rel_price_package_id PricePackage @relation("R_product_add_on_eligibilities_price_package_id", fields: [price_package_id, travel_product_id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
-  rel_departure_id Departure @relation("R_product_add_on_eligibilities_departure_id", fields: [departure_id, travel_product_id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_product_add_on_id ProductAddOn @relation("R_product_add_on_eligibilities_product_add_on_id", fields: [product_add_on_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_price_package_id PricePackage @relation("R_product_add_on_eligibilities_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_departure_id Departure @relation("R_product_add_on_eligibilities_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@unique([product_add_on_id, price_package_id, departure_id])
   @@index([departure_id, price_package_id])
   @@map("product_add_on_eligibilities")
@@ -1104,7 +1104,7 @@ model Booking {
   rel_travel_product_id TravelProduct @relation("R_bookings_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_departure_id Departure @relation("R_bookings_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_price_package_id PricePackage? @relation("R_bookings_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  rel_price_package_tier_id PricePackageTier? @relation("R_bookings_price_package_tier_id", fields: [price_package_tier_id, price_package_id, currency], references: [id, price_package_id, currency], onDelete: Restrict, onUpdate: Restrict)
+  rel_price_package_tier_id PricePackageTier? @relation("R_bookings_price_package_tier_id", fields: [price_package_tier_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_private_trip_offer_id PrivateTripOffer? @relation("R_bookings_private_trip_offer_id", fields: [private_trip_offer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_meeting_point_id MeetingPoint @relation("R_bookings_meeting_point_id", fields: [meeting_point_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
