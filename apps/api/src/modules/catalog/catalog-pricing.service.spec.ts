@@ -177,4 +177,141 @@ describe('CatalogPricingService', () => {
       response: { code: 'ADD_ON_ELIGIBILITY_PRODUCT_MISMATCH' },
     });
   });
+
+  it('validates Meeting Point coordinates, Add-on units, and full-replacement mapping bounds', () => {
+    const service = new CatalogPricingService({} as never, {} as never);
+    expect(invokePrivate(service, 'normalizeMeetingPointInput', {
+      code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung', latitude: -6.2, longitude: 106.8,
+    })).toMatchObject({ code: 'BASE-CAMP', latitude: -6.2, longitude: 106.8 });
+    expect(() => invokePrivate(service, 'normalizeMeetingPointInput', {
+      code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung', latitude: -6.2,
+    })).toThrow();
+    expect(invokePrivate(service, 'normalizeAddOnInput', {
+      code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE', baseAmount: '75000.00', currency: 'IDR',
+    })).toMatchObject({ pricingUnit: 'PER_GUIDE', baseAmount: '75000.00' });
+    expect(() => invokePrivate(service, 'normalizePackageMeetingPointItems', [
+      { meetingPointId: packageId, additionalFeePerParticipant: '0', currency: 'IDR' },
+      { meetingPointId: packageId, additionalFeePerParticipant: '1000', currency: 'IDR' },
+    ])).toThrow();
+    expect(() => invokePrivate(service, 'normalizeProductAddOnItems', [
+      { addOnId: packageId, isAvailable: true, minQuantity: 3, maxQuantity: 2 },
+    ])).toThrow();
+  });
+
+  it('replaces package Meeting Point fees with explicit non-negative amounts', async () => {
+    const meetingPointId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const mappingRow = {
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', price_package_id: packageId,
+      meeting_point_id: meetingPointId, code: 'BASE-CAMP', name: 'Base Camp',
+      address: 'Jl. Gunung', amount: '0.00', currency: 'IDR', is_active: true,
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ id: packageId, travel_product_id: productId, currency: 'IDR' }])
+        .mockResolvedValueOnce([{ id: meetingPointId }])
+        .mockResolvedValueOnce([mappingRow]),
+      $executeRawUnsafe: vi.fn(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new CatalogPricingService(prisma as never, audit as never);
+
+    await expect(service.replacePackageMeetingPointPrices(packageId, {
+      items: [{ meetingPointId, additionalFeePerParticipant: '0.00', currency: 'IDR' }],
+    }, actorId, requestContext)).resolves.toEqual([{
+      id: mappingRow.id, pricePackageId: packageId, meetingPointId,
+      code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung',
+      additionalFeePerParticipant: '0.00', currency: 'IDR', isActive: true,
+    }]);
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'PRICING_PACKAGE_MEETING_POINTS_REPLACED', entityId: packageId,
+    }));
+  });
+
+  it('replaces ProductAddOn mappings without exposing or overwriting legacy price_override', async () => {
+    const addOnId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const productAddOnRow = {
+      id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', travel_product_id: productId,
+      add_on_id: addOnId, code: 'PORTER', name: 'Porter', pricing_unit: 'PER_GUIDE',
+      base_amount: '75000.00', currency: 'IDR', is_active: true, is_available: true,
+      min_quantity: 0, max_quantity: 2, has_legacy_price_override: false,
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([{ id: addOnId }])
+        .mockResolvedValueOnce([productAddOnRow]),
+      $executeRawUnsafe: vi.fn(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new CatalogPricingService(prisma as never, audit as never);
+
+    await expect(service.replaceProductAddOns(productId, {
+      items: [{ addOnId, isAvailable: true, minQuantity: 0, maxQuantity: 2 }],
+    }, actorId, requestContext)).resolves.toEqual([{
+      id: productAddOnRow.id, travelProductId: productId, addOnId,
+      code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE',
+      baseAmount: '75000.00', currency: 'IDR', addOnIsActive: true,
+      isAvailable: true, minQuantity: 0, maxQuantity: 2, hasLegacyPriceOverride: false,
+    }]);
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).toContain('price_override');
+    expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).not.toContain('price_override = EXCLUDED');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'CATALOG_PRODUCT_ADD_ONS_REPLACED', entityId: productId,
+    }));
+  });
+
+  it('creates Meeting Point and Add-on master records with idempotency snapshots', async () => {
+    const meetingPointId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const addOnId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const meetingPointRow = {
+      id: meetingPointId, code: 'BASE-CAMP', name: 'Base Camp', description: null,
+      address: 'Jl. Gunung', latitude: '-6.2000000', longitude: '106.8000000',
+      map_url: null, meeting_instructions: null, is_active: true, created_at: now, updated_at: now,
+    };
+    const addOnRow = {
+      id: addOnId, code: 'PORTER', name: 'Porter', description: null,
+      pricing_unit: 'PER_GUIDE', base_amount: '75000.00', currency: 'IDR',
+      is_active: true, created_at: now, updated_at: now,
+    };
+    const txMeetingPoint = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([meetingPointRow]),
+      $executeRawUnsafe: vi.fn(async () => 1),
+    };
+    const txAddOn = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([addOnRow]),
+      $executeRawUnsafe: vi.fn(async () => 1),
+    };
+    const prisma = {
+      $transaction: vi.fn()
+        .mockImplementationOnce(async (work: (value: typeof txMeetingPoint) => unknown) => work(txMeetingPoint))
+        .mockImplementationOnce(async (work: (value: typeof txAddOn) => unknown) => work(txAddOn)),
+    };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new CatalogPricingService(prisma as never, audit as never);
+
+    await expect(service.createMeetingPoint({
+      code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung',
+      latitude: -6.2, longitude: 106.8,
+    }, actorId, 'meeting-point-key-01', requestContext)).resolves.toMatchObject({
+      id: meetingPointId, code: 'BASE-CAMP', name: 'Base Camp', isActive: true,
+    });
+    await expect(service.createAddOn({
+      code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE',
+      baseAmount: '75000.00', currency: 'IDR',
+    }, actorId, 'add-on-create-key-01', requestContext)).resolves.toMatchObject({
+      id: addOnId, code: 'PORTER', pricingUnit: 'PER_GUIDE', baseAmount: '75000.00',
+    });
+    expect(txMeetingPoint.$executeRawUnsafe).toHaveBeenCalledTimes(1);
+    expect(txAddOn.$executeRawUnsafe).toHaveBeenCalledTimes(1);
+  });
 });
