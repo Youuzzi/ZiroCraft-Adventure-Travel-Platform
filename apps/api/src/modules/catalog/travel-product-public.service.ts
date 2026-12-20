@@ -20,9 +20,19 @@ export class TravelProductPublicService {
     if (search && (search.length > 180 || /[\u0000-\u001f\u007f]/.test(search))) throw new BadRequestException({ code: 'CATALOG_SEARCH_INVALID' });
     const participationType = query.participationType ?? null;
     if (participationType !== null && !['OPEN_TRIP', 'PRIVATE_TRIP'].includes(participationType)) throw new BadRequestException({ code: 'CATALOG_PARTICIPATION_TYPE_INVALID' });
-    const rows = await this.prisma.$queryRaw<Array<PublishedProductRow & { total: bigint }>>`
+    const totalRows = await this.prisma.$queryRaw<Array<{ total: bigint }>>`
+      SELECT count(*)::bigint AS total
+      FROM travel_products product
+      INNER JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
+        AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
+      WHERE product.status = 'PUBLISHED'
+        AND (${search}::text IS NULL OR product.slug ILIKE '%' || ${search} || '%'
+          OR COALESCE(revision.content_snapshot->'content'->>'title','') ILIKE '%' || ${search} || '%')
+        AND (${participationType}::text IS NULL OR product.participation_type = ${participationType})
+    `;
+    const rows = await this.prisma.$queryRaw<PublishedProductRow[]>`
       SELECT product.id, product.slug, product.participation_type, revision.id AS revision_id,
-             revision.revision_number, revision.content_snapshot, revision.published_at, count(*) OVER() AS total
+             revision.revision_number, revision.content_snapshot, revision.published_at
       FROM travel_products product
       INNER JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
         AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
@@ -43,7 +53,7 @@ export class TravelProductPublicService {
         shortDescription: content.shortDescription ?? null,
         startingPrice, currency: packages[0]?.currency ?? null };
     });
-    return { items, page, pageSize, total: Number(rows[0]?.total ?? 0) };
+    return { items, page, pageSize, total: Number(totalRows[0]?.total ?? 0n) };
   }
 
   async getBySlug(slug: string) {
