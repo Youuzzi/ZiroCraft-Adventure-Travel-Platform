@@ -78,7 +78,7 @@ export class TravelProductPublicService {
   }
 
   private minimumAmount(values: unknown[]): string | null {
-    const parsed = values.filter((value): value is string => typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$/.test(value))
+    const parsed = values.filter((value): value is string => typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(value))
       .map(value => {
         const [whole, fraction = ''] = value.split('.');
         return { minor: BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0')), value };
