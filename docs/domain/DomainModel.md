@@ -111,17 +111,19 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| PricePackage | Paket harga standar publik untuk TravelProduct; Open Trip memakai harga per peserta dan Private Trip katalog publik memakai tier harga per peserta berdasarkan jumlah peserta. PrivateTripOffer quotation adalah legacy/deferred. |
+| PricePackage | Identitas paket harga standar publik A/B/C untuk TravelProduct; bukan satu baris harga untuk setiap rentang peserta. PrivateTripOffer quotation adalah legacy/deferred. |
+| PricePackageTier | Tier harga per peserta milik satu PricePackage, dengan rentang peserta inklusif dan nominal per peserta; tier dipilih backend dari participantCount dan tidak dipilih browser. |
 | MeetingPoint | Titik kumpul yang dapat dipilih |
-| PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga paket |
+| PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga tier paket |
 | AddOn | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan |
-| ProductAddOn | Add-on yang tersedia untuk produk/paket |
+| ProductAddOn | Add-on master yang tersedia untuk TravelProduct; menyimpan availability global, quantity bounds, dan legacy price_override tanpa mengubah maknanya |
+| ProductAddOnEligibility | Eligibility eksplisit satu ProductAddOn untuk satu PricePackage + Departure pada TravelProduct yang sama; ketiadaan mapping berarti tidak eligible |
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga publik Open Trip dan Private Trip katalog dibekukan ke BookingPriceSnapshot. PrivateTripOffer/PrivateTripOfferLine adalah legacy/deferred dan bukan jalur harga V1. Harga per peserta dihitung dari paket/tier yang dipilih + biaya Meeting Point per peserta + Add-on terpilih sesuai unit Add-on yang telah disahkan. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
+V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga publik Open Trip dan Private Trip katalog dibekukan ke BookingPriceSnapshot. Booking menyimpan PricePackageTier yang dipilih; PricePackage.base_amount/min/max adalah ringkasan turunan dari tier, bukan sumber quote. PrivateTripOffer/PrivateTripOfferLine adalah legacy/deferred dan bukan jalur harga V1. Harga per peserta dihitung dari paket/tier yang dipilih + biaya Meeting Point per peserta + Add-on terpilih sesuai unit Add-on yang telah disahkan. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
 
-AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Pricing unit yang disetujui: PER_PARTICIPANT, PER_BOOKING, PER_UNIT, dan PER_GUIDE. PER_PARTICIPANT memakai jumlah peserta yang membutuhkan layanan (0..participantCount), PER_BOOKING memakai quantity 1, sedangkan PER_UNIT/PER_GUIDE mengikuti batas minimum/maksimum Admin. Customer tidak perlu memilih identitas peserta tertentu untuk Add-on per peserta. Hanya Add-on terpilih dengan ketersediaan valid yang menjadi BookingAddOn. BookingPriceSnapshot/lines membekukan Add-on, nama, pricing unit, quantity, unit amount, currency, dan subtotal. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan komersial dan snapshot transaksi. V1 tidak menambahkan inventory, stock, atau fulfillment subsystem.
+AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. AddOn tidak memiliki stok, serial/unit aset, siklus sewa, atau proses pengembalian. Pricing unit yang disetujui: PER_PARTICIPANT, PER_BOOKING, PER_UNIT, dan PER_GUIDE. PER_PARTICIPANT memakai jumlah peserta yang membutuhkan layanan (0..participantCount), PER_BOOKING memakai quantity 1, sedangkan PER_UNIT/PER_GUIDE mengikuti batas minimum/maksimum Admin. Customer tidak perlu memilih identitas peserta tertentu untuk Add-on per peserta. Hanya Add-on terpilih dengan ProductAddOn dan ProductAddOnEligibility aktif untuk paket + Departure yang dipilih yang menjadi BookingAddOn. BookingPriceSnapshot/lines membekukan Add-on, nama, pricing unit, quantity, unit amount, currency, dan subtotal. Harga uang menggunakan tipe numerik desimal yang presisi dan kode mata uang eksplisit, bukan floating point. Pricing menghitung harga; Booking menyimpan kesepakatan komersial dan snapshot transaksi. V1 tidak menambahkan inventory, stock, atau fulfillment subsystem.
 
 ### Scheduling
 
@@ -131,7 +133,7 @@ Scheduling V1 hanya mengelola keberangkatan produk perjalanan dan kapasitas pese
 |---|---|
 | Departure | Keberangkatan produk dengan tanggal/waktu, status, unit kapasitas, dan total kapasitas |
 | CapacityAllocation | Catatan alokasi kapasitas yang terkait dengan pemesanan; unit kapasitas dan jumlah peserta disimpan terpisah |
-| DepartureMeetingPoint | Titik kumpul yang tersedia untuk keberangkatan tertentu bila berbeda dari konfigurasi produk |
+| DepartureMeetingPoint | Titik kumpul yang tersedia untuk keberangkatan dan PricePackage tertentu; Meeting Point yang sama dapat tersedia pada beberapa paket dalam Departure yang sama |
 
 Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per peserta. Private Trip menggunakan konfigurasi tersendiri dan dapat menghitung kapasitas per rombongan. CapacityAllocation menyimpan unit kapasitas yang dialokasikan dan jumlah peserta aktual secara terpisah. Unit ditetapkan pada Departure agar tidak disimpulkan dari jumlah peserta.
 
@@ -144,7 +146,7 @@ Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per
 | PrivateTripOffer | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1. |
 | PublicPrivateTripRequestAccessGrant | Legacy/deferred persistence; tidak diterbitkan pada customer journey NUN V1. |
 | PrivateTripOfferLine | Legacy/deferred persistence; bukan rincian harga Booking Private Trip katalog publik V1. |
-| Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, dan status |
+| Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, satu PricePackage, dan satu PricePackageTier untuk checkout katalog V1 |
 | PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
 | BookingParticipant | Data peserta yang terikat pada Booking |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
