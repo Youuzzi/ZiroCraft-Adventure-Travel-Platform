@@ -19,6 +19,12 @@ export class DepartureManagementController {
     @Query('to') to: string | undefined,
     @Query('status') status: string | undefined,
   ) {
-    return this.departures.list({ product, pricePackage, from, to, status });
+    const filters: { product?: string; pricePackage?: string; from?: string; to?: string; status?: string } = {};
+    if (product !== undefined) filters.product = product;
+    if (pricePackage !== undefined) filters.pricePackage = pricePackage;
+    if (from !== undefined) filters.from = from;
+    if (to !== undefined) filters.to = to;
+    if (status !== undefined) filters.status = status;
+    return this.departures.list(filters);
   }
 }
