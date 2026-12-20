@@ -123,3 +123,179 @@ export class UpdatePricePackageDto {
   @IsISO8601({ strict: true })
   validUntil?: string | null;
 }
+
+export class CreateMeetingPointDto {
+  @IsString()
+  @Matches(/^[A-Z0-9][A-Z0-9_-]{1,39}$/)
+  code!: string;
+
+  @IsString()
+  @MaxLength(160)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsString()
+  @MaxLength(500)
+  address!: string;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 7 })
+  @Min(-90)
+  @Max(90)
+  latitude?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 7 })
+  @Min(-180)
+  @Max(180)
+  longitude?: number | null;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  mapUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  meetingInstructions?: string | null;
+}
+
+export class UpdateMeetingPointDto {
+  @IsISO8601({ strict: true })
+  expectedUpdatedAt!: string;
+
+  @IsString()
+  @MaxLength(160)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsString()
+  @MaxLength(500)
+  address!: string;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 7 })
+  @Min(-90)
+  @Max(90)
+  latitude?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 7 })
+  @Min(-180)
+  @Max(180)
+  longitude?: number | null;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  mapUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  meetingInstructions?: string | null;
+
+  @IsBoolean()
+  isActive!: boolean;
+}
+
+export class CreateAddOnDto {
+  @IsString()
+  @Matches(/^[A-Z0-9][A-Z0-9_-]{1,39}$/)
+  code!: string;
+
+  @IsString()
+  @MaxLength(160)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsIn(['PER_PARTICIPANT', 'PER_BOOKING', 'PER_UNIT', 'PER_GUIDE'])
+  pricingUnit!: 'PER_PARTICIPANT' | 'PER_BOOKING' | 'PER_UNIT' | 'PER_GUIDE';
+
+  @IsString()
+  @Matches(amountPattern)
+  baseAmount!: string;
+
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency!: string;
+}
+
+export class UpdateAddOnDto {
+  @IsISO8601({ strict: true })
+  expectedUpdatedAt!: string;
+
+  @IsString()
+  @MaxLength(160)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsIn(['PER_PARTICIPANT', 'PER_BOOKING', 'PER_UNIT', 'PER_GUIDE'])
+  pricingUnit!: 'PER_PARTICIPANT' | 'PER_BOOKING' | 'PER_UNIT' | 'PER_GUIDE';
+
+  @IsString()
+  @Matches(amountPattern)
+  baseAmount!: string;
+
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency!: string;
+
+  @IsBoolean()
+  isActive!: boolean;
+}
+
+export class ReplacePackageMeetingPointPriceItemDto {
+  @IsUUID()
+  meetingPointId!: string;
+
+  @IsString()
+  @Matches(amountPattern)
+  additionalFeePerParticipant!: string;
+
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency!: string;
+}
+
+export class ReplacePackageMeetingPointPricesDto {
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ReplacePackageMeetingPointPriceItemDto)
+  items!: ReplacePackageMeetingPointPriceItemDto[];
+}
+
+export class ReplaceProductAddOnItemDto {
+  @IsUUID()
+  addOnId!: string;
+
+  @IsBoolean()
+  isAvailable!: boolean;
+
+  @IsInt()
+  @Min(0)
+  minQuantity!: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  maxQuantity?: number | null;
+}
+
+export class ReplaceProductAddOnsDto {
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ReplaceProductAddOnItemDto)
+  items!: ReplaceProductAddOnItemDto[];
+}
