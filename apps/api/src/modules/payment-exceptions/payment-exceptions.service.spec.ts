@@ -25,7 +25,7 @@ const attempt = {
 
 function setup(queryHandler: (sql: string) => unknown[]) {
   const query = vi.fn(async (sql: string) => queryHandler(sql));
-  const execute = vi.fn(async (_sql: string, ..._values: unknown[]) => 1);
+  const execute = vi.fn(async (...args: [string, ...unknown[]]) => { void args; return 1; });
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute, $executeRaw: vi.fn() };
   const prisma = {
     $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
