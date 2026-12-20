@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import { FINANCE_ADJUSTMENT_REFERENCE_TYPES, type CreateFinanceAdjustmentDto } from './create-finance-adjustment.dto.js';
 
 export interface AdjustmentRow {
@@ -45,7 +46,74 @@ function money(value: bigint): string {
 
 @Injectable()
 export class FinanceAdjustmentService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+
+  async list(
+    filters: { referenceType?: string; referenceId?: string; currency?: string; createdFrom?: string; createdTo?: string; limit?: string; offset?: string },
+    actor: string,
+    ctx: AuditRequestContext,
+  ) {
+    const limit = filters.limit === undefined ? 50 : Number(filters.limit);
+    const offset = filters.offset === undefined ? 0 : Number(filters.offset);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0) {
+      throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_PAGINATION' });
+    }
+    const clauses: string[] = [];
+    const values: unknown[] = [];
+    const add = (column: string, value: unknown, cast = '') => {
+      values.push(value);
+      clauses.push(`${column} = ${values.length}${cast}`);
+    };
+    if (filters.referenceType !== undefined) {
+      const type = filters.referenceType.trim().toUpperCase();
+      if (!FINANCE_ADJUSTMENT_REFERENCE_TYPES.includes(type as (typeof FINANCE_ADJUSTMENT_REFERENCE_TYPES)[number])) {
+        throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
+      }
+      add('reference_type', type);
+    }
+    if (filters.referenceId !== undefined) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(filters.referenceId)) {
+        throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
+      }
+      add('reference_id', filters.referenceId, '::uuid');
+    }
+    if (filters.currency !== undefined) {
+      const currency = filters.currency.trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(currency)) throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
+      add('currency', currency);
+    }
+    if (filters.createdFrom !== undefined) {
+      const date = new Date(filters.createdFrom);
+      if (!Number.isFinite(date.getTime())) throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
+      values.push(date.toISOString()); clauses.push(`created_at >= ${values.length}::timestamptz`);
+    }
+    if (filters.createdTo !== undefined) {
+      const date = new Date(filters.createdTo);
+      if (!Number.isFinite(date.getTime()) || (filters.createdFrom && date.getTime() < new Date(filters.createdFrom).getTime())) {
+        throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
+      }
+      values.push(date.toISOString()); clauses.push(`created_at <= ${values.length}::timestamptz`);
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    values.push(limit, offset);
+    return this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRawUnsafe<AdjustmentRow[]>(
+        `SELECT id, reference_type, reference_id, amount::text, currency, reason, reversal_of_adjustment_id,
+                idempotency_record_id, created_at
+         FROM finance_adjustments ${where}
+         ORDER BY created_at DESC, id LIMIT ${values.length - 1} OFFSET ${values.length}`,
+        ...values,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_ADJUSTMENT_LIST_READ',
+        entityType: 'FINANCE_ADJUSTMENT_QUERY', entityId: ctx.requestId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Read FinanceAdjustment reporting records',
+        metadata: { limit, offset, returnedCount: rows.length, filtered: clauses.length > 0 },
+      });
+      return rows;
+    });
+  }
 
   async create(body: CreateFinanceAdjustmentDto, key: string | undefined, actor: string, ctx: AuditRequestContext) {
     const reason = body.reason.trim();

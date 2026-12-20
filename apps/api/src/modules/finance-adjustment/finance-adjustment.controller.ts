@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -16,6 +16,22 @@ import { FinanceAdjustmentService } from './finance-adjustment.service.js';
 @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
 export class FinanceAdjustmentController {
   constructor(private readonly adjustments: FinanceAdjustmentService) {}
+
+  @Get()
+  @RequirePermissions('finance.adjustment.read')
+  list(
+    @Query('referenceType') referenceType: string | undefined,
+    @Query('referenceId') referenceId: string | undefined,
+    @Query('currency') currency: string | undefined,
+    @Query('createdFrom') createdFrom: string | undefined,
+    @Query('createdTo') createdTo: string | undefined,
+    @Query('limit') limit: string | undefined,
+    @Query('offset') offset: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.adjustments.list({ referenceType, referenceId, currency, createdFrom, createdTo, limit, offset }, user.userId, auditRequestContext(request));
+  }
 
   @Post()
   @UseGuards(CsrfGuard)
