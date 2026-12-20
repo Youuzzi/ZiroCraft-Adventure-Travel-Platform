@@ -103,7 +103,7 @@ Label **V1** berarti wajib tersedia untuk rilis awal; **V1 terbatas** berarti al
 | Destinasi | Taksonomi dan detail destinasi | V1 | Terhubung ke produk perjalanan. |
 | Produk perjalanan | Katalog dan detail Open Trip/Private Trip | V1 | Model partisipasi terpisah dari format/pengalaman perjalanan. |
 | Format/pengalaman | Camping dan One Day Trip | V1 | One Day Trip adalah satu-satunya nama resmi format perjalanan satu hari. |
-| Harga | Paket, biaya tambahan Meeting Point, Add-on opsional, dan snapshot harga | V1 | Harga paket + biaya Meeting Point + Add-on yang dipilih; Add-on boleh tidak dipilih. Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. |
+| Harga | Paket, biaya tambahan Meeting Point, Add-on opsional, dan snapshot harga | V1 | Harga paket + biaya Meeting Point + Add-on yang dipilih; Add-on boleh tidak dipilih. Satuan Add-on: per peserta, per Booking, per unit, atau per guide; kuantitas divalidasi sesuai satuan dan batas Admin. Add-on harus tersedia untuk paket/Departure. Snapshot membekukan unit, kuantitas, harga satuan, dan subtotal. Harga transaksi tidak berubah ketika konfigurasi katalog diperbarui. |
 | Jadwal | Departure, status, kuota, ketersediaan | V1 | Alokasi kapasitas aman dan atomik. |
 | Pemesanan | Booker tamu, peserta individual, referensi, status, pembatalan, kedaluwarsa | V1 | Tidak mewajibkan akun pelanggan; setiap peserta memiliki record sendiri. |
 | Pembayaran | PaymentObligation, Midtrans, callback/Get Status, exception, rekonsiliasi, refund | V1 | Pilihan FULL 100% atau DP tepat 50% dan satu pelunasan; tidak ada unggah bukti pembayaran pelanggan NUN. |
