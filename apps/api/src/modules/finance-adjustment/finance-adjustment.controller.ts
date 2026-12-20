@@ -31,7 +31,15 @@ export class FinanceAdjustmentController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.adjustments.list({ referenceType, referenceId, currency, createdFrom, createdTo, limit, offset }, user.userId, auditRequestContext(request));
+    return this.adjustments.list({
+      ...(referenceType !== undefined ? { referenceType } : {}),
+      ...(referenceId !== undefined ? { referenceId } : {}),
+      ...(currency !== undefined ? { currency } : {}),
+      ...(createdFrom !== undefined ? { createdFrom } : {}),
+      ...(createdTo !== undefined ? { createdTo } : {}),
+      ...(limit !== undefined ? { limit } : {}),
+      ...(offset !== undefined ? { offset } : {}),
+    }, user.userId, auditRequestContext(request));
   }
 
   @Post()
