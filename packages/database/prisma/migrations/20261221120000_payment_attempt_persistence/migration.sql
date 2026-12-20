@@ -26,6 +26,7 @@ CREATE INDEX payment_attempt_obligation_stage_status_idx
 ALTER TABLE payment_transactions
   ADD COLUMN payment_attempt_id UUID,
   ADD CONSTRAINT payment_transactions_attempt_uq UNIQUE (payment_attempt_id),
+  ADD CONSTRAINT payment_transactions_attempt_scope_uq UNIQUE (payment_attempt_id, payment_obligation_id, currency),
   ADD CONSTRAINT payment_transactions_attempt_scope_fk
     FOREIGN KEY (payment_attempt_id, payment_obligation_id, currency)
     REFERENCES payment_attempts(id, payment_obligation_id, currency)
