@@ -431,9 +431,9 @@ Schema decision:
 - Kontrak schema checkout dan identitas peserta memuat field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Model tidak menyediakan tabel token participant-intake, artefak upload KTP, atau guard KTP-specific pada NUN V1; detail fisik dan migration berada pada [Database Schema](../database/DatabaseSchema.md).
 - Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md).
 
-### 3. Private Trip Request dan Offer
+### 3. Private Trip Request dan Offer — Legacy/deferred, bukan V1
 
-> **Batas NUN V1:** endpoint Request/Offer pada bagian ini adalah legacy/deferred contract dan tidak diaktifkan untuk jalur Private Trip V1. Produk Private Trip yang dipublikasikan di katalog dipesan langsung melalui Booking publik menggunakan paket/tier harga per peserta. Permintaan perjalanan khusus di luar katalog ditangani langsung oleh NUN di luar sistem; tidak membuat Request/Offer/Booking melalui workflow ini.
+> **Batas NUN V1:** endpoint Request/Offer pada bagian ini adalah legacy/deferred contract dan tidak diaktifkan untuk jalur Private Trip V1. Produk Private Trip yang dipublikasikan di katalog dipesan langsung melalui Booking publik menggunakan paket/tier harga per peserta. Permintaan perjalanan khusus di luar katalog ditangani langsung oleh NUN di luar sistem; tidak membuat Request/Offer/Booking melalui workflow ini. Seluruh tabel route, payload, grant, dan invariant di bawah dipertahankan hanya sebagai referensi historis persistence/contract; endpoint tersebut bukan route aktif, bukan acceptance V1, dan tidak boleh diimplementasikan untuk customer journey NUN V1.
 
 
 #### 3.1 Membuat Request
