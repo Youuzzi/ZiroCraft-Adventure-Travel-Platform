@@ -758,8 +758,9 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 
 ### 8.7 Current branch verification snapshot
 
-- PR #177 masih OPEN dan DRAFT; base main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8; latest branch head f5d02746818608a39f898a258ae9f4152fc350c1 (documentation-only reconciliation commit; implementation head reviewed was 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd).
-- CI run #50661951651 pada exact head berstatus FAILURE di Build dependency graph. Setup, install, Prisma validation/generation, PostgreSQL migrations/schema assertions/behavior checks, serta Rush lint berhasil. Typecheck, Rush tests, dan langkah setelahnya SKIPPED. Root cause step failure belum dianalisis; jangan menyebut current branch green.
+- PR #177 masih OPEN dan DRAFT; base main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8; latest branch head e0e5a56f10d9def496b844d859ac573e6413052b (documentation reconciliation; source implementation head reviewed was 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd).
+- CI run #50661951651 pada source implementation head 0711e0370f33cb0ecd9fef65c5f97b4e2b65a9bd berstatus FAILURE di Build dependency graph. Setup, install, Prisma validation/generation, PostgreSQL migrations/schema assertions/behavior checks, serta Rush lint berhasil. Typecheck, Rush tests, dan langkah setelahnya SKIPPED. Root cause step failure belum dianalisis; jangan menyebut source implementation head tersebut green.
+- CI #50663025638 berjalan pada dokumentasi reconciliation head sebelumnya f5d02746818608a39f898a258ae9f4152fc350c1 saat snapshot ini dicatat. Commit dokumentasi e0e5a56f10d9def496b844d859ac573e6413052b adalah head lebih baru; belum ada hasil CI exact-head yang dapat diklaim.
 - CI #50639026106, #50639793771, #50642850815, #50643295113 dan #50659318775 adalah evidence historis untuk SHA yang tertulis pada catatan masing-masing; tidak menggantikan CI exact current head.
 - Tidak ada populated client DB, staging/production, live Midtrans account, browser UAT, atau production restore drill yang diakses/diklaim.
 - Persentase progres audit harus dihitung dari jumlah temuan unik baseline yang FIXED dan didukung evidence, bukan jumlah checkbox workstream atau jumlah file. PARTIAL tidak dihitung sebagai temuan selesai.
