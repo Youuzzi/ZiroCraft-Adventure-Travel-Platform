@@ -17,7 +17,7 @@ export class TravelProductPublicService {
     const page = this.integer(query.page, 1, 1, 100000);
     const pageSize = this.integer(query.pageSize, 20, 1, 100);
     const search = query.search?.trim() || null;
-    if (search && (search.length > 180 || /[\\u0000-\\u001f\\u007f]/.test(search))) throw new BadRequestException({ code: 'CATALOG_SEARCH_INVALID' });
+    if (search && (search.length > 180 || /[\u0000-\u001f\u007f]/.test(search))) throw new BadRequestException({ code: 'CATALOG_SEARCH_INVALID' });
     const participationType = query.participationType ?? null;
     if (participationType !== null && !['OPEN_TRIP', 'PRIVATE_TRIP'].includes(participationType)) throw new BadRequestException({ code: 'CATALOG_PARTICIPATION_TYPE_INVALID' });
     const rows = await this.prisma.$queryRaw<Array<PublishedProductRow & { total: bigint }>>`
@@ -27,11 +27,11 @@ export class TravelProductPublicService {
       INNER JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
         AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
       WHERE product.status IN ('PUBLISHED', 'ACTIVE')
-        AND (\${search}::text IS NULL OR product.slug ILIKE '%' || \${search} || '%'
-          OR COALESCE(revision.content_snapshot->'content'->>'title','') ILIKE '%' || \${search} || '%')
-        AND (\${participationType}::text IS NULL OR product.participation_type = \${participationType})
+        AND (${search}::text IS NULL OR product.slug ILIKE '%' || ${search} || '%'
+          OR COALESCE(revision.content_snapshot->'content'->>'title','') ILIKE '%' || ${search} || '%')
+        AND (${participationType}::text IS NULL OR product.participation_type = ${participationType})
       ORDER BY product.updated_at DESC, product.id
-      LIMIT \${pageSize} OFFSET \${(page - 1) * pageSize}
+      LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
     `;
     const items = rows.map(row => {
       const snapshot = this.validatePublished(row.content_snapshot);
@@ -54,14 +54,14 @@ export class TravelProductPublicService {
       FROM travel_products product
       INNER JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
         AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
-      WHERE product.slug = \${slug} AND product.status IN ('PUBLISHED', 'ACTIVE') LIMIT 1
+      WHERE product.slug = ${slug} AND product.status IN ('PUBLISHED', 'ACTIVE') LIMIT 1
     `;
     const product = rows[0];
     if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
     const snapshot = this.validatePublished(product.content_snapshot);
     const associations = await this.prisma.$queryRaw<Array<{ media_asset_id: string; usage_role: string; sort_order: number; alt_text: string | null; caption: string | null }>>`
       SELECT media_asset_id, usage_role, sort_order, alt_text, caption
-      FROM travel_product_revision_media WHERE travel_product_revision_id = \${product.revision_id}::uuid
+      FROM travel_product_revision_media WHERE travel_product_revision_id = ${product.revision_id}::uuid
       ORDER BY usage_role, sort_order, media_asset_id
     `;
     const media = await Promise.all(associations.map(async item => {
