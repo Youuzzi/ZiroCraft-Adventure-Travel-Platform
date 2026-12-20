@@ -94,7 +94,8 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 |---|---|
 | Destination | Destinasi yang dapat dihubungkan dengan satu atau lebih produk |
 | ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
-| TravelProduct | Produk perjalanan yang dipublikasikan atau dikelola |
+| TravelProduct | Identitas produk/routing stabil dengan current draft dan published revision pointer; tidak menyimpan public content mutable sebagai source of truth |
+| TravelProductRevision | Revision immutable berisi schemaVersion/templateVersion, editorial content, SEO resource metadata, serta snapshot relasi dan commercial presentation yang disalin saat publish |
 | ProductDestination | Relasi produk dan destinasi |
 | ProductExperience | Relasi produk dan kategori pengalaman |
 | ItineraryDay | Urutan hari pada itinerary produk |
@@ -120,6 +121,8 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 | ProductAddOnEligibility | Eligibility eksplisit satu ProductAddOn untuk satu PricePackage + Departure pada TravelProduct yang sama; ketiadaan mapping berarti tidak eligible |
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
+
+Setiap perubahan source Pricing yang memengaruhi penawaran publik hanya berlaku setelah TravelProductRevision baru dipublikasikan. Public catalog membaca harga/opsi dari revision tersebut; checkout memakai published snapshot yang sama lalu membekukan transaksi pada BookingPriceSnapshot. Availability Departure/capacity/booking window tetap merupakan operational state live dan diperiksa terpisah.
 
 V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga publik Open Trip dan Private Trip katalog dibekukan ke BookingPriceSnapshot. Booking menyimpan PricePackageTier yang dipilih; PricePackage.base_amount/min/max adalah ringkasan turunan dari tier, bukan sumber quote. PrivateTripOffer/PrivateTripOfferLine adalah legacy/deferred dan bukan jalur harga V1. Harga per peserta dihitung dari paket/tier yang dipilih + biaya Meeting Point per peserta + Add-on terpilih sesuai unit Add-on yang telah disahkan. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari polymorphic context reference untuk relasi inti yang harus memiliki FK ke pemilik konteks.
 
