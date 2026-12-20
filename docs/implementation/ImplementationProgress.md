@@ -621,12 +621,14 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 - Branch: `remediation/audit-findings-2026-12-20`, created from `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`.
 - PR: draft #177; do not merge until the complete audit register, dependency work, review, and release gates are resolved.
 - Completed source changes:
-  - Refund payout exception proof accepts JPEG/PNG only, consistently across DTO, service, local storage, and ClamAV. Added PDF rejection coverage.
+  - Refund payout exception proof accepts JPEG/PNG only across DTO, service, local storage, and ClamAV. Added PDF rejection coverage.
   - Payment Exception list/detail reads write audit events in the same transaction as their reads; controller passes authenticated actor/request context. Added service tests.
-  - Payment Exception return-payout attempts now have attempt-bound restricted proof upload-intent and completion routes. MediaRuntime verifies the exact attempt binding and sends proof through the existing private storage/scanner pipeline. The capability responses are `no-store`.
-  - A completed proof upload remains eligible for finalization after its upload-capability expiry; expiry limits the upload window, not the already uploaded and pinned proof.
-  - CMS page publish/unpublish and FAQ snapshot publication now call the MFA step-up endpoint; the login-challenge endpoint is no longer misused. Backend StepUpGuard remains enforced.
-  - README, FrontendSpecification, TestingAndRelease, and APIContracts were aligned with the monorepo, approved mobile/desktop navigation, catalog-based Private Trip checkout, and return-payout proof completion route.
-- Validation: CI #50637566658 SUCCESS on exact head `98ad1b130a547e0dffb942501c0b040d7eeb7dac`. Rush lint, dependency graph, Prisma validation/generation, PostgreSQL 18.7 migrations/schema assertions, typecheck, and all Rush tests passed. CI uses an ephemeral database; it is not a populated client DB preflight.
+  - Payment Exception return-payout attempts have attempt-bound restricted proof upload-intent and completion routes. MediaRuntime verifies the exact attempt binding and sends proof through the existing private storage/scanner pipeline. Capability responses are `no-store`.
+  - Completed proof remains eligible for finalization after upload-capability expiry; expiry limits the upload window, not an already uploaded and pinned proof.
+  - CMS page publish/unpublish and FAQ snapshot publication use MFA step-up; backend StepUpGuard remains enforced.
+  - Migration `20261220120000_catalog_tier_checkout_eligibility` adds PricePackageTier, explicit ProductAddOnEligibility, NOT NULL Meeting Point fees, package-specific DepartureMeetingPoint uniqueness, Booking tier binding, and direct Private Trip checkout context. The migration preserves PricePackage A/B/C identity, backfills one tier from existing package summaries, rejects overlapping tiers, retains at least one tier, and does not infer Add-on eligibility from old product-level mappings.
+  - Added database behavior tests for tier overlap/last-tier protection, derived package summaries, Add-on same-product ownership, and Private Trip catalog context target.
+  - README and canonical business/domain/database/API/frontend/testing docs were aligned with the monorepo, approved navigation, tier pricing, explicit Add-on eligibility, and catalog-based Private Trip checkout.
+- Validation: CI #50639026106 SUCCESS on exact implementation head `66492134192f01054f0ffddef3b475ff2122af24`. Rush lint, dependency graph, Prisma validation/generation, PostgreSQL 18.7 migrations/schema assertions/behavior tests, typecheck, and all Rush tests passed. CI uses an ephemeral database; it is not a populated client DB preflight. Documentation commits after this exact head are pending CI.
 - No populated client database, staging/production, live provider account, browser UAT, or production restore drill was accessed or claimed.
 - Remaining audit findings are still open and must be addressed in dependency order; this section is a progress record, not a declaration that the audit findings are resolved.
