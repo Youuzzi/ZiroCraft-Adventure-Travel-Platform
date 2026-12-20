@@ -1154,7 +1154,9 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 | GET `/public/destinations` | Published destination summaries | Public only |
 | GET `/public/destinations/{slug}` | Published destination and related published products | No draft relations |
 | GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
-| GET `/public/travel-products/{slug}` | Complete published product snapshot: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Never join mutable editing records for response |
+| GET `/public/travel-products/{slug}` | Complete published product snapshot: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Implemented read path joins only `TravelProduct.published_revision_id` to its PUBLISHED revision; media is resolved through the same revision association and public delivery gate; never joins mutable editing records |
+
+Public list/detail routes return only products with a valid published pointer and `publication_state=PUBLISHED`. List price is derived using exact decimal-string comparison from tier values embedded in the published snapshot; it does not query current `PricePackageTier` rows. Detail media resolves only through `travel_product_revision_media` for that exact published revision. Unavailable/revoked media is omitted; public media database/delivery outages propagate as service errors.
 
 ### 5. Pricing: paket, inclusions, Meeting Point, dan add-on
 
