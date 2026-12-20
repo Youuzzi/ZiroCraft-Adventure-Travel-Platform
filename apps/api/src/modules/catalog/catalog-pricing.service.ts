@@ -4,8 +4,9 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type {
-  CreatePricePackageDto, CreatePricePackageTierDto,
-  ReplaceProductAddOnEligibilityDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
+  CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
+  ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
+  UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
 
 type PricingExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
@@ -27,10 +28,340 @@ type EligibilityRow = {
   package_code: string; departure_id: string; departure_reference: string; is_available: boolean;
   created_at: string; updated_at: string;
 };
+type MeetingPointRow = {
+  id: string; code: string; name: string; description: string | null; address: string;
+  latitude: string | null; longitude: string | null; map_url: string | null;
+  meeting_instructions: string | null; is_active: boolean; created_at: string; updated_at: string;
+};
+type AddOnRow = {
+  id: string; code: string; name: string; description: string | null; pricing_unit: string;
+  base_amount: string; currency: string; is_active: boolean; created_at: string; updated_at: string;
+};
+type ProductAddOnRow = {
+  id: string; travel_product_id: string; add_on_id: string; code: string; name: string;
+  pricing_unit: string; base_amount: string; currency: string; is_active: boolean;
+  is_available: boolean; min_quantity: number; max_quantity: number | null;
+  has_legacy_price_override: boolean; created_at: string; updated_at: string;
+};
+type PackageMeetingPointPriceRow = {
+  id: string; price_package_id: string; meeting_point_id: string; code: string; name: string;
+  address: string; amount: string; currency: string; is_active: boolean;
+};
+
 
 @Injectable()
 export class CatalogPricingService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+
+  async listMeetingPoints(filters: { isActive?: boolean; search?: string }) {
+    const rows = await this.prisma.$queryRawUnsafe<MeetingPointRow[]>(
+      `SELECT id, code, name, description, address, latitude::text AS latitude,
+              longitude::text AS longitude, map_url, meeting_instructions, is_active,
+              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM meeting_points
+       WHERE ($1::boolean IS NULL OR is_active = $1)
+         AND ($2::text IS NULL OR code ILIKE '%' || $2 || '%' OR name ILIKE '%' || $2 || '%')
+       ORDER BY name, id`,
+      filters.isActive ?? null, filters.search?.trim() || null,
+    );
+    return rows.map(row => this.meetingPointProjection(row));
+  }
+
+  async createMeetingPoint(input: CreateMeetingPointDto, actor: string, key: string, ctx: AuditRequestContext) {
+    this.assertIdempotencyKey(key);
+    const data = this.normalizeMeetingPointInput(input);
+    const id = randomUUID();
+    const scope = `pricing.meeting_point.create:${actor}`;
+    const requestHash = this.hash(data);
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const executor = tx as unknown as PricingExecutor;
+        if (await this.consumeIdempotency(executor, scope, key, requestHash, id)) {
+          return this.loadSnapshot(executor, scope, key);
+        }
+        const rows = await tx.$queryRawUnsafe<MeetingPointRow[]>(
+          `INSERT INTO meeting_points
+             (id, code, name, description, address, latitude, longitude, map_url, meeting_instructions, is_active)
+           VALUES ($1::uuid, $2, $3, $4, $5, $6::numeric, $7::numeric, $8, $9, TRUE)
+           RETURNING id, code, name, description, address, latitude::text AS latitude,
+             longitude::text AS longitude, map_url, meeting_instructions, is_active,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          id, data.code, data.name, data.description, data.address, data.latitude,
+          data.longitude, data.mapUrl, data.meetingInstructions,
+        );
+        if (!rows[0]) throw new ConflictException({ code: 'MEETING_POINT_CREATE_FAILED' });
+        const result = this.meetingPointProjection(rows[0]);
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_CREATED',
+          entityType: 'MEETING_POINT', entityId: id, outcome: 'SUCCESS',
+          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          metadata: { code: data.code },
+        });
+        return this.saveSnapshot(executor, scope, key, result);
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'MEETING_POINT');
+    }
+  }
+
+  async updateMeetingPoint(id: string, input: UpdateMeetingPointDto, actor: string, ctx: AuditRequestContext) {
+    if (!Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
+    }
+    const data = this.normalizeMeetingPointInput({ ...input, code: 'UPDATE' });
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const rows = await tx.$queryRawUnsafe<MeetingPointRow[]>(
+          `UPDATE meeting_points
+           SET name = $2, description = $3, address = $4, latitude = $5::numeric,
+               longitude = $6::numeric, map_url = $7, meeting_instructions = $8,
+               is_active = $9, updated_at = clock_timestamp()
+           WHERE id = $1::uuid AND updated_at = $10::timestamptz
+           RETURNING id, code, name, description, address, latitude::text AS latitude,
+             longitude::text AS longitude, map_url, meeting_instructions, is_active,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          id, data.name, data.description, data.address, data.latitude, data.longitude,
+          data.mapUrl, data.meetingInstructions, input.isActive, input.expectedUpdatedAt,
+        );
+        if (!rows[0]) {
+          const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>('SELECT id FROM meeting_points WHERE id = $1::uuid', id);
+          if (!exists[0]) throw new NotFoundException({ code: 'MEETING_POINT_NOT_FOUND' });
+          throw new ConflictException({ code: 'REVISION_CONFLICT' });
+        }
+        const result = this.meetingPointProjection(rows[0]);
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_UPDATED',
+          entityType: 'MEETING_POINT', entityId: id, outcome: 'SUCCESS',
+          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          metadata: { isActive: result.isActive },
+        });
+        return result;
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'MEETING_POINT');
+    }
+  }
+
+  async listPackageMeetingPointPrices(packageId: string) {
+    await this.requirePackage(this.prisma, packageId);
+    const rows = await this.prisma.$queryRawUnsafe<PackageMeetingPointPriceRow[]>(
+      `SELECT pmp.id, pmp.price_package_id, pmp.meeting_point_id,
+              mp.code, mp.name, mp.address, pmp.amount::text AS amount,
+              trim(pmp.currency) AS currency, mp.is_active
+       FROM package_meeting_point_prices pmp
+       JOIN meeting_points mp ON mp.id = pmp.meeting_point_id
+       WHERE pmp.price_package_id = $1::uuid
+       ORDER BY mp.name, mp.id`,
+      packageId,
+    );
+    return rows.map(row => this.packageMeetingPointProjection(row));
+  }
+
+  async replacePackageMeetingPointPrices(
+    packageId: string, input: ReplacePackageMeetingPointPricesDto, actor: string, ctx: AuditRequestContext,
+  ) {
+    const items = this.normalizePackageMeetingPointItems(input.items);
+    return this.prisma.$transaction(async tx => {
+      const pkg = await this.requirePackage(tx as unknown as PricingExecutor, packageId, true);
+      for (const item of items) {
+        if (item.currency !== pkg.currency) throw new BadRequestException({ code: 'CURRENCY_MISMATCH' });
+        const meetingPoint = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT id FROM meeting_points WHERE id = $1::uuid AND is_active = TRUE',
+          item.meetingPointId,
+        );
+        if (!meetingPoint[0]) throw new BadRequestException({ code: 'MEETING_POINT_NOT_AVAILABLE' });
+      }
+      if (items.length === 0) {
+        await tx.$executeRawUnsafe('DELETE FROM package_meeting_point_prices WHERE price_package_id = $1::uuid', packageId);
+      } else {
+        await tx.$executeRawUnsafe(
+          'DELETE FROM package_meeting_point_prices WHERE price_package_id = $1::uuid AND NOT (meeting_point_id = ANY($2::uuid[]))',
+          packageId, items.map(item => item.meetingPointId),
+        );
+      }
+      for (const item of items) {
+        await tx.$executeRawUnsafe(
+          `INSERT INTO package_meeting_point_prices (id, price_package_id, meeting_point_id, amount, currency)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, $4::numeric, $5)
+           ON CONFLICT (price_package_id, meeting_point_id)
+           DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency`,
+          randomUUID(), packageId, item.meetingPointId, item.additionalFeePerParticipant, item.currency,
+        );
+      }
+      const rows = await tx.$queryRawUnsafe<PackageMeetingPointPriceRow[]>(
+        `SELECT pmp.id, pmp.price_package_id, pmp.meeting_point_id,
+                mp.code, mp.name, mp.address, pmp.amount::text AS amount,
+                trim(pmp.currency) AS currency, mp.is_active
+         FROM package_meeting_point_prices pmp
+         JOIN meeting_points mp ON mp.id = pmp.meeting_point_id
+         WHERE pmp.price_package_id = $1::uuid
+         ORDER BY mp.name, mp.id`,
+        packageId,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_MEETING_POINTS_REPLACED',
+        entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { meetingPointCount: items.length },
+      });
+      return rows.map(row => this.packageMeetingPointProjection(row));
+    });
+  }
+
+  async listAddOns(filters: { isActive?: boolean; search?: string }) {
+    const rows = await this.prisma.$queryRawUnsafe<AddOnRow[]>(
+      `SELECT id, code, name, description, pricing_unit, base_amount::text AS base_amount,
+              trim(currency) AS currency, is_active,
+              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM add_ons
+       WHERE ($1::boolean IS NULL OR is_active = $1)
+         AND ($2::text IS NULL OR code ILIKE '%' || $2 || '%' OR name ILIKE '%' || $2 || '%')
+       ORDER BY name, id`,
+      filters.isActive ?? null, filters.search?.trim() || null,
+    );
+    return rows.map(row => this.addOnProjection(row));
+  }
+
+  async createAddOn(input: CreateAddOnDto, actor: string, key: string, ctx: AuditRequestContext) {
+    this.assertIdempotencyKey(key);
+    const data = this.normalizeAddOnInput(input);
+    const id = randomUUID();
+    const scope = `pricing.add_on.create:${actor}`;
+    const requestHash = this.hash(data);
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const executor = tx as unknown as PricingExecutor;
+        if (await this.consumeIdempotency(executor, scope, key, requestHash, id)) {
+          return this.loadSnapshot(executor, scope, key);
+        }
+        const rows = await tx.$queryRawUnsafe<AddOnRow[]>(
+          `INSERT INTO add_ons (id, code, name, description, pricing_unit, base_amount, currency, is_active)
+           VALUES ($1::uuid, $2, $3, $4, $5, $6::numeric, $7, TRUE)
+           RETURNING id, code, name, description, pricing_unit, base_amount::text AS base_amount,
+             trim(currency) AS currency, is_active,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          id, data.code, data.name, data.description, data.pricingUnit, data.baseAmount, data.currency,
+        );
+        if (!rows[0]) throw new ConflictException({ code: 'ADD_ON_CREATE_FAILED' });
+        const result = this.addOnProjection(rows[0]);
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_CREATED',
+          entityType: 'ADD_ON', entityId: id, outcome: 'SUCCESS',
+          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          metadata: { code: data.code, pricingUnit: data.pricingUnit },
+        });
+        return this.saveSnapshot(executor, scope, key, result);
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'ADD_ON');
+    }
+  }
+
+  async updateAddOn(id: string, input: UpdateAddOnDto, actor: string, ctx: AuditRequestContext) {
+    if (!Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
+    }
+    const data = this.normalizeAddOnInput(input);
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const rows = await tx.$queryRawUnsafe<AddOnRow[]>(
+          `UPDATE add_ons
+           SET name = $2, description = $3, pricing_unit = $4, base_amount = $5::numeric,
+               currency = $6, is_active = $7, updated_at = clock_timestamp()
+           WHERE id = $1::uuid AND updated_at = $8::timestamptz
+           RETURNING id, code, name, description, pricing_unit, base_amount::text AS base_amount,
+             trim(currency) AS currency, is_active,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          id, data.name, data.description, data.pricingUnit, data.baseAmount, data.currency,
+          input.isActive, input.expectedUpdatedAt,
+        );
+        if (!rows[0]) {
+          const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>('SELECT id FROM add_ons WHERE id = $1::uuid', id);
+          if (!exists[0]) throw new NotFoundException({ code: 'ADD_ON_NOT_FOUND' });
+          throw new ConflictException({ code: 'REVISION_CONFLICT' });
+        }
+        const result = this.addOnProjection(rows[0]);
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_UPDATED',
+          entityType: 'ADD_ON', entityId: id, outcome: 'SUCCESS',
+          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          metadata: { pricingUnit: result.pricingUnit, isActive: result.isActive },
+        });
+        return result;
+      });
+    } catch (error) {
+      this.mapCatalogWriteError(error, 'ADD_ON');
+    }
+  }
+
+  async listProductAddOns(productId: string) {
+    await this.requireProduct(this.prisma, productId);
+    const rows = await this.prisma.$queryRawUnsafe<ProductAddOnRow[]>(
+      `SELECT pa.id, pa.travel_product_id, pa.add_on_id, a.code, a.name, a.pricing_unit,
+              a.base_amount::text AS base_amount, trim(a.currency) AS currency, a.is_active,
+              pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override,
+              to_char(pa.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(pa.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM product_add_ons pa JOIN add_ons a ON a.id = pa.add_on_id
+       WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
+      productId,
+    );
+    return rows.map(row => this.productAddOnProjection(row));
+  }
+
+  async replaceProductAddOns(
+    productId: string, input: ReplaceProductAddOnsDto, actor: string, ctx: AuditRequestContext,
+  ) {
+    const items = this.normalizeProductAddOnItems(input.items);
+    return this.prisma.$transaction(async tx => {
+      await this.requireProduct(tx as unknown as PricingExecutor, productId, true);
+      await tx.$executeRawUnsafe(
+        'UPDATE product_add_ons SET is_available = FALSE, updated_at = clock_timestamp() WHERE travel_product_id = $1::uuid',
+        productId,
+      );
+      for (const item of items) {
+        const addOn = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT id FROM add_ons WHERE id = $1::uuid',
+          item.addOnId,
+        );
+        if (!addOn[0]) throw new BadRequestException({ code: 'ADD_ON_NOT_FOUND' });
+        await tx.$executeRawUnsafe(
+          `INSERT INTO product_add_ons
+             (id, travel_product_id, add_on_id, price_override, is_available, min_quantity, max_quantity)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, NULL, $4, $5, $6)
+           ON CONFLICT (travel_product_id, add_on_id)
+           DO UPDATE SET is_available = EXCLUDED.is_available,
+                         min_quantity = EXCLUDED.min_quantity,
+                         max_quantity = EXCLUDED.max_quantity,
+                         updated_at = clock_timestamp()`,
+          randomUUID(), productId, item.addOnId, item.isAvailable, item.minQuantity, item.maxQuantity ?? null,
+        );
+      }
+      const rows = await tx.$queryRawUnsafe<ProductAddOnRow[]>(
+        `SELECT pa.id, pa.travel_product_id, pa.add_on_id, a.code, a.name, a.pricing_unit,
+                a.base_amount::text AS base_amount, trim(a.currency) AS currency, a.is_active,
+                pa.is_available, pa.min_quantity, pa.max_quantity, (pa.price_override IS NOT NULL) AS has_legacy_price_override,
+                to_char(pa.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+                to_char(pa.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+         FROM product_add_ons pa JOIN add_ons a ON a.id = pa.add_on_id
+         WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
+        productId,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_PRODUCT_ADD_ONS_REPLACED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { addOnCount: items.length },
+      });
+      return rows.map(row => this.productAddOnProjection(row));
+    });
+  }
 
   async listPackages(productId: string) {
     await this.requireProduct(this.prisma, productId);
