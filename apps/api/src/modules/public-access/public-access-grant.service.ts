@@ -147,25 +147,37 @@ export class PublicAccessGrantService {
   }
 
   bookingCookieName(reference: string): string {
-    return this.cookieName('booking-access', reference);
+    this.assertBookingReference(reference);
+    return `__Secure-booking-access-${reference}`;
+  }
+
+  bookingCookiePath(reference: string): string {
+    this.assertBookingReference(reference);
+    return `/api/v1/public/bookings/${reference}`;
   }
 
   privateTripRequestCookieName(reference: string): string {
     return this.cookieName('private-trip-access', reference);
   }
 
-  setAccessCookie(response: Response, name: string, token: string, expiresAt: Date): void {
+  setAccessCookie(response: Response, name: string, token: string, expiresAt: Date, path = '/'): void {
     response.cookie(name, token, {
       httpOnly: true,
       secure: true,
       sameSite: 'lax',
-      path: '/',
+      path,
       expires: expiresAt,
     });
   }
 
-  clearAccessCookie(response: Response, name: string): void {
-    response.clearCookie(name, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
+  clearAccessCookie(response: Response, name: string, path = '/'): void {
+    response.clearCookie(name, { httpOnly: true, secure: true, sameSite: 'lax', path });
+  }
+
+  private assertBookingReference(reference: string): void {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(reference)) {
+      throw new ConflictException('Public access reference is invalid');
+    }
   }
 
   private cookieName(scope: string, reference: string): string {
