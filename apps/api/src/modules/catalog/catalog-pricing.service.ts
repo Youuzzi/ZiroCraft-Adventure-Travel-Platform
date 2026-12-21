@@ -644,7 +644,6 @@ export class CatalogPricingService {
       persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
       const result = { packageId, updatedAt: parent[0].updated_at, items: persisted.map(row => this.packageExclusionProjection(row)) };
       await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
-      await this.refreshPackageDraft(executor, packageId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
