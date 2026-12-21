@@ -559,7 +559,7 @@ TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelPr
 - Reorder mengubah sortOrder pada aggregate, bukan revision konten; operasi idempoten dan menginvalidasi cache direktori.
 - Preview revision memerlukan cms.team_member.preview, session valid, owner/revision scope, dan Cache-Control: no-store.
 - Perubahan status scan setelah publish harus langsung menutup delivery bila asset bukan CLEAN dan memicu invalidasi cache/delivery melalui Outbox.
-#### 2.22 Destination and ExperienceCategory
+#### 2.22 Destinasi dan Kategori Pengalaman
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
 - INACTIVE tidak tersedia untuk relasi baru tetapi referensi historis dipertahankan.
@@ -795,7 +795,7 @@ Setiap module hanya menulis tabel milik domainnya. Orchestrator boleh mengoordin
 
 Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengiriman notifikasi, atau kalkulasi eksternal dikerjakan di luar transaksi. Gunakan batas percobaan ulang kecil dengan jitter untuk deadlock/serialization failure; jangan percobaan ulang semua error database. Unique violation yang menunjukkan request duplikat harus dibaca sebagai hasil idempotensi atau konflik domain.
 
-#### 2.6 Finance-specific locking dan report snapshot
+#### 2.6 Penguncian khusus Finance dan snapshot laporan
 
 - Expense void dan attachment claim sama-sama mengunci row Expense terlebih dahulu. Setelah Expense, attachment claim mengunci MediaAssetUploadIntent lalu MediaAsset; void tidak mengambil lock media karena tidak mengubah attachment. Attachment claim hanya boleh berhasil saat Expense masih RECORDED. Jika void telah commit lebih dahulu, claim ditolak; jika claim commit lebih dahulu, void tetap mempertahankan attachment yang sudah terpasang. Tidak ada alur yang mengunci MediaAsset/intent lalu mengambil lock Expense.
 - FinanceAdjustment reversal mengunci original FinanceAdjustment row sebelum memeriksa ulang eligibility/reversal target dan memasukkan reversal. UNIQUE partial index tetap menjadi guard terakhir terhadap reversal kedua; konflik concurrent dipetakan ke hasil domain yang deterministik. Tidak ada lock pada referenced operational source karena pointer tersebut bukan write-through FK.
@@ -941,7 +941,7 @@ Unique partial index pada `private_trip_offers.private_trip_request_id WHERE sta
 
 Untuk Departure dengan `capacity_unit = GROUP`, satu Booking/rombongan memakai satu unit GROUP. Offer participant_count harus sama dengan Booking participant_count dan digunakan untuk manifest, sedangkan capacity_units tetap satu. `capacity_total=1` berarti jadwal khusus satu rombongan; nilai lebih besar memungkinkan beberapa rombongan berbagi Departure bila NUN memilihnya. Jumlah orang tetap disimpan pada `participant_count` dan digunakan untuk manifest, keselamatan, serta batas paket; jangan menyimpulkan unit GROUP dari participant_count.
 
-### 6. Capacity allocation, release, dan rekonsiliasi
+### 6. Alokasi kapasitas, pelepasan, dan rekonsiliasi
 
 #### 6.1 Alokasi
 
@@ -987,7 +987,7 @@ Cicilan bertahap di luar dua tahap tersebut tidak didukung. Untuk `DEPOSIT_AND_B
 
 Untuk rencana DP, API hanya menerima `paymentPlan=FULL` atau `paymentPlan=DEPOSIT_AND_BALANCE`; client tidak mengirim `depositPercentage`/`deposit_amount`. Backend menghitung DP sesuai policy [Aturan Bisnis](../business/BusinessRules.md). migrasi constraint DP tepat 50% mengganti CHECK legacy agar invariant database menegakkan rasio DP yang dimiliki [Aturan Bisnis](../business/BusinessRules.md) untuk DEPOSIT_AND_BALANCE; perubahan ini adalah enforcement schema, bukan keputusan DP baru. BALANCE adalah collectibleBalance peserta ACTIVE; tanpa perubahan lifecycle peserta nilainya sama dengan `amount_due - deposit_amount`. Semua nilai menggunakan mata uang yang sama. Alokasi peserta menggunakan satuan minor mata uang. Komponen yang secara eksplisit melekat pada peserta dialokasikan langsung; komponen bersama pada tingkat Booking hanya dialokasikan menurut basis yang dinyatakan oleh kontrak harga dan snapshot Add-on terkait. Jangan mengasumsikan semua Add-on adalah komponen bersama atau per peserta; setiap Add-on mengikuti satuan dan basis kuantitas yang dikonfigurasi serta divalidasi berdasarkan kontrak Add-on tersebut. Untuk setiap transaksi agregat yang diakui, sistem menghitung porsi setiap peserta dari komponen harga peserta dan tahap pembayaran terkait; sisa pembulatan dibagikan dengan metode largest-remainder dan tie-breaker berdasarkan urutan stabil `BookingParticipant.id`. Jumlah alokasi wajib sama persis dengan nominal transaksi agregat. Setiap alokasi menyimpan referensi transaksi sumber, peserta, tahap, nominal, mata uang, algoritme/versi, dan waktu pencatatan. Koreksi alokasi hanya melalui batch adjustment hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) yang memindahkan nominal antar peserta pada transaksi yang sama; jumlah seluruh delta per batch wajib nol, minimal dua peserta berbeda, dan saldo net setiap peserta tidak boleh negatif. Setelah seluruh adjustment yang telah commit diperhitungkan, net allocation peserta pada transaksi sumber juga tidak boleh turun di bawah jumlah source_amount yang telah dikomitmenkan oleh Refund berstatus REQUESTED, APPROVED, PROCESSING, atau PAID. Adjustment yang akan mengurangi backing amount di bawah komitmen refund ditolak. Batch memerlukan source reference, alasan, permission, fresh step-up, idempotency, dan audit; ledger sumber tidak diubah. Underpayment/overpayment yang belum diakui tidak masuk ledger; dana tersebut dicatat sebagai exception/unapplied receipt sampai Admin menyelesaikan rekonsiliasi terotorisasi.
 
-#### 7.2 Generic ekstensi pembayaran manual (tidak digunakan NUN V1)
+#### 7.2 Ekstensi umum pembayaran manual (tidak digunakan NUN V1)
 
 PaymentSubmission dan PaymentVerification tetap dapat dipakai oleh instalasi Core lain yang secara eksplisit memilih pembayaran manual. Capability ini tidak diaktifkan untuk NUN V1 Midtrans: tidak ada endpoint customer proof upload, MediaAsset PAYMENT_PROOF, atau Admin submission verification. Jangan membangun alur ini untuk NUN V1.
 
@@ -1036,7 +1036,7 @@ Setiap dana yang benar-benar diterima tetapi belum dapat diakui sebagai PaymentT
 - Untuk setiap PaymentException, jumlah kumulatif `PaymentExceptionApplication.applied_amount` ditambah seluruh `PaymentExceptionResolution.resolved_amount` dengan kode `RETURN_FUNDS` tidak boleh melebihi `received_amount`. Lock row exception dan validasi lintas-row dilakukan atomik pada setiap aplikasi/resolusi; idempotency dan unique source reference mencegah receipt yang sama diaplikasikan atau dikembalikan dua kali. `CLOSE_DUPLICATE`/`CLOSE_INVALID` tidak mengalokasikan atau mengembalikan dana.
 
 
-#### 7.6 Collectible balance setelah lifecycle peserta
+#### 7.6 Saldo yang masih dapat ditagih setelah siklus hidup peserta
 
 - `PaymentObligation.amount_due` adalah gross snapshot nilai Booking dan tidak diturunkan atau ditulis ulang ketika peserta CANCELLED/FORFEITED.
 - `participantAmountDue` berasal dari snapshot harga/komponen peserta; `paidAmount` berasal dari ledger PaymentTransactionParticipantAllocation setelah adjustment yang sah; `remainingAmount = max(participantAmountDue - paidAmount, 0)`.
@@ -1163,7 +1163,7 @@ Worker:
 
 Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan alokasi harus idempoten. Gunakan indeks pada status dan deadline untuk menghindari scan seluruh tabel.
 
-### 12. Transactional Outbox dan notifikasi
+### 12. Outbox transaksional dan notifikasi
 
 - OutboxMessage ditulis dalam transaksi yang sama dengan perubahan domain yang menghasilkan event.
 - Worker mengklaim pesan tersedia dengan `FOR UPDATE SKIP LOCKED`, mencatat lease/attempt, lalu melakukan pengiriman di luar transaksi database utama.
@@ -1249,7 +1249,7 @@ Filter tanggal mengikuti basis tanggal tiap metrik, bukan satu timestamp bersama
 - Job expired menjadi EXPIRED dan artifact privat dihapus secara idempoten. Cleanup failure di-percobaan ulang/alert dan tidak memperpanjang eligibility download. Data export diminimalkan: tanpa NIK/identitas peserta penuh, detail kontak di luar field masked yang disetujui, atau binary evidence secara default.
 - Replay permintaan export dengan idempotency scope sama mengembalikan job asal; filter berubah dengan key sama menghasilkan conflict. Download diotorisasi dan diaudit secara terpisah. Step-up/approval mengikuti sensitivity policy.
 
-### 15. Finance evidence archive dan handoff retensi — future target
+### 15. Arsip bukti Finance dan serah terima retensi — target masa depan
 
 Lifecycle binary bukti Finance terpisah dari lifecycle fakta finansial tidak dapat diubah. FK RefundPayout.proof_media_asset_id, RefundPayoutException.proof_media_asset_id, PaymentExceptionResolution.proof_media_asset_id, dan Expense.attachment_media_asset_id tetap terikat pada row MediaAsset asal. Retensi tidak mengosongkan source FK dan tidak menghapus atau menulis ulang PaymentTransaction, Refund, RefundPayout, RefundPayoutException, PaymentExceptionResolution, Expense, FinanceAdjustment, ReconciliationRecord, atau tidak dapat diubah Departure History.
 
@@ -1263,15 +1263,15 @@ Pembacaan proof Finance tetap dimiliki source domain, bukan archive. Caller haru
 
 Archive yang hilang/tidak VERIFIED/tidak cocok, atau MediaAsset tombstone tanpa archive VERIFIED, harus fail-closed. Tidak ada client-facing archive endpoint, storage key, archive locator, permanent URL, atau generic archive permission. Metadata dan Finance report/export tetap tanpa binary. Source row, source FK, dan fakta finansial hanya dibaca saat akses proof.
 
-#### 15.2 Generasi archive dan konkurensi asosiasi sumber
+#### 15.2 Pembuatan arsip dan konkurensi asosiasi sumber
 
 Satu MediaAsset source version dapat memiliki beberapa generasi FinanceEvidenceArchive tidak dapat diubah; generasi tidak pernah ditimpa. Generasi lebih tinggi adalah replacement/correction terpisah yang diaudit; resolusi proof memilih generasi VERIFIED tertinggi yang cocok dengan tidak dapat diubah pinned source object version. Generasi VERIFIED dan QUARANTINED bersifat terminal. Typed archive-source map tidak dapat diubah per generasi dan harus mewakili tepat seluruh Finance source FK consumer yang masih hidup; setiap typed source pointer harus terbukti menunjuk MediaAsset yang sama.
 
 Semua writer yang mengasosiasikan Finance evidence harus mengunci row MediaAsset FOR UPDATE sebelum commit source FK dan menolak deletion reservation atau storage tombstone. Writer mengambil aggregate lock yang sudah berlaku terlebih dahulu (misalnya Expense, lalu upload intent, lalu MediaAsset). Setelah memperoleh RetentionSubject → LegalHoldSubject → LegalHoldCase, archive pekerja latar mengunci MediaAsset hanya untuk serialisasi source-association, mengambil snapshot source reference yang telah commit, lalu menulis generation map lengkap dan delete reservation secara atomik sebelum commit dan external I/O. Worker tidak mengunci Finance source aggregate atau UploadIntent sehingga tidak membentuk lock-order inversion. Writer yang commit sebelum lock pekerja latar akan masuk ke snapshot; writer yang menunggu setelah reservation ditolak. Preflight tanpa lock atau completeness query tertunda tanpa shared lock ini tidak cukup.
 
-### 16. Lifecycle MediaAsset dan batas destruktif
+### 16. Siklus hidup MediaAsset dan batas penghapusan permanen
 
-#### 16.1 Batas upload, claim, cleanup, dan lock order
+#### 16.1 Batas unggah, claim, pembersihan, dan urutan lock
 
 V1 hanya mengaktifkan MediaAsset upload/scan/public delivery dan orphan cleanup yang disetujui. Finance evidence archive/original deletion serta generic Booking/Participant retention pada bagian berikut adalah future target; tidak ada pekerja latar atau migration V1 untuk mengaktifkannya.
 
@@ -1281,7 +1281,7 @@ pengelolaan media orphan cleanup lebih dulu mengunci hold yang relevan (Retentio
 
 Reservation asset-wide tidak dapat dibatalkan setelah commit. Sebelum provider request destruktif pertama, pekerja latar melakukan pemeriksaan final yang terserialisasi terhadap Legal Hold, source map, dependency, exact version, dan Outbox lease, lalu menetapkan storage_delete_started_at. Hold yang commit sebelum batas ini menghentikan deletion. Hold yang terlihat setelah archive copy tetapi sebelum batas ini mempertahankan source dan archive serta mengubah retention menjadi ON_HOLD. Hold yang datang lebih akhir mempertahankan verified archive dan seluruh copy yang tersisa serta menghentikan target destruktif berikutnya. Tidak ada DB lock selama external I/O. Hasil provider yang ambigu mempertahankan reservation dan percobaan ulang exact version yang sama. Hanya konfirmasi provider bahwa exact version sudah tidak ada yang mengizinkan storage_deleted_at/DELETED. Reservation/start marker tidak pernah dibersihkan oleh percobaan ulang, cancellation, atau restore; cancellation sebelum reservation boleh mencabut candidate tanpa latch.
 
-#### 16.2 Gate API dan command Outbox
+#### 16.2 Gerbang API dan perintah Outbox
 
 API command bukan trust boundary terpisah dari retention. Upload completion, CMS/Catalog attach, Finance claim, revision publish, dan MakeMediaPublic mengunci owning aggregate/attempt terlebih dahulu, lalu UploadIntent bila berlaku, kemudian MediaAsset. API memvalidasi ulang purpose, owner/tenant, target binding, scan state, serta storage_delete_reserved_at/storage_delete_started_at/storage_deleted_at di bawah asset row lock. Lifecycle field non-null apa pun menolak association/claim/promotion/publication baru; tidak ada API yang boleh mengosongkan field tersebut. MakeMediaPublic hanya boleh mengosongkan scanner latch terpisah public_delivery_blocked_at.
 
