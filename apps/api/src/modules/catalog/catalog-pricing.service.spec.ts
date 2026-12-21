@@ -48,6 +48,57 @@ describe('CatalogPricingService', () => {
     expect(invokePrivate(service, 'normalizeEligibilityItems', [])).toEqual([]);
   });
 
+  it('validates ordered package inclusions and rejects duplicate sort positions', () => {
+    const service = new CatalogPricingService({} as never, {} as never);
+    expect(invokePrivate(service, 'normalizePackageInclusionItems', [
+      { title: ' Transportasi ', description: ' Antar jemput ', isActive: true, sortOrder: 0 },
+    ])).toEqual([{ title: 'Transportasi', description: 'Antar jemput', isActive: true, sortOrder: 0 }]);
+    expect(() => invokePrivate(service, 'normalizePackageInclusionItems', [
+      { title: 'A', isActive: true, sortOrder: 0 }, { title: 'B', isActive: false, sortOrder: 0 },
+    ])).toThrow();
+    expect(() => invokePrivate(service, 'normalizePackageInclusionItems', [
+      { title: ' ', isActive: true, sortOrder: 0 },
+    ])).toThrow();
+  });
+
+  it('replaces package inclusions atomically, idempotently, and records an audit event', async () => {
+    const inclusionId = '99999999-9999-4999-8999-999999999997';
+    const nextUpdatedAt = '2026-12-21T09:00:00.000000Z';
+    const inclusionRow = {
+      id: inclusionId, price_package_id: packageId, title: 'Transportasi lokal',
+      description: null, sort_order: 0, is_active: true, created_at: now, updated_at: now,
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([{ id: packageId, travel_product_id: productId, currency: 'IDR', updated_at: now }])
+        .mockResolvedValueOnce([{ id: packageId, updated_at: nextUpdatedAt }])
+        .mockResolvedValueOnce([inclusionRow]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new CatalogPricingService(prisma as never, audit as never);
+
+    await expect(service.replacePackageInclusions(packageId, {
+      items: [{ title: 'Transportasi lokal', isActive: true, sortOrder: 0 }],
+    }, actorId, 'package-inclusions-key-01', requestContext)).resolves.toEqual({
+      packageId, updatedAt: nextUpdatedAt,
+      items: [{
+        id: inclusionId, pricePackageId: packageId, title: 'Transportasi lokal',
+        description: null, sortOrder: 0, isActive: true, createdAt: now, updatedAt: now,
+      }],
+    });
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('FROM price_packages');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('UPDATE price_packages');
+    expect(tx.$executeRawUnsafe.mock.calls[0]?.[0]).toContain('DELETE FROM package_inclusions');
+    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('INSERT INTO package_inclusions');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED', entityType: 'PRICE_PACKAGE', entityId: packageId,
+    }));
+  });
+
   it('validates ordered package exclusions and rejects duplicate sort positions', () => {
     const service = new CatalogPricingService({} as never, {} as never);
     expect(invokePrivate(service, 'normalizePackageExclusionItems', [
