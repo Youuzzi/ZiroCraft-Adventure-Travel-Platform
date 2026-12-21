@@ -14,17 +14,17 @@ export class TravelProductSnapshotBuilder {
       tx.$queryRawUnsafe<Array<{ id: string; slug: string; name: string; region: string | null }>>(
         `SELECT d.id, d.slug, d.name, d.region FROM product_destinations pd
          JOIN destinations d ON d.id = pd.destination_id
-         WHERE pd.travel_product_id = $1::uuid ORDER BY d.name, d.id`, productId),
+         WHERE pd.travel_product_id = $1::uuid AND d.status = 'ACTIVE' ORDER BY d.name, d.id`, productId),
       tx.$queryRawUnsafe<Array<{ id: string; slug: string; name: string }>>(
         `SELECT c.id, c.slug, c.name FROM product_experiences pe
          JOIN experience_categories c ON c.id = pe.experience_category_id
-         WHERE pe.travel_product_id = $1::uuid ORDER BY c.name, c.id`, productId),
-      tx.$queryRawUnsafe<Array<{ name: string; description: string | null; is_included: boolean }>>(
-        'SELECT name, description, is_included FROM product_facilities WHERE travel_product_id = $1::uuid ORDER BY name, id', productId),
-      tx.$queryRawUnsafe<Array<{ title: string; description: string | null; is_mandatory: boolean }>>(
-        'SELECT title, description, is_mandatory FROM product_requirements WHERE travel_product_id = $1::uuid ORDER BY title, id', productId),
-      tx.$queryRawUnsafe<Array<{ title: string; content: string; severity: string }>>(
-        'SELECT title, content, severity FROM product_safety_notices WHERE travel_product_id = $1::uuid ORDER BY title, id', productId),
+         WHERE pe.travel_product_id = $1::uuid AND c.status = 'ACTIVE' ORDER BY c.name, c.id`, productId),
+      tx.$queryRawUnsafe<Array<{ name: string; description: string | null; is_included: boolean; sort_order: number }>>(
+        'SELECT name, description, is_included, sort_order FROM product_facilities WHERE travel_product_id = $1::uuid ORDER BY sort_order, id', productId),
+      tx.$queryRawUnsafe<Array<{ title: string; description: string | null; is_mandatory: boolean; sort_order: number }>>(
+        'SELECT title, description, is_mandatory, sort_order FROM product_requirements WHERE travel_product_id = $1::uuid ORDER BY sort_order, id', productId),
+      tx.$queryRawUnsafe<Array<{ title: string; content: string; severity: string; sort_order: number }>>(
+        'SELECT title, content, severity, sort_order FROM product_safety_notices WHERE travel_product_id = $1::uuid ORDER BY sort_order, id', productId),
       tx.$queryRawUnsafe<Array<{ id: string; code: string; name: string; description: string | null; terms: string | null; pricing_unit: string; currency: string }>>(
         `SELECT id, code, name, description, terms, pricing_unit, trim(currency) AS currency
          FROM price_packages WHERE travel_product_id = $1::uuid AND is_active = TRUE AND is_public = TRUE

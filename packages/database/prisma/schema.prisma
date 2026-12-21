@@ -704,6 +704,7 @@ model ProductFacility {
   name String @db.VarChar(180)
   description String? @db.Text
   is_included Boolean @default(true)
+  sort_order Int @default(0)
 
   rel_travel_product_id TravelProduct @relation("R_product_facilities_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@map("product_facilities")
@@ -715,6 +716,7 @@ model ProductRequirement {
   title String @db.VarChar(180)
   description String? @db.Text
   is_mandatory Boolean @default(true)
+  sort_order Int @default(0)
 
   rel_travel_product_id TravelProduct @relation("R_product_requirements_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@map("product_requirements")
@@ -726,6 +728,7 @@ model ProductSafetyNotice {
   title String @db.VarChar(180)
   content String @db.Text
   severity String @db.VarChar(24)
+  sort_order Int @default(0)
 
   rel_travel_product_id TravelProduct @relation("R_product_safety_notices_travel_product_id", fields: [travel_product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@map("product_safety_notices")

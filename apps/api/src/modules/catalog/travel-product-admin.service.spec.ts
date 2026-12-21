@@ -184,4 +184,66 @@ describe('TravelProductAdminService', () => {
     }));
   });
 
+  it('replaces product destination/category links and refreshes revisions for the same product transaction', async () => {
+    const destinationId = '88888888-8888-4888-8888-888888888888';
+    const categoryId = '99999999-9999-4999-8999-999999999999';
+    const destinationTx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([{ id: destinationId }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const categoryTx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([{ id: categoryId }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = {
+      $transaction: vi.fn()
+        .mockImplementationOnce(async (work: (value: typeof destinationTx) => unknown) => work(destinationTx))
+        .mockImplementationOnce(async (work: (value: typeof categoryTx) => unknown) => work(categoryTx)),
+    };
+    const audit = { record: vi.fn(async () => undefined) };
+    const revisions = { refreshDrafts: vi.fn(async () => []) };
+    const service = new TravelProductAdminService(
+      prisma as never, audit as never, new TravelProductSnapshotRegistry(),
+      createSnapshotBuilder() as never, revisions as never,
+    );
+
+    await expect(service.replaceDestinations(productId, { destinationIds: [destinationId] }, actorId, requestContext))
+      .resolves.toEqual({ productId, destinationIds: [destinationId] });
+    await expect(service.replaceExperienceCategories(productId, { experienceCategoryIds: [categoryId] }, actorId, requestContext))
+      .resolves.toEqual({ productId, experienceCategoryIds: [categoryId] });
+    expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(1, destinationTx, [productId], actorId, requestContext);
+    expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(2, categoryTx, [productId], actorId, requestContext);
+    expect(destinationTx.$queryRawUnsafe.mock.calls[1]?.[0]).toContain("status = 'ACTIVE'");
+    expect(categoryTx.$queryRawUnsafe.mock.calls[1]?.[0]).toContain("status = 'ACTIVE'");
+  });
+
+  it('persists ordered facility rows and rejects safety severities outside the published snapshot allowlist', async () => {
+    const tx = {
+      $queryRawUnsafe: vi.fn().mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const revisions = { refreshDrafts: vi.fn(async () => []) };
+    const service = new TravelProductAdminService(
+      prisma as never, audit as never, new TravelProductSnapshotRegistry(),
+      createSnapshotBuilder() as never, revisions as never,
+    );
+
+    await expect(service.replaceFacilities(productId, {
+      items: [{ name: 'Toilet', description: null, isIncluded: true, sortOrder: 3 }],
+    }, actorId, requestContext)).resolves.toMatchObject({ productId, items: [{ name: 'Toilet', sortOrder: 3 }] });
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).toContain('sort_order');
+
+    await expect(service.replaceSafetyNotices(productId, {
+      items: [{ title: 'Perhatian', content: 'Ikuti arahan pemandu.', severity: 'CAUTION' as never, sortOrder: 0 }],
+    }, actorId, requestContext)).rejects.toMatchObject({ response: { code: 'INVALID_CONTENT_SCHEMA' } });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
 });

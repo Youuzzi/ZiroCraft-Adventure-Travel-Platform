@@ -7,7 +7,10 @@ import type { CreateTravelProductDto, UpdateTravelProductDraftDto } from './dto/
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
-import type { ReplaceTravelProductMediaDto } from './dto/travel-product-admin.dto.js';
+import type {
+  ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto, ReplaceProductFacilitiesDto,
+  ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto, ReplaceTravelProductMediaDto,
+} from './dto/travel-product-admin.dto.js';
 
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 type ProductRow = {
@@ -339,6 +342,196 @@ export class TravelProductAdminService {
     });
   }
 
+
+
+  async replaceDestinations(productId: string, input: ReplaceProductDestinationsDto, actor: string, ctx: AuditRequestContext) {
+    const ids = this.normalizeRelationIds(input.destinationIds);
+    return this.replaceProductLinks(productId, ids, {
+      sourceTable: 'destinations', relationTable: 'product_destinations', relationColumn: 'destination_id',
+      responseField: 'destinationIds', action: 'TRAVEL_PRODUCT_DESTINATIONS_REPLACED',
+    }, actor, ctx);
+  }
+
+  async replaceExperienceCategories(productId: string, input: ReplaceProductExperienceCategoriesDto, actor: string, ctx: AuditRequestContext) {
+    const ids = this.normalizeRelationIds(input.experienceCategoryIds);
+    return this.replaceProductLinks(productId, ids, {
+      sourceTable: 'experience_categories', relationTable: 'product_experiences', relationColumn: 'experience_category_id',
+      responseField: 'experienceCategoryIds', action: 'TRAVEL_PRODUCT_EXPERIENCE_CATEGORIES_REPLACED',
+    }, actor, ctx);
+  }
+
+  async replaceFacilities(productId: string, input: ReplaceProductFacilitiesDto, actor: string, ctx: AuditRequestContext) {
+    const items = this.normalizeFacilities(input.items);
+    return this.prisma.$transaction(async tx => {
+      await this.lockProductForRelation(tx as unknown as CatalogExecutor, productId);
+      await tx.$executeRawUnsafe('DELETE FROM product_facilities WHERE travel_product_id = $1::uuid', productId);
+      for (const item of items) {
+        await tx.$executeRawUnsafe(
+          'INSERT INTO product_facilities (id, travel_product_id, name, description, is_included, sort_order) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)',
+          randomUUID(), productId, item.name, item.description, item.isIncluded, item.sortOrder,
+        );
+      }
+      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_FACILITIES_REPLACED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { itemCount: items.length },
+      });
+      return { productId, items };
+    });
+  }
+
+  async replaceRequirements(productId: string, input: ReplaceProductRequirementsDto, actor: string, ctx: AuditRequestContext) {
+    const items = this.normalizeRequirements(input.items);
+    return this.prisma.$transaction(async tx => {
+      await this.lockProductForRelation(tx as unknown as CatalogExecutor, productId);
+      await tx.$executeRawUnsafe('DELETE FROM product_requirements WHERE travel_product_id = $1::uuid', productId);
+      for (const item of items) {
+        await tx.$executeRawUnsafe(
+          'INSERT INTO product_requirements (id, travel_product_id, title, description, is_mandatory, sort_order) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)',
+          randomUUID(), productId, item.title, item.description, item.isMandatory, item.sortOrder,
+        );
+      }
+      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_REQUIREMENTS_REPLACED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { itemCount: items.length },
+      });
+      return { productId, items };
+    });
+  }
+
+  async replaceSafetyNotices(productId: string, input: ReplaceProductSafetyNoticesDto, actor: string, ctx: AuditRequestContext) {
+    const items = this.normalizeSafetyNotices(input.items);
+    return this.prisma.$transaction(async tx => {
+      await this.lockProductForRelation(tx as unknown as CatalogExecutor, productId);
+      await tx.$executeRawUnsafe('DELETE FROM product_safety_notices WHERE travel_product_id = $1::uuid', productId);
+      for (const item of items) {
+        await tx.$executeRawUnsafe(
+          'INSERT INTO product_safety_notices (id, travel_product_id, title, content, severity, sort_order) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)',
+          randomUUID(), productId, item.title, item.content, item.severity, item.sortOrder,
+        );
+      }
+      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_SAFETY_NOTICES_REPLACED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { itemCount: items.length },
+      });
+      return { productId, items };
+    });
+  }
+
+  private async replaceProductLinks(
+    productId: string,
+    ids: string[],
+    config: {
+      sourceTable: 'destinations' | 'experience_categories';
+      relationTable: 'product_destinations' | 'product_experiences';
+      relationColumn: 'destination_id' | 'experience_category_id';
+      responseField: 'destinationIds' | 'experienceCategoryIds';
+      action: string;
+    },
+    actor: string,
+    ctx: AuditRequestContext,
+  ) {
+    return this.prisma.$transaction(async tx => {
+      await this.lockProductForRelation(tx as unknown as CatalogExecutor, productId);
+      if (ids.length) {
+        const activeRows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          `SELECT id FROM ${config.sourceTable}
+           WHERE id = ANY($1::uuid[]) AND status = 'ACTIVE' ORDER BY id`,
+          ids,
+        );
+        if (activeRows.length !== ids.length) throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+      }
+      await tx.$executeRawUnsafe(
+        `DELETE FROM ${config.relationTable} WHERE travel_product_id = $1::uuid`,
+        productId,
+      );
+      for (const id of ids) {
+        await tx.$executeRawUnsafe(
+          `INSERT INTO ${config.relationTable} (travel_product_id, ${config.relationColumn}) VALUES ($1::uuid, $2::uuid)`,
+          productId, id,
+        );
+      }
+      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: config.action,
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { [config.responseField]: ids },
+      });
+      return { productId, [config.responseField]: ids };
+    });
+  }
+
+  private async lockProductForRelation(tx: CatalogExecutor, productId: string) {
+    const rows = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+      'SELECT id, status FROM travel_products WHERE id = $1::uuid FOR UPDATE',
+      productId,
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+    if (rows[0].status === 'ARCHIVED') throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
+  }
+
+  private normalizeRelationIds(ids: string[]) {
+    if (!Array.isArray(ids) || ids.length > 100) throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || seen.has(id)) {
+        throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+      }
+      seen.add(id);
+    }
+    return ids;
+  }
+
+  private normalizeFacilities(items: ReplaceProductFacilitiesDto['items']) {
+    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+    return items.map(item => {
+      const name = item.name?.trim() ?? '';
+      const description = item.description == null ? null : item.description.trim();
+      if (!name || name.length > 180 || description !== null && description.length > 2000
+        || typeof item.isIncluded !== 'boolean' || !Number.isSafeInteger(item.sortOrder)
+        || item.sortOrder < 0 || item.sortOrder > 2147483647) {
+        throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+      }
+      return { name, description: description || null, isIncluded: item.isIncluded, sortOrder: item.sortOrder };
+    });
+  }
+
+  private normalizeRequirements(items: ReplaceProductRequirementsDto['items']) {
+    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+    return items.map(item => {
+      const title = item.title?.trim() ?? '';
+      const description = item.description == null ? null : item.description.trim();
+      if (!title || title.length > 180 || description !== null && description.length > 2000
+        || typeof item.isMandatory !== 'boolean' || !Number.isSafeInteger(item.sortOrder)
+        || item.sortOrder < 0 || item.sortOrder > 2147483647) {
+        throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+      }
+      return { title, description: description || null, isMandatory: item.isMandatory, sortOrder: item.sortOrder };
+    });
+  }
+
+  private normalizeSafetyNotices(items: ReplaceProductSafetyNoticesDto['items']) {
+    if (!Array.isArray(items) || items.length > 50) throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+    return items.map(item => {
+      const title = item.title?.trim() ?? '';
+      const content = item.content?.trim() ?? '';
+      if (!title || title.length > 180 || !content || content.length > 5000
+        || !['INFO', 'WARNING', 'CRITICAL'].includes(item.severity)
+        || !Number.isSafeInteger(item.sortOrder) || item.sortOrder < 0 || item.sortOrder > 2147483647) {
+        throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+      }
+      return { title, content, severity: item.severity, sortOrder: item.sortOrder };
+    });
+  }
 
   async replaceMedia(productId: string, input: ReplaceTravelProductMediaDto, actor: string, ctx: AuditRequestContext) {
     const items = this.normalizeMediaAssociations(input.mediaAssociations);

@@ -2326,3 +2326,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbaiki satu acceptance D10 yang masih mensyaratkan CLEAN pada saat attach ProductMedia, padahal D5 membedakan asosiasi sumber dari gerbang publish/public delivery. Asosiasi sumber kini boleh PRIVATE/PENDING_SCAN selama asset CATALOG_CONTENT, satu instalasi, dan tidak deleted/deletion-reserved; publish/delivery tetap CLEAN/PUBLIC dan pinned ke published revision.
 - D5 menegaskan product_media sebagai mutable source dan TravelProductRevisionMedia sebagai pin revision. D10 menegaskan deactivate itinerary mempertahankan mapping historis; RESOURCE_ALREADY_REFERENCED tetap reserved untuk hard-delete yang belum menjadi kontrak.
 - Tidak ada perubahan keputusan Owner; hanya menyelaraskan kontrak dan acceptance yang sebelumnya saling bertentangan.
+
+
+### 9.01 — Lengkapi relasi sumber TravelProduct dan urutan editorial
+
+- Menambahkan mutation path PUT Destinations, ExperienceCategories, Facilities, Requirements, dan Safety Notices sesuai kontrak D5. Semua replacement mengunci TravelProduct, memvalidasi sumber master ACTIVE bila relevan, menyimpan perubahan dalam satu transaksi, membuat draft revision melalui Coordinator, dan menulis AuditEvent.
+- ProductFacility, ProductRequirement, dan ProductSafetyNotice memperoleh sort_order. Migration backfill mempertahankan urutan snapshot lama (name/title lalu ID) sebagai sort order awal sebelum builder beralih ke sort_order/ID.
+- SnapshotBuilder kini mengabaikan Destination/ExperienceCategory non-ACTIVE pada snapshot baru dan menyusun facilities/requirements/safety notices berdasarkan sort_order stabil. Snapshot payload tetap mengikuti schema registry; sort_order mengatur urutan, bukan menjadi field publik baru.
+- Safety notice API mengikuti allowlist snapshot yang berlaku: INFO/WARNING/CRITICAL. Nilai CAUTION yang masih diizinkan oleh legacy DB CHECK tidak dapat masuk melalui API V1 dan akan ditolak oleh snapshot registry jika ditemukan pada data lama.
+- Unit test dasar mencakup replacement Destination/ExperienceCategory, fasilitas terurut, serta penolakan severity di luar published snapshot allowlist. PostgreSQL migration/build/test CI exact head masih menunggu.
+- main tidak diubah; PR #177 tetap OPEN/DRAFT.

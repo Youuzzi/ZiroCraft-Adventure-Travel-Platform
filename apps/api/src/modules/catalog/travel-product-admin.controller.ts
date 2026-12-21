@@ -7,7 +7,11 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateTravelProductDto, ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
+import {
+  CreateTravelProductDto, ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto,
+  ReplaceProductFacilitiesDto, ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto,
+  ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto,
+} from './dto/travel-product-admin.dto.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 
 @Controller('admin/catalog/travel-products')
@@ -84,6 +88,77 @@ export class TravelProductAdminController {
     return { data, meta: { requestId: request.requestId } };
   }
 
+
+
+  @Put(':productId/destinations')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.update')
+  async replaceDestinations(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceProductDestinationsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.replaceDestinations(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put(':productId/experience-categories')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.update')
+  async replaceExperienceCategories(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceProductExperienceCategoriesDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.replaceExperienceCategories(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put(':productId/facilities')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.update')
+  async replaceFacilities(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceProductFacilitiesDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.replaceFacilities(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put(':productId/requirements')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.update')
+  async replaceRequirements(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceProductRequirementsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.replaceRequirements(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put(':productId/safety-notices')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.update')
+  async replaceSafetyNotices(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceProductSafetyNoticesDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.replaceSafetyNotices(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
 
   @Put(':productId/media')
   @UseGuards(CsrfGuard)

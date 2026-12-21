@@ -45,6 +45,9 @@ describe('TravelProductSnapshotBuilder', () => {
       packages: [],
     });
     expect(executeRawUnsafe).toHaveBeenCalledTimes(1);
+    expect(queryRawUnsafe.mock.calls.some(call => String(call[0]).includes('FROM product_facilities') && String(call[0]).includes('ORDER BY sort_order, id'))).toBe(true);
+    expect(queryRawUnsafe.mock.calls.some(call => String(call[0]).includes('FROM product_requirements') && String(call[0]).includes('ORDER BY sort_order, id'))).toBe(true);
+    expect(queryRawUnsafe.mock.calls.some(call => String(call[0]).includes('FROM product_safety_notices') && String(call[0]).includes('ORDER BY sort_order, id'))).toBe(true);
     expect(executeRawUnsafe.mock.calls[0]?.[0]).toContain('INSERT INTO travel_product_revision_media');
     expect(queryRawUnsafe).toHaveBeenCalledWith(
       expect.stringContaining('SELECT id FROM travel_product_revision_media'),
