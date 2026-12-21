@@ -1586,8 +1586,8 @@ Buat login ini secara terpisah pada setiap database deployment:
 CREATE ROLE finance_reconciliation_importer LOGIN PASSWORD '<secret-dari-secret-manager>';
 GRANT CONNECT ON DATABASE <nama_database> TO finance_reconciliation_importer;
 GRANT USAGE ON SCHEMA public TO finance_reconciliation_importer;
-GRANT SELECT (id, cakupan, idempotency_key, request_hash, response_reference) ON TABLE idempotency_records TO finance_reconciliation_importer;
-GRANT INSERT (id, cakupan, idempotency_key, request_hash, response_reference) ON TABLE idempotency_records TO finance_reconciliation_importer;
+GRANT SELECT (id, scope, idempotency_key, request_hash, response_reference) ON TABLE idempotency_records TO finance_reconciliation_importer;
+GRANT INSERT (id, scope, idempotency_key, request_hash, response_reference) ON TABLE idempotency_records TO finance_reconciliation_importer;
 GRANT SELECT, INSERT ON TABLE reconciliation_records TO finance_reconciliation_importer;
 GRANT INSERT ON TABLE audit_events TO finance_reconciliation_importer;
 ```
