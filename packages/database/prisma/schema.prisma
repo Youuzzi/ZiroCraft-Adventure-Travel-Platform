@@ -1400,6 +1400,7 @@ model PaymentAttempt {
 
   rel_payment_obligation_id PaymentObligation @relation("R_payment_attempts_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_transaction PaymentTransaction? @relation("R_payment_transactions_payment_attempt_id")
+  rel_payment_exceptions_payment_attempt_id PaymentException[] @relation("R_payment_exceptions_payment_attempt_id")
 
   @@unique([provider_order_reference])
   @@unique([payment_obligation_id, payment_stage, attempt_number])
@@ -2312,6 +2313,7 @@ model PaymentException {
   booking_id String? @db.Uuid
   payment_obligation_id String? @db.Uuid
   payment_instruction_id String? @db.Uuid
+  payment_attempt_id String? @db.Uuid
   provider_code String @db.VarChar(40)
   provider_reference String? @db.VarChar(180)
   provider_event_reference String @db.VarChar(180)
@@ -2329,6 +2331,7 @@ model PaymentException {
   rel_booking_id Booking? @relation("R_payment_exceptions_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_obligation_id PaymentObligation? @relation("R_payment_exceptions_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_instruction_id PaymentInstruction? @relation("R_payment_exceptions_payment_instruction_id", fields: [payment_instruction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_attempt_id PaymentAttempt? @relation("R_payment_exceptions_payment_attempt_id", fields: [payment_attempt_id, payment_obligation_id, currency], references: [id, payment_obligation_id, currency], onDelete: Restrict, onUpdate: Restrict)
   rel_applications PaymentExceptionApplication[] @relation("R_payment_exception_applications_payment_exception_id")
   rel_resolutions PaymentExceptionResolution[] @relation("R_payment_exception_resolutions_payment_exception_id")
   rel_return_payout_attempts PaymentExceptionReturnPayoutAttempt[] @relation("R_payment_exception_return_payout_attempts_payment_exception_id")
