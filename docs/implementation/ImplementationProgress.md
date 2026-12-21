@@ -2278,3 +2278,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Membatasi sortOrder item itinerary ke rentang integer PostgreSQL agar input tidak lolos validasi lalu gagal sebagai overflow database.
 - Perubahan ini memperkuat batch itinerary/media; CI exact head terbaru masih menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 8.95 — Harmonisasi urutan lock Catalog dan Scheduling
+
+- Review lintas Pricing/Itinerary menemukan potensi deadlock bila create itinerary mengunci TravelProduct lalu mengunci PricePackage, sementara mutation Pricing dapat memegang lock PricePackage sebelum Revision Coordinator mengunci TravelProduct.
+- Itinerary create kini mengunci TravelProduct terlebih dahulu dan hanya membaca/validasi ownership PricePackage tanpa row lock; FK menjaga relasi package/product. Ini menghindari inversi lock dengan Pricing.
+- Deactivation tetap mengunci ItineraryVariant sebelum memeriksa referensi Departure, tetapi query referensi bersifat read-only agar tidak mengambil lock mapping dalam urutan yang dapat berlawanan dengan mutation Scheduling. Implementasi mapping Scheduling berikutnya wajib mengunci product/variant dan memvalidasi is_active sebelum insert.
+- CI batch 8.92/8.94 harus dijalankan ulang pada exact head terbaru.

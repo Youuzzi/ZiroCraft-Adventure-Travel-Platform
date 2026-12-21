@@ -66,7 +66,7 @@ export class CatalogItineraryService {
     return this.prisma.$transaction(async tx => {
       const executor = tx as unknown as ItineraryExecutor;
       await this.requireProduct(executor, productId, true);
-      await this.requirePackage(executor, productId, input.packageId, true);
+      await this.requirePackage(executor, productId, input.packageId);
       const id = randomUUID();
       const rows = await tx.$queryRawUnsafe<VariantRow[]>(
         `INSERT INTO itinerary_variants
@@ -151,7 +151,7 @@ export class CatalogItineraryService {
       if (!lockedVariants[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
       if (!lockedVariants[0].is_active) throw new ConflictException({ code: 'ITINERARY_VARIANT_INACTIVE' });
       const references = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'SELECT id FROM departure_meeting_points WHERE itinerary_variant_id = $1::uuid ORDER BY id LIMIT 1 FOR UPDATE',
+        'SELECT id FROM departure_meeting_points WHERE itinerary_variant_id = $1::uuid ORDER BY id LIMIT 1',
         variantId,
       );
       if (references[0]) throw new ConflictException({ code: 'ITINERARY_VARIANT_REFERENCED' });
@@ -184,10 +184,9 @@ export class CatalogItineraryService {
     return rows[0];
   }
 
-  private async requirePackage(tx: ItineraryExecutor, productId: string, packageId: string, lock = false) {
+  private async requirePackage(tx: ItineraryExecutor, productId: string, packageId: string) {
     const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-      `SELECT id FROM price_packages
-       WHERE id = $1::uuid AND travel_product_id = $2::uuid ${lock ? 'FOR UPDATE' : ''}`,
+      'SELECT id FROM price_packages WHERE id = $1::uuid AND travel_product_id = $2::uuid',
       packageId, productId,
     );
     if (!rows[0]) throw new BadRequestException({ code: 'ITINERARY_PACKAGE_PRODUCT_MISMATCH' });
