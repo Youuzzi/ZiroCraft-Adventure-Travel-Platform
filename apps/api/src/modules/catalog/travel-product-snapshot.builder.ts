@@ -103,9 +103,9 @@ export class TravelProductSnapshotBuilder {
       templateVersion: editorial.templateVersion,
       content: {
         ...editorial.content,
-        facilities: facilities.map(row => ({ name: row.name, description: row.description, isIncluded: row.is_included })),
-        requirements: requirements.map(row => ({ title: row.title, description: row.description, isMandatory: row.is_mandatory })),
-        safetyNotices: safetyNotices.map(row => ({ title: row.title, content: row.content, severity: row.severity })),
+        facilities: facilities.length ? facilities.map(row => ({ name: row.name, description: row.description, isIncluded: row.is_included })) : editorial.content.facilities ?? [],
+        requirements: requirements.length ? requirements.map(row => ({ title: row.title, description: row.description, isMandatory: row.is_mandatory })) : editorial.content.requirements ?? [],
+        safetyNotices: safetyNotices.length ? safetyNotices.map(row => ({ title: row.title, content: row.content, severity: row.severity })) : editorial.content.safetyNotices ?? [],
       },
       ...(editorial.seo ? { seo: editorial.seo } : {}),
       destinations,
