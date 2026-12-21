@@ -2169,3 +2169,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Perubahan Destination/ExperienceCategory perlu memetakan produk yang terhubung melalui product_destinations dan product_experiences. Perubahan media scan/delivery/visibility tidak otomatis menjadi perubahan konten; asosiasi product_media harus ditangani hanya pada jalur perubahan asosiasi/metadata editorialnya.
 - Status: audit awal mengonfirmasi integrasi coordinator belum selesai. Belum ada perubahan runtime pada entri ini. Sebelum implementasi, verifikasi ulang D1–D10 terhadap main dan keputusan Owner, lalu selesaikan peta dependency/affected-product untuk seluruh mutation path. Implementasi wajib menjaga source mutation, revision snapshot/pinning, pointer update, dan AuditEvent dalam transaksi yang sama; sertakan uji PostgreSQL untuk rollback multi-produk, urutan lock deterministik, idempotency replay, dan concurrency.
 - Preview/Review/Publish/Unpublish tetap ditahan sampai seluruh jalur sumber dan gate revision terbukti konsisten. main tidak diubah; PR #177 tetap OPEN/DRAFT.
+### 8.82 — Integrasi perubahan master Catalog dengan TravelProduct Revision Coordinator
+
+- `CatalogSourceService.updateSource` kini memetakan Destination ke `product_destinations` dan Experience Category ke `product_experiences` untuk menemukan seluruh TravelProduct terdampak.
+- Setelah perubahan sumber berhasil di dalam transaksi, service memanggil `TravelProductRevisionCoordinator.refreshDrafts` untuk seluruh produk terdampak. Penguncian dan pembuatan snapshot dilakukan coordinator dalam transaksi yang sama; kegagalan satu produk membatalkan perubahan master dan seluruh revision batch.
+- AuditEvent perubahan master tetap dicatat dalam transaksi yang sama dan metadata mencatat jumlah produk terdampak. Operasi create master tidak memicu refresh karena master baru belum memiliki relasi produk.
+- Menambahkan unit test service yang memverifikasi pemanggilan refresh untuk seluruh produk terdampak dalam callback transaksi. Pengujian ini belum menggantikan integration test PostgreSQL untuk rollback multi-produk dan concurrency.
+- Commit implementasi: `c0c1a81e3aba3956b9b59395fe9d5d58dfe88977`; commit test: `664dc762cc09317d02303f81057f088de81a102c`.
+- **Status validasi:** menunggu CI pada exact head setelah tracker diperbarui. Belum ada klaim bahwa jalur Pricing, Itinerary, Media, atau seluruh lifecycle revision sudah terintegrasi.
+- `main` tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
