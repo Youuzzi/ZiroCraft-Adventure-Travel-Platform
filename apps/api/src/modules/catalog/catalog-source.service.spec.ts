@@ -78,7 +78,7 @@ describe('CatalogSourceService input boundaries', () => {
       { refreshDrafts } as never,
     );
 
-    const result = await invokePrivate<Promise<unknown>>(service, 'updateSource',
+    const result = invokePrivate<Promise<unknown>>(service, 'updateSource',
       'destinations', 'DESTINATION', 'destination-id', now,
       { slug: 'rinjani', name: 'Rinjani Baru', description: null, region: 'Lombok', status: 'ACTIVE' },
       'actor', { requestId: 'request' },
