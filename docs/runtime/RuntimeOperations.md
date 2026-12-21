@@ -213,7 +213,7 @@ Kriteria transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md);
 - Screenshot/receipt atau klaim pembayaran dari pelanggan bukan transaksi yang diakui dan tidak mengonfirmasi Booking. NUN V1 tidak menerima upload bukti pembayaran pelanggan.
 - Hanya callback Midtrans yang signature/authenticity dan binding transaksinya tervalidasi, atau rekonsiliasi Admin atas dana nyata melalui dashboard/API provider yang diaudit, yang dapat menghasilkan fakta pembayaran untuk use case konfirmasi Booking.
 - Pembayaran agregat Booking yang terverifikasi sesuai payment plan [Aturan Bisnis](../business/BusinessRules.md) memicu konfirmasi sesuai kontrak yang telah ditetapkan. Sistem mengalokasikan nominal transaksi agregat yang terverifikasi ke peserta melalui ledger internal yang dapat diaudit.
-- Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil Operations attendance port.
+- Use case konfirmasi Booking memperbarui Booking dan fakta pembayaran dalam transaksi PostgreSQL yang sama. Use case ini tidak memanggil port pencatatan kehadiran Operations.
 - Peserta pada Booking terkonfirmasi menjadi eligible untuk manifest Departure. Tidak ada attendance row dan Booking tidak menulis tabel Operations.
 - Jika persistence Booking/pembayaran gagal, transaksi konfirmasi harus rollback. Tidak ada registrasi attendance Operations terpisah dalam transaksi ini.
 - Verifikasi/konfirmasi provider bersifat idempoten. Callback terlambat/duplikat, underpayment, overpayment, amount/currency/stage mismatch, dan transaksi yang benar-benar terjadi setelah expiry mengikuti rekonsiliasi atau PaymentException; tidak boleh diam-diam mengonfirmasi Booking. `PaymentSubmission` hanya ekstensi generik pembayaran manual dan tidak digunakan pada NUN V1.
@@ -289,7 +289,7 @@ CMS V1 adalah pengelolaan konten terstruktur untuk website operator perjalanan. 
 
 - Layout, komponen, urutan section, dan desain halaman ditentukan oleh template frontend/backend yang dikontrol ZiroCraft.
 - Admin mengisi field yang diizinkan, mengaktifkan/nonaktifkan konten, dan mengurutkan item berulang yang memang didefinisikan sebagai list (misalnya item navigasi atau galeri).
-- Admin tidak dapat membuat komponen baru, memindahkan section, mengubah layout bebas, memasukkan arbitrary HTML/CSS/JS, atau membuat halaman drag-and-drop.
+- Admin tidak dapat membuat komponen baru, memindahkan bagian halaman, mengubah tata letak secara bebas, memasukkan HTML/CSS/JS sembarang, atau membuat halaman dengan cara seret dan lepas.
 - Setiap klien memiliki deployment/database terpisah. SiteConfiguration code PRIMARY adalah singleton per deployment, bukan shared multi-tenant site registry.
 - Situs publik hanya membaca snapshot yang telah diterbitkan. Draft, preview, PII, bukti pembayaran, file privat/terbatas, dan internal notes tidak pernah keluar melalui API CMS publik.
 
@@ -398,7 +398,7 @@ TravelProduct detail menggunakan Catalog-owned travel-product template registry.
 #### 2.4 Version compatibility
 
 - Revisi terbit yang lama tetap ditampilkan dengan templateVersion yang tersimpan di snapshot.
-- Runtime mempertahankan perender untuk setiap versi yang masih direferensikan revisi yang telah diterbitkan.
+- Runtime mempertahankan perender untuk setiap versi yang masih dirujuk oleh revisi yang telah diterbitkan.
 - Perubahan template yang mengubah bentuk data menghasilkan versi baru dan revisi draf baru; tidak boleh mengubah interpretasi published snapshot diam-diam.
 - Template version lama baru boleh dipensiunkan setelah semua owner terkait dimigrasikan dan compatibility test lulus.
 - Template/schema registry tidak boleh mengambil field name atau renderer dari user-provided JSON.
@@ -973,10 +973,10 @@ Tiga field asset-wide `storage_delete_reserved_at`, `storage_delete_started_at`,
 - List/detail CMS/Catalog hanya mengembalikan metadata aman; tidak mengembalikan storage key/version, archive locator, atau object URL. Asset reserved, DELETING, atau tombstoned tidak dapat di-attach atau dipublikasikan.
 - Internal Outbox commands: `media.asset.orphan_cleanup.requested.v1`, `finance.evidence.archive.requested.v1`, dan `finance.evidence.original_delete.requested.v1`. Reservation dan event harus atomik; payload hanya berisi opaque IDs.
 - Worker memuat ulang exact pinned version, tenant/purpose/cakupan, source references, archive generation, dan Legal Hold dari database. Copy/scan/delete I/O berjalan di luar DB lock. Worker memakai deterministic kunci idempotensi serta DB-time lease/fencing token; stale worker tidak boleh commit state.
-- Finance archive copy dan original deletion adalah dua event terpisah. VERIFIED archive dan post-copy hold/source-map check harus commit sebelum event original-delete diterbitkan. Sebelum delete, periksa ulang hold, exact version, source map, archive integrity, dan lease; commit `storage_delete_started_at` sebelum memanggil storage provider.
+- Penyalinan arsip Finance dan penghapusan berkas asli merupakan dua peristiwa terpisah. Arsip VERIFIED dan pemeriksaan hold/source-map setelah penyalinan harus tersimpan sebelum peristiwa penghapusan berkas asli diterbitkan. Sebelum menghapus, periksa ulang hold, versi yang tepat, source map, integritas arsip, dan lease; simpan `storage_delete_started_at` sebelum memanggil penyedia penyimpanan.
 - Hasil operasi ambigu mempertahankan reservation dan retry pada versi yang sama. Outbox replay tidak dapat melewati guard atau menghapus lifecycle latch.
 - Resolver bukti Finance hanya menyajikan objek aktif dengan versi yang terikat secara tepat sebelum proses penghapusan dimulai. Setelah penghapusan dimulai, resolver hanya boleh menyajikan arsip VERIFIED yang cocok dengan MediaAsset dan versi sumber yang terikat; jika tidak cocok, akses harus ditolak secara aman. Setelah `storage_deleted_at` terisi, penggunaan objek aktif sebagai jalur cadangan dilarang.
-- Permission source-cakupan, fresh MFA, reason/purpose, dan AuditEvent tetap wajib untuk private evidence access.
+- Permission berdasarkan sumber dan cakupan, MFA terbaru, alasan/tujuan, serta AuditEvent tetap wajib untuk akses bukti privat.
 
 #### 11.3 RetentionSubject, RetentionAssignment, dan Legal Hold
 
