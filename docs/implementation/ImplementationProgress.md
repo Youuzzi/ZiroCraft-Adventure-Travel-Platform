@@ -2310,3 +2310,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - CI memvalidasi endpoint itinerary dan PUT asosiasi media TravelProduct, termasuk test unit pembuatan itinerary, proteksi deactivation variant yang masih direferensikan, dan replacement asosiasi media dalam transaksi.
 - Bukti ini belum mencakup PostgreSQL integration test khusus rollback/concurrency lintas aggregate. Product source relations lain, Departure MeetingPoint mapping, serta Preview/Publish/Unpublish masih perlu diaudit/dituntaskan.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.99 — Koreksi semantik deactivation itinerary dan lifecycle ProductMedia
+
+- Audit silang D5 dengan D10 menemukan bahwa deactivation itinerary memang harus mempertahankan variant/day/item serta mapping Departure historis; larangan berlaku untuk hard-delete, bukan penonaktifan. Menghapus guard yang keliru menolak deactivation saat mapping historis ada. Variant ditandai inactive, mapping tidak dihapus, dan Booking baru tetap harus menolak variant inactive.
+- `RESOURCE_ALREADY_REFERENCED` tetap reserved karena tidak ada hard-delete V1; tidak digunakan oleh deactivation. Unit test kini membuktikan deactivation tetap membuat revision dan tidak menjalankan DELETE/mengubah mapping Departure.
+- Menyelaraskan D5 media: `product_media` adalah mutable association source; Revision Coordinator mem-pin asosiasi ke `TravelProductRevisionMedia`. Asosiasi boleh dilakukan pada asset PRIVATE/PENDING_SCAN, tetapi asset deleted/deletion-reserved ditolak; publish/public delivery tetap mewajibkan CLEAN/PUBLIC.
+- D5 ProductMedia request kini eksplisit memakai ordered `mediaAssociations[]`; D5/D10 deactivation dan media-attach criteria diperjelas agar konsisten.
+- CI #4207 SUCCESS memvalidasi head sebelumnya; perubahan semantik ini memerlukan CI baru pada exact head.

@@ -54,23 +54,32 @@ describe('CatalogItineraryService', () => {
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects deactivation when a Departure retains a historical itinerary reference', async () => {
+  it('deactivates a referenced variant without deleting its historical Departure mapping', async () => {
     const tx = {
       $queryRawUnsafe: vi.fn()
         .mockResolvedValueOnce([{ travel_product_id: productId }])
         .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
         .mockResolvedValueOnce([{ id: variantId, is_active: true }])
-        .mockResolvedValueOnce([{ id: '77777777-7777-4777-8777-777777777777' }]),
+        .mockResolvedValueOnce([{ id: variantId }])
+        .mockResolvedValueOnce([{
+          id: variantId, travel_product_id: productId, price_package_id: packageId,
+          title: 'Pendakian 2 Hari', summary: null, duration_days: 1, is_active: false,
+          created_at: now, updated_at: now,
+        }])
+        .mockResolvedValueOnce([]),
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
     const revisions = { refreshDrafts: vi.fn(async () => []) };
-    const service = new CatalogItineraryService(prisma as never, {} as never, revisions as never);
+    const service = new CatalogItineraryService(prisma as never, audit as never, revisions as never);
 
     await expect(service.deactivate(variantId, { reason: 'Tidak lagi ditawarkan untuk perjalanan baru.' }, actorId, requestContext))
-      .rejects.toMatchObject({ response: { code: 'RESOURCE_ALREADY_REFERENCED' } });
-    expect(revisions.refreshDrafts).not.toHaveBeenCalled();
-    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
+      .resolves.toMatchObject({ id: variantId, isActive: false });
+    expect(revisions.refreshDrafts).toHaveBeenCalledWith(tx, [productId], actorId, requestContext);
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'CATALOG_ITINERARY_DEACTIVATED' }));
+    expect(tx.$queryRawUnsafe.mock.calls.some(call => String(call[0]).includes('departure_meeting_points'))).toBe(false);
+    expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
   });
 
   it('rejects gaps and duplicate day numbers before touching the database', () => {

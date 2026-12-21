@@ -1130,7 +1130,7 @@ TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_rev
 }
 ```
 
-`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion/exclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `media` dikirim sebagai association list dan disimpan kanonis pada TravelProductRevisionMedia, bukan sebagai URL. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai decimal string dan currency. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
+`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion/exclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `mediaAssociations[]` adalah asosiasi sumber yang disimpan pada `product_media`; saat draft revision dibangun, asosiasi tersebut dipatok ke `TravelProductRevisionMedia` milik revision. Public read hanya menggunakan asosiasi revision yang dipublikasikan, bukan tabel sumber mutable. Media bukan URL bebas. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai decimal string dan currency. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
 
 Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable. Publish memvalidasi semua relasi dan media lalu menulis snapshot lengkap dalam transaksi yang sama dengan penggantian published pointer. Revision lama berubah menjadi SUPERSEDED; content_snapshot dan association media revision lama tidak diubah.
 
@@ -1147,9 +1147,9 @@ Record sumber berikut dikelola melalui endpoint Admin yang dibatasi pada produk 
 | Facilities | PUT `/admin/catalog/travel-products/{id}/facilities` | `catalog.product.update` | `name`, `description?`, `isIncluded`, `sortOrder` |
 | Requirements | PUT `/admin/catalog/travel-products/{id}/requirements` | `catalog.product.update` | `title`, `description?`, `isMandatory`, `sortOrder` |
 | Safety notices | PUT `/admin/catalog/travel-products/{id}/safety-notices` | `catalog.product.update` | `title`, `content`, `severity`, `sortOrder` |
-| Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.media.manage` | `mediaAssetId`, `usageRole`, `sortOrder`, `altText`, `caption` |
+| Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.media.manage` | ordered `mediaAssociations[]`: `mediaAssetId`, `usageRole`, `sortOrder`, `altText?`, `caption?` |
 
-Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memiliki purpose CATALOG_CONTENT. Penggunaan publik juga mensyaratkan CLEAN/PUBLIC dan asosiasi ke TravelProductRevision yang dipublikasikan. Relasi divalidasi terhadap pemilik produk dan tidak dapat dipasang lintas produk tanpa permission eksplisit.
+Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memiliki purpose CATALOG_CONTENT; asset yang sudah dihapus atau sedang dalam deletion reservation tidak dapat diasosiasikan. Asosiasi sumber boleh dibuat saat asset masih PRIVATE/PENDING_SCAN agar alur upload dan scan tidak terhambat. Penggunaan publik tetap mensyaratkan CLEAN/PUBLIC dan asosiasi ke TravelProductRevision yang dipublikasikan. Relasi divalidasi terhadap pemilik produk dan tidak dapat dipasang lintas produk tanpa permission eksplisit.
 
 #### 4.4 Endpoint Catalog publik
 
@@ -1272,7 +1272,7 @@ Rules:
 | GET `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.read` | Query: `packageId`, `isActive` | Itinerary variants | Scoped to product |
 | POST `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.manage` | `packageId`, `title`, `summary?`, `durationDays`, `days[]` | Variant dengan struktur hari dan item | Package harus menjadi bagian dari product yang sama |
 | PUT `/admin/catalog/itineraries/{variantId}` | `catalog.itinerary.manage` | `expectedUpdatedAt`, title/summary/duration/days/items | Updated variant | Snapshot Booking yang sudah ada tidak berubah |
-| POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Cannot remove referenced historical variant |
+| POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Menandai nonaktif tanpa menghapus variant/day/item atau mapping Departure historis; variant nonaktif tidak dapat dipilih untuk konfigurasi/Booking baru |
 | PUT `/admin/scheduling/departures/{departureId}/meeting-points` | `scheduling.departure.meeting_point.manage` | `items[]`: `meetingPointId`, `itineraryVariantId?`, `priceAdjustment`, `currency` | Departure Meeting Point mapping | Open Trip only; product/package/Meeting Point/itinerary compatibility validated |
 
 Varian itinerary dibatasi pada satu TravelProduct dan satu PricePackage. Mapping Departure memilih varian yang berlaku untuk Meeting Point. Booking mengambil itinerary dari Departure + Meeting Point; pelanggan tidak memilih itinerary secara bebas. Itinerary khusus Private Trip tetap berada pada snapshot Offer/Booking.
