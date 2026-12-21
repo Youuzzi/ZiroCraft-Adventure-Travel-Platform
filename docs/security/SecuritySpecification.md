@@ -6,11 +6,11 @@
 
 Identity & Access bertanggung jawab atas login, sesi, logout, MFA TOTP enrollment/challenge login/recovery/step-up, siklus hidup staf, pemberian role/permission, pencabutan sesi, konteks autentikasi, dan audit keamanan.
 
-Domain lain tidak boleh membaca hash kata sandi, token sesi, secret MFA, recovery code, atau menulis tabel Identity secara langsung. Mereka menggunakan AuthenticatedUser, kebijakan izin, RequireStepUp, dan antarmuka aplikasi milik Identity.
+Domain lain tidak boleh membaca hash kata sandi, token sesi, secret MFA, kode pemulihan, atau menulis tabel Identity secara langsung. Mereka menggunakan AuthenticatedUser, kebijakan izin, RequireStepUp, dan antarmuka aplikasi milik Identity.
 
 ## 2. Batas kepemilikan dan kepercayaan
 
-Identity & Access menjadi satu-satunya pemilik autentikasi, sesi, MFA, kredensial, serta penetapan role/permission. Domain lain hanya mengonsumsi konteks yang telah terautentikasi serta antarmuka otorisasi; domain tidak membaca atau menulis tabel credential/session secara langsung. Kepercayaan terhadap proxy, origin, cookie, dan worker mengikuti kontrol eksplisit pada bagian berikutnya dan tidak boleh berasal dari header/body/muatan queue yang dikendalikan pemanggil.
+Identity & Access menjadi satu-satunya pemilik autentikasi, sesi, MFA, kredensial, serta penetapan role/permission. Domain lain hanya mengonsumsi konteks yang telah terautentikasi serta antarmuka otorisasi; domain tidak membaca atau menulis tabel kredensial/sesi secara langsung. Kepercayaan terhadap proxy, origin, cookie, dan worker mengikuti kontrol eksplisit pada bagian berikutnya dan tidak boleh berasal dari header/body/muatan queue yang dikendalikan pemanggil.
 
 ## 3. Kontrak sesi dan cookie
 
@@ -19,12 +19,12 @@ Identity & Access menjadi satu-satunya pemilik autentikasi, sesi, MFA, kredensia
 - Buat token dengan byte acak yang aman secara kriptografis; token tidak boleh berasal dari ID pengguna, timestamp, email, atau referensi Booking.
 - Basis data menyimpan hash token (token_hash), bukan token dalam bentuk teks asli.
 - Token tidak boleh muncul pada log, AuditEvent, isi respons, error, Outbox payload atau analitik.
-- Sesi memiliki expires_at, revoked_at, kepemilikan pengguna, dan tingkat autentikasi; session MFA_PENDING juga termasuk session yang harus dicabut.
+- Sesi memiliki expires_at, revoked_at, kepemilikan pengguna, dan tingkat autentikasi; sesi MFA_PENDING juga termasuk sesi yang harus dicabut.
 - Logout/pencabutan sesi idempoten; sesi yang telah dicabut tidak dapat digunakan kembali.
 - Setiap permintaan autentikasi memeriksa status User terkini dan revoked_at pada sesi; cache tidak boleh membuat status lama tetap berlaku.
 - Transisi ACTIVE→SUSPENDED/DISABLED dan pencabutan seluruh session (termasuk MFA_PENDING) dilakukan dalam satu transaksi bersama AuditEvent. Jika audit gagal, transisi dibatalkan.
 - Aktivasi kembali SUSPENDED→ACTIVE tidak menghidupkan sesi lama; user harus login kembali dan menyelesaikan MFA sesuai kebijakan.
-- User berstatus SUSPENDED/DISABLED tidak boleh login, menyelesaikan MFA_PENDING, atau memakai session aktif.
+- User berstatus SUSPENDED/DISABLED tidak boleh login, menyelesaikan MFA_PENDING, atau memakai sesi aktif.
 - Setiap pencabutan satu/seluruh sesi, pengaturan ulang/perubahan kata sandi, siklus hidup kredensial MFA, penggunaan/rotasi kode pemulihan, counter TOTP yang telah diterima, perubahan status User, RBAC grant/revoke, bootstrap Owner, dan peristiwa akses darurat wajib menghasilkan AuditEvent sesuai kontrak tindakan sensitif. Mutasi database dan AuditEvent tetap atomik bila keduanya merupakan satu use case. AuditEvent pada database aktif adalah audit operasional, bukan jurnal yang berdiri sendiri lintas snapshot.
 - V1 tidak menggunakan Jurnal Kendali Pemulihan yang berdiri sendiri dan tidak menjanjikan pemutaran ulang otomatis atas mutasi keamanan setelah titik pemulihan. Setelah pemulihan, seluruh sesi dari snapshot dianggap tidak tepercaya dan harus dibatalkan sebelum autentikasi dibuka. Owner, akun dengan hak istimewa, status User, RBAC, MFA, dan kredensial pemulihan harus diverifikasi melalui sumber operasional tepercaya; bila tidak dapat dipastikan, akses dengan hak istimewa tetap ditolak sampai prosedur pemulihan pemasangan menyelesaikan verifikasi/reset/re-enrollment. Tidak ada kata sandi bawaan atau MFA bypass.
 
@@ -51,7 +51,7 @@ Branch pengganti memakai __Host-zc_admin_session untuk produksi dan zc_admin_ses
 - Challenge kedaluwarsa harus ditolak di sisi server; cabut sesi/hapus cookie sesuai lifecycle.
 - Challenge tidak boleh mengembalikan daftar izin atau data Admin sebelum MFA selesai.
 
-MFA challenge wajib memiliki masa kedaluwarsa yang diperiksa secara atomik; autentikasi normal menolak sesi MFA_PENDING dan challenge kedaluwarsa tidak dapat dipromosikan.
+challenge MFA wajib memiliki masa kedaluwarsa yang diperiksa secara atomik; autentikasi normal menolak sesi MFA_PENDING dan challenge kedaluwarsa tidak dapat dipromosikan.
 
 ## 4. Verifikasi TOTP dan anti-replay
 
@@ -77,7 +77,7 @@ Baseline TOTP yang dibawa dari implementasi awal:
 Setiap penerimaan TOTP (konfirmasi pendaftaran, challenge login, step-up) harus mengonsumsi counter secara monotonik pada kredensial yang sama.
 
 Kontrak database:
-1. Tentukan counter kandidat yang cocok dari TOTP service.
+1. Tentukan counter kandidat yang cocok dari layanan TOTP.
 2. Dalam transaksi PostgreSQL, kunci baris kredensial atau gunakan pembaruan bersyarat.
 3. Perbarui hanya jika last_accepted_counter IS NULL atau last_accepted_counter lebih kecil dari matchedCounter.
 4. Pastikan tepat satu baris berubah.
@@ -96,7 +96,7 @@ Dua permintaan yang berjalan bersamaan dengan kode/langkah waktu yang sama tidak
 - Penggantian kredensial/revocation memicu pencabutan sesi sesuai kebijakan.
 - Sumber waktu server harus tersinkronisasi; waktu browser tidak dipercaya.
 
-`TotpService` mengembalikan matched counter dan melakukan pembaruan bersyarat `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada konfirmasi pendaftaranation, challenge login, dan step-up. Pengujian penerimaan PostgreSQL membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen.
+`TotpService` mengembalikan counter yang cocok dan melakukan pembaruan bersyarat `last_accepted_counter` pada transaksi PostgreSQL; counter dikonsumsi pada konfirmasi pendaftaran, challenge login, dan step-up. Pengujian penerimaan PostgreSQL membuktikan replay counter yang sama hanya dapat dikonsumsi satu kali pada dua koneksi independen.
 
 ## 5. Siklus hidup kode pemulihan
 
@@ -105,7 +105,7 @@ Dua permintaan yang berjalan bersamaan dengan kode/langkah waktu yang sama tidak
 - Basis data menyimpan hash kode, bukan teks asli.
 - Kode bersifat sekali pakai; konsumsi dilakukan atomik di PostgreSQL.
 - Kode lama/terpakai/dicabut tidak dapat digunakan kembali.
-- Respons, log, audit, analitik, kesalahan, dan telemetri tidak boleh menyimpan recovery code.
+- Respons, log, audit, analitik, kesalahan, dan telemetri tidak boleh menyimpan kode pemulihan.
 
 ### 5.1 Endpoint rotasi kode pemulihan
 
@@ -120,7 +120,7 @@ Persyaratan:
 6. Permintaan rotasi yang berjalan bersamaan harus menghasilkan satu hasil yang sah; permintaan kedua ditolak atau diulang secara idempoten.
 7. Rotasi tidak boleh mengubah secret TOTP atau mematikan MFA.
 
-Kontrak `POST /auth/mfa/recovery/rotate` dibatasi pada sesi pengguna sendiri yang telah terautentikasi dan step-up TOTP terbaru (recovery-code login tidak cukup), memakai `recovery_codes.revoked_at`; set lama direvoke dan kumpulan baru dibuat dalam transaksi yang sama. Kesegaran verifikasi dikonsumsi setelah rotasi agar request bersamaan berikutnya harus melakukan step-up baru. Pengaturan ulang kode pemulihan oleh Admin (misalnya user kehilangan authenticator dan semua kode pemulihan) adalah alur kerja yang berbeda yang memerlukan verifikasi identitas yang kuat, dual control/kebijakan, audit dan pencabutan sesi.
+Kontrak `POST /auth/mfa/recovery/rotate` dibatasi pada sesi pengguna sendiri yang telah terautentikasi dan step-up TOTP terbaru (login dengan kode pemulihan tidak cukup), memakai `recovery_codes.revoked_at`; kumpulan lama dicabut dan kumpulan baru dibuat dalam transaksi yang sama. Kesegaran verifikasi dikonsumsi setelah rotasi agar permintaan yang berjalan bersamaan berikutnya harus melakukan step-up baru. Pengaturan ulang kode pemulihan oleh Admin (misalnya user kehilangan authenticator dan semua kode pemulihan) adalah alur kerja yang berbeda yang memerlukan verifikasi identitas yang kuat, dual control/kebijakan, audit dan pencabutan sesi.
 
 ## 6. Autentikasi step-up
 
@@ -128,18 +128,18 @@ Kontrak `POST /auth/mfa/recovery/rotate` dibatasi pada sesi pengguna sendiri yan
 - Request berisi TOTP code; response tidak mengembalikan secret.
 - Successful step-up menyimpan mfa_verified_at dan mfa_method pada session yang sedang digunakan.
 - RequireStepUp(maxAgeSeconds) + StepUpGuard melindungi operasi sensitif.
-- Default masa berlaku verifikasi: 300 detik; nilainya harus dibatasi dan tidak boleh dikirim bebas oleh client.
-- Step-up masa berlaku verifikasi harus berasal dari session aktif yang sama; verifikasi MFA pada session lain tidak boleh memenuhi guard.
+- Default masa berlaku verifikasi: 300 detik; nilainya harus dibatasi dan tidak boleh dikirim bebas oleh klien.
+- Step-up masa berlaku verifikasi harus berasal dari sesi aktif yang sama; verifikasi MFA pada session lain tidak boleh memenuhi guard.
 - Step-up wajib menggunakan anti-replay counter consumption yang sama.
-- MFA disabled atau tidak ada/kedaluwarsa masa berlaku verifikasi pada operasi yang mewajibkan step-up harus ditolak.
+- MFA dinonaktifkan atau tidak ada/kedaluwarsa masa berlaku verifikasi pada operasi yang mewajibkan step-up harus ditolak.
 
 Operasi minimum yang mewajibkan step-up:
 - Pemberian/pencabutan role serta penonaktifan/penangguhan staf.
-- Rotasi recovery code oleh pengguna yang sedang login mewajibkan TOTP step-up terbaru pada sesi yang sama. Pencabutan/penggantian kredensial MFA bukan operasi Admin V1; tindakan tersebut tetap diblokir sampai gerbang kebijakan terpisah pada §11.3 disetujui.
+- Rotasi kode pemulihan oleh pengguna yang sedang login mewajibkan TOTP step-up terbaru pada sesi yang sama. Pencabutan/penggantian kredensial MFA bukan operasi Admin V1; tindakan tersebut tetap diblokir sampai gerbang kebijakan terpisah pada §11.3 disetujui.
 - Verifikasi pembayaran.
 - Persetujuan refund dan pencairan dana.
-- Akses penuh ke identitas peserta yang sensitif (`participant.identity.read_full`). Pemenuhan permintaan akses privasi yang mencakup full identity mewarisi permission dan fresh step-up ini.
-- Peninjauan penghapusan data pribadi (`participant.privacy.erasure.review`) memerlukan fresh sesi yang sama TOTP step-up, reason, referensi permintaan yang telah diverifikasi, peninjauan dependensi sesuai cakupan/Legal Hold, dan AuditEvent; peninjauan tidak menjalankan penghapusan atau mengubah RetentionAssignment.
+- Akses penuh ke identitas peserta yang sensitif (`participant.identity.read_full`). Pemenuhan permintaan akses privasi yang mencakup identitas lengkap mewarisi izin dan step-up terbaru ini.
+- Peninjauan penghapusan data pribadi (`participant.privacy.erasure.review`) memerlukan step-up TOTP terbaru pada sesi yang sama, alasan, referensi permintaan yang telah diverifikasi, peninjauan dependensi sesuai cakupan/Legal Hold, dan AuditEvent; peninjauan tidak menjalankan penghapusan atau mengubah RetentionAssignment.
 - akses/pengungkapan Restricted Evidence hanya bila kapabilitas generik tersebut diaktifkan oleh kebijakan instalasi; tidak menjadi kebutuhan checkout NUN V1.
 - pembukaan/penutupan Legal Hold dan persetujuan kebijakan retensi.
 - pemutaran ulang dead-letter Outbox.
@@ -147,7 +147,7 @@ Operasi minimum yang mewajibkan step-up:
 
 ## 7. Origin, CORS, dan CSRF
 
-Semua permintaan browser ke Admin API menggunakan cookie session. Karena itu request mutation wajib memiliki perlindungan origin.
+Semua permintaan browser ke Admin API menggunakan cookie sesi. Karena itu request mutation wajib memiliki perlindungan origin.
 
 Aturan:
 1. Daftar izin CORS berisi origin yang ditentukan secara tepat; tidak menggunakan wildcard dengan credentials.
@@ -158,7 +158,7 @@ Aturan:
 6. GET/HEAD/OPTIONS tidak boleh memiliki efek samping.
 7. Sec-Fetch-Site dapat menjadi pertahanan berlapis, bukan pengganti allowlist.
 8. X-Forwarded-* hanya dipercaya dari proxy yang dikonfigurasi; jangan menerima host/proto forwarded sembarang dari internet.
-9. Origin/CSRF kebijakan berlaku pada browser route yang memakai cookie session atau public capability. Provider callback mesin-ke-mesin tidak memakai cookie dan tidak memerlukan Origin/Referer; route tersebut hanya boleh dikecualikan melalui klasifikasi/daftar izin route secara eksplisit dan wajib menjalankan provider signature authentication sebelum penerimaan yang tersimpan secara permanen. Jangan membuat pengecualian luas/global.
+9. Kebijakan Origin/CSRF berlaku pada browser route yang memakai cookie sesi atau kapabilitas publik. Callback penyedia mesin-ke-mesin tidak memakai cookie dan tidak memerlukan Origin/Referer; route tersebut hanya boleh dikecualikan melalui klasifikasi/daftar izin route secara eksplisit dan wajib menjalankan autentikasi signature penyedia sebelum penerimaan yang tersimpan secara permanen. Jangan membuat pengecualian luas/global.
 10. CORS dan validasi Origin adalah kontrol yang berbeda; mengaktifkan CORS tidak otomatis mengamankan CSRF.
 
 Implementasi kebijakan Origin yang telah merged ke main membandingkan Origin dengan daftar konfigurasi secara tepat; jika Origin tidak ada, middleware memakai origin hasil parse Referer. pengujian helper kebijakan mencakup origin yang diizinkan, metode aman tanpa header, fallback ke Referer, header tidak tersedia, nilai `null`, Referer yang tidak sesuai format, origin tidak tepercaya, dan tidak fallback saat Origin yang diberikan tidak valid. Pengujian middleware mencakup Origin yang masuk daftar izin, header tidak tersedia, serta Origin tidak tepercaya meskipun Referer allowlisted. `main.ts` hanya mewajibkan `CORS_ORIGINS` tidak kosong pada produksi; kode sumber belum memvalidasi bahwa setiap entri adalah origin web yang konkret. Karena itu konfigurasi pemasangan harus mengecualikan nilai `null`, wildcard, dan entri yang tidak sesuai format. pengujian E2E dan middleware browser masih diperlukan.
@@ -172,34 +172,34 @@ Kontrak CSRF V1 untuk mutasi browser yang menggunakan cookie sesi aktif mewajibk
 - Alur kapabilitas PrivateTripRequest/Offer adalah legacy/deferred dan tidak aktif pada NUN V1. Private Trip katalog publik menggunakan checkout context dan PublicBookingAccessGrant pada alur Booking standar.
 - Penerimaan undangan dan permintaan/konfirmasi pengaturan ulang kata sandi tidak menggunakan cookie sesi; gunakan Origin/Referer secara tepat, token sekali pakai yang terikat pada operasi, rate limit, dan no-store, bukan token synchronizer.
 
-Login, logout, pendaftaran/challenge MFA, recovery, dan step-up tetap dilindungi terhadap CSRF saat login sesuai kontrol yang dipasang pada masing-masing route. CORS bukan perlindungan terhadap CSRF; `Sec-Fetch-Site` dan `SameSite=Lax` hanya pertahanan berlapis. Tidak ada CSRF global `APP_GUARD` pada `AppModule`. Setiap mutasi browser berautentikasi cookie yang mengubah data wajib memakai synchronizer-token `CsrfGuard` yang terikat pada otoritas sesi/kapabilitas; middleware Origin, CORS, `Sec-Fetch-Site`, dan `SameSite=Lax` hanya pertahanan berlapis. Penerimaan undangan/password reset yang tidak memakai cookie sesi menggunakan Origin/Referer secara tepat, token operasi, dan rate limit. Callback penyedia merupakan batas mesin-ke-mesin yang terpisah dan tidak boleh mewarisi Admin session/cookie guard. Daftar route, skenario penerimaan positif/negatif, dan kriteria penerimaan rilis dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); status guard dan hasil pemeriksaan aktual untuk setiap route hanya dicatat pada `ImplementationProgress.md`.
+Login, logout, pendaftaran/challenge MFA, recovery, dan step-up tetap dilindungi terhadap CSRF saat login sesuai kontrol yang dipasang pada masing-masing route. CORS bukan perlindungan terhadap CSRF; `Sec-Fetch-Site` dan `SameSite=Lax` hanya pertahanan berlapis. Tidak ada CSRF global `APP_GUARD` pada `AppModule`. Setiap mutasi browser berautentikasi cookie yang mengubah data wajib memakai synchronizer-token `CsrfGuard` yang terikat pada otoritas sesi/kapabilitas; middleware Origin, CORS, `Sec-Fetch-Site`, dan `SameSite=Lax` hanya pertahanan berlapis. Penerimaan undangan/pengaturan ulang kata sandi yang tidak memakai cookie sesi menggunakan Origin/Referer secara tepat, token operasi, dan rate limit. Callback penyedia merupakan batas mesin-ke-mesin yang terpisah dan tidak boleh mewarisi Admin session/cookie guard. Daftar route, skenario penerimaan positif/negatif, dan kriteria penerimaan rilis dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); status guard dan hasil pemeriksaan aktual untuk setiap route hanya dicatat pada `ImplementationProgress.md`.
 
 Kontrak proxy tepercaya: aplikasi hanya mempercayai header forwarded dari proxy ingress yang secara eksplisit dikonfigurasi melalui `TRUST_PROXY` kanonis. Nilai bawaan `0` berarti tidak mempercayai header forwarded. Nilai boolean `true` dilarang. Proxy di sisi tepi jaringan menghapus header forwarded dari klien dan menulis ulang nilai yang tepercaya; akses langsung ke aplikasi diblokir. `request.ip`, skema HTTPS, host, redirect, cookie/keputusan keamanan, dan cakupan IP untuk pembatasan laju tidak boleh dipengaruhi header yang dipalsukan dari internet. Host/origin tetap dibandingkan dengan allowlist konfigurasi instalasi.
 
-Klasifikasi route: route browser berbasis cookie/kapabilitas wajib memeriksa Origin/Referer secara tepat dan menggunakan CSRF. Hanya route callback mesin-ke-mesin yang terdaftar secara eksplisit dapat dikecualikan dari pemeriksaan origin browser dan wajib memakai autentikasi signature penyedia/merchant/lingkungan. Callback tidak boleh memiliki cookie session, tidak boleh memakai kredensial CORS, dan tidak boleh mengakses guard Admin. Signature tidak valid tetap ditolak walaupun route termasuk daftar izin callback. Jangan mengecualikan semua `/webhooks/*` atau semua POST.
+Klasifikasi route: route browser berbasis cookie/kapabilitas wajib memeriksa Origin/Referer secara tepat dan menggunakan CSRF. Hanya route callback mesin-ke-mesin yang terdaftar secara eksplisit dapat dikecualikan dari pemeriksaan origin browser dan wajib memakai autentikasi signature penyedia/merchant/lingkungan. Callback tidak boleh memiliki cookie sesi, tidak boleh memakai kredensial CORS, dan tidak boleh mengakses guard Admin. Signature tidak valid tetap ditolak walaupun route termasuk daftar izin callback. Jangan mengecualikan semua `/webhooks/*` atau semua POST.
 
 Workload auth V1 mengikuti batas modular monolith: worker in-process memakai satu principal `SYSTEM_WORKER` internal stabil per instalasi yang hanya dibuat oleh trusted application bootstrap. Setiap handler/job type tetap dibatasi capability dan resource scope; caller tidak dapat memasok principal melalui header/body/queue payload. Media Runtime mempertahankan database capability roles sempit yang ditegakkan SQL grants/triggers untuk scanner, variant processor, delivery manager, public delivery, cleanup, dan cache invalidation provider-only; ini adalah pembatasan mutasi DB, bukan deployment worker/service terpisah. `media_retention_manager` hanya untuk provisioning assignment retensi yang disetujui. Jangan membuat service account, signed token, mTLS, atau role DB per kelas untuk worker generik lain tanpa kebutuhan privilege yang nyata. Jika kelak worker dipisah menjadi proses/service deployment independen, setiap batas proses tersebut wajib memiliki principal/credential sendiri dengan installation binding dan validasi issuer/audience/expiry atau peer identity mTLS. Audit `actor_reference` hanya merekam principal internal yang dibuat trusted bootstrap. Provider callback tetap memakai adapter identity dan signature/provider authentication, bukan workload token Admin atau pengecualian cookie/Origin.
 
 ### Trusted proxy, cookie CSRF, dan request-origin boundary
 
-- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung untuk Express/Nest proxy trust. Nilainya harus berupa secara tepat hop count atau explicit trusted proxy CIDR set; bawaan 0. TRUSTED_PROXY_HOPS bukan alias yang didukung dan harus ditolak oleh deployment config validation. Startup/deployment validation wajib menolak nilai tidak sesuai format, boolean true, wildcard, dan trust-all; silent fallback tidak diizinkan.
-- Edge proxy wajib menghapus client-supplied Forwarded/X-Forwarded-* lalu menulis ulang nilai canonical. App hanya menerima forwarded host/proto/client IP dari peer proxy yang berada pada trust set; canonical public host berasal dari konfigurasi instalasi, bukan Host/forwarded host request.
-- Origin/Referer secara tepat allowlist tetap wajib untuk unsafe cookie-authenticated methods. Browser cookie mutation juga wajib menggunakan synchronizer CSRF token yang terikat pada session aktif (tidak di URL; response Cache-Control: no-store; perbandingan waktu konstan). Missing/ketidaksesuaian token ditolak. SameSite cookie dan Sec-Fetch-Site hanya pertahanan berlapis. Login, logout, enrollment, recovery, dan step-up memiliki perlindungan CSRF saat login yang setara.
-- Public Booking cookie-capability mutation memerlukan token yang terikat capability, ditambah Origin validation. PrivateTripRequest capability flow legacy/deferred tidak diaktifkan pada V1.
-- GET/HEAD/OPTIONS tidak boleh mengubah state. Callback provider tidak menerima cookie session dan tidak boleh melewati provider authentication melalui pengecualian Origin.
+- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung untuk Express/Nest proxy trust. Nilainya harus berupa secara tepat hop count atau explicit proxy tepercaya CIDR set; bawaan 0. TRUSTED_PROXY_HOPS bukan alias yang didukung dan harus ditolak oleh deployment config validation. Startup/deployment validation wajib menolak nilai tidak sesuai format, boolean true, wildcard, dan trust-all; silent fallback tidak diizinkan.
+- Edge proxy wajib menghapus klien-supplied Forwarded/X-Forwarded-* lalu menulis ulang nilai canonical. App hanya menerima forwarded host/proto/klien IP dari peer proxy yang berada pada trust set; canonical public host berasal dari konfigurasi instalasi, bukan Host/forwarded host request.
+- Origin/Referer secara tepat allowlist tetap wajib untuk unsafe cookie-authenticated methods. Browser cookie mutation juga wajib menggunakan synchronizer CSRF token yang terikat pada sesi aktif (tidak di URL; response Cache-Control: no-store; perbandingan waktu konstan). Missing/ketidaksesuaian token ditolak. SameSite cookie dan Sec-Fetch-Site hanya pertahanan berlapis. Login, logout, enrollment, recovery, dan step-up memiliki perlindungan CSRF saat login yang setara.
+- Public Booking cookie-capability mutation memerlukan token yang terikat capability, ditambah validasi Origin. PrivateTripRequest capability flow legacy/deferred tidak diaktifkan pada V1.
+- GET/HEAD/OPTIONS tidak boleh mengubah state. Callback provider tidak menerima cookie sesi dan tidak boleh melewati provider authentication melalui pengecualian Origin.
 
 ## 8. Rate limiting durable
 
 Rate limit harus tetap berlaku ketika ada lebih dari satu API instance. In-memory Map per process tidak memenuhi requirement.
 
 V1 recommendation: PostgreSQL-backed atomic rate-limit buckets (atau adapter durable lain yang disetujui), dengan:
-- Bucket key berupa HMAC dari action + normalized account identifier + trusted client IP/session ID; jangan simpan raw email/IP sebagai key. HMAC key terpisah dari MFA encryption key.
+- Bucket key berupa HMAC dari action + normalized account identifier + trusted klien IP/session ID; jangan simpan raw email/IP sebagai key. HMAC key terpisah dari MFA encryption key.
 - Atomic upsert/pembaruan bersyarat untuk menghindari race.
 - Window start, attempt count, blocked-until, created/updated timestamps.
 - Cleanup/retention job untuk bucket expired.
 - 429 Too Many Requests + Retry-After.
 - Generic error response untuk menghindari account enumeration.
-- Trusted proxy configuration untuk memperoleh client IP.
+- Trusted proxy configuration untuk memperoleh klien IP.
 - Limit per account dan per IP; jangan hanya per IP atau hanya per email.
 - Rate limit failure/DB outage memiliki explicit fail-closed/fail-safe kebijakan per endpoint; auth abuse endpoints tidak boleh diam-diam unlimited.
 
@@ -214,7 +214,7 @@ Required actions:
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (bawaan 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (bawaan 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (bawaan 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
-Rate limiting durable menggunakan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan client IP, 429 + Retry-After, AuditEvent, dan cleanup job. Login serta seluruh verifikasi MFA/rotation endpoints wajib memanggil limiter. Acceptance mencakup account/IP buckets, fail-closed key configuration, 429/audit, StepUpGuard yang menolak recovery-code proof, dan shared counter pada dua koneksi PostgreSQL independen.
+Rate limiting durable menggunakan `rate_limit_buckets`, atomic PostgreSQL UPSERT, HMAC scope untuk account dan klien IP, 429 + Retry-After, AuditEvent, dan cleanup job. Login serta seluruh verifikasi MFA/rotation endpoints wajib memanggil limiter. Acceptance mencakup account/IP buckets, fail-closed key configuration, 429/audit, StepUpGuard yang menolak recovery-code proof, dan shared counter pada dua koneksi PostgreSQL independen.
 
 ## 9. Enkripsi secret MFA dan manajemen key
 
@@ -267,7 +267,7 @@ Untuk RBAC, event grant/revoke harus mengidentifikasi target User sebagai subjec
 - Operasi sensitif yang mensyaratkan audit harus menulis event pada batas transaksi yang sama dengan mutasi bisnis; kegagalan insert audit membatalkan mutasi (fail closed).
 - DENIED/FAILED attempt yang tidak mengubah state tetap dicatat setelah keputusan penolakan bila audit kebijakan mewajibkan; kegagalan audit tidak boleh mengubah denial menjadi allow.
 - `before_data`, `after_data`, dan `metadata` memakai schema/allowlist per action, batas ukuran/depth, dan redaction denylist. Default tidak menyimpan full entity snapshot.
-- Dilarang menyimpan password/hash, TOTP/recovery code, session/cookie/token, MFA ciphertext, secret/key, full NIK, PII peserta, evidence binary, upload URL, storage key, atau raw provider payload.
+- Dilarang menyimpan password/hash, TOTP/kode pemulihan, session/cookie/token, MFA ciphertext, secret/key, full NIK, PII peserta, evidence binary, upload URL, storage key, atau raw provider payload.
 - `IdempotencyRecord.response_snapshot` hanya boleh menyimpan response DTO allowlisted yang dibutuhkan untuk replay; jangan menyimpan raw request, credential, token, PII sensitif, evidence, storage locator, atau data yang tidak dikirim pada response operasi.
 - Audit read memerlukan `audit.read`, filter allowlist, pagination terbatas, dan response tersanitasi. AuditEvent tidak boleh dapat diubah melalui endpoint audit read.
 
@@ -283,7 +283,7 @@ Security events minimum:
 - ORIGIN_VALIDATION_DENIED.
 - KEY_DECRYPTION_FAILURE (metadata only).
 
-AuditEvent hanya menyimpan actor, action, entity, outcome, request ID, reason, legal basis/reference dan metadata yang disanitasi. Jangan menyimpan password, TOTP code, recovery code, secret, cookie, token, ciphertext payload, full NIK atau bukti identitas.
+AuditEvent hanya menyimpan actor, action, entity, outcome, request ID, reason, legal basis/reference dan metadata yang disanitasi. Jangan menyimpan password, TOTP code, kode pemulihan, secret, cookie, token, ciphertext payload, full NIK atau bukti identitas.
 
 Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan.
 
@@ -292,14 +292,14 @@ Operasi security sensitif harus fail closed bila AuditEvent wajib gagal disimpan
 | Method & path | Auth context | Request | Result |
 |---|---|---|---|
 | POST /auth/login | Public + rate limit + origin kebijakan | email/password | Session cookie; MFA_REQUIRED flag |
-| POST /auth/logout | Optional cookie sesi + origin kebijakan | — | Revoke session + clear cookie |
+| POST /auth/logout | Optional cookie sesi + origin kebijakan | — | Revoke session + hapus cookie |
 | GET /auth/me | Full session | — | Minimal user, permissions, MFA state |
 | POST /auth/mfa/enroll | Full session; self-management | — | credentialId, secret, otpauthUrl sekali tampil |
 | POST /auth/mfa/enroll/verify | Full session; self-management + rate limit | credentialId, code | Enable MFA + kode pemulihan sekali tampil |
 | POST /auth/mfa/verify | MFA_PENDING + rate limit | code | Promote challenge session to full session |
-| POST /auth/mfa/recovery | MFA_PENDING + rate limit | recovery code | Promote challenge session to full session |
+| POST /auth/mfa/recovery | MFA_PENDING + rate limit | kode pemulihan | Promote challenge session to full session |
 | POST /auth/mfa/step-up | Full session + rate limit | code | Refresh current session MFA masa berlaku verifikasi |
-| POST /auth/mfa/recovery/rotate | Full session + fresh step-up (300s) + rate limit | — | New kode pemulihan once; old unused codes revoked |
+| POST /auth/mfa/recovery/rotate | Full session + step-up terbaru (300s) + rate limit | — | New kode pemulihan once; old unused codes revoked |
 | POST /auth/password/reset/request | Public + rate limit + origin kebijakan | `email` | Generic accepted response; sends short-lived reset token only for eligible verified ACTIVE user |
 | POST /auth/password/reset/confirm | Public + rate limit + origin kebijakan | `token`, `newPassword` | Consume reset token once; update password; revoke all sessions; no automatic login |
 | POST /auth/password/change | Full session + current password + step-up TOTP terbaru when MFA enabled | `currentPassword`, `newPassword`, `Idempotency-Key` | Change own password; revoke all sessions; clear current cookie |
@@ -312,14 +312,14 @@ Recovery rotation dibatasi ke current-user self scope dan step-up TOTP terbaru.
 
 - Role aplikasi manusia aktif NUN V1 tepat dua: `OWNER` dan `ADMIN`. Tidak ada role manusia `FINANCE`, `CONTENT_EDITOR`, atau `OPERATIONS` yang diprovision/di-assign pada V1; nama tersebut adalah area kerja/aktor fungsional, bukan role keamanan. `SYSTEM_WORKER` adalah workload principal non-manusia dan tidak dihitung sebagai role staf.
 - Semua akun dengan role `ADMIN` menerima mapping permission yang sama pada V1; tidak ada per-user permission override atau role khusus per departemen. Karena itu, staf Finance/Content Editor/Operations yang diberi akses aplikasi menggunakan `ADMIN` dan memiliki grant efektif yang sama dengan Admin lain.
-- Skema `roles`/`permissions`/`role_permissions` tetap generik agar role spesialis dapat ditambahkan di masa depan tanpa mengganti fondasi Identity. Penambahan role aktif memerlukan keputusan scope, versioned seed/migration, delegation kebijakan, dan positive/negative authorization tests; jangan memprovision role masa depan sekarang.
+- Skema `roles`/`permissions`/`role_permissions` tetap generik agar role spesialis dapat ditambahkan di masa depan tanpa mengganti fondasi Identity. Penambahan role aktif memerlukan keputusan scope, versioned seed/migration, delegation kebijakan, dan positif/negatif authorization tests; jangan memprovision role masa depan sekarang.
 - `roles`, `permissions`, dan `role_permissions` adalah katalog/capability map yang dikelola ZiroCraft melalui versioned seed/migration. Admin NUN tidak dapat membuat/mengubah/menghapus role, permission code, atau role-permission mapping.
 - `user_roles` adalah current-state assignment relation. Grant membuat relasi unik; revoke menghapus relasi aktif. Histori grant/revoke tidak disimpan dengan soft-delete pada `user_roles`, tetapi wajib dipertahankan sebagai AuditEvent append-only.
 - Allowlist delegasi V1 hanya mencakup role `ADMIN`; role `OWNER` tidak dapat diberikan atau dicabut melalui Admin API. Permission `identity.role.manage` hanya diberikan kepada system role `OWNER`; `identity.role.read` tersedia bagi `OWNER` dan `ADMIN` melalui versioned migration.
 - Grant hanya dapat memilih role yang sudah ada dan secara eksplisit dapat didelegasikan kepada actor. Seluruh permission yang dibawa role target harus berada dalam delegation ceiling actor; role yang membawa permission di luar ceiling ditolak, meskipun actor memiliki `identity.role.manage`.
 - Self-grant dan perubahan grant pada akun actor sendiri ditolak. Actor tidak dapat memberi role yang lebih tinggi atau mengubah permission dirinya melalui user lain.
 - Target user harus ada dan berstatus INVITED atau ACTIVE; SUSPENDED/DISABLED tidak menerima effective permission. User lifecycle tetap melalui use case terpisah.
-- Grant/revoke wajib reason, step-up TOTP terbaru dari sesi yang sama (maksimum 300 detik), Idempotency-Key, resource/delegation checks, dan AuditEvent atomik. Revoke segera memengaruhi effective permissions pada request berikutnya. Runtime V1 membaca ulang assignment dan permission dari database pada setiap autentikasi request; tidak ada permission cache lintas-request yang perlu di-invalidasi. Jika cache diperkenalkan kelak, invalidation/version check harus menjadi bagian dari desain dan acceptance terpisah.
+- Grant/revoke wajib reason, step-up TOTP terbaru dari sesi yang sama (maksimum 300 detik), Idempotency-Key, resource/delegation checks, dan AuditEvent atomik. Revoke segera memengaruhi effective permissions pada permintaan berikutnya. Runtime V1 membaca ulang assignment dan permission dari database pada setiap autentikasi request; tidak ada permission cache lintas-request yang perlu di-invalidasi. Jika cache diperkenalkan kelak, invalidation/version check harus menjadi bagian dari desain dan acceptance terpisah.
 - Duplicate grant/revoke dengan key dan payload identik idempotent; key sama dengan payload berbeda menghasilkan conflict. Actor/resource scope wajib diperiksa ulang pada replay.
 - System role dan permission mapping tidak dapat diedit/dihapus oleh Admin. Bootstrap/deployment changes dicatat sebagai BOOTSTRAP AuditEvent dengan deployment reference; tidak ada akun Owner bawaan atau credential bawaan.
 
@@ -331,15 +331,15 @@ Recovery rotation dibatasi ke current-user self scope dan step-up TOTP terbaru.
 - `POST /auth/invitations/accept` memvalidasi token hash, expiry, unused/revoked state, dan email binding; password setup + consume token + INVITED→ACTIVE + email_verified_at + AuditEvent berada dalam satu transaksi. Token invalid/expired/replayed tidak mengubah state. Password tidak pernah dikirim melalui email.
 - Invitation create/resend/revoke memerlukan `identity.user.invite`, reason, Idempotency-Key, rate limit dan audit. Role assignment terpisah melalui RBAC grant; invitation payload tidak boleh menetapkan permission arbitrer.
 - Suspend/disable memerlukan `identity.user.manage`, step-up TOTP terbaru dari session actor yang sama (maksimum 300 detik), reason, Idempotency-Key, target scope, dan AuditEvent atomik. Self-suspend/self-disable ditolak.
-- Suspend/disable mencabut semua session target, termasuk MFA_PENDING. Authenticated request berikutnya membaca ulang status User dan assignment permission dari database; runtime V1 tidak memakai permission cache lintas-request. Login, MFA verify/recovery, dan session guard harus memeriksa status User terkini.
-- Aktivasi kembali hanya untuk SUSPENDED; tidak mengembalikan session, cookie, atau MFA challenge lama. DISABLED tidak dapat diaktifkan kembali.
-- Revoke-all session untuk target lain memerlukan `identity.session.revoke`, fresh step-up, reason, Idempotency-Key, dan AuditEvent atomik. Self logout tetap memakai endpoint logout. Pencabutan semua session tidak menghapus histori session.
+- Suspend/disable mencabut semua session target, termasuk MFA_PENDING. Authenticated permintaan berikutnya membaca ulang status User dan assignment permission dari database; runtime V1 tidak memakai permission cache lintas-request. Login, MFA verify/recovery, dan session guard harus memeriksa status User terkini.
+- Aktivasi kembali hanya untuk SUSPENDED; tidak mengembalikan session, cookie, atau challenge MFA lama. DISABLED tidak dapat diaktifkan kembali.
+- Revoke-all session untuk target lain memerlukan `identity.session.revoke`, step-up terbaru, reason, Idempotency-Key, dan AuditEvent atomik. Self logout tetap memakai endpoint logout. Pencabutan semua session tidak menghapus histori session.
 - Tidak ada `auth_epoch` tambahan: `sessions.revoked_at` + pemeriksaan status User adalah sumber invalidasi kanonis. Tidak ada refresh-token API V1 yang ditetapkan.
 - Proteksi last privileged operator/bootstrap recovery harus ditetapkan sebagai deployment/security kebijakan sebelum produksi; jangan membuat endpoint darurat yang melewati MFA/audit.
 
 ### 11.3 Admin-assisted MFA recovery — kebijakan gate
 
-- MFA self-service enrollment dan recovery-code rotation tetap current-user only. Admin tidak boleh membaca secret TOTP, recovery code, atau mengubah MFA state melalui generic user update.
+- MFA self-service enrollment dan recovery-code rotation tetap current-user only. Admin tidak boleh membaca secret TOTP, kode pemulihan, atau mengubah MFA state melalui generic user update.
 - Admin-assisted reset adalah use case terpisah; belum ada endpoint/runtime contract yang boleh diaktifkan.
 - Sebelum kontrak API ditetapkan, ZiroCraft harus menetapkan verifikasi identitas independen target, apakah dual control wajib, siapa approver, notifikasi out-of-band, expiry setup, revoke seluruh session/challenge, audit, dan mekanisme enrollment ulang. Ini bukan keputusan yang dibebankan kepada NUN.
 - Tidak boleh ada bypass MFA atau temporary password/bawaan secret MFA.
@@ -352,9 +352,9 @@ Recovery rotation dibatasi ke current-user self scope dan step-up TOTP terbaru.
 - Reset token dibuat dari 32 byte acak yang aman secara kriptografis, disimpan sebagai  digest hash-only di database, sekali pakai, email/User-bound, expiry bawaan 15 menit (deployment boleh memperketat dalam batas 5–60 menit), dapat direvoke, dan hanya satu token outstanding per User. Resend membatalkan token outstanding sebelumnya.
 - Reset token tidak boleh diletakkan pada query string, log, AuditEvent, analitik, Outbox plaintext, referrer, atau third-party telemetry. Email delivery menggunakan encrypted short-lived delivery envelope; frontend menghapus token dari URL fragment/history setelah membacanya dan mengirimkannya hanya pada HTTPS POST body.
 - Reset confirmation mengunci User dan token, memvalidasi hash/expiry/unused/revoked/status, lalu mengonsumsi token, mengganti hash kata sandi, mencabut semua session termasuk MFA_PENDING, dan menulis AuditEvent dalam satu transaksi. Audit failure membatalkan seluruh perubahan. Tidak membuat session/login otomatis.
-- Password reset tidak menghapus, mengganti, atau menonaktifkan MFA credential/kode pemulihan. User MFA aktif wajib menyelesaikan MFA pada login berikutnya. Kehilangan authenticator dan seluruh recovery code tetap melalui Admin-assisted MFA recovery kebijakan gate, bukan password reset.
-- Reset request/confirm memakai durable rate limit per account HMAC dan trusted client IP, response generik, anti-CSRF/Origin, no-store, token hash, dan sekali pakai race protection. Tidak ada permanent account lockout.
-- Password change dari session aktif memerlukan verifikasi current password; jika MFA enabled, fresh sesi yang sama TOTP step-up. Password change mencabut seluruh session; response harus clear cookie, lalu user login kembali.
+- Password reset tidak menghapus, mengganti, atau menonaktifkan MFA credential/kode pemulihan. User MFA aktif wajib menyelesaikan MFA pada login berikutnya. Kehilangan authenticator dan seluruh kode pemulihan tetap melalui Admin-assisted MFA recovery kebijakan gate, bukan pengaturan ulang kata sandi.
+- Reset request/confirm memakai durable rate limit per account HMAC dan trusted klien IP, response generik, anti-CSRF/Origin, no-store, token hash, dan sekali pakai race protection. Tidak ada permanent account lockout.
+- Password change dari sesi aktif memerlukan verifikasi current password; jika MFA enabled, fresh sesi yang sama TOTP step-up. Password change mencabut seluruh session; response harus hapus cookie, lalu user login kembali.
 - `PasswordHasher` memakai Node.js scrypt dengan N=32768, r=8, p=1, maxmem 64 MiB, salt random 16 byte, derived key 64 byte, dan timing-safe compare. Kebijakan password 12–128 karakter ditetapkan pada kontrak IAM; password kebijakan dan lifecycle reset/change tetap harus diuji pada service/API boundary. Breached-password screening bukan prasyarat V1.
 - Target password kebijakan: minimum 12 karakter, maximum 128 karakter, tidak boleh dipotong diam-diam, blokir password umum/terkompromi bila breach-check tersedia tanpa mengirim plaintext ke pihak ketiga; tidak ada aturan komposisi wajib atau rotasi periodik paksa. Pertahankan scrypt baseline dengan parameter terkelola/versioned untuk reset/change V1; bila algoritma/parameter berubah, gunakan encoded-hash versioning dan rehash-on-success/controlled migration tanpa melemahkan hash existing.
 - Audit action: PASSWORD_RESET_REQUESTED, PASSWORD_RESET_COMPLETED, PASSWORD_CHANGED, PASSWORD_RESET_DENIED. Anonymous request dicatat sebagai SYSTEM_WORKER dengan stable identity reference dan HMAC email scope tanpa membedakan account match; hanya successful confirmation yang boleh mengikat subject User. Payload tidak pernah memuat password, hash kata sandi, token, atau email plaintext.
@@ -408,13 +408,13 @@ Butir berikut merupakan keputusan desain keamanan/deployment ZiroCraft, bukan pe
 - Menetapkan bawaan MFA untuk akun staf dan tindakan privileged/sensitif. Baseline mewajibkan MFA/step-up pada operasi berisiko tinggi; cakupan wajib enrollment ditetapkan melalui threat/risk review.
 - Menetapkan session TTL, idle timeout, dan masa berlaku verifikasi step-up berdasarkan risiko serta kebutuhan keamanan instalasi.
 - Memilih KMS/HSM/secret manager, key custody, rotasi, backup, recovery, dan prosedur key-loss.
-- Menetapkan konfigurasi Origin/CORS/CSRF, cookie kebijakan, trusted proxy, rate-limit threshold, dan alert.
+- Menetapkan konfigurasi Origin/CORS/CSRF, cookie kebijakan, proxy tepercaya, rate-limit threshold, dan alert.
 - Menetapkan runbook provisioning Owner, pemulihan akun, recovery Admin, pencabutan session, dan incident response.
 - Menetapkan TOTP sebagai metode MFA V1; tidak ada ketergantungan pada email/SMS OTP untuk customer checkout.
 
 NUN hanya menetapkan staf nyata yang membutuhkan akses dan menjalankan proses operasional sesuai tanggung jawabnya. ZiroCraft menetapkan role/permission, kontrol keamanan, dan penegakannya.
 
-Durable PostgreSQL rate limiting dan MFA challenge-expiry behavior sudah menjadi bagian baseline Identity/Security. Pekerjaan tersisa adalah gerbang deployment, E2E, pencabutan sesi, secret/key management, dan bukti operasional yang tercantum di atas.
+Durable PostgreSQL rate limiting dan challenge MFA-expiry behavior sudah menjadi bagian baseline Identity/Security. Pekerjaan tersisa adalah gerbang deployment, E2E, pencabutan sesi, secret/key management, dan bukti operasional yang tercantum di atas.
 
 
 
@@ -438,20 +438,20 @@ Lingkungan deployment wajib menyediakan nilai berikut di luar Git dan di luar la
 | `RATE_LIMIT_WINDOW_SECONDS` | 60–3600; bawaan 300 | Shared fixed window |
 | `RATE_LIMIT_MAX_ATTEMPTS` | 2–50; bawaan 5 | Counts all requests for each action/account and action/IP bucket |
 | `RATE_LIMIT_BLOCK_SECONDS` | 60–3600; bawaan 300 | Block duration |
-| `TRUST_PROXY` | Exact trusted hop count or trusted proxy CIDRs; bawaan `0` | Never set to `true`; `request.ip` is used for cakupan IP untuk pembatasan laju |
+| `TRUST_PROXY` | Exact trusted hop count or proxy tepercaya CIDRs; bawaan `0` | Never set to `true`; `request.ip` is used for cakupan IP untuk pembatasan laju |
 
-Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. `CSRF_HMAC_KEY` harus dibuat terpisah dari MFA encryption key dan rate-limit HMAC key. Mengganti key ini membuat token CSRF yang telah diterbitkan tidak valid; cookie sesi tetap ada dan client harus mengambil token baru melalui `GET /auth/me` atau login. Kontrak V1 mendukung satu key aktif, tanpa dual-key read. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
+Buat secret menggunakan generator yang aman secara kriptografis (misalnya, `openssl rand -base64 32`) dan simpan pada secret manager yang dipilih. `CSRF_HMAC_KEY` harus dibuat terpisah dari MFA encryption key dan rate-limit HMAC key. Mengganti key ini membuat token CSRF yang telah diterbitkan tidak valid; cookie sesi tetap ada dan klien harus mengambil token baru melalui `GET /auth/me` atau login. Kontrak V1 mendukung satu key aktif, tanpa dual-key read. HMAC key rate limit belum mendukung rotasi dual-read pada implementasi V1 ini; lakukan rotasi hanya setelah seluruh active block window maksimum berakhir, atau implementasikan transisi dual-key sebelum rotasi. Rotasi enkripsi MFA V1→V2 memerlukan job re-enkripsi dan restore drill sebelum V1 dihentikan.
 
-Jangan menyatakan kesiapan produksi selesai sebelum provisioning secret, topologi trusted proxy, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
+Jangan menyatakan kesiapan produksi selesai sebelum provisioning secret, topologi proxy tepercaya, kontrol akses key, backup/restore key, dan kepemilikan rotasi telah diuji pada lingkungan deployment.
 
 
 
-### 13.2 Batas keamanan deployment dan provider callback
+### 13.2 Batas keamanan deployment dan callback penyedia
 
-- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; bawaan 0. Deployment boleh menetapkan secara tepat trusted hop count atau explicit trusted proxy CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai tidak sesuai format/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. Startup wajib menjalankan schema validation lengkap untuk seluruh nilai TRUST_PROXY. Edge proxy menghapus header forwarded dari klien dan menulis ulang header yang dipercaya.
+- TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung; bawaan 0. Deployment boleh menetapkan secara tepat trusted hop count atau explicit proxy tepercaya CIDRs. TRUSTED_PROXY_HOPS bukan alias dan harus ditolak oleh deployment config validation. Nilai tidak sesuai format/boolean trust-all atau forwarded header dari untrusted peer tidak boleh mengaktifkan trust. Startup wajib menjalankan schema validation lengkap untuk seluruh nilai TRUST_PROXY. Edge proxy menghapus header forwarded dari klien dan menulis ulang header yang dipercaya.
 - APP_PUBLIC_HOSTS dan Origin allowlists adalah konfigurasi per instalasi. Host/origin tidak boleh dipilih oleh request header. HTTPS termination, canonical host, cookie domain/path, dan redirect kebijakan harus diuji pada topologi nyata.
 - **Current main — cookie sesi:** `CsrfTokenService` membuat  token dari nama cookie sesi + raw token sesi menggunakan `CSRF_HMAC_KEY`; `CsrfGuard` membaca cookie sesi dan memverifikasi header `X-CSRF-Token` dengan waktu konstan compare. Production startup gagal bila key tidak tersedia/invalid; login dan `GET /auth/me` menerbitkan token; respons token no-store. Rotasi key membatalkan token yang sudah diterbitkan, tanpa mencabut cookie sesi.
-- **Public capability — target contract, belum runtime pada main:** Open Trip checkout-context dan PublicBookingAccessGrant memerlukan token yang terikat pada capability cookie/authority yang tepat. `CsrfGuard` saat ini hanya membaca cookie sesi dan mengizinkan request tanpa cookie sesi; jangan mengklaim guard session yang ada sudah melindungi public capability mutation. PrivateTripRequest capability flow tidak aktif pada V1. Sebelum public Booking capability runtime diaktifkan, implementasikan binding/guard capability-specific dan browser tests untuk bootstrap Origin-only, lintas situs form/fetch, missing/invalid token, cookie rotation/revocation, serta token dari capability lain.
+- **Public capability — target contract, belum runtime pada main:** Open Trip checkout-context dan PublicBookingAccessGrant memerlukan token yang terikat pada capability cookie/authority yang tepat. `CsrfGuard` saat ini hanya membaca cookie sesi dan mengizinkan request tanpa cookie sesi; jangan mengklaim guard session yang ada sudah melindungi kapabilitas publik mutation. PrivateTripRequest capability flow tidak aktif pada V1. Sebelum public Booking capability runtime diaktifkan, implementasikan binding/guard khusus kapabilitas dan browser tests untuk bootstrap Origin-only, lintas situs form/fetch, missing/invalid token, cookie rotation/revocation, serta token dari capability lain.
 - Semua token tidak boleh masuk URL/log/analitik; SameSite cookie dan Fetch Metadata hanya pertahanan berlapis. `CSRF_HMAC_KEY` per installation disimpan di secret manager; tidak boleh berbagi dengan MFA encryption atau rate-limit HMAC key.
 - Provider callback memiliki provider-specific authentication (signature/secret per merchant + environment), HTTPS-only transport, waktu konstan comparison, bounded timestamp/replay window bila didukung, stable event identity/idempotency, payload canonicalization, dan secret rotation/revocation. IP allowlist hanya pertahanan berlapis. Callback tidak boleh mengubah tenant/install context atau status domain dari payload tanpa lookup internal dan invariant validation.
 
@@ -538,7 +538,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 
 ### Batas otorisasi Legal Hold dan Retention
 
-- `legal_hold.manage` hanya mengizinkan pembuatan/penutupan case dan pengaitan subject yang eksplisit. Setiap subject harus berada dalam scope instalasi dan memiliki subject reference yang tervalidasi; `LegalHoldSubject` mengikuti schema [Database Schema](../database/DatabaseSchema.md); typed Booking/Participant retention dan Finance archive bukan scope V1. Create/close wajib reason, authority reference bila relevan, fresh step-up, AuditEvent, idempotency, serta transaksi atomik sesuai lock order. Permission ini tidak memberi hak mengubah `RetentionAssignment` atau menjalankan DELETE/ANONYMIZE/ARCHIVE.
+- `legal_hold.manage` hanya mengizinkan pembuatan/penutupan case dan pengaitan subject yang eksplisit. Setiap subject harus berada dalam scope instalasi dan memiliki subject reference yang tervalidasi; `LegalHoldSubject` mengikuti schema [Database Schema](../database/DatabaseSchema.md); typed Booking/Participant retention dan Finance archive bukan scope V1. Create/close wajib reason, authority reference bila relevan, step-up terbaru, AuditEvent, idempotency, serta transaksi atomik sesuai lock order. Permission ini tidak memberi hak mengubah `RetentionAssignment` atau menjalankan DELETE/ANONYMIZE/ARCHIVE.
 - `retention_policy.manage` hanya mengelola metadata kebijakan melalui DRAFT → ACTIVE → RETIRED. Approval tidak boleh mengubah assignment snapshot yang sudah dibuat. Policy ACTIVE wajib memiliki basis, approver, effective period, action, dan durasi yang disetujui; tidak ada endpoint Admin untuk memaksa due date atau mengubah assignment.
 - `RetentionAssignment` hanya dibuat oleh trusted lifecycle service dari event sumber yang tervalidasi. Public checkout, Booker, CMS, dan Admin tidak boleh mengirim/menentukan `retentionStartedAt`, `dueAt`, `policyVersion`, `retentionBasisSnapshot`, `retentionActionSnapshot`, atau status assignment.
 - Claim, process, retry, resume, dan completion Retention Worker adalah internal workload operations melalui queue/job consumer; tidak ada public/Admin HTTP endpoint untuk menjalankan destructive worker. Worker memakai principal internal trusted bootstrap per instalasi, terpisah dari sesi Admin, dengan capability khusus untuk handler retention dan akses minimum ke assignment/subject/hold/outbox/audit.
@@ -557,7 +557,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 
 ### Batas instalasi dan principal non-human
 
-- V1 menjalankan satu backend dan satu database operasional per klien; instalasi adalah security/tenant boundary. Tidak ada cross-installation query atau shared tenant table. Konteks instalasi ditentukan deployment/host routing yang tervalidasi, bukan `tenantId`, `X-Tenant-*`, `installationId`, atau resource ID yang dikirim client.
+- V1 menjalankan satu backend dan satu database operasional per klien; instalasi adalah security/tenant boundary. Tidak ada cross-installation query atau shared tenant table. Konteks instalasi ditentukan deployment/host routing yang tervalidasi, bukan `tenantId`, `X-Tenant-*`, `installationId`, atau resource ID yang dikirim klien.
 - Setiap request tetap memverifikasi resource ownership/relationship terhadap database instalasi aktif. Foreign resource ID, ketidaksesuaianed owner, unknown host, atau resource dari instalasi lain harus menghasilkan deny/not-found tanpa enumeration dan tanpa fallback ke instalasi lain.
 - Worker in-process V1 memakai satu principal `SYSTEM_WORKER` non-human stabil per instalasi dari trusted bootstrap. Capability dan typed resource scope tetap dibatasi per handler/job type; `actor_reference`/queue payload tidak mengautentikasi dirinya sendiri. Media Runtime mempertahankan database capability roles sempit yang ditegakkan SQL grants/triggers untuk scan/variant/delivery/public-read/cleanup serta cache invalidation provider-only; ini bukan service deployment terpisah. `media_retention_manager` hanya untuk provisioning assignment retensi yang disetujui. Tidak ada role/credential per job generik lain tanpa kebutuhan privilege yang nyata. Jika kelak worker dipisah menjadi proses/service deployment independen, provision principal tersendiri untuk batas proses tersebut.
 - Payment provider hanya memperoleh kemampuan mengirim callback terautentikasi untuk merchant/environment instalasi yang terikat. Signature/provider identity diverifikasi sebelum event lookup; payload tidak boleh memilih tenant, User, Booking, atau status internal. Callback yang valid secara kriptografis tetapi tidak cocok dengan order/resource lokal dikarantina/ditolak, bukan dicari pada instalasi lain.
@@ -587,8 +587,8 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 - V1 mengisolasi klien melalui backend/database/secrets/storage/provider credentials terpisah. Tidak ada shared-database tenant partitioning V1. Di dalam satu instalasi, seluruh use case tetap memvalidasi ownership/resource scope dan relasi aggregate; identifier yang valid bukan bukti akses.
 - Workload identity merupakan actor terpisah dari Admin dan Provider. Worker in-process V1 memakai principal internal per instalasi dengan capability/action scope terbatas per handler; Outbox event/payload tidak mengautentikasi pengirim. Credential audience-bound, rotatable/revocable, dan principal per proses baru diwajibkan jika worker kelak benar-benar dipisah ke deployment independen. DB/secret access tetap dibatasi pada kebutuhan runtime.
 - Provider actor hanya dapat masuk melalui adapter callback terdaftar dengan provider-specific signature/authentication dan merchant/environment binding. Payload tidak dapat memilih installation, tenant, actor, role, permission, Booking state, atau resource owner. Adapter mencari internal instruction/order binding dan menolak ketidaksesuaian.
-- Trusted proxy hanya mengubah request context setelah peer lolos konfigurasi trust; X-Forwarded-* dari client langsung diabaikan/ditolak. Canonical host/origin berasal dari allowlist konfigurasi instalasi.
-- Browser cookie mutation wajib memenuhi CSRF token yang terikat session/capability dan Origin/Referer allowlist. Tidak ada bypass berdasarkan public route, login, atau endpoint yang dianggap low risk. Server-to-server routes memakai workload/provider authentication dan tidak menerima cookie session.
+- Trusted proxy hanya mengubah request context setelah peer lolos konfigurasi trust; X-Forwarded-* dari klien langsung diabaikan/ditolak. Canonical host/origin berasal dari allowlist konfigurasi instalasi.
+- Browser cookie mutation wajib memenuhi CSRF token yang terikat session/capability dan Origin/Referer allowlist. Tidak ada bypass berdasarkan public route, login, atau endpoint yang dianggap low risk. Server-to-server routes memakai workload/provider authentication dan tidak menerima cookie sesi.
 
 Default deny berlaku pada seluruh boundary di atas.
 
@@ -632,7 +632,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `catalog.product.publish` | Publish catalog revision | Step-up sesuai kebijakan; media CATALOG_CONTENT CLEAN/PUBLIC/unblocked + revision-owned; explicit media promotion memerlukan `catalog.product.media.manage` dari OWNER atau ADMIN; audit |
 | `catalog.product.media.read` | Membaca metadata media Catalog | Hanya purpose CATALOG_CONTENT; tidak membaca CMS/payment/refund/finance assets |
 | `catalog.product.media.upload` | Upload media Catalog ke quarantine | Server menetapkan CATALOG_CONTENT; scanner worker only may set CLEAN |
-| `catalog.product.media.manage` | Attach/detach dan explicit PRIVATE→PUBLIC approval media Product | Installation-wide Catalog media-library scope; asset-level approval applies to all valid Catalog associations; fresh step-up, reason, expectedUpdatedAt, Idempotency-Key; hanya CATALOG_CONTENT + CLEAN + owner association; clear delivery-revocation latch + updated_at + AuditEvent/OutboxMessage atomik; historical revision association tetap immutable |
+| `catalog.product.media.manage` | Attach/detach dan explicit PRIVATE→PUBLIC approval media Product | Installation-wide Catalog media-library scope; asset-level approval applies to all valid Catalog associations; step-up terbaru, reason, expectedUpdatedAt, Idempotency-Key; hanya CATALOG_CONTENT + CLEAN + owner association; clear delivery-revocation latch + updated_at + AuditEvent/OutboxMessage atomik; historical revision association tetap immutable |
 | `catalog.destination.read` | Membaca destination | Draft/public distinction |
 | `catalog.destination.manage` | Create/update destination | Tidak mengubah Booking snapshot |
 | `catalog.experience_category.read` | Membaca kategori pengalaman | Participation type tetap terpisah |
@@ -665,15 +665,15 @@ Default deny berlaku pada seluruh boundary di atas.
 | `payment.transaction.read` | Membaca transaksi Midtrans yang diakui untuk audit Finance | Booking/obligation scope; provider/order reference, stage, amount, currency, receivedAt, status pengakuan; no raw webhook payload, secret, atau full PII; read-only dan AuditEvent untuk sensitive detail sesuai kebijakan |
 | `payment.exception.read` | Membaca dana yang belum dapat diakui sebagai PaymentTransaction | ; scope Booking/PaymentObligation/receipt, masking PII, audit |
 | `payment.exception.resolve` | Mencatat penerapan dana masuk, membuat atau menyelesaikan percobaan pengembalian dana (PENDING/UNKNOWN/SUCCEEDED/FAILED), dan menyelesaikan exception atau dana yang belum teralokasi | Wajib step-up MFA terbaru, alasan, bukti sumber, Idempotency-Key, klaim proof intent yang terikat pada attempt, dan audit; tidak memberi izin untuk mengubah fakta penerimaan dana |
-| `payment.exception.proof.read` | Membaca binary bukti pengembalian dana dari PaymentException | Exception scope; fresh step-up, reason, AuditEvent; tidak otomatis memberi akses Refund payout proof lain |
+| `payment.exception.proof.read` | Membaca binary bukti pengembalian dana dari PaymentException | Exception scope; step-up terbaru, reason, AuditEvent; tidak otomatis memberi akses Refund payout proof lain |
 | `payment.refund.read` | Membaca refund | Mask sensitive data; payout proof sesuai scope |
 | `payment.refund.create` | Membuat refund request internal | Tidak berarti approve/payout |
 | `payment.refund.approve` | Approve/reject refund | Step-up; ceiling transaction; reason/kebijakan snapshot |
 | `payment.refund.payout` | Catat payout attempt/success | Step-up; proof/reference; hanya successful payout dihitung |
-| `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, fresh step-up, reason, audit |
+| `payment.refund.payout.proof.read` | Membaca binary bukti payout refund | Refund scope, step-up terbaru, reason, audit |
 | `payment.refund.payout.exception.read` | Membaca metadata transfer refund eksternal tambahan | Refund scope; masked metadata; AuditEvent |
 | `payment.refund.payout.exception.manage` | Mencatat dan memverifikasi transfer refund eksternal tambahan | Fresh MFA step-up, bank/provider verification reference, REFUND_PROOF, reason, idempotency, AuditEvent; tidak membuat RefundPayout kedua atau mengubah Refund |
-| `payment.refund.payout.exception.proof.read` | Membaca binary bukti exceptional refund cash-out | Exception scope, fresh step-up, reason, AuditEvent |
+| `payment.refund.payout.exception.proof.read` | Membaca binary bukti exceptional refund cash-out | Exception scope, step-up terbaru, reason, AuditEvent |
 | `operations.manifest.read` | Membaca manifest | Participant fields bawaan minimal/masked; PII permission terpisah |
 | `operations.execution.read` | Membaca TripExecution dan operational notes | Scope Departure; notes redacted sesuai klasifikasi |
 | `operations.execution.manage` | Manage TripExecution | Scope Departure; lifecycle validation |
@@ -692,7 +692,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `finance.read` | Read Finance overview | Finance aggregate/read-model scope only; no source-domain mutation, no implicit `participant.pii.read`, `participant.identity.read_full`, or `evidence.*`; participant names/contact/NIK/full identity and evidence metadata/binary are excluded |
 | `finance.expense.read` | Read expense metadata/records | Expense scope only; does not grant attachment metadata beyond the Expense response contract or binary access; `finance.expense.attachment.read` remains separate and audited |
 | `finance.expense.attachment.read` | Membaca binary lampiran expense | Exact Expense scope, step-up MFA terbaru, purpose/reason, dan AuditEvent; metadata read tidak otomatis memberi binary access |
-| `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari client |
+| `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari klien |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
 | `finance.expense.void` | One-way RECORDED→VOIDED | Fresh step-up per kebijakan; non-empty reason; actor/time metadata; mandatory idempotency; Expense row lock; immutable facts; AuditEvent; no reactivation |
 | `finance.expense_category.read` | Membaca ExpenseCategory | Kategori aktif untuk input baru |
@@ -722,7 +722,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `participant.identity.read_full` | Read full identity reference | Step-up, reason, explicit audit; no bulk access by bawaan |
 | `evidence.reketated.search` | Cari metadata Restricted Evidence bila diaktifkan oleh kebijakan instalasi | Opsional; wajib Booking/participant/Departure scope; tidak mengembalikan binary, storage key, NIK, atau global listing; tidak diaktifkan pada NUN V1 |
 | `evidence.reketated.metadata.read` | Membaca metadata satu evidence bila diaktifkan | Opsional; subject/Booking scope; data minimum; PII permission terpisah; tidak diaktifkan pada NUN V1 |
-| `evidence.reketated.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, fresh step-up, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
+| `evidence.reketated.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, step-up terbaru, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
 | `evidence.disclose` | Mengungkapkan Restricted Evidence kepada penerima berwenang bila capability diaktifkan | Opsional; verifikasi kewenangan/dasar hukum, subject scope, dan penerima; audit sebelum/bersamaan disclosure; tidak diaktifkan pada NUN V1 |
 
 #### 3.1 Baseline grants Owner dan Admin untuk CMS/Media/Catalog/Pricing source
@@ -735,7 +735,7 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 | `ADMIN` | Seluruh permission `cms.page.*`, `cms.team_member.*`, `cms.navigation.*`, `cms.faq.*`, dan `cms.gallery.*`, `cms.media.read/upload`; seluruh permission Catalog Product dan Catalog Product Media (`read/create/update/publish`, media `read/upload/manage`), Destination, Experience Category, dan Itinerary; seluruh permission Pricing Package, Meeting Point, dan Add-on (`read + manage`). Tidak mendapat `cms.site_configuration.read/manage` secara bawaan. |
 
 - `cms.media.manage` mencakup rescan dan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC; grant ini tetap mengikuti purpose CMS_CONTENT dan asosiasi CMS yang valid. OWNER memiliki permission tersebut; ADMIN tidak mendapatkannya secara bawaan.
-- OWNER dan ADMIN sama-sama memiliki permission `catalog.product.media.manage`, sehingga keduanya dapat attach/detach media Catalog dan mempromosikan media CATALOG_CONTENT yang memenuhi syarat dari PRIVATE menjadi PUBLIC. Tidak ada persetujuan Owner terpisah. Aksi promosi tetap memerlukan fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, pemeriksaan CLEAN + CATALOG_CONTENT + owner association, serta AuditEvent/Outbox atomik.
+- OWNER dan ADMIN sama-sama memiliki permission `catalog.product.media.manage`, sehingga keduanya dapat attach/detach media Catalog dan mempromosikan media CATALOG_CONTENT yang memenuhi syarat dari PRIVATE menjadi PUBLIC. Tidak ada persetujuan Owner terpisah. Aksi promosi tetap memerlukan step-up terbaru, reason, expectedUpdatedAt, Idempotency-Key, pemeriksaan CLEAN + CATALOG_CONTENT + owner association, serta AuditEvent/Outbox atomik.
 - OWNER dan ADMIN sama-sama dapat membaca, membuat, mengubah, melakukan Review, dan menerbitkan TravelProduct serta mengelola Destination, Experience Category, dan Itinerary melalui permission secara tepat masing-masing. Kewenangan tersebut tidak membuka data Booking/Payment/PII dan tidak mengubah snapshot transaksi historis.
 - OWNER dan ADMIN sama-sama dapat membaca dan mengelola PricePackage/tier, Meeting Point dan fee mapping, serta Add-on dan eligibility melalui permission Pricing secara tepat. Harga yang telah disimpan dalam snapshot transaksi tidak berubah ketika konfigurasi katalog diperbarui.
 - Owner dan Admin sama-sama dapat membaca serta mengelola source Navigation, FAQ, dan Gallery. Permission tersebut tidak menerbitkan source secara langsung: FAQ/Gallery tetap mengikuti publication melalui revision/published SiteConfiguration atau snapshot pemilik konten yang ditetapkan; Gallery tidak memperoleh standalone public endpoint.
@@ -759,11 +759,11 @@ Keputusan produk Owner mensyaratkan Owner dapat mengelola konfigurasi website/CT
 - Suspend/disable dilakukan atomik dengan revoke seluruh session target (termasuk MFA_PENDING) dan AuditEvent. Authenticated request membaca ulang status User dan effective permission dari database; runtime V1 tidak memakai permission cache lintas-request yang memerlukan invalidasi.
 - Reactivate hanya menerima SUSPENDED; sesi lama tidak pernah dipulihkan. DISABLED terminal.
 - `identity.session.revoke` hanya untuk target user lain dan tidak menggantikan logout self-session. Self-suspend/self-disable ditolak.
-- MFA enrollment, challenge login, step-up, dan recovery-code rotation adalah current-user self-service yang diotorisasi melalui kepemilikan session aktif; tidak memerlukan staff RBAC grant. Recovery rotation tetap memerlukan full session, sesi yang sama step-up TOTP terbaru, rate limit, dan AuditEvent.
+- MFA enrollment, challenge login, step-up, dan recovery-code rotation adalah current-user self-service yang diotorisasi melalui kepemilikan sesi aktif; tidak memerlukan staff RBAC grant. Recovery rotation tetap memerlukan full session, sesi yang sama step-up TOTP terbaru, rate limit, dan AuditEvent.
 - Password reset/change adalah current-user self-service, bukan permission Admin untuk menetapkan password target lain. Reset request publik tetap generik; confirmation token sekali pakai dan revoke-all session atomik.
 - First bootstrap Owner hanya dijalankan oleh authorized ZiroCraft deployment identity melalui non-HTTP command; Admin NUN tidak memiliki permission bootstrap. Setelah activation, Owner hanya boleh mengakses self-service MFA enrollment/verification dan logout/session endpoints sampai TOTP verified; semua privileged permission ditolak. Last privileged operator recovery bukan Admin API dan memerlukan approved two-person break-glass runbook.
 - Grant/revoke memerlukan step-up TOTP terbaru dari sesi yang sama (maksimum 300 detik), reason, Idempotency-Key, scope check, dan AuditEvent dalam transaksi yang sama.
-- Revoke menghapus current assignment dan harus membuat effective permission tidak berlaku pada request berikutnya; cache harus di-invalidate atau divalidasi dengan permission version.
+- Revoke menghapus current assignment dan harus membuat effective permission tidak berlaku pada permintaan berikutnya; cache harus di-invalidate atau divalidasi dengan permission version.
 - `user_roles` adalah current-state relation; AuditEvent menjadi histori append-only. Jangan menghapus atau mengubah AuditEvent ketika grant dicabut.
 
 ### 4. Rekomendasi pemisahan kontrol (bukan penetapan role final NUN)
@@ -778,7 +778,7 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Pengakuan pembayaran Midtrans | Callback/Get Status tervalidasi dan rekonsiliasi Admin atas dana nyata; tidak memakai verifikasi bukti pelanggan. `PaymentVerification` hanya generic manual-payment extension |
 | Refund approval vs payout | ZiroCraft menetapkan separation melalui permission/RBAC sesuai threat-risk dan kebutuhan audit; bukan keputusan bisnis yang perlu diminta kepada NUN. Identitas aktor berbeda hanya diwajibkan bila kebijakan instalasi menerapkannya |
 | Finance | Tidak memiliki izin tulis ke sumber kebenaran Booking/Payment |
-| Finance reporting | `finance.read`, `finance.report.read`, `finance.report.export`, dan `finance.report.download` adalah capability terpisah; tidak saling memberi akses implisit. Export job status tetap requester/resource-scoped; download memerlukan permission tersendiri dan fresh step-up. |
+| Finance reporting | `finance.read`, `finance.report.read`, `finance.report.export`, dan `finance.report.download` adalah capability terpisah; tidak saling memberi akses implisit. Export job status tetap requester/resource-scoped; download memerlukan permission tersendiri dan step-up terbaru. |
 | Finance recordkeeping | Expense create/void, FinanceAdjustment create/reversal, reconciliation create/reversal adalah permission terpisah; tidak memberi hak mengubah Booking/Payment/Refund source facts. Void/adjustment/reconciliation wajib reason, step-up sesuai matrix, idempotency, dan AuditEvent. |
 | Finance vs Payment operations | Finance permissions tidak memberi `payment.submission.verify` (generic manual-payment extension), `payment.exception.resolve`, `payment.refund.approve`, atau `payment.refund.payout`; Payment permissions juga tidak memberi Finance report/export/download. `payment.submission.verify` tidak diberikan pada NUN V1 Midtrans. |
 | Audit | Read-only terhadap AuditEvent; tidak dapat mengubah atau menghapus |
@@ -801,7 +801,7 @@ Step-up masa berlaku verifikasi window dan faktor yang diterima harus ditetapkan
 | Approve/reject refund | Fresh MFA step-up |
 | Record refund payout success | Fresh MFA step-up |
 | Resolve PaymentException / mark return attempt UNKNOWN / record return-funds proof | Fresh MFA step-up + reason + Idempotency-Key; UNKNOWN menahan retry; proof upload intent CLEAN/RESTRICTED terikat ke PaymentExceptionReturnPayoutAttempt milik exception yang sama; finalisasi attempt + intent claim + resolution + AuditEvent atomik |
-| Read PaymentException return-funds proof | `payment.exception.proof.read` + fresh step-up + reason + audit |
+| Read PaymentException return-funds proof | `payment.exception.proof.read` + step-up terbaru + reason + audit |
 | Void Expense (`finance.expense.void`) | Fresh MFA step-up + non-empty reason + idempotency + atomic AuditEvent |
 | Create/reverse FinanceAdjustment (`finance.adjustment.create`) | Fresh MFA step-up + non-empty reason + source-context scope + idempotency + AuditEvent |
 | Create reconciliation (`finance.reconciliation.create`) | Fresh MFA step-up + non-empty reason/evidence reference + source/settlement-account scope + idempotency + AuditEvent |
@@ -839,15 +839,15 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - CMS-only actor mencoba Finance → deny.
 - Finance actor mencoba verify Payment atau update Booking → deny.
 - `finance.read`-only actor mencoba membaca report atau membuat/mengunduh export tanpa permission terpisah → deny.
-- `finance.report.export` actor mencoba download tanpa `finance.report.download`, fresh step-up, requester/resource scope, atau sebelum SUCCEEDED/sebelum expiry → deny.
+- `finance.report.export` actor mencoba download tanpa `finance.report.download`, step-up terbaru, requester/resource scope, atau sebelum SUCCEEDED/sebelum expiry → deny.
 - Finance actor mencoba resolve PaymentException, approve/payout refund, atau mengubah source Booking/Payment → deny kecuali capability domain tersebut diberikan secara eksplisit.
 - Generic manual-payment verifier (bila capability diaktifkan pada instalasi lain) mencoba approve/payout refund tanpa permission terpisah → deny.
 - Manifest reader mencoba full identity/evidence → masked/deny.
 - User mencoba mengubah permission dirinya melewati delegation boundary → deny.
 - Actor mencoba grant role yang tidak dapat didelegasikan atau yang permission set-nya melampaui delegation ceiling → deny.
 - Admin mencoba mengubah role/permission catalog atau role_permissions melalui runtime API → deny.
-- Role revoke harus menghilangkan effective permission pada request berikutnya karena assignment dibaca ulang dari database; runtime V1 tidak memakai permission cache lintas-request.
-- Public client mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
+- Role revoke harus menghilangkan effective permission pada permintaan berikutnya karena assignment dibaca ulang dari database; runtime V1 tidak memakai permission cache lintas-request.
+- Public klien mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
 - Worker identity mencoba endpoint Admin manusia atau operasi di luar job scope → deny.
 - Missing/stale step-up pada aksi sensitif → deny.
 - Audit failure pada aksi fail-closed → transaksi dibatalkan.
@@ -870,8 +870,8 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 ## Batas otorisasi MFA mandiri
 
-- Pendaftaran MFA, verifikasi, step-up, dan rotasi recovery code merupakan operasi mandiri yang terikat pada `request.auth.userId` terautentikasi; route tidak menerima target user ID dan tidak dapat mengelola akun staf lain.
-- MFA mandiri tidak bergantung pada grant permission RBAC staf. `SessionAuthGuard` memastikan kepemilikan sesi penuh yang aktif; `StepUpGuard` juga melindungi rotasi recovery dengan bukti TOTP terbaru (300 detik). Login menggunakan recovery code tidak diterima sebagai bukti step-up.
+- Pendaftaran MFA, verifikasi, step-up, dan rotasi kode pemulihan merupakan operasi mandiri yang terikat pada `request.auth.userId` terautentikasi; route tidak menerima target user ID dan tidak dapat mengelola akun staf lain.
+- MFA mandiri tidak bergantung pada grant permission RBAC staf. `SessionAuthGuard` memastikan kepemilikan sesi penuh yang aktif; `StepUpGuard` juga melindungi rotasi recovery dengan bukti TOTP terbaru (300 detik). Login menggunakan kode pemulihan tidak diterima sebagai bukti step-up.
 - Reset/pencabutan MFA milik user lain merupakan workflow privileged terpisah dan tidak diimplementasikan oleh endpoint mandiri ini.
 
 
@@ -887,7 +887,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 > Detailed purpose map, MediaAssetUploadIntent target binding, and DB guard design: [isolasi tujuan media Design V1](#keamanan-media-dan-isolasi-tujuan).
 
 
-CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. NUN V1 tidak membuat PAYMENT_PROOF untuk transaksi Midtrans; PAYMENT_PROOF hanya generic manual-payment extension. Refund/PaymentException payout menggunakan REFUND_PROOF, dan Finance expense menggunakan EXPENSE_ATTACHMENT melalui alur di sisi server. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih client atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. isolasi tujuan media menetapkan purpose-association guard, lifecycle latches, MediaAssetVariant, serta batas Media Runtime/Media Cleanup. Sebelum produksi activation, jalankan populated-database/storage preflight dan verifikasi filesystem, ClamAV, reverse proxy/no-store, cleanup retry, dan E2E upload-to-public-delivery. Generic Booking/Participant retention dan Finance evidence archive bukan scope V1.
+CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. NUN V1 tidak membuat PAYMENT_PROOF untuk transaksi Midtrans; PAYMENT_PROOF hanya generic manual-payment extension. Refund/PaymentException payout menggunakan REFUND_PROOF, dan Finance expense menggunakan EXPENSE_ATTACHMENT melalui alur di sisi server. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih klien atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk allowlist V1 karena belum ada association Operations/Crew. isolasi tujuan media menetapkan purpose-association guard, lifecycle latches, MediaAssetVariant, serta batas Media Runtime/Media Cleanup. Sebelum produksi activation, jalankan populated-database/storage preflight dan verifikasi filesystem, ClamAV, reverse proxy/no-store, cleanup retry, dan E2E upload-to-public-delivery. Generic Booking/Participant retention dan Finance evidence archive bukan scope V1.
 
 
 ### Finance reconciliation reversal — negative authorization cases
@@ -992,7 +992,7 @@ Struktur purpose/association guard isolasi tujuan media:
 - `purpose varchar(32)` pada `MediaAsset`.
 - CHECK allowlist V1: `CMS_CONTENT`, `CATALOG_CONTENT`, `PAYMENT_PROOF`, `REFUND_PROOF`, `EXPENSE_ATTACHMENT`.
 - Kolom final harus NOT NULL setelah backfill selesai. Jangan memakai bawaan `CMS_CONTENT`, `CATALOG_CONTENT`, atau purpose lain.
-- Purpose ditentukan oleh alur upload domain yang dijalankan server; client tidak mengirim atau mengubah purpose.
+- Purpose ditentukan oleh alur upload domain yang dijalankan server; klien tidak mengirim atau mengubah purpose.
 - Purpose bersifat immutable setelah dibuat. Backfill dilakukan sebelum immutable trigger dipasang. Perubahan purpose saat runtime ditolak, termasuk melalui SQL langsung dari role database aplikasi.
 - `storage_key` immutable setelah asset dibuat; database menolak perubahan agar objek yang telah dipindai tidak dapat diganti di bawah metadata yang sama.
 
@@ -1075,11 +1075,11 @@ Trigger juga harus memvalidasi UPDATE yang mengganti `media_asset_id`, bukan han
 | PaymentException RETURN_FUNDS proof upload | REFUND_PROOF | PaymentExceptionReturnPayoutAttempt milik PaymentException yang sama |
 | Finance expense attachment upload | EXPENSE_ATTACHMENT | Expense |
 
-Tidak ada parameter `purpose` generik yang dikendalikan client. Domain owner memanggil Media application port dengan actor/service context terautentikasi; Media service memvalidasi domain pemanggil dan membuat asset dengan purpose yang sesuai.
+Tidak ada parameter `purpose` generik yang dikendalikan klien. Domain owner memanggil Media application port dengan actor/service context terautentikasi; Media service memvalidasi domain pemanggil dan membuat asset dengan purpose yang sesuai.
 
 #### 5.2 Titik masuk upload yang dibatasi per domain
 
-Setiap upload intent dibuat melalui API/use case yang dibatasi pada domain tertentu. Tidak ada endpoint generik yang memungkinkan client memilih purpose.
+Setiap upload intent dibuat melalui API/use case yang dibatasi pada domain tertentu. Tidak ada endpoint generik yang memungkinkan klien memilih purpose.
 
 | Domain | Domain upload intent boundary | Purpose assigned by server |
 |---|---|---|
@@ -1097,7 +1097,7 @@ Setiap alur membuat MediaAsset dalam quarantine, memverifikasi object/checksum/u
 - Operasi list/read/attach CMS Media Library hanya berlaku untuk `CMS_CONTENT`; asset `CATALOG_CONTENT`, payment/refund/expense tidak dapat ditemukan.
 - Pengelolaan media Catalog hanya berlaku untuk `CATALOG_CONTENT` dan tidak menggunakan permission CMS.
 - Pembacaan metadata PaymentSubmission dan binary merupakan dua operasi berbeda. `payment.submission.read` tidak otomatis memberi hak mengunduh file. Tambahkan permission granular `payment.submission.proof.read` untuk binary dengan scope Booking/Payment, alasan, audit, dan step-up sesuai kebijakan sensitivitas.
-- Pembacaan metadata Refund dan bukti payout dipisahkan. Tambahkan `payment.refund.payout.proof.read` untuk binary dengan scope subjek, fresh step-up, alasan, dan audit.
+- Pembacaan metadata Refund dan bukti payout dipisahkan. Tambahkan `payment.refund.payout.proof.read` untuk binary dengan scope subjek, step-up terbaru, alasan, dan audit.
 - Pembacaan metadata Expense tidak otomatis memberi akses file. Tambahkan `finance.expense.attachment.read`; upload mengikuti `finance.expense.create` ditambah otorisasi upload lampiran eksplisit atau permission `finance.expense.attachment.upload`.
 - Pengunjung publik tidak dapat membaca MediaAsset secara langsung berdasarkan UUID/storage key. Delivery publik hanya melalui MediaDeliveryService yang memeriksa snapshot publikasi.
 - `RestrictedEvidenceRecord` memakai permission `evidence.reketated.*`, bukan CMS/Media permissions.
@@ -1280,7 +1280,7 @@ Penghapusan asset bukan endpoint CMS. Orphan cleanup baseline memeriksa sembilan
 - Akses bukti Payment/Refund/Finance memerlukan permission domain, scope resource, dan audit; permission metadata tidak berarti memiliki hak membaca binary.
 - Delivery publik mensyaratkan purpose publik yang sesuai, status CLEAN, visibility PUBLIC, revision publikasi terkini, dan role penggunaan yang valid.
 - Direct storage key, UUID, stale URL, or guessed object path cannot bypass MediaDeliveryService.
-- Purpose tidak diterima dari request client dan tidak diubah oleh callback scanner.
+- Purpose tidak diterima dari request klien dan tidak diubah oleh callback scanner.
 - RestrictedEvidence generik tidak dapat dibuat sebagai MediaAsset dan tidak terlihat pada daftar MediaAsset mana pun. NUN V1 tidak membuat evidence identitas/KTP.
 
 ### 9. Kontrak engineering final — V1
@@ -1385,7 +1385,7 @@ Adapter wajib membuat object yang telah diverifikasi menjadi immutable sebelum p
 
 #### 9.5 Peta API kanonis dan otorisasi
 
-Kontrak yang sudah ada ini merupakan acuan kanonis; jangan membuat endpoint upload `/media` generik atau menerima purpose yang dikirim client.
+Kontrak yang sudah ada ini merupakan acuan kanonis; jangan membuat endpoint upload `/media` generik atau menerima purpose yang dikirim klien.
 
 | Domain | Batas route yang tersedia | Pengikatan purpose/target | Permission |
 |---|---|---|---|
@@ -1396,7 +1396,7 @@ Kontrak yang sudah ada ini merupakan acuan kanonis; jangan membuat endpoint uplo
 | PaymentException RETURN_FUNDS | `POST /admin/payment-exception-return-payout-attempts/{attemptId}/proof-upload-intents`, lalu `POST /admin/payment-exception-return-payout-attempts/{attemptId}/succeed` | `REFUND_PROOF` harus terikat ke `PaymentExceptionReturnPayoutAttempt` yang tepat; attempt harus berasal dari exception yang sama dan resolution dibuat secara atomik saat berhasil | `payment.exception.resolve` + step-up MFA terbaru; pembacaan binary memakai `payment.exception.proof.read` |
 | Finance | POST /admin/finance/expenses/{expenseId}/attachment-upload-intents, then PUT /admin/finance/expenses/{expenseId}/attachment | EXPENSE_ATTACHMENT bound to secara tepat Expense; attach claims once | finance.expense.attachment.upload; binary read finance.expense.attachment.read |
 
-Untuk Payment, Refund, PaymentException, dan Finance, server menentukan purpose dan visibility; client tidak pernah mengirim kedua nilai tersebut. Mutasi publik Payment memerlukan akses Booking terverifikasi, rate limit, kontrol Origin/CSRF yang tepat sesuai kontrak mutasi publik, dan Idempotency-Key. Operasi upload/attach staf memerlukan resource scope dan audit. Penyelesaian payout Refund memerlukan step-up terbaru dan tidak dapat mencatat sukses tanpa proof intent CLEAN yang tepat. Hak baca metadata tidak otomatis memberikan hak baca binary keuangan.
+Untuk Payment, Refund, PaymentException, dan Finance, server menentukan purpose dan visibility; klien tidak pernah mengirim kedua nilai tersebut. Mutasi publik Payment memerlukan akses Booking terverifikasi, rate limit, kontrol Origin/CSRF yang tepat sesuai kontrak mutasi publik, dan Idempotency-Key. Operasi upload/attach staf memerlukan resource scope dan audit. Penyelesaian payout Refund memerlukan step-up terbaru dan tidak dapat mencatat sukses tanpa proof intent CLEAN yang tepat. Hak baca metadata tidak otomatis memberikan hak baca binary keuangan.
 
 Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman publik hanya melalui MediaDeliveryService dan revision yang sedang dipublikasikan; tidak diizinkan bypass menggunakan UUID, storage key, direct bucket URL, URL draft lama, atau private signed URL permanen.
 
@@ -1440,7 +1440,7 @@ Database/migration:
 
 Application/security:
 - Uji permission untuk setiap route CMS/Catalog/Payment/PaymentException/Refund/Finance beserta scope resource-nya.
-- Purpose/visibility dan scan status yang dikirim client ditolak/diabaikan; callback scanner tanpa identitas worker terautentikasi ditolak.
+- Purpose/visibility dan scan status yang dikirim klien ditolak/diabaikan; callback scanner tanpa identitas worker terautentikasi ditolak.
 - CMS tidak dapat membuat daftar/membaca/memasang asset Catalog atau keuangan; Catalog tidak dapat membuat daftar/membaca/memasang asset CMS atau keuangan. TeamMemberProfile hanya dapat memasang CMS_CONTENT yang CLEAN ke revision miliknya pada database instalasi yang sama; attach pending/rejected/quarantined ditolak dan publish memerlukan PUBLIC.
 - Pada ekstensi pembayaran manual generik, bukti Payment hanya dapat di-claim oleh PaymentSubmission dengan PaymentObligation yang mengarah ke Booking yang sama dengan target intent. Aturan ini tidak mengaktifkan PaymentSubmission atau upload bukti pembayaran pada NUN V1.
 - Bukti Refund hanya dapat di-claim oleh RefundPayoutAttempt yang tepat dan terhubung ke RefundPayout hasil serta Refund yang sama.
