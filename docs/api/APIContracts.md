@@ -1168,14 +1168,13 @@ Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
-| GET `/admin/pricing/packages` | `pricing.package.read` | Query: `travelProductId`, `isActive`, `isPublic` | Ringkasan paket | Admin dapat melihat data yang diarsipkan/tidak aktif |
-| POST `/admin/pricing/packages` | `pricing.package.manage` | `travelProductId`, `code` A/B/C, `name`, `description?`, `terms?`, `pricingMode`, `pricingUnit`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic`, `validFrom`, `validUntil?` | Package | Maksimal tiga pilihan; kode harus unik untuk setiap produk |
-| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Field paket yang dapat diubah | Catatan sumber paket yang telah diperbarui | Snapshot Booking yang sudah ada tidak berubah |
-| POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Paket tidak aktif | Paket yang masih dirujuk tidak dihapus secara fisik |
+| GET `/admin/catalog/travel-products/{productId}/packages` | `pricing.package.read` | UUID `productId` pada path | Daftar PricePackage milik satu TravelProduct beserta ringkasan tier | Tidak menyediakan daftar paket lintas produk melalui endpoint global |
+| POST `/admin/catalog/travel-products/{productId}/packages` | `pricing.package.manage` | `code` A/B/C, `name`, `description?`, `terms?`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic?`, `validFrom`, `validUntil?`; wajib `Idempotency-Key` | PricePackage baru beserta tier awal | Produk ditentukan oleh path; server menetapkan TIERED/PER_PARTICIPANT |
+| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | `expectedUpdatedAt`, `name`, `description?`, `terms?`, `isPublic`, `isActive`, `validFrom`, `validUntil?` | Metadata PricePackage yang diperbarui | Tidak ada route deactivate terpisah; status diubah melalui endpoint ini |
 
-A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
+A/B/C hanya merupakan kode pilihan tetap dan tidak berarti termurah/menengah/premium. Paket nonaktif atau belum dipublikasikan tidak dapat dipilih untuk Booking baru. Detail tier dan aturan konkurensi dijelaskan pada §5.3. Endpoint pada tabel ini mencerminkan route yang tersedia pada `CatalogPricingController`; route global `GET/POST /admin/pricing/packages` dan route `POST .../deactivate` tidak tersedia dan bukan kontrak runtime.
 
-**Kontrak Add-on yang telah disetujui:** nilai pricingUnit Add-on V1 adalah PER_PARTICIPANT, PER_BOOKING, PER_UNIT, dan PER_GUIDE; kuantitas mengikuti aturan pada Business Rules §12.2.1. PricePackage pricingMode dan representasi tier harga Private Trip publik masih memerlukan desain teknis eksplisit sebelum CRUD/quote runtime; jangan menganggap varchar(24) sebagai enum bebas atau menebak schema tier.
+**Kontrak Add-on yang telah disetujui:** nilai pricingUnit Add-on V1 adalah `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, dan `PER_GUIDE`; kuantitas mengikuti aturan pada Business Rules §12.2.1.
 
 #### 5.2 Inclusions paket
 
