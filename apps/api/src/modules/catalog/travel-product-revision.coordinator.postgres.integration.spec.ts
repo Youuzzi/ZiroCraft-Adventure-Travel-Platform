@@ -252,6 +252,4 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     `;
     expect(auditRows).toEqual([{ action: 'PRICING_PACKAGE_CREATED', count: 1 }]);
   });
-
-  });
 });
