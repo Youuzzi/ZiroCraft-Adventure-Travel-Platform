@@ -209,69 +209,69 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 
 | Method | Path | Auth context | Perilaku |
 |---|---|---|---|
-| POST | `/api/v1/auth/mfa/enroll` | Full session + rate limit | Start TOTP enrollment; secret shown once |
-| POST | `/api/v1/auth/mfa/enroll/verify` | Full session + rate limit | Verify enrollment; issue recovery codes once |
+| POST | `/api/v1/auth/mfa/enroll` | Sesi penuh + rate limit | Start TOTP enrollment; secret shown once |
+| POST | `/api/v1/auth/mfa/enroll/verify` | Sesi penuh + rate limit | Verify enrollment; issue recovery codes once |
 | POST | `/api/v1/auth/mfa/verify` | MFA_PENDING challenge + rate limit | Consume matched TOTP counter and promote current session |
 | POST | `/api/v1/auth/mfa/recovery` | MFA_PENDING challenge + rate limit | Consume one recovery code and promote current session |
-| POST | `/api/v1/auth/mfa/step-up` | Full session + rate limit | Consume matched counter and refresh current-session MFA freshness |
-| POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + fresh TOTP step-up 300s + rate limit | Atomically revoke unused old codes and return new codes once |
+| POST | `/api/v1/auth/mfa/step-up` | Sesi penuh + rate limit | Consume matched counter and refresh current-session MFA freshness |
+| POST | `/api/v1/auth/mfa/recovery/rotate` | Full current-user session + step-up TOTP terbaru 300 detik + rate limit | Atomically revoke unused old codes and return new codes once |
 
 `MFA_PENDING` sessions hanya diterima oleh dua challenge endpoints; ordinary Admin routes menolaknya. Endpoint self-service `POST /auth/password/change` mengikuti kontrak dan harus menggunakan session, step-up, CSRF, audit, serta password policy yang ditetapkan [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
-#### Identity lifecycle endpoints
+#### Endpoint siklus hidup Identity
 
 Role catalog V1 hanya memuat dua role aplikasi manusia: `OWNER` dan `ADMIN`. `OWNER` hanya berasal dari first-owner pemasangan bootstrap; role yang dapat di-grant/revoke melalui Admin API pada V1 hanya `ADMIN`. Role/permission catalog dan mapping tetap dikelola melalui versioned ZiroCraft seed/migration; tidak ada endpoint untuk membuat role atau mengubah mapping. Semua akun `ADMIN` menggunakan effective permission mapping yang sama.
 
-| Method & path | Authorization | Request | Response / behavior |
+| Metode & path | Otorisasi | Permintaan | Respons/perilaku |
 |---|---|---|---|
-| GET `/api/v1/admin/roles` | Full session + `identity.role.read` | — | Role catalog and effective permission-code definitions; no request filters |
-| GET `/api/v1/admin/users/{userId}/roles` | Full session + `identity.role.read` | UUID `userId` | Current role assignments and safe user status |
-| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Grant delegable role; V1 only `ADMIN`; response `userId`, `roleCode`, `granted`; audit and idempotent |
-| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + fresh TOTP step-up 300s + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Revoke current assignment; response `userId`, `roleCode`, `revoked`; audit and idempotent |
-| POST `/api/v1/admin/users/invitations` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `email` (max 320), optional `displayName` (1–160), `reason` (8–240), `Idempotency-Key` | Create INVITED user and one-time invitation; role assignment remains separate |
-| POST `/api/v1/admin/users/{userId}/invitations/resend` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation and issue replacement |
-| POST `/api/v1/admin/users/{userId}/invitations/revoke` | `identity.user.invite` + fresh TOTP step-up 300s + CSRF | `reason` (8–240), `Idempotency-Key` | Revoke outstanding invitation |
-| POST `/api/v1/auth/invitations/accept` | Public + rate limit + exact Origin/Referer | `token` (32–512), `password` (12–128) | Consume one-time invitation; set password and activate User; no session auto-login |
-| POST `/api/v1/auth/password/reset/request` | Public + rate limit + exact Origin/Referer | `email` (max 320) | Generic `{ accepted: true }`; eligible verified ACTIVE user receives one-time reset email |
-| POST `/api/v1/auth/password/reset/confirm` | Public + rate limit + exact Origin/Referer | `token` (32–512), `newPassword` (12–128) | Consume reset token once, update password, revoke sessions; no auto-login |
+| GET `/api/v1/admin/roles` | Sesi penuh + `identity.role.read` | — | Katalog role dan definisi kode permission efektif; tanpa filter permintaan |
+| GET `/api/v1/admin/users/{userId}/roles` | Sesi penuh + `identity.role.read` | UUID `userId` | Penetapan role saat ini dan status pengguna yang aman untuk ditampilkan |
+| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Berikan role yang dapat didelegasikan; V1 hanya `ADMIN`; respons `userId`, `roleCode`, `granted`; audit and idempotent |
+| POST `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Cabut penetapan saat ini; respons `userId`, `roleCode`, `revoked`; audit and idempotent |
+| POST `/api/v1/admin/users/invitations` | `identity.user.invite` + step-up TOTP terbaru 300 detik + CSRF | `email` (max 320), optional `displayName` (1–160), `reason` (8–240), `Idempotency-Key` | Buat pengguna INVITED dan undangan sekali pakai; penetapan role dilakukan terpisah |
+| POST `/api/v1/admin/users/{userId}/invitations/resend` | `identity.user.invite` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Cabut undangan yang masih berlaku dan terbitkan penggantinya |
+| POST `/api/v1/admin/users/{userId}/invitations/revoke` | `identity.user.invite` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Cabut undangan yang masih berlaku |
+| POST `/api/v1/auth/invitations/accept` | Public + rate limit + exact Origin/Referer | `token` (32–512), `password` (12–128) | Gunakan undangan sekali pakai; atur kata sandi dan aktifkan User; tidak otomatis membuat sesi login |
+| POST `/api/v1/auth/password/reset/request` | Public + rate limit + exact Origin/Referer | `email` (max 320) | Respons umum `{ accepted: true }`; pengguna ACTIVE dengan email terverifikasi yang memenuhi syarat menerima email pengaturan ulang sekali pakai |
+| POST `/api/v1/auth/password/reset/confirm` | Public + rate limit + exact Origin/Referer | `token` (32–512), `newPassword` (12–128) | Gunakan token pengaturan ulang satu kali, ubah kata sandi, cabut sesi; tidak otomatis login |
 | TARGET — `GET /api/v1/admin/users` belum ada route pada source | `identity.user.read` direncanakan | Filter/pagination DTO belum ditetapkan | Target saja; jangan mengasumsikan DTO atau menyatakan route runtime aktif |
 | TARGET — `POST /api/v1/admin/users/{userId}/disable` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
 | TARGET — `POST /api/v1/admin/users/{userId}/reactivate` belum ada route pada source | `identity.user.manage` direncanakan | Request DTO/Idempotency-Key belum diverifikasi pada controller | Target saja; bukan route runtime aktif |
 | TARGET — `POST /api/v1/admin/users/{userId}/sessions/revoke-all` belum ada route pada source | `identity.session.revoke` direncanakan | Reason, Idempotency-Key, dan fresh step-up perlu dikonfirmasi saat route dibuat | Target saja; bukan route runtime aktif |
 
 
-### 4. Authorization
+### 4. Otorisasi
 
 - `SessionAuthGuard` memverifikasi cookie terhadap session hash, masa berlaku, pencabutan, dan status user.
 - `RequirePermissions(...)` mendeklarasikan permission code pada controller/handler.
-- `PermissionsGuard` mewajibkan seluruh permission yang diminta tersedia pada effective permission set user.
+- `PermissionsGuard` mewajibkan seluruh permission yang diminta tersedia pada kumpulan permission efektif user.
 - Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
-- Role grant/revoke hanya mengubah current assignment `user_roles`; role catalog dan `role_permissions` pemasangan-managed. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
+- Role grant/revoke hanya mengubah current assignment `user_roles`; katalog role dan `role_permissions` dikelola melalui pemasangan. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
 - Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap pemasangan-managed.
 - Katalog role dan assignment dibaca menggunakan `identity.role.read`. Grant/revoke role `ADMIN` menggunakan `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent sesuai Spesifikasi Keamanan §11.1.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.
 
 ### 5. Request security dan audit
 
-- API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan request ID yang diterbitkan server pada header `X-Request-Id`.
-- `CORS_ORIGINS` adalah allowlist origin eksplisit dan wajib terisi pada produksi; pemasangan wajib memberikan origin web konkret dan menolak entry `null`, wildcard, atau malformed. Setiap browser unsafe request wajib exact allowlisted Origin; Referer hanya fallback jika Origin tidak ada. Cookie-authenticated/capability mutation juga wajib `X-CSRF-Token` yang terikat pada cookie capability/session. Bootstrap request tanpa cookie authority sebelumnya (login dan pembuatan checkout context untuk Open Trip/Private Trip katalog publik) memakai exact Origin/Referer + rate limit/anti-abuse; response sukses menerbitkan cookie dan token untuk mutasi berikutnya. PrivateTripRequest/Offer tidak aktif pada V1. Safe GET/HEAD/OPTIONS tidak boleh mengubah state. Machine-to-machine provider callback diklasifikasikan terpisah dan memakai provider authentication; middleware Origin/CSRF browser harus dipisahkan dari provider callback sebelum callback diaktifkan.
+- API menggunakan prefix `/api/v1`, Helmet, global DTO validation (`whitelist`, `forbidNonWhitelisted`, `transform`), dan ID permintaan yang diterbitkan server pada header `X-Request-Id`.
+- `CORS_ORIGINS` adalah allowlist origin eksplisit dan wajib terisi pada produksi; pemasangan wajib memberikan origin web konkret dan menolak entry `null`, wildcard, atau malformed. Setiap browser unsafe request wajib exact allowlisted Origin; Referer hanya fallback jika Origin tidak ada. Cookie-authenticated/capability mutation juga wajib `X-CSRF-Token` yang terikat pada cookie capability/session. Bootstrap request tanpa otoritas cookie sebelumnya (login dan pembuatan checkout context untuk Open Trip/Private Trip katalog publik) memakai exact Origin/Referer + rate limit/anti-abuse; response sukses menerbitkan cookie dan token untuk mutasi berikutnya. PrivateTripRequest/Offer tidak aktif pada V1. Safe GET/HEAD/OPTIONS tidak boleh mengubah state. Machine-to-machine provider callback diklasifikasikan terpisah dan memakai provider authentication; middleware Origin/CSRF browser harus dipisahkan dari provider callback sebelum callback diaktifkan.
 - Login success/denial dan logout menulis `AuditEvent` dalam transaksi yang sama dengan perubahan session jika relevan.
 - Audit writer membuang metadata dengan key sensitif dan membatasi panjang payload. Audit failure menggagalkan operasi sensitif (fail closed).
 - Session token, password, recovery code, MFA secret, dan bukti identitas tidak dikembalikan ke response atau ditulis ke audit metadata.
 
 #### 5.1 Kontrak synchronizer CSRF token
 
-- Header kanonis adalah `X-CSRF-Token`; token dikirim hanya pada unsafe browser mutation yang memakai session/capability cookie. Token harus cocok dengan cookie authority pada request yang sama, diverifikasi constant-time, tidak boleh diterima dari URL/body/query, dan tidak pernah dicatat ke log/audit/analytics. Response yang menerbitkan token menggunakan `Cache-Control: no-store` dan `Vary: Cookie, Origin`.
+- Header kanonis adalah `X-CSRF-Token`; token dikirim hanya pada unsafe browser mutation yang memakai session/capability cookie. Token harus cocok dengan otoritas cookie pada request yang sama, diverifikasi constant-time, tidak boleh diterima dari URL/body/query, dan tidak pernah dicatat ke log/audit/analytics. Response yang menerbitkan token menggunakan `Cache-Control: no-store` dan `Vary: Cookie, Origin`.
 - Admin: `POST /auth/login` adalah origin-only bootstrap karena belum ada cookie sesi. Response no-store mengembalikan `csrfToken` yang terikat pada cookie sesi baru, termasuk `MFA_PENDING`. `POST /auth/mfa/verify` dan `/auth/mfa/recovery` wajib mengirim token challenge tersebut; setelah autentikasi berhasil, cookie sesi dirotasi/dipromosikan dan response menerbitkan token baru untuk full session. `GET /auth/me` mengembalikan token aktif agar tab yang reload dapat melanjutkan; token konsisten untuk cookie session yang sama sehingga tab paralel tidak saling membatalkan. Logout/session revoke/session rotation menginvalidasi token lama.
 - Public Open Trip: `POST /public/checkout/contexts` tanpa cookie checkout yang ada adalah origin-only bootstrap; response menetapkan cookie context dan mengembalikan `csrfToken` yang terikat pada cookie tersebut. `POST /public/bookings` memakai cookie context + token tersebut.
 - PrivateTripRequest/Offer capability endpoints dan Request-grant-bound token flow adalah legacy/deferred, tidak diaktifkan pada NUN V1. Private Trip katalog publik memakai checkout-context bootstrap dengan Departure dan PublicBookingAccessGrant pada Booking standar.
 - Penerimaan undangan dan password reset request/confirm tidak menggunakan cookie sesi. Exact Origin/Referer dan rate limit berlaku pada route tersebut; invitation kriteria penerimaan dan password reset confirmation memakai one-time token yang terikat pada user/operation, sedangkan reset request memberi response generik. Jangan meminta synchronizer token dari session yang belum ada.
-- Token adalah nilai opaque yang dihasilkan server menggunakan dengan key khusus CSRF per instalasi atas nama cookie + raw cookie secret; token tidak disimpan plaintext. Secret CSRF terpisah dari encryption/provider secrets. Perbandingan constant-time. Token hanya berada di memory frontend. Rotasi/pencabutan cookie authority otomatis menginvalidasi token lama.
+- Token adalah nilai opaque yang dihasilkan server menggunakan dengan key khusus CSRF per instalasi atas nama cookie + raw cookie secret; token tidak disimpan plaintext. Secret CSRF terpisah dari encryption/provider secrets. Perbandingan constant-time. Token hanya berada di memory frontend. Rotasi/pencabutan otoritas cookie otomatis menginvalidasi token lama.
 
 #### 5.2 Kepemilikan CSRF dan route coverage
 
-Kontrak synchronizer-token berlaku pada seluruh cookie-authenticated mutation; endpoint bootstrap tanpa cookie authority memakai exact Origin/Referer dan rate limit sesuai §5.1. Matriks route, positive/negative route coverage, serta kriteria penerimaan coverage dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) `SecuritySpecification.md` dan [Pengujian dan Rilis](../testing/TestingAndRelease.md) `TestingAndRelease.md`; status penerapan guard dan hasil verifikasi per route hanya dicatat pada `ImplementationProgress.md`.
+Kontrak synchronizer-token berlaku pada seluruh cookie-authenticated mutation; endpoint bootstrap tanpa otoritas cookie memakai exact Origin/Referer dan rate limit sesuai §5.1. Matriks route, positive/negative route coverage, serta kriteria penerimaan coverage dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) `SecuritySpecification.md` dan [Pengujian dan Rilis](../testing/TestingAndRelease.md) `TestingAndRelease.md`; status penerapan guard dan hasil verifikasi per route hanya dicatat pada `ImplementationProgress.md`.
 
 ### 6. Batas kepemilikan
 
@@ -1471,7 +1471,7 @@ Nominal Expense harus positif, currency dinyatakan eksplisit, dan kategori harus
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
 | GET `/admin/finance/adjustments` | `finance.adjustment.read` | Filters/pagination | Adjustment list |
-| POST `/admin/finance/adjustments` | `finance.adjustment.create` + fresh step-up 300s | `referenceType` allowlisted to `BOOKING`, `PAYMENT_TRANSACTION`, `REFUND`, `REFUND_PAYOUT`, `EXPENSE`, `PAYMENT_EXCEPTION`, `RECONCILIATION_RECORD`; `referenceId` must exist in the mapped source table in the same isolated client DB; signed non-zero `amount`, `currency`, `reason`, optional `reversalOfAdjustmentId`, mandatory `Idempotency-Key` | Append-only reporting-only FinanceAdjustment; installation-scoped permission; actor-bound idempotency; AuditEvent includes request ID/source IP/user-agent; reversal derives exact negative amount and same source/currency; no source mutation |
+| POST `/admin/finance/adjustments` | `finance.adjustment.create` + fresh step-up 300s | `referenceType` allowlisted to `BOOKING`, `PAYMENT_TRANSACTION`, `REFUND`, `REFUND_PAYOUT`, `EXPENSE`, `PAYMENT_EXCEPTION`, `RECONCILIATION_RECORD`; `referenceId` must exist in the mapped source table in the same isolated client DB; signed non-zero `amount`, `currency`, `reason`, optional `reversalOfAdjustmentId`, mandatory `Idempotency-Key` | Append-only reporting-only FinanceAdjustment; installation-scoped permission; actor-bound idempotency; AuditEvent includes ID permintaan/source IP/user-agent; reversal derives exact negative amount and same source/currency; no source mutation |
 | GET `/admin/finance/reconciliations` | `finance.reconciliation.read` | Source type/ID, statement provider/account/date filters, pagination | Reconciliation list + discrepancy status |
 | POST `/admin/finance/reconciliations` | `finance.reconciliation.create` + step-up per policy | `sourceType` + exactly one typed source ID, statement provider/account/line identity, amount/date/currency, required `referenceNote`, `Idempotency-Key` | Immutable Admin-created ReconciliationRecord; duplicate key/payload returns first result |
 | POST `/admin/finance/reconciliations/{reconciliationId}/reverse` | `finance.reconciliation.reverse` + fresh MFA step-up | `reason`, `evidenceReference`, `Idempotency-Key` | Append one full `ReconciliationReversal`; no partial reversal; original row/statement identity remains immutable and reserved |
