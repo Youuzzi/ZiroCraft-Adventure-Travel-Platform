@@ -1762,3 +1762,15 @@ Perubahan D5:
 - `214d141a922010d85e313de68e1dd3613413225e`
 
 Pemeriksaan awal juga menemukan beberapa kalimat yang perlu disederhanakan lebih lanjut agar tidak menjadi campuran istilah yang janggal. Bagian endpoint per domain pada D5 masih sangat panjang dan belum seluruhnya diperiksa. D5 belum dinyatakan selesai; nama endpoint, field, enum, permission, header, dan kode respons harus tetap persis.
+
+
+## Catatan audit bahasa dokumentasi — tahap 6 (21 Desember 2026)
+
+Pemeriksaan D6 dimulai pada arsitektur dan model pemasangan, batas instalasi, prinsip batas modul, peta kepemilikan, aturan komunikasi antardomain, pola request/transaksi, area aplikasi, serta baseline teknologi. Sejumlah uraian berbahasa Inggris telah dialihkan ke Bahasa Indonesia, misalnya arah ketergantungan, batas penyimpanan, pencadangan/pemulihan, daftar izin, pengelolaan paket, pemeriksaan kompatibilitas, dan perangkat kerja untuk menjaga mutu.
+
+Perubahan D6:
+- `d45778597d9e86427e44f85e4609a82b7895a40c`
+- `0e0d402fe349250aae69c97a8432d159a6baf513`
+- `07a530a6837119602cc13ddd75be3e9f81137da0` (pemulihan path dan nama teknis yang harus tetap persis)
+
+D6 masih dalam audit. Beberapa istilah campuran perlu penyuntingan lanjutan agar kalimatnya alami dan mudah dipahami. Seluruh bagian lanjutan, lampiran, contoh kode, nama path, dan tautan silang belum selesai diperiksa. D6 belum dinyatakan selesai.
