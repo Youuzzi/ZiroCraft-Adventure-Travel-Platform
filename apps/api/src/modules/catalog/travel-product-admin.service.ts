@@ -183,7 +183,8 @@ export class TravelProductAdminService {
         experienceCategoryIds: categories.map(row => row.experience_category_id),
         packages: packages.map(row => ({ id: row.id, code: row.code, name: row.name, isActive: row.is_active })),
       },
-      currentDraftRevision: currentDraft ? this.revisionProjection(currentDraft) : null,\n      currentDraftReviews: currentDraftReviews.map(row => ({ id: row.id, reviewedByUserId: row.reviewed_by_user_id, reviewedAt: row.reviewed_at })),
+      currentDraftRevision: currentDraft ? this.revisionProjection(currentDraft) : null,
+      currentDraftReviews: currentDraftReviews.map(row => ({ id: row.id, reviewedByUserId: row.reviewed_by_user_id, reviewedAt: row.reviewed_at })),
       publishedRevision: published ? this.revisionProjection(published) : null,
       revisions: revisions.map(row => this.revisionMetadataProjection(row)),
     };
