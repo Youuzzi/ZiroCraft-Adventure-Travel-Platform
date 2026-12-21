@@ -6,7 +6,7 @@ describe('TravelProductSnapshotBuilder', () => {
   it('creates a complete snapshot from the product source model and pins revision media', async () => {
     const media = {
       media_asset_id: '00000000-0000-4000-8000-000000000010',
-      usage_role: 'HERO',
+      usage_role: 'COVER',
       sort_order: 0,
       alt_text: 'Pemandangan gunung',
       caption: 'Area pendakian',

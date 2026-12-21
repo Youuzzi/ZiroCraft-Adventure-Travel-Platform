@@ -537,12 +537,12 @@ SEO halaman berada di PageRevision `content_snapshot`; konten TravelProduct bera
 | `product_destinations` | `travel_product_id → travel_products`, `destination_id → destinations` | PK (`travel_product_id`, `destination_id`) |
 | `product_experiences` | `travel_product_id → travel_products`, `experience_category_id → experience_categories` | PK (`travel_product_id`, `experience_category_id`) |
 | `product_media` | `travel_product_id → travel_products`, `media_asset_id → media_assets` | UNIQUE (`travel_product_id`, `media_asset_id`); partial UNIQUE (`travel_product_id`) WHERE usage_role='COVER'; CHECK role COVER/GALLERY dan `sort_order >= 0`; index (`travel_product_id`, `usage_role`, `sort_order`); hanya menjadi sumber pengeditan draft; media publik berasal dari TravelProductRevisionMedia |
-| `itinerary_variants` | `travel_product_id → travel_products`; FK komposit (`price_package_id`, `travel_product_id`) → `price_packages(id, travel_product_id)` | UNIQUE (`id`, `travel_product_id`, `price_package_id`); duration_days > 0; reusable across Departure/Meeting Point options; no FK to TravelProductRevision or published-revision immutability guard |
+| `itinerary_variants` | `travel_product_id → travel_products`; FK komposit (`price_package_id`, `travel_product_id`) → `price_packages(id, travel_product_id)` | UNIQUE (`id`, `travel_product_id`, `price_package_id`); duration_days > 0; reusable across Departure/Meeting Point options; mutable Catalog source yang diproyeksikan SnapshotBuilder ke immutable TravelProductRevision.content_snapshot; seluruh mutasi memakai Revision Coordinator dalam transaksi yang sama; public read hanya published snapshot; no direct FK to revision is required |
 | `itinerary_days` | `itinerary_variant_id → itinerary_variants` | UNIQUE (`itinerary_variant_id`, `day_number`); day_number > 0 |
 | `itinerary_items` | `itinerary_day_id → itinerary_days` | CHECK sort_order >= 0; index (`itinerary_day_id`, `sort_order`) |
-| `product_facilities` | `travel_product_id → travel_products` | CHECK boolean NOT NULL |
-| `product_requirements` | `travel_product_id → travel_products` | CHECK boolean NOT NULL |
-| `product_safety_notices` | `travel_product_id → travel_products` | CHECK severity IN ('INFO','CAUTION','WARNING','CRITICAL') |
+| `product_facilities` | `travel_product_id → travel_products` | CHECK boolean NOT NULL; CHECK sort_order >= 0 |
+| `product_requirements` | `travel_product_id → travel_products` | CHECK boolean NOT NULL; CHECK sort_order >= 0 |
+| `product_safety_notices` | `travel_product_id → travel_products` | CHECK severity IN ('INFO','CAUTION','WARNING','CRITICAL'); CHECK sort_order >= 0; V1 API/snapshot registry accepts only INFO/WARNING/CRITICAL and rejects legacy CAUTION |
 
 #### 4.4 Pricing dan scheduling
 

@@ -2336,3 +2336,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Safety notice API mengikuti allowlist snapshot yang berlaku: INFO/WARNING/CRITICAL. Nilai CAUTION yang masih diizinkan oleh legacy DB CHECK tidak dapat masuk melalui API V1 dan akan ditolak oleh snapshot registry jika ditemukan pada data lama.
 - Unit test dasar mencakup replacement Destination/ExperienceCategory, fasilitas terurut, serta penolakan severity di luar published snapshot allowlist. PostgreSQL migration/build/test CI exact head masih menunggu.
 - main tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 9.02 — CI #4211 dan sinkronisasi D4/fixture ProductMedia
+
+- CI #4211 (run ID `50867594852`) **SUCCESS** pada exact head `795ea06c7fa7e94d6603ad627dc57ac5c9074637`. PostgreSQL migration termasuk penambahan sort_order berhasil; seluruh assertion database, lint, build API/web, Finance importer, encrypted backup, typecheck, dan seluruh test workspace lulus.
+- Menyelaraskan matriks constraint D4 untuk sort_order baru dan menghapus catatan lama yang menyiratkan itinerary tidak memiliki immutable snapshot; D4 kini konsisten dengan D1/D3/D5 dan runtime Revision Coordinator.
+- Memperbaiki fixture SnapshotBuilder dari role `HERO` menjadi `COVER`, sesuai CHECK `travel_product_revision_media` dan kontrak D4/D5 (`COVER`/`GALLERY`).
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
