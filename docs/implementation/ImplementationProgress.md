@@ -217,7 +217,7 @@ Urutan berikutnya: tetapkan pemetaan teknis snapshot tetap dan media role dari k
 
 **Koreksi batas keputusan SiteConfiguration:** penelusuran riwayat keputusan Owner pada 2026-12-18 mengonfirmasi bahwa skema tingkat field, DTO/proyeksi publik, identitas/kode menu, item navigasi awal, data awal FAQ, mekanisme penyiapan awal, dan daftar izin usageRole media memang belum disetujui. Contoh logo/brand/CTA/footer/SEO yang pernah dibahas hanya ilustrasi, bukan skema yang disahkan. Tidak boleh mengasumsikan kode/nama menu atau konten awal dari frontend statis. Implementasi runtime/penyiapan awal SiteConfiguration tetap BLOCKED sampai spesifikasi teknis tersebut diajukan dan mendapat persetujuan Owner. Keputusan produk yang sudah disetujui (Header/Footer navigation terpisah, Header CTA, Footer identity/contact/social/policy links, global SEO fallback, dan publikasi melalui immutable published snapshot) tetap dipertahankan; jangan membuka ulang keputusan tersebut.
 
-### Draft technical specification SiteConfiguration — 2026-12-20
+### Draf spesifikasi teknis SiteConfiguration — 2026-12-20
 
 Draft proposal dibuat pada `docs/proposals/SiteConfigurationTechnicalSpecification.md`, commit `4fead84e3f87640bfb6e6235618a8737692b750a`. Dokumen memisahkan keputusan produk yang telah disahkan dari detail teknis yang masih memerlukan persetujuan Owner. Isinya mencakup usulan fixed `schemaVersion: 1`, capture Navigation/FAQ source ke immutable revision, lifecycle draf/pratinjau/publikasi/pembatalan publikasi, public published-only projection, media delivery gate, authorization Owner-only, acceptance tests, serta daftar keputusan terbuka.
 
@@ -873,7 +873,7 @@ D8 SecuritySpecification telah ditinjau dan tidak diubah: kontrak autentikasi, o
 - D5 dan D10 kini menetapkan kontrak baca beserta kriteria penerimaannya; tidak ada route publik yang mengekspos draft exclusions.
 - SHA branch pada saat pembaruan tracker ini adalah `65eb55363ff699275c0487f595444fa5bc16fc23`. PR #177 tetap OPEN/DRAFT dengan base `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; branch tercatat 221 commit di depan dan 0 di belakang pada pemeriksaan tersebut. Belum terlihat workflow run/status untuk SHA terkait; CI dan validasi runtime masih menunggu.
 
-### 8.19 Pemeriksaan ulang alur draft/publikasi TravelProduct (2026-12-21)
+### 8.19 Pemeriksaan ulang alur draf/publikasi TravelProduct (2026-12-21)
 
 - D1–D10 kanonis diperiksa ulang pada branch saat ini dengan membandingkannya terhadap baseline `main` yang tercatat dan implementasi terbaru. D3 menetapkan kepemilikan TravelProduct/`TravelProductRevision` immutable serta exclusions per paket dalam snapshot terbitan; D4 menetapkan pointer revision dan pemisahan data sumber/terbitan; D5 §4.2–4.4 menetapkan kontrak create/list/detail/draf/pratinjau/publikasi/pembatalan publikasi dan bentuk snapshot kanonis; D5 §5.2.1 menetapkan bahwa hanya exclusions aktif yang disertakan serta normalisasi `[]` untuk revision lama; D10 memuat kriteria penerimaan publikasi dan isolasi data publik. Tidak ditemukan keputusan Owner yang belum tercakup dalam kontrak tersebut, dan tidak ada dokumen induk kanonis yang diubah dalam pemeriksaan ini.
 - Kesenjangan implementasi diverifikasi pada SHA branch `0794efccfc96a30974d4b94e048a106c789a7147`: Catalog saat ini memiliki pengelolaan sumber Destination/ExperienceCategory, endpoint Pricing, serta endpoint daftar/detail TravelProduct publik. Belum tersedia Admin controller/service TravelProduct untuk pembuatan produk, penyimpanan draft revision, preview, publish, atau unpublish; route pengelolaan relasi produk sesuai D5 §4.3 juga belum tersedia; dan belum ada snapshot builder transaksional dari tabel sumber ke revision. Registry saat ini hanya memvalidasi kandidat snapshot terbitan dan menormalkan snapshot lama yang tidak memiliki exclusions; registry belum merakit snapshot dari tabel sumber atau membuat/menerbitkan revision.
@@ -882,7 +882,7 @@ D8 SecuritySpecification telah ditinjau dan tidak diubah: kontrak autentikasi, o
 - Tahap implementasi berikutnya: tambahkan lifecycle Admin TravelProduct sesuai kontrak D5 dan snapshot builder transaksional, termasuk exclusions aktif dengan urutan deterministik `sortOrder, id` serta array kosong eksplisit; pertahankan revision/asosiasi media immutable dan published pointer yang sudah ada bila validasi gagal; lalu tambahkan pengujian publikasi berbasis PostgreSQL dan pengujian isolasi draft dari endpoint publik. Jangan menyatakan publikasi Catalog atau PackageExclusion selesai menyeluruh sebelum pengujian tersebut dan CI untuk SHA yang tepat berhasil.
 - PR #177 tetap OPEN/DRAFT terhadap `main`; SHA yang diperiksa adalah `0794efccfc96a30974d4b94e048a106c789a7147`, dengan base SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`. Tidak ada perubahan yang dilakukan pada `main`.
 
-### 8.20 Acuan implementasi lifecycle dan pemeriksaan prasyarat (2026-12-21)
+### 8.20 Acuan implementasi siklus hidup dan pemeriksaan prasyarat (2026-12-21)
 
 - Setelah pembetulan bahasa dokumentasi, pola lifecycle CMS Page ditinjau sebagai acuan implementasi yang sudah berjalan: transaksi dengan row lock, revision baru yang immutable, optimistic concurrency berbasis revision ID, preview privat/no-store, validasi media saat publish, penggantian published pointer secara atomik, audit, serta pengujian integrasi PostgreSQL.
 - Pola CMS tidak akan disalin mentah. Catalog memiliki bentuk snapshot dan sumber relasi berbeda; implementasi TravelProduct harus membangun proyeksi dari tabel sumber Catalog/Pricing dalam transaksi publish sesuai D5 §4.2–4.3, bukan menerima salinan relasi/harga dari client.
@@ -891,7 +891,7 @@ D8 SecuritySpecification telah ditinjau dan tidak diubah: kontrak autentikasi, o
 - Dokumen yang diubah pada pembetulan bahasa: bagian PackageExclusion di D5 dan bagian §8.16–§8.19 tracker. Isi penjelasan menggunakan bahasa Indonesia; identifier kode, nama model/tabel, endpoint, permission, field, dan istilah teknis dipertahankan. D10 tidak diubah karena bagian kriteria terkait sudah berbahasa Indonesia.
 - PR #177 tetap OPEN/DRAFT dan `main` tidak diubah. Pemeriksaan commit setelah pembetulan bahasa belum menunjukkan workflow run atau commit status; CI belum dapat dinyatakan lulus.
 
-### 8.21 Audit dua jalur — baseline `main` dan remediation PR #177 — 2026-12-21
+### 8.21 Audit dua jalur — baseline `main` dan perbaikan PR #177 — 2026-12-21
 
 **Cakupan pemeriksaan awal:** membandingkan baseline `main` dan branch `remediation/audit-findings-2026-12-20` secara terpisah; memeriksa D1–D10, tracker, inventaris modul/API/migration/test, source Catalog/Pricing, PaymentAttempt, Scheduling, Finance Expense, CMS, serta integrasi frontend publik/Admin. Audit source dan kontrak lintas-modul masih berlangsung. Belum ada source code atau dokumen induk yang diubah pada tahap audit ini; `main` tetap tidak disentuh.
 
@@ -900,7 +900,7 @@ D8 SecuritySpecification telah ditinjau dan tidak diubah: kontrak autentikasi, o
 | `main` | `b4b26ac023c11c96de0d6565685a3d6bc07a19b8` | Run #50621065442 — SUCCESS | Baseline terverifikasi |
 | PR #177 | `eb51bef74fa03684b59fff481262d7ef3e073591` | Run #50754374900 — FAILURE | Masih DRAFT; build API berhenti pada TypeScript TS2551 di `catalog-pricing.service.ts:520`: `parent.updatedAt` tidak tersedia pada `PackageRow`; field yang ada adalah `updated_at` |
 
-#### Temuan source dan kontrak yang sudah terverifikasi
+#### Temuan kode sumber dan kontrak yang sudah terverifikasi
 
 1. **Catalog/TravelProduct:** public read TravelProduct sudah ada di PR, tetapi lifecycle Admin create/draf/pratinjau/publikasi/pembatalan publikasi dan builder snapshot sumber-ke-revision belum ditemukan. Relasi produk pada D5 §4.3 belum memiliki endpoint runtime.
 2. **Pricing:** endpoint PackageInclusion yang ditetapkan D5 §5.2 belum ada di controller/service. GET/POST PricePackage menggunakan route yang berbeda dari D5 §5.1. PackageExclusion GET/PUT tersedia, tetapi build terhalang TS2551 di atas. Validasi query `isActive` pada `listAddOns` melempar `Error` biasa dan perlu diubah menjadi error HTTP input yang sesuai.
@@ -922,7 +922,7 @@ D8 SecuritySpecification telah ditinjau dan tidak diubah: kontrak autentikasi, o
 
 **Batas status:** seluruh butir di atas merupakan temuan audit awal, bukan klaim bahwa audit dua jalur sudah selesai. Tidak ada gap yang dinyatakan FIXED hanya berdasarkan dokumentasi atau keberadaan migration. Setelah audit lintas-modul selesai, seluruh gap akan dipisahkan menjadi gap baseline `main`, gap PR yang belum tertutup, perubahan PR yang sudah memenuhi kontrak, serta regresi/perbedaan baru. Perbaikan source dilakukan terkonsolidasi pada branch PR; perubahan D1–D10 menunggu rekonsiliasi/keputusan Owner bila menyentuh kontrak kanonis. Setiap verifikasi CI berikutnya harus merujuk SHA tepat yang diuji.
 
-### 8.22 Audit lanjutan — Booking, CMS, Finance, Team, dan UX frontend — 2026-12-21
+### 8.22 Audit lanjutan — Booking, CMS, Finance, Tim, dan UX frontend — 2026-12-21
 
 Pemeriksaan lanjutan terhadap source frontend dan kontrak D5/D7/D8/D10 menambahkan temuan berikut. Status masih AUDIT; belum ada source fix pada tahap ini.
 
@@ -966,7 +966,7 @@ Temuan lintas-check:
 
 **Klasifikasi:** temuan RBAC prioritas tinggi. Sebelum dianggap sebagai blocker final untuk setiap endpoint, cocokkan semua permission code controller dengan row `permissions` dan mapping OWNER/ADMIN, lalu tambahkan migration role-grant yang eksplisit sesuai D8 dan keputusan Admin operasional. Jangan memberi wildcard atau bypass Owner; gunakan mapping granular yang sudah disetujui. Pemeriksaan ini belum mengubah migration/source.
 
-### 8.25 Matriks controller → permission → provisioning — 2026-12-21
+### 8.25 Matriks controller → permission → penyiapan akun — 2026-12-21
 
 Pemeriksaan controller API branch dilanjutkan dengan membandingkan seluruh decorator `RequirePermissions` pada 28 controller terhadap permission insert dan grant pada 49 migration.
 
@@ -994,7 +994,7 @@ D8 juga mencantumkan permission target untuk Booking, Payment normal, Refund nor
 **Klasifikasi:** RBAC controller coverage belum lengkap. Jangan menyimpulkan endpoint terlindungi dengan benar hanya karena decorator `RequirePermissions` ada; harus dibuktikan bahwa permission row, role grant, dan test allow/deny tersedia.
 
 
-### 8.26 Keterlacakan dua jalur — inventaris repo, route, migration, dan test — 2026-12-21
+### 8.26 Keterlacakan dua jalur — inventaris repositori, route, migration, dan pengujian — 2026-12-21
 
 Pemeriksaan dilakukan pada baseline `main` SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8` dan branch PR SHA `22ecea185441b97b23796ee5554f566401161acf`. Compare GitHub menunjukkan branch PR tepat 231 commit di depan dan 0 commit di belakang baseline; perubahan belum masuk ke `main`.
 
@@ -1034,7 +1034,7 @@ Daftar route halaman publik/Admin yang terdeteksi sama antara `main` dan PR. Art
 4. **Pemisahan implementasi dan keputusan:** D9 tidak berubah meski branch menambah runtime Expense, Pricing, Scheduling, dan PaymentAttempt. Perlu cek isi D9 terhadap kontrak runtime yang benar-benar berubah. Bila hanya status implementasi yang berubah, status tetap berada di tracker; D9 hanya diubah jika kontrak operasional kanonis memang tidak sesuai.
 5. **Tidak ada bukti route baru untuk checkout:** halaman `/booking` dan `/booking/[reference]` tetap route yang sama dan belum memiliki integrasi checkout. Perubahan API di Catalog belum menghasilkan workflow pemesanan end-to-end.
 
-#### CI exact-head
+#### CI pada head yang tepat
 
 CI #50757930566 untuk PR head `22ecea185441b97b23796ee5554f566401161acf` selesai **FAILURE**. Prisma validation/generation, seluruh migration PostgreSQL 18.7, schema assertions, seluruh SQL behavior checks yang dijalankan, dan Rush lint berhasil. `rush build --to @zirocraft/travel-api` gagal pada `apps/api/src/modules/catalog/catalog-pricing.service.ts:520`: `parent.updatedAt` tidak tersedia pada `PackageRow`; field yang didefinisikan adalah `updated_at`. Build web, typecheck, dan Rush test dilewati akibat kegagalan build. Tidak boleh menyatakan CI berhasil untuk SHA ini.
 
@@ -1089,7 +1089,7 @@ Pemeriksaan ulang isi lengkap D1–D10 pada baseline dan branch mengonfirmasi ba
 **Batas status:** belum ada terjemahan atau edit D1–D10 pada tahap audit ini. Setelah daftar final gap dua jalur lengkap, perubahan dokumen kanonis akan dipisahkan dari status tracker. Fakta historis pada D4/D8 tidak boleh ditulis ulang seolah-olah merupakan status saat ini.
 
 
-### 8.29 Inventaris service dan batas lifecycle domain — 2026-12-21
+### 8.29 Inventaris service dan batas siklus hidup domain — 2026-12-21
 
 Recursive source inventory pada kedua SHA menunjukkan:
 
@@ -1121,7 +1121,7 @@ Temuan ini memperjelas perbedaan antara persistence dan workflow:
 Audit keterlacakan belum ditutup. Tahap yang masih harus diselesaikan sebelum daftar final: rekonsiliasi seluruh permission decorator terhadap migration/grant dan negative test; pemetaan D1–D10 terhadap service/use case serta schema constraints untuk domain Booking, Payment, Refund, Scheduling, Operations, CMS, Finance, Identity, dan Media; pemeriksaan setiap acceptance D10 terhadap test file yang benar-benar membuktikan behavior; serta klasifikasi semua temuan terhadap baseline `main` atau perubahan PR. Tidak ada perubahan D1–D10 maupun source pada tahap ini.
 
 
-### 8.31 Audit lengkap permission route terhadap role grant dan test — 2026-12-21
+### 8.31 Audit lengkap permission route terhadap grant role dan pengujian — 2026-12-21
 
 Pemeriksaan seluruh controller aktual pada branch PR menunjukkan bahwa `PermissionsGuard` menerapkan pemeriksaan ketat: setiap permission pada decorator harus terdapat pada `request.auth.permissions`; tidak ada Owner bypass. `AuthService.authenticateSession()` mengambil permission hanya melalui join `user_roles → role_permissions → permissions`. Karena itu permission decorator tanpa permission row dan grant yang sesuai akan menghasilkan 403, termasuk untuk OWNER.
 
@@ -1189,7 +1189,7 @@ Pemeriksaan langsung D4, `schema.prisma`, dan migration `20261221120000_payment_
 Tidak ada perubahan pada schema, migration, API, atau D4 pada tahap audit ini.
 
 
-### 8.33 Pemetaan D10 terhadap bukti test aktual — 2026-12-21
+### 8.33 Pemetaan D10 terhadap bukti pengujian aktual — 2026-12-21
 
 D10 memiliki cakupan acceptance yang luas dan cukup rinci, termasuk Booking/checkout, Midtrans PaymentAttempt, refund, RBAC, Finance, Scheduling/capacity, Operations, CMS/Catalog, media, serta frontend. Audit ini membedakan **skenario yang ditulis di D10** dari **test yang benar-benar tersedia di source**.
 
@@ -1227,9 +1227,9 @@ D10 memiliki cakupan acceptance yang luas dan cukup rinci, termasuk Booking/chec
 **Klasifikasi:** D10 cukup rinci sebagai kontrak, tetapi coverage implementasi/test tertinggal pada workflow utama. File test yang tersedia tidak boleh dipakai sebagai klaim bahwa domain lengkap. Tidak ada test baru atau perubahan source pada tahap audit.
 
 
-### 8.34 Verifikasi D7/D9 terhadap source frontend dan runtime operasional — 2026-12-21
+### 8.34 Verifikasi D7/D9 terhadap kode sumber frontend dan runtime operasional — 2026-12-21
 
-#### D7 — source frontend aktual
+#### D7 — kode sumber frontend aktual
 
 1. `public-site-header.tsx` memiliki state `menuOpen`, tombol MENU, dan mobile navigation berbentuk dialog/panel. Ini bertentangan langsung dengan D7 §13.5.1 yang menetapkan pengalaman mobile terpisah dan tidak menggunakan hamburger/drawer. Desktop navigation flat masih sesuai dengan keputusan tanpa mega menu/submenu.
 2. `dashboard/[section]/page.tsx` mengarahkan beberapa section ke view Catalog source, Departure read, Expense, Homepage/CMS; section lain jatuh ke `DashboardPreviewTable` dengan data preview. Dashboard page sendiri menyatakan Booking/checkout/Payment/Refund masih nonaktif. Ini konsisten dengan gap runtime yang sudah ditemukan dan bukan bukti Admin workspace lengkap.
@@ -1256,7 +1256,7 @@ D10 memiliki cakupan acceptance yang luas dan cukup rinci, termasuk Booking/chec
 
 Audit source, schema, migration, controller/permission, frontend route/component, service, test, dan runtime telah menghasilkan klasifikasi sementara berikut. Klasifikasi ini memisahkan fakta pada baseline dari hasil PR; belum menjadi izin untuk melakukan remediation sebelum daftar final dan keputusan dokumentasi disetujui.
 
-#### A. Gap bawaan `main` yang masih terbuka pada PR
+#### A. Kesenjangan bawaan `main` yang masih terbuka pada PR
 
 - Alur Booking checkout menyeluruh, PaymentAttempt/Midtrans normal, Refund normal, serta integrasi transaksi lintas domain belum tersedia sebagai controller/service runtime pada baseline maupun PR.
 - Scheduling mutation, capacity allocation/reschedule/operator cancellation, TripExecution/checklist, dan Departure History lifecycle runtime belum lengkap; beberapa schema/SQL/integration artifacts sudah ada.
@@ -1267,7 +1267,7 @@ Audit source, schema, migration, controller/permission, frontend route/component
 - D1–D10 masih mengandung prosa nonteknis berbahasa Inggris/campuran; standardisasi bahasa Indonesia belum dilakukan.
 - D1/D2 belum menyebut eksplisit pengecualian kolaborasi public figure/influencer yang sebelumnya sudah disetujui sebagai di luar V1.
 
-#### B. Gap yang telah ditangani sebagian oleh PR, tetapi belum selesai
+#### B. Kesenjangan yang telah ditangani sebagian oleh PR, tetapi belum selesai
 
 - Catalog/Pricing source, Product public read, PricePackage/tier, Meeting Point/Add-on mapping, PackageExclusion, Expense read/create, Scheduling Departure read, dan PaymentAttempt persistence ditambahkan.
 - CMS Navigation/FAQ/Gallery dan SiteConfiguration backend tersedia/bertambah; CMS Page/Team Member/media lifecycle memiliki sejumlah test dan guard.
@@ -1275,7 +1275,7 @@ Audit source, schema, migration, controller/permission, frontend route/component
 - Test SQL dan service untuk schema, CMS, media, payment exception, refund payout exception, finance adjustment/reconciliation, crew, expense, dan PaymentAttempt bertambah.
 - Penambahan tersebut belum menyelesaikan UI, lifecycle runtime, route authorization, atau acceptance end-to-end pada semua domain.
 
-#### C. Ketidaksesuaian atau blocker khusus branch PR
+#### C. Ketidaksesuaian atau penghambat khusus branch PR
 
 - CI source head terakhir yang diuji (`22ecea1`) gagal API build karena `parent.updatedAt` vs `PackageRow.updated_at`; head PR terkini memiliki run CI queued.
 - Permission row/grant tidak lengkap untuk Finance Expense void, Finance Adjustment/Reconciliation, Payment Exception, Refund Payout Exception, Crew/Roster, dan Identity Invitation. PermissionsGuard default-deny tanpa Owner bypass sehingga route terkait akan 403 untuk Owner maupun Admin.
@@ -1285,7 +1285,7 @@ Audit source, schema, migration, controller/permission, frontend route/component
 - `/booking` masih placeholder kontak dan `/booking/[reference]` belum menggunakan reference untuk mengambil Booking.
 - D7 mobile nav bertentangan dengan source; Product Workspace Review UX belum tersedia.
 
-#### D. Dokumen kanonis yang perlu rekonsiliasi setelah audit
+#### D. Dokumen kanonis yang perlu direkonsiliasi setelah audit
 
 - **D1:** tambahkan pengecualian public figure/influencer ke daftar scope/bukan sasaran V1; jangan membuat domain atau fitur baru.
 - **D2:** tambahkan batas bisnis yang konsisten bila dibutuhkan untuk mencegah penawaran/kolaborasi tersebut dianggap bagian dari layanan V1.
@@ -1318,9 +1318,9 @@ PR #177 head `68d8a051df53bb50206dda861d36ddd35b20fd52`, base `b4b26ac023c11c96d
 - Temuan utama D1–D10 sudah dipetakan pada §8.26–§8.35. Status audit: pemeriksaan keterlacakan utama selesai pada tingkat inventaris dan traceability, daftar final gap dua jalur dapat disusun. Sebelum remediation, Owner perlu meninjau ketidaksesuaian kontrak D4 Payment provider/FK dan D5 Expense DTO/PackageInclusion/TravelProduct, serta menyetujui penempatan catatan pengecualian public figure/influencer pada D1/D2. Tidak ada keputusan baru yang diasumsikan.
 
 
-### 8.37 Daftar final remediasi dua jalur dan urutan pengerjaan — 2026-12-21
+### 8.37 Daftar akhir perbaikan dua jalur dan urutan pengerjaan — 2026-12-21
 
-#### A. Gap baseline main yang wajib ditutup untuk NUN ADVENTURE V1
+#### A. Kesenjangan baseline main yang wajib ditutup untuk NUN ADVENTURE V1
 
 Daftar ini mengacu pada baseline main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8 dan hasil perbandingan sampai head PR yang tercatat saat audit. Ini adalah gap baseline, bukan seluruhnya regresi PR.
 
@@ -1345,7 +1345,7 @@ Perubahan berikut merupakan fondasi bernilai dan tidak boleh dihapus hanya karen
 - Migrasi dan pengujian perilaku PostgreSQL yang menegakkan constraint, immutability, isolation, dan concurrency.
 - Perbaikan CI workflow dan dokumentasi monorepo selama tidak mengurangi kontrol atau acceptance.
 
-#### C. Pekerjaan PR yang masih parsial
+#### C. Pekerjaan PR yang masih sebagian
 
 - Catalog/Pricing: PackageInclusion API, TravelProduct Admin lifecycle, snapshot builder, quote, preview/publish, serta UI belum lengkap.
 - Scheduling: Departure read tersedia, tetapi mutation, capacity, availability, reschedule, dan pembatalan belum lengkap.
@@ -1358,7 +1358,7 @@ Perubahan berikut merupakan fondasi bernilai dan tidak boleh dihapus hanya karen
 - Frontend: API publik integration dan error/empty-state handling belum selesai; jumlah route yang sama tidak menunjukkan workflow sudah terhubung.
 - Test: unit/SQL/PostgreSQL tests bertambah, tetapi belum membuktikan seluruh HTTP guard/permission/CSRF, browser workflow, responsive, dan accessibility.
 
-#### D. Ketidaksesuaian atau regresi khusus branch PR
+#### D. Ketidaksesuaian atau kemunduran khusus branch PR
 
 1. **CI blocker pada exact head f32b1051c1ffbf26ed7e2f4d713f96e475d14405.** Run #50761774255 berstatus FAILURE. PostgreSQL migration, schema assertions, preflight/behavior checks, dan Rush lint berhasil; Build API and database dependency graph gagal. Web build, trusted Finance importer/backup runtime, typecheck, dan Rush tests dilewati. Root cause harus diambil dari log build, diperbaiki, lalu seluruh langkah lanjutan dijalankan ulang pada SHA baru.
 2. **RBAC provisioning:** permission row/grant belum lengkap untuk Finance Adjustment/Reconciliation/Expense void, Payment Exception, Refund Payout Exception, Crew/Roster, serta Identity Invitation. PermissionsGuard default-deny dan tidak ada Owner bypass; setiap controller harus dipetakan ke permission row, Owner/Admin grant, dan positive/negative HTTP tests. Jangan memakai wildcard atau bypass.
@@ -1387,7 +1387,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - **Seluruh D1–D10:** narasi, penjelasan, persyaratan, dan acceptance menggunakan bahasa Indonesia. Pertahankan identifier, nama endpoint, class, field, permission, enum/status, SQL, dan istilah teknis baku dalam bahasa Inggris. Jangan melakukan terjemahan massal yang mengubah makna atau menghapus catatan historis.
 - **D3/D6:** tidak perlu menyalin status implementasi ke dokumen domain/arsitektur; status aktual tetap hanya di tracker.
 
-#### F. Urutan remediasi dan acceptance gate
+#### F. Urutan perbaikan dan gerbang penerimaan
 
 **Tahap 0 — Baseline dan CI**
 - Kunci baseline main dan head PR; pastikan branch tetap fast-forward dari main dan tidak ada perubahan langsung ke main.
