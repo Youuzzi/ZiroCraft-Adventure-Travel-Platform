@@ -68,7 +68,7 @@ describe('TravelProductSnapshotBuilder', () => {
         templateVersion: 1,
         content: { title: '', description: 'Deskripsi produk' },
       },
-    )).rejects.toThrow('TRAVEL_PRODUCT_TITLE_INVALID');
+    )).rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_TITLE_INVALID' } });
     expect(executeRawUnsafe).not.toHaveBeenCalled();
   });
 });

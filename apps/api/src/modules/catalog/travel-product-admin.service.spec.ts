@@ -35,6 +35,7 @@ describe('TravelProductAdminService', () => {
         .mockResolvedValueOnce([productRow])
         .mockResolvedValueOnce([revisionRow])
         .mockResolvedValueOnce([revisionRow])
+        .mockResolvedValueOnce([revisionRow])
         .mockResolvedValueOnce([updatedProduct]),
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
