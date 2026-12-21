@@ -193,10 +193,11 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
               AND lease_owner = ${this.workerId} AND lease_until > NOW()
           `;
           if (released !== 1) return;
-          await tx.$executeRaw`
+          const deliveryCancelled = await tx.$executeRaw`
             UPDATE notification_deliveries SET status = 'CANCELLED', updated_at = NOW()
             WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
           `;
+          if (deliveryCancelled !== 1) throw new Error('DELIVERY_STATE_CONFLICT');
           await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
               notification_delivery_id, attempt_number, status, error_code, attempted_at
@@ -240,11 +241,12 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
             AND lease_owner = ${this.workerId} AND lease_until > NOW()
         `;
         if (completed !== 1) return;
-        await tx.$executeRaw`
+        const deliveryUpdated = await tx.$executeRaw`
           UPDATE notification_deliveries SET status = 'DELIVERED',
             provider_reference = ${providerReference}, delivered_at = NOW(), updated_at = NOW()
           WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
         `;
+        if (deliveryUpdated !== 1) throw new Error('DELIVERY_STATE_CONFLICT');
         await tx.$executeRaw`
           INSERT INTO notification_delivery_attempts (
             notification_delivery_id, attempt_number, status, provider_reference, attempted_at
@@ -268,10 +270,11 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         `;
         if (released !== 1) return;
         if (deliveryId) {
-          await tx.$executeRaw`
+          const deliveryUpdated = await tx.$executeRaw`
             UPDATE notification_deliveries SET status = ${deadLetter ? 'FAILED' : 'RETRY_WAIT'}, updated_at = NOW()
             WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
           `;
+          if (deliveryUpdated !== 1) throw new Error('DELIVERY_STATE_CONFLICT');
           await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
               notification_delivery_id, attempt_number, status, error_code, attempted_at, next_attempt_at
