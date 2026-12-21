@@ -1,6 +1,6 @@
 # Arsitektur Sistem ZiroCraft Adventure Travel Platform
 
-> Dokumen induk arsitektur backend ZiroCraft V1. Dokumen ini menetapkan bentuk sistem, batas modul, arah ketergantungan, pola implementasi, teknologi utama, dan batas area aplikasi. Detail aggregate/status dimiliki [Model Domain](../domain/DomainModel.md); skema fisik [Database Schema](../database/DatabaseSchema.md); route/DTO [Kontrak API](../api/APIContracts.md); kebijakan keamanan [Spesifikasi Keamanan](../security/SecuritySpecification.md); runtime/pemasangan [Operasional Runtime](../runtime/RuntimeOperations.md); kriteria penerimaan/bukti rilis [Pengujian dan Rilis](../pengujian/TestingAndRelease.md).
+> Dokumen induk arsitektur backend ZiroCraft V1. Dokumen ini menetapkan bentuk sistem, batas modul, arah ketergantungan, pola implementasi, teknologi utama, dan batas area aplikasi. Detail aggregate/status dimiliki [Model Domain](../domain/DomainModel.md); skema fisik [Database Schema](../database/DatabaseSchema.md); route/DTO [Kontrak API](../api/APIContracts.md); kebijakan keamanan [Spesifikasi Keamanan](../security/SecuritySpecification.md); runtime/pemasangan [Operasional Runtime](../runtime/RuntimeOperations.md); kriteria penerimaan/bukti rilis [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
 ## 1. Gaya arsitektur dan model pemasangan
 
@@ -68,7 +68,7 @@ CMS TeamMemberProfile, CrewProfile/CrewRoster, dan Identity User adalah tiga kon
 - Identity and Access memutuskan autentikasi/otorisasi; aturan bisnis domain tetap memiliki aturan bisnisnya sendiri.
 - Notification/Outbox menangani efek samping setelah commit. Provider call/email tidak dijalankan saat penguncian transaksi utama masih terbuka.
 
-Rincian antarmuka aplikasi, port perintah/kueri, dan orkestrasi lintas domain berada pada [Kontrak Integrasi Antar Modul Backend V1](./SystemArchitecture.md). Katalog use case stabil berada pada [Katalog Use Case Backend V1](./SystemArchitecture.md); batas transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md), runtime Outbox/worker [Operasional Runtime](../runtime/RuntimeOperations.md), dan kriteria penerimaan/bukti rilis [Pengujian dan Rilis](../pengujian/TestingAndRelease.md).
+Rincian antarmuka aplikasi, port perintah/kueri, dan orkestrasi lintas domain berada pada [Kontrak Integrasi Antar Modul Backend V1](./SystemArchitecture.md). Katalog use case stabil berada pada [Katalog Use Case Backend V1](./SystemArchitecture.md); batas transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md), runtime Outbox/worker [Operasional Runtime](../runtime/RuntimeOperations.md), dan kriteria penerimaan/bukti rilis [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
 ## 5. Pola permintaan dan transaksi
 
@@ -196,15 +196,15 @@ packages/
  configuration/
  contracts/
  database/
- pengujian/
+ testing/
 ```
 
 - `apps/api` adalah composition root aplikasi NestJS.
 - Domain modules berada di dalam aplikasi API pada fase modular monolith.
-- `packages/database` memuat Prisma schema, migrasis, client, dan akses database yang disetujui.
+- `packages/database` memuat Prisma schema, migrations, client, dan akses database yang disetujui.
 - Shared packages hanya dibuat untuk kontrak/komponen yang benar-benar digunakan lintas modul.
 - Prisma hanya diakses melalui infrastructure/repository boundary; application/domain code tidak bergantung pada HTTP permintaan atau detail Prisma.
-- Tidak semua module target harus dibuat bersamaan; implementasi mengikuti dependency nyata dan gerbang [Pengujian dan Rilis](../pengujian/TestingAndRelease.md) setelah Docs-First disetujui.
+- Tidak semua module target harus dibuat bersamaan; implementasi mengikuti dependency nyata dan gerbang [Pengujian dan Rilis](../testing/TestingAndRelease.md) setelah Docs-First disetujui.
 
 ## 9. Batas klaim implementasi dan release
 
@@ -212,9 +212,9 @@ Dokumen arsitektur ini menetapkan target sistem dan batas teknis. Keberadaan mod
 
 - Keberadaan Prisma model/migrasi tidak membuktikan use case aplikasi, controller, API contract, authorization, frontend, atau production alur kerja sudah tersedia.
 - Subset runtime pada suatu domain tidak menjadikan seluruh domain implemented.
-- Setiap capability harus memiliki acceptance dan jenis evidence yang diwajibkan pada [Pengujian dan Rilis](../pengujian/TestingAndRelease.md); exact source/test/CI evidence dan hasil environment dicatat pada `ImplementationProgress.md`.
+- Setiap capability harus memiliki acceptance dan jenis evidence yang diwajibkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md); exact source/test/CI evidence dan hasil environment dicatat pada `ImplementationProgress.md`.
 - Runtime/deployment readiness, worker identities, storage/provider behavior, backup/restore, monitoring, dan incident runbook menjadi owner [Operasional Runtime](../runtime/RuntimeOperations.md).
-- Katalog pengujian, kriteria penerimaan, gerbang rilis, risiko tersisa, dan bukti sign-off menjadi milik [Pengujian dan Rilis](../pengujian/TestingAndRelease.md).
+- Katalog pengujian, kriteria penerimaan, gerbang rilis, risiko tersisa, dan bukti sign-off menjadi milik [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 - Status PR, commit SHA, CI run, module checkbox, dan verification date yang berubah disimpan hanya pada tracker `ImplementationProgress.md`.
 
 ## 10. Dokumen induk terkait
@@ -482,7 +482,7 @@ Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/applic
 
 ### 5. Batas transaksi dan kepemilikan urutan lock
 
-Batas transaksi kanonis, urutan lock, isolation, concurrency, retry, dan rollback dimiliki [Model Domain](../domain/DomainModel.md). Bagian ini hanya menetapkan application port dan orkestrasi lintas modul; tidak boleh menerbitkan daftar lock order kedua. Orkestrasi baru yang mengubah kepemilikan lock harus lebih dahulu ditinjau pada [Model Domain](../domain/DomainModel.md) dan ditambahkan ke kriteria penerimaan pada [Pengujian dan Rilis](../pengujian/TestingAndRelease.md).
+Batas transaksi kanonis, urutan lock, isolation, concurrency, retry, dan rollback dimiliki [Model Domain](../domain/DomainModel.md). Bagian ini hanya menetapkan application port dan orkestrasi lintas modul; tidak boleh menerbitkan daftar lock order kedua. Orkestrasi baru yang mengubah kepemilikan lock harus lebih dahulu ditinjau pada [Model Domain](../domain/DomainModel.md) dan ditambahkan ke kriteria penerimaan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 ### 6. Envelope event Outbox
 
 Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi:
@@ -567,11 +567,11 @@ Korelasi lintas permintaan/event, structured logging, metrics, tracing, redactio
 
 ### 10. Kepemilikan acceptance integrasi
 
-Pengujian rollback lintas modul, konteks transaksi, concurrency, Outbox delivery, provider failure, authorization-negative, dan event redaction dimiliki [Pengujian dan Rilis](../pengujian/TestingAndRelease.md). Lampiran ini hanya menunjukkan batas interaksi yang harus diuji; tidak memelihara katalog test kedua.
+Pengujian rollback lintas modul, konteks transaksi, concurrency, Outbox delivery, provider failure, authorization-negative, dan event redaction dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Lampiran ini hanya menunjukkan batas interaksi yang harus diuji; tidak memelihara katalog test kedua.
 
 ### 11. Kepemilikan dependency dan aktivasi
 
-Kepemilikan modul dan arah ketergantungan ditetapkan oleh [Arsitektur Sistem](./SystemArchitecture.md). Workflow bisnis dimiliki [Aturan Bisnis](../business/BusinessRules.md); capability/status API dimiliki [Kontrak API](../api/APIContracts.md); security gate dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md); aktivasi provider/worker/environment dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); acceptance dan release gate dimiliki [Pengujian dan Rilis](../pengujian/TestingAndRelease.md). Bagian ini hanya menetapkan application port dan perilaku orkestrasi, bukan daftar readiness atau tracker implementasi kedua.
+Kepemilikan modul dan arah ketergantungan ditetapkan oleh [Arsitektur Sistem](./SystemArchitecture.md). Workflow bisnis dimiliki [Aturan Bisnis](../business/BusinessRules.md); capability/status API dimiliki [Kontrak API](../api/APIContracts.md); security gate dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md); aktivasi provider/worker/environment dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); acceptance dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Bagian ini hanya menetapkan application port dan perilaku orkestrasi, bukan daftar readiness atau tracker implementasi kedua.
 ### 12. Kepemilikan lifecycle MediaAsset
 
 Purpose MediaAsset, upload/claim, scan, delivery, cleanup, retention, Legal Hold, Finance archive, lock order, dan lifecycle worker/Outbox ditetapkan oleh [Operasional Runtime](../runtime/RuntimeOperations.md), sedangkan constraint purpose/association/DDL dimiliki [Database Schema](../database/DatabaseSchema.md). Bagian ini tidak menggandakan API atau tahapan worker Media; domain lintas modul menggunakan typed Media application port yang dijelaskan pada [Kontrak Integrasi Antar Modul](./SystemArchitecture.md#kontrak-integrasi-antar-modul).
@@ -703,7 +703,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | Menjadwalkan ulang Booking | Admin; pelanggan menyampaikan permintaan melalui kanal resmi | Booking mengubah pointer Departure miliknya dan memanggil Scheduling reserve/release CapacityAllocation command ports dalam konteks transaksi yang sama | Booking tidak menulis tabel Scheduling; allocation source dipertahankan jika target gagal; status peserta CANCELLED/FORFEITED tidak direaktivasi dan capacity snapshot dipertahankan; CUSTOMER_REQUEST wajib Departure PUBLISHED + H-7; OPERATOR_CANCELLATION hanya event/resolution sah; one-time limit berlaku bersama | Race kursi terakhir, source-mode guard, rollback, module kepemilikan |
 | Memfinalisasi snapshot Booking | Booking application service | Menyimpan snapshot harga, terms, itinerary, Meeting Point, dan policy | Perubahan data master tidak mengubah Booking yang sudah ada | Immutability snapshot |
 | Menerbitkan dan memvalidasi akses Booker setelah checkout | Public; checkout context valid untuk create/replay idempotent | Membuat/merotasi `PublicBookingAccessGrant` dan mengirim cookie host-only setelah Booking standar berhasil commit (Offer acceptance adalah legacy/deferred) | Token 256-bit hanya disimpan sebagai hash; scope satu Booking; tidak membuka PII peserta; kehilangan cookie ditangani melalui kanal resmi NUN, bukan OTP/link | Cookie hilang/tidak cocok/expired/revoked, replay idempotent, dua permintaan bersamaan, akses lintas Booking ditolak, cookie tidak masuk log |
-| Membaca Request/Offer Private Trip dan memverifikasi akses penerima (legacy/deferred) | Tidak aktif pada NUN V1 | Tidak ada route/customer UI; hanya referensi persistence historis | `offerCode` hanya locator, bukan credential; tidak ada akun pelanggan, OTP, magic link, atau participant-intake link; Request-scoped grant mengikat akses pada satu Request; runtime cookie/public read/accept/decline mengikuti [Kontrak API](../api/APIContracts.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), dan [Spesifikasi Frontend](../frontend/FrontendSpecification.md); E2E mengikuti [Pengujian dan Rilis](../pengujian/TestingAndRelease.md) | Cookie/context tidak valid atau expired, akses lintas Request ditolak, Offer tidak sesuai Request, replay, enumeration, kehilangan cookie |
+| Membaca Request/Offer Private Trip dan memverifikasi akses penerima (legacy/deferred) | Tidak aktif pada NUN V1 | Tidak ada route/customer UI; hanya referensi persistence historis | `offerCode` hanya locator, bukan credential; tidak ada akun pelanggan, OTP, magic link, atau participant-intake link; Request-scoped grant mengikat akses pada satu Request; runtime cookie/public read/accept/decline mengikuti [Kontrak API](../api/APIContracts.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), dan [Spesifikasi Frontend](../frontend/FrontendSpecification.md); E2E mengikuti [Pengujian dan Rilis](../testing/TestingAndRelease.md) | Cookie/context tidak valid atau expired, akses lintas Request ditolak, Offer tidak sesuai Request, replay, enumeration, kehilangan cookie |
 | Menyelesaikan Booking setelah TripExecution normal | Internal command port; dipanggil Operations.CompleteExecution | Booking mengubah Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED dan menulis BookingStatusHistory | Hanya setelah TripExecution/Departure normal COMPLETED; Booking module satu-satunya writer Booking/history; idempoten dalam konteks transaksi bersama | Booking di luar Departure, status terminal, duplicate completion, module boundary |
 | Membatalkan Booking akibat operator Departure cancellation | Internal command port; dipanggil Scheduling.OperatorCancellation | Booking mengubah status menjadi CANCELLED dan menulis BookingStatusHistory | Hanya untuk DepartureCancellationResolution FULL_REFUND yang valid; Booking tidak membuat Refund atau melepas CapacityAllocation | Duplicate command, Booking sudah terminal, audit actor/reason, module boundary |
 
@@ -726,7 +726,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | Mencatat transfer Refund eksternal tambahan | Admin; `payment.refund.payout.exception.manage` + fresh step-up | Payment mencatat RefundPayoutException dan memfinalisasi attempt sebagai EXTERNAL_DUPLICATE setelah bukti bank/provider diverifikasi | Hanya bila satu RefundPayout canonical sudah ada; satu exception VERIFIED per attempt/reference; tidak membuat payout kedua atau mengubah Refund PAID; Finance membaca typed cash-out source terpisah | Transfer belum terverifikasi, bukti hilang, reference duplikat, replay/race, nominal/currency mismatch, scope salah |
 | Read Midtrans transaction audit record | Admin; `payment.transaction.read` + Booking/obligation scope | Membaca PaymentTransaction yang diakui beserta provider/order reference, stage, amount, currency, receivedAt, dan status pengakuan untuk Finance CMS | Read-only; tidak membuka raw webhook payload/secret/full PII dan tidak mengubah source facts; akses sensitif diaudit | Uji scope Booking/obligation, masking metadata sensitif, penolakan akses tanpa permission, dan pencatatan AuditEvent |
 
-Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md); skenario penerimaan mengikuti [Pengujian dan Rilis](../pengujian/TestingAndRelease.md).
+Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md); skenario penerimaan mengikuti [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
 ### 9. Operations dan Kru
 
@@ -765,7 +765,7 @@ Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainMo
 | Open/close Legal Hold | Admin; `legal_hold.manage` + step-up | Membuka/menutup LegalHoldCase dan mengaitkan RetentionSubject melalui retention_subject_id FK | OPEN menahan deletion hanya untuk subject tertaut; CLOSED melepas hold setelah penutupan tercatat; reason/actor/AuditEvent wajib | Subject scope, duplicate/replay, close race dengan worker, audit rollback |
 | Manage Data Retention Policy | Admin; `retention_policy.manage` + step-up | Membuat DRAFT, menyetujui ACTIVE, dan retire versi policy | ACTIVE wajib memiliki basis, approver, effective period, action, dan duration; satu ACTIVE per category; tidak ada default universal duration | Missing basis/duration/approver, duplicate active policy, invalid period/action, stale version, audit rollback |
 | Generic retention dan deletion propagation (future target; bukan NUN V1) | Trusted internal workload identity; tidak ada HTTP actor/endpoint | Future target hanya: claim melalui queue/job consumer, validasi immutable policy/category/version, due timestamp, source dependency, dan Legal Hold | Tidak diaktifkan pada NUN V1. V1 hanya menjalankan cleanup MediaAsset yang ditetapkan pada [Operasional Runtime](../runtime/RuntimeOperations.md); tidak ada generic Booking/Participant retention worker, Finance archive worker, atau propagation queue. | Acceptance future target: workload identity, hold race, partial propagation, retry, audit rollback, dan restore isolation; bukan release gate NUN V1 |
-| Fulfill verified participant access permintaan | Admin; `participant.privacy.access.fulfill`; permintaan received through official NUN email/WhatsApp and permintaaner identity manually verified | Stream allowlisted Booking/Participant personal-data copy for the verified subject scope; no customer portal or persistent export artifact | One Booking scope; opaque permintaanReference; reason + AuditEvent without PII payload; no global search/bulk export; include NIK/full identity only with `participant.identity.read_full` + fresh MFA step-up; private authenticated response/no-store | Pemohon atau Booking yang salah ditolak; tidak ada kebocoran melalui URL/log/cache. |
+| Fulfill verified participant access permintaan | Admin; `participant.privacy.access.fulfill`; permintaan received through official NUN email/WhatsApp and permintaaner identity manually verified | Stream allowlisted Booking/Participant personal-data copy for the verified subject scope; no customer portal or persistent export artifact | One Booking scope; opaque requestReference; reason + AuditEvent without PII payload; no global search/bulk export; include NIK/full identity only with `participant.identity.read_full` + fresh MFA step-up; private authenticated response/no-store | Pemohon atau Booking yang salah ditolak; tidak ada kebocoran melalui URL/log/cache. |
 | Review participant erasure permintaan | Admin; `participant.privacy.erasure.review` + fresh MFA step-up | Record per-category RETAIN/ELIGIBLE/DEFERRED/REJECTED disposition for a verified after-trip permintaan | Evaluate 12 MONTH minimum, approved category policy/basis, Legal Hold, financial/FK dependency and audit obligations; no direct deletion, no Admin-created/modified assignment; only trusted worker acts on due immutable assignment | Hold aktif, dependency, policy/assignment yang hilang ditangani fail-closed; fakta keuangan immutable dipertahankan. |
 | Manage NotificationTemplate | Admin; `notification.template.read/manage` | Read, create, and update allowlisted channel templates | Create/update idempotent; `(code, channel)` unique; PUT uses `expectedUpdatedAt`; kredensial penyedia are not stored/exposed; AuditEvent | Template/channel tidak valid, code/channel duplikat, replay/conflict, update usang, perubahan tanpa izin, dan paparan secret diuji. |
 
@@ -781,13 +781,13 @@ Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainMo
 
 ### 13. Otoritas keputusan dan acceptance
 
-Katalog ini memetakan capability, aktor, hasil, invariant, dan acceptance minimum; katalog ini bukan sumber keputusan bisnis, backlog, atau tracker progres. Pemilik normatif keputusan dan kontrak lintas domain ditetapkan pada [Pengujian dan Rilis](../pengujian/TestingAndRelease.md) §17.2 — Pemilik keputusan dan kontrak lintas domain. [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md) tetap memiliki keputusan/kontrak pada domain masing-masing; [Pengujian dan Rilis](../pengujian/TestingAndRelease.md) memiliki skenario pengujian, acceptance, release gate, dan residual risk; `ImplementationProgress.md` memiliki satu-satunya status progres dan evidence aktual.
+Katalog ini memetakan capability, aktor, hasil, invariant, dan acceptance minimum; katalog ini bukan sumber keputusan bisnis, backlog, atau tracker progres. Pemilik normatif keputusan dan kontrak lintas domain ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md) §17.2 — Pemilik keputusan dan kontrak lintas domain. [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md) tetap memiliki keputusan/kontrak pada domain masing-masing; [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario pengujian, acceptance, release gate, dan residual risk; `ImplementationProgress.md` memiliki satu-satunya status progres dan evidence aktual.
 
-Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Setiap acceptance minimum harus dapat ditelusuri ke skenario pengujian dan bukti penerimaan [Pengujian dan Rilis](../pengujian/TestingAndRelease.md); hasil eksekusi aktual dicatat pada `ImplementationProgress.md`.
+Tidak ada keputusan bisnis CONFIRMED yang dibuka kembali melalui katalog ini. Setiap acceptance minimum harus dapat ditelusuri ke skenario pengujian dan bukti penerimaan [Pengujian dan Rilis](../testing/TestingAndRelease.md); hasil eksekusi aktual dicatat pada `ImplementationProgress.md`.
 
 ## Kepemilikan Data dan Batas Integrasi
 
-Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/DTO/permission dimiliki [Kontrak API](../api/APIContracts.md); model, invariant, lifecycle, dan transaksi dimiliki [Model Domain](../domain/DomainModel.md); field, constraint, dan migrasi dimiliki [Database Schema](../database/DatabaseSchema.md). Skenario penerimaan dan release gate dimiliki [Pengujian dan Rilis](../pengujian/TestingAndRelease.md).
+Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/DTO/permission dimiliki [Kontrak API](../api/APIContracts.md); model, invariant, lifecycle, dan transaksi dimiliki [Model Domain](../domain/DomainModel.md); field, constraint, dan migrasi dimiliki [Database Schema](../database/DatabaseSchema.md). Skenario penerimaan dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
 ### 1. Pemilik data per domain
 
@@ -827,5 +827,5 @@ Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/
 - [Spesifikasi Frontend](../frontend/FrontendSpecification.md) — pengalaman dan integrasi antarmuka.
 - [Spesifikasi Keamanan](../security/SecuritySpecification.md) — authorization, privacy, dan data protection.
 - [Operasional Runtime](../runtime/RuntimeOperations.md) — worker, provisioning, backup, dan runbook.
-- [Pengujian dan Rilis](../pengujian/TestingAndRelease.md) — skenario penerimaan dan release gate.
+- [Pengujian dan Rilis](../testing/TestingAndRelease.md) — skenario penerimaan dan release gate.
 - [Implementation Progress](../implementation/ImplementationProgress.md) — status implementasi dan evidence aktual.
