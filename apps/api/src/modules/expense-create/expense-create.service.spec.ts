@@ -7,7 +7,7 @@ describe('ExpenseCreateService', () => {
   const audit = { record: vi.fn() };
   let service: ExpenseCreateService;
   const body = {
-    categoryId: '6f2d8c1e-4b37-4c1e-9c2d-8d6a0e9f1234',
+    expenseCategoryId: '6f2d8c1e-4b37-4c1e-9c2d-8d6a0e9f1234',
     amount: '125000.50',
     currency: 'IDR',
     occurredAt: '2026-12-21T10:00:00.000Z',
@@ -30,11 +30,18 @@ describe('ExpenseCreateService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('requires an idempotency key and a meaningful description', async () => {
+  it('requires an idempotency key and rejects a supplied description that is too short', async () => {
     await expect(service.create(body, undefined, 'user-1', context))
       .rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_KEY_REQUIRED' } });
-    await expect(service.create({ ...body, description: '  ' }, 'key-1', 'user-1', context))
+    await expect(service.create({ ...body, description: 'ab' }, 'key-1', 'user-1', context))
       .rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('allows description to be omitted', async () => {
+    prisma.$transaction.mockResolvedValueOnce('created');
+    await expect(service.create({ ...body, description: undefined }, 'key-optional', 'user-1', context))
+      .resolves.toBe('created');
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
 });
