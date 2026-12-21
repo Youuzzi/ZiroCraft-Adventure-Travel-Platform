@@ -856,3 +856,11 @@ D8 SecuritySpecification was reviewed and left unchanged: existing authenticatio
 - **Remaining API usability gap found during implementation review:** current Admin `GET /admin/catalog/travel-products/{productId}/packages` returns package master fields only; there is no read endpoint returning the existing PackageExclusion collection. The approved D5 currently specifies only the PUT replacement route. Product Workspace cannot reliably preload an existing exclusion list from the Admin API without a read contract. This was not silently invented; request Owner decision on adding `GET /admin/pricing/packages/{packageId}/exclusions` with `pricing.package.read` and no-store response before extending D5/runtime.
 - Snapshot registry now validates and normalizes the field, but a complete TravelProduct draft/revision builder and publication lifecycle is still a separate unfinished Catalog workstream; no claim that new revisions are yet built/published with exclusions.
 - Code head `8ec1477104c10cd607763d906013833618f3166b`; PR #177 remains OPEN/DRAFT, base `main` unchanged. No Actions workflow run or commit status was visible for this exact SHA at inspection; CI success is not claimed.
+
+### 8.17 PackageExclusion read API (Owner-approved, 2026-12-21)
+
+- Owner approved adding `GET /admin/pricing/packages/{packageId}/exclusions` so Product Workspace can preload the existing list before editing.
+- D5 now defines `pricing.package.read`, no-store response, deterministic `sortOrder, id` ordering, all active and inactive items, and parent `updatedAt`; missing package returns not-found and read has no mutation/audit side effect.
+- D10 now includes read permission, complete-list, ordering, parent revision and no-store acceptance.
+- Implemented controller and service read path plus a unit test for inclusion of inactive items and deterministic ordering. Existing PUT safeguards remain unchanged.
+- This read API returns source/draft state to authorized Admin/Owner only; it does not expose draft data through public endpoints.
