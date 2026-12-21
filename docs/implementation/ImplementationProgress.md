@@ -2709,3 +2709,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Audit ulang D1–D10 terhadap `main` dan head PR menemukan narasi lama D4 §4.1 serta §Scope V1 masih menyebut tier, fee MeetingPoint NOT NULL, eligibility Add-on, dan direct Private Trip Booking belum tersedia, padahal migration `20261220120000_catalog_tier_checkout_eligibility` telah menerapkannya.
 - D4 dikoreksi agar membedakan schema yang sudah tersedia dari runtime Booking/Capacity dan preflight database klien yang masih belum tersedia. Tidak ada keputusan bisnis baru.
 - Baris relasional `departure_meeting_points` juga sudah diselaraskan dengan UNIQUE package-specific yang aktif; D5/D8/D10 telah diselaraskan pada commit sebelumnya.
+
+
+### 9.44 — CI #4271 sukses untuk Departure MeetingPoint mapping awal
+
+- CI #4271 (run ID `50906715984`) **SUCCESS** pada exact implementation head `a5124ab254d82e883ae927363bbbb6622ef18041`.
+- Migration PostgreSQL 18.7, schema/catalog assertions, lint seluruh Rush projects, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh test workspace lulus.
+- Unit tests mapping replacement, duplicate tuple, currency derivation, dan guard deactivation itinerary ikut lulus pada CI.
+- Status tetap **partial backend slice**: PostgreSQL integration khusus endpoint mapping, route authorization/CSRF E2E, failure-injection/concurrency tests, browser Admin acceptance, public availability, Booking gate, serta atomic capacity allocation/hold/release belum selesai.
+- Commit dokumentasi ini memerlukan CI exact-head baru; keberhasilan #4271 tidak otomatis membuktikan commit dokumentasi turunannya.
