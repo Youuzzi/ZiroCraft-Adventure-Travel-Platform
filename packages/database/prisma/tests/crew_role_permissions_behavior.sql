@@ -3,7 +3,7 @@ DO $crew_role_permissions$
 DECLARE
   owner_role_id UUID;
   admin_role_id UUID;
-  permission_id UUID;
+  v_permission_id UUID;
   permission_code TEXT;
 BEGIN
   SELECT id INTO owner_role_id FROM roles WHERE code = 'OWNER' AND is_system = true;
@@ -19,11 +19,11 @@ BEGIN
     'operations.crew.roster.read',
     'operations.crew.roster.manage'
   ] LOOP
-    SELECT id INTO permission_id FROM permissions WHERE code = permission_code;
-    IF permission_id IS NULL THEN
+    SELECT id INTO v_permission_id FROM permissions WHERE code = permission_code;
+    IF v_permission_id IS NULL THEN
       RAISE EXCEPTION 'Missing Crew permission: %', permission_code;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = owner_role_id AND permission_id = permission_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = owner_role_id AND permission_id = v_permission_id) THEN
       RAISE EXCEPTION 'OWNER is missing Crew permission: %', permission_code;
     END IF;
     IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = admin_role_id AND permission_id = permission_id) THEN
