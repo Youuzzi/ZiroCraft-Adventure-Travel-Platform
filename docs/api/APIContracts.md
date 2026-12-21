@@ -715,7 +715,7 @@ skenario penerimaan, kriteria penerimaan scenario, dependency, residual risk, da
 
 ### 2. CMS pages dan SiteConfiguration
 
-#### 2.1 Page endpoints
+#### 2.1 Endpoint Page
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
@@ -769,7 +769,7 @@ Contoh ini menggambarkan schema template tetap. Template key, templateVersion, d
 
 Kontrak Page runtime mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `FAQ`, `POLICY`, dan `TEAM_DIRECTORY`. Template `FAQ` menggunakan `content.title` wajib dan `content.intro` opsional; daftar pertanyaan/jawaban hanya berasal dari published SiteConfiguration `faqs[]` dan tidak boleh disalin ke PageRevision. Route Admin menggunakan prefix `/admin/cms/pages`: GET daftar/detail, POST create (wajib `Idempotency-Key`), PUT `/{pageId}/draft`, POST `/{pageId}/preview` (body `revisionId`), POST `/{pageId}/rename-slug` (body `newSlug` + `expectedRevisionId`), POST `/{pageId}/publish` (body `expectedRevisionId`), dan POST `/{pageId}/unpublish` (body `expectedPublishedRevisionId`). Public lookup slug lama mengembalikan HTTP 308 ke `/public/pages/{newSlug}`; redirect lama diratakan saat rename berikutnya agar tidak membentuk chain. Create/update/preview/publish/unpublish menggunakan payload sesuai DTO runtime. Update setelah Page dipublikasikan memakai `expectedRevisionId` yang menunjuk published revision untuk membuat draft baru; update draft berikutnya menunjuk current draft revision. Asosiasi media Page disimpan per revision melalui `PageRevisionMedia`. Update draft menerima `mediaAssociations` sebagai penggantian daftar asosiasi revision baru; bila field tidak dikirim, asosiasi revision sumber dipertahankan. `mediaSlots` hanya menerima slot tetap `heroImage`, `sectionImage`, `gallery`, dan `ogImage` yang masing-masing dipetakan ke role `HERO`, `SECTION_IMAGE`, `GALLERY_IMAGE`, dan `OG_IMAGE`. Publish mengunci asset dan mensyaratkan purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, latch delivery kosong, object version tersedia, serta varian publik thumbnail/display cocok dengan versi dan checksum sumber. Public projection menyelesaikan URL melalui MediaDeliveryService dan tidak mengembalikan storage key. Template `TEAM_DIRECTORY` tidak menggunakan Page media karena foto profil dikelola oleh TeamMemberProfile. Schema V1 yang aktif: HOME (`hero` wajib, `story` opsional, `highlights` opsional maksimal 8); ABOUT (`hero` dan `story` wajib, `highlights` opsional); CONTACT (`title` wajib, `intro` opsional; kanal resmi tetap dari SiteConfiguration); POLICY (`title` wajib, `sections` 1–30 dengan `heading` dan `body`; `intro` dan `lastUpdated` opsional). Seluruh template menolak field tak dikenal dan markup. Page media association memakai `PageRevisionMedia`; jangan menaruh asset ID, storage URL, atau storage key di `contentSnapshot`.
 
-#### 2.2 Site configuration endpoints
+#### 2.2 Endpoint konfigurasi situs
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
@@ -936,7 +936,7 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 | GET `/admin/cms/media/{mediaAssetId}` | `cms.media.read` | — | Safe metadata, scan state, and `updatedAt` | No storage locator; binary access separately authorized |
 | GET `/public/media/{mediaAssetId}/{profile}/{objectVersion}` | Public published-media delivery; no Admin permission | UUID `mediaAssetId`; `profile` is `PUBLIC_THUMBNAIL` or `PUBLIC_DISPLAY`; exact `objectVersion` | Binary inline stream for the exact published object version; local adapter only; maximum 10 MiB; `private, no-store`, `nosniff`, no-referrer; non-public/missing/version mismatch returns not found | Binary access separately authorized |
 
-#### 3.1.0 Kontrak wire CMS–Media
+#### 3.1.0 Kontrak pertukaran data CMS–Media
 
 Bagian ini menetapkan bentuk HTTP dan response envelope untuk consumer frontend. Bentuk ini lebih spesifik daripada ringkasan tabel endpoint di atas. Endpoint Media menggunakan response service secara langsung, sedangkan CMS Page dan Team Directory membungkus resource dengan `{ data, meta }`. Frontend wajib mengikuti DTO dan envelope yang ditetapkan; penyatuan envelope hanya dapat dilakukan melalui perubahan kontrak yang ditinjau.
 
@@ -1051,7 +1051,7 @@ Bentuk target upload (presigned URL, multipart, atau proxy upload) disediakan ol
 - Public response boleh menggunakan ETag yang terikat pada revision/generation tersebut; CDN/browser TTL ditetapkan pemasangan policy dan tidak boleh mempertahankan data setelah invalidasi. Unpublish/archive harus menghasilkan 404 setelah invalidasi, bukan konten cache lama.
 - Preview Admin tidak pernah memakai public cache dan wajib mengirim `Cache-Control: no-store`.
 
-#### 3.2 Gate asosiasi dan publikasi media
+#### 3.2 Gerbang asosiasi dan publikasi media
 
 Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object version; respons tetap `PENDING_SCAN` sampai scanner terautentikasi menyelesaikan proses. Lifecycle scan, variant generation, cleanup reservation, tombstone, dan provider I/O dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) [Operasional Runtime](../runtime/RuntimeOperations.md).
 
