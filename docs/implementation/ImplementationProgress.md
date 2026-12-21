@@ -80,11 +80,11 @@ Dependency aktual per alur kerja tetap mengacu pada tabel §3. Jalur berikut men
 
 ### Paralelisme yang aman
 
-- Frontend scaffolding/design exploration boleh memakai mock/versioned contract, tetapi tidak boleh mengklaim integrated atau mengunci DTO yang belum final.
+- Pembuatan kerangka/frontend dan eksplorasi desain boleh menggunakan mock/kontrak berversi, tetapi tidak boleh diklaim sudah terintegrasi atau mengunci DTO yang belum final.
 - Catalog content dan CMS UI dapat berjalan paralel setelah publication/read ports dan versioned product snapshot stabil.
 - Crew UI dapat menggunakan CrewProfile/CrewRoster API setelah CSRF/authorization gates; Direktori Tim bukan dependency Crew UI.
-- Schema work lintas modul tidak diparalelkan tanpa dependency, lock order, migration ordering, dan ownership review.
-- Payment tidak dimulai sebelum Booking/alokasi peserta contract stabil; refund tidak dimulai sebelum paid-share ledger dan provider transaction facts stabil.
+- Pekerjaan skema lintas modul tidak boleh dijalankan paralel tanpa pemeriksaan ketergantungan, urutan lock, urutan migration, dan peninjauan kepemilikan.
+- Pekerjaan Payment tidak dimulai sebelum kontrak Booking/alokasi peserta stabil; pekerjaan refund tidak dimulai sebelum ledger paid-share dan fakta transaksi penyedia stabil.
 - Tidak menambah service, worker, queue, role, archive, cache, atau infrastructure tanpa kebutuhan terukur dan review least-privilege.
 - Dokumentasi induk tetap stabil setelah sign-off; pembaruan status, dependency, critical path, evidence, dan blocker dilakukan pada tracker ini.
 
@@ -194,7 +194,7 @@ Audit kode sumber pada branch kandidat menemukan:
 - `AppModule` mendaftarkan CMS Page, Direktori Tim, dan CMS source Navigation/FAQ/Gallery, tetapi belum tersedia controller/service/proyeksi publik/penyiapan awal runtime SiteConfiguration. Tabel Prisma SiteConfiguration serta revisi/media tersedia; kontrak endpoint telah ditulis. Migrasi grant `cms.site_configuration.read/manage` belum ditemukan pada branch ini.
 - `CatalogModule` saat ini hanya mendaftarkan Catalog Media controller. Belum tersedia runtime API Destination/TravelProduct/Pricing; repositori API frontend untuk Destination dan Package secara eksplisit mengembalikan koleksi kosong dan menolak operasi tulis.
 - Belum tersedia modul/route runtime Booking checkout, Midtrans adapter/callback, Private Trip Request/Offer, atau kalkulator refund/snapshot kebijakan yang lengkap. Keberadaan skema/penyimpanan dan kerangka UI tidak dihitung sebagai alur kerja yang selesai.
-- Frontend yang tergabung pada branch ini masih berupa kerangka untuk katalog, checkout, dan Admin workflows. Direktori Tim dan halaman utama CMS sudah menggunakan pembacaan API; integrasi itu tidak membuktikan seluruh situs publik/Admin sudah operasional.
+- Frontend yang tergabung pada branch ini masih berupa kerangka untuk katalog, checkout, dan alur kerja Admin. Direktori Tim dan halaman utama CMS sudah menggunakan pembacaan API; integrasi tersebut tidak membuktikan seluruh situs publik/Admin sudah beroperasi.
 
 Urutan rekayasa berikutnya tetap mengikuti ketergantungan yang disetujui:
 1. Alur Kerja 04: SiteConfiguration registry skema, penyiapan awal yang idempoten, draf/pratinjau/publikasi/pembatalan publikasi, proyeksi publik dari konten yang telah diterbitkan, gerbang asosiasi media, grant role khusus OWNER sesuai baseline, dan pengujian penerimaan route/PostgreSQL. Sebelum implementasi, lengkapi skema field teknis Header/Footer dan pemetaan usage-role media dari kategori konten yang sudah disetujui; jangan membuat JSON bebas/pembuat halaman atau mengubah keputusan produk.
@@ -835,17 +835,17 @@ D8 SecuritySpecification was reviewed and left unchanged: existing authenticatio
 
 - Revalidated PR #177: OPEN/DRAFT, base `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, current branch head before this tracker entry `899d5b3581b13315df302e48437654aa84c1b7a2`, 206 commits ahead / 0 behind, mergeable. No write to `main`.
 - Rechecked D1–D10 against `main`: D1–D8 and D10 have reviewed branch deltas; D9 RuntimeOperations is identical to `main`. Existing approved package-exclusion and Product Workspace/Review decisions remain in the branch docs. No canonical parent document was changed during this implementation inspection.
-- Runtime gap confirmed on the branch: Prisma has `PackageInclusion` but no `PackageExclusion`; no exclusion migration/table/model or Admin exclusions route/service/DTO exists; `TravelProductSnapshotRegistry` currently allows only `inclusions` and rejects package `exclusions`; current public projection validates and serves published snapshots only. This is the first implementation slice to complete.
+- Kesenjangan runtime yang terkonfirmasi pada branch: Prisma memiliki `PackageInclusion`, tetapi belum memiliki `PackageExclusion`; belum tersedia migration/tabel/model exclusions maupun route/service/DTO Admin untuk exclusions; `TravelProductSnapshotRegistry` saat itu hanya menerima `inclusions` dan menolak `exclusions` paket; proyeksi publik hanya memvalidasi dan menyajikan snapshot yang telah diterbitkan. This is the first implementation slice to complete.
 - **Contract blocker requiring Owner decision before implementation:** D5 APIContracts §5.2.1 defines `PUT /admin/pricing/packages/{packageId}/exclusions` with ordered `items[]` fields only (`title`, optional `description`, `isActive`, `sortOrder`), but does not specify `expectedUpdatedAt` or `Idempotency-Key`. D10 Inclusions/Exclusions acceptance requires optimistic concurrency/idempotency “according to API contract.” Existing package master mutations use `expectedUpdatedAt`; collection replacement patterns vary. Do not invent request fields or silently weaken D10. Await Owner decision on whether exclusions replacement must include `expectedUpdatedAt` (using parent PricePackage revision) and `Idempotency-Key`, or whether a different explicitly documented concurrency/replay contract is intended.
 - CI #50694919695 on the then-current head `899d5b3581b13315df302e48437654aa84c1b7a2` was IN_PROGRESS at inspection; PostgreSQL migration/schema checks, Rush lint, API/database dependency build, web build, backup checks, and typecheck had completed successfully; Rush tests were still running. No CI success claimed.
-- No source code or migration was changed in this inspection. Next implementation step is blocked only on the Owner decision above; after resolution, update canonical D5/D10 if needed (with Owner approval), then implement migration/Prisma model, API, snapshot compatibility, tests, frontend workspace integration, and this tracker.
+- Tidak ada kode sumber atau migration yang diubah dalam pemeriksaan ini. Langkah implementasi berikutnya hanya tertahan oleh keputusan Owner di atas; setelah keputusan diberikan, perbarui D5/D10 bila diperlukan (dengan persetujuan Owner), lalu implementasikan migration/model Prisma, API, kompatibilitas snapshot, pengujian, integrasi ruang kerja frontend, dan tracker ini.
 
 ### 8.15 Owner-approved PackageExclusion API concurrency contract (2026-12-21)
 
 - **Owner decision:** approved both optimistic concurrency using `expectedUpdatedAt` and mandatory `Idempotency-Key` for `PUT /admin/pricing/packages/{packageId}/exclusions`.
 - Updated D5 §5.2.1: `expectedUpdatedAt` is the parent PricePackage timestamp; stale writes return HTTP 409 `REVISION_CONFLICT`. The complete ordered collection replacement, parent `updatedAt` advancement, and audit event are atomic. Same idempotency key + canonical payload replays the original response without re-running mutation/audit; same key + different payload returns HTTP 409 `IDEMPOTENCY_CONFLICT`. Authorization is rechecked on replay.
 - Updated D10 Package Inclusion/Exclusion acceptance with the concrete headers, stale-write and replay outcomes, shared parent revision semantics, and transaction rollback requirements.
-- This supersedes the pending Owner decision in §8.14. No runtime code or migration is claimed by this documentation update. Next: implement PackageExclusion persistence/API/snapshot support and corresponding tests against the now-approved contract.
+- Catatan ini menggantikan keputusan Owner yang masih tertunda pada §8.14. Pembaruan dokumentasi ini tidak mengklaim adanya perubahan kode runtime atau migration. Langkah berikutnya: implementasikan penyimpanan/API/dukungan snapshot PackageExclusion beserta pengujian yang sesuai dengan kontrak yang kini telah disetujui.
 - PR #177 remains OPEN/DRAFT against `main`; no write to `main`. CI for the resulting documentation head must be checked on the exact SHA before validation is claimed.
 
 ### 8.16 Implementasi penyimpanan dan API PackageExclusion (2026-12-21)
@@ -1258,11 +1258,11 @@ Audit source, schema, migration, controller/permission, frontend route/component
 
 #### A. Gap bawaan `main` yang masih terbuka pada PR
 
-- Booking checkout end-to-end, PaymentAttempt/Midtrans normal, Refund normal, serta integrasi transaksi lintas domain belum tersedia sebagai runtime controller/service pada baseline maupun PR.
+- Alur Booking checkout menyeluruh, PaymentAttempt/Midtrans normal, Refund normal, serta integrasi transaksi lintas domain belum tersedia sebagai controller/service runtime pada baseline maupun PR.
 - Scheduling mutation, capacity allocation/reschedule/operator cancellation, TripExecution/checklist, dan Departure History lifecycle runtime belum lengkap; beberapa schema/SQL/integration artifacts sudah ada.
-- Finance report/export, Finance summary, dan Expense attachment belum tersedia sebagai workflow lengkap.
+- Laporan/ekspor Finance, ringkasan Finance, dan lampiran Expense belum tersedia sebagai alur kerja lengkap.
 - CMS/Product Workspace dan sejumlah UI Admin (Navigation, Media, Team Member, Product Workspace, Crew/Roster, Finance) belum lengkap; route halaman frontend tetap 26 pada kedua jalur.
-- Frontend browser E2E/component/accessibility suite belum tersedia pada kedua jalur.
+- Rangkaian pengujian E2E browser, komponen, dan aksesibilitas frontend belum tersedia pada kedua branch.
 - Mobile header masih memakai hamburger/drawer meskipun D7 sudah menetapkan pengalaman mobile terpisah.
 - D1–D10 masih mengandung prosa nonteknis berbahasa Inggris/campuran; standardisasi bahasa Indonesia belum dilakukan.
 - D1/D2 belum menyebut eksplisit pengecualian kolaborasi public figure/influencer yang sebelumnya sudah disetujui sebagai di luar V1.
@@ -1620,7 +1620,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Bukti Review disimpan append-only pada `travel_product_revision_reviews`, terikat dengan pasangan revision/product, reviewer, dan waktu. Bukti revision lama tetap historis dan tidak berlaku untuk revision draft baru.
 - Permission baru `catalog.product.review` diberikan secara eksplisit kepada OWNER dan ADMIN. Review menggunakan SessionAuth, PermissionsGuard, CSRF, Idempotency-Key, no-store, dan AuditEvent dalam transaksi yang sama.
 - Service mengunci TravelProduct dan menolak Review jika revision bukan `current_draft_revision_id` atau bukan berstatus DRAFT. GET detail menampilkan bukti Review yang terkait dengan current draft saja.
-- Publish contract sekarang mewajibkan bukti Review pada revision current yang persis sama. Runtime publish gate belum selesai karena endpoint Publish dan snapshot builder belum diimplementasikan; jangan menandai lifecycle selesai sebelum gate tersebut benar-benar dijalankan dan diuji.
+- Kontrak Publish kini mewajibkan bukti Review pada revision aktif yang tepat sama. Gerbang publikasi runtime belum selesai karena endpoint Publish dan snapshot builder belum diimplementasikan; jangan menandai siklus hidup selesai sebelum gerbang tersebut benar-benar dijalankan dan diuji.
 
 **Perubahan kode/schema/kontrak**
 - Migrasi baru: `20261221180000_travel_product_revision_reviews` — tabel append-only, composite FK ke revision/product, FK reviewer, index, trigger immutability, permission `catalog.product.review`, grant OWNER/ADMIN.
@@ -1890,3 +1890,10 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - Menerjemahkan catatan audit Payment/Midtrans, Refund/Pencairan Dana, Finance, Operasional kru, worker, pencadangan, serta temuan kesiapan skema dan pekerjaan perbaikan.
 - Menjaga nilai kebijakan, nama model/field, status teknis, nomor migration, SHA, dan bukti CI tanpa perubahan makna.
 - Audit bahasa tracker belum selesai; catatan keputusan Owner, implementasi TravelProduct, dan seluruh bagian D1–D10 masih memerlukan pemeriksaan akhir lintas dokumen.
+
+
+## Catatan audit bahasa dokumentasi — tahap 20 (21 Desember 2026)
+
+- Merapikan redaksi historis tracker terkait persiapan frontend, ketergantungan skema, runtime media lokal, integrasi Catalog, kesenjangan PackageExclusion, serta status kesiapan Booking/Payment/Refund/Finance.
+- Memastikan catatan diagnosis CI terdahulu menggunakan Bahasa Indonesia dan tetap membedakan hasil pengujian dari bukti implementasi produksi.
+- Audit bahasa tracker masih berlanjut; bagian historis lain dan pemeriksaan akhir seluruh D1–D10 belum dinyatakan selesai.
