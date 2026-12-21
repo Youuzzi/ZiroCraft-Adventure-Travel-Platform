@@ -5,7 +5,7 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type {
   CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
-  ReplacePackageExclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
+  ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
   UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
 
@@ -42,6 +42,10 @@ type ProductAddOnRow = {
   pricing_unit: string; base_amount: string; currency: string; is_active: boolean;
   is_available: boolean; min_quantity: number; max_quantity: number | null;
   has_legacy_price_override: boolean;
+};
+type PackageInclusionRow = {
+  id: string; price_package_id: string; title: string; description: string | null;
+  sort_order: number; is_active: boolean; created_at: string; updated_at: string;
 };
 type PackageExclusionRow = {
   id: string; price_package_id: string; title: string; description: string | null;
@@ -504,6 +508,56 @@ export class CatalogPricingService {
     return rows.map(row => this.tierProjection(row));
   }
 
+  async replacePackageInclusions(
+    packageId: string, input: ReplacePackageInclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
+  ) {
+    const items = this.normalizePackageInclusionItems(input.items);
+    this.assertIdempotencyKey(key);
+    const scope = `pricing.package.inclusions.replace:${packageId}:${actor}`;
+    const requestHash = this.hash({ items });
+    const reference = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      const executor = tx as unknown as PricingExecutor;
+      if (await this.consumeIdempotency(executor, scope, key, requestHash, reference)) {
+        return this.loadSnapshot(executor, scope, key);
+      }
+      const pkg = await this.requirePackage(executor, packageId, true);
+      const parent = await tx.$queryRawUnsafe<Array<{ id: string; updated_at: string }>>(
+        `UPDATE price_packages SET updated_at = clock_timestamp()
+         WHERE id = $1::uuid
+         RETURNING id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+        pkg.id,
+      );
+      if (!parent[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
+      await tx.$executeRawUnsafe('DELETE FROM package_inclusions WHERE price_package_id = $1::uuid', packageId);
+      const persisted: PackageInclusionRow[] = [];
+      for (const item of items) {
+        const rows = await tx.$queryRawUnsafe<PackageInclusionRow[]>(
+          `INSERT INTO package_inclusions (id, price_package_id, title, description, is_active, sort_order)
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)
+           RETURNING id, price_package_id, title, description, sort_order, is_active,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          randomUUID(), packageId, item.title, item.description, item.isActive, item.sortOrder,
+        );
+        if (!rows[0]) throw new ConflictException({ code: 'PACKAGE_INCLUSION_SAVE_FAILED' });
+        persisted.push(rows[0]);
+      }
+      persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
+      const result = {
+        packageId, updatedAt: parent[0].updated_at,
+        items: persisted.map(row => this.packageInclusionProjection(row)),
+      };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED',
+        entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { inclusionCount: items.length },
+      });
+      return this.saveSnapshot(executor, scope, key, result);
+    });
+  }
+
   async listPackageExclusions(packageId: string) {
     const parent = await this.requirePackage(this.prisma, packageId);
     const rows = await this.prisma.$queryRawUnsafe<PackageExclusionRow[]>(
@@ -890,6 +944,28 @@ export class CatalogPricingService {
       baseAmount: input.baseAmount,
       currency: input.currency,
     };
+  }
+
+  private normalizePackageInclusionItems(items: ReplacePackageInclusionsDto['items']) {
+    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'PACKAGE_INCLUSIONS_INVALID' });
+    const sortOrders = new Set<number>();
+    return items.map(item => {
+      const title = typeof item.title === 'string' ? item.title.trim() : '';
+      const description = item.description == null ? null : item.description.trim();
+      if (!title || title.length > 180 || description !== null && description.length > 2000
+        || typeof item.isActive !== 'boolean' || !Number.isSafeInteger(item.sortOrder)
+        || item.sortOrder < 0 || sortOrders.has(item.sortOrder)) {
+        throw new BadRequestException({ code: 'PACKAGE_INCLUSION_INVALID' });
+      }
+      sortOrders.add(item.sortOrder);
+      return { title, description: description || null, isActive: item.isActive, sortOrder: item.sortOrder };
+    });
+  }
+
+  private packageInclusionProjection(row: PackageInclusionRow) {
+    return { id: row.id, pricePackageId: row.price_package_id, title: row.title,
+      description: row.description, sortOrder: row.sort_order, isActive: row.is_active,
+      createdAt: row.created_at, updatedAt: row.updated_at };
   }
 
   private normalizePackageExclusionItems(items: ReplacePackageExclusionsDto['items']) {
