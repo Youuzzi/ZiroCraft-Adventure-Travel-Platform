@@ -286,7 +286,7 @@ Kebijakan session, MFA, Origin/CSRF, pengelolaan kunci, PII, audit, dan privileg
 - Mutasi public wajib `Idempotency-Key`; key terikat scope dan hash payload. Kunci sama + muatan data sama mengembalikan hasil pertama; key sama + payload berbeda menghasilkan conflict.
 - Mutasi Admin yang pada [Kontrak API V1](./APIContracts.md) ditandai `Wajib` juga harus mengirim `Idempotency-Key`. Fresh MFA step-up tidak menggantikan idempotency; key tidak boleh digunakan ulang dengan payload berbeda.
 - Booking reference, Offer code, UUID, atau URL token bukan bukti otorisasi. Setiap akses ke resource Booking/pembayaran privat memerlukan access context yang diverifikasi; endpoint konten publik tetap dapat dibaca tanpa sesi pelanggan.
-- Booking snapshot membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan master tidak mengubah Booking lama.
+- Snapshot Booking membekukan product/package/Meeting Point/itinerary/pricing/terms saat transaksi dibuat. Perubahan data master tidak mengubah Booking lama.
 - Satu Booking V1 memuat satu TravelProduct dan satu Departure, banyak participant, serta optional trip add-ons. Tidak ada multi-trip cart.
 - Participant record terpisah per orang; nama duplikat tidak menjadi identity key.
 - PaymentTransaction, PaymentObligation, Refund, dan RefundPayout adalah fakta domain terpisah. PaymentSubmission/PaymentVerification tetap capability generik untuk metode manual pada instalasi lain, tetapi tidak digunakan pada NUN V1 Midtrans.
@@ -426,7 +426,7 @@ Aturan implementasi:
 
 **Kebijakan kelayakan identitas:** checkout NUN V1 hanya menerima peserta WNI. Ketentuan ini harus disampaikan dengan jelas pada checkout; payload tidak mengumpulkan field `region`, nationality, country, atau passport. Pengumpulan NIK/KTP saja tidak boleh dinyatakan sebagai bukti bahwa kewarganegaraan telah diverifikasi. Kebijakan WNI-only merupakan kebijakan instalasi NUN, bukan pembatas permanen pada database Core. Dukungan WNA di masa depan harus menambahkan model/kontrak dokumen identitas secara aditif (termasuk jenis dokumen dan negara penerbit), bukan menjadikan NIK sebagai kunci identitas universal. Timestamp dan versi Booker-level checkout attestation dibuat oleh server; client hanya mengirim pernyataan dan tidak boleh menentukan timestamp. NIK disimpan sebagai string (bukan JSON number) agar angka nol di depan tidak hilang; server memvalidasi tepat 16 digit sebelum enkripsi. Kosakata `gender` V1 dikendalikan DB CHECK: `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Pemetaan izin khusus tujuan diperiksa saat onboarding tujuan. `POST /public/bookings` mewajibkan `bookerAttestation: true`; server menyimpan `data_attested_by_booker=true`, `data_attested_at`, dan `attestation_text_version='booker-group-data-v1'` pada Booking.
 
-Schema decision:
+Keputusan skema:
 - checkout dan identitas peserta lama yang mengusulkan `BookingParticipantIntake` token/delivery workflow dibatalkan.
 - Kontrak schema checkout dan identitas peserta memuat field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Model tidak menyediakan tabel token participant-intake, artefak upload KTP, atau guard KTP-specific pada NUN V1; detail fisik dan migration berada pada [Skema Basis Data](../database/DatabaseSchema.md).
 - Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md).
@@ -705,7 +705,7 @@ skenario penerimaan, kriteria penerimaan scenario, dependency, residual risk, da
 
 - `expectedRevisionId`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan kendali perubahan bersamaan.
 
-- Public read hanya mengambil published revision/snapshot. Admin read dapat melihat draft sesuai permission.
+- Pembacaan publik hanya mengambil revisi/snapshot yang telah diterbitkan. Pembacaan Admin dapat melihat draf sesuai permission.
 - `expectedRevisionId` wajib untuk update/publish revision agar stale editor tidak menimpa perubahan terbaru.
 - `contentSnapshot` adalah JSON terstruktur yang divalidasi terhadap `templateKey`/`schemaVersion` allowlist. Ini bukan arbitrary page layout.
 - Publish atomik memvalidasi seluruh relasi dan media; public cache hanya berubah setelah commit.
@@ -918,7 +918,7 @@ CTA dihitung server dari SiteConfigurationRevision resmi; frontend tidak menyusu
 
 `GET /public/team-members` menerima `page` (default 1), `pageSize` (default 20, maksimum 100), dan `category` opsional; response data berisi PublicTeamMemberCard[] saja. `GET /public/team-members/{slug}` mengembalikan satu PublicTeamMemberDetail. Heading/intro/teamSummary direktori tetap berasal dari PublicPageResponse TEAM_DIRECTORY. Tidak ada raw PII, unpublished/draft field, storage identifier, atau profile private contact pada DTO publik.
 
-Acceptance mapping: menguji field allowlist pada PublicSiteResponse/PublicPageResponse/PublicTeamMemberCard/PublicTeamMemberDetail dan larangan kebocoran internal/storage/private fields.
+Pemetaan penerimaan: menguji daftar izin field pada PublicSiteResponse/PublicPageResponse/PublicTeamMemberCard/PublicTeamMemberDetail dan memastikan field internal/penyimpanan/privat tidak bocor.
 
 Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pada OpenAPI artifact; definisi di atas menutup public CMS projection V1 saja dan tidak menandakan API contract global telah lengkap.
 
@@ -1013,7 +1013,7 @@ Page create/update memakai `contentSnapshot` tervalidasi registry, bukan layout 
 
 **Batas API dan consumer**
 - SiteConfiguration, navigasi, FAQ, dan Gallery memiliki ownership serta endpoint terpisah dari Page; jangan menyimpulkan route Page dapat mengelola sumber-sumber tersebut.
-- Public delivery untuk Team Directory memakai safe media reference yang dihasilkan backend; frontend tidak menyusun URL dari mediaAssetId/storage key.
+- Penyajian publik untuk Direktori Tim menggunakan referensi media aman yang dihasilkan backend; frontend tidak menyusun URL dari `mediaAssetId`/`storageKey`.
 - Status scan/variant berubah asynchronous. Frontend perlu menampilkan state menunggu/pending/rejected dan menyediakan refresh metadata; tidak ada endpoint polling khusus untuk pekerjaan ini.
 - Bentuk kontrak wire tidak menjadi bukti UI frontend, provider staging, konfigurasi pemasangan, atau kesiapan produksi.
 
