@@ -387,7 +387,7 @@ Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - PARTIALLY_PAID → PAID setelah pembayaran BALANCE untuk seluruh sisa kewajiban diakui.
 - PAID terminal.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
-- Status harus direkonsiliasi dari PaymentTransactions dalam transaksi yang sama.
+- Status harus direkonsiliasi dari PaymentTransaction dalam transaksi yang sama.
 
 
 #### 2.3.1 PaymentAttempt
@@ -535,7 +535,7 @@ Status pemilik data (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
 - Edit published content membuat DRAFT revision baru sementara published pointer tetap.
-- PUBLISH atomik memindahkan published pointer dan menjaga revision lama sebagai SUPERSEDED.
+- PUBLISH memindahkan penunjuk revisi terbit secara atomik dan mempertahankan revision lama sebagai SUPERSEDED.
 - UNPUBLISHED menyembunyikan konten tanpa menghapus revisi yang telah diterbitkan.
 Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media tidak dapat diubah. Bukti Review dicatat terpisah dan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) per revision. Publish hanya dapat memakai bukti Review dari draf aktif revision yang sama; perubahan draft membentuk revision baru yang belum direview.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
@@ -552,10 +552,10 @@ TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelPr
 - Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
 - Profil baru dimulai INACTIVE dengan satu draft revision; hanya satu draft aktif per profil.
 - Setiap perubahan konten atau asosiasi media menghasilkan revision draft tidak dapat diubah baru dan menandai draft sebelumnya DISCARDED; tidak ada edit in-place pada revision atau association row yang sudah tersimpan.
-- Publish draft memakai expected draft pointer, mengunci aggregate/revision/media yang dirujuk, memvalidasi snapshot dan seluruh media CMS_CONTENT + CLEAN + PUBLIC, lalu mempromosikan revision serta mengubah aggregate menjadi ACTIVE secara atomik.
-- Publish ulang untuk aggregate INACTIVE dapat menunjuk revisi yang telah diterbitkan yang sama dengan expected published pointer, setelah validasi ulang semua media. Tidak membuat revision baru.
-- Unpublish mengubah aggregate menjadi INACTIVE, mempertahankan published pointer dan histori. Archive mengubah status menjadi ARCHIVED terminal pada V1.
-- Public delivery memerlukan aggregate ACTIVE, published pointer tepat menunjuk revision pemilik association, media CMS_CONTENT + CLEAN + PUBLIC, dan usage role yang diizinkan.
+- Publish draft menggunakan penunjuk draf yang diharapkan, mengunci aggregate/revision/media yang dirujuk, memvalidasi snapshot dan seluruh media CMS_CONTENT + CLEAN + PUBLIC, lalu menerbitkan revision serta mengubah aggregate menjadi ACTIVE secara atomik.
+- Penerbitan ulang untuk aggregate INACTIVE dapat menggunakan revisi terbit yang sama dengan penunjuk publikasi yang diharapkan, setelah seluruh media divalidasi ulang. Tidak membuat revision baru.
+- Unpublish mengubah aggregate menjadi INACTIVE serta mempertahankan penunjuk publikasi dan riwayat. Archive mengubah status menjadi ARCHIVED sebagai status akhir pada V1.
+- Penyajian publik memerlukan aggregate ACTIVE, penunjuk publikasi tepat mengarah ke revision pemilik association, media CMS_CONTENT + CLEAN + PUBLIC, dan usage role yang diizinkan.
 - Reorder mengubah sortOrder pada aggregate, bukan revision konten; operasi idempoten dan menginvalidasi cache direktori.
 - Preview revision memerlukan cms.team_member.preview, session valid, owner/revision scope, dan Cache-Control: no-store.
 - Perubahan status scan setelah publish harus langsung menutup delivery bila asset bukan CLEAN dan memicu invalidasi cache/delivery melalui Outbox.
