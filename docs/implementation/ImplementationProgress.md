@@ -2000,3 +2000,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Perubahan kode: `b6581bef23095ce0be755a6dd817800539dcbf28` dan `04d69025251e48e752c695814cba68d6ab0b62ea`.
 - **Status validasi:** perubahan runtime telah masuk ke branch PR #177. Pengujian khusus worker belum tersedia dan CI untuk exact head setelah perubahan belum dijalankan/ditinjau. Perbaikan ini belum boleh dinyatakan tervalidasi sampai pengujian dan CI selesai.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.64 — Perbaikan integrasi profil Tim dan navigasi mobile
+
+- Adapter Team Directory kini meneruskan `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, dan `reviewCount` dari API ke model frontend; sebelumnya field tersebut tersedia pada kontrak adapter tetapi hilang sebelum mencapai model tampilan.
+- Kartu direktori Tim kini menampilkan metrik yang benar-benar tersedia tanpa membuat nilai pengganti. `useMemo` juga memasukkan koleksi profil sebagai dependency agar hasil filter ikut berubah saat data API diperbarui.
+- Header mobile tidak lagi menggunakan tombol `MENU` dan panel drawer layar penuh. Navigasi mobile kini menjadi baris navigasi horizontal tersendiri, sedangkan desktop tetap menggunakan navbar pada breakpoint desktop. Label CTA mobile memakai nilai CMS yang sama dengan desktop, bukan teks tetap `Kontak`.
+- Perubahan model/adapter/tampilan Tim: `958f99dfe3e9b31334d0c217903ead438e0b9f32`, `8e14688e4006d425961bef6fe7b07ee8a99c0fa4`, `c8a4d5f02e9c13bed3f8760e79a156b1c2396764`.
+- Perubahan Header mobile: `e2e22bc80a8a50e47e3331cc08ad69aec95a1934`.
+- **Status validasi:** perubahan telah masuk ke branch PR #177. Build, typecheck, lint, dan pengujian frontend belum dijalankan pada exact head terbaru; tampilan mobile juga masih memerlukan pemeriksaan browser pada ukuran layar nyata.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
