@@ -4,6 +4,7 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { CreateDepartureDto } from './create-departure.dto.js';
+import type { UpdateDepartureDto } from './update-departure.dto.js';
 
 type DepartureSummary = {
   id: string;
@@ -268,12 +269,12 @@ export class DepartureManagementService {
     if (!key || key.length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
     if (!Number.isFinite(expectedUpdatedAt.getTime())) {
-      throw new BadRequestException({ code: 'DEPARTURE_EXPECTED_UPDATED_AT_INVALID' });
+      throw new BadRequestException({ code: 'INVALID_REQUEST' });
     }
     if (input.startsAt === undefined && input.endsAt === undefined
       && input.bookingOpensAt === undefined && input.bookingClosesAt === undefined
       && input.capacityTotal === undefined && input.status === undefined) {
-      throw new BadRequestException({ code: 'DEPARTURE_UPDATE_EMPTY' });
+      throw new BadRequestException({ code: 'INVALID_REQUEST' });
     }
 
     const normalized = {
@@ -355,7 +356,7 @@ export class DepartureManagementService {
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
       if (current.status !== 'DRAFT' && current.status !== 'PUBLISHED') {
-        throw new ConflictException({ code: 'DEPARTURE_TERMINAL' });
+        throw new ConflictException({ code: 'DEPARTURE_TRANSITION_INVALID' });
       }
 
       const allocationRows = await tx.$queryRawUnsafe<Array<{

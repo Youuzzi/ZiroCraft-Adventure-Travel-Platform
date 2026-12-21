@@ -677,6 +677,12 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 |---|---:|---|
 | `BOOKING_NOT_ACCESSIBLE` | 404 | Caller has no verified access to Booking |
 | `DEPARTURE_NOT_BOOKABLE` | 409 | Departure/status/booking window invalid |
+| `DEPARTURE_TRANSITION_INVALID` | 409 | Departure status transition is not allowed for this actor/use case |
+| `DEPARTURE_HAS_ACTIVE_ALLOCATIONS` | 409 | Schedule changes are blocked while active capacity allocations exist |
+| `CAPACITY_REDUCTION_BELOW_ALLOCATION` | 409 | New capacity total is lower than active allocated units |
+| `CAPACITY_RECONCILIATION_REQUIRED` | 409 | Capacity counter differs from active allocation ledger |
+| `DEPARTURE_CAPACITY_UNIT_INVALID` | 422 | Capacity unit does not match the TravelProduct participation type |
+| `TRAVEL_PRODUCT_NOT_PUBLISHED` | 409 | Departure cannot be published until its TravelProduct has a published revision |
 | `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
 | `RESCHEDULE_LIMIT_REACHED` | 409 | Booking has already used its one permitted reschedule |
 | `RESCHEDULE_WINDOW_CLOSED` | 409 | Customer-requested reschedule received outside the policy window defined in [Aturan Bisnis](../business/BusinessRules.md) |

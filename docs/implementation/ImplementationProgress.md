@@ -2658,3 +2658,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Perubahan jadwal ditolak jika ada allocation ACTIVE. Capacity reduction tidak boleh di bawah unit allocation ACTIVE; counter/ledger drift menolak update dan memerlukan controlled reconciliation. Semua validasi dilakukan setelah lock Departure.
 - D5 dan D10 diperbarui untuk kontrak error dan acceptance optimistic update, schedule lock, capacity guard, serta publish eligibility. Unit tests menutup update normal dan capacity reduction guard.
 - CI exact-head untuk batch ini menunggu. PostgreSQL integration tests untuk update/publish, route authorization E2E, mapping, availability, allocation, dan cancellation masih terbuka.
+
+
+### 9.38 — Pemeriksaan kontrak PUT Departure sebelum CI
+
+- Setelah CI #4259 **SUCCESS** pada SHA `483ba3f11216952d7d0b0d251f5fea65af478ded`, PUT Departure ditambahkan pada batch berikutnya.
+- Pemeriksaan statis sebelum CI menemukan import type `UpdateDepartureDto` belum ditambahkan pada service. Import tersebut diperbaiki sebelum validasi CI; tidak ada perubahan perilaku runtime akibat koreksi ini.
+- D5 §9 ditambah error code yang benar-benar digunakan oleh PUT: transition invalid, active allocations, capacity reduction, counter/ledger reconciliation, capacity unit mismatch, dan unpublished TravelProduct.
+- Exact-head CI untuk batch PUT setelah koreksi ini masih menunggu.
