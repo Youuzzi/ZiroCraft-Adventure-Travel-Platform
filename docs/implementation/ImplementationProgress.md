@@ -2146,6 +2146,15 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbaiki dua kondisi PowerShell pada `scripts/setup-local-env.ps1` yang sebelumnya menyebabkan ParserError akibat operator logika `-or` ditempatkan pada awal baris lanjutan.
 - Menjalankan setup environment lokal, Prisma Client generation, dan deployment 53 migration hingga berhasil. PostgreSQL lokal berjalan pada port 5433 agar tidak mengganggu layanan PostgreSQL proyek lain.
 - Validasi lokal API: typecheck berhasil, ESLint berhasil, dan 77 test files dengan 485 test berhasil (0 gagal, 0 skipped). Pemeriksaan sintaks PowerShell dan `git diff --check` juga berhasil.
-- Perubahan kode yang menunggu commit: `identity-access.module.ts` dan `scripts/setup-local-env.ps1`. File `.env`, konfigurasi Docker override, serta artefak instalasi lokal tidak dimaksudkan sebagai perubahan repository.
-- **Status CI:** hasil validasi di atas berasal dari lingkungan lokal, bukan CI GitHub. CI baru harus dijalankan dan diverifikasi pada exact commit setelah perubahan dipush.
+- Perbaikan telah dikomit pada `7dbf64d926514d6596b3d4e93e0f18c135106df1` dan dipush ke branch PR #177. File `.env`, konfigurasi Docker override, serta artefak instalasi lokal tidak dimasukkan ke repository.
+- **Status CI:** CI lokal di atas kemudian dikonfirmasi oleh CI #4177 pada exact commit tersebut; rincian hasil dicatat pada entri 8.80.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.80 — CI #4177 berhasil pada exact commit perbaikan startup dan setup lokal
+
+- CI #4177 (run ID `50847752050`) berstatus **SUCCESS** pada exact HEAD `7dbf64d926514d6596b3d4e93e0f18c135106df1` di branch `remediation/audit-findings-2026-12-20`.
+- Seluruh job `Build, lint, typecheck and test` selesai sukses. Semua langkah berhasil, termasuk instalasi Rush/dependency, validasi dan generate Prisma, migration PostgreSQL 18.7, assertion schema dan perilaku database lintas modul, lint seluruh workspace, build API/database, build web, Finance reconciliation importer, encrypted PostgreSQL/media backup runtime, typecheck seluruh workspace, dan test seluruh workspace.
+- Tidak ada step gagal. Hasil CI ini memvalidasi exact commit yang memuat ekspor `CsrfTokenService` dan koreksi sintaks `scripts/setup-local-env.ps1`.
+- PR #177 tetap OPEN/DRAFT dengan base `main`. Keberhasilan CI tidak menyatakan seluruh ruang lingkup NUN ADVENTURE V1 selesai dan bukan persetujuan merge/release.
+- `main` tidak diubah.
