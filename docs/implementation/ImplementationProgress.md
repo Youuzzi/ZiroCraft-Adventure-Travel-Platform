@@ -2880,3 +2880,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - D8 §14.2 dan D9 §3.1 diselaraskan dengan format envelope, rotasi key, dan secret-manager provisioning. Tidak ada key material atau data historis yang dimasukkan ke repository; tidak ada migration re-encryption historis.
 - Unit test mencakup round-trip, rotasi versi, field/participant binding, tampering, malformed envelope, missing/invalid key, dan production fail-closed.
 - Booking runtime masih partial. Berikutnya implementasi orchestrator POST /public/bookings beserta CapacityAllocation, PaymentObligation, Outbox, snapshots, context completion, dan acceptance concurrency PostgreSQL.
+
+
+### 9.66 — Penguatan test tampering envelope PII
+
+- Test integritas envelope PII diubah agar memodifikasi byte authentication tag secara langsung. Ini menghindari false negative akibat perubahan karakter Base64URL pada bit padding yang tidak mengubah byte hasil decode.
+- Tidak ada perubahan runtime atau kontrak; exact-head CI tetap menjadi gerbang validasi.

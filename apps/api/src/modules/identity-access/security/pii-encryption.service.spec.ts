@@ -75,7 +75,9 @@ describe('PiiEncryptionService', () => {
     const participantId = '55555555-5555-4555-8555-555555555555';
     const ciphertext = service.encrypt('3174010101010001', participantId, 'NIK');
     const parts = ciphertext.toString('utf8').split('.');
-    parts[3] = parts[3]!.slice(0, -1) + (parts[3]!.endsWith('A') ? 'B' : 'A');
+    const tag = Buffer.from(parts[2]!, 'base64url');
+    tag[0] = tag[0]! ^ 1;
+    parts[2] = tag.toString('base64url');
 
     expect(() => service.decrypt(Buffer.from(parts.join('.')), participantId, 'NIK'))
       .toThrow('Participant PII authentication failed');
