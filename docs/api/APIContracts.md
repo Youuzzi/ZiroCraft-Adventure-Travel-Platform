@@ -304,7 +304,7 @@ Kebijakan session, MFA, Origin/CSRF, pengelolaan kunci, PII, audit, dan privileg
 
 Checkout context adalah state sesi anonim sementara, bukan akun pelanggan, login, undangan peserta, atau bukti identitas. Context terikat pada satu target checkout dan jumlah peserta yang tidak dapat diubah; perubahan salah satunya mewajibkan pencabutan context lama dan pembuatan context baru. Credential cookie tidak pernah dikembalikan dalam JSON atau ditempatkan pada URL. Target V1 untuk Open Trip dan Private Trip katalog adalah satu Departure; keduanya memakai origin-only bootstrap dengan exact Origin/Referer, rate limit, anti-abuse, dan Idempotency-Key, lalu response no-store mengembalikan csrfToken yang terikat pada cookie context. `POST /public/bookings` mengirim token itu melalui `X-CSRF-Token`. PrivateTripRequest/Offer grant flow adalah legacy/deferred dan tidak diaktifkan pada V1. Catatan schema: migration `20261220120000_catalog_tier_checkout_eligibility` menambahkan `PRIVATE_TRIP_BOOKING` yang terikat pada Departure; target ini sudah lolos CI schema/behavior tests. Endpoint dan Booking runtime tetap harus diimplementasikan sebelum kontrak dianggap aktif. `PRIVATE_TRIP_OFFER_ACCEPTANCE` hanya legacy/deferred dan tidak digunakan untuk pemesanan katalog V1. Semua mutasi cookie-capability memvalidasi token + Origin/Referer.
 
-Lifecycle checkout context hanya mengelola context dan slot peserta. Tidak ada proses unggah, pemindaian, atau penyimpanan foto KTP pada V1.
+Siklus hidup checkout context hanya mengelola context dan slot peserta. Tidak ada proses unggah, pemindaian, atau penyimpanan foto KTP pada V1.
 
 #### 2.1 Membuat Booking
 
@@ -1158,7 +1158,7 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 | GET `/public/destinations` | Ringkasan destinasi yang telah diterbitkan | Hanya data publik |
 | GET `/public/destinations/{slug}` | Destinasi dan produk terkait yang telah diterbitkan | Tidak menyertakan relasi draf |
 | GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
-| GET `/public/travel-products/{slug}` | Snapshot produk terbit yang lengkap: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Implemented read path joins only `TravelProduct.published_revision_id` to its PUBLISHED revision; media is resolved through the same revision association and public delivery gate; never joins mutable editing records |
+| GET `/public/travel-products/{slug}` | Snapshot produk terbit yang lengkap: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Jalur pembacaan yang diterapkan hanya menggabungkan `TravelProduct.published_revision_id` dengan revisinya yang berstatus PUBLISHED; media diambil melalui asosiasi revisi dan gerbang penyajian publik yang sama; tidak pernah menggabungkan data penyuntingan yang masih dapat berubah |
 
 Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
 
@@ -1170,8 +1170,8 @@ Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk
 |---|---|---|---|---|
 | GET `/admin/pricing/packages` | `pricing.package.read` | Query: `travelProductId`, `isActive`, `isPublic` | Ringkasan paket | Admin dapat melihat data yang diarsipkan/tidak aktif |
 | POST `/admin/pricing/packages` | `pricing.package.manage` | `travelProductId`, `code` A/B/C, `name`, `description?`, `terms?`, `pricingMode`, `pricingUnit`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic`, `validFrom`, `validUntil?` | Package | Maksimal tiga pilihan; kode harus unik untuk setiap produk |
-| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Mutable package fields | Updated package source record | Snapshot Booking yang sudah ada tidak berubah |
-| POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Inactive package | Referenced package is not physically deleted |
+| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Field paket yang dapat diubah | Catatan sumber paket yang telah diperbarui | Snapshot Booking yang sudah ada tidak berubah |
+| POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Paket tidak aktif | Paket yang masih dirujuk tidak dihapus secara fisik |
 
 A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
 
