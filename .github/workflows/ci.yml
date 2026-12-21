@@ -135,6 +135,9 @@ jobs:
       - name: Assert M2E Departure crew roster behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/departure_crew_roster_behavior.sql
 
+      - name: Assert D8 Owner/Admin Crew role grants
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/crew_role_permissions_behavior.sql
+
       - name: Assert M2B identity token persistence behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/identity_token_persistence_behavior.sql
 
