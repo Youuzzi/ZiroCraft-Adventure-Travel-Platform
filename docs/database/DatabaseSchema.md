@@ -323,7 +323,7 @@ Manifest aktif adalah read model dari Booking, BookingParticipant, dan CapacityA
 
 ## 17. Perluasan skema masa depan — bukan bagian dari baseline
 
-### 17.1 Identity-policy abstraction
+### 17.1 Abstraksi kebijakan identitas
 
 Core yang dapat digunakan kembali memisahkan jenis dokumen dari kebijakan instalasi. Field berikut merupakan sasaran penambahan yang dijelaskan dalam Penyelarasan Desain Skema; field tersebut belum menjadi bagian dari skema dasar Prisma/SQL:
 
@@ -333,7 +333,7 @@ Core yang dapat digunakan kembali memisahkan jenis dokumen dari kebijakan instal
 | identity_issuing_country_code | char(2) | ISO 3166-1 alpha-2; nullable untuk legacy dan hanya diwajibkan bila policy dokumen memerlukan issuer context. Bukan bukti kewarganegaraan. |
 Pada schema baseline, `identity_reference_ciphertext bytea` dan `registered_address_ciphertext bytea` sudah tersedia sebagai ciphertext generik/referensi dokumen dan alamat terdaftar. migrasi penghapusan artefak upload KTP mengganti nama fisik legacy `ktp_address_ciphertext` menjadi `registered_address_ciphertext` secara hanya bergerak maju dengan preservasi ciphertext byte-for-byte; tidak ada kolom plaintext NIK atau nomor paspor. Keduanya bukan target kolom additive. NUN V1 tetap mengumpulkan NIK string 16 digit dan alamat terdaftar sesuai policy instalasinya, tanpa file KTP. Jangan menyimpulkan nationality dari jenis dokumen, nomor dokumen, atau issuing country. Backfill dan pemetaan data legacy hanya dilakukan setelah pemeriksaan awal serta policy mapping eksplisit; jangan memperlakukan field target sebagai bagian dari physical schema saat ini.
 
-### 17.2 Retention schema extension
+### 17.2 Perluasan skema retensi
 
 Pada schema baseline, data_retention_policies masih memiliki legacy `retention_days` nullable; retention_assignments menyimpan `retained_until` eksplisit; retention_subjects memakai pasangan polymorphic `subject_type/subject_id` untuk MEDIA_ASSET. Typed participant_id/booking_id, policy duration value/unit, assignment duration snapshot generic Booking/Participant, dan direct typed LegalHold linkage adalah target additive, bukan bagian dari schema baseline.
 
@@ -347,7 +347,7 @@ Pada schema baseline, data_retention_policies masih memiliki legacy `retention_d
 
 [Aturan Bisnis](../business/BusinessRules.md) memiliki keputusan kebijakan retensi operasional; [Spesifikasi Keamanan](../security/SecuritySpecification.md) memiliki privacy/erasure boundary; [Operasional Runtime](../runtime/RuntimeOperations.md) memiliki worker dan Legal Hold runtime. Retensi bukan auto-delete date. Durasi dan dasar retensi Finance tidak boleh diasumsikan. Constraint, typed FK, trigger, index, dan migration order untuk target ini dimiliki DatabaseSchema.md.
 
-### 17.3 Finance evidence archive — target future schema
+### 17.3 Arsip bukti Finance — target skema masa depan
 
 Arsip bukti Finance merupakan perluasan target dan bukan bagian dari baseline skema. Makna objek/field serta DDL, constraint, index, deferred trigger, dan urutan migrasi seluruhnya menjadi bagian dokumen induk ini; detail perluasan arsip berada pada §13–14.
 
@@ -485,7 +485,7 @@ Tipe dan nullability seluruh kolom mengikuti tabel kamus data pada bagian sebelu
 | `password_reset_tokens` | `user_id → users` | UUID PK; UNIQUE `token_hash`; CHECK `expires_at > created_at` dan tidak boleh consumed+revoked sekaligus; partial UNIQUE satu token outstanding per User; index `(user_id, created_at)` dan `expires_at`; FK RESTRICT |
 | `rate_limit_buckets` | — | UNIQUE (`action`, `scope_hash`, `window_started_at`); CHECK `attempt_count >= 0`; tidak menyimpan raw identifier |
 
-### Batas runtime Article legacy
+### Batas runtime Article warisan
 
 Model fisik `articles`, `article_categories`, dan `article_category_assignments` tetap tercatat pada schema yang ada, tetapi bukan bagian runtime CMS V1. Jangan membuat endpoint, permission, lifecycle publikasi, atau halaman Blog/Article untuk model tersebut. Penghapusan schema legacy memerlukan audit dependensi dan migration terpisah; tidak termasuk pekerjaan Docs-First ini.
 
@@ -796,7 +796,7 @@ Urutan berikut adalah urutan topologis target migration agar seluruh FK tersedia
 Composite FK CMS antara owner dan revision dibuat setelah tabel owner serta revision tersedia. Migration baseline membuat tabel dan relasi yang dapat direpresentasikan Prisma terlebih dahulu; migration integritas menambahkan composite FK lintas domain yang tersisa. `refunds.departure_cancellation_resolution_id` memakai composite FK ke `departure_cancellation_resolutions(id, booking_id)`; resolution dibuat pada tahap Booking children sebelum Refund. History participant dibuat setelah BookingParticipant dan DepartureHistoryRecord tersedia.
 Relasi Booking–PrivateTripOffer dipertahankan hanya untuk historical/deferred rows. V1 direct Private Trip catalog Booking tidak membuat atau menerima Offer; jangan memakai urutan Offer→Booking untuk migration/runtime V1.
 
-### 9. Batas verifikasi schema
+### 9. Batas verifikasi skema
 
 Migrasi dan DDL harus diuji pada rangkaian PostgreSQL bersih serta pemeriksaan awal database berisi data yang sesuai dengan perubahan. Pemeriksaan katalog membuktikan keberadaan dan definisi objek skema, bukan application runtime, populated-client safety, atau production deployment. Skenario pengujian dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md); SHA sumber yang tepat, workflow run, hasil pemeriksaan awal, dan bukti environment dicatat pada `ImplementationProgress.md`.
 
@@ -819,7 +819,7 @@ Migrasi dan DDL harus diuji pada rangkaian PostgreSQL bersih serta pemeriksaan a
 - Urutan dependency Finance/Media target: migrasi pengecualian pembayaran/migrasi pengecualian payout refund → migrasi rekonsiliasi Finance → rencana ekspor laporan Finance; fondasi retensi + existing lifecycle MediaAsset MediaAsset lifecycle + empat Finance source relations → target arsip bukti Finance → tahap lanjutan arsip Finance. Ini adalah target additive, bukan status implementasi atau izin aktivasi; detail rollout gate berada pada §14.
 - Migration isolasi tujuan MediaAsset mendefinisikan tiga deferred constraint trigger untuk konsistensi payout/attempt dan claimed upload intent. Deferred trigger dievaluasi pada commit; pengujian harus mencakup urutan insert/update yang sah dalam satu transaksi serta rollback saat validasi commit gagal.
 
-#### 11.1 Dependency migration Team Directory
+#### 11.1 Ketergantungan migration Direktori Tim
 
 Urutan berikut menetapkan dependency migration Team Directory dan merupakan catatan schema dependency, bukan instruksi membuat migration duplikat:
 
@@ -833,7 +833,7 @@ Urutan berikut menetapkan dependency migration Team Directory dan merupakan cata
 
 FK komposit owner/revision dan trigger pointer adalah dua lapisan berbeda: FK membuktikan kepemilikan revision, sedangkan deferred trigger membuktikan state/pointer/lifecycle. Karena tabel target saling merujuk, seluruh tabel dan unique target harus tersedia sebelum FK siklik dipasang. Jangan menunda pemasangan FK sampai setelah aplikasi mulai menulis data.
 
-#### 11.2 Batas Prisma schema dan SQL migration
+#### 11.2 Batas skema Prisma dan migration SQL
 
 Prisma schema adalah representasi model/relasi dan sumber Prisma Client; constraint PostgreSQL yang tidak dapat direpresentasikan dengan aman oleh Prisma (partial/expression unique index, trigger, deferred constraint trigger, fungsi PL/pgSQL, dan beberapa CHECK/guard) tetap dimiliki SQL migration. Aturannya:
 
@@ -905,7 +905,7 @@ Arsip bukti Finance merupakan perluasan skema target, bukan bagian dari baseline
 
 Kolom MediaAsset yang sudah ada — `storage_delete_reserved_at`, `storage_delete_started_at`, dan `storage_deleted_at` — merupakan database latch asset-wide, bukan target additive. Reservation harus di-commit atomik bersama Outbox intent; latch/start marker tidak pernah di-reset oleh retry, cancellation, atau restore. Ketiadaan exact version harus dikonfirmasi sebelum `storage_deleted_at` diisi. Lifecycle API/worker/Legal Hold dan irreversible boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) §§11.2–11.4.
 
-#### 13.3 Batas fisik Outbox untuk lifecycle MediaAsset
+#### 13.3 Batas fisik Outbox untuk siklus hidup MediaAsset
 
 Tidak ada event table khusus baru. Gunakan `outbox_messages` yang sudah menjadi baseline; dokumen ini hanya memiliki struktur fisik, key, dan constraint tabel tersebut. Nama event, `event_version`, aggregate identity, deterministic deduplication key, payload allowlist, serta delivery/retry semantics dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) §§6–8. Aktivasi Finance archive/original-delete adalah future target dan tidak menambah event family V1.
 
