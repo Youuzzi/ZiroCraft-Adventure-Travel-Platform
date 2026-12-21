@@ -28,7 +28,10 @@ export class CatalogItineraryController {
     @Query('isActive') isActive: string | undefined,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.itineraries.list(productId, { packageId, isActive });
+    const data = await this.itineraries.list(productId, {
+      ...(packageId !== undefined ? { packageId } : {}),
+      ...(isActive !== undefined ? { isActive } : {}),
+    });
     return { data, meta: { requestId: request.requestId } };
   }
 

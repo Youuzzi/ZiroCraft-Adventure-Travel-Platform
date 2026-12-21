@@ -2286,3 +2286,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Itinerary create kini mengunci TravelProduct terlebih dahulu dan hanya membaca/validasi ownership PricePackage tanpa row lock; FK menjaga relasi package/product. Ini menghindari inversi lock dengan Pricing.
 - Deactivation tetap mengunci ItineraryVariant sebelum memeriksa referensi Departure, tetapi query referensi bersifat read-only agar tidak mengambil lock mapping dalam urutan yang dapat berlawanan dengan mutation Scheduling. Implementasi mapping Scheduling berikutnya wajib mengunci product/variant dan memvalidasi is_active sebelum insert.
 - CI batch 8.92/8.94 harus dijalankan ulang pada exact head terbaru.
+
+
+### 8.96 — Koreksi exactOptionalPropertyTypes pada filter Itinerary
+
+- CI #4205 menemukan satu error TypeScript pada controller GET itinerary: object filter mengirim properti `undefined` eksplisit, sedangkan service menggunakan exact optional property types.
+- Controller kini hanya mengirim properti filter yang benar-benar diberikan; tidak ada perubahan kontrak HTTP atau perilaku filter.
+- CI #4205 gagal hanya pada build API akibat error ini; tahap setelah build (web/typecheck/test workspace) tidak dijalankan. Menunggu CI exact head setelah koreksi.
