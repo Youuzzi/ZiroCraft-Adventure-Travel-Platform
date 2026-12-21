@@ -509,7 +509,7 @@ Jika SiteConfiguration PRIMARY sudah ada, provisioning langsung no-op. Tidak ada
 
 ### 4. Integrasi CMS dengan runtime Media
 
-#### 4.1 Ownership dan module boundary
+#### 4.1 Kepemilikan dan batas modul
 
 MediaModule memiliki MediaAsset/MediaAssetUploadIntent, upload-intent lifecycle, pinned object-version verification, scan state/provenance, MediaStoragePort, MediaDeliveryService, MakeMediaPublic, varian aman, cleanup, dan retention/Legal Hold enforcement. CMS Media application adapter hanya mengorkestrasi route/permission/resource cakupan serta asosiasi media pada CMS revision melalui typed application ports. Adapter CMS tidak memiliki MediaAsset/UploadIntent repository, storage key, scan state, atau delivery implementation. Storage provider SDK tidak boleh bocor ke CMS domain/application layer.
 
@@ -542,7 +542,7 @@ Role allowlist ditentukan template/domain, bukan string bebas:
 
 alt_text wajib untuk image yang menyampaikan informasi; dekoratif boleh menggunakan empty alt sesuai accessibility contract. caption opsional. sort_order nonnegatif dan hanya mengurutkan item pada list yang sudah didefinisikan template.
 
-### 5. Application module structure
+### 5. Struktur modul aplikasi
 
 Modul NestJS yang menjadi sasaran:
 
@@ -599,7 +599,7 @@ MediaModule memiliki persistence MediaAsset/MediaAssetUploadIntent, siklus hidup
 
 CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh menggunakan CatalogPublishedReadPort untuk pemilihan produk/homepage publik; CMS tidak boleh mengimpor repository Catalog atau menulis tabel Catalog. Pemanggilan lintas modul menggunakan application port, bukan penulisan Prisma ke tabel modul lain.
 
-#### 5.1 Application service responsibilities
+#### 5.1 Tanggung jawab application service
 
 | Service / use case | Owns | Must not do |
 |---|---|---|
@@ -617,7 +617,7 @@ CatalogModule memiliki TravelProduct dan lifecycle revision produk. CMS boleh me
 | GetPublicPage | Resolve penunjuk revisi terbit and projection; Media delivery port resolves eligible media | Read current draft or expose storage identifiers |
 | GetPublicSite | Resolve published SiteConfiguration snapshot; Media delivery port resolves eligible media | Read mutable navigation/FAQ source tables |
 
-#### 5.2 Repository boundaries
+#### 5.2 Batas repository
 
 - PageRepository: Page + PageRevision + PageRevisionMedia + SlugRedirect.
 - SiteConfigurationRepository: SiteConfiguration + SiteConfigurationRevision + SiteConfigurationRevisionMedia.
@@ -641,7 +641,7 @@ Route, request/response, dan DTO CMS/Catalog/Scheduling yang kanonis berada pada
 - Route detail produk publik merupakan API publik Catalog, bukan API Page CMS.
 - Article dan kategori Article bukan use case publik/Admin CMS V1.
 
-#### 6.1 Public response and cache rules
+#### 6.1 Aturan respons publik dan cache
 
 - Sertakan `revisionId`, `templateKey`, `templateVersion`, `schemaVersion`, dan slug yang stabil dalam respons konten publik.
 - Konten `TEAM_DIRECTORY` disajikan melalui rute CMS Page terpublikasi seperti biasa. Heading/intro/teamSummary hanya berasal dari snapshot PageRevision; kumpulan profil diambil secara terpisah melalui `GET /public/team-members`, yang hanya mengembalikan kartu profil dan pagination. Jangan menghitung atau memperbarui statistik editorial secara diam-diam dari Booking/Departure/Review.
@@ -1413,7 +1413,7 @@ Setiap instalasi memiliki backup terpisah yang mencakup:
 
 Database dan media harus dicadangkan sebagai satu recovery set yang dapat direkonsiliasi. Jika provider tidak mendukung snapshot serentak, manifest harus mencatat titik waktu/cakupan masing-masing dan restore wajib memeriksa split-point secara eksplisit.
 
-### 3. Automatic Backup dan off-site copy
+### 3. Pencadangan otomatis dan salinan di lokasi terpisah
 
 - Backup berjalan otomatis sesuai jadwal yang ditetapkan saat deployment berdasarkan RPO, ukuran data, kapasitas, biaya, dan kemampuan provider. Jadwal final tidak diasumsikan sebelum keputusan deployment.
 - Backup PostgreSQL dan Media Storage dijalankan per instalasi; tidak ada backup lintas klien.
@@ -1423,7 +1423,7 @@ Database dan media harus dicadangkan sebagai satu recovery set yang dapat direko
 - Proses backup memiliki timeout, retry terbatas, idempotency, kapasitas/ruang yang dipantau, dan alert untuk kegagalan atau backup yang melewati freshness target.
 - Backup yang gagal atau belum diverifikasi tidak boleh ditampilkan sebagai backup siap-restore.
 
-### 4. Backup verification
+### 4. Verifikasi cadangan
 
 Verifikasi minimum:
 
@@ -1436,7 +1436,7 @@ Verifikasi minimum:
 
 Hasil verifikasi, waktu, versi, ukuran, dan alasan kegagalan dicatat dalam backup history. Status tidak boleh disimpulkan dari keberadaan file semata.
 
-### 5. Manual Export melalui Admin CMS
+### 5. Ekspor manual melalui Admin CMS
 
 Target System Backup pada Admin CMS menyediakan permintaan export database bagi Owner yang berwenang setelah fitur CMS backup/export diimplementasikan dan diaktifkan.
 
@@ -1448,7 +1448,7 @@ Target System Backup pada Admin CMS menyediakan permintaan export database bagi 
 - Manual export adalah pelengkap, bukan pengganti automatic backup atau off-site copy.
 - V1 tidak menyediakan upload file backup dan tombol restore bebas dari CMS.
 
-### 6. Admin CMS — System Backup
+### 6. Admin CMS — Pencadangan Sistem
 
 Jika fitur System Backup CMS diaktifkan, CMS hanya menampilkan informasi yang disediakan backend dan tidak menjalankan backup sendiri.
 
@@ -1843,7 +1843,7 @@ Persyaratan:
 
 Baseline arsitektur Media NUN V1 menggunakan persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend penyajian publik tanpa CDN eksternal. Kontrak ini tidak membuktikan provisioning staging/VPS. Provider object storage, scanner gateway, atau CDN hanya diperlukan jika deployment secara eksplisit memilih mode provider; pilihan tersebut bukan prasyarat NUN V1.
 
-### 8. Observability dan logging
+### 8. Kemampuan pemantauan dan pencatatan log
 
 #### 8.1 Log terstruktur
 
