@@ -807,7 +807,7 @@ Port storage menyediakan operasi provider-neutral berikut untuk application serv
 
 Pemanggilan storage dan scanner eksternal harus dilakukan di luar transaksi PostgreSQL. Gunakan Outbox untuk menjembatani state database yang sudah commit dengan pekerjaan provider asinkron. Jangan menahan row lock selama network call.
 
-### 5. Arah engineering netral vendor yang telah diterima
+### 5. Arah rekayasa netral penyedia yang telah diterima
 
 Baseline deployment NUN V1 menggunakan satu VPS/deployment dengan persistent local filesystem. Adapter provider-neutral dipertahankan sebagai batas teknis, tetapi provider eksternal bukan prasyarat V1.
 
@@ -1067,7 +1067,7 @@ Daftar ini menetapkan pemeriksaan teknis pada setiap lingkungan sebelum Media Ru
 - E2E test lintas workflow sumber CMS, Catalog, Payment, PaymentException, Refund, dan Finance.
 - Runbook diuji untuk storage/scanner outage, scan macet, delete gagal, orphan object, cache leak, rotasi credential, dan pembatasan insiden.
 
-### 15. Keputusan infrastruktur dan gerbang deployment
+### 15. Keputusan infrastruktur dan gerbang pemasangan
 
 | Area | Kontrak V1 | Verifikasi sebelum aktivasi |
 |---|---|---|
@@ -1148,7 +1148,7 @@ Controller/domain service RefundPayoutException harus menyediakan list, create e
 
 Domain Payment tidak memilih vendor storage. Proof RefundPayoutException menggunakan `MediaStorageGateway` yang sama dengan shared Media Runtime; tidak ada adapter storage khusus Refund:
 
-#### Membuat target upload
+#### Membuat target unggah
 
 `MediaStorageGateway.createUploadTarget(...)` melalui adapter aktif. Pada NUN V1 (`MEDIA_STORAGE_ADAPTER=local`), `LocalFilesystemStorageAdapter` menerbitkan capability HMAC berumur pendek dan URL backend `/internal/media-storage/uploads`; `MEDIA_STORAGE_GATEWAY_URL` tidak diperlukan. Pada mode provider, gateway eksternal menerima `POST /v1/upload-targets`.
 
@@ -1237,7 +1237,7 @@ Set MEDIA_SCANNER_DATABASE_URL ke koneksi PostgreSQL khusus media_scanner_worker
 
 Jangan berikan membership media_scanner kepada role aplikasi/API umum. guard_media_asset_runtime_lifecycle memeriksa membership database aktif sebelum menerima perubahan scan state.
 
-### Identitas database approval/delivery
+### Identitas basis data persetujuan/penyajian
 
 Migration membuat role grup `media_delivery_manager` sebagai NOLOGIN. Runtime API tidak memakai DATABASE_URL umum untuk perubahan visibility; provision login khusus:
 
@@ -1248,7 +1248,7 @@ GRANT media_delivery_manager TO media_delivery_manager_worker;
 
 Set `MEDIA_DELIVERY_DATABASE_URL` ke login tersebut. Haknya dibatasi untuk mengunci/membaca MediaAsset, mengubah hanya visibility dan delivery-revocation latch, memvalidasi asosiasi CMS/Catalog, menulis kolom referensi IdempotencyRecord, AuditEvent, dan Outbox. Migration response snapshot mencabut table-level SELECT/INSERT pada `idempotency_records` dan memberi column-level grant yang tidak mencakup `response_snapshot`. Role aplikasi umum tidak dapat mengubah visibility atau membuka latch. Setiap perintah MakeMediaPublic tetap memvalidasi permission user, fresh TOTP step-up, reason, expectedUpdatedAt, owner association, CLEAN, object version, dan deletion latch sebelum commit.
 
-### Identitas cache invalidation worker
+### Identitas worker pembatalan cache
 
 Migration menyediakan role grup `media_cache_invalidation` sebagai NOLOGIN untuk mode provider. Hanya jika cache eksternal dipakai, provision login worker khusus:
 
@@ -1262,7 +1262,7 @@ Set `MEDIA_CACHE_INVALIDATION_DATABASE_URL` ke login tersebut. Role hanya dapat 
 Worker menginvalidasi event `media.asset.public_delivery_approved.v1`, downgrade `media.asset.scan_state_changed.v1` ke REJECTED/QUARANTINED, `cms.content.published.v1`/`cms.content.unpublished.v1` untuk PAGE atau SITE_CONFIGURATION, `catalog.travel_product.published.v1`/`catalog.travel_product.unpublished.v1` untuk TRAVEL_PRODUCT, serta `cms.team_member.published.v1`, `.unpublished.v1`, `.archived.v1`, dan `.reordered.v1` untuk TEAM_MEMBER_PROFILE. Event owner di-resolve ke seluruh media asset yang pernah terasosiasi, lalu setiap asset dan object version ditargetkan secara idempoten ke adapter. Pada `MEDIA_STORAGE_ADAPTER=local`, worker invalidasi tidak dijalankan karena endpoint penyajian publik membaca status terkini dari PostgreSQL pada setiap request dan mengirim header no-store. Worker dan identitas database khusus ini hanya diaktifkan pada mode provider yang benar-benar memakai cache eksternal.
 
 
-### Identitas database cleanup worker
+### Identitas basis data worker pembersihan
 
 Migration membuat role grup media_cleanup_worker sebagai NOLOGIN. Provision login khusus dan jangan gunakan DATABASE_URL API, scanner, atau variant worker:
 
@@ -1283,7 +1283,7 @@ Worker melakukan sweep AUTHORIZED yang telah kedaluwarsa menjadi EXPIRED dan mem
 
 Belum ada konfigurasi durasi retensi atau dasar hukum default pada repository. RetentionSubject/RetentionAssignment hanya boleh dibuat melalui proses approval yang berwenang dengan policy dan approval reference nyata. Upload yang sudah UPLOADED harus direvoke oleh owner sebelum cleanup; `retained_until` dihitung pada assignment dari policy dan start event yang disetujui (bila memakai `uploaded_at`). Worker hanya memeriksa due date tersebut; tidak ada grace period default atau hitungan terpisah.
 
-### Kontrak direct upload capability
+### Kontrak kapabilitas unggah langsung
 
 Media Storage Gateway menyediakan `POST /v1/upload-targets`. Request JSON berisi `storageKey`, `mimeType`, `sizeBytes`, `checksumSha256`, `expiresAt`, dan `createOnly: true`. Response wajib berbentuk:
 
@@ -1309,17 +1309,17 @@ Media Storage Gateway menyediakan `POST /v1/upload-targets`. Request JSON berisi
 
 Jika deployment memilih object storage eksternal, vendor belum dipilih. Adapter provider wajib mengimplementasikan kontrak netral ini dan menjalani uji upload/complete pada staging sebelum integrasi eksternal dinyatakan siap produksi. Pilihan tersebut bukan prasyarat NUN V1 yang menggunakan filesystem lokal.
 
-### Private Admin preview stream adapter
+### Adapter aliran pratinjau Admin privat
 
 `MediaStorageGateway` menyediakan `POST /v1/object-versions/read` sebagai jalur server-to-server untuk membaca byte safe variant secara streaming. Request berisi `storageKey` pada prefix `private/derived/` dan exact `objectVersion`; autentikasi wajib memakai `MEDIA_STORAGE_GATEWAY_API_KEY`. Response adalah raw body `image/jpeg` atau `image/png` dengan `Content-Length` bila tersedia. Endpoint tidak boleh redirect, tidak boleh mengembalikan signed/public URL, tidak boleh mengubah object, dan harus mengirim byte untuk versi yang diminta secara persis. Runtime membatasi stream maksimum 10 MiB dan menolak content encoding selain identity. Endpoint Admin hanya memanggil adapter setelah session/permission, current DRAFT owner-revision association, purpose `CMS_CONTENT`, scan `CLEAN`, deletion latch kosong, serta `PUBLIC_DISPLAY` variant yang cocok dengan pinned source version/checksum tervalidasi. Binary diproxy melalui response Admin `private, no-store` + `nosniff`; capability storage tidak pernah dikirim ke browser. Adapter provider untuk endpoint ini wajib diuji pada staging sebelum preview dinyatakan siap produksi.
 
-### Public delivery lokal V1
+### Penyajian publik lokal V1
 
 Pada `MEDIA_STORAGE_ADAPTER=local`, backend membentuk URL dari `MEDIA_STORAGE_PUBLIC_BASE_URL` dan menyediakan route `GET /public/media/:mediaAssetId/:profile/:objectVersion`. Profile yang diterima hanya `PUBLIC_THUMBNAIL` dan `PUBLIC_DISPLAY`; original/quarantine/private read tidak dapat diakses melalui route ini. Setiap request memeriksa `MEDIA_PUBLIC_READ_DATABASE_URL` menggunakan role read-only `media_public_delivery`, lalu memvalidasi asset `PUBLIC` dan `CLEAN`, latch pemblokiran/penghapusan kosong, asosiasi owner/revision yang masih published, serta variant dengan source version/checksum dan object version yang tepat. File dialirkan dari `private/derived/` setelah pemeriksaan tersebut.
 
 Respons mengirim `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`, `Expires: 0`, `X-Accel-Expires: 0`, `X-Content-Type-Options: nosniff`, dan `Referrer-Policy: no-referrer`. Jangan mengonfigurasi Nginx/reverse proxy untuk meng-cache route ini. Pada mode lokal, invalidasi gateway adalah no-op; unpublish, revoke, scan downgrade, dan deletion latch langsung menutup akses pada pemeriksaan DB request berikutnya. `MEDIA_STORAGE_PUBLIC_BASE_URL` wajib HTTPS di luar test dan harus menunjuk prefix API backend yang benar.
 
-### Public delivery/CDN adapter
+### Adapter penyajian publik/CDN
 
 Konfigurasikan pasangan secret berikut hanya setelah provider CDN/origin dipilih dan diverifikasi pada staging:
 - `MEDIA_PUBLIC_DELIVERY_GATEWAY_URL`: root HTTPS endpoint adapter penyajian publik.
@@ -1331,7 +1331,7 @@ Adapter menyediakan:
 
 Runtime hanya mengembalikan `PublicMediaRef.url` setelah query asosiasi revision published memverifikasi purpose, visibility PUBLIC, CLEAN, latch kosong, deletion latch kosong, serta source version/checksum varian cocok. Query dipisah untuk PageRevision, SiteConfigurationRevision, dan TravelProductRevision; tidak ada endpoint generik yang menerima storage key atau media ID sebagai bukti publikasi. Adapter tidak boleh mengubah visibility atau scan state.
 
-### Identitas database public read
+### Identitas basis data pembacaan publik
 
 Public GET tidak memakai login approval. Migration membuat role `media_public_delivery` sebagai NOLOGIN; provision login read-only terpisah:
 
@@ -1452,21 +1452,21 @@ Target System Backup pada Admin CMS menyediakan permintaan export database bagi 
 
 Jika fitur System Backup CMS diaktifkan, CMS hanya menampilkan informasi yang disediakan backend dan tidak menjalankan backup sendiri.
 
-#### Database Backup
+#### Cadangan basis data
 - Status backup PostgreSQL terakhir.
 - Jadwal/konfigurasi backup yang aktif.
 - Waktu terakhir, ukuran, dan hasil verifikasi.
 
-#### Media Backup
+#### Cadangan media
 - Status backup Media Storage terakhir.
 - Waktu terakhir, ukuran/cakupan, dan hasil verifikasi.
 
-#### Manual Export
+#### Ekspor manual
 - Owner dapat meminta export database.
 - CMS menampilkan status pekerjaan dan menyediakan download ketika artifact sudah diverifikasi.
 - Kegagalan export ditampilkan tanpa membocorkan detail internal atau secret.
 
-#### Backup History
+#### Riwayat pencadangan
 - Waktu mulai/selesai.
 - Jenis dan cakupan backup.
 - Status: RUNNING, SUCCEEDED, FAILED, atau VERIFICATION_FAILED.
@@ -1542,7 +1542,7 @@ Dari root repository, jalankan command package-specific melalui Rush dengan berp
 
 Batas kontrak tahap pertama: command backup lokal dijalankan secara manual. Scheduler, off-site replication, backup history terpusat untuk CMS, alerting, restore orchestrator, dan restore drill merupakan kemampuan terpisah yang memerlukan desain, implementasi, serta acceptance sendiri. Backup database dan media tidak membentuk snapshot atomik lintas PostgreSQL/filesystem; manifest mencatat satu recovery set tetapi tidak menjanjikan titik waktu identik. Karena itu command ini bukan pengganti prosedur restore/quarantine atau bukti backup production lengkap.
 
-### 12. Parameter backup yang ditetapkan per deployment
+### 12. Parameter pencadangan yang ditetapkan per pemasangan
 
 Nilai berikut ditetapkan oleh Owner/deployment operator untuk setiap instalasi sebelum production launch. Kontrak CLI lokal pada §11 tidak mengubah parameter ini menjadi bukti backup production, off-site copy, atau restore drill:
 
@@ -1658,7 +1658,7 @@ Validasi dan normalisasi mengikuti command pada `apps/api/src/commands/finance-r
 - Setiap import baru maupun replay menghasilkan AuditEvent bertipe `SYSTEM_WORKER`.
 - Perintah mengeluarkan ringkasan jumlah imported/replayed/failed. Exit code `1` menandakan ada baris gagal; periksa `failures` pada output untuk retry terarah.
 
-## Kesiapan Operasional dan Deployment
+## Kesiapan Operasional dan Pemasangan
 
 > **Batas operasional V1:** panduan peserta PRE_TRIP diterbitkan melalui CMS. Koordinasi peserta dan kru internal ditangani NUN di luar Core. Jangan mewajibkan checklist kesiapan PRE_TRIP, pengumpulan bukti, approval, atau gerbang kesiapan. Penugasan kru hanya berupa roster Departure sederhana yang dikelola Admin; konfirmasi, ketersediaan, penggantian, dan komunikasi tetap dilakukan secara offline. Kehadiran/check-in fisik bukan workflow Core V1.
 
@@ -1739,7 +1739,7 @@ Production data tidak boleh disalin ke development tanpa anonymization dan legal
 - Connection pool size, statement timeout, lock timeout, idle transaction timeout dan connection limit ditetapkan sesuai provider capacity.
 - Production database wajib TLS dan network allowlist/private networking sesuai kemampuan provider.
 
-### 4. Migration database dan rilis
+### 4. Migration basis data dan rilis
 
 #### 4.1 Urutan rilis
 
@@ -1932,7 +1932,7 @@ Panduan operasi berikut wajib tersedia sebelum production:
 
 Setiap panduan operasional menjelaskan prasyarat, permission/identity, perintah/tindakan, hasil yang diharapkan, rollback/recovery, kebutuhan audit, pemilik eskalasi, dan verifikasi.
 
-### 12. Persyaratan kesiapan production
+### 12. Persyaratan kesiapan produksi
 
 Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi dengan evidence per instalasi:
 
