@@ -4,7 +4,7 @@
 
 ## 1. Tujuan dan batas
 
-Identity & Access bertanggung jawab atas login, sesi, logout, MFA TOTP enrollment/challenge login/recovery/step-up, siklus hidup staf, pemberian role/permission, pencabutan sesi, konteks autentikasi, dan audit keamanan.
+Identity & Access bertanggung jawab atas login, sesi, logout, pendaftaran MFA TOTP/tantangan login/pemulihan/step-up, siklus hidup staf, pemberian role/permission, pencabutan sesi, konteks autentikasi, dan audit keamanan.
 
 Domain lain tidak boleh membaca hash kata sandi, token sesi, secret MFA, kode pemulihan, atau menulis tabel Identity secara langsung. Mereka menggunakan AuthenticatedUser, kebijakan izin, RequireStepUp, dan antarmuka aplikasi milik Identity.
 
@@ -185,7 +185,7 @@ Workload auth V1 mengikuti batas modular monolith: worker in-process memakai sat
 - TRUST_PROXY adalah satu-satunya konfigurasi runtime yang didukung untuk Express/Nest proxy trust. Nilainya harus berupa secara tepat hop count atau explicit proxy tepercaya CIDR set; bawaan 0. TRUSTED_PROXY_HOPS bukan alias yang didukung dan harus ditolak oleh validasi konfigurasi pemasangan. Startup/deployment validation wajib menolak nilai tidak sesuai format, boolean true, wildcard, dan trust-all; silent fallback tidak diizinkan.
 - Edge proxy wajib menghapus klien-supplied Forwarded/X-Forwarded-* lalu menulis ulang nilai canonical. App hanya menerima forwarded host/proto/klien IP dari peer proxy yang berada pada trust set; canonical public host berasal dari konfigurasi instalasi, bukan Host/forwarded host request.
 - Origin/Referer secara tepat daftar izin tetap wajib untuk unsafe cookie-terautentikasi methods. Browser cookie mutation juga wajib menggunakan synchronizer CSRF token yang terikat pada sesi aktif (tidak di URL; response Cache-Control: no-store; perbandingan waktu konstan). Missing/ketidaksesuaian token ditolak. SameSite cookie dan Sec-Fetch-Site hanya pertahanan berlapis. Login, logout, enrollment, recovery, dan step-up memiliki perlindungan CSRF saat login yang setara.
-- Public Booking cookie-capability mutation memerlukan token yang terikat capability, ditambah validasi Origin. PrivateTripRequest capability flow legacy/deferred tidak diaktifkan pada V1.
+- Mutasi Booking publik yang menggunakan cookie-capability memerlukan token yang terikat pada capability, ditambah validasi Origin. PrivateTripRequest capability flow legacy/deferred tidak diaktifkan pada V1.
 - GET/HEAD/OPTIONS tidak boleh mengubah state. Callback provider tidak menerima cookie sesi dan tidak boleh melewati autentikasi penyedia melalui pengecualian Origin.
 
 ## 8. Rate limiting durable
@@ -560,7 +560,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 - V1 menjalankan satu backend dan satu database operasional per klien; instalasi adalah security/tenant boundary. Tidak ada cross-installation query atau shared tenant table. Konteks instalasi ditentukan deployment/host routing yang tervalidasi, bukan `tenantId`, `X-Tenant-*`, `installationId`, atau resource ID yang dikirim klien.
 - Setiap request tetap memverifikasi resource ownership/relationship terhadap database instalasi aktif. Foreign resource ID, ketidaksesuaianed owner, unknown host, atau resource dari instalasi lain harus menghasilkan deny/not-found tanpa enumeration dan tanpa fallback ke instalasi lain.
 - Worker in-process V1 memakai satu principal `SYSTEM_WORKER` non-human stabil per instalasi dari trusted bootstrap. Capability dan typed cakupan sumber daya tetap dibatasi per jenis handler/job; `actor_reference`/queue payload tidak mengautentikasi dirinya sendiri. Media Runtime mempertahankan database capability roles sempit yang ditegakkan SQL grants/triggers untuk scan/variant/delivery/public-read/cleanup serta cache invalidation provider-only; ini bukan service deployment terpisah. `media_retention_manager` hanya untuk provisioning assignment retensi yang disetujui. Tidak ada role/credential per job generik lain tanpa kebutuhan privilege yang nyata. Jika kelak worker dipisah menjadi proses/service deployment independen, provision principal tersendiri untuk batas proses tersebut.
-- Payment provider hanya memperoleh kemampuan mengirim callback terautentikasi untuk merchant/environment instalasi yang terikat. Signature/identitas penyedia diverifikasi sebelum event lookup; payload tidak boleh memilih tenant, User, Booking, atau status internal. Callback yang valid secara kriptografis tetapi tidak cocok dengan order/resource lokal dikarantina/ditolak, bukan dicari pada instalasi lain.
+- Penyedia pembayaran hanya memperoleh kemampuan mengirim callback terautentikasi untuk merchant/lingkungan instalasi yang terikat. Tanda tangan/identitas penyedia diverifikasi sebelum pencarian peristiwa; payload tidak boleh memilih tenant, User, Booking, atau status internal. Callback yang valid secara kriptografis tetapi tidak cocok dengan order/resource lokal dikarantina/ditolak, bukan dicari pada instalasi lain.
 - Jika kelak shared-database multi-tenant ditawarkan, wajib ada ADR terpisah yang menetapkan tenant context propagation, database row-level isolation, tenant-scoped unique/FK constraints, worker/provider scope, backup/restore, dan adversarial cross-tenant tests. Hal itu bukan asumsi atau permission V1.
 
 ## Akses publik Booking tanpa akun pelanggan
@@ -575,7 +575,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 
 > Warisan/ditunda contract. NUN V1 tidak menerbitkan PrivateTripRequest, Offer, atau PublicPrivateTripRequestAccessGrant untuk customer journey. Private Trip katalog publik memakai PublicBookingAccessGrant setelah checkout Booking standar; permintaan khusus ditangani di luar sistem. Poin-poin berikut hanya mempertahankan invariant keamanan historis jika persistence legacy ditinjau; seluruh route/flow ini tidak termasuk V1 acceptance dan tidak boleh diaktifkan.
 
-- Legacy only: model lama mengizinkan pelanggan membaca Request/Offer melalui cookie `PublicPrivateTripRequestAccessGrant`; tidak ada penerbitan grant atau route tersebut pada V1.
+- Khusus data warisan: model lama mengizinkan pelanggan membaca Request/Offer melalui cookie `PublicPrivateTripRequestAccessGrant`; tidak ada penerbitan grant atau route tersebut pada V1.
 - `offerCode` dan `offerReference` hanya locator; keduanya tidak memberi otorisasi tanpa cookie grant yang valid.
 - Grant disimpan hash-only, dibatasi pada satu `PrivateTripRequest`, berlaku maksimum 180 hari, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Grant tidak memberi akses ke Booking atau PII peserta.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
@@ -837,17 +837,17 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 - Authenticated user tanpa permission → 403.
 - Permission benar tetapi resource di luar scope → deny tanpa membocorkan keberadaan resource.
 - CMS-only actor mencoba Finance → deny.
-- Finance actor mencoba verify Payment atau update Booking → deny.
+- Aktor Finance mencoba memverifikasi Payment atau memperbarui Booking → ditolak.
 - `finance.read`-only actor mencoba membaca report atau membuat/mengunduh export tanpa permission terpisah → deny.
 - `finance.report.export` actor mencoba download tanpa `finance.report.download`, step-up terbaru, requester/cakupan sumber daya, atau sebelum SUCCEEDED/sebelum expiry → deny.
-- Finance actor mencoba resolve PaymentException, approve/payout refund, atau mengubah source Booking/Payment → deny kecuali capability domain tersebut diberikan secara eksplisit.
+- Aktor Finance mencoba menyelesaikan PaymentException, menyetujui/mencairkan refund, atau mengubah sumber Booking/Payment → ditolak kecuali capability domain tersebut diberikan secara eksplisit.
 - Generic manual-payment verifier (bila capability diaktifkan pada instalasi lain) mencoba approve/payout refund tanpa permission terpisah → deny.
 - Manifest reader mencoba full identity/evidence → masked/deny.
 - User mencoba mengubah permission dirinya melewati delegation boundary → deny.
 - Actor mencoba grant role yang tidak dapat didelegasikan atau yang permission set-nya melampaui batas delegasi → deny.
-- Admin mencoba mengubah role/permission catalog atau role_permissions melalui runtime API → deny.
+- Admin mencoba mengubah katalog role/permission atau role_permissions melalui runtime API → ditolak.
 - Role revoke harus menghilangkan permission efektif pada permintaan berikutnya karena assignment dibaca ulang dari database; runtime V1 tidak memakai permission cache lintas-request.
-- Public klien mencoba membaca draft, preview, PII, evidence, atau audit → deny/not found.
+- Klien publik mencoba membaca draf, pratinjau, PII, bukti, atau audit → ditolak/tidak ditemukan.
 - Worker identity mencoba endpoint Admin manusia atau operasi di luar job scope → deny.
 - Missing/stale step-up pada aksi sensitif → deny.
 - Audit failure pada aksi menolak secara aman jika pemeriksaan gagal → transaksi dibatalkan.
