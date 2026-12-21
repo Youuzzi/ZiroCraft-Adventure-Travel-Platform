@@ -45,8 +45,8 @@ describe('TravelProductRevisionCoordinator', () => {
     const result = await coordinator.refreshDrafts(tx as never, [productB, productA, productA], actor, ctx as never);
 
     expect(result).toHaveLength(2);
-    expect(tx.$queryRawUnsafe.mock.calls[0][0]).toContain('ORDER BY id');
-    expect(tx.$queryRawUnsafe.mock.calls[0][1]).toEqual([productA, productB]);
+    expect(tx.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('ORDER BY id');
+    expect(tx.$queryRawUnsafe.mock.calls[0]?.[1]).toEqual([productA, productB]);
     expect(builder.build).toHaveBeenCalledTimes(2);
     expect(audit.record).toHaveBeenCalledTimes(2);
   });
