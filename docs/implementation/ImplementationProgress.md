@@ -890,3 +890,34 @@ D8 SecuritySpecification was reviewed and left unchanged: existing authenticatio
 - Ruang lingkup berikutnya mencakup lifecycle identitas/revision TravelProduct, pengelolaan relasi produk yang belum tersedia, pembentukan snapshot penuh dari tabel sumber, validasi media Catalog, dan pengujian integrasi PostgreSQL. Exclusions aktif harus diproyeksikan dengan urutan `sortOrder, id`; item nonaktif tidak boleh masuk snapshot; revision baru wajib memiliki array `exclusions`, termasuk ketika kosong.
 - Dokumen yang diubah pada pembetulan bahasa: bagian PackageExclusion di D5 dan bagian §8.16–§8.19 tracker. Isi penjelasan menggunakan bahasa Indonesia; identifier kode, nama model/tabel, endpoint, permission, field, dan istilah teknis dipertahankan. D10 tidak diubah karena bagian kriteria terkait sudah berbahasa Indonesia.
 - PR #177 tetap OPEN/DRAFT dan `main` tidak diubah. Pemeriksaan commit setelah pembetulan bahasa belum menunjukkan workflow run atau commit status; CI belum dapat dinyatakan lulus.
+
+### 8.21 Audit dua jalur — baseline `main` dan remediation PR #177 — 2026-12-21
+
+**Cakupan pemeriksaan awal:** membandingkan baseline `main` dan branch `remediation/audit-findings-2026-12-20` secara terpisah; memeriksa D1–D10, tracker, inventaris modul/API/migration/test, source Catalog/Pricing, PaymentAttempt, Scheduling, Finance Expense, CMS, serta integrasi frontend publik/Admin. Audit source dan kontrak lintas-modul masih berlangsung. Belum ada source code atau dokumen induk yang diubah pada tahap audit ini; `main` tetap tidak disentuh.
+
+| Jalur | SHA yang diperiksa | CI | Status |
+|---|---|---|---|
+| `main` | `b4b26ac023c11c96de0d6565685a3d6bc07a19b8` | Run #50621065442 — SUCCESS | Baseline terverifikasi |
+| PR #177 | `eb51bef74fa03684b59fff481262d7ef3e073591` | Run #50754374900 — FAILURE | Masih DRAFT; build API berhenti pada TypeScript TS2551 di `catalog-pricing.service.ts:520`: `parent.updatedAt` tidak tersedia pada `PackageRow`; field yang ada adalah `updated_at` |
+
+#### Temuan source dan kontrak yang sudah terverifikasi
+
+1. **Catalog/TravelProduct:** public read TravelProduct sudah ada di PR, tetapi lifecycle Admin create/draft/preview/publish/unpublish dan builder snapshot sumber-ke-revision belum ditemukan. Relasi produk pada D5 §4.3 belum memiliki endpoint runtime.
+2. **Pricing:** endpoint PackageInclusion yang ditetapkan D5 §5.2 belum ada di controller/service. GET/POST PricePackage menggunakan route yang berbeda dari D5 §5.1. PackageExclusion GET/PUT tersedia, tetapi build terhalang TS2551 di atas. Validasi query `isActive` pada `listAddOns` melempar `Error` biasa dan perlu diubah menjadi error HTTP input yang sesuai.
+3. **Frontend katalog:** `ApiPackageRepository` masih mengembalikan array kosong meskipun public TravelProduct API tersedia. `ApiDestinationRepository` juga mengembalikan array kosong karena public Destination API belum tersedia. Komponen katalog menangkap kegagalan request lalu mengubahnya menjadi daftar kosong; status kosong dan kegagalan layanan belum dibedakan.
+4. **UX mobile dan Product Workspace:** Header pada `main` dan PR masih memakai tombol menu/panel navigasi mobile, bertentangan dengan D7 §13.5.1 yang melarang hamburger/drawer dan mewajibkan komposisi mobile tersendiri. Product Workspace dan tombol Review full-page preview belum ditemukan.
+5. **CMS Admin:** backend SiteConfiguration dan public projection sudah tersedia, tetapi UI Navigation, Media/logo, dan pengelolaan tautan kebijakan belum ditemukan. Homepage editor pada mode API hanya baca. CMS Page editor belum menyediakan alur preview yang terlihat sebelum publish. Menu yang dirujuk sebagai menu Navigation belum tersedia sebagai halaman Admin pada frontend yang diperiksa.
+6. **Scheduling:** PR menambahkan pembacaan daftar Departure saja. Belum ditemukan runtime mutasi Departure, itinerary, kapasitas, atau ketersediaan checkout.
+7. **Payment:** migration PR sudah membuat `payment_attempts` dan relasi opsional `payment_transactions.payment_attempt_id`; belum ada PaymentAttempt lifecycle/service/controller Midtrans. Ada perbedaan dengan target D4 yang perlu direkonsiliasi: `payment_exceptions.payment_attempt_id` belum ditambahkan, composite FK belum mencakup `payment_stage`, `payment_transactions.provider_code` belum ada, dan nama/kelengkapan field PaymentAttempt berbeda dari target D4.
+8. **Media:** DTO dan service upload `REFUND_PROOF` pada jalur RefundPayoutException serta PaymentException membatasi MIME ke JPEG/PNG, sedangkan D8 §media menetapkan JPEG, PNG, dan PDF. Perlu penyelarasan agar tidak mempersempit kebijakan bukti refund yang disetujui.
+9. **Finance:** Expense read/create sudah ditambahkan di PR, tetapi lampiran Expense, Finance overview/transactions/report/export, dan integrasi penuh sumber Payment/Refund masih belum terverifikasi sebagai runtime selesai.
+10. **Pengujian frontend:** tidak ditemukan test/spec frontend, Playwright, atau Cypress pada inventaris branch. CI build/lint/typecheck web tidak menggantikan browser E2E dan acceptance responsive/accessibility.
+
+#### Temuan dokumentasi awal
+
+- Narasi bahasa Inggris nonteknis masih ditemukan pada D4 §15, D5 terutama §4 dan §5.1, sejumlah kriteria D8/D9, D10, serta heading/uraian lama pada tracker. Audit bahasa seluruh D1–D10 dan tracker belum selesai.
+- D5 §5.1 masih menyebut desain pricingMode/tier Private Trip belum ditetapkan, padahal tier schema dan API sudah mulai diimplementasikan. Kontrak endpoint PackageInclusion dan route Package juga belum selaras dengan source.
+- D4 memuat target PaymentAttempt yang belum seluruhnya dipenuhi migration PR. Perbedaan ini belum boleh diselesaikan dengan mengubah dokumen atau schema berdasarkan asumsi; perlu rekonsiliasi terhadap keputusan Owner.
+- D9 tidak berubah pada PR. Perlu dipastikan apakah perubahan modul dan batas runtime yang ada memerlukan pembaruan atau memang tetap sesuai tanggung jawab D9.
+
+**Batas status:** seluruh butir di atas merupakan temuan audit awal, bukan klaim bahwa audit dua jalur sudah selesai. Tidak ada gap yang dinyatakan FIXED hanya berdasarkan dokumentasi atau keberadaan migration. Setelah audit lintas-modul selesai, seluruh gap akan dipisahkan menjadi gap baseline `main`, gap PR yang belum tertutup, perubahan PR yang sudah memenuhi kontrak, serta regresi/perbedaan baru. Perbaikan source dilakukan terkonsolidasi pada branch PR; perubahan D1–D10 menunggu rekonsiliasi/keputusan Owner bila menyentuh kontrak kanonis. Setiap verifikasi CI berikutnya harus merujuk SHA tepat yang diuji.
