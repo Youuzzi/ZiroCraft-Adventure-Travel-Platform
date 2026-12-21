@@ -666,7 +666,15 @@ export class DepartureManagementService {
       if (!updated[0]) throw new ConflictException({ code: 'DEPARTURE_UPDATE_FAILED' });
       const response = { data: {
         departureId: id, updatedAt: updated[0].updatedAt,
-        items: validated.map(({ currency: _currency, ...item }) => item),
+        items: validated.map(item => ({
+          pricePackageId: item.pricePackageId,
+          packageName: item.packageName,
+          meetingPointId: item.meetingPointId,
+          code: item.code,
+          name: item.name,
+          address: item.address,
+          itineraryVariantId: item.itineraryVariantId,
+        })),
       } };
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'SCHEDULING_DEPARTURE_MEETING_POINTS_REPLACED',
