@@ -2344,3 +2344,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menyelaraskan matriks constraint D4 untuk sort_order baru dan menghapus catatan lama yang menyiratkan itinerary tidak memiliki immutable snapshot; D4 kini konsisten dengan D1/D3/D5 dan runtime Revision Coordinator.
 - Memperbaiki fixture SnapshotBuilder dari role `HERO` menjadi `COVER`, sesuai CHECK `travel_product_revision_media` dan kontrak D4/D5 (`COVER`/`GALLERY`).
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.03 — CI #4212 berhasil memvalidasi D4 dan fixture media
+
+- CI #4212 (run ID `50868063202`) **SUCCESS** pada exact head `241162bb9784572369f46d46fa13156721564636`.
+- Seluruh pipeline kembali lulus setelah pembaruan D4 integrity matrix dan fixture `COVER`: Prisma validation/generation, PostgreSQL migrations/assertions, lint, build API/web, Finance importer, encrypted backup, typecheck, dan seluruh test workspace.
+- Tidak ada perubahan runtime pada commit ini; perubahan hanya dokumentasi D4 dan fixture unit test yang diselaraskan dengan enum role media database.
