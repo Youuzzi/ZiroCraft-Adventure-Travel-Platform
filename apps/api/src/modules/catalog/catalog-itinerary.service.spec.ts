@@ -59,6 +59,7 @@ describe('CatalogItineraryService', () => {
       $queryRawUnsafe: vi.fn()
         .mockResolvedValueOnce([{ travel_product_id: productId }])
         .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([{ id: variantId, is_active: true }])
         .mockResolvedValueOnce([{ id: '77777777-7777-4777-8777-777777777777' }]),
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
@@ -69,7 +70,7 @@ describe('CatalogItineraryService', () => {
     await expect(service.deactivate(variantId, { reason: 'Tidak lagi ditawarkan untuk perjalanan baru.' }, actorId, requestContext))
       .rejects.toMatchObject({ response: { code: 'ITINERARY_VARIANT_REFERENCED' } });
     expect(revisions.refreshDrafts).not.toHaveBeenCalled();
-    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(3);
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
   });
 
   it('rejects gaps and duplicate day numbers before touching the database', () => {

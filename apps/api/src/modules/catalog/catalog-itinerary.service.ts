@@ -144,6 +144,12 @@ export class CatalogItineraryService {
       if (!owners[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
       const productId = owners[0].travel_product_id;
       await this.requireProduct(executor, productId, true);
+      const lockedVariants = await tx.$queryRawUnsafe<Array<{ id: string; is_active: boolean }>>(
+        'SELECT id, is_active FROM itinerary_variants WHERE id = $1::uuid AND travel_product_id = $2::uuid FOR UPDATE',
+        variantId, productId,
+      );
+      if (!lockedVariants[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
+      if (!lockedVariants[0].is_active) throw new ConflictException({ code: 'ITINERARY_VARIANT_INACTIVE' });
       const references = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id FROM departure_meeting_points WHERE itinerary_variant_id = $1::uuid ORDER BY id LIMIT 1 FOR UPDATE',
         variantId,
@@ -205,7 +211,7 @@ export class CatalogItineraryService {
         const timeLabel = item.timeLabel == null ? null : item.timeLabel.trim();
         const description = item.description == null ? null : item.description.trim();
         if (!itemTitle || itemTitle.length > 200 || !Number.isSafeInteger(item.sortOrder) || item.sortOrder < 0
-          || timeLabel !== null && timeLabel.length > 80) {
+          || item.sortOrder > 2147483647 || timeLabel !== null && timeLabel.length > 80) {
           throw new BadRequestException({ code: 'ITINERARY_ITEM_INVALID' });
         }
         return { sortOrder: item.sortOrder, timeLabel: timeLabel || null, title: itemTitle, description: description || null };

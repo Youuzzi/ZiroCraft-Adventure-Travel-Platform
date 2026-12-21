@@ -2269,3 +2269,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Review source setelah commit 8.92 menemukan escaping literal yang tertinggal dari proses pembuatan file pada template SQL di CatalogItineraryService. Hal ini dapat membuat source TypeScript tidak valid dan ekspresi lock SQL tidak dievaluasi.
 - Mengoreksi literal template dan interpolasi dinamis sebelum CI; batch 8.92 tidak dianggap tervalidasi sampai CI exact head setelah koreksi selesai.
 - Tidak ada perubahan kontrak API atau perilaku domain. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 8.94 — Penguatan lock itinerary dan validasi media source
+
+- Menambahkan penguncian row ItineraryVariant sebelum pemeriksaan referensi Departure pada deactivate. Ini menyelaraskan urutan lock produk → variant → mapping dan menutup celah race dengan penambahan mapping yang mengikuti lock variant.
+- Penggantian asosiasi ProductMedia kini menolak asset yang sudah dihapus atau sedang dalam lifecycle penghapusan; asset PRIVATE/PENDING_SCAN tetap boleh diasosiasikan untuk alur upload/scan yang normal, sedangkan gerbang publish tetap memeriksa CLEAN/PUBLIC.
+- Membatasi sortOrder item itinerary ke rentang integer PostgreSQL agar input tidak lolos validasi lalu gagal sebagai overflow database.
+- Perubahan ini memperkuat batch itinerary/media; CI exact head terbaru masih menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

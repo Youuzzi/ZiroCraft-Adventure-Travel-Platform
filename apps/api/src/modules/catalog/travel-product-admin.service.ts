@@ -352,7 +352,7 @@ export class TravelProductAdminService {
 
       const assets = items.length
         ? await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          "SELECT id FROM media_assets WHERE id = ANY($1::uuid[]) AND purpose = 'CATALOG_CONTENT' ORDER BY id FOR UPDATE",
+          "SELECT id FROM media_assets WHERE id = ANY($1::uuid[]) AND purpose = 'CATALOG_CONTENT' AND storage_deleted_at IS NULL AND storage_delete_reserved_at IS NULL AND storage_delete_started_at IS NULL ORDER BY id FOR UPDATE",
           items.map(item => item.mediaAssetId),
         )
         : [];
