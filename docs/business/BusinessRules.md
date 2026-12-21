@@ -7,7 +7,7 @@
 - Status pemesanan berbeda dari status pembayaran.
 - Jadwal memiliki kapasitas; pemesanan mengalokasikan kapasitas melalui operasi atomik.
 - Tindakan penting dicatat pada audit.
-- Frontend mengatur pengalaman pengguna, tetapi backend memvalidasi aturan dan izin.
+- Antarmuka pengguna mengatur pengalaman pengguna, tetapi backend memvalidasi aturan dan izin.
 
 ## 2. Penjelajahan katalog publik
 
@@ -31,8 +31,8 @@
 
 ### 2.2 Penjelajahan katalog perjalanan
 
-1. Pengunjung membuka website publik.
-2. Frontend meminta halaman terbit, destinasi, kategori pengalaman, dan katalog perjalanan.
+1. Pengunjung membuka situs web publik.
+2. Antarmuka pengguna meminta halaman terbit, destinasi, kategori pengalaman, dan katalog perjalanan.
 3. Pengunjung menggunakan filter yang tersedia.
 4. Pengunjung membuka detail melalui slug.
 5. Backend hanya menyajikan produk dan konten yang boleh dipublikasikan.
@@ -44,11 +44,11 @@ Kondisi gagal: slug tidak ditemukan, konten belum terbit, produk tidak aktif, at
 
 1. Pengunjung memilih produk, Departure, tepat satu paket yang tersedia, Meeting Point yang diizinkan, jumlah peserta, serta nol atau lebih Add-on opsional. Tidak memilih Add-on adalah pilihan yang sah dan tidak menambah biaya.
    - Paket A/B/C adalah alternatif, bukan komponen harga kumulatif. Backend memilih satu tier harga per peserta yang rentangnya cocok dengan jumlah peserta; harga tier, biaya Meeting Point per peserta, dan Add-on terpilih dihitung sebagai komponen terpisah.
-2. Frontend memeriksa ketersediaan terbaru; pemeriksaan ini belum menjadi reservasi kapasitas permanen.
+2. Antarmuka pengguna memeriksa ketersediaan terbaru; pemeriksaan ini belum menjadi reservasi kapasitas permanen.
 3. Booker mengisi data pemesan dan seluruh data peserta pada checkout yang sama. Persyaratan field, identitas, attestation, dan privasi mengikuti §12.2.4.
 4. Backend memvalidasi katalog, harga, jumlah peserta, kapasitas, dan kelengkapan data.
 5. Dalam satu transaksi, backend membuat Booking, record peserta individual, snapshot harga/kebijakan, PaymentObligation, CapacityAllocation, status history, audit, dan Outbox sesuai kontrak domain.
-6. Booker memilih payment plan yang disetujui pada §12.2.5. Backend menghitung nominal dan alokasi peserta; client tidak menentukan nominal DP.
+6. Booker memilih rencana pembayaran yang disetujui pada §12.2.5. Backend menghitung nominal dan alokasi peserta; client tidak menentukan nominal DP.
 7. Booker tetap berada di website NUN untuk menyelesaikan pembayaran dan memeriksa status melalui metode yang telah diaktifkan. Ketentuan provider dan rekonsiliasi mengikuti §12.2.5.
 8. Booking tersedia pada Admin Dashboard.
 
@@ -66,17 +66,17 @@ Jalur konsultasi khusus tidak membuat Booking, Offer, atau alokasi kapasitas di 
 
 ## 5. Pembayaran
 
-1. Booker memilih payment plan FULL atau DEPOSIT_AND_BALANCE sesuai §12.2.5. Backend membuat `BookingPriceSnapshot` yang immutable saat Booking resmi dibuat; total PaymentObligation berasal dari snapshot tersebut.
+1. Booker memilih rencana pembayaran FULL atau DEPOSIT_AND_BALANCE sesuai §12.2.5. Backend membuat `BookingPriceSnapshot` yang immutable saat Booking resmi dibuat; total PaymentObligation berasal dari snapshot tersebut.
 2. Backend membuat satu PaymentObligation agregat untuk total Booking. Nominal provider tetap agregat, sedangkan alokasi internal per peserta digunakan untuk saldo, refund, dan forfeiture.
 3. Setiap permintaan pembayaran ke Midtrans dicatat sebagai PaymentAttempt tersendiri. PaymentAttempt memiliki order reference unik dan stage pembayaran; retry yang sah membuat attempt baru, bukan menimpa attempt lama.
 4. PaymentAttempt bukan bukti dana diterima. PaymentTransaction hanya dibuat setelah status provider yang sah diverifikasi dan nominal/currency/stage cocok. Satu PaymentTransaction yang diakui per tahap pembayaran; pembayaran sukses duplikat/terlambat yang tidak dapat diterapkan masuk PaymentException.
-5. Booker tetap berada di website NUN. Backend membuat transaksi Midtrans Snap dan memberikan token pembayaran yang diperlukan ke frontend melalui response no-store; Server Key dan Signature Secret Key tidak pernah dikirim ke browser.
+5. Booker tetap berada di website NUN. Backend membuat transaksi Midtrans Snap dan memberikan token pembayaran yang diperlukan ke antarmuka pengguna melalui response no-store; Server Key dan Signature Secret Key tidak pernah dikirim ke browser.
 6. Status transaksi berasal dari webhook Midtrans yang signature-nya tervalidasi dan rekonsiliasi Get Status. Pemrosesan webhook wajib idempoten; notifikasi berulang tidak boleh menggandakan transaksi/alokasi. Status ambigu, tidak berurutan, nominal tidak cocok, atau reversal tidak boleh otomatis dianggap lunas.
 7. Admin dapat melakukan rekonsiliasi manual hanya berdasarkan dana nyata yang diverifikasi, dengan actor, waktu, referensi, alasan, nominal, dan audit.
 8. Finance membaca fakta pembayaran yang telah diakui; Finance tidak membuat atau mengubah fakta provider.
 9. Deadline pelunasan, expiry provider, late payment, collectibleBalance, dan dampak peserta CANCELLED mengikuti §12.2.5 dan §12.2.9.
 
-V1 hanya mendukung FULL atau DP tepat 50% diikuti satu kali pelunasan. Cicilan tahap ketiga dan customer payment-proof upload tidak tersedia.
+V1 hanya mendukung FULL atau DP tepat 50% diikuti satu kali pelunasan. Cicilan tahap ketiga dan customer unggah bukti pembayaran tidak tersedia.
 
 ## 6. Pembatalan, refund, dan kedaluwarsa
 
@@ -93,12 +93,12 @@ V1 hanya mendukung FULL atau DP tepat 50% diikuti satu kali pelunasan. Cicilan t
 2. Admin meninjau manifest peserta serta total pembayaran, saldo, dan status pembayaran pada tingkat Booking; sistem tidak menampilkan status pembayaran individual peserta.
 3. Panduan packing/perlengkapan peserta ditulis sebagai konten editorial pada paket di CMS yang sudah ada; tidak ada checklist kesiapan internal atau evidence center.
 4. Admin mengoordinasikan peserta dan kru internal melalui kanal/SOP NUN. Penanganan NIK, alamat, data kesehatan, dan identitas sensitif mengikuti keputusan §12.2.4 serta kontrol [Keamanan](../security/SecuritySpecification.md); data sensitif tidak dikirim ke grup komunikasi.
-5. Admin dapat mencatat CrewProfile yang ditugaskan pada roster Departure dengan role label bebas dan catatan opsional. Konfirmasi, availability, dan penggantian kru tetap offline.
+5. Admin dapat mencatat CrewProfile yang ditugaskan pada roster Departure dengan label peran bebas dan catatan opsional. Konfirmasi, availability, dan penggantian kru tetap offline.
 6. TripExecution mencatat pelaksanaan aktual. Checklist yang tersedia hanya ON_TRIP/POST_TRIP dan terikat pada TripExecution.
 7. Setelah perjalanan, petugas mencatat penyelesaian dan catatan operasional relevan.
 8. Penyelesaian perjalanan tidak mengubah fakta pembayaran secara implisit.
 
-### 7.1 Batas operating model V1
+### 7.1 Batas model operasional V1
 
 Core menyediakan hanya kemampuan yang memerlukan dukungan sistem; aktivitas yang dapat ditangani NUN melalui komunikasi dan SOP tetap manual. Konten dan keputusan operasional khusus NUN tetap menjadi tanggung jawab NUN, sedangkan Core menyediakan struktur, validasi, penyimpanan, dan penyajian yang telah ditetapkan pada kontrak masing-masing. Panduan packing/perlengkapan adalah konten editorial paket/CMS yang sudah ada; jangan membuat modul CMS kedua, inventaris perlengkapan, assignment per barang, pengadaan, fulfillment, atau surcharge perlengkapan.
 
@@ -110,16 +110,16 @@ Roster kru mengikuti scope sederhana §12.2.10 dan model [Model Domain](../domai
 
 ## 8. Pengelolaan konten
 
-1. Owner dan staf yang memiliki permission domain terkait mengelola konten melalui template, field, dan relasi terstruktur yang disediakan sistem. CMS bukan page builder; Catalog/Pricing bukan CMS Page. Owner mengisi nilai bisnis (deskripsi, harga, fasilitas, inclusions, exclusions, itinerary, media, dan informasi lain) sedangkan Core menyediakan struktur, validasi, penyimpanan, publikasi, dan penyajian. CMS/Catalog Admin tidak memberi Owner kendali atas layout, komponen, warna, tipografi, spacing, atau design system frontend. `cms.site_configuration.manage` tetap terpisah dari permission Page/Navigation sesuai matriks otorisasi.
+1. Owner dan staf yang memiliki permission domain terkait mengelola konten melalui template, field, dan relasi terstruktur yang disediakan sistem. CMS bukan page builder; Catalog/Pricing bukan CMS Page. Owner mengisi nilai bisnis (deskripsi, harga, fasilitas, inclusions, exclusions, itinerary, media, dan informasi lain) sedangkan Core menyediakan struktur, validasi, penyimpanan, publikasi, dan penyajian. CMS/Catalog Admin tidak memberi Owner kendali atas layout, komponen, warna, tipografi, spacing, atau design system antarmuka pengguna. `cms.site_configuration.manage` tetap terpisah dari permission Page/Navigation sesuai matriks otorisasi.
 2. Produk perjalanan, paket, itinerary, Meeting Point, dan add-on dimiliki Catalog/Pricing, bukan CMS Page.
 3. Direktori Tim merupakan aggregate CMS terpisah dari CrewProfile operasional.
-4. Perubahan disimpan sebagai draf/revision; API publik hanya menyajikan published snapshot.
-5. Informasi produk dan seluruh komponen komersial/editorial yang terlihat pelanggan—paket A/B/C, tier harga, inclusions dan exclusions masing-masing paket, biaya Meeting Point, Add-on, eligibility, itinerary, dan media—dibekukan dalam TravelProductRevision saat publish. Perubahan source Pricing tidak langsung mengubah harga/opsi publik; perubahan baru berlaku setelah revision produk baru berhasil dipublikasikan. Public catalog dan checkout memakai nilai dari published revision yang sama. Ketersediaan Departure, kapasitas, dan booking window tetap diperiksa live saat checkout dan dapat memblokir pemesanan tanpa mengubah snapshot terbit.
+4. Perubahan disimpan sebagai draf/revision; API publik hanya menyajikan snapshot yang telah diterbitkan.
+5. Informasi produk dan seluruh komponen komersial/editorial yang terlihat pelanggan—paket A/B/C, tier harga, inclusions dan exclusions masing-masing paket, biaya Meeting Point, Add-on, eligibility, itinerary, dan media—dibekukan dalam TravelProductRevision saat publish. Perubahan source Pricing tidak langsung mengubah harga/opsi publik; perubahan baru berlaku setelah revision produk baru berhasil dipublikasikan. Public catalog dan checkout memakai nilai dari revisi yang telah diterbitkan yang sama. Ketersediaan Departure, kapasitas, dan booking window tetap diperiksa live saat checkout dan dapat memblokir pemesanan tanpa mengubah snapshot terbit.
 6. Detail revision, media association, authorization, dan publikasi mengikuti [Kontrak API](../api/APIContracts.md), [Spesifikasi Keamanan](../security/SecuritySpecification.md), dan [Operasional Runtime](../runtime/RuntimeOperations.md).
-7. Provisioning Header/Footer dijalankan satu kali hanya bila SiteConfiguration PRIMARY belum ada; pembuatan konfigurasi, menu, dan starter items atomik. Jika konfigurasi sudah ada, retry menjadi no-op dan tidak menambal item yang hilang atau membuat ulang item yang sengaja dihapus Owner. CMS menjadi sumber kebenaran setelah inisialisasi.
-8. Owner dapat mengelola Header Navigation dan Footer Navigation secara independen: label, target, urutan, tambah, hide/disable, dan delete. Item selalu flat; target dapat berupa Page published (`PAGE`), URL absolut HTTP/HTTPS (`URL`), atau system route allowlisted (`SYSTEM_ROUTE`). V1 menyediakan `TRIP_CATALOG` sebagai system route untuk katalog perjalanan; key stabil dipetakan ke path oleh frontend dan bukan path bebas dari CMS. CTA Header terpisah dan opsional/null; target CTA tetap PAGE atau URL.
-9. Perubahan CMS mengikuti Draft → Preview → validasi → Publish atomik. Public website hanya membaca published SiteConfiguration snapshot. Kegagalan validasi fatal tidak mengganti snapshot aktif.
-10. Page draft/unpublished/deleted menghasilkan HTTP 404 (kecuali redirect slug eksplisit yang valid). Jika target Page item navigasi tidak tersedia, item disembunyikan dari publik, tetap ada di CMS dengan warning, dan tidak dihapus otomatis. Item invalid yang dapat diisolasi tidak membatalkan publish konten lain yang valid; kegagalan schema/media/concurrency/invariant snapshot fatal tetap menggagalkan seluruh publish.
+7. Provisioning Header/Footer dijalankan satu kali hanya bila SiteConfiguration PRIMARY belum ada; pembuatan konfigurasi, menu, dan item awal atomik. Jika konfigurasi sudah ada, retry menjadi no-op dan tidak menambal item yang hilang atau membuat ulang item yang sengaja dihapus Owner. CMS menjadi sumber kebenaran setelah inisialisasi.
+8. Owner dapat mengelola Header Navigation dan Footer Navigation secara independen: label, target, urutan, tambah, sembunyikan/nonaktifkan, dan delete. Item selalu flat; target dapat berupa Page telah diterbitkan (`PAGE`), URL absolut HTTP/HTTPS (`URL`), atau rute sistem yang masuk daftar izin (`SYSTEM_ROUTE`). V1 menyediakan `TRIP_CATALOG` sebagai system route untuk katalog perjalanan; key stabil dipetakan ke path oleh antarmuka pengguna dan bukan path bebas dari CMS. CTA Header terpisah dan opsional/null; target CTA tetap PAGE atau URL.
+9. Perubahan CMS mengikuti Draft → Preview → validasi → Publish atomik. Public website hanya membaca snapshot SiteConfiguration yang telah diterbitkan. Kegagalan validasi fatal tidak mengganti snapshot aktif.
+10. Page draft/untelah diterbitkan/deleted menghasilkan HTTP 404 (kecuali redirect slug eksplisit yang valid). Jika target Page item navigasi tidak tersedia, item disembunyikan dari publik, tetap ada di CMS dengan warning, dan tidak dihapus otomatis. Item invalid yang dapat diisolasi tidak membatalkan publish konten lain yang valid; kegagalan schema/media/concurrency/invariant snapshot fatal tetap menggagalkan seluruh publish.
 
 ## 9. Finance
 
@@ -159,11 +159,11 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 
 #### 12.2.2 Arsitektur, CMS, dan website
 - Instalasi klien berdiri sendiri dengan backend, database, deployment, domain, dan kredensial sendiri. Tidak ada shared operational database lintas klien untuk V1.
-- Contoh domain deployment yang direncanakan: `nunadventure.com` (website publik), `admin.nunadventure.com` (satu Admin Dashboard), dan `api.nunadventure.com` (API). Domain resmi final dikonfirmasi saat onboarding deployment; Finance tetap modul di Admin Dashboard, bukan aplikasi/subdomain tersendiri.
-- CMS adalah structured content management dengan template/field tetap, bukan page builder. Admin mengelola konten melalui workspace yang mengelompokkan informasi sesuai tugas, menampilkan detail lanjutan saat diperlukan, serta menyediakan draft, preview, dan publish. Owner/Admin tidak mengatur layout bebas, komponen, warna, tipografi, spacing, atau design system frontend. Produk perjalanan dan paket tetap dikelola pada Catalog/Pricing Admin workspace, bukan sebagai CMS Page.
+- Contoh domain deployment yang direncanakan: `nunadventure.com` (situs web publik), `admin.nunadventure.com` (satu Admin Dashboard), dan `api.nunadventure.com` (API). Domain resmi final dikonfirmasi saat onboarding deployment; Finance tetap modul di Admin Dashboard, bukan aplikasi/subdomain tersendiri.
+- CMS adalah structured content management dengan template/field tetap, bukan page builder. Admin mengelola konten melalui workspace yang mengelompokkan informasi sesuai tugas, menampilkan detail lanjutan saat diperlukan, serta menyediakan draft, preview, dan publish. Owner/Admin tidak mengatur layout bebas, komponen, warna, tipografi, spacing, atau design system antarmuka pengguna. Produk perjalanan dan paket tetap dikelola pada Catalog/Pricing Admin workspace, bukan sebagai CMS Page.
 - CMS mengelola halaman statis seperti Home, About, Services, Contact, Header/Footer, serta konfigurasi situs. Detail TravelProduct/Open Trip/Private Trip dimiliki Catalog, bukan diduplikasi sebagai CMS Page.
 - NUN mengelola konten dan data katalog melalui CMS/Admin yang disediakan. ZiroCraft menyiapkan template, field, validasi, preview, publikasi, dan API.
-- Draft tidak mengubah konten publik sampai dipublikasikan. Public API hanya mengembalikan published snapshot yang aman.
+- Draft tidak mengubah konten publik sampai dipublikasikan. Public API hanya mengembalikan snapshot yang telah diterbitkan yang aman.
 - Isolasi tujuan media dan batas teknis penggunaan media merupakan tanggung jawab engineering ZiroCraft; NUN menetapkan staf nyata yang memerlukan akses, sedangkan ZiroCraft menyediakan permission dan penegakannya. Penetapan staf tidak mengubah batas tujuan media pada database.
 
 #### 12.2.3 Akun awal dan akses
@@ -197,7 +197,7 @@ Penyimpanan menggunakan database internal instalasi NUN dengan enkripsi dan akse
 
 **Retensi operasional peserta:** data peserta trip dipertahankan sekurang-kurangnya **12 bulan kalender setelah trip selesai** untuk arsip operasional. Ini adalah minimum bisnis NUN, bukan instruksi menghapus otomatis tepat pada bulan ke-12. Permintaan penghapusan setelah trip harus ditinjau per kategori, tujuan yang masih sah, Legal Hold, dan kewajiban audit/keuangan; hapus atau anonimisasi data yang memang sudah boleh dilepas, tetapi pertahankan fakta keuangan/audit dan data minimum yang masih wajib disimpan. Retensi finansial tidak mengikuti TTL PII peserta. Booking yang berakhir tanpa trip memerlukan pemetaan retention-start event lifecycle tersendiri sebelum policy terkait diaktifkan.
 
-Customer dapat meminta akses/melihat data pribadi dan meminta penghapusan setelah trip melalui email atau WhatsApp resmi NUN. NUN menerima dan memverifikasi permintaan melalui kanal tersebut; Admin yang berwenang memproses akses/export atau erasure/anonimisasi secara scoped dan tercatat. V1 tidak menambahkan customer account/portal baru. Permintaan tidak otomatis menghapus data sebelum verifikasi identitas, pemeriksaan kewajiban retensi/Legal Hold, dan audit selesai.
+Customer dapat meminta akses/melihat data pribadi dan meminta penghapusan setelah trip melalui email atau WhatsApp resmi NUN. NUN menerima dan memverifikasi permintaan melalui kanal tersebut; Admin yang berwenang memproses akses/export atau erasure/anonimisasi secara scoped dan tercatat. V1 tidak menambahkan akun pelanggan/portal baru. Permintaan tidak otomatis menghapus data sebelum verifikasi identitas, pemeriksaan kewajiban retensi/Legal Hold, dan audit selesai.
 
 Kontak privasi menggunakan kanal resmi NUN pada §12.2.14. Kontak tersebut menjadi konfigurasi CMS/SiteConfiguration, bukan konstanta backend; nomor WhatsApp harus dinormalisasi ke E.164 dan diverifikasi sebelum dipublikasikan.
 
@@ -206,19 +206,19 @@ Kontak privasi menggunakan kanal resmi NUN pada §12.2.14. Kontak tersebut menja
 Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila diwajibkan oleh izin tujuan terkait. Form field, format kode resmi, dan persyaratan dokumen diverifikasi per tujuan sebelum dipublikasikan; Core tidak menyimpan daftar kode atau meng-hardcode aturan izin per gunung. Pemeriksaan tambahan dan pengajuan izin tetap menjadi operasi manual NUN.
 
 #### 12.2.5 Pembayaran
-- Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, dan memeriksa status pembayaran. NUN V1 menggunakan Midtrans; pelanggan tidak mengunggah bukti transfer/payment proof ke sistem. V1 tidak menggunakan payment link terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
-- Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan hosted checkout/redirect eksternal.
+- Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, dan memeriksa status pembayaran. NUN V1 menggunakan Midtrans; pelanggan tidak mengunggah bukti transfer/payment proof ke sistem. V1 tidak menggunakan tautan pembayaran terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
+- Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan halaman pembayaran terkelola/arah ulang eksternal.
 - Semua produk Open Trip dan Private Trip mendukung DP.
-- Payment plan V1 hanya `FULL` 100% atau `DEPOSIT_AND_BALANCE` dengan DP tepat **50%**, lalu satu kali pelunasan seluruh sisa collectibleBalance peserta ACTIVE. Tidak ada persentase DP lain, nominal bebas, atau cicilan tahap ketiga. Booker hanya memilih `paymentPlan`; backend menghitung DP 50% dari total Booking dan client tidak mengirim `depositPercentage`/ `depositAmount`. Jika peserta CANCELLED, unpaid remainingAmount miliknya dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share tetap mengikuti refund policy.
+- Rencana pembayaran V1 hanya `FULL` 100% atau `DEPOSIT_AND_BALANCE` dengan DP tepat **50%**, lalu satu kali pelunasan seluruh sisa collectibleBalance peserta ACTIVE. Tidak ada persentase DP lain, nominal bebas, atau cicilan tahap ketiga. Booker hanya memilih `paymentPlan`; backend menghitung DP 50% dari total Booking dan client tidak mengirim `depositPercentage`/ `depositAmount`. Jika peserta CANCELLED, unpaid remainingAmount miliknya dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share tetap mengikuti refund policy.
 - Saat Booking dibuat, backend menyimpan BookingPriceSnapshot immutable yang memuat versi/sumber konfigurasi, seluruh komponen harga terpilih, unit, kuantitas, harga satuan, currency, subtotal setiap baris, dan grand total. Perubahan harga katalog setelah Booking dibuat tidak mengubah snapshot atau PaymentObligation yang sudah terbentuk. PaymentObligation.amount_due sama dengan grand total snapshot.
 - PaymentAttempt adalah setiap upaya membuat transaksi Midtrans untuk satu tahap (FULL, DEPOSIT, atau BALANCE), dengan order_id unik, amount/currency yang dihitung backend, status provider, serta expiry provider bila tersedia. Retry hanya dibuat setelah attempt sebelumnya dipastikan terminal/expired/failed atau direkonsiliasi; attempt pending/unknown tidak boleh memunculkan attempt payable kedua untuk tahap yang sama.
 - Webhook Midtrans wajib diverifikasi signature, merchant/environment, order reference, amount, currency, dan status. Event diproses idempoten dan tahan terhadap duplikasi/out-of-order. Jika webhook hilang/ambigu, backend memeriksa Get Status API. Hanya fakta provider yang terverifikasi membentuk PaymentTransaction; status reversal/chargeback/refund atau mismatch diarahkan ke rekonsiliasi/exception, bukan menghapus sejarah transaksi.
 - Satu Booking memiliki satu PaymentObligation untuk total tagihan dan satu transaksi provider agregat per tahap pembayaran. Walaupun demikian, Core wajib menyimpan atribusi/alokasi nominal internal per peserta agar pembatalan, refund, pelunasan, dan forfeiture dapat dihitung per peserta. Alokasi bukan transaksi provider individual dan tidak menyatakan siapa yang secara pribadi mengirim uang. Rincian algoritme, pembulatan, rekonsiliasi, dan koreksi audit merupakan tanggung jawab engineering ZiroCraft.
 - Batas pelunasan: paling lambat H-3 sebelum keberangkatan.
-- **Booking confirmation:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50% atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi Booking secara atomik. Peserta menjadi eligible untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada registrasi Operations atau attendance write. Sisa DP tetap jatuh tempo H-3.
+- **Konfirmasi Booking:** pembayaran awal agregat pada tingkat Booking yang berhasil diverifikasi otomatis mengubah Booking menjadi `CONFIRMED`: DP 50% atau FULL 100%. Status Booking terpisah dari status PaymentObligation; Booking dapat `CONFIRMED` sementara PaymentObligation `PARTIALLY_PAID` sampai saldo dilunasi. Sistem menjalankan transisi Booking secara atomik. Peserta menjadi eligible untuk manifest melalui pembacaan Booking terkonfirmasi dan CapacityAllocation; tidak ada registrasi Operations atau attendance write. Sisa DP tetap jatuh tempo H-3.
 - Midtrans dipilih sebagai provider pembayaran V1 untuk QRIS, Virtual Account, dan e-Wallet. Integrasi gateway otomatis termasuk dalam harga pembangunan; biaya transaksi/provider menjadi tanggungan NUN. Identitas merchant dan rekening settlement menggunakan identitas Owner serta rekening atas nama Owner. Metode tidak boleh diklaim aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Rekonsiliasi manual tetap didukung sebagai tindakan Admin atas transaksi nyata yang diverifikasi melalui mutasi rekening/dashboard provider. Admin mencatat fakta transaksi, actor, waktu, referensi, alasan, dan audit melalui Dashboard; proses ini bukan upload bukti pembayaran oleh pelanggan.
-- NUN V1 tidak menyediakan customer payment-proof upload, PaymentSubmission, atau purpose `PAYMENT_PROOF`. Status pembayaran berasal dari fakta transaksi Midtrans yang tervalidasi atau rekonsiliasi manual Admin atas dana yang benar-benar diterima. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
+- NUN V1 tidak menyediakan customer unggah bukti pembayaran, PaymentSubmission, atau purpose `PAYMENT_PROOF`. Status pembayaran berasal dari fakta transaksi Midtrans yang tervalidasi atau rekonsiliasi manual Admin atas dana yang benar-benar diterima. Under/overpayment atau tahap/nominal tidak cocok masuk exception/review dan tidak otomatis dianggap lunas.
 
 #### 12.2.6 Pembatalan oleh NUN
 - Jika NUN membatalkan trip karena cuaca/force majeure/kuota tidak terpenuhi atau alasan pembatalan operator yang tercakup dalam keputusan ini, pelanggan memilih: refund 100% dari dana yang telah diterima tanpa potongan, atau reschedule ke tanggal lain tanpa biaya tambahan.
@@ -243,12 +243,12 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 #### 12.2.9 Kedaluwarsa Booking dan pelunasan H-3
 - **Expiry transaksi Midtrans:** masa berlaku transaksi awal FULL/DEPOSIT adalah parameter integrasi provider yang harus mengikuti konfigurasi dan response Midtrans setelah merchant onboarding. TTL 15 menit berasal dari rancangan instruksi transfer manual lama dan tidak menjadi kebijakan bisnis V1 yang otomatis dibawa ke Midtrans. Backend hanya menetapkan expiry dari konfigurasi/response provider yang terverifikasi; jangan mengarang atau meng-hardcode 15 menit sebelum bukti sandbox/provider tersedia.
 - Jika provider menyatakan transaksi expired, backend memeriksa status terkini melalui callback tervalidasi/Get Status, lalu merekonsiliasi Booking dan melepas CapacityAllocation tepat satu kali secara atomik/idempoten. Callback yang datang terlambat tidak otomatis berarti pembayaran terlambat; timestamp transaksi provider yang terautentikasi menjadi dasar keputusan. Deadline pelunasan H-3 adalah keputusan bisnis terpisah dan tetap berlaku.
-- **Late payment:** pembayaran yang benar-benar terjadi setelah deadline tidak mengaktifkan kembali Booking secara otomatis. Sistem menandainya untuk rekonsiliasi; Admin memeriksa status transaksi dan ketersediaan kapasitas. Jika tidak dapat dipenuhi, dana ditangani melalui prosedur refund yang berlaku. Callback terlambat yang membuktikan transaksi provider berhasil sebelum deadline harus dibedakan dari pembayaran yang benar-benar dilakukan setelah deadline.
+- **Pembayaran terlambat:** pembayaran yang benar-benar terjadi setelah deadline tidak mengaktifkan kembali Booking secara otomatis. Sistem menandainya untuk rekonsiliasi; Admin memeriksa status transaksi dan ketersediaan kapasitas. Jika tidak dapat dipenuhi, dana ditangani melalui prosedur refund yang berlaku. Callback terlambat yang membuktikan transaksi provider berhasil sebelum deadline harus dibedakan dari pembayaran yang benar-benar dilakukan setelah deadline.
 - **Pelunasan H-3 — keputusan Owner 9 Desember 2026:** jika peserta tidak melunasi sisa kewajiban teralokasinya sampai tenggat H-3, peserta terkait dinyatakan hangus, slot peserta tersebut hangus, seluruh paid-share peserta tersebut hangus tanpa refund, dan unpaid remainingAmount tidak lagi ditagih. Peserta lain dalam Booking yang sama tidak otomatis ikut hangus jika kewajiban mereka telah dipenuhi. Tidak ada toleransi otomatis karena peserta masih berkomunikasi dengan Admin. Aturan H-3 berbeda dari expiry transaksi provider pada pembayaran awal FULL/DEPOSIT.
 
 #### 12.2.10 Operasional PRE_TRIP dan roster kru
 - operasional PRE_TRIP V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
-- Roster kru V1 menyediakan pencatatan sederhana per Departure di Admin: CrewProfile, role label bebas, dan catatan operasional opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
+- Roster kru V1 menyediakan pencatatan sederhana per Departure di Admin: CrewProfile, label peran bebas, dan catatan operasional opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Departure History dapat menyimpan snapshot nama tampilan kru dan label peran untuk kebutuhan catatan, tetapi tidak menyimpan nomor telepon pribadi. Snapshot peserta tetap hanya menyimpan referensi peserta terdaftar tanpa nama/NIK/dokumen atau status kehadiran.
 - Kedua arah ini sudah direkonsiliasi melalui keputusan penyederhanaan operasional V1. Jangan menanyakan kembali keputusan fitur yang telah dikeluarkan dari V1.
 
@@ -258,7 +258,7 @@ Keputusan penambahan direktori publik Tim/Pemandu disetujui Owner pada 10 Desemb
 - Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
 - Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
 - Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
-- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label CTA: **Konsultasi Private Trip**. Pesan menyebut nama profil anggota tim yang sedang dilihat saja (tanpa jabatan/peran), lalu meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak WhatsApp resmi NUN dari SiteConfigurationRevision published; frontend tidak boleh menyusun nomor atau pesan sendiri.
+- Detail profil menyediakan CTA WhatsApp dengan kosa kata milik NUN sendiri. Label CTA: **Konsultasi Private Trip**. Pesan menyebut nama profil anggota tim yang sedang dilihat saja (tanpa jabatan/peran), lalu meminta informasi tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi perjalanan. Nomor tujuan adalah kontak WhatsApp resmi NUN dari SiteConfigurationRevision telah diterbitkan; antarmuka pengguna tidak boleh menyusun nomor atau pesan sendiri.
 - CTA hanya membuka WhatsApp; tidak membuat Booking, PrivateTripRequest, Offer, capacity allocation, PaymentObligation, pembayaran, atau penugasan guide.
 - Profil publik adalah aggregate CMS terpisah dari CrewProfile/DepartureCrewRosterEntry operasional dan tidak menciptakan User/Role Identity.
 - Scope tidak mencakup sistem review pelanggan, kalender ketersediaan, HR, assignment guide, atau booking guide otomatis.
@@ -274,7 +274,7 @@ Jika TripExecution telah dimulai lalu operasi dihentikan, NUN menangani peserta,
 
 #### 12.2.14 Kontak resmi NUN untuk konfigurasi instalasi
 
-Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia, WhatsApp 085782002725, dan email nalurinegriadventureindonesia@gmail.com. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari published revision. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia +6285782002725) dan diverifikasi oleh Owner sebelum link wa.me produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
+Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia, WhatsApp 085782002725, dan email nalurinegriadventureindonesia@gmail.com. Nilai ini merupakan data konten/konfigurasi instalasi NUN, bukan konstanta backend, credential autentikasi, atau keputusan schema. Simpan pada field SiteConfiguration yang sesuai dan tampilkan hanya dari revisi yang telah diterbitkan. Nomor WhatsApp perlu dinormalisasi ke E.164 (perkiraan format Indonesia +6285782002725) dan diverifikasi oleh Owner sebelum link wa.me produksi diaktifkan. Akun sosial ditautkan sebagai URL profil publik yang tervalidasi; email dipakai sebagai kontak publik hanya sesuai persetujuan Owner.
 
 ### 12.3 Informasi onboarding dan konfigurasi
 
@@ -296,7 +296,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 
 ### 12.4 Batas tanggung jawab bisnis dan engineering
 
-Register ini hanya menjadi sumber keputusan klien, kebijakan bisnis, dan informasi onboarding NUN. Detail implementasi teknis tidak didefinisikan ulang di sini: arsitektur dan batas modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md); route/DTO [Kontrak API](../api/APIContracts.md); schema/migration [Database Schema](../database/DatabaseSchema.md); model dan transaksi [Model Domain](../domain/DomainModel.md); frontend [Spesifikasi Frontend](../frontend/FrontendSpecification.md); permission/privacy [Spesifikasi Keamanan](../security/SecuritySpecification.md); runtime/operasi [Operasional Runtime](../runtime/RuntimeOperations.md); skenario pengujian, acceptance, dan release gate [Pengujian dan Rilis](../testing/TestingAndRelease.md). Engineering harus menerapkan keputusan yang telah disetujui tanpa mengubahnya secara sepihak. Status pekerjaan dan evidence aktual hanya dicatat pada `ImplementationProgress.md`.
+Register ini hanya menjadi sumber keputusan klien, kebijakan bisnis, dan informasi onboarding NUN. Detail implementasi teknis tidak didefinisikan ulang di sini: arsitektur dan batas modul dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md); route/DTO [Kontrak API](../api/APIContracts.md); schema/migration [Database Schema](../database/DatabaseSchema.md); model dan transaksi [Model Domain](../domain/DomainModel.md); antarmuka pengguna [Spesifikasi Antarmuka pengguna](../antarmuka pengguna/Antarmuka penggunaSpecification.md); permission/privacy [Spesifikasi Keamanan](../security/SecuritySpecification.md); runtime/operasi [Operasional Runtime](../runtime/RuntimeOperations.md); skenario pengujian, acceptance, dan release gate [Pengujian dan Rilis](../testing/TestingAndRelease.md). Engineering harus menerapkan keputusan yang telah disetujui tanpa mengubahnya secara sepihak. Status pekerjaan dan evidence aktual hanya dicatat pada `ImplementationProgress.md`.
 
 ## 13. Pengendalian perubahan keputusan
 
