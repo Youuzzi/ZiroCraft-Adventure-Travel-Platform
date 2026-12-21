@@ -437,4 +437,52 @@ describe('CatalogPricingService', () => {
     expect(txMeetingPoint.$executeRawUnsafe).toHaveBeenCalledTimes(1);
     expect(txAddOn.$executeRawUnsafe).toHaveBeenCalledTimes(1);
   });
+  it('refreshes every dependent product revision for master MeetingPoint and AddOn edits in the same transaction', async () => {
+    const secondProductId = '66666666-6666-4666-8666-666666666666';
+    const meetingPointId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const addOnId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const meetingPointRow = {
+      id: meetingPointId, code: 'BASE-CAMP', name: 'Base Camp Updated', description: null,
+      address: 'Jl. Gunung', latitude: null, longitude: null, map_url: null,
+      meeting_instructions: null, is_active: true, created_at: now, updated_at: now,
+    };
+    const addOnRow = {
+      id: addOnId, code: 'PORTER', name: 'Porter Updated', description: null,
+      pricing_unit: 'PER_GUIDE', base_amount: '80000.00', currency: 'IDR',
+      is_active: true, created_at: now, updated_at: now,
+    };
+    const meetingPointTx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([meetingPointRow])
+        .mockResolvedValueOnce([{ id: productId }, { id: secondProductId }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const addOnTx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([addOnRow])
+        .mockResolvedValueOnce([{ id: productId }, { id: secondProductId }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = {
+      $transaction: vi.fn()
+        .mockImplementationOnce(async (work: (value: typeof meetingPointTx) => unknown) => work(meetingPointTx))
+        .mockImplementationOnce(async (work: (value: typeof addOnTx) => unknown) => work(addOnTx)),
+    };
+    const audit = { record: vi.fn(async () => undefined) };
+    const revisions = { refreshDrafts: vi.fn(async () => []) };
+    const service = new CatalogPricingService(prisma as never, audit as never, revisions as never);
+
+    await expect(service.updateMeetingPoint(meetingPointId, {
+      expectedUpdatedAt: now, name: 'Base Camp Updated', address: 'Jl. Gunung', isActive: true,
+    }, actorId, requestContext)).resolves.toMatchObject({ id: meetingPointId, name: 'Base Camp Updated' });
+    expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(1, meetingPointTx, [productId, secondProductId], actorId, requestContext);
+
+    await expect(service.updateAddOn(addOnId, {
+      expectedUpdatedAt: now, name: 'Porter Updated', pricingUnit: 'PER_GUIDE',
+      baseAmount: '80000.00', currency: 'IDR', isActive: true,
+    }, actorId, requestContext)).resolves.toMatchObject({ id: addOnId, name: 'Porter Updated' });
+    expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(2, addOnTx, [productId, secondProductId], actorId, requestContext);
+    expect(audit.record).toHaveBeenCalledTimes(2);
+  });
+
 });
