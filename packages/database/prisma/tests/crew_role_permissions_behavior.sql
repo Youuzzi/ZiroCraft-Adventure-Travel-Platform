@@ -26,19 +26,19 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = owner_role_id AND permission_id = v_permission_id) THEN
       RAISE EXCEPTION 'OWNER is missing Crew permission: %', permission_code;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = admin_role_id AND permission_id = permission_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = admin_role_id AND permission_id = v_permission_id) THEN
       RAISE EXCEPTION 'ADMIN is missing routine Crew permission: %', permission_code;
     END IF;
   END LOOP;
 
-  SELECT id INTO permission_id FROM permissions WHERE code = 'crew.pii.read';
-  IF permission_id IS NULL OR NOT EXISTS (
-    SELECT 1 FROM role_permissions WHERE role_id = owner_role_id AND permission_id = permission_id
+  SELECT id INTO v_permission_id FROM permissions WHERE code = 'crew.pii.read';
+  IF v_permission_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM role_permissions WHERE role_id = owner_role_id AND permission_id = v_permission_id
   ) THEN
     RAISE EXCEPTION 'OWNER must receive scoped crew.pii.read';
   END IF;
   IF EXISTS (
-    SELECT 1 FROM role_permissions WHERE role_id = admin_role_id AND permission_id = permission_id
+    SELECT 1 FROM role_permissions WHERE role_id = admin_role_id AND permission_id = v_permission_id
   ) THEN
     RAISE EXCEPTION 'ADMIN must not receive private crew contact access by default';
   END IF;
