@@ -211,4 +211,52 @@ describe('DepartureManagementService', () => {
       requestId: 'request-3',
     })).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('replaces package-specific MeetingPoint mappings and derives currency from Pricing', async () => {
+    const departureId = '11111111-1111-4111-8111-111111111111';
+    const productId = '22222222-2222-4222-8222-222222222222';
+    const packageId = '33333333-3333-4333-8333-333333333333';
+    const meetingPointId = '44444444-4444-4444-8444-444444444444';
+    const variantId = '55555555-5555-4555-8555-555555555555';
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ acquired: 1 }])
+        .mockResolvedValueOnce([{ id: 'idem-1' }])
+        .mockResolvedValueOnce([{ id: departureId, travelProductId: productId, pricePackageId: null,
+          status: 'DRAFT', updatedAt: new Date('2026-12-22T00:00:00.000Z') }])
+        .mockResolvedValueOnce([{ id: productId, status: 'PUBLISHED' }])
+        .mockResolvedValueOnce([{ id: variantId, travelProductId: productId, pricePackageId: packageId, isActive: true }])
+        .mockResolvedValueOnce([{ packageId, packageName: 'Paket A', currency: 'IDR', meetingPointId,
+          code: 'MP-A', name: 'Meeting Point A', address: 'Bekasi' }])
+        .mockResolvedValueOnce([{ updatedAt: new Date('2026-12-22T00:01:00.000Z') }]),
+      $executeRawUnsafe: vi.fn().mockResolvedValue(1),
+    };
+    prisma.$transaction.mockImplementation(async (work: (value: typeof tx) => unknown) => work(tx));
+    await expect(service.replaceMeetingPoints(departureId, {
+      expectedUpdatedAt: '2026-12-22T00:00:00.000Z',
+      items: [{ pricePackageId: packageId, meetingPointId, itineraryVariantId: variantId }],
+    }, 'departure-mapping-1', '66666666-6666-4666-8666-666666666666', { requestId: 'request-mapping-1' }))
+      .resolves.toMatchObject({ data: { departureId, items: [{
+        pricePackageId: packageId, packageName: 'Paket A', meetingPointId, code: 'MP-A', itineraryVariantId: variantId,
+      }] } });
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(4);
+    expect(tx.$executeRawUnsafe.mock.calls[1]?.[7]).toBe('IDR');
+    expect(String(tx.$executeRawUnsafe.mock.calls[1]?.[0])).toContain('price_adjustment, currency');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'SCHEDULING_DEPARTURE_MEETING_POINTS_REPLACED', entityType: 'DEPARTURE',
+    }));
+  });
+
+  it('rejects duplicate package/MeetingPoint tuples before opening a transaction', async () => {
+    await expect(service.replaceMeetingPoints('11111111-1111-4111-8111-111111111111', {
+      expectedUpdatedAt: '2026-12-22T00:00:00.000Z',
+      items: [
+        { pricePackageId: '22222222-2222-4222-8222-222222222222', meetingPointId: '33333333-3333-4333-8333-333333333333' },
+        { pricePackageId: '22222222-2222-4222-8222-222222222222', meetingPointId: '33333333-3333-4333-8333-333333333333' },
+      ],
+    }, 'duplicate-mapping', '44444444-4444-4444-8444-444444444444', { requestId: 'request-duplicate' }))
+      .rejects.toMatchObject({ response: { code: 'DEPARTURE_MEETING_POINT_DUPLICATE' } });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
 });

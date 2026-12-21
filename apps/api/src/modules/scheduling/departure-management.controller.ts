@@ -6,6 +6,7 @@ import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateDepartureDto } from './create-departure.dto.js';
 import { UpdateDepartureDto } from './update-departure.dto.js';
+import { ReplaceDepartureMeetingPointsDto } from './replace-departure-meeting-points.dto.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
@@ -41,6 +42,21 @@ export class DepartureManagementController {
     @Req() request: ApiRequest,
   ) {
     return this.departures.update(id, body, key, user.userId, auditRequestContext(request));
+  }
+
+
+  @Put(':id/meeting-points')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('scheduling.departure.meeting_point.manage')
+  replaceMeetingPoints(
+    @Param('id') id: string,
+    @Body() body: ReplaceDepartureMeetingPointsDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.departures.replaceMeetingPoints(id, body, key, user.userId, auditRequestContext(request));
   }
 
   @Get(':id')
