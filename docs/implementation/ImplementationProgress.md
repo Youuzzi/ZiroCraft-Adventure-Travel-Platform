@@ -1807,3 +1807,12 @@ Perubahan D9:
 - `802e5a04095291a755ecff7deb63f2998d09e325` (pemulihan nama kolom `scope` pada contoh SQL)
 
 D9 masih jauh dari selesai. Dokumen ini hampir 2.000 baris dan berisi runbook serta contoh perintah/SQL/JSON. Bagian selanjutnya perlu diaudit per kelompok; setiap contoh kode, nama kolom, environment variable, command, status, dan kontrak runtime harus dipertahankan persis. D9 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 10 (21 Desember 2026)
+
+Pemeriksaan D10 dimulai pada tujuan/otoritas pengujian, lapisan pengujian, keterlacakan, integrasi PostgreSQL, pengujian direktori Tim/Pemandu, visibilitas media publik, Legal Hold, dan retensi data. Istilah penjelas pada bagian awal telah dirapikan, termasuk lapisan integrasi, data acuan pengujian, objek tiruan, pengujian ujung ke ujung, kompatibilitas kontrak, pemasangan bersih, serta pengujian konkurensi dan rollback.
+
+Perubahan D10: `4c2fa3b05ffed5074e5a14992fdffc2a94a8b1fa`.
+
+D10 belum selesai. Bagian berikutnya berisi banyak tabel skenario, gerbang rilis, serta catatan teknis historis yang perlu diperiksa satu per satu. Status, kode, nama permission, enum, SQL, dan bukti CI harus tetap persis. D10 belum dinyatakan selesai.
