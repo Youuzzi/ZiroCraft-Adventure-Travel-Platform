@@ -36,7 +36,7 @@ export class TravelProductRevisionCoordinator {
     productIds: string[],
     actor: string,
     ctx: AuditRequestContext,
-  ): Promise<string[]> {
+  ): Promise<Array<{ productId: string; revisionId: string; revisionNumber: number }>> {
     const ids = [...new Set(productIds)].sort();
     if (ids.length === 0) return [];
 
@@ -50,7 +50,7 @@ export class TravelProductRevisionCoordinator {
     );
     if (products.length !== ids.length) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
 
-    const createdRevisionIds: string[] = [];
+    const createdRevisions: Array<{ productId: string; revisionId: string; revisionNumber: number }> = [];
     for (const product of products) {
       if (product.status === 'ARCHIVED') {
         throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
@@ -132,8 +132,8 @@ export class TravelProductRevisionCoordinator {
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { productId: product.id, baseRevisionId, revisionNumber, sourceMutation: true },
       });
-      createdRevisionIds.push(revisionId);
+      createdRevisions.push({ productId: product.id, revisionId, revisionNumber });
     }
-    return createdRevisionIds;
+    return createdRevisions;
   }
 }

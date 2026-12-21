@@ -587,14 +587,14 @@ export class TravelProductAdminService {
           randomUUID(), productId, item.name, item.description, item.isIncluded, item.sortOrder,
         );
       }
-      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_FACILITIES_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { itemCount: items.length },
       });
-      return { productId, items };
+      return { productId, items, revisionUpdates };
     });
   }
 
@@ -609,14 +609,14 @@ export class TravelProductAdminService {
           randomUUID(), productId, item.title, item.description, item.isMandatory, item.sortOrder,
         );
       }
-      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_REQUIREMENTS_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { itemCount: items.length },
       });
-      return { productId, items };
+      return { productId, items, revisionUpdates };
     });
   }
 
@@ -631,14 +631,14 @@ export class TravelProductAdminService {
           randomUUID(), productId, item.title, item.content, item.severity, item.sortOrder,
         );
       }
-      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_SAFETY_NOTICES_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { itemCount: items.length },
       });
-      return { productId, items };
+      return { productId, items, revisionUpdates };
     });
   }
 
@@ -675,14 +675,14 @@ export class TravelProductAdminService {
           productId, id,
         );
       }
-      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: config.action,
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { [config.responseField]: ids },
       });
-      return { productId, [config.responseField]: ids };
+      return { productId, [config.responseField]: ids, revisionUpdates };
     });
   }
 
@@ -777,14 +777,14 @@ export class TravelProductAdminService {
         );
       }
 
-      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_MEDIA_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { mediaCount: items.length },
       });
-      return { productId, mediaAssociations: items };
+      return { productId, mediaAssociations: items, revisionUpdates };
     });
   }
 

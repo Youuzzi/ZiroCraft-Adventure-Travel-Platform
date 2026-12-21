@@ -115,9 +115,9 @@ export class CatalogSourceService {
           'SELECT DISTINCT travel_product_id AS id FROM product_experiences WHERE experience_category_id = $1::uuid ORDER BY travel_product_id',
           id,
         );
-      await this.revisions.refreshDrafts(tx as unknown as CatalogExecutor, affectedProducts.map(product => product.id), actor, ctx);
+      const revisionUpdates = await this.revisions.refreshDrafts(tx as unknown as CatalogExecutor, affectedProducts.map(product => product.id), actor, ctx);
       await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_UPDATED' : 'CATALOG_EXPERIENCE_CATEGORY_UPDATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { updatedFields: Object.keys(next), affectedProductCount: affectedProducts.length } });
-      return projected;
+      return { ...projected, revisionUpdates };
     });
   }
 

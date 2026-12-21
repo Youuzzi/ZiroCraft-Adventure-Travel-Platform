@@ -80,14 +80,14 @@ export class CatalogItineraryService {
       if (!rows[0]) throw new ConflictException({ code: 'ITINERARY_CREATE_FAILED' });
       const createdVariantId = rows[0].id;
       await this.insertDays(executor, createdVariantId, data.days);
-      await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_ITINERARY_CREATED',
         entityType: 'ITINERARY_VARIANT', entityId: createdVariantId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { productId, packageId: input.packageId, durationDays: data.durationDays },
       });
-      return this.loadVariant(executor, createdVariantId);
+      return { ...(await this.loadVariant(executor, createdVariantId)), revisionUpdates };
     });
   }
 
@@ -118,14 +118,14 @@ export class CatalogItineraryService {
       );
       if (!rows[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
       await this.replaceDays(executor, variantId, data.days);
-      await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_ITINERARY_UPDATED',
         entityType: 'ITINERARY_VARIANT', entityId: variantId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { productId, durationDays: data.durationDays },
       });
-      return this.loadVariant(executor, variantId);
+      return { ...(await this.loadVariant(executor, variantId)), revisionUpdates };
     });
   }
 
@@ -158,7 +158,7 @@ export class CatalogItineraryService {
         variantId, productId,
       );
       if (!changed[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
-      await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
+      const revisionUpdates = await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_ITINERARY_DEACTIVATED',
         entityType: 'ITINERARY_VARIANT', entityId: variantId, outcome: 'SUCCESS',

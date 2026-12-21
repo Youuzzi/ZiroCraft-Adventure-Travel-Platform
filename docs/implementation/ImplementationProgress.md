@@ -2376,3 +2376,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Audit Pricing mengonfirmasi package create/update, tier create/update/delete, inclusions/exclusions, MeetingPoint price mapping, ProductAddOn, eligibility, serta perubahan master MeetingPoint/AddOn telah memiliki pemanggilan refresh. Master MeetingPoint/AddOn mengambil semua product terdampak secara DISTINCT; coordinator mengurutkan UUID, mengunci semua product, dan menggagalkan batch secara atomik jika satu snapshot gagal.
 - Audit media association mengonfirmasi `replaceMedia` menulis `product_media` lalu membangun revision baru dalam transaksi yang sama. Scan/visibility operasional tetap tidak membuat revision.
 - Gap validasi tersisa: bukti yang tersedia saat ini didominasi unit tests; belum ditemukan PostgreSQL integration test khusus yang membuktikan rollback lintas beberapa product, urutan lock deterministik pada database, dan concurrency/idempotency end-to-end untuk coordinator + pricing. Lanjutkan dengan test integrasi nyata sebelum lifecycle dinyatakan matang.
+
+
+### 9.07 — Mengembalikan metadata revision dari mutasi sumber
+
+- Coordinator kini mengembalikan `productId`, `revisionId`, dan `revisionNumber` untuk setiap produk yang berhasil direfresh.
+- Response mutasi Destination/ExperienceCategory, Itinerary, dan editorial/media TravelProduct membawa `revisionUpdates[]` agar Admin dapat langsung mengetahui revision yang perlu Preview dan Review.
+- Integrasi response Pricing masih menjadi bagian berikutnya; CI exact head menunggu.
