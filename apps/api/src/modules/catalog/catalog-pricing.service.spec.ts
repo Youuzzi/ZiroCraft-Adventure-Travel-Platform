@@ -58,6 +58,43 @@ describe('CatalogPricingService', () => {
     ])).toThrow();
   });
 
+  it('replaces package exclusions with parent optimistic concurrency, idempotency, and audit in one transaction', async () => {
+    const exclusionId = '99999999-9999-4999-8999-999999999998';
+    const nextUpdatedAt = '2026-12-21T08:00:00.000000Z';
+    const exclusionRow = {
+      id: exclusionId, price_package_id: packageId, title: 'Transportasi asal',
+      description: null, sort_order: 0, is_active: true, created_at: now, updated_at: now,
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([{ id: packageId, updated_at: nextUpdatedAt }])
+        .mockResolvedValueOnce([exclusionRow]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new CatalogPricingService(prisma as never, audit as never);
+
+    await expect(service.replacePackageExclusions(packageId, {
+      expectedUpdatedAt: now,
+      items: [{ title: 'Transportasi asal', isActive: true, sortOrder: 0 }],
+    }, actorId, 'package-exclusions-key-01', requestContext)).resolves.toEqual({
+      packageId, updatedAt: nextUpdatedAt,
+      items: [{
+        id: exclusionId, pricePackageId: packageId, title: 'Transportasi asal',
+        description: null, sortOrder: 0, isActive: true, createdAt: now, updatedAt: now,
+      }],
+    });
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('UPDATE price_packages');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('INSERT INTO package_exclusions');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED', entityType: 'PRICE_PACKAGE', entityId: packageId,
+    }));
+  });
+
   it('creates a stable A/B/C package with a server-created default participant tier', async () => {
     const packageRow = {
       id: '99999999-9999-4999-8999-999999999999', travel_product_id: productId,
