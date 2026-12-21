@@ -2673,3 +2673,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Sebelum exact-head CI PUT Departure selesai, review kontrak menemukan tiga kegagalan publish yang merupakan validasi kelayakan input, bukan konflik concurrency: TravelProduct belum published, capacity unit tidak cocok, dan PricePackage tidak bookable.
 - Service kini memetakan kondisi tersebut ke HTTP 422 sesuai D5/D10; konflik state/concurrency/capacity ledger tetap HTTP 409. Tidak mengubah business rule atau schema.
 - Exact-head CI setelah penyelarasan ini masih menunggu.
+
+
+### 9.40 — Koreksi ekspektasi unit test HTTP 422
+
+- CI #4262 (run ID `50903144336`) melewati migration PostgreSQL, seluruh SQL behavior assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, dan typecheck.
+- Satu unit test capacity unit masih mengharapkan `BadRequestException` setelah validasi create diselaraskan ke HTTP 422 sesuai D5/D10. Runtime menghasilkan `UnprocessableEntityException` dengan code `DEPARTURE_CAPACITY_UNIT_INVALID`, sesuai kontrak.
+- Ekspektasi test diperbarui menjadi `UnprocessableEntityException`; tidak ada perubahan runtime.
+- Exact-head CI setelah koreksi ini masih wajib.

@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DepartureManagementService } from './departure-management.service.js';
 
@@ -182,7 +182,7 @@ describe('DepartureManagementService', () => {
       capacityUnit: 'GROUP', capacityTotal: 12,
     }, 'departure-create-2', '33333333-3333-4333-8333-333333333333', {
       requestId: 'request-2',
-    })).rejects.toBeInstanceOf(BadRequestException);
+    })).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(prisma.$transaction).toHaveBeenCalledOnce();
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(3);
     expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
