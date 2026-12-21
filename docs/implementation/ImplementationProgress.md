@@ -2946,3 +2946,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Snapshot lines memisahkan alokasi `PARTICIPANT` (paket/Meeting Point per participant) dan `BOOKING_SHARED` (AddOn tanpa pemetaan identitas peserta). Discount, fee, dan tax tetap 0; tidak ada biaya operasional atau harga dari client.
 - Kalkulator didaftarkan di BookingModule dan diuji untuk semua unit, quantity, currency mismatch, duplikasi, zero quantity, dan aritmetika tanpa floating point.
 - Booking orchestrator tetap belum diaktifkan karena proteksi PII dan key management belum mendapat keputusan Owner.
+
+
+### 9.75 — Perbaikan registrasi kalkulator pada BookingModule
+
+- CI #4302 gagal pada lint karena `BookingPriceCalculator` diimpor ke controller, padahal provider dideklarasikan di `booking.module.ts`; import controller tidak terpakai. API build telah mencapai lint dan hanya menemukan error tersebut.
+- Registrasi diperbaiki pada modul yang benar: `BookingPriceCalculator` menjadi provider dan export `BookingModule`, sementara import yang tidak terpakai di controller dihapus. Tidak ada perubahan kalkulasi atau API.

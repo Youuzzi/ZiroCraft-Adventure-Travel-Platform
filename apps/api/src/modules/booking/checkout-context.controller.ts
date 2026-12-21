@@ -16,7 +16,6 @@ import { RateLimitService } from '../identity-access/security/rate-limit.service
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
 import { CreateCheckoutContextDto } from './checkout-context.dto.js';
 import { CheckoutContextService } from './checkout-context.service.js';
-import { BookingPriceCalculator } from './booking-price-calculator.js';
 
 @Controller('public/checkout/contexts')
 export class CheckoutContextController {
