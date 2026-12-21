@@ -485,11 +485,11 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
 - PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (`refund_payouts_one_success_per_refund_uq`).
 - Attempt pencairan yang gagal tidak mengubah status Refund dari PROCESSING.
-- Refund untuk peserta dihitung dari paid-share dan policy snapshot yang dimiliki Aturan Bisnis §12.2.7. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
+- Refund peserta dihitung dari bagian pembayaran peserta (`paid-share`) dan snapshot kebijakan yang ditetapkan pada Aturan Bisnis §12.2.7. Satu Refund yang disetujui memiliki satu pencairan berhasil; attempt gagal tetap tercatat. Lebih dari satu pencairan berhasil untuk satu Refund tidak diizinkan.
 
 #### 2.15 RefundPayoutAttempt
 Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
-- PENDING → UNKNOWN hanya dapat dilakukan Admin berizin dengan MFA step-up terbaru, alasan, Idempotency-Key, dan bukti bahwa hasil transfer eksternal belum dapat dipastikan; tidak ada `payout_id` pada status ini. PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk payout aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan failure detail.
+- PENDING → UNKNOWN hanya dapat dilakukan Admin berizin dengan MFA step-up terbaru, alasan, Idempotency-Key, dan bukti bahwa hasil transfer eksternal belum dapat dipastikan; tidak ada `payout_id` pada status ini. PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk pencairan aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan rincian kegagalan.
 - UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi dan dicatat dengan reference/evidence/reason serta AuditEvent. UNKNOWN menahan seluruh percobaan ulang sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
 - SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
 - RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
