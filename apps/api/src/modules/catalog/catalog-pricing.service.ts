@@ -517,7 +517,7 @@ export class CatalogPricingService {
     );
     return {
       packageId,
-      updatedAt: parent.updatedAt,
+      updatedAt: parent.updated_at,
       items: rows.map(row => this.packageExclusionProjection(row)),
     };
   }
