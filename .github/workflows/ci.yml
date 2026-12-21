@@ -138,6 +138,9 @@ jobs:
       - name: Assert M2B identity token persistence behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/identity_token_persistence_behavior.sql
 
+      - name: Assert D8 Owner-only identity invitation permission
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/identity_invitation_role_permissions_behavior.sql
+
       - name: Assert M3E Expense void lifecycle behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/expense_void_behavior.sql
 
