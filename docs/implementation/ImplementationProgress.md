@@ -1642,7 +1642,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 |---|---|---|
 | Baseline `main` dan PR #177 | Isolasi branch, main tidak diubah, PR tetap Draft | ☑ Selesai; PR tetap Draft |
 | CI TravelProduct dasar | List/create/detail/update draft dan audit event pada exact head sebelumnya | ☑ Selesai; CI #4002 SUCCESS pada `27530dad...` |
-| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi masuk; perbaikan lint diterapkan; menunggu CI exact head terbaru |
+| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi + DB guard masuk; menunggu CI exact head terbaru |
 | Preview privat full-page | Endpoint preview aman dan proyeksi yang sama dengan halaman publik | ☐ Belum selesai |
 | Snapshot builder Catalog | Bentuk snapshot dari seluruh relasi Catalog/Pricing/itinerary dalam transaksi publish | ☐ Belum selesai |
 | Media revision pinning | Validasi asset CATALOG_CONTENT/CLEAN/PUBLIC, attach ke revision, urutan dan alt/caption | ☐ Belum selesai |
@@ -1670,3 +1670,12 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Prisma validation/generation, migration PostgreSQL 18.7, schema catalog assertions, dan seluruh behavior SQL assertions pada run tersebut telah melewati tahapnya sebelum lint. Build/typecheck/test tidak dijalankan setelah lint gagal.
 - Akar masalah: karakter literal backslash-`n` tidak sengaja masuk ke source TypeScript saat menambahkan field `currentDraftReviews`. Diperbaiki menjadi newline sebenarnya pada commit `5b019c6226587b8b9f19837934f8ae84e80a30a8`. Pemisah paragraf literal pada D5 APIContracts juga dibetulkan pada commit `9c3ec68ab7fd3660ad23ba37be0780111e0de65b`.
 - Run #4019 adalah kegagalan nyata dan tidak dihitung sebagai lulus. CI baru untuk exact head `9c3ec68ab7fd3660ad23ba37be0780111e0de65b` terdeteksi sebagai run #4020 / ID `50784546504`, status QUEUED saat dicatat. Validasi akhir menunggu run tersebut atau run exact-head yang lebih baru.
+
+
+### 8.53 Penguatan invariant Review di database — 2026-12-21
+
+- Review evidence tidak lagi bergantung hanya pada validasi service. Migration `20261221180000_travel_product_revision_reviews` kini menambahkan trigger `travel_product_revision_reviews_current_draft_guard` yang mengunci row TravelProduct dan menolak INSERT bila revision bukan `current_draft_revision_id` atau status revision bukan DRAFT.
+- Trigger `travel_product_revision_reviews_immutable_trg` tetap menolak UPDATE/DELETE. Ini menjaga bukti Review append-only sekaligus mencegah insert langsung untuk revision stale melalui jalur SQL lain.
+- `schema_catalog_assertions.sql` kini memverifikasi kedua trigger tersebut. D4 DatabaseSchema dan D10 TestingAndRelease diperbarui untuk mencerminkan invariant database.
+- Commit penguatan migration `85943b2622328e9e94f8689a4a005858f4476553`; assertion `43f6b605b68acd965437166f1bc00e3555ae3bd9`; D4 `beea8adc08ccf7b4feac0003f03617564bfc9b95`; D10 `e7884703ce45c036bfcd65d46493242c37cf6498`.
+- CI #4019 gagal pada lint karena literal newline pada source; perbaikan telah masuk. CI #4020 untuk head `9c3ec68...` sempat berjalan tetapi kemudian tersupersede oleh perubahan penguatan DB. CI exact head terbaru wajib diverifikasi sebelum status Review berubah menjadi selesai.
