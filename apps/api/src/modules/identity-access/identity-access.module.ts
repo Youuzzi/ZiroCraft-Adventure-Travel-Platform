@@ -35,6 +35,6 @@ import { CsrfGuard } from './security/csrf.guard.js';
     PermissionsGuard,
     StepUpGuard,
   ],
-  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard, CsrfGuard, CsrfTokenService],
+  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard, CsrfGuard, CsrfTokenService, RateLimitService],
 })
 export class IdentityAccessModule {}

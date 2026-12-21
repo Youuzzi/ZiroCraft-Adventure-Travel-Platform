@@ -2822,3 +2822,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Pemeriksaan kontrak lanjutan menemukan D5 §2.0/keamanan dan D8 §kapabilitas publik masih menyebut checkout Open Trip saja. Keduanya diperjelas agar berlaku untuk Open Trip dan Private Trip katalog yang memakai Departure; PrivateTripRequest/Offer tetap legacy/deferred.
 - Tidak ada perubahan keputusan bisnis, schema, atau runtime. Implementasi checkout context dan Booking runtime masih belum tersedia dan menjadi pekerjaan berikutnya.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Perubahan dokumentasi ini memerlukan CI exact-head baru.
+
+
+### 9.58 — Bootstrap checkout context publik (implementasi awal)
+
+- Menambahkan endpoint POST /public/checkout/contexts untuk target Departure Open Trip dan Private Trip katalog; typed target legacy PrivateTripOffer tidak diterima.
+- Bootstrap menggunakan Origin/Referer policy global, rate limit, Idempotency-Key, response no-store, cookie capability host-only/HttpOnly/SameSite=Lax, serta CSRF token yang terikat pada nama dan nilai cookie. Token tidak dikembalikan dalam JSON.
+- Context dan slot peserta dibuat dalam satu transaksi PostgreSQL; token hanya disimpan sebagai HMAC hash. Bootstrap tidak mengalokasikan atau menahan kapasitas; kapasitas dari public availability hanya pemeriksaan awal dan wajib divalidasi ulang saat Booking commit.
+- Menambahkan unit test cookie, CSRF capability, serta HTTP route boundary. Slice ini belum memiliki bukti PostgreSQL integration untuk persistence/idempotency/rollback dan belum melengkapi POST /public/bookings; karena itu modul Booking tetap partial / belum selesai.
+- D1–D10 dibandingkan ulang terhadap main; perbedaan yang ada merupakan keputusan/kontrak yang sudah diselaraskan pada branch, termasuk Private Trip katalog berbasis Departure dan PRIVATE_TRIP_BOOKING. Tidak ditemukan keputusan Owner baru yang memerlukan perubahan canonical docs.
+- Exact-head CI wajib dijalankan setelah seluruh perubahan source dan tracker pada commit ini.

@@ -9,5 +9,6 @@ import { DeparturePublicService } from './departure-public.service.js';
   imports: [IdentityAccessModule],
   controllers: [DepartureManagementController, DeparturePublicController],
   providers: [DepartureManagementService, DeparturePublicService],
+  exports: [DeparturePublicService],
 })
 export class SchedulingModule {}

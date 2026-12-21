@@ -1,0 +1,326 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { Response } from 'express';
+import { PrismaService } from '@zirocraft/database';
+import { auditRequestContext } from '../../common/request-context.js';
+import type { ApiRequest } from '../../common/request-context.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
+import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
+import { DeparturePublicService } from '../scheduling/departure-public.service.js';
+import type { CreateCheckoutContextDto } from './checkout-context.dto.js';
+import {
+  buildCheckoutContextCookie,
+  checkoutContextCookieName,
+} from './checkout-context.dto.js';
+
+const IDEMPOTENCY_SCOPE = 'public.checkout.context.create';
+
+type IdempotencyRow = {
+  request_hash: string;
+  response_reference: string;
+  expires_at: Date | null;
+};
+type ContextRow = {
+  checkout_kind: string;
+  departure_id: string | null;
+  participant_count: number;
+  status: string;
+  context_token_hash: Uint8Array;
+  expires_at: Date;
+  absolute_expires_at: Date;
+};
+type SlotRow = { id: string; slot_number: number };
+type ExpiryRow = { expires_at: Date; absolute_expires_at: Date };
+type CheckoutContextTransaction = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
+type CreatedContext = {
+  contextId: string;
+  checkoutKind: string;
+  departureId: string;
+  participantCount: number;
+  participantSlots: Array<{ checkoutParticipantSlotId: string; slotNumber: number }>;
+  expiresAt: Date;
+  absoluteExpiresAt: Date;
+  token: string;
+};
+
+@Injectable()
+export class CheckoutContextService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly departures: DeparturePublicService,
+    private readonly audit: AuditService,
+    private readonly csrf: CsrfTokenService,
+  ) {}
+
+  async create(
+    body: CreateCheckoutContextDto,
+    idempotencyKey: string | undefined,
+    request: ApiRequest,
+    response: Response,
+  ) {
+    const key = this.validateIdempotencyKey(idempotencyKey);
+    this.validateBody(body);
+
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify({
+        checkoutKind: body.checkoutKind,
+        departureId: body.departureId,
+        participantCount: body.participantCount,
+      }))
+      .digest('hex');
+    const requestContext = auditRequestContext(request);
+    const prior = await this.prisma.$queryRawUnsafe<IdempotencyRow[]>(
+      'SELECT request_hash, response_reference::text AS response_reference, expires_at '
+        + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
+      IDEMPOTENCY_SCOPE,
+      key,
+    );
+    if (!prior[0]) await this.assertDepartureEligible(body);
+
+    const created = await this.prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe(
+        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+        IDEMPOTENCY_SCOPE + ':' + key,
+      );
+
+      const existing = await tx.$queryRawUnsafe<IdempotencyRow[]>(
+        'SELECT request_hash, response_reference::text AS response_reference, expires_at '
+          + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        IDEMPOTENCY_SCOPE,
+        key,
+      );
+
+      if (existing[0]) {
+        if (existing[0].request_hash !== requestHash) {
+          throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED' });
+        }
+        if (existing[0].expires_at && existing[0].expires_at.getTime() <= Date.now()) {
+          throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
+        }
+        return this.replayExisting(tx, existing[0].response_reference, body);
+      }
+
+      const contextId = randomUUID();
+      const token = this.createContextToken(contextId);
+      const tokenHash = this.hashContextToken(token);
+      const rows = await tx.$queryRawUnsafe<ExpiryRow[]>(
+        'INSERT INTO public_checkout_contexts ('
+          + 'id, context_token_hash, checkout_kind, departure_id, participant_count, status, '
+          + 'expires_at, absolute_expires_at, last_activity_at, created_at, updated_at'
+          + ') VALUES ('
+          + '$1::uuid, $2, $3, $4::uuid, $5, $6, '
+          + 'clock_timestamp() + INTERVAL \'30 minutes\', '
+          + 'clock_timestamp() + INTERVAL \'2 hours\', '
+          + 'clock_timestamp(), clock_timestamp(), clock_timestamp()'
+          + ') RETURNING expires_at, absolute_expires_at',
+        contextId,
+        tokenHash,
+        body.checkoutKind,
+        body.departureId,
+        body.participantCount,
+        'ACTIVE',
+      );
+      if (!rows[0]) throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_CREATE_FAILED' });
+
+      const slots = await tx.$queryRawUnsafe<SlotRow[]>(
+        'INSERT INTO checkout_participant_slots (checkout_context_id, slot_number) '
+          + 'SELECT $1::uuid, slot_number FROM generate_series(1, $2::integer) AS slot_number '
+          + 'RETURNING id::text AS id, slot_number',
+        contextId,
+        body.participantCount,
+      );
+
+      await tx.$executeRawUnsafe(
+        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at) '
+          + 'VALUES ($1, $2, $3, $4::uuid, clock_timestamp() + INTERVAL \'24 hours\')',
+        IDEMPOTENCY_SCOPE,
+        key,
+        requestHash,
+        contextId,
+      );
+
+      await this.audit.record(tx, {
+        actorType: 'SYSTEM_WORKER',
+        actorReference: 'public-checkout-context',
+        action: 'PUBLIC_CHECKOUT_CONTEXT_CREATED',
+        entityType: 'PUBLIC_CHECKOUT_CONTEXT',
+        entityId: contextId,
+        outcome: 'SUCCESS',
+        requestId: requestContext.requestId,
+        sourceIp: requestContext.sourceIp,
+        userAgent: requestContext.userAgent,
+        metadata: {
+          checkoutKind: body.checkoutKind,
+          departureId: body.departureId,
+          participantCount: body.participantCount,
+        },
+      });
+
+      return {
+        contextId,
+        checkoutKind: body.checkoutKind,
+        departureId: body.departureId,
+        participantCount: body.participantCount,
+        participantSlots: slots.sort((left, right) => left.slot_number - right.slot_number).map(slot => ({
+          checkoutParticipantSlotId: slot.id,
+          slotNumber: slot.slot_number,
+        })),
+        expiresAt: rows[0].expires_at,
+        absoluteExpiresAt: rows[0].absolute_expires_at,
+        token,
+      } satisfies CreatedContext;
+    });
+
+    response.setHeader(
+      'Set-Cookie',
+      buildCheckoutContextCookie(created.token, created.absoluteExpiresAt),
+    );
+    return {
+      contextId: created.contextId,
+      checkoutKind: created.checkoutKind,
+      departureId: created.departureId,
+      participantCount: created.participantCount,
+      participantSlots: created.participantSlots,
+      expiresAt: created.expiresAt.toISOString(),
+      absoluteExpiresAt: created.absoluteExpiresAt.toISOString(),
+      csrfToken: this.csrf.createForCookie(checkoutContextCookieName(), created.token),
+    };
+  }
+
+  private async replayExisting(
+    tx: CheckoutContextTransaction,
+    contextId: string,
+    body: CreateCheckoutContextDto,
+  ): Promise<CreatedContext> {
+    const contexts = await tx.$queryRawUnsafe<ContextRow[]>(
+      'SELECT checkout_kind, departure_id::text AS departure_id, participant_count, status, '
+        + 'context_token_hash, expires_at, absolute_expires_at '
+        + 'FROM public_checkout_contexts WHERE id = $1::uuid FOR UPDATE',
+      contextId,
+    );
+    const context = contexts[0];
+    if (!context) throw new InternalServerErrorException({ code: 'IDEMPOTENCY_CONTEXT_MISSING' });
+    if (
+      context.checkout_kind !== body.checkoutKind ||
+      context.departure_id !== body.departureId ||
+      context.participant_count !== body.participantCount
+    ) {
+      throw new InternalServerErrorException({ code: 'IDEMPOTENCY_CONTEXT_MISMATCH' });
+    }
+
+    const token = this.createContextToken(contextId);
+    const expectedHash = this.hashContextToken(token);
+    const storedHash = Buffer.from(context.context_token_hash);
+    if (storedHash.length !== expectedHash.length || !timingSafeEqual(storedHash, expectedHash)) {
+      throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_CREDENTIAL_INTEGRITY_FAILED' });
+    }
+
+    if (
+      context.status !== 'ACTIVE' ||
+      context.expires_at.getTime() <= Date.now() ||
+      context.absolute_expires_at.getTime() <= Date.now()
+    ) {
+      throw new ConflictException({ code: 'CHECKOUT_CONTEXT_NOT_ACTIVE' });
+    }
+
+    const refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
+      'UPDATE public_checkout_contexts '
+        + 'SET expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
+        + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
+        + 'WHERE id = $1::uuid AND status = \'ACTIVE\' '
+        + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() '
+        + 'RETURNING expires_at, absolute_expires_at',
+      contextId,
+    );
+    if (!refreshed[0]) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_EXPIRED' });
+
+    const slots = await tx.$queryRawUnsafe<SlotRow[]>(
+      'SELECT id::text AS id, slot_number FROM checkout_participant_slots '
+        + 'WHERE checkout_context_id = $1::uuid ORDER BY slot_number',
+      contextId,
+    );
+    if (slots.length !== body.participantCount) {
+      throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_SLOT_INTEGRITY_FAILED' });
+    }
+
+    return {
+      contextId,
+      checkoutKind: context.checkout_kind,
+      departureId: context.departure_id ?? body.departureId,
+      participantCount: context.participant_count,
+      participantSlots: slots.map(slot => ({
+        checkoutParticipantSlotId: slot.id,
+        slotNumber: slot.slot_number,
+      })),
+      expiresAt: refreshed[0].expires_at,
+      absoluteExpiresAt: refreshed[0].absolute_expires_at,
+      token,
+    };
+  }
+
+  private async assertDepartureEligible(body: CreateCheckoutContextDto): Promise<void> {
+    const result = await this.departures.get(body.departureId);
+    const expectedType = body.checkoutKind === 'OPEN_TRIP_BOOKING' ? 'OPEN_TRIP' : 'PRIVATE_TRIP';
+    const expectedCapacityUnit = body.checkoutKind === 'OPEN_TRIP_BOOKING' ? 'PARTICIPANT' : 'GROUP';
+    if (
+      result.data.participationType !== expectedType ||
+      result.data.capacityUnit !== expectedCapacityUnit ||
+      result.data.packages.length === 0
+    ) {
+      throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
+    }
+    const requiredCapacityUnits = body.checkoutKind === 'OPEN_TRIP_BOOKING' ? body.participantCount : 1;
+    if (result.data.capacityAvailable < requiredCapacityUnits) {
+      throw new ConflictException({ code: 'DEPARTURE_CAPACITY_INSUFFICIENT' });
+    }
+  }
+
+  private validateBody(body: CreateCheckoutContextDto): void {
+    if (
+      !body ||
+      !['OPEN_TRIP_BOOKING', 'PRIVATE_TRIP_BOOKING'].includes(body.checkoutKind) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.departureId) ||
+      !Number.isSafeInteger(body.participantCount) ||
+      body.participantCount < 1
+    ) {
+      throw new BadRequestException({ code: 'CHECKOUT_CONTEXT_REQUEST_INVALID' });
+    }
+  }
+
+  private validateIdempotencyKey(value: string | undefined): string {
+    if (!value || value.length > 200 || !/^[A-Za-z0-9._:-]{8,200}$/.test(value)) {
+      throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_INVALID' });
+    }
+    return value;
+  }
+
+  private createContextToken(contextId: string): string {
+    return createHmac('sha256', this.publicAccessKey())
+      .update('checkout-context-token\0')
+      .update(contextId)
+      .digest('base64url');
+  }
+
+  private hashContextToken(token: string): Buffer {
+    return createHmac('sha256', this.publicAccessKey())
+      .update('checkout-context-hash\0')
+      .update(token)
+      .digest();
+  }
+
+  private publicAccessKey(): Buffer {
+    const encoded = process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
+    if (!encoded) throw new Error('PUBLIC_ACCESS_TOKEN_HMAC_KEY must be configured');
+    const key = Buffer.from(encoded, 'base64');
+    if (key.length !== 32 || key.toString('base64') !== encoded) {
+      throw new Error('PUBLIC_ACCESS_TOKEN_HMAC_KEY must be a base64-encoded 32-byte key');
+    }
+    return key;
+  }
+}
