@@ -2960,3 +2960,8 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - `CheckoutContextService.lockForBooking` men-lock context dengan hash capability token, memvalidasi kind/Departure/participant count, memperpanjang idle expiry hanya dalam absolute TTL, lalu men-lock seluruh slot secara berurutan. Slot harus cocok tepat dengan request dan belum dipakai; replay COMPLETED hanya diizinkan untuk Booking yang sama.
 - `completeForBooking` mengubah context ACTIVE menjadi COMPLETED hanya jika semua slot telah terhubung ke participant milik Booking yang sama. Semua operasi menerima transaction executor; tidak membuka transaksi sendiri.
 - Test unit dan PostgreSQL integration mencakup active lock, exact slot binding, completed replay, slot mismatch, dan finalization guard. Endpoint POST /public/bookings tetap menunggu keputusan desain PII sebelum dapat diaktifkan.
+
+
+### 9.77 — Perbaikan import mock pada test context finalization
+
+- Review pre-CI menemukan test baru memakai `vi.fn()` tetapi belum mengimpor `vi` dari Vitest. Import ditambahkan sebelum exact-head CI; tidak ada perubahan runtime.
