@@ -401,7 +401,7 @@ Allowlist: ACTIVE, SUPERSEDED, REVOKED.
 - Masa berlaku tidak menjadi status tersimpan. Untuk generic/legacy instruction, expiry dapat diturunkan dari `valid_until`; pada NUN V1 Midtrans, expiry provider yang otoritatif disimpan pada target additive `provider_expires_at`. Kolom legacy `valid_until` bukan sumber expiry provider dan tidak boleh dipakai untuk mengarang TTL.
 - Instruksi aktif harus sesuai payment plan dan stage.
 
-#### 2.5 PaymentSubmission — generic ekstensi pembayaran manual only
+#### 2.5 PaymentSubmission — ekstensi umum pembayaran manual saja
 Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini hanya digunakan oleh instalasi yang mengaktifkan pembayaran manual dan upload bukti sesuai policy-nya; bukan jalur pembayaran pelanggan NUN V1.
 - Pada NUN V1, pembayaran pelanggan diproses melalui Midtrans webhook + Get Status reconciliation. Tidak ada customer payment-proof upload, PaymentSubmission, atau PaymentVerification endpoint.
 - Untuk instalasi pembayaran manual yang mengaktifkan capability ini: PENDING_VERIFICATION → ACCEPTED atau REJECTED oleh verifier berwenang; dapat → WITHDRAWN oleh pengirim sebelum keputusan.
@@ -409,13 +409,13 @@ Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini ha
 - REJECTED dapat diikuti submission baru untuk stage yang sama. ACCEPTED tidak dapat diulang untuk stage yang sama.
 - REJECTED, WITHDRAWN, ACCEPTED terminal untuk submission tersebut.
 
-#### 2.6 PaymentVerification — generic ekstensi pembayaran manual only
+#### 2.6 PaymentVerification — ekstensi umum pembayaran manual saja
 Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capability pembayaran manual; tidak digunakan pada NUN V1 Midtrans. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 #### 2.7 PaymentTransaction
 Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5 dan §12.2.9. Tidak ada cicilan tahap ketiga.
 
-#### 2.8 PrivateTripRequest (legacy/deferred)
+#### 2.8 PrivateTripRequest (warisan/ditunda)
 
 > Seluruh mesin status Request/Offer berikut adalah legacy/deferred persistence, bukan lifecycle NUN V1. Private Trip katalog publik memakai PricePackage tier dan Booking langsung.
 Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
@@ -425,7 +425,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
 - CONVERTED, CANCELLED, CLOSED terminal.
 - OFFERED berarti ada offer yang dikirim; status request tidak menggantikan status tiap Offer revision.
 
-#### 2.9 PrivateTripOffer (legacy/deferred)
+#### 2.9 PrivateTripOffer (warisan/ditunda)
 Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 - DRAFT → SENT atau WITHDRAWN.
 - SENT → ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, atau WITHDRAWN. WITHDRAWN adalah penarikan Admin atas Offer yang belum diterima, termasuk saat Request ditutup/dibatalkan.
@@ -494,7 +494,7 @@ Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
 - SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
 - RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
 
-#### 2.15.1 RefundPayoutException — Payment-owned
+#### 2.15.1 RefundPayoutException — dimiliki Payment
 Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
 - PENDING_REVIEW → VERIFIED atau REJECTED satu kali; status final dan identity/source tidak dapat diubah.
 - VERIFIED hanya jika satu RefundPayout canonical untuk Refund yang sama sudah ada dan exact RefundPayoutAttempt terkait berstatus EXTERNAL_DUPLICATE; bukti REFUND_PROOF, external provider/account/transfer reference, amount/currency, transferred_at, verifier, dan reason wajib.
@@ -576,7 +576,7 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - Scanner downgrade/risiko setelah publikasi memblokir delivery segera; rescan CLEAN tidak otomatis membuka kembali delivery. Pembukaan ulang memerlukan MakeMediaPublic owner approval dengan permission, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, AuditEvent, dan Outbox invalidation.
 - `storage_delete_reserved_at` tidak dapat dibersihkan untuk membuka kembali asset; `storage_delete_started_at` ditetapkan setelah final dependency/Legal Hold checks sebelum destructive provider request; `storage_deleted_at` hanya setelah exact pinned object version dipastikan tidak ada. Metadata MediaAsset dipertahankan sebagai tombstone non-deliverable.
 
-#### 2.23.1 MediaAssetUploadIntent lifecycle
+#### 2.23.1 Siklus hidup MediaAssetUploadIntent
 Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DELETED.
 - AUTHORIZED → UPLOADED hanya setelah completion mem-pin exact provider object version/checksum dan recheck asset lifecycle latches.
 - UPLOADED → CLAIMED hanya satu kali setelah aggregate pemilik mengikat intent/asset yang tepat; CLAIMED Finance evidence tidak pernah masuk orphan cleanup.
@@ -637,7 +637,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan percobaan ulang sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; percobaan ulang attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; REFUND_PROOF harus terikat ke exact attempt yang sama. Attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
 - `PaymentExceptionApplication` dan `PaymentExceptionResolution` merupakan ledger hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) tanpa status tersendiri. RETURN_FUNDS hanya difinalisasi setelah payout attempt SUCCEEDED dan bukti/reference/nominal/currency cocok.
 
-#### 2.30 PublicPrivateTripRequestAccessGrant (legacy/deferred)
+#### 2.30 PublicPrivateTripRequestAccessGrant (warisan/ditunda)
 
 > Legacy/deferred persistence only — `PublicPrivateTripRequestAccessGrant` tidak diterbitkan pada alur pelanggan NUN V1. Private Trip katalog publik memakai `PublicBookingAccessGrant` setelah Booking standar. Detail grant di bawah dipertahankan hanya sebagai referensi schema historis, bukan route/customer acceptance.
 - Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
@@ -773,7 +773,7 @@ Pembuatan Legal Hold wajib mengunci semua RetentionSubject target dalam urutan U
 
 **Titik linearization:** hold yang commit sebelum transaksi destructive DB commit wajib menang dan membatalkan/no-op tindakan database. Hold yang commit setelah destructive DB commit tidak membalikkan perubahan database yang sudah commit, tetapi wajib menghentikan propagation eksternal yang belum berjalan. API/operasional tidak boleh menyatakan data yang sudah dihapus dapat dipulihkan oleh Legal Hold. Assignment baru berstatus COMPLETED hanya setelah seluruh target yang diwajibkan terkonfirmasi; hold selama propagation membuat assignment ON_HOLD dan menyisakan target yang belum diproses.
 
-#### 2.4 Module ownership dan command-port transaction
+#### 2.4 Kepemilikan modul dan transaksi command-port
 
 Setiap module hanya menulis tabel milik domainnya. Orchestrator boleh mengoordinasikan beberapa module dalam satu TransactionRunner/connection, tetapi perubahan ke tabel module lain wajib melalui application command port milik module tersebut; query lintas module menggunakan query port/read contract. Jangan menggunakan repository/Prisma model module lain untuk direct table write. Command ports menerima transaction context yang sama sehingga atomicity tidak berubah menjadi beberapa commit. Outbox/event dipakai untuk efek setelah commit seperti payout, notifikasi, dan sinkronisasi resolution.
 
@@ -897,7 +897,7 @@ Untuk Departure dengan `capacity_unit = PARTICIPANT`:
 
 Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap peserta tetap disimpan sebagai record tersendiri; data satu peserta tidak boleh disalin otomatis untuk memenuhi data peserta lain. Harga paket dan biaya Meeting Point dihitung per peserta; Add-on hanya masuk ke snapshot jika dipilih dan mengikuti unit/quantity yang telah disahkan. Perubahan harga katalog setelah commit tidak mengubah tagihan Booking.
 
-### 5. Private Trip legacy: Request/Offer/acceptance (deferred)
+### 5. Private Trip warisan: Request/Offer/penerimaan (ditunda)
 
 > Legacy/deferred. Tidak ada Request/Offer/acceptance/conversion workflow pada NUN V1. Private Trip katalog publik memakai alur Booking standar; kebutuhan tujuan khusus di luar katalog ditangani NUN di luar sistem.
 
@@ -1177,7 +1177,7 @@ Worker boleh berjalan berulang atau paralel. Transisi status dan pelepasan aloka
 
 Rekonsiliasi Finance adalah catatan pencocokan dan kontrol antara statement dengan fakta sumber. Rekonsiliasi bukan ledger keuangan kedua dan bukan sumber pengakuan kas.
 
-#### 13.1 Fakta finansial kanonis
+#### 13.1 Fakta keuangan kanonis
 
 - Kas masuk yang diakui hanya bersumber dari PaymentTransaction yang telah di-commit dan diterima. PaymentSubmission, callback/event provider, PaymentException, dan PaymentExceptionApplication bukan inflow tambahan. Jika receipt exception telah diaplikasikan, PaymentTransaction hasil aplikasi dihitung satu kali; receipt exception terkait hanya menjadi provenance/disposition dan tidak boleh dijumlahkan lagi.
 - Kas refund keluar yang diakui hanya bersumber dari RefundPayout sukses yang telah di-commit (maksimal satu per Refund sesuai kontrak V1). RefundPayoutAttempt berstatus PENDING/FAILED bukan fakta kas keluar. Attempt SUCCEEDED direpresentasikan oleh RefundPayout yang terhubung; jangan menghitung kedua row.
@@ -1207,7 +1207,7 @@ Setiap statement line bank/provider yang diimpor atau dimasukkan manual memiliki
 
 ### 14. Pelaporan Finance, lifecycle Expense, dan batas FinanceAdjustment
 
-#### 14.1 Overview Finance dan kontrak metrik laporan
+#### 14.1 Ringkasan Finance dan kontrak metrik laporan
 
 Finance overview terdiri dari metrik operasional yang diberi label terpisah, bukan satu angka aditif “total revenue/cash”. Setiap metrik dihitung dalam currency source dan dikelompokkan berdasarkan currency; currency berbeda tidak boleh dijumlahkan atau dikonversi menggunakan FX implisit.
 
@@ -1226,7 +1226,7 @@ Finance overview terdiri dari metrik operasional yang diberi label terpisah, buk
 
 Filter tanggal mengikuti basis tanggal tiap metrik, bukan satu timestamp bersama. Response harus menyebut basis tanggal dan currency. Satu source record maksimal muncul satu kali pada tiap metrik; join terhadap relasi one-to-many harus mengagregasi tiap source secara terpisah sebelum join untuk mencegah row multiplication. Report tidak boleh menjumlahkan total lintas currency.
 
-#### 14.2 Lifecycle Expense
+#### 14.2 Siklus hidup Expense
 
 - Expense adalah record biaya operasional, bukan PaymentTransaction atau event sumber kas. Expense baru memerlukan category aktif, amount > 0, ISO currency, dan occurred_at; amount/currency/category/occurred_at/description serta identitas attachment tidak dapat diubah setelah dibuat.
 - Satu-satunya transisi lifecycle V1 adalah RECORDED → VOIDED. Void adalah transisi state satu kali yang terkontrol, bukan penghapusan atau pengeditan fakta asal. Void wajib memiliki reason tidak kosong, actor, timestamp, step-up yang diwajibkan, dan AuditEvent dalam satu transaksi. Simpan `voided_at`, `voided_by_user_id`, dan `void_reason`; setelah terisi nilainya tidak dapat diubah. Tidak ada reaktivasi atau void kedua.
@@ -1331,7 +1331,7 @@ Keputusan komersial dan batas operasional NUN dimiliki [Aturan Bisnis](../busine
 
 PrivateTripRequest/Offer dan GROUP allocation dari Offer adalah legacy/deferred, bukan workflow V1. Private Trip katalog publik memakai Booking + Departure + CapacityAllocation standar dengan unit sesuai konfigurasi Departure; tidak ada Offer acceptance. Expiry transaksi provider mengikuti konfigurasi/response Midtrans yang diverifikasi, sedangkan business deadline tetap mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.9. Tidak ada provider/HTTP/email/WhatsApp/scanner/object-storage call saat PostgreSQL transaction lock masih ditahan; Outbox mencatat efek setelah commit.
 
-### 20. Acceptance dan bukti
+### 20. Penerimaan dan bukti
 
 skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki Pengujian dan Rilis. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada `ImplementationProgress.md`.
 
