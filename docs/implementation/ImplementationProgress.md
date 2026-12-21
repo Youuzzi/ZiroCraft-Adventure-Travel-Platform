@@ -2781,3 +2781,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Akar masalah: fixture membuat `travel_product_revisions` dengan `publication_state='PUBLISHED'` tetapi tidak mengisi `published_at`, sehingga CHECK `travel_product_revisions_published_at_ck` menolak insert. Status/pointer TravelProduct sudah disusun dalam urutan yang benar pada koreksi sebelumnya; fixture revisi masih belum memenuhi invariant publikasi.
 - Fixture kini mengisi `published_at` menggunakan waktu PostgreSQL (`clock_timestamp()`) pada insert revision PUBLISHED. Tidak ada perubahan runtime, schema, kontrak, atau keputusan produk.
 - Exact-head CI setelah koreksi ini wajib dijalankan; public availability belum dinyatakan lulus PostgreSQL integration sampai hasil tersebut berhasil.
+
+
+### 9.53 — CI #4280 sukses untuk PostgreSQL public Departure availability
+
+- CI #4280 (run ID `50911812130`) **SUCCESS** pada exact head `5efd25cc6a818a43a7f1697bd83ef207366a54bb` setelah koreksi fixture `published_at`.
+- Seluruh 47 langkah workflow berhasil, termasuk migrasi PostgreSQL 18.7, schema/behavior assertions, lint, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, serta `rush test`.
+- PostgreSQL integration `departure-public.postgres.integration.spec.ts` berhasil menjalankan query terhadap fixture published TravelProductRevision, package/tier, MeetingPoint eligibility, itinerary variant, Departure, dan mapping; filter serta safe projection juga lulus.
+- Public availability kini memiliki bukti query PostgreSQL nyata pada exact head ini. Hasil tetap bersifat indikatif; checkout harus mengulang validasi dan alokasi kapasitas secara atomik. Route-level HTTP authorization/cache tests, transactional capacity reserve/release, concurrency, Booking integration, dan browser acceptance masih terbuka.
+- PR #177 tetap OPEN/DRAFT; tidak ada perubahan pada `main`. Commit dokumentasi ini memerlukan CI exact-head tersendiri.
