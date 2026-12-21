@@ -1225,3 +1225,28 @@ D10 memiliki cakupan acceptance yang luas dan cukup rinci, termasuk Booking/chec
 4. Exact-head CI yang terakhir berhasil dijalankan untuk source head `22ecea1` gagal pada API build. Dengan demikian acceptance yang bergantung pada build/test lanjutan belum terverifikasi pada source head tersebut; head PR terbaru setelah update tracker belum memiliki run CI yang ditemukan.
 
 **Klasifikasi:** D10 cukup rinci sebagai kontrak, tetapi coverage implementasi/test tertinggal pada workflow utama. File test yang tersedia tidak boleh dipakai sebagai klaim bahwa domain lengkap. Tidak ada test baru atau perubahan source pada tahap audit.
+
+
+### 8.34 Verifikasi D7/D9 terhadap source frontend dan runtime operasional — 2026-12-21
+
+#### D7 — source frontend aktual
+
+1. `public-site-header.tsx` memiliki state `menuOpen`, tombol MENU, dan mobile navigation berbentuk dialog/panel. Ini bertentangan langsung dengan D7 §13.5.1 yang menetapkan pengalaman mobile terpisah dan tidak menggunakan hamburger/drawer. Desktop navigation flat masih sesuai dengan keputusan tanpa mega menu/submenu.
+2. `dashboard/[section]/page.tsx` mengarahkan beberapa section ke view Catalog source, Departure read, Expense, Homepage/CMS; section lain jatuh ke `DashboardPreviewTable` dengan data preview. Dashboard page sendiri menyatakan Booking/checkout/Payment/Refund masih nonaktif. Ini konsisten dengan gap runtime yang sudah ditemukan dan bukan bukti Admin workspace lengkap.
+3. `dashboard` masih memiliki `Booking demo` pada mode non-API, sedangkan API mode menghapus menu tersebut. Data demo bersifat sintetis dan UI menyebut preview only; jangan menganggapnya sebagai Booking runtime.
+4. `/booking` mengembalikan halaman placeholder yang mengarahkan ke Kontak; `/booking/[reference]` menerima parameter reference tetapi belum menggunakan reference untuk membaca Booking. D7 checkout flow belum diimplementasikan.
+5. Tidak ditemukan halaman Product Workspace terpisah atau komponen Review workflow untuk preview full-page menggunakan public components. CMS view yang ada bukan pengganti Review/publish workflow Catalog yang disetujui.
+6. Tidak ditemukan frontend test suite, Playwright/Cypress config, component test, atau accessibility automation. `apps/web/package.json` hanya mendefinisikan build/start/lint; tidak ada script test.
+7. Public route inventory 26 halaman sama dengan baseline `main`. Halaman `/team` dan `/team/:slug` ada; keberadaan route tidak membuktikan seluruh browser acceptance (404 unpublished Page, cache invalidation, private preview, responsive layout, dan CTA) telah lulus.
+
+#### D9 — source runtime aktual
+
+1. `GET /health/live` hanya menguji proses; `GET /health/ready` menjalankan `SELECT 1` dan mengembalikan 503 generik bila database tidak tersedia. Ini sesuai dengan batas liveness/readiness D9; detail dependency tidak membocorkan host/credential.
+2. `apps/api/src/commands/backup-runtime.ts` menyediakan perintah CLI `create` dan `verify` untuk recovery set database + media yang dienkripsi AES-256-GCM, manifest HMAC, checksum, dan pemeriksaan symlink/temporary media entries. Pembuatan backup memerlukan maintenance confirmation. Tidak ditemukan subcommand restore pada CLI.
+3. D9 §3 Backup/Recovery secara eksplisit menyatakan CLI manual bukan bukti backup production/restore drill; scheduler, off-site replication, PITR, controlled restore, dan restore drill adalah kemampuan terpisah. Karena itu ketidakhadiran scheduler/restore CLI adalah **gap aktivasi/operasional**, bukan kontradiksi dokumentasi. Belum ada bukti provider off-site, jadwal, RPO/RTO, atau restore drill.
+4. `docker-compose.yml` hanya memprovision PostgreSQL lokal untuk development; tidak membuktikan topologi production, API, web, ClamAV, reverse proxy, secret manager, off-site backup, atau monitoring production.
+5. CI workflow mencakup migration/schema behavior, lint, API build, web build, reconciliation importer, backup CLI checks, dan Rush tests. Namun run exact source head terakhir yang diperiksa gagal pada API build; head terbaru belum memiliki run CI yang ditemukan.
+6. Media Runtime lokal dan ClamAV adapter/test telah tersedia. D9 tetap menetapkan local filesystem + ClamAV sebagai NUN V1 baseline, dan tidak mewajibkan AWS/R2/CDN. Aktivasi production tetap memerlukan konfigurasi filesystem, scanner, permission database, TLS/encryption, retention, backup, dan smoke tests sesuai D9.
+7. Booking/Payment/Refund/Forfeiture runtime, generic workflow worker, dan sejumlah module boundaries D9 masih kontrak target; source inventory belum menunjukkan service/controller yang mengimplementasikan keseluruhan use case. Status ini sudah dipisahkan dari kesiapan media/backup.
+
+**Klasifikasi:** D7 memiliki mismatch implementasi yang nyata pada mobile navigation dan gap frontend workflow. D9 secara umum sudah membedakan kontrak target dari status aktual; gap utamanya adalah belum ada bukti deployment/operasional production dan belum tersedia runtime domain Booking/Payment/Refund yang menjadi dependency. D9 tidak perlu diubah hanya untuk mencatat status implementasi; status tetap berada di tracker.
