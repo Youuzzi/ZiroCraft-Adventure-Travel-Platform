@@ -432,7 +432,7 @@ Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 - ACCEPTED hanya jika konversi Departure + Booking + PaymentObligation + capacity allocation berhasil atomik.
 - ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN terminal untuk revision itu.
 - Perubahan material setelah SENT membuat revision baru; revision terkirim tidak diedit.
-- Acceptance memeriksa `valid_until` terhadap database time di dalam transaksi yang mengunci Request → access grant (bila dipakai) → Offer; expiry pekerja latar tidak menjadi prasyarat penolakan Offer kedaluwarsa.
+- Penerimaan memeriksa `valid_until` terhadap waktu basis data di dalam transaksi yang mengunci Request → access grant (bila digunakan) → Offer; kedaluwarsa melalui worker latar bukan prasyarat untuk menolak Offer yang sudah kedaluwarsa.
 - Maksimal satu ACCEPTED Offer per Request.
 
 #### 2.10 Departure
@@ -484,12 +484,12 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - PROCESSING → PAID atau CANCELLED.
 - PAID, REJECTED, CANCELLED terminal.
 - PAID hanya ketika tepat satu RefundPayout sukses dengan amount sama persis dengan approved_amount dan bukti/reference payout tersimpan; payout kedua untuk Refund yang sama ditolak oleh UNIQUE (`refund_payouts_one_success_per_refund_uq`).
-- Failed payout attempt tidak mengubah Refund dari PROCESSING.
+- Attempt pencairan yang gagal tidak mengubah status Refund dari PROCESSING.
 - Refund untuk peserta dihitung dari paid-share dan policy snapshot yang dimiliki Aturan Bisnis §12.2.7. Satu Refund yang disetujui memiliki satu payout sukses; attempt gagal tetap tercatat. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 #### 2.15 RefundPayoutAttempt
 Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
-- PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh MFA step-up, reason, Idempotency-Key, dan bukti bahwa hasil transfer eksternal belum dapat dipastikan; tidak ada payout_id pada state ini. PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk payout aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan failure detail.
+- PENDING → UNKNOWN hanya dapat dilakukan Admin berizin dengan MFA step-up terbaru, alasan, Idempotency-Key, dan bukti bahwa hasil transfer eksternal belum dapat dipastikan; tidak ada `payout_id` pada status ini. PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk payout aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan failure detail.
 - UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi dan dicatat dengan reference/evidence/reason serta AuditEvent. UNKNOWN menahan seluruh percobaan ulang sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
 - SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
 - RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
@@ -1182,7 +1182,7 @@ Rekonsiliasi Finance adalah catatan pencocokan dan kontrol antara statement deng
 - Kas masuk yang diakui hanya bersumber dari PaymentTransaction yang telah di-commit dan diterima. PaymentSubmission, callback/event provider, PaymentException, dan PaymentExceptionApplication bukan inflow tambahan. Jika receipt exception telah diaplikasikan, PaymentTransaction hasil aplikasi dihitung satu kali; receipt exception terkait hanya menjadi provenance/disposition dan tidak boleh dijumlahkan lagi.
 - Kas refund keluar yang diakui hanya bersumber dari RefundPayout sukses yang telah di-commit (maksimal satu per Refund sesuai kontrak V1). RefundPayoutAttempt berstatus PENDING/FAILED bukan fakta kas keluar. Attempt SUCCEEDED direpresentasikan oleh RefundPayout yang terhubung; jangan menghitung kedua row.
 - ReconciliationRecord adalah snapshot/match tidak dapat diubah antara statement dan satu source. Record ini tidak membuat, mengakui, membalikkan, atau mengubah kas; tidak boleh mengubah state PaymentTransaction, RefundPayout, Refund, PaymentObligation, atau Booking. ReconciliationRecord tidak pernah ditambahkan ke total inflow/outflow yang diakui.
-- Finance model baca harus menampilkan ukuran yang terpisah: nilai Booking, PaymentTransaction inflow yang diakui, RefundPayout sukses, RefundPayoutException VERIFIED (exceptional refund cash-out), PaymentException RETURN_FUNDS sukses, receipt PaymentException yang belum terselesaikan, serta status/selisih rekonsiliasi. Exception-return outflow hanya bersumber dari resolution RETURN_FUNDS final setelah transfer sukses; exceptional refund cash-out hanya dari RefundPayoutException VERIFIED. Exception pending/rejected dan payout attempt pending/failed/unknown dikecualikan. Jangan menyimpulkan kas dari nilai Booking, submission, payout attempt, receipt exception yang sudah diaplikasikan, atau row rekonsiliasi.
+- Model baca Finance harus menampilkan ukuran secara terpisah: nilai Booking, dana masuk PaymentTransaction yang diakui, RefundPayout berhasil, RefundPayoutException VERIFIED (pengeluaran dana refund pengecualian), PaymentException RETURN_FUNDS yang berhasil, bukti PaymentException yang belum terselesaikan, serta status/selisih rekonsiliasi. Exception-return outflow hanya bersumber dari resolution RETURN_FUNDS final setelah transfer sukses; exceptional refund cash-out hanya dari RefundPayoutException VERIFIED. Exception pending/rejected dan payout attempt pending/failed/unknown dikecualikan. Jangan menyimpulkan kas dari nilai Booking, submission, payout attempt, receipt exception yang sudah diaplikasikan, atau row rekonsiliasi.
 
 #### 13.2 Identitas source dan statement line deterministik
 
