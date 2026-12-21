@@ -36,7 +36,7 @@ ZiroCraft membangun serta memelihara Core yang netral terhadap merek. Setiap kli
 Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini adalah pola bootstrap, bukan satu identitas Owner bersama.
 
 - Identitas Owner ditentukan untuk instalasi klien terkait.
-- Kata sandi awal tidak boleh berupa kata sandi bawaan bersama atau kredensial yang tersimpan dalam templat basis data.
+- Kata sandi awal tidak boleh berupa kata sandi bawaan yang sama untuk semua instalasi atau kredensial yang tersimpan dalam templat basis data.
 - Provisioning menggunakan kata sandi acak unik atau tautan/token aktivasi sekali pakai dengan masa berlaku.
 - Owner wajib menyelesaikan aktivasi atau mengganti kata sandi sebelum menggunakan akun secara normal.
 - Role aplikasi manusia aktif V1 hanya `OWNER` dan `ADMIN`. Owner mengelola akun staf dan menetapkan role `ADMIN` bagi staf yang membutuhkan akses aplikasi; akun `OWNER` hanya dibuat melalui bootstrap deployment satu kali.
@@ -180,7 +180,7 @@ Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler n
 - Pilihan pembayaran NUN V1 hanya FULL 100% atau DP tepat 50% dan satu kali pelunasan; pembayaran pelanggan diproses melalui Midtrans setelah merchant dan metode terkait siap.
 - Status Booking dan PaymentObligation tetap terpisah; kapasitas tidak dapat dialokasikan melebihi kuota.
 - Kebijakan pembatalan, refund, reschedule, expiry instruksi pembayaran awal, dan pelunasan H-3 diterapkan sesuai keputusan bisnis yang tercatat pada Aturan Bisnis.
-- Admin dapat melihat manifest peserta terdaftar yang memenuhi syarat; sistem tidak menyatakan manifest sebagai bukti kehadiran dan tidak menyediakan attendance/check-in.
+- Admin dapat melihat manifest peserta terdaftar yang memenuhi syarat; sistem tidak menyatakan manifest sebagai bukti kehadiran dan tidak menyediakan pencatatan kehadiran/check-in.
 - Panduan peserta dan koordinasi PRE_TRIP tetap menggunakan konten paket serta SOP/komunikasi manual; roster kru hanya pencatatan sederhana per Departure.
 - Finance menyediakan pencatatan operasional dan rekonsiliasi dasar tanpa mengambil alih status domain Booking/Payment atau menjadi sistem akuntansi penuh.
 - Setiap instalasi klien memiliki deployment dan basis data terisolasi serta satu akun bootstrap Owner yang aman.
