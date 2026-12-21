@@ -648,7 +648,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `scheduling.departure.read` | Membaca Departure/availability Admin | Scope operasional; PII peserta tidak otomatis termasuk |
 | `scheduling.departure.create` | Membuat Departure | Validasi product/time/capacity |
 | `scheduling.departure.update` | Mengubah Departure | State/allocations membatasi field yang dapat diubah |
-| `scheduling.departure.meeting_point.manage` | Mengelola mapping Meeting Point/itinerary pada Departure | Open Trip mapping; product/package compatibility |
+| `scheduling.departure.meeting_point.manage` | Mengelola mapping Meeting Point/itinerary pada Departure | Open Trip dan Private Trip katalog; package/product compatibility; legacy PrivateTripOffer tidak termasuk |
 | `scheduling.departure.cancel` | Membatalkan Departure sebagai operator | Step-up, reason, resolutions, audit; bukan customer cancellation |
 | `booking.read` | Membaca Booking | Field-level PII kebijakan; booking scope sesuai tanggung jawab |
 | `booking.private_trip.read` | Warisan/ditunda; tidak digunakan pada NUN V1 | — |

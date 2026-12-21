@@ -2690,3 +2690,15 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Dengan hasil ini, POST create, GET detail, dan PUT update/publish Departure telah melewati CI dan unit tests. PUT memiliki optimistic concurrency, idempotency snapshot, audit, row lock, publish eligibility, schedule lock saat allocation aktif, capacity reduction guard, dan counter/ledger reconciliation guard.
 - Belum ada PostgreSQL integration test yang memanggil POST/PUT service melalui database nyata, belum ada HTTP route authorization E2E, dan belum ada browser Admin acceptance. Maka ini tetap backend implementation slice, bukan modul Scheduling selesai.
 - Pekerjaan berikutnya: Departure MeetingPoint mapping + itinerary variant assignment, diikuti public availability, atomic capacity allocation/hold/release, cancellation/resolution, serta integration/concurrency tests.
+
+
+### 9.42 — Departure MeetingPoint package-specific mapping
+
+- Menambahkan `PUT /admin/scheduling/departures/{id}/meeting-points` dengan permission khusus, session + CSRF, no-store, `Idempotency-Key`, `expectedUpdatedAt`, dan full replacement.
+- Setiap item mengikat `pricePackageId + meetingPointId + itineraryVariantId?`; berlaku untuk Open Trip dan Private Trip katalog. Validasi memastikan package milik product, MeetingPoint aktif dan memiliki PackageMeetingPointPrice eligibility, serta itinerary (jika diisi) aktif dan cocok product/package.
+- Currency diturunkan dari PricePackage. Legacy `price_adjustment` selalu ditulis nol; tidak ada input currency/nominal/price adjustment dari client.
+- Mutasi, timestamp Departure, AuditEvent, dan idempotency response snapshot berada dalam satu transaksi. Mapping yang tidak berubah secara semantik diurutkan deterministik untuk request hash.
+- Menambahkan guard agar ItineraryVariant yang masih direferensikan DepartureMeetingPoint tidak dapat dinonaktifkan.
+- D5, D8, dan D10 diselaraskan sebagai koreksi atas keputusan V1 Private Trip katalog langsung menggunakan PricePackage dan mapping package-specific yang telah ada di D1/D4; tidak ada keputusan bisnis baru.
+- Unit tests ditambahkan untuk replacement, derivasi currency, duplicate tuple, dan referensi itinerary. PostgreSQL integration, route authorization E2E, concurrency/failure-injection, dan browser Admin acceptance masih terbuka.
+- CI exact-head wajib dijalankan sebelum slice ini dapat dinyatakan tervalidasi.
