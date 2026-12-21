@@ -356,7 +356,10 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         WHERE media_asset_id=${mediaAssetId}::uuid AND profile='PUBLIC_DISPLAY'
       `;
     });
-    await db.$executeRaw`UPDATE media_assets SET visibility='PRIVATE' WHERE id=${mediaAssetId}::uuid`;
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`UPDATE media_assets SET visibility='PRIVATE' WHERE id=${mediaAssetId}::uuid`;
+    });
     await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
       .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
 
