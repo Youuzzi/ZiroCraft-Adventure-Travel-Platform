@@ -126,9 +126,9 @@ export class TravelProductAdminService {
       };
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_CREATED',
-        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        entityType: 'TRAVEL_PRODUCT', entityId: products[0].id, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-        metadata: { slug, participationType: input.participationType, revisionId },
+        metadata: { slug, participationType: input.participationType, revisionId: revisions[0].id },
       });
       return this.saveSnapshot(executor, scope, key, result);
     });
