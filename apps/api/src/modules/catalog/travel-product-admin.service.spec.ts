@@ -101,4 +101,49 @@ describe('TravelProductAdminService', () => {
       schemaVersion: 1, templateVersion: 1, content: { title: '<script>bad</script>', description: 'x' },
     })).toThrow();
   });
+  it('records immutable review evidence for the current saved draft revision', async () => {
+    const reviewId = '55555555-5555-4555-8555-555555555555';
+    const reviewedAt = '2026-12-21T11:00:00.000000Z';
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([{ id: productId, current_draft_revision_id: revisionId }])
+        .mockResolvedValueOnce([{ id: revisionId }])
+        .mockResolvedValueOnce([{ id: reviewId, reviewed_at: reviewedAt }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry());
+
+    await expect(service.review(productId, revisionId, actorId, 'travel-product-review-01', requestContext))
+      .resolves.toMatchObject({
+        productId, revisionId, reviewId, reviewedByUserId: actorId,
+        reviewedAt, reviewStatus: 'REVIEWED',
+      });
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('FOR UPDATE');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain("publication_state = 'DRAFT'");
+    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('INSERT INTO travel_product_revision_reviews');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'TRAVEL_PRODUCT_REVISION_REVIEWED', entityId: revisionId,
+    }));
+  });
+
+  it('rejects review evidence for a revision that is no longer the current draft', async () => {
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'idempotency-record' }])
+        .mockResolvedValueOnce([{ id: productId, current_draft_revision_id: '66666666-6666-4666-8666-666666666666' }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const service = new TravelProductAdminService(prisma as never, {} as never, new TravelProductSnapshotRegistry());
+
+    await expect(service.review(productId, revisionId, actorId, 'travel-product-review-02', requestContext))
+      .rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_REVIEW_REVISION_NOT_CURRENT' } });
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(3);
+  });
+
 });
