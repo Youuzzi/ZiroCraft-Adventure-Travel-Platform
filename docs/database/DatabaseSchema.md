@@ -119,7 +119,7 @@ Kolom umum:
 
 
 
-### 4.1 Ownership kalkulasi harga dan persistence Private Trip legacy
+### 4.1 Kepemilikan kalkulasi harga dan penyimpanan Private Trip warisan
 
 PriceCalculation adalah hasil kalkulasi sementara di aplikasi dan tidak dipersistenkan sebagai tabel. Tidak ada tabel generik price_quotes dengan pasangan context_type/context_id polimorfik karena pasangan tersebut tidak dapat menjamin foreign key ke pemilik konteks. Harga standar Open Trip dan Private Trip katalog disimpan melalui PricePackage/tier dan relasi Meeting Point; harga transaksi dibekukan ke booking_price_snapshots/booking_price_snapshot_lines. PrivateTripOffer/PrivateTripOfferLine merupakan legacy/deferred persistence, bukan quotation runtime V1. Harga standar V1 menggunakan `price_packages.base_amount` sebagai harga paket per peserta. `package_meeting_point_prices.amount` adalah biaya tambahan Meeting Point per peserta yang dijumlahkan ke harga paket; nilai tersebut bukan override. Add-on yang tidak dipilih tidak menghasilkan BookingAddOn atau biaya. Hanya Add-on yang dipilih dapat ditambahkan setelah validasi satuan/kuantitas dan harga server-side. Prinsip satuan per Add-on dan aturan kuantitas V1 telah disetujui: PER_PARTICIPANT (0..participantCount), PER_BOOKING (quantity 1), PER_UNIT dan PER_GUIDE (batas min/max dari Admin). Customer memasukkan jumlah peserta yang membutuhkan Add-on tanpa wajib menunjuk nama peserta. Ketersediaan harus berlaku untuk kombinasi produk/paket dan Departure; mapping `product_add_ons` saat ini hanya menyatakan relasi produk, sehingga representasi eligibility paket/Departure perlu direkonsiliasi dalam desain schema sebelum runtime. V1 tidak mengelola stok atau fulfillment. Schema saat ini belum sepenuhnya mencerminkan kontrak tersebut: `amount` masih nullable dan `departure_meeting_points.price_adjustment` masih tersedia. Keduanya memerlukan migration hanya bergerak maju/reconciliation sebelum quote runtime diaktifkan; jangan mengedit migration historis. Private Trip katalog publik menggunakan PricePackage dengan tier harga per peserta; schema saat ini belum mendukung beberapa tier untuk satu kode paket dan Booking PRIVATE_TRIP masih mensyaratkan private_trip_offer_id. Ini adalah blocker schema sebelum runtime Private Trip publik. PrivateTripRequest/Offer yang ada diperlakukan sebagai legacy/deferred, bukan workflow V1.
 
@@ -469,7 +469,7 @@ Gunakan FK komposit:
 
 Tipe dan nullability seluruh kolom mengikuti tabel kamus data pada bagian sebelumnya. Daftar berikut menetapkan hubungan FK, kunci, dan aturan fisik yang wajib diterapkan; kolom yang tidak disebutkan tetap mengikuti definisi field di dokumen ini. Setiap perubahan fisik harus diselaraskan di sini, sedangkan perubahan makna aggregate atau relasi logis juga harus ditinjau pada [Model Domain](../domain/DomainModel.md).
 
-#### 4.1 Identity and Access
+#### 4.1 Identitas dan Akses
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
@@ -526,7 +526,7 @@ Keputusan Header/Footer menetapkan tepat dua kelompok NavigationMenu yang dikelo
 
 SEO halaman berada di PageRevision `content_snapshot`; konten TravelProduct berada di TravelProductRevision `content_snapshot` milik Catalog. SiteConfiguration menyimpan snapshot global/default menurut kontrak yang berlaku. Data dictionary TravelProductRevision belum menetapkan allowlist SEO, dan Destination saat ini tidak memiliki revision model atau kolom SEO yang didokumentasikan. Dukungan metadata khusus pada resource tersebut harus direkonsiliasi dengan lifecycle/schema owner sebelum field/fallback ditentukan. Struktur akhir SEO global dan dukungan metadata per resource tetap harus direkonsiliasi dengan schema/DTO pemiliknya sebelum perubahan fisik dipertimbangkan. Tidak ada perubahan database yang dapat diturunkan dari keputusan produk ini saja.
 
-#### 4.3 Destination catalog
+#### 4.3 Katalog Destinasi
 
 | Tabel | FK | PK / UNIQUE / CHECK penting |
 |---|---|---|
@@ -611,7 +611,7 @@ SEO halaman berada di PageRevision `content_snapshot`; konten TravelProduct bera
 | `reconciliation_reversals` | `id uuid`, `reconciliation_record_id uuid`, `reversed_amount numeric(14,2)`, `reason text`, `evidence_reference varchar(500)`, `reversed_by_user_id uuid`, `created_at timestamptz`, `idempotency_record_id uuid` | satu full reversal per original match; nominal persis sama dengan original; reason/evidence/actor/idempotency wajib; FK original match/user/idempotency; UNIQUE(reconciliation_record_id); CHECK reversed_amount > 0; append-only; original match tetap ada; reversal mengurangi net source ceiling tetapi tidak melepas statement-line identity; source/original lock + AuditEvent atomik |
 | `finance_report_export_jobs` (target additive rencana ekspor laporan Finance; bukan bagian dari schema baseline V1) | `requested_by_user_id → users`, `idempotency_record_id → idempotency_records`, no direct tenant FK; `tenant_scope_snapshot` stores validated tidak dapat diubah installation/tenant scope | requester and tidak dapat diubah scope/filter/metric snapshots/idempotency/created_at/expires_at required; UNIQUE idempotency_record_id; partial UNIQUE storage_key WHERE storage_key IS NOT NULL; status QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED; attempt_count >= 0; lease owner/token/until only while RUNNING; data_as_of/row_count/storage/checksum only on SUCCEEDED; failure_code hanya tersedia saat FAILED; private encrypted storage_key only; no URL persisted; lease fencing prevents stale worker publish; bounded retry via next_attempt_at; requester-only access with current permission/scope recheck; expiry checked atomically; cleanup idempotent; this is a separate private report-artifact lifecycle, not MediaAsset or FinanceEvidenceArchive proof storage |
 
-#### 4.7 Operations, notifications, audit
+#### 4.7 Operations, notifikasi, dan audit
 
 | `departure_history_records` | `departure_id → departures`, `trip_execution_id → trip_executions` nullable, `captured_by_user_id → users` nullable | UNIQUE (departure_id, revision_number); snapshot tidak dapat diubah; koreksi sebagai revisi append-only |
 | `departure_history_participants` | `departure_history_record_id → departure_history_records`, `participant_id → booking_participants` nullable ON DELETE SET NULL | UNIQUE (departure_history_record_id, participant_reference_snapshot); `was_present`, `actually_departed`, dan `attendance_recorded_at` tetap menjadi kolom kompatibilitas nullable pada schema fisik dan tidak diisi pada V1; tidak ada nama/NIK/isi dokumen yang disimpan |
@@ -813,7 +813,7 @@ Migrasi dan DDL harus diuji pada rangkaian PostgreSQL bersih serta pemeriksaan a
 - [Spesifikasi transaksi dan konsistensi](../domain/DomainModel.md)
 
 
-### 11. Migration dependency, batas Prisma/SQL, dan deployment safety
+### 11. Ketergantungan migration, batas Prisma/SQL, dan keamanan pemasangan
 
 - isolasi tujuan MediaAsset bergantung pada tabel/kolom dari initial schema dan checkout dan identitas peserta; jangan memindahkan atau menjalankannya sebelum dependensi tersebut tersedia. cakupan checklist perjalanan merupakan perubahan scope checklist yang berdiri setelah fondasi sebelumnya.
 - Urutan dependency Finance/Media target: migrasi pengecualian pembayaran/migrasi pengecualian payout refund → migrasi rekonsiliasi Finance → rencana ekspor laporan Finance; fondasi retensi + existing lifecycle MediaAsset MediaAsset lifecycle + empat Finance source relations → target arsip bukti Finance → tahap lanjutan arsip Finance. Ini adalah target additive, bukan status implementasi atau izin aktivasi; detail rollout gate berada pada §14.
@@ -874,7 +874,7 @@ migrasi penghapusan artefak upload KTP menggunakan migration hanya bergerak maju
 
 
 
-### 12. Target DDL identity-policy abstraction — future additive
+### 12. Target DDL abstraksi kebijakan identitas — tambahan masa depan
 
 Field identitas reusable Core merupakan perluasan additive terpisah setelah cleanup upload KTP checkout dan identitas peserta NUN V1. Target ini tidak boleh dibaca sebagai physical schema yang sudah tersedia:
 
@@ -884,7 +884,7 @@ Field identitas reusable Core merupakan perluasan additive terpisah setelah clea
 | `identity_issuing_country_code char(2)` | Nullable untuk data legacy; ISO 3166-1 alpha-2 dan hanya diwajibkan bila identity policy yang dipilih memerlukan negara penerbit. Field ini bukan pernyataan kewarganegaraan peserta. |
 Pada schema baseline, `identity_reference_ciphertext bytea` dan `registered_address_ciphertext bytea` sudah tersedia sebagai ciphertext generik/referensi dokumen dan alamat terdaftar. migrasi penghapusan artefak upload KTP mengganti nama kolom fisik `ktp_address_ciphertext` menjadi `registered_address_ciphertext` secara hanya bergerak maju dengan mempertahankan ciphertext byte-for-byte; nilai tidak didekripsi, ditulis ulang, atau dihapus. Keduanya bukan target kolom additive. Schema V1 tidak menggunakan `TemporaryRestrictedUpload`, guard `KTP_FRONT`, atau dependency upload KTP. Perluasan kebijakan identitas di masa depan harus bersifat additive dan hanya bergerak maju, melakukan pemeriksaan awal terhadap intake/evidence legacy, mempertahankan ciphertext dan retention/Legal Hold, serta memperbarui Prisma, Data Dictionary, API policy, migration/catalog assertions, dan behavior tests secara bersamaan. Application policy memvalidasi format/enkripsi khusus dokumen; database constraint hanya menegakkan integritas struktural. Jangan menyimpulkan kewarganegaraan dari jenis dokumen, nomor dokumen, atau negara penerbit.
 
-### 13. Finance evidence archive dan Legal Hold — target additive DDL
+### 13. Arsip bukti Finance dan Legal Hold — target DDL tambahan
 
 Arsip bukti Finance merupakan perluasan skema target, bukan bagian dari baseline. DDL targetnya:
 
@@ -893,7 +893,7 @@ Arsip bukti Finance merupakan perluasan skema target, bukan bagian dari baseline
 - Source FK yang sudah ada pada `refund_payouts`, `refund_payout_exceptions`, `payment_exception_resolutions`, dan `expenses` tetap persis seperti saat ini dan tidak pernah dilepas. Row `media_assets` tetap menjadi metadata tombstone setelah binary asli dihapus; `storage_deleted_at` hanya diisi setelah exact pinned source version dipastikan tidak ada. Finance read me-resolve binary melalui metadata archive VERIFIED ketika object asli telah menjadi tombstone.
 - Detachment RetentionSubject adalah pointer yang berbeda: hanya `retention_subjects.media_asset_id` yang boleh menjadi NULL bersama `source_detached_at` setelah archive verification dan typed source mapping lengkap. Jangan mengosongkan Finance source FK apa pun. Legal Hold insertion dan destructive reservation worker memakai urutan lock yang sama: RetentionSubject → LegalHoldSubject → LegalHoldCase. Hold aktif/ambigu, mapping hold legacy tidak lengkap, source FK mapping hilang, archive mismatch, atau object version yang tidak ter-pin memblokir pekerjaan destruktif. Tidak ada DB lock selama external storage I/O; setiap target diperiksa ulang setelah I/O dan sebelum state transition/deletion. Item yang tertahan/ambigu mempertahankan source dan archive serta masuk ON_HOLD/no-action.
 
-#### 13.1 Generation archive dan constraint source map
+#### 13.1 Pembuatan arsip dan constraint source map
 
 - `finance_evidence_archives` menggunakan generation tidak dapat diubah: `archive_generation > 0`, UNIQUE (`media_asset_id, archive_generation`), dan UNIQUE (`media_asset_id, source_storage_object_version, archive_generation`). Koreksi membuat generation baru; tidak pernah menimpa archive bytes atau metadata VERIFIED sebelumnya.
 - Archive status guard mengizinkan COPY_PENDING → VERIFY_PENDING → VERIFIED, atau status non-VERIFIED → QUARANTINED. VERIFIED dan QUARANTINED adalah terminal. Archive key/version/checksum dan metadata VERIFIED bersifat tidak dapat diubah.
@@ -909,11 +909,11 @@ Kolom MediaAsset yang sudah ada — `storage_delete_reserved_at`, `storage_delet
 
 Tidak ada event table khusus baru. Gunakan `outbox_messages` yang sudah menjadi baseline; dokumen ini hanya memiliki struktur fisik, key, dan constraint tabel tersebut. Nama event, `event_version`, aggregate identity, deterministic deduplication key, payload allowlist, serta delivery/retry semantics dimiliki [Arsitektur Sistem](../architecture/SystemArchitecture.md) §§6–8. Aktivasi Finance archive/original-delete adalah future target dan tidak menambah event family V1.
 
-### 14. Migration execution plan — MediaAsset retention/archive (future target)
+### 14. Rencana pelaksanaan migration — retensi/arsip MediaAsset (target masa depan)
 
 Bagian ini menetapkan urutan dependency dan safe rollout gate untuk target lifecycle MediaAsset. Bagian ini tidak menetapkan timestamp migration. File migration tidak dapat diubah setelah merge; gunakan corrective migration hanya bergerak maju, bukan mengedit migration yang sudah diterapkan.
 
-#### A. Urutan dependency dan rollout
+#### A. Urutan ketergantungan dan penerapan
 
 | Tahap | Objek/operasi yang dibutuhkan | Prasyarat dan validasi | Batas aktivasi |
 |---|---|---|---|
@@ -928,7 +928,7 @@ Bagian ini menetapkan urutan dependency dan safe rollout gate untuk target lifec
 | M8 — verifikasi archive | Jalankan archive-copy worker Finance, lalu read-back verification dan rekonsiliasi typed source-map lengkap. | Archive private terenkripsi, generation tidak dapat diubah, exact source version, SHA-256/length/MIME/key reference, Legal Hold recheck setelah I/O, dan peta lengkap seluruh live Finance FK consumer. Status VERIFIED hanya setelah semua pemeriksaan di-commit. | Finance proof resolver boleh menggunakan archive VERIFIED dengan permission/source scope, MFA/reason, dan audit yang sudah berlaku. |
 | M9 — aktivasi original-delete | Emit/consume `finance.evidence.original_delete.requested.v1` hanya untuk archive generation VERIFIED yang cocok dan memiliki source map lengkap. | Transaksi final singkat memeriksa ulang RetentionSubject → LegalHoldSubject → LegalHoldCase → MediaAsset, hold, dependency, source map, exact version, dan Outbox lease; set `storage_delete_started_at` yang irreversible tepat sebelum provider delete. Konfirmasi exact-version absence sebelum `storage_deleted_at` diisi. | Rollout terpisah yang dikendalikan operator; tidak pernah diaktifkan otomatis bersama archive worker. |
 
-#### B. Aturan disposition pemeriksaan awal
+#### B. Aturan penetapan hasil pemeriksaan awal
 
 - MediaAsset existing dengan `storage_object_version` NULL adalah **legacy unversioned object**, bukan kandidat backfill versi berdasarkan tebakan. Provider adapter hanya boleh mengisi field setelah membuktikan exact tidak dapat diubah object version dan mengikatnya ke MediaAsset key/checksum saat ini. Jika provider tidak dapat membuktikannya, quarantine/no-action.
 - State UploadIntent existing harus dipetakan tanpa mengarang histori DELETING/DELETED. Hanya kandidat orphan EXPIRED/REVOKED yang terverifikasi yang boleh masuk reservation flow baru; Finance evidence CLAIMED dikecualikan. Object stale dengan reference hidup/tidak diketahui bukan orphan.
@@ -937,7 +937,7 @@ Bagian ini menetapkan urutan dependency dan safe rollout gate untuk target lifec
 - RetentionAssignment existing tidak boleh disintesis dari waktu unggah atau lifecycle event tebakan. Assignment memerlukan approved category policy, tidak dapat diubah policy version, legal/operational basis, action, duration value/unit, dan trusted lifecycle start event. Basis/due date yang hilang berarti no destructive action.
 - Migrasi tidak melakukan penyalinan/penghapusan object storage, pemanggilan API eksternal, atau penghapusan PII yang tidak dapat dipulihkan. External I/O dimiliki worker setelah reservation di-commit dan di luar DB lock.
 
-#### C. Rollout constraint dan verifikasi
+#### C. Penerapan constraint dan verifikasi
 
 1. Tambahkan nullable column/table dan supporting index terlebih dahulu. Gunakan constraint name eksplisit dan stabil.
 2. Untuk tabel populated berukuran besar, tambahkan CHECK/FK sebagai NOT VALID bila didukung PostgreSQL; jalankan query pelanggaran read-only, perbaiki hanya dengan mapping deterministik yang disetujui, lalu VALIDATE CONSTRAINT. Jangan mengoreksi otomatis fakta uang, identitas, Finance source, atau Legal Hold historis.
@@ -948,7 +948,7 @@ Bagian ini menetapkan urutan dependency dan safe rollout gate untuk target lifec
 7. Jalankan concurrency test untuk upload completion vs reservation, CMS/Catalog association vs reservation, Finance source association vs archive snapshot, Legal Hold creation vs delete-start, duplicate worker delivery, stale fencing token, dan restore ketika archive/delete event masih pending.
 8. Verifikasi forward recovery pada setiap titik interupsi: sebelum/sesudah DB reservation commit, sebelum/sesudah provider copy, sebelum/sesudah archive VERIFIED commit, sebelum/sesudah delete-start, dan setelah provider delete tetapi sebelum tombstone commit. Pertahankan kedua copy dan quarantine bila provider outcome atau split point DB/object-store ambigu.
 
-#### D. Kebijakan rollback dan release
+#### D. Kebijakan rollback dan rilis
 
 - Sebelum lifecycle latch atau external side effect terbentuk, feature flag aplikasi boleh dinonaktifkan dan additive schema tetap dipertahankan.
 - Setelah `storage_delete_reserved_at` di-commit, jangan pernah menghapus latch sebagai shortcut rollback. Hentikan worker, pertahankan reservation/Outbox state, investigasi, dan lakukan recovery forward.
@@ -957,11 +957,11 @@ Bagian ini menetapkan urutan dependency dan safe rollout gate untuk target lifec
 - Rollback database migration tidak boleh menghapus archive/source-map/tombstone data atau memulihkan destructive permission. Utamakan corrective migration roll-forward; application rollback harus tetap kompatibel dengan schema yang sudah diperluas.
 - Aktivasi worker adalah release gate terpisah dari schema deployment. Original-delete worker memerlukan persetujuan gate terpisah setelah archive verification dan restore drill; jangan digabung dengan deployment schema/API pertama.
 
-### 15. Schema readiness audit and hanya bergerak maju migration plan — 2026-12-20
+### 15. Audit kesiapan skema dan rencana migration yang hanya bergerak maju — 2026-12-20
 
 Audit baseline: repository `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; 457 tracked files, 42 Prisma migration directories, and CI #50621065442 SUCCESS on that main baseline. Remediation branch `remediation/audit-findings-2026-12-20` adds migration `20261220120000_catalog_tier_checkout_eligibility` (43 migrations on the branch); CI #50639026106 SUCCESS on branch head `66492134192f01054f0ffddef3b475ff2122af24`. The migration and behavior assertions ran only against CI's ephemeral PostgreSQL 18.7 database; no populated client database was accessed.
 
-#### Verified schema facts
+#### Fakta skema terverifikasi
 
 | Area | Verified baseline | Required treatment before runtime |
 |---|---|---|
@@ -976,7 +976,7 @@ Audit baseline: repository `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`;
 | Add-on eligibility | `ProductAddOnEligibility` maps a ProductAddOn to an exact PricePackage + Departure pair, with same-TravelProduct composite FKs and an availability flag. No automatic backfill from old product-level mappings. | Explicit eligibility schema and cross-product rejection behavior are CI-validated. Pricing runtime remains open; `ProductAddOn.price_override` is retained without changing its unresolved meaning. |
 | Capacity | CapacityAllocation preserves released Departure history and has one ACTIVE allocation per Booking. The aggregate counter equality and ACTIVE allocation semantics remain transaction invariants. | Runtime must serialize capacity allocation/release and reconcile `capacity_allocated` against ACTIVE allocations; no new worker or schema redesign is justified by the current source audit alone. |
 
-#### Forward-only migration sequence
+#### Urutan migration yang hanya bergerak maju
 
 1. **Populated-data pemeriksaan awal remains mandatory.** Inventory PricePackage ranges, NULL Meeting Point amounts, DepartureMeetingPoint non-zero legacy adjustments, ProductAddOn mappings and BookingAddOn history, Booking source/type/tier combinations, PublicCheckoutContext kinds/targets/completion bindings, and payment/refund facts on a representative client clone. Report counts and opaque IDs; never infer nominal prices. The migration's menolak proses jika pemeriksaan gagal checks are necessary but do not replace the external populated-client pemeriksaan awal.
 2. **Pricing and catalog schema migration — implemented on this branch.** Migration `20261220120000_catalog_tier_checkout_eligibility` adds PricePackageTier, explicit ProductAddOnEligibility, required Meeting Point amounts, package-specific DepartureMeetingPoint uniqueness, Booking tier binding, and direct Private Trip checkout context. CI migration, schema catalog assertions, and behavior tests pass. Any legacy NULL Meeting Point amount blocks migration until Owner-approved resolution.
@@ -985,7 +985,7 @@ Audit baseline: repository `main` at `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`;
 5. **Kesiapan penyimpanan Payment.** Tambahkan PaymentAttempt sebagai aggregate percobaan pembayaran pada penyedia, dengan order reference, obligation/stage, amount, currency, provider, dan identitas permintaan yang tidak dapat diubah. Modelkan transisi status dan referensi penyedia dengan penjagaan keunikan/idempotensi. Hubungkan PaymentTransaction yang telah diverifikasi ke attempt yang berhasil tanpa membuat PaymentTransaction dapat diubah. Tegakkan ketidakubahan identitas komersial PaymentObligation, dengan tetap mengizinkan perubahan status/tanggal jatuh tempo yang terkendali. Pertahankan tabel instruksi/pengiriman manual sebagai penyimpanan warisan, bukan sebagai alur Midtrans NUN V1.
 5. **Runtime dan penerimaan.** Implementasi hanya boleh dilanjutkan setelah migration skema tervalidasi, dengan urutan kalkulasi harga Pricing, Departure/Capacity, pembuatan snapshot Booking secara atomik, lalu Midtrans Snap/webhook/Get Status. Uji migration pada basis data kosong dan salinan basis data terisi yang representatif; uji callback duplikat/tidak berurutan, percobaan ulang, alokasi kapasitas bersamaan, rollback, dan pelestarian data historis.
 
-#### Migration safety gates
+#### Gerbang keamanan migration
 
 - Jangan pernah mengubah migration yang sudah diterapkan. Gunakan migration tambahan yang hanya bergerak maju, dengan pemeriksaan awal yang eksplisit dan perilaku menolak proses jika pemeriksaan gagal.
 - Jangan menebak nominal harga historis, mengisi NULL menjadi nol secara diam-diam, atau membuang penyesuaian warisan yang nilainya bukan nol.
