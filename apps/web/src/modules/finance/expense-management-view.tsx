@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 
 type Expense = {
@@ -17,7 +17,7 @@ type Expense = {
   voidedAt: string | null;
 };
 type ExpenseCategory = { id: string; name: string };
-type ExpenseDraft = { categoryId: string; amount: string; currency: string; occurredAt: string; description: string };
+type ExpenseDraft = { expenseCategoryId: string; amount: string; currency: string; occurredAt: string; description: string };
 
 function localDateTimeValue() {
   const now = new Date();
@@ -46,8 +46,14 @@ export function ExpenseManagementView() {
   const [submitError, setSubmitError] = useState('');
   const [success, setSuccess] = useState('');
   const [draft, setDraft] = useState<ExpenseDraft>({
-    categoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '',
+    expenseCategoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '',
   });
+  const idempotencyKeyRef = useRef<string | null>(null);
+
+  function updateDraft(patch: Partial<ExpenseDraft>) {
+    idempotencyKeyRef.current = null;
+    setDraft((current) => ({ ...current, ...patch }));
+  }
 
   async function loadExpenses() {
     setLoading(true);
@@ -85,12 +91,14 @@ export function ExpenseManagementView() {
     setSubmitting(true);
     setSubmitError('');
     setSuccess('');
+    const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
+    idempotencyKeyRef.current = idempotencyKey;
     try {
       await apiRequest<Expense>('/admin/finance/expenses', {
         method: 'POST',
-        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        headers: { 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({
-          categoryId: draft.categoryId,
+          expenseCategoryId: draft.expenseCategoryId,
           amount: draft.amount,
           currency: draft.currency,
           occurredAt: new Date(draft.occurredAt).toISOString(),
@@ -98,7 +106,8 @@ export function ExpenseManagementView() {
         }),
       });
       setSuccess('Pengeluaran berhasil dicatat.');
-      setDraft({ categoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '' });
+      idempotencyKeyRef.current = null;
+      setDraft({ expenseCategoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '' });
       await loadExpenses();
     } catch (cause: unknown) {
       setSubmitError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CREATE_FAILED');
@@ -123,28 +132,28 @@ export function ExpenseManagementView() {
         <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={createExpense}>
           <label className="block text-sm text-ink">
             Kategori
-            <select required value={draft.categoryId} onChange={(event) => setDraft((current) => ({ ...current, categoryId: event.target.value }))} disabled={categoriesLoading || categories.length === 0} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
+            <select required value={draft.expenseCategoryId} onChange={(event) => updateDraft({ expenseCategoryId: event.target.value })} disabled={categoriesLoading || categories.length === 0} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
               <option value="">{categoriesLoading ? 'Memuat kategori…' : 'Pilih kategori'}</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
           </label>
           <label className="block text-sm text-ink">
             Nominal
-            <input required inputMode="decimal" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="0.01" step="0.01" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            <input required inputMode="decimal" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="0.01" step="0.01" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
           </label>
           <label className="block text-sm text-ink">
             Mata uang
-            <select value={draft.currency} onChange={(event) => setDraft((current) => ({ ...current, currency: event.target.value }))} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
+            <select value={draft.currency} onChange={(event) => updateDraft({ currency: event.target.value })} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
               <option value="IDR">IDR</option>
             </select>
           </label>
           <label className="block text-sm text-ink">
             Tanggal transaksi
-            <input required type="datetime-local" value={draft.occurredAt} onChange={(event) => setDraft((current) => ({ ...current, occurredAt: event.target.value }))} className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            <input required type="datetime-local" value={draft.occurredAt} onChange={(event) => updateDraft({ occurredAt: event.target.value })} className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
           </label>
           <label className="block text-sm text-ink sm:col-span-2">
             Keterangan
-            <textarea required minLength={3} maxLength={1000} rows={3} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} placeholder="Jelaskan pengeluaran yang dicatat" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            <textarea minLength={3} maxLength={1000} rows={3} value={draft.description} onChange={(event) => updateDraft({ description: event.target.value })} placeholder="Jelaskan pengeluaran yang dicatat" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
           </label>
           {categoryError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Kategori tidak dapat dimuat ({categoryError}). Form tidak dapat dikirim.</p> : null}
           {categories.length === 0 && !categoriesLoading && !categoryError ? <p className="text-sm text-ink-secondary sm:col-span-2">Belum ada kategori pengeluaran aktif. Hubungi Owner untuk menyiapkan kategori.</p> : null}
