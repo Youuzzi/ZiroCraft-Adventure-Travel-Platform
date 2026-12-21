@@ -30,6 +30,35 @@ CREATE TABLE travel_product_revision_reviews (
 CREATE INDEX travel_product_revision_reviews_revision_reviewed_at_idx
   ON travel_product_revision_reviews(travel_product_revision_id, reviewed_at DESC, id);
 
+CREATE OR REPLACE FUNCTION guard_travel_product_revision_review_insert()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE
+  current_revision_id UUID;
+  revision_state VARCHAR(24);
+BEGIN
+  SELECT product.current_draft_revision_id, revision.publication_state
+    INTO current_revision_id, revision_state
+  FROM travel_products product
+  INNER JOIN travel_product_revisions revision
+    ON revision.id = NEW.travel_product_revision_id
+   AND revision.travel_product_id = NEW.travel_product_id
+  WHERE product.id = NEW.travel_product_id
+  FOR UPDATE OF product;
+
+  IF NOT FOUND
+     OR current_revision_id IS DISTINCT FROM NEW.travel_product_revision_id
+     OR revision_state IS DISTINCT FROM 'DRAFT' THEN
+    RAISE EXCEPTION 'TravelProduct review evidence must reference the current DRAFT revision';
+  END IF;
+
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER travel_product_revision_reviews_current_draft_guard
+BEFORE INSERT ON travel_product_revision_reviews
+FOR EACH ROW EXECUTE FUNCTION guard_travel_product_revision_review_insert();
+
 CREATE OR REPLACE FUNCTION prevent_travel_product_revision_review_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
