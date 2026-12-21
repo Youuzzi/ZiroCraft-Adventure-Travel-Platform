@@ -1730,3 +1730,12 @@ Pemeriksaan D3 dimulai dari bagian tujuan/model, peta domain, CMS/Media, katalog
 Perubahan D3: `38626e3634ea06bf9fec93f68cdd62591311b631`.
 
 D3 masih **dalam pemeriksaan**. Perapian istilah pada bagian yang sudah dibaca bukan bukti bahwa seluruh 1.338 baris telah diaudit. Bagian lanjutan dan konsistensi istilah pada seluruh dokumen tetap harus diperiksa. D1 dan D2 juga masih memerlukan pemeriksaan akhir dan pemeriksaan silang.
+
+
+## Catatan audit bahasa dokumentasi — tahap 3 (21 Desember 2026)
+
+Pemeriksaan D3 dilanjutkan pada bagian Payment, Operations/Kru, Finance, Notification/Audit, relasi antardomain, aturan PostgreSQL, implikasi keputusan bisnis, batas transaksi lintas domain, dan katalog status/lifecycle. Uraian penjelas yang masih berbahasa Inggris telah dirapikan, antara lain istilah sumber pencairan dana, sumber kanonis bertipe, fakta arus kas, model baca, pembalikan penuh, pembayaran terlambat, mesin status, pekerja latar, dan akses khusus pemohon. Nama status, nama entitas, kode, dan istilah yang menjadi bagian kontrak tetap dipertahankan.
+
+Perubahan D3 lanjutan: `88437048d7166770e13e4d1a202652e1a60dba0a`. Pemeriksaan tambahan dilakukan terhadap hasil penggantian untuk memastikan istilah yang diterjemahkan tidak masuk ke identifier/kode yang harus tetap persis.
+
+D3 tetap **belum selesai**: dokumen perlu ditinjau kembali secara menyeluruh untuk menemukan kalimat yang masih bercampur bahasa, menyederhanakan kalimat yang terlalu padat, dan memeriksa konsistensi istilah di seluruh bagian. Tidak ada perubahan keputusan atau kontrak domain.
