@@ -38,6 +38,17 @@ type ContextRow = {
   absolute_expires_at: Date;
 };
 type SlotRow = { id: string; slot_number: number };
+type LockedContextRow = {
+  id: string;
+  checkout_kind: string;
+  departure_id: string | null;
+  participant_count: number;
+  status: string;
+  booking_id: string | null;
+  expires_at: Date;
+  absolute_expires_at: Date;
+};
+type LockedSlotRow = { id: string; slot_number: number; booking_id: string | null };
 type ExpiryRow = { expires_at: Date; absolute_expires_at: Date };
 type CheckoutContextTransaction = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type CreatedContext = {

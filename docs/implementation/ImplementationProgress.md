@@ -2965,3 +2965,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 ### 9.77 — Perbaikan import mock pada test context finalization
 
 - Review pre-CI menemukan test baru memakai `vi.fn()` tetapi belum mengimpor `vi` dari Vitest. Import ditambahkan sebelum exact-head CI; tidak ada perubahan runtime.
+
+
+### 9.78 — Deklarasi tipe hasil query context lock
+
+- CI #4305 gagal pada API build dengan TS2304 karena dua tipe hasil query `LockedContextRow` dan `LockedSlotRow` dipakai oleh metode finalisasi tetapi belum dideklarasikan. Lint dan pemeriksaan database telah lulus.
+- Kedua tipe ditambahkan sesuai proyeksi SQL context dan slot; tidak ada perubahan query, runtime behavior, atau kontrak API.
