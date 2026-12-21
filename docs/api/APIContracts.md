@@ -708,7 +708,7 @@ skenario penerimaan, kriteria penerimaan scenario, dependency, residual risk, da
 - Pembacaan publik hanya mengambil revisi/snapshot yang telah diterbitkan. Pembacaan Admin dapat melihat draf sesuai permission.
 - `expectedRevisionId` wajib untuk update/publish revision agar stale editor tidak menimpa perubahan terbaru.
 - `contentSnapshot` adalah JSON terstruktur yang divalidasi terhadap `templateKey`/`schemaVersion` allowlist. Ini bukan arbitrary page layout.
-- Publish atomik memvalidasi seluruh relasi dan media; public cache hanya berubah setelah commit.
+- Publish memvalidasi seluruh relasi dan media secara atomik; cache publik hanya berubah setelah commit.
 - Record yang sudah dirujuk Booking/revision historis tidak di-hard-delete. Gunakan inactive/archive/unpublish sesuai lifecycle.
 - Media binary berada di private object storage. `storageKey` tidak pernah dikirim sebagai URL publik.
 - Error code domain yang digunakan: `REVISION_CONFLICT`, `INVALID_TEMPLATE`, `INVALID_CONTENT_SCHEMA`, `MEDIA_NOT_PUBLISHABLE`, `RESOURCE_ALREADY_REFERENCED`, `PACKAGE_SLOT_LIMIT`, `PACKAGE_NOT_BOOKABLE`, `MEETING_POINT_NOT_ALLOWED`, `ITINERARY_INCOMPATIBLE`, `CURRENCY_MISMATCH`, `PRICE_CONFIGURATION_INCOMPLETE`, `DEPARTURE_NOT_BOOKABLE`, `CAPACITY_UNAVAILABLE`.
@@ -1327,7 +1327,7 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 
 ### 10. Acceptance dan release evidence
 
-Acceptance scenario, skenario penerimaan, negative authorization coverage, OpenAPI completeness, dan release gate CMS/Catalog/Scheduling dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Bagian ini menjadi sumber route, DTO, permission, dan perilaku API; checklist readiness dan lifecycle worker dimiliki dokumen yang sesuai.
+Skenario penerimaan, cakupan pengujian penolakan otorisasi, kelengkapan OpenAPI, dan gerbang rilis CMS/Catalog/Scheduling ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Bagian ini menjadi sumber route, DTO, permission, dan perilaku API; checklist readiness dan lifecycle worker dimiliki dokumen yang sesuai.
 
 ## Operations, Finance, Outbox, dan Audit
 
@@ -1584,4 +1584,4 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 
 ### 11. Acceptance dan release evidence
 
-Acceptance scenario, skenario penerimaan, dependency, residual risk, dan produksi gate Operations/Finance/Outbox dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Skema Basis Data](../database/DatabaseSchema.md). Status runtime per route, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`.
+Skenario penerimaan, ketergantungan, risiko tersisa, dan gerbang produksi Operations/Finance/Outbox ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Skema Basis Data](../database/DatabaseSchema.md). Status runtime per route, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`.
