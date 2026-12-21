@@ -2109,3 +2109,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Perbaikan test: `9748c207b802f92987ac6ec8eed6e4c98d15f0ba`.
 - **Status validasi:** menunggu CI pada exact head setelah tracker diperbarui. Snapshot Builder baru terhubung pada create/updateDraft; Revision Coordinator untuk seluruh mutation path masih belum selesai.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.76 — Fondasi TravelProduct Revision Coordinator
+
+- CI #4169 berhasil pada HEAD `82143b91f88bc25435b31476d930b39c62c06c84`; workflow pull_request berstatus `completed/success`.
+- Menambahkan `TravelProductRevisionCoordinator.refreshDrafts` sebagai fondasi transaksi untuk mutation source: deduplikasi dan pengurutan UUID produk, `SELECT ... FOR UPDATE` deterministik, validasi base revision draft/published, discard draft lama, alokasi revision number, pembuatan snapshot melalui Snapshot Builder, pembaruan pointer dengan optimistic guard, serta AuditEvent per produk. Kegagalan pada satu produk melempar exception sehingga transaksi pemanggil wajib rollback seluruh batch.
+- Mendaftarkan coordinator pada `CatalogModule` dan menambahkan unit test untuk urutan lock serta penolakan produk tanpa base revision.
+- Commits: coordinator `df30354390c687040b266c503f5be1d6a4e9e53b`; provider `23b436e79855d0b37e159d85de35bcebf901cbed`; tests `dab50580781f8fdfc3fb007ef97505766120e05c`.
+- **Batas implementasi:** coordinator ini baru fondasi dan belum dihubungkan ke mutation path CatalogPricing/CatalogSource/Itinerary/Media. Jangan menganggap revision otomatis telah terjamin sampai seluruh pemanggil diintegrasikan dan integration tests membuktikan rollback multi-produk. Publish tetap harus ditahan.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
