@@ -2214,3 +2214,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Belum ada klaim pengujian PostgreSQL integrasi untuk rollback multi-produk atau concurrency; test baru ini memverifikasi wiring dan pemetaan service. Perlu dilengkapi sebelum lifecycle dinyatakan matang.
 - CI #4193 pada head sebelumnya sedang berjalan saat test ini ditambahkan; commit terbaru memerlukan validasi CI baru pada exact head.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.87 — Koreksi helper pada jalur penggantian Package Exclusions
+
+- Review lintas seluruh mutation method Pricing menemukan satu pemanggilan helper lama yang tertinggal pada jalur replacement Package Exclusions setelah pemetaan produk diubah agar memakai travel_product_id yang dikembalikan oleh optimistic update parent package.
+- Menghapus pemanggilan helper usang; jalur Exclusions kini hanya me-refresh produk pemilik package satu kali dalam transaksi yang sama, tanpa query pemetaan tambahan.
+- Ini merupakan koreksi source sebelum validasi; CI #4195 pada head sebelumnya perlu dianggap tidak mewakili exact head terbaru dan akan digantikan CI baru.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
