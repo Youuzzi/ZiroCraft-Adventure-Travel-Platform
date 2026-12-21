@@ -2893,3 +2893,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI #4294 gagal pada API build dengan TypeScript TS1484: `OnModuleInit` merupakan type dan harus diimpor menggunakan `import type` karena `verbatimModuleSyntax` aktif.
 - Import dipisahkan menjadi runtime `Injectable` dan type-only `OnModuleInit`. Lint dan database migrations pada CI tersebut sudah lulus; build berhenti tepat pada satu error kompilasi ini.
 - Exact-head CI setelah koreksi wajib memvalidasi ulang API/web build, typecheck, dan seluruh tests.
+
+
+### 9.68 — Penarikan implementasi PII yang belum memiliki keputusan Owner
+
+- Review keputusan keamanan terdahulu menegaskan bahwa NUN V1 mewajibkan input NIK tanpa upload KTP dan skema ciphertext tersedia, tetapi algoritma enkripsi, desain key custody/rotation/restore, akses dekripsi, redaction, retention, serta deletion belum disetujui atau dibuktikan. Tidak ada durasi retensi baru yang boleh diasumsikan.
+- Karena itu, implementasi PiiEncryptionService AES-GCM dan perubahan spesifik D8/D9 yang dibuat pada §9.65–§9.67 ditarik kembali. File service/test dihapus dan IdentityAccessModule serta D8/D9 dikembalikan ke baseline sebelum perubahan tersebut. Tidak ada jalur yang menyimpan NIK/alamat/catatan kesehatan sebagai plaintext.
+- CI #4294 gagal pada TS1484 sebelum build selesai; CI #4295 untuk import fix dibatalkan saat penarikan ini. Tidak ada CI sukses yang diklaim untuk PII runtime.
+- Booking participant persistence/POST /public/bookings tetap diblokir sampai Owner menyetujui desain enkripsi dan key management yang sesuai keputusan keamanan. Komponen kapasitas, PaymentObligation, Outbox, serta validasi katalog dapat dimatangkan terpisah.

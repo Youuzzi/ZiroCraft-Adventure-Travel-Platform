@@ -11,7 +11,6 @@ import { PermissionsGuard } from './authorization/permissions.guard.js';
 import { StepUpGuard } from './authorization/step-up.guard.js';
 import { PasswordHasher } from './security/password-hasher.js';
 import { MfaEncryptionService } from './security/mfa-encryption.service.js';
-import { PiiEncryptionService } from './security/pii-encryption.service.js';
 import { RateLimitService } from './security/rate-limit.service.js';
 import { TotpService } from './security/totp.service.js';
 import { IdentityEmailDeliveryWorker } from './security/identity-email-delivery.worker.js';
@@ -27,7 +26,6 @@ import { CsrfGuard } from './security/csrf.guard.js';
     MfaService,
     PasswordHasher,
     MfaEncryptionService,
-    PiiEncryptionService,
     RateLimitService,
     TotpService,
     IdentityEmailDeliveryWorker,
@@ -37,6 +35,6 @@ import { CsrfGuard } from './security/csrf.guard.js';
     PermissionsGuard,
     StepUpGuard,
   ],
-  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard, CsrfGuard, CsrfTokenService, RateLimitService, PiiEncryptionService],
+  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard, CsrfGuard, CsrfTokenService, RateLimitService],
 })
 export class IdentityAccessModule {}
