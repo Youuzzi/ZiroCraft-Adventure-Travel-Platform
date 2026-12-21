@@ -1705,3 +1705,19 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - DTO sekarang mewajibkan `expectedUpdatedAt` ISO 8601. Service membandingkan timestamp parent pada conditional UPDATE; bila parent tidak ada hasilnya 404, bila timestamp stale hasilnya 409. Request hash idempotency mencakup timestamp dan daftar item. Parent update, replacement item, AuditEvent, dan response snapshot tetap satu transaksi.
 - Kontrak D5 diperbarui agar identik dengan acceptance D10: `Idempotency-Key` + `expectedUpdatedAt`, response menyertakan `updatedAt`, stale edit ditolak, dan replay tidak membuat audit kedua.
 - Unit test memverifikasi conditional update memakai timestamp yang dikirim client. Validasi CI exact head setelah perubahan ini masih menunggu.
+
+
+## Catatan audit bahasa dokumentasi — tahap 1 (21 Desember 2026)
+
+Pekerjaan pengembangan fitur dihentikan sementara untuk mendahulukan pemeriksaan dan perapian bahasa seluruh dokumen. Bahasa utama dokumentasi adalah Bahasa Indonesia yang jelas, sederhana, konsisten, dan mudah dipahami. Istilah teknis, nama modul, nama tabel/field, endpoint, permission, enum, kode, serta nama standar dipertahankan bila diperlukan; uraian, judul, petunjuk, dan keterangan tetap ditulis dalam Bahasa Indonesia.
+
+- **D1 — Persyaratan Produk:** pemeriksaan awal selesai. Uraian dasarnya sudah berbahasa Indonesia; istilah dan frasa penjelas yang tidak perlu berbahasa Inggris mulai dirapikan. Contoh: judul bagian Header/Footer/Navigation, pengisian konten awal, status halaman terbit, alur Draf–Pratinjau–Terbitkan, dan istilah pembuat halaman. Pemeriksaan menyeluruh terhadap seluruh istilah dan konsistensi silang masih perlu dilanjutkan.
+- **D2 — Aturan Bisnis:** pemeriksaan awal selesai. Uraian dasarnya sudah berbahasa Indonesia; beberapa istilah penjelas seperti rencana pembayaran, konfirmasi Booking, pembayaran terlambat, unggah bukti pembayaran, serta model operasional dirapikan. Pemeriksaan menyeluruh terhadap seluruh istilah dan konsistensi silang masih perlu dilanjutkan.
+- **D3–D10:** belum dinyatakan selesai. Masih perlu audit per bagian, penerjemahan uraian berbahasa Inggris, penyederhanaan kalimat, dan pemeriksaan konsistensi istilah.
+- **Tracker ini:** belum dinyatakan selesai. Catatan historis berbahasa Inggris harus diperiksa dan diterjemahkan tanpa mengubah nama status teknis, kode, SHA, nama workflow, atau bukti historis.
+
+Perubahan dokumentasi pada tahap ini:
+- D1: `33248212a717cfe1d7c31dad577c32b6e63c5ddc`
+- D2: `9129fa77c12c063042a5f2e9c3761f0b39ab303b`
+
+Tahap ini hanya merapikan bahasa. Tidak ada keputusan produk, aturan bisnis, kontrak teknis, batas V1, atau perilaku sistem yang diubah. Status audit bahasa D1–D10 dan tracker tetap **berjalan**, belum selesai.
