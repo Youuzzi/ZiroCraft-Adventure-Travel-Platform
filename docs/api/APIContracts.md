@@ -924,7 +924,7 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 
 ### 3. Media dan galeri
 
-#### 3.1 Media endpoints
+#### 3.1 Endpoint Media
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
@@ -1057,7 +1057,7 @@ Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object v
 
 Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). bagian dokumen ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker [Operasional Runtime](../runtime/RuntimeOperations.md).
 
-#### 3.3 Gallery endpoints
+#### 3.3 Endpoint Gallery
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
@@ -1071,7 +1071,7 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 
 ### 4. Katalog Destinasi dan TravelProduct
 
-#### 4.1 Destinasi dan ExperienceCategory
+#### 4.1 Destinasi dan Kategori Pengalaman
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
@@ -1296,7 +1296,7 @@ Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Event c
 
 Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
 
-### 8. Permission dan authorization
+### 8. Permission dan otorisasi
 
 Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Tabel route pada dokumen ini hanya menyatakan capability yang dibutuhkan tiap operasi; tabel ini tidak membuat katalog permission atau pemetaan role kedua. Permission Team Directory, Catalog, Pricing, dan Scheduling harus sudah terdaftar pada [Spesifikasi Keamanan](../security/SecuritySpecification.md) sebelum route terkait diaktifkan. Role NUN tetap menjadi konfigurasi instalasi.
 
@@ -1325,7 +1325,7 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 | `RESOLUTION_TARGET_UNAVAILABLE` | 409 | Target tidak memiliki kapasitas; transaksi rollback dan resolution tetap PENDING | ; 
 | `CAPACITY_UNAVAILABLE` | 409 | atomic allocation cannot be made | ; ; 
 
-### 10. Acceptance dan release evidence
+### 10. Penerimaan dan bukti rilis
 
 Skenario penerimaan, cakupan pengujian penolakan otorisasi, kelengkapan OpenAPI, dan gerbang rilis CMS/Catalog/Scheduling ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Bagian ini menjadi sumber route, DTO, permission, dan perilaku API; checklist readiness dan lifecycle worker dimiliki dokumen yang sesuai.
 
@@ -1489,7 +1489,7 @@ ReconciliationRecord, FinanceAdjustment, source eligibility, statement-line iden
 
 Definisi metrik, basis tanggal, currency grouping, snapshot konsisten, serta FinanceReportExportJob transaction contract dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §14. Lifecycle worker, lease/fencing, private storage, cleanup, dan download authorization runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario penerimaan/kriteria penerimaan; T hanya mencatat hasil eksekusi aktual. Bagian ini hanya menetapkan route, request, response, dan permission API.
 
-### 7. Outbox dan Notification
+### 7. Outbox dan Notifikasi
 
 #### 7.1 Batas worker
 
