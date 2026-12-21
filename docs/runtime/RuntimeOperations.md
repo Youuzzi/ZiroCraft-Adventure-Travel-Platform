@@ -14,7 +14,7 @@ Urutan otoritas:
 1. [Alur Booking dan Checkout](../business/BusinessRules.md) yang telah ditetapkan.
 2. [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md) hanya untuk batasan data sensitif; tidak ada unggahan KTP pada NUN V1.
 3. [Kontrak API Booking dan Payment](../api/APIContracts.md).
-4. [Database Schema](../database/DatabaseSchema.md) dan [Database Schema](../database/DatabaseSchema.md).
+4. [Skema Basis Data](../database/DatabaseSchema.md) dan [Model Domain](../domain/DomainModel.md).
 5. [Matriks Otorisasi Backend](../security/SecuritySpecification.md), [Kontrak Integrasi Modul Backend](../architecture/SystemArchitecture.md), dan [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md).
 6. Dokumen ini hanya mengatur urutan implementasi, batas komponen logis, perilaku operasional, dan keterlacakan.
 
