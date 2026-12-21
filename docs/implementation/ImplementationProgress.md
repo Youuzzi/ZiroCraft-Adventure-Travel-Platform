@@ -864,3 +864,11 @@ D8 SecuritySpecification was reviewed and left unchanged: existing authenticatio
 - D10 now includes read permission, complete-list, ordering, parent revision and no-store acceptance.
 - Implemented controller and service read path plus a unit test for inclusion of inactive items and deterministic ordering. Existing PUT safeguards remain unchanged.
 - This read API returns source/draft state to authorized Admin/Owner only; it does not expose draft data through public endpoints.
+
+### 8.18 PackageExclusion read path completed (2026-12-21)
+
+- Added `GET /api/v1/admin/pricing/packages/{packageId}/exclusions` with `pricing.package.read`, session authorization, no-store response, package existence check, all active/inactive items, deterministic `sortOrder, id` ordering, and current parent `updatedAt`.
+- Expanded `requirePackage`'s selected parent row to include formatted `updated_at`, enabling the read response to provide the concurrency token needed by the subsequent PUT.
+- Added/updated service unit coverage to assert inactive items are returned and the parent revision timestamp is included.
+- D5 and D10 now specify the read contract and acceptance criteria; no public route exposes draft exclusions.
+- Current branch head at this tracker edit: `65eb55363ff699275c0487f595444fa5bc16fc23`. PR #177 remains OPEN/DRAFT against base `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; branch is 221 commits ahead and 0 behind at this check. No workflow run/status was visible for the exact head; CI and runtime validation remain pending.
