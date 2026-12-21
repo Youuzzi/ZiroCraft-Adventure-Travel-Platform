@@ -1843,3 +1843,12 @@ Pemeriksaan redaksi frontend dan keamanan juga menemukan beberapa campuran istil
 Perubahan utama tahap ini: `8c24262a95fda02776d97fdcb2ee2e2b3487c48b`, `5c4b365375f51cebc44665b9846da9101e6fc9ad`, `687312000af2f8427f051cda1647db9eff4cae43`, `35445e783d0a4ce78a3f9a68fe8753370725aaeb`, `165f0f9234e5afde32acb5fcd8bc33981d16fdb0`, `8402f1a2a85ecdbb45169f8244b20d2c9f499dc5`, dan `bd3eb36522564167a2491384978b6927763ae828`.
 
 **Status:** audit bahasa seluruh dokumen tetap parsial. Bagian tabel, uraian historis, dan seluruh bagian lain yang belum diperiksa masih harus ditinjau. Perlu pemeriksaan akhir untuk memastikan penggantian istilah tidak mengubah teks identifier atau contoh teknis.
+
+
+## Catatan audit bahasa dokumentasi — tahap 14 (21 Desember 2026)
+
+Penyuntingan lanjutan mencakup Spesifikasi Keamanan, Operasional Runtime, Kontrak API, serta Pengujian dan Rilis. Tabel konfigurasi keamanan, endpoint Identity, proses aktivasi Media Runtime, pengujian akses, dan beberapa uraian teknis yang sebelumnya berbahasa Inggris telah diterjemahkan. Redaksi yang campur bahasa dan tidak alami juga diperbaiki, termasuk kalimat tentang penolakan aman saat pembatasan laju permintaan gagal.
+
+Perubahan utama tahap ini: `463d2a5207e7f68337ab307f71e0788ed9102dca`, `1314a38545b5091cc56c4533fa32e27d36291dfa`, `e868d737adb346be86866dbd5fac6fca8d9ce7ed`, `047df6d6837683a6d5340670d7e6ea424d6f8cc1`, `0b5a7b281a312153890c74164be6428084bec855`, `0bc7648d2019c3161ad060960cf76a68a463a4f4`, `603d05876237704fd2a030cb1a5e8ebb1fe3288e`, dan `ef809adb815dfd8e8b0ad1601e94075c2f1afe77`.
+
+Pemeriksaan lanjutan masih diperlukan untuk judul tabel, kolom, catatan historis, dan paragraf campuran bahasa yang belum tersentuh. Status audit keseluruhan tetap parsial; belum ada dokumen yang dinyatakan selesai hanya berdasarkan penyuntingan sebagian.
