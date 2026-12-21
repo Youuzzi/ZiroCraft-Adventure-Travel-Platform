@@ -4,11 +4,12 @@ import { DepartureManagementController } from './departure-management.controller
 import { DepartureManagementService } from './departure-management.service.js';
 import { DeparturePublicController } from './departure-public.controller.js';
 import { DeparturePublicService } from './departure-public.service.js';
+import { CapacityAllocationService } from './capacity-allocation.service.js';
 
 @Module({
   imports: [IdentityAccessModule],
   controllers: [DepartureManagementController, DeparturePublicController],
-  providers: [DepartureManagementService, DeparturePublicService],
-  exports: [DeparturePublicService],
+  providers: [DepartureManagementService, DeparturePublicService, CapacityAllocationService],
+  exports: [DeparturePublicService, CapacityAllocationService],
 })
 export class SchedulingModule {}

@@ -1,0 +1,79 @@
+import { BadRequestException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import { PaymentObligationService } from './payment-obligation.service.js';
+
+const BOOKING_ID = '11111111-1111-4111-8111-111111111111';
+
+describe('PaymentObligationService', () => {
+  it('creates one aggregate DP obligation with an exact 50 percent deposit', async () => {
+    const query = vi.fn().mockResolvedValue([{ id: '22222222-2222-4222-8222-222222222222' }]);
+    const service = new PaymentObligationService();
+    const balanceDueAt = new Date('2027-01-01T00:00:00.000Z');
+
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID,
+      obligationCode: 'OBL-NUN-2026-0001',
+      currency: 'IDR',
+      amountDue: '1000000.00',
+      paymentPlan: 'DEPOSIT_AND_BALANCE',
+      depositAmount: '500000.00',
+      balanceDueAt,
+    })).resolves.toEqual({ paymentObligationId: '22222222-2222-4222-8222-222222222222' });
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]?.[0]).toContain("'UNPAID'");
+    expect(query.mock.calls[0]?.[0]).toContain('deposit_due_at');
+    expect(query.mock.calls[0]?.[1]).toBe(BOOKING_ID);
+  });
+
+  it('creates a FULL obligation without a deposit or balance deadline', async () => {
+    const query = vi.fn().mockResolvedValue([{ id: '33333333-3333-4333-8333-333333333333' }]);
+    const service = new PaymentObligationService();
+
+    await service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID,
+      obligationCode: 'OBL-NUN-2026-0002',
+      currency: 'IDR',
+      amountDue: '750000.00',
+      paymentPlan: 'FULL',
+      depositAmount: null,
+      balanceDueAt: null,
+    });
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]?.[6]).toBe(null);
+    expect(query.mock.calls[0]?.[7]).toBe(null);
+  });
+
+  it('rejects a deposit that is not exactly 50 percent before persistence', async () => {
+    const query = vi.fn();
+    const service = new PaymentObligationService();
+
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID,
+      obligationCode: 'OBL-NUN-2026-0003',
+      currency: 'IDR',
+      amountDue: '1000000.00',
+      paymentPlan: 'DEPOSIT_AND_BALANCE',
+      depositAmount: '499999.00',
+      balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('rejects a FULL plan carrying a deposit or balance deadline', async () => {
+    const query = vi.fn();
+    const service = new PaymentObligationService();
+
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID,
+      obligationCode: 'OBL-NUN-2026-0004',
+      currency: 'IDR',
+      amountDue: '1000000.00',
+      paymentPlan: 'FULL',
+      depositAmount: '1000000.00',
+      balanceDueAt: null,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(query).not.toHaveBeenCalled();
+  });
+});

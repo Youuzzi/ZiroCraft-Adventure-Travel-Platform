@@ -2901,3 +2901,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Karena itu, implementasi PiiEncryptionService AES-GCM dan perubahan spesifik D8/D9 yang dibuat pada §9.65–§9.67 ditarik kembali. File service/test dihapus dan IdentityAccessModule serta D8/D9 dikembalikan ke baseline sebelum perubahan tersebut. Tidak ada jalur yang menyimpan NIK/alamat/catatan kesehatan sebagai plaintext.
 - CI #4294 gagal pada TS1484 sebelum build selesai; CI #4295 untuk import fix dibatalkan saat penarikan ini. Tidak ada CI sukses yang diklaim untuk PII runtime.
 - Booking participant persistence/POST /public/bookings tetap diblokir sampai Owner menyetujui desain enkripsi dan key management yang sesuai keputusan keamanan. Komponen kapasitas, PaymentObligation, Outbox, serta validasi katalog dapat dimatangkan terpisah.
+
+
+### 9.69 — Verifikasi penarikan PII dan command ports lintas modul
+
+- CI #4296 SUCCESS pada exact SHA 90635a90ded97c3ec7e719f34944be40023919ea; 52 langkah lulus setelah penarikan implementasi PII yang belum disetujui. D8/D9 dan IdentityAccessModule kembali ke baseline; cookie Booking path-scoped tetap dipertahankan.
+- Menambahkan command port `CapacityAllocationService` pada Scheduling untuk reserve atomik (counter Departure + CapacityAllocation dalam satu SQL statement) dan release dengan urutan lock Departure sebelum CapacityAllocation. Open Trip memakai unit per peserta; Private Trip memakai satu unit GROUP.
+- Menambahkan `PaymentObligationService` pada Payment untuk satu kewajiban per Booking, status awal UNPAID, FULL tanpa deposit, dan DP dengan deposit tepat 50% menggunakan aritmetika integer minor units.
+- Menambahkan `OutboxService` untuk append envelope versioned/deduplicated berstatus PENDING. Tidak ada worker, provider call, atau efek eksternal di dalam transaksi.
+- Ketiga service menerima transaction executor dari Booking orchestrator; tidak membuka transaksi sendiri. BookingService/POST /public/bookings belum dibuat karena proteksi PII peserta masih memerlukan keputusan Owner.
+- Unit tests dibuat untuk reserve/release capacity, DP/FULL obligation, dan Outbox envelope. Exact-head CI berikutnya wajib memvalidasi command ports.
