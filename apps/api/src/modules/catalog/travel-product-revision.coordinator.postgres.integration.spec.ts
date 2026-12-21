@@ -563,7 +563,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const masterCoordinator = new TravelProductRevisionCoordinator(masterBuilder as never, registry, audit);
     const pricing = new CatalogPricingService(db, audit, masterCoordinator);
     const pointBefore = (await db.$queryRaw<Array<{ updated_at: string; name: string }>>`
-      SELECT to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
+      SELECT to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
     `)[0]!;
     const revisionsBefore = await db.$queryRaw<Array<{
       id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
@@ -613,8 +613,8 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const currentMasters = await db.$queryRaw<Array<{
       point_updated_at: string; addon_updated_at: string;
     }>>`
-      SELECT to_char(mp.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS point_updated_at,
-             to_char(a.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS addon_updated_at
+      SELECT to_char(mp.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS point_updated_at,
+             to_char(a.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS addon_updated_at
       FROM meeting_points mp CROSS JOIN add_ons a
       WHERE mp.id=${masterMeetingPointId}::uuid AND a.id=${masterAddOnId}::uuid
     `;
