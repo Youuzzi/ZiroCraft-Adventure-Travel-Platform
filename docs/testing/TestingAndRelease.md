@@ -307,7 +307,7 @@ Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katal
 - **Atomisitas session dan audit:** session creation dan AuditEvent mengikuti transaction boundary; kegagalan audit tidak meninggalkan session autentikasi yang tidak tercatat.
 - **Pembatasan penyalahgunaan persisten:** percobaan login lintas instance berbagi rate-limit bucket account/IP yang sama; limit dan outage mengikuti menolak tindakan jika pemeriksaan gagal policy tanpa penelusuran akun.
 
-#### MFA login challenge
+#### Tantangan MFA saat login
 - **Promosi session dengan TOTP valid:** matched TOTP pada credential aktif mempromosikan session MFA_PENDING yang sama menjadi sesi penuh; tidak membuat session kedua.
 - **Akses terbatas pada tantangan:** MFA_PENDING hanya dapat memanggil endpoint TOTP/recovery challenge yang diizinkan; Admin API biasa ditolak.
 - **TOTP tidak valid:** kode invalid atau credential tidak verified/revoked ditolak tanpa promosi session.
@@ -325,7 +325,7 @@ Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katal
 - **Konsumsi dan promosi atomik:** konsumsi code, promosi session, cookie rotation, dan AuditEvent berada pada satu transaction boundary.
 - **Konsumsi sekali pakai secara bersamaan:** dua koneksi independen yang memakai recovery code sama menghasilkan tepat satu sukses dan satu penolakan; final DB state memiliki satu consumption.
 
-#### Logout dan current-user
+#### Logout dan pengguna aktif
 - **Logout valid:** logout mencabut session aktif dan menghapus cookie; token/session lama ditolak pada request berikutnya.
 - **Session opsional/tidak valid:** logout tanpa session atau dengan cookie invalid tetap mengembalikan hasil aman dan clear-cookie; tidak membuat session atau mengungkap status session lain.
 - **Logout idempoten dan audit:** replay logout tidak menghidupkan session atau menggandakan state transition; audit mengikuti outcome contract dan tidak memuat token.
@@ -497,7 +497,7 @@ Endpoint publik harus diuji agar tidak memberikan akses ke draf/pratinjau, PII p
 - **public availability isolation:** public departure list/detail hanya mengembalikan opsi aman untuk Departure PUBLISHED dalam booking window dan tidak membocorkan Booking, participant PII, allocation internals, atau Admin fields. Availability/capacity yang ditampilkan bersifat indikatif.
 - **booking-time revalidation:** Booking mengulang validasi status, booking window, package, Meeting Point, itinerary, dan kapasitas dalam transaksi yang mengunci Departure. Availability yang stale tidak boleh menyebabkan oversell; counter dan allocation ledger commit/rollback bersama. Hubungkan dengan  race tests; closed/out-of-window Departure returns HTTP 409 `DEPARTURE_NOT_BOOKABLE`; lost capacity returns HTTP 409 `CAPACITY_UNAVAILABLE`.
 
-### 8.1 Kriteria penerimaan CMS, Team Directory, Catalog, dan Media
+### 8.1 Kriteria penerimaan CMS, Direktori Tim, Catalog, dan Media
 
 Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otorisasi, runtime CMS, katalog, pengelolaan media, dan frontend. Skenario bukan bukti bahwa executable test/runtime sudah tersedia atau telah dijalankan. Semua operasi media harus tetap mematuhi MediaAsset deletion gate dan Outbox lifecycle yang didefinisikan pada spesifikasi transaksi.
 
@@ -1738,7 +1738,7 @@ Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [Implem
 | Public checkout privacy/abuse | Server-side validation, encryption, rate limit, log redaction, idempotency, abuse tests, browser E2E. |
 
 
-### 18.6 Batas scope pengujian V1
+### 18.6 Batas cakupan pengujian V1
 
 Pengujian hanya mencakup fitur dan non-goals yang disetujui dalam [Persyaratan Produk](../product/ProductRequirements.md) dan [Aturan Bisnis](../business/BusinessRules.md). Fitur yang secara eksplisit dikecualikan dari V1 bukan release gate dan tidak boleh dimasukkan sebagai pekerjaan tersembunyi.
 
