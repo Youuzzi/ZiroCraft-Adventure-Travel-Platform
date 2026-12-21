@@ -2757,3 +2757,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI #4276 (run ID `50909507971`) gagal hanya pada lint `@typescript-eslint/no-empty-object-type` di signature query service yang menggunakan union `| {}`; migration/schema assertions telah lewat.
 - Mengganti tipe kosong dengan `Partial<PublicDepartureFilters>` dan normalisasi null yang eksplisit. Tidak ada perubahan query/aturan bisnis.
 - Exact-head CI setelah koreksi wajib dijalankan.
+
+
+### 9.50 — CI #4277 sukses untuk public Departure availability awal
+
+- CI #4277 (run ID `50909862356`) **SUCCESS** pada exact implementation head `c852daa08be2def15b5103c1d53f51ea1c1e1032`.
+- Migration/schema assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh unit/workspace tests lulus.
+- Query public availability telah lulus lint/build/unit tests. PostgreSQL integration untuk eksekusi query terhadap published snapshot dan mapping nyata ditambahkan pada langkah berikutnya; route E2E dan booking-time capacity revalidation tetap terbuka.
+- Commit integrasi ini memerlukan CI exact-head baru.
