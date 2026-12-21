@@ -883,7 +883,10 @@ export class TravelProductAdminService {
   }
 
   private async consumeIdempotency(tx: CatalogExecutor, scope: string, key: string, hash: string, reference: string) {
-    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', scope + ':' + key);
+    await tx.$queryRawUnsafe<Array<{ acquired: number }>>(
+      'WITH lock_result AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))) SELECT 1 AS acquired FROM lock_result',
+      scope + ':' + key,
+    );
     const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
       `INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference,expires_at)
        VALUES($1,$2,$3,$4::uuid,clock_timestamp()+INTERVAL '24 hours')
