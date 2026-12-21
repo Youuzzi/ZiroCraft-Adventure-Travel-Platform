@@ -1119,3 +1119,48 @@ Temuan ini memperjelas perbedaan antara persistence dan workflow:
 - Run CI #50757930566 pada source head `22ecea185441b97b23796ee5554f566401161acf` tetap menjadi bukti validasi source terakhir yang diperiksa dan hasilnya FAILURE pada TS2551 `parent.updatedAt` vs `updated_at`. Source tidak berubah sejak source head tersebut; namun status CI head terbaru tetap belum terverifikasi.
 
 Audit keterlacakan belum ditutup. Tahap yang masih harus diselesaikan sebelum daftar final: rekonsiliasi seluruh permission decorator terhadap migration/grant dan negative test; pemetaan D1–D10 terhadap service/use case serta schema constraints untuk domain Booking, Payment, Refund, Scheduling, Operations, CMS, Finance, Identity, dan Media; pemeriksaan setiap acceptance D10 terhadap test file yang benar-benar membuktikan behavior; serta klasifikasi semua temuan terhadap baseline `main` atau perubahan PR. Tidak ada perubahan D1–D10 maupun source pada tahap ini.
+
+
+### 8.31 Audit lengkap permission route terhadap role grant dan test — 2026-12-21
+
+Pemeriksaan seluruh controller aktual pada branch PR menunjukkan bahwa `PermissionsGuard` menerapkan pemeriksaan ketat: setiap permission pada decorator harus terdapat pada `request.auth.permissions`; tidak ada Owner bypass. `AuthService.authenticateSession()` mengambil permission hanya melalui join `user_roles → role_permissions → permissions`. Karena itu permission decorator tanpa permission row dan grant yang sesuai akan menghasilkan 403, termasuk untuk OWNER.
+
+#### Peta route yang memerlukan permission
+
+| Area | Permission pada controller | Grant migration saat ini | Hasil |
+|---|---|---|---|
+| CMS Page | `cms.page.*` | OWNER dan ADMIN | Ada; sesuai grant CMS awal |
+| CMS Media | `cms.media.read/upload/manage` | OWNER semua; ADMIN read/upload tanpa manage | Ada; media publication tetap Owner-only sesuai D8 |
+| CMS Team Member | `cms.team_member.*` | OWNER dan ADMIN | Ada |
+| CMS Navigation/FAQ/Gallery | `cms.navigation.*`, `cms.faq.*`, `cms.gallery.*` | OWNER dan ADMIN | Ada |
+| CMS SiteConfiguration | `cms.site_configuration.read/manage` | OWNER saja | Ada; Admin tidak otomatis memperoleh akses instalasi-wide |
+| Catalog source | `catalog.destination.*`, `catalog.experience_category.*` | OWNER dan ADMIN | Ada |
+| Catalog Product/Pricing | `catalog.product.*`, `catalog.product.media.*`, `catalog.itinerary.*`, `pricing.package.*`, `pricing.meeting_point.*`, `pricing.add_on.*` | OWNER dan ADMIN | Ada di migration Catalog/Pricing |
+| Scheduling Departure | `scheduling.departure.read` | OWNER dan ADMIN | Ada; hanya GET route yang tersedia |
+| Finance Expense | `finance.expense.read/create` | OWNER dan ADMIN | Ada |
+| Finance Expense void | `finance.expense.void` | Tidak ditemukan permission row/grant | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Finance Adjustment | `finance.adjustment.read/create` | Tidak ditemukan permission row/grant | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Finance Reconciliation | `finance.reconciliation.read/create/reverse` | Tidak ditemukan permission row/grant | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Payment Exception | `payment.exception.read/resolve` | Permission row ada, grant tidak ada | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Refund Payout Exception | `payment.refund.payout.exception.read/manage/proof.read` | Permission row ada, grant tidak ada | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Crew Profile | `crew.read`, `crew.pii.read`, `crew.manage` | Tidak ditemukan grant | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Crew Roster | `operations.crew.roster.read/manage` | Tidak ditemukan grant | Tidak dapat diakses oleh OWNER/ADMIN melalui guard |
+| Identity invitation | `identity.user.invite` | Tidak ditemukan permission row/grant | Invitation Admin routes tidak dapat diakses melalui guard |
+| Identity Role | `identity.role.read/manage` | OWNER read/manage; ADMIN read | Ada |
+
+#### Bukti pengujian dan celahnya
+
+- `catalog_source_role_permissions_behavior.sql` menguji OWNER dan ADMIN memperoleh seluruh permission Catalog/Pricing dan mencegah grant implisit Booking/Payment/Refund.
+- `cms_media_role_permissions_behavior.sql` menguji grant CMS, pembatasan `cms.media.manage` untuk Owner, serta pembatasan Finance/Payment/Booking/Scheduling yang belum disetujui.
+- `identity-lifecycle.service.integration.spec.ts` menguji role grant/revoke service dan invitation lifecycle, tetapi tidak menguji akses HTTP route melalui `PermissionsGuard` dengan permission map hasil migration.
+- `auth.service.spec.ts` menguji permission retrieval dan First Owner MFA gate; `step-up.guard.spec.ts` menguji step-up, bukan RBAC route matrix.
+- Tidak ditemukan test khusus `PermissionsGuard` atau HTTP integration matrix yang membuktikan 200/403 untuk setiap role/permission route.
+
+#### Kesimpulan RBAC
+
+1. Tidak ada bypass Owner; perilaku ini benar-benar eksplisit. Namun sejumlah route memakai permission yang belum diberi grant sehingga Owner pun terkunci. Ini bukan sekadar keterbatasan Admin.
+2. Grant OWNER/ADMIN untuk Catalog Product media management sudah ada; hal ini sesuai keputusan bahwa Admin boleh mengelola dan memublikasikan media Catalog dengan validasi serta audit. Jangan menyamakan permission Catalog media dengan `cms.media.manage` yang memang Owner-only.
+3. Finance Expense read/create sudah diberi grant, tetapi Finance Adjustment/Reconciliation/Expense void belum memiliki permission row/grant. Payment/Refund exception dan Crew/Roster memiliki permission row namun belum memiliki grant. `identity.user.invite` tidak memiliki row/grant.
+4. Jangan menambah wildcard, Owner bypass, atau grant luas. Perbaikan kelak harus berupa permission granular dan matrix eksplisit sesuai D8 dan keputusan Admin/Owner, dengan positive dan negative HTTP authorization tests.
+
+**Klasifikasi:** gap RBAC pada modul Finance, Payment Exception, Refund Payout Exception, Crew/Roster, dan Identity Invitation ada pada branch PR dan berasal dari baseline atau belum ditutup oleh PR. Ini merupakan blocker operasional. Belum ada perubahan permission, migration, controller, atau test pada tahap audit.
