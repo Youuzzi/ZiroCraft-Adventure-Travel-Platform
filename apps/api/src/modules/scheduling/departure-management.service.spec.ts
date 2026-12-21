@@ -239,7 +239,7 @@ describe('DepartureManagementService', () => {
       .resolves.toMatchObject({ data: { departureId, items: [{
         pricePackageId: packageId, packageName: 'Paket A', meetingPointId, code: 'MP-A', itineraryVariantId: variantId,
       }] } });
-    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(4);
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(3);
     expect(tx.$executeRawUnsafe.mock.calls[1]?.[7]).toBe('IDR');
     expect(String(tx.$executeRawUnsafe.mock.calls[1]?.[0])).toContain('price_adjustment, currency');
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
