@@ -1572,4 +1572,25 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
   - Controller: `6e7900547e55c9f5b23a14d90a631b0e6516a0e5`
   - Service: `4e071343da41f36de23e96d0f8f94ab6d60936a1`
   - Unit tests: `e7793c9538cd187787322b734e206038200451d8`
-- Validasi lint/build/typecheck/Rush tests dan PostgreSQL CI untuk batch inclusion wajib diperiksa pada exact head terbaru; belum diklaim lulus.
+- Validasi batch inclusion lulus pada CI #50777362527 (run #3992), exact head `a1de054e6fa92c85dba35a0443b7ebcc533e2864`: 51/51 langkah sukses, termasuk PostgreSQL migration/behavior assertions, Rush lint, build API/database dan web, runtime checks, typecheck, serta seluruh Rush tests.
+
+
+### 8.48 Implementasi awal lifecycle Admin TravelProduct — 2026-12-21
+
+- D5 menetapkan route list/create/detail/update draft TravelProduct. Sebelumnya hanya public read/projection tersedia; belum ada Admin runtime untuk mengelola identitas produk dan draft revision.
+- Ditambahkan DTO dan controller untuk:
+  - GET `/admin/catalog/travel-products` dengan filter participation type/status/search dan pagination tervalidasi.
+  - POST `/admin/catalog/travel-products` untuk membuat identitas produk dan revision draft pertama.
+  - GET `/admin/catalog/travel-products/{productId}` untuk identitas, pointer, metadata revision, destination/category IDs, dan package summaries.
+  - PUT `/admin/catalog/travel-products/{productId}/draft` untuk membuat revision draft baru dengan optimistic concurrency terhadap draft terkini atau published revision sebagai basis edit pertama.
+- Create/update memakai permission exact D8 (`catalog.product.create`/`catalog.product.update`), session, CSRF, `Idempotency-Key`, AuditEvent dalam transaksi, dan response snapshot untuk replay. Konten editorial divalidasi oleh `TravelProductSnapshotRegistry`; revision sebelumnya tidak diubah in-place dan draft lama ditandai DISCARDED saat diganti.
+- Create menginisialisasi product + revision + draft pointer dalam satu transaksi agar deferred pointer guard terpenuhi. Update mengunci product, memeriksa `expectedRevisionId`, menaikkan revision number, lalu memindahkan pointer secara atomik. Published pointer/status tetap dipertahankan ketika draft baru dibuat.
+- Ditambahkan unit tests untuk create atomic/idempotent, edit pertama dari published revision, optimistic concurrency setup, dan validasi snapshot.
+- Perubahan:
+  - DTO: `29d4c2071cace966d26957deff67116babc6deb3`
+  - Service: `1e5b3548b7daff20d2e57af3c43a5b9273de9c14`
+  - Controller: `8fe6dddb22b675fadee13c94e7da810922e7fee6`
+  - Module registration: `3114f1a679ee28ac8ccc9fe4b9433d90d2a017ae`
+  - Unit tests: `c787f599ed68feb7e6efac8711a7997b4bc41297`
+- Cakupan belum lengkap: Preview privat full-page, builder snapshot dari relasi source, revision media association/pinning, publish gate termasuk bukti Review revision terbaru, dan unpublish belum diimplementasikan. Tidak ada perubahan skema atau D1–D10 pada batch ini.
+- CI exact-head untuk batch lifecycle ini wajib diperiksa sebelum menyatakan implementasi tervalidasi.
