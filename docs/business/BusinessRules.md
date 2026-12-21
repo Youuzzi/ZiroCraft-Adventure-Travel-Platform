@@ -301,3 +301,12 @@ Register ini hanya menjadi sumber keputusan klien, kebijakan bisnis, dan informa
 ## 13. Pengendalian perubahan keputusan
 
 Keputusan bisnis yang tercantum dalam dokumen ini merupakan baseline yang telah disetujui. Keputusan tidak boleh diubah sepihak atau ditanyakan ulang tanpa alasan baru yang nyata. Perubahan hanya dilakukan setelah persetujuan Owner, kemudian diperbarui pada bagian yang menjadi pemilik aturan ini. Status implementasi dan bukti pengerjaan tidak dicatat di sini; seluruhnya hanya dicatat pada `ImplementationProgress.md`.
+
+## Konsistensi Sumber Data dan Revision TravelProduct
+
+1. Setiap mutasi data sumber yang mengubah tampilan editorial atau penawaran publik TravelProduct harus membuat TravelProductRevision DRAFT baru dalam transaksi yang sama. Tidak boleh ada commit perubahan sumber tanpa revision yang merepresentasikan hasil gabungannya.
+2. Mutasi product-scoped (itinerary, paket/tier, inclusion/exclusion, fee/eligibility, ProductAddOn, dan asosiasi media) membuat revision baru untuk TravelProduct pemiliknya. Perubahan master MeetingPoint/AddOn bersama harus membuat revision baru untuk setiap TravelProduct yang menggunakan master tersebut.
+3. Semua produk terdampak diproses atomik. Jika satu revision gagal dibangun, validasi gagal, konflik concurrency terjadi, atau audit gagal, seluruh perubahan sumber dan revision dalam transaksi tersebut harus rollback.
+4. Revision draft sebelumnya tidak diedit. Jika masih aktif, revision tersebut menjadi DISCARDED sesuai lifecycle, kemudian revision baru menjadi current draft. Published revision dan Booking snapshot historis tidak berubah.
+5. Review hanya sah untuk revision draft yang sama. Mutasi berikutnya menghasilkan revision ID baru sehingga Review lama tidak dapat digunakan untuk Publish revision baru.
+6. Ketersediaan Departure, kapasitas, booking window, status scan media, dan delivery-revocation latch adalah state operasional/keamanan yang diperiksa terpisah; bukan perubahan konten produk yang otomatis membuat revision baru.
