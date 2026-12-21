@@ -427,8 +427,8 @@ TeamMemberProfileRevisionMedia menerima hanya asset CMS_CONTENT dari database in
 
 #### 3.2 Page lifecycle
 
-Owner status: DRAFT, PUBLISHED, UNPUBLISHED.  
-Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
+Status pemilik data: DRAFT, PUBLISHED, UNPUBLISHED.  
+Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
 
 Aturan:
 - Page baru membuat satu Page dan satu PageRevision(DRAFT) dalam satu transaksi.
@@ -544,7 +544,7 @@ alt_text wajib untuk image yang menyampaikan informasi; dekoratif boleh mengguna
 
 ### 5. Application module structure
 
-Target NestJS modules:
+Modul NestJS yang menjadi sasaran:
 
     media/
       media.module.ts
@@ -1003,7 +1003,7 @@ Sebelum binary asli yang dipin dihapus, alur Finance target harus:
 5. Mempertahankan MediaAsset metadata tombstone serta seluruh FK pada Finance source rows.
 6. Menghapus hanya exact original object version setelah second hold/dependency check.
 
-Finance archive dan typed source map merupakan target additive yang memerlukan schema, runtime, policy, approval, dan acceptance tersendiri. Sampai seluruh prasyarat itu disepakati dan dipenuhi, Finance proof tetap no-action/quarantine dan tidak boleh dihapus oleh MediaCleanupWorker. Durasi dan dasar hukum retensi ditetapkan NUN/legal owner, bukan engineering.
+Pengarsipan Finance dan peta sumber bertipe merupakan sasaran penambahan yang memerlukan skema, runtime, kebijakan, persetujuan, dan kriteria penerimaan tersendiri. Sampai seluruh prasyarat itu disepakati dan dipenuhi, Finance proof tetap no-action/quarantine dan tidak boleh dihapus oleh MediaCleanupWorker. Durasi dan dasar hukum retensi ditetapkan NUN/legal owner, bukan engineering.
 
 
 ### 12. Persyaratan keamanan dan privasi
@@ -1050,7 +1050,7 @@ Urutan berikut hanya berlaku untuk target generic Booking/Participant retention,
 8. Aktifkan penghapusan objek asli hanya melalui persetujuan terpisah setelah verifikasi arsip, pengujian race Legal Hold, simulasi pemulihan pada titik pemisahan proses, serta bukti penghapusan/ketiadaan objek versi yang tepat dari provider. Tetapkan penanda `delete-start` yang tidak dapat dibatalkan hanya setelah pemeriksaan akhir database dan tepat sebelum I/O eksternal.
 9. After each stage, reconcile DB rows against object storage and Outbox states, record migration/artifact/commit/operator/outcome, and preserve quarantine on ambiguity.
 
-A schema migration passing on an empty CI database does not prove populated-client safety. Rollback is forward recovery: never clear a committed asset deletion latch, delete a verified archive, detach Finance source FKs, or remove MediaAsset tombstones to restore an earlier application version.
+Migrasi skema yang berhasil pada basis data CI kosong tidak membuktikan keamanan untuk basis data klien yang sudah berisi data. Pemulihan setelah perubahan dilakukan dengan perbaikan maju: jangan pernah menghapus penanda penguncian penghapusan aset yang sudah tersimpan, menghapus arsip terverifikasi, melepaskan FK sumber Finance, atau menghapus tombstone MediaAsset hanya untuk mengembalikan versi aplikasi sebelumnya.
 
 ### 14. Preflight operasional dan bukti aktivasi
 
@@ -1399,7 +1399,7 @@ Role `media_delivery_manager`, `media_public_delivery`, dan `media_cleanup_worke
 
 Backup & Recovery melindungi ketersediaan data dan memungkinkan satu instalasi dipulihkan setelah kehilangan server, kerusakan database, kegagalan media storage, kesalahan operator, atau insiden keamanan.
 
-Target desain V1 mencakup backup terjadwal, salinan off-site, verifikasi backup, manual export melalui Admin CMS, serta restore terkendali dengan pemeriksaan pasca-restore. Setiap kemampuan harus dibuktikan sesuai acceptance dan deployment gate; status implementasi aktual dicatat hanya pada Implementation Progress. V1 **tidak membangun Recovery Control Journal (RCJ) independen** dan tidak mengklaim dapat merekonstruksi otomatis seluruh perubahan keamanan yang terjadi setelah titik backup.
+Sasaran desain V1 mencakup pencadangan terjadwal, salinan off-site, verifikasi backup, manual export melalui Admin CMS, serta restore terkendali dengan pemeriksaan pasca-restore. Setiap kemampuan harus dibuktikan sesuai acceptance dan deployment gate; status implementasi aktual dicatat hanya pada Implementation Progress. V1 **tidak membangun Recovery Control Journal (RCJ) independen** dan tidak mengklaim dapat merekonstruksi otomatis seluruh perubahan keamanan yang terjadi setelah titik backup.
 
 Backup bukan audit log, bukan arsip permanen untuk data yang telah dihapus, dan bukan pengganti kebijakan retensi/legal hold.
 
