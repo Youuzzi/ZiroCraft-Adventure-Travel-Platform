@@ -1739,3 +1739,15 @@ Pemeriksaan D3 dilanjutkan pada bagian Payment, Operations/Kru, Finance, Notific
 Perubahan D3 lanjutan: `88437048d7166770e13e4d1a202652e1a60dba0a`. Pemeriksaan tambahan dilakukan terhadap hasil penggantian untuk memastikan istilah yang diterjemahkan tidak masuk ke identifier/kode yang harus tetap persis.
 
 D3 tetap **belum selesai**: dokumen perlu ditinjau kembali secara menyeluruh untuk menemukan kalimat yang masih bercampur bahasa, menyederhanakan kalimat yang terlalu padat, dan memeriksa konsistensi istilah di seluruh bagian. Tidak ada perubahan keputusan atau kontrak domain.
+
+
+## Catatan audit bahasa dokumentasi — tahap 4 (21 Desember 2026)
+
+Pemeriksaan D4 dimulai pada konvensi umum, Identity & Access, CMS/Media/Katalog, Payment/Refund/Finance, serta uraian migrasi dan bukti audit. Judul dokumen diselaraskan menjadi **Skema Basis Data dan Kamus Data PostgreSQL**. Paragraf temuan audit yang sebelumnya berbahasa Inggris telah diterjemahkan. Istilah penjelas seperti penyewaan peralatan, penyewaan armada/kendaraan, fasilitas yang termasuk dalam paket, pemeriksaan awal, media revisi publik, dan pemeriksaan sebelum publikasi juga dirapikan.
+
+Perubahan D4:
+- `3eccecc650243516ed0b842a2bdfe1d57bce17df`
+- `7ee35ce014c15fa660ae6a7370697bec65ee9949` (pemulihan nama field teknis yang sempat ikut terkena penggantian istilah)
+- `1052272f89b284d16079d35106367f916d7077ce`
+
+Pemeriksaan D4 masih berlangsung. Karena dokumen berisi banyak tabel dan uraian historis, seluruh kolom, catatan migrasi, indeks, constraint, nama field, dan contoh SQL harus diperiksa agar perapian bahasa tidak mengubah identifier atau kontrak skema. D4 belum dinyatakan selesai.
