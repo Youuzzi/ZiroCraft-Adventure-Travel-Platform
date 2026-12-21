@@ -431,7 +431,7 @@ Keputusan skema:
 - Kontrak schema checkout dan identitas peserta memuat field peserta, attestation Booker tingkat Booking, dan binding slot checkout persisten. Model tidak menyediakan tabel token participant-intake, artefak upload KTP, atau guard KTP-specific pada NUN V1; detail fisik dan migration berada pada [Skema Basis Data](../database/DatabaseSchema.md).
 - Tidak ada temporary upload atau RestrictedEvidenceRecord KTP pada V1. NIK dikirim sebagai string, divalidasi 16 digit, dienkripsi, dan dilindungi sebagai PII. Lihat [Kontrak Data Identitas dan Checkout](../security/SecuritySpecification.md).
 
-### 3. Private Trip Request dan Offer — Legacy/deferred, bukan V1
+### 3. Private Trip Request dan Offer — warisan/ditunda, bukan V1
 
  > **Batas NUN V1:** endpoint Request/Offer pada bagian ini merupakan kontrak warisan/tertunda dan tidak diaktifkan untuk jalur Private Trip V1. Produk Private Trip yang diterbitkan di katalog dipesan langsung melalui Booking publik menggunakan paket/tier harga per peserta. Permintaan perjalanan khusus di luar katalog ditangani langsung oleh NUN di luar sistem; tidak membuat Request/Offer/Booking melalui alur ini. Seluruh tabel route, payload, grant, dan invariant di bawah dipertahankan hanya sebagai referensi historis penyimpanan/kontrak; endpoint tersebut bukan route aktif, bukan kriteria penerimaan V1, dan tidak boleh diimplementasikan untuk alur pelanggan NUN V1.
 
@@ -841,7 +841,7 @@ Team Directory menggunakan CMS Page template tetap `TEAM_DIRECTORY`. Frontend me
 
 `contentSnapshot` mengikuti allowlist field pada Spesifikasi Modul Profil Tim dan Pemandu: `displayName`, `roleLabel`, `biography`, `experienceLabel`, `experienceStartYear`, `tripCount`, `ratingValue`, `reviewCount`, `specialties[]`, dan `credentials[]`. Media hanya berasal dari `TeamMemberProfileRevisionMedia`; `sortOrder` direktori hanya berada pada aggregate. Nilai statistik/rating editorial, bukan agregasi Booking/Review. Publish draft mengaktifkan aggregate dan mengganti published pointer; publish atas published pointer yang sama mengaktifkan kembali aggregate INACTIVE tanpa revision baru; unpublish mengubah status aggregate ke INACTIVE tetapi mempertahankan published pointer; archive bersifat terminal pada V1. Endpoint detail publik mengembalikan `cta: { label, whatsappUrl }` yang dibentuk server dari `contact.whatsappNumber` pada published revision SiteConfiguration `PRIMARY` (bukan source/draft SiteConfiguration); nomor E.164 dikonversi ke digit internasional untuk path `wa.me` dan template NUN yang menyebut **nama anggota tim saja** dari revision terpilih (tanpa `roleLabel`). Jika tidak ada SiteConfiguration published atau kontak resmi belum dikonfigurasi, `cta` bernilai null; ketiadaan CTA tidak menghalangi pembacaan profil. Frontend hanya merender URL tersebut dan tidak menyusun ulang nomor/pesan; tautan tidak membuat Booking atau PrivateTripRequest.
 
-#### 2.6 Public CMS response DTO projections
+#### 2.6 Proyeksi DTO respons CMS publik
 
 Semua response mengikuti envelope standar API V1: single resource menggunakan `data` + `meta.requestId`; collection menggunakan `data` array + `meta.page`, `pageSize`, `totalItems`, `totalPages`, dan `requestId`. DTO berikut adalah allowlist publik, bukan serialisasi langsung Prisma model.
 
@@ -1329,7 +1329,7 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 
 Skenario penerimaan, cakupan pengujian penolakan otorisasi, kelengkapan OpenAPI, dan gerbang rilis CMS/Catalog/Scheduling ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). Implementasi/runtime MediaAsset lifecycle, deletion reservation, tombstone, scanner, variant, dan provider/environment activation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Bagian ini menjadi sumber route, DTO, permission, dan perilaku API; checklist readiness dan lifecycle worker dimiliki dokumen yang sesuai.
 
-## Operations, Finance, Outbox, dan Audit
+## Operasional, Finance, Outbox, dan Audit
 
 > **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
 
@@ -1559,7 +1559,7 @@ Route di bawah mendefinisikan target API setelah [Skema Basis Data](../database/
 
 Policy dan Legal Hold hanya dapat diubah oleh Admin dengan permission serta step-up yang sesuai. Tidak ada endpoint untuk mengirim due date/assignment action dari client, menjalankan worker, memaksa completion, atau menghapus data secara langsung. Legal Hold yang aktif/ambigu menghentikan tindakan destruktif; detail lock order, claim/lease, worker, Outbox, retry, dan propagation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Field target, typed FK, duration unit, dan migration dependency dimiliki [Skema Basis Data](../database/DatabaseSchema.md). Kebijakan durasi/legal basis dimiliki [Aturan Bisnis](../business/BusinessRules.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md); tidak ada default universal retention duration dan engineering tidak boleh mengarang legal basis/durasi. Generic Booking/Participant retention serta Finance archive tetap future target, bukan release gate NUN V1.
 
-### 9. Permission dan authorization
+### 9. Permission dan otorisasi
 
 Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Tabel route pada dokumen ini hanya memetakan capability ke endpoint; tabel ini tidak membuat katalog permission kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Skema Basis Data](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
 
@@ -1582,6 +1582,6 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 | `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
 | `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
 
-### 11. Acceptance dan release evidence
+### 11. Penerimaan dan bukti rilis
 
 Skenario penerimaan, ketergantungan, risiko tersisa, dan gerbang produksi Operations/Finance/Outbox ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Skema Basis Data](../database/DatabaseSchema.md). Status runtime per route, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`.
