@@ -255,6 +255,263 @@ export class DepartureManagementService {
     return { data: rows };
   }
 
+
+  async update(
+    id: string,
+    input: UpdateDepartureDto,
+    idempotencyKey: string | undefined,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<{ data: DepartureSummary }> {
+    if (!uuidPattern.test(id)) throw new BadRequestException({ code: 'SCHEDULING_DEPARTURE_ID_INVALID' });
+    const key = idempotencyKey?.trim();
+    if (!key || key.length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
+    if (!Number.isFinite(expectedUpdatedAt.getTime())) {
+      throw new BadRequestException({ code: 'DEPARTURE_EXPECTED_UPDATED_AT_INVALID' });
+    }
+    if (input.startsAt === undefined && input.endsAt === undefined
+      && input.bookingOpensAt === undefined && input.bookingClosesAt === undefined
+      && input.capacityTotal === undefined && input.status === undefined) {
+      throw new BadRequestException({ code: 'DEPARTURE_UPDATE_EMPTY' });
+    }
+
+    const normalized = {
+      departureId: id,
+      expectedUpdatedAt: expectedUpdatedAt.toISOString(),
+      startsAt: input.startsAt ?? null,
+      endsAt: input.endsAt ?? null,
+      bookingOpensAt: input.bookingOpensAt ?? null,
+      bookingClosesAt: input.bookingClosesAt ?? null,
+      capacityTotal: input.capacityTotal ?? null,
+      status: input.status ?? null,
+    };
+    const requestHash = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
+    const scope = `scheduling.departure.update:${actor}:${id}`;
+    const idempotencyRecordId = randomUUID();
+
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe<Array<{ acquired: number }>>(
+        'WITH lock_result AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))) SELECT 1 AS acquired FROM lock_result',
+        `${scope}:${key}`,
+      );
+      const insertedKey = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `INSERT INTO idempotency_records
+           (id, scope, idempotency_key, request_hash, response_reference, expires_at)
+         VALUES ($1::uuid, $2, $3, $4, $5::uuid, clock_timestamp() + INTERVAL '24 hours')
+         ON CONFLICT (scope, idempotency_key) DO NOTHING
+         RETURNING id`,
+        idempotencyRecordId, scope, key, requestHash, id,
+      );
+      if (!insertedKey[0]) {
+        const previous = await tx.$queryRawUnsafe<Array<{
+          request_hash: string; expired: boolean; response_snapshot: unknown | null;
+        }>>(
+          `SELECT request_hash, expires_at <= clock_timestamp() AS expired, response_snapshot
+           FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2`,
+          scope, key,
+        );
+        if (!previous[0] || previous[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
+        if (previous[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+        if (previous[0].response_snapshot === null) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+        return previous[0].response_snapshot as { data: DepartureSummary };
+      }
+
+      const currentRows = await tx.$queryRawUnsafe<Array<{
+        id: string; travelProductId: string; pricePackageId: string | null;
+        productSlug: string; productTitle: string; packageName: string | null;
+        startsAt: Date; endsAt: Date; bookingOpensAt: Date; bookingClosesAt: Date;
+        status: string; capacityUnit: string; capacityTotal: number; capacityAllocated: number; updatedAt: Date;
+      }>>(
+        `SELECT departure.id,
+                departure.travel_product_id AS "travelProductId",
+                departure.price_package_id AS "pricePackageId",
+                product.slug AS "productSlug",
+                COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS "productTitle",
+                price_package.name AS "packageName",
+                departure.starts_at AS "startsAt",
+                departure.ends_at AS "endsAt",
+                departure.booking_opens_at AS "bookingOpensAt",
+                departure.booking_closes_at AS "bookingClosesAt",
+                departure.status,
+                departure.capacity_unit AS "capacityUnit",
+                departure.capacity_total AS "capacityTotal",
+                departure.capacity_allocated AS "capacityAllocated",
+                departure.updated_at AS "updatedAt"
+         FROM departures departure
+         INNER JOIN travel_products product ON product.id = departure.travel_product_id
+         LEFT JOIN travel_product_revisions revision
+           ON revision.id = product.published_revision_id
+          AND revision.travel_product_id = product.id
+          AND revision.publication_state = 'PUBLISHED'
+         LEFT JOIN price_packages price_package ON price_package.id = departure.price_package_id
+         WHERE departure.id = $1::uuid
+         FOR UPDATE OF departure`,
+        id,
+      );
+      const current = currentRows[0];
+      if (!current) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
+      if (new Date(current.updatedAt).getTime() !== expectedUpdatedAt.getTime()) {
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      if (current.status !== 'DRAFT' && current.status !== 'PUBLISHED') {
+        throw new ConflictException({ code: 'DEPARTURE_TERMINAL' });
+      }
+
+      const allocationRows = await tx.$queryRawUnsafe<Array<{
+        activeAllocationCount: number; allocatedUnits: number;
+      }>>(
+        `SELECT COUNT(*)::int AS "activeAllocationCount",
+                COALESCE(SUM(capacity_units), 0)::int AS "allocatedUnits"
+         FROM capacity_allocations
+         WHERE departure_id = $1::uuid AND status = 'ACTIVE'`,
+        id,
+      );
+      const allocation = allocationRows[0] ?? { activeAllocationCount: 0, allocatedUnits: 0 };
+      if (allocation.allocatedUnits !== current.capacityAllocated) {
+        throw new ConflictException({ code: 'CAPACITY_RECONCILIATION_REQUIRED' });
+      }
+
+      const startsAt = input.startsAt ? new Date(input.startsAt) : current.startsAt;
+      const endsAt = input.endsAt ? new Date(input.endsAt) : current.endsAt;
+      const bookingOpensAt = input.bookingOpensAt ? new Date(input.bookingOpensAt) : current.bookingOpensAt;
+      const bookingClosesAt = input.bookingClosesAt ? new Date(input.bookingClosesAt) : current.bookingClosesAt;
+      if (![startsAt, endsAt, bookingOpensAt, bookingClosesAt].every(value => Number.isFinite(value.getTime()))
+        || endsAt.getTime() <= startsAt.getTime()
+        || bookingOpensAt.getTime() >= bookingClosesAt.getTime()
+        || bookingClosesAt.getTime() > startsAt.getTime()) {
+        throw new BadRequestException({ code: 'DEPARTURE_SCHEDULE_INVALID' });
+      }
+      const scheduleChanged = startsAt.getTime() !== new Date(current.startsAt).getTime()
+        || endsAt.getTime() !== new Date(current.endsAt).getTime()
+        || bookingOpensAt.getTime() !== new Date(current.bookingOpensAt).getTime()
+        || bookingClosesAt.getTime() !== new Date(current.bookingClosesAt).getTime();
+      if (scheduleChanged && allocation.activeAllocationCount > 0) {
+        throw new ConflictException({ code: 'DEPARTURE_HAS_ACTIVE_ALLOCATIONS' });
+      }
+
+      const capacityTotal = input.capacityTotal ?? current.capacityTotal;
+      if (!Number.isInteger(capacityTotal) || capacityTotal < 1) {
+        throw new BadRequestException({ code: 'DEPARTURE_CAPACITY_INVALID' });
+      }
+      if (capacityTotal < allocation.allocatedUnits) {
+        throw new ConflictException({ code: 'CAPACITY_REDUCTION_BELOW_ALLOCATION' });
+      }
+
+      let status = current.status;
+      if (input.status === 'PUBLISHED') {
+        if (current.status !== 'DRAFT') throw new ConflictException({ code: 'DEPARTURE_TRANSITION_INVALID' });
+        const products = await tx.$queryRawUnsafe<Array<{
+          participationType: string; status: string; publicationState: string | null;
+        }>>(
+          `SELECT product.participation_type AS "participationType",
+                  product.status,
+                  revision.publication_state AS "publicationState"
+           FROM travel_products product
+           LEFT JOIN travel_product_revisions revision
+             ON revision.id = product.published_revision_id
+            AND revision.travel_product_id = product.id
+           WHERE product.id = $1::uuid
+           FOR SHARE OF product`,
+          current.travelProductId,
+        );
+        const product = products[0];
+        const expectedCapacityUnit = product?.participationType === 'OPEN_TRIP'
+          ? 'PARTICIPANT'
+          : product?.participationType === 'PRIVATE_TRIP' ? 'GROUP' : null;
+        if (!product || product.status !== 'PUBLISHED' || product.publicationState !== 'PUBLISHED') {
+          throw new ConflictException({ code: 'TRAVEL_PRODUCT_NOT_PUBLISHED' });
+        }
+        if (!expectedCapacityUnit || current.capacityUnit !== expectedCapacityUnit) {
+          throw new ConflictException({ code: 'DEPARTURE_CAPACITY_UNIT_INVALID' });
+        }
+        if (current.pricePackageId) {
+          const packages = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+            `SELECT package.id
+             FROM price_packages package
+             WHERE package.id = $1::uuid
+               AND package.travel_product_id = $2::uuid
+               AND package.is_active = TRUE
+               AND package.is_public = TRUE
+               AND package.valid_from <= $3::timestamptz
+               AND (package.valid_until IS NULL OR package.valid_until >= $4::timestamptz)
+               AND EXISTS (SELECT 1 FROM price_package_tiers tier WHERE tier.price_package_id = package.id)
+             FOR SHARE OF package`,
+            current.pricePackageId, current.travelProductId, bookingOpensAt.toISOString(), startsAt.toISOString(),
+          );
+          if (!packages[0]) throw new ConflictException({ code: 'PACKAGE_NOT_BOOKABLE' });
+        } else {
+          const packages = await tx.$queryRawUnsafe<Array<{ hasBookablePackage: boolean }>>(
+            `SELECT EXISTS (
+               SELECT 1 FROM price_packages package
+               WHERE package.travel_product_id = $1::uuid
+                 AND package.is_active = TRUE
+                 AND package.is_public = TRUE
+                 AND package.valid_from <= $2::timestamptz
+                 AND (package.valid_until IS NULL OR package.valid_until >= $3::timestamptz)
+                 AND EXISTS (SELECT 1 FROM price_package_tiers tier WHERE tier.price_package_id = package.id)
+             ) AS "hasBookablePackage"`,
+            current.travelProductId, bookingOpensAt.toISOString(), startsAt.toISOString(),
+          );
+          if (!packages[0]?.hasBookablePackage) throw new ConflictException({ code: 'PACKAGE_NOT_BOOKABLE' });
+        }
+        status = 'PUBLISHED';
+      }
+
+      const rows = await tx.$queryRawUnsafe<Array<{
+        id: string; departureReference: string; travelProductId: string; pricePackageId: string | null;
+        startsAt: Date; endsAt: Date; bookingOpensAt: Date; bookingClosesAt: Date; status: string;
+        capacityUnit: string; capacityTotal: number; capacityAllocated: number; updatedAt: Date;
+      }>>(
+        `UPDATE departures
+         SET starts_at = $1::timestamptz,
+             ends_at = $2::timestamptz,
+             booking_opens_at = $3::timestamptz,
+             booking_closes_at = $4::timestamptz,
+             capacity_total = $5,
+             status = $6,
+             updated_at = date_trunc('milliseconds', clock_timestamp())
+         WHERE id = $7::uuid
+         RETURNING id, departure_reference AS "departureReference",
+           travel_product_id AS "travelProductId", price_package_id AS "pricePackageId",
+           starts_at AS "startsAt", ends_at AS "endsAt",
+           booking_opens_at AS "bookingOpensAt", booking_closes_at AS "bookingClosesAt",
+           status, capacity_unit AS "capacityUnit", capacity_total AS "capacityTotal",
+           capacity_allocated AS "capacityAllocated", updated_at AS "updatedAt"`,
+        startsAt.toISOString(), endsAt.toISOString(), bookingOpensAt.toISOString(),
+        bookingClosesAt.toISOString(), capacityTotal, status, id,
+      );
+      if (!rows[0]) throw new ConflictException({ code: 'DEPARTURE_UPDATE_FAILED' });
+      const row = rows[0];
+      const response = {
+        data: {
+          ...row,
+          productSlug: current.productSlug,
+          productTitle: current.productTitle,
+          packageName: current.packageName,
+          capacityAvailable: row.capacityTotal - row.capacityAllocated,
+        } satisfies DepartureSummary,
+      };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'SCHEDULING_DEPARTURE_UPDATED',
+        entityType: 'DEPARTURE', entityId: row.id, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: {
+          fromStatus: current.status, toStatus: status,
+          fromCapacityTotal: current.capacityTotal, toCapacityTotal: capacityTotal,
+          activeAllocationCount: allocation.activeAllocationCount,
+          scheduleChanged,
+        },
+      });
+      const saved = await tx.$executeRawUnsafe(
+        'UPDATE idempotency_records SET response_snapshot = $1::jsonb WHERE scope = $2 AND idempotency_key = $3 AND response_snapshot IS NULL',
+        JSON.stringify(response), scope, key,
+      );
+      if (saved !== 1) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+      return response;
+    });
+  }
+
   async get(id: string): Promise<{ data: DepartureDetail }> {
     if (!uuidPattern.test(id)) throw new BadRequestException({ code: 'SCHEDULING_DEPARTURE_ID_INVALID' });
     const rows = await this.prisma.$queryRawUnsafe<DepartureDetail[]>(

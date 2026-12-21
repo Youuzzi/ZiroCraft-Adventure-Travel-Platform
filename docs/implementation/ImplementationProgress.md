@@ -2648,3 +2648,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Query detail tidak membaca BookingParticipant atau kolom PII. Test unit memeriksa mapping/summary dan memastikan query tidak memproyeksikan data peserta atau identitas.
 - Endpoint ini belum memiliki PostgreSQL integration test/API guard E2E; statusnya implemented + unit-tested, belum diterima sebagai complete.
 - Berikutnya: PUT Departure update dengan expectedUpdatedAt, status transition allowlist, capacity reduction guard, lock Departure, dan audit. Setelah itu mapping MeetingPoint/itinerary dan public availability.
+
+
+### 9.37 — CI #4259 berhasil dan Departure update lifecycle
+
+- CI #4259 (run ID `50901961187`) **SUCCESS** pada exact head `483ba3f11216952d7d0b0d251f5fea65af478ded`. Admin Departure detail dan safe projection telah lolos lint, build, typecheck, dan test workspace.
+- Menambahkan `PUT /admin/scheduling/departures/{id}` dengan permission `scheduling.departure.update`, CSRF, `Idempotency-Key`, `expectedUpdatedAt`, row lock Departure, AuditEvent, dan response snapshot dalam transaksi yang sama.
+- PUT hanya mengizinkan DRAFT→PUBLISHED; cancellation terpisah dan ABORTED/COMPLETED tetap dimiliki lifecycle TripExecution. Publish memvalidasi TravelProduct published revision, package publik/aktif/valid + tier, jadwal, serta kecocokan capacity unit; itinerary mapping tidak menjadi publish gate sesuai D10.
+- Perubahan jadwal ditolak jika ada allocation ACTIVE. Capacity reduction tidak boleh di bawah unit allocation ACTIVE; counter/ledger drift menolak update dan memerlukan controlled reconciliation. Semua validasi dilakukan setelah lock Departure.
+- D5 dan D10 diperbarui untuk kontrak error dan acceptance optimistic update, schedule lock, capacity guard, serta publish eligibility. Unit tests menutup update normal dan capacity reduction guard.
+- CI exact-head untuk batch ini menunggu. PostgreSQL integration tests untuk update/publish, route authorization E2E, mapping, availability, allocation, dan cancellation masih terbuka.

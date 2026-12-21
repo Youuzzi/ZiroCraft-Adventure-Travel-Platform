@@ -12,6 +12,72 @@ describe('DepartureManagementService', () => {
     service = new DepartureManagementService(prisma as never, audit as never);
   });
 
+  it('updates a draft Departure atomically with optimistic concurrency, audit and idempotency snapshot', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const actor = '22222222-2222-4222-8222-222222222222';
+    const currentUpdatedAt = new Date('2026-12-22T00:00:00.000Z');
+    const updatedAt = new Date('2026-12-22T00:01:00.000Z');
+    const current = {
+      id, travelProductId: '33333333-3333-4333-8333-333333333333', pricePackageId: null,
+      productSlug: 'trip-a', productTitle: 'Trip A', packageName: null,
+      startsAt: new Date('2027-01-10T00:00:00.000Z'), endsAt: new Date('2027-01-11T00:00:00.000Z'),
+      bookingOpensAt: new Date('2026-12-22T00:00:00.000Z'), bookingClosesAt: new Date('2027-01-09T00:00:00.000Z'),
+      status: 'DRAFT', capacityUnit: 'PARTICIPANT', capacityTotal: 12, capacityAllocated: 0, updatedAt: currentUpdatedAt,
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ acquired: 1 }])
+        .mockResolvedValueOnce([{ id: 'idem-1' }])
+        .mockResolvedValueOnce([current])
+        .mockResolvedValueOnce([{ activeAllocationCount: 0, allocatedUnits: 0 }])
+        .mockResolvedValueOnce([{
+          id, departureReference: 'DEP-001', travelProductId: current.travelProductId, pricePackageId: null,
+          startsAt: current.startsAt, endsAt: current.endsAt, bookingOpensAt: current.bookingOpensAt,
+          bookingClosesAt: current.bookingClosesAt, status: 'DRAFT', capacityUnit: 'PARTICIPANT',
+          capacityTotal: 15, capacityAllocated: 0, updatedAt,
+        }]),
+      $executeRawUnsafe: vi.fn().mockResolvedValue(1),
+    };
+    prisma.$transaction.mockImplementation(async (work: (value: typeof tx) => unknown) => work(tx));
+    await expect(service.update(id, {
+      expectedUpdatedAt: currentUpdatedAt.toISOString(), capacityTotal: 15,
+    }, 'departure-update-1', actor, { requestId: 'request-update-1' })).resolves.toMatchObject({
+      data: { id, capacityTotal: 15, capacityAvailable: 15, status: 'DRAFT' },
+    });
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'SCHEDULING_DEPARTURE_UPDATED', entityType: 'DEPARTURE',
+    }));
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledOnce();
+  });
+
+  it('rejects capacity reduction below active allocation without updating or auditing', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ acquired: 1 }])
+        .mockResolvedValueOnce([{ id: 'idem-1' }])
+        .mockResolvedValueOnce([{
+          id, travelProductId: '33333333-3333-4333-8333-333333333333', pricePackageId: null,
+          productSlug: 'trip-a', productTitle: 'Trip A', packageName: null,
+          startsAt: new Date('2027-01-10T00:00:00.000Z'), endsAt: new Date('2027-01-11T00:00:00.000Z'),
+          bookingOpensAt: new Date('2026-12-22T00:00:00.000Z'), bookingClosesAt: new Date('2027-01-09T00:00:00.000Z'),
+          status: 'PUBLISHED', capacityUnit: 'PARTICIPANT', capacityTotal: 12, capacityAllocated: 5,
+          updatedAt: new Date('2026-12-22T00:00:00.000Z'),
+        }])
+        .mockResolvedValueOnce([{ activeAllocationCount: 2, allocatedUnits: 5 }]),
+      $executeRawUnsafe: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (work: (value: typeof tx) => unknown) => work(tx));
+    await expect(service.update(id, {
+      expectedUpdatedAt: '2026-12-22T00:00:00.000Z', capacityTotal: 4,
+    }, 'departure-update-2', '22222222-2222-4222-8222-222222222222', {
+      requestId: 'request-update-2',
+    })).rejects.toMatchObject({ response: { code: 'CAPACITY_REDUCTION_BELOW_ALLOCATION' } });
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
+  });
+
   it('returns safe Departure detail with MeetingPoint mappings and aggregate capacity only', async () => {
     const id = '11111111-1111-4111-8111-111111111111';
     const detail = {

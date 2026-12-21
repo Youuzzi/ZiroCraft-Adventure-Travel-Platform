@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Header, Headers, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateDepartureDto } from './create-departure.dto.js';
+import { UpdateDepartureDto } from './update-departure.dto.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
@@ -26,6 +27,20 @@ export class DepartureManagementController {
     @Req() request: ApiRequest,
   ) {
     return this.departures.create(body, key, user.userId, auditRequestContext(request));
+  }
+
+  @Put(':id')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('scheduling.departure.update')
+  update(
+    @Param('id') id: string,
+    @Body() body: UpdateDepartureDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.departures.update(id, body, key, user.userId, auditRequestContext(request));
   }
 
   @Get(':id')
