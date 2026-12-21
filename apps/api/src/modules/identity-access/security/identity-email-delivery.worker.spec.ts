@@ -98,4 +98,33 @@ describe('IdentityEmailDeliveryWorker lease fencing', () => {
     expect(transactionExecute).toHaveBeenCalledTimes(1);
     expect(transactionExecute.mock.calls[0]?.[0].join(' ')).toContain('lease_until > NOW()');
   });
+
+  it('rolls back completion when the notification delivery row is no longer PROCESSING', async () => {
+    const transactionExecute = vi.fn()
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(0);
+    const prisma = {
+      $queryRaw: vi.fn()
+        .mockResolvedValueOnce([claimedMessage()])
+        .mockResolvedValueOnce([{ id: '00000000-0000-4000-8000-000000000003' }])
+        .mockResolvedValueOnce([{ id: 'active-token' }])
+        .mockResolvedValueOnce([]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+      $transaction: vi.fn(async (callback: (tx: { $executeRaw: typeof transactionExecute }) => Promise<unknown>) =>
+        callback({ $executeRaw: transactionExecute })),
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: 'provider-reference' }), { status: 200 }),
+    ));
+    const worker = createWorker(prisma);
+
+    await worker['processBatch']();
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(transactionExecute).toHaveBeenCalledTimes(3);
+    expect(transactionExecute.mock.calls[0]?.[0].join(' ')).toContain("SET status = 'PROCESSED'");
+    expect(transactionExecute.mock.calls[1]?.[0].join(' ')).toContain("SET status = 'DELIVERED'");
+    expect(transactionExecute.mock.calls[2]?.[0].join(' ')).toContain("SET status = 'RETRY_WAIT'");
+  });
 });
