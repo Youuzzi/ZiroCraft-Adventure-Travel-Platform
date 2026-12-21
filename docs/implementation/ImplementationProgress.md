@@ -1964,3 +1964,27 @@ Pemeriksaan kode pada branch PR #177 setelah penyelarasan kontrak menemukan bata
 **Implikasi:** tidak aman menambahkan satu pemanggilan revision bump sederhana ke sebagian endpoint. Implementasi harus lebih dulu membuat Catalog-owned snapshot builder/coordinator yang bisa dipanggil memakai transaction executor yang sama, mengembalikan revision baru bagi seluruh produk terdampak, dan mempertahankan relasi media revision. Seluruh mutation path yang ada kemudian dihubungkan ke coordinator; endpoint itinerary dan asosiasi media harus dilengkapi sebagai bagian dari cakupan ini. Tidak ada klaim runtime telah berubah pada tahap inventaris ini.
 
 **Repositori:** PR #177 OPEN/DRAFT, base SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; dokumentasi kontrak diselaraskan sampai commit `48df454de77bb3c4e8d26fc24016f7e3b0f03533`. CI untuk head tersebut belum muncul saat pemeriksaan; tidak ada klaim CI sukses. PR tetap tidak merge.
+
+### 8.62 — Pemetaan lengkap jalur mutasi Catalog/Pricing
+
+Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mutasi berikut yang harus dihubungkan ke Revision Coordinator. Inventaris ini melengkapi §8.61 dan menjadi daftar wajib untuk integrasi serta pengujian:
+
+| Sumber | Jalur mutasi | Produk terdampak |
+|---|---|---|
+| MeetingPoint master | `createMeetingPoint`, `updateMeetingPoint` | Create belum berdampak sebelum dipakai; update berdampak ke semua produk melalui `package_meeting_point_prices` dan `price_packages`. |
+| MeetingPoint per paket | `replacePackageMeetingPointPrices` | Satu produk pemilik `price_package_id`. |
+| AddOn master | `createAddOn`, `updateAddOn` | Create belum berdampak sebelum dipakai; update berdampak ke semua produk melalui `product_add_ons`. |
+| AddOn per produk | `replaceProductAddOns` | Produk dari `productId`. |
+| Paket | `createPackage`, `updatePackage` | Produk pemilik `price_package_id`/`travel_product_id`. |
+| Inclusion/Exclusion | `replacePackageInclusions`, `replacePackageExclusions` | Produk pemilik paket. |
+| Tier harga | `createPackageTier`, `updatePackageTier`, `deletePackageTier` | Produk pemilik paket. |
+| Eligibility AddOn | `replaceProductAddOnEligibility` | Produk dari `productId`; harus memvalidasi bahwa departure/package masih milik produk. |
+| Destination | `updateDestination` | Semua produk yang mengacu melalui `product_destinations`. Create belum berdampak sebelum dihubungkan. |
+| Experience Category | `updateExperienceCategory` | Semua produk yang mengacu melalui `product_experiences`. Create belum berdampak sebelum dihubungkan. |
+| Editorial produk | `TravelProductAdminService.updateDraft` | Satu produk; sudah membuat revision baru, tetapi perlu memakai builder yang sama agar snapshot lengkap dan konsisten. |
+| Itinerary | Belum ada endpoint/service Admin yang terdaftar | Harus dibuat; sumber `ItineraryVariant`, `ItineraryDay`, `ItineraryItem` dan seluruh mutasinya wajib terikat ke coordinator. |
+| Media produk | Belum ada endpoint asosiasi revision yang terdaftar; `CatalogMediaController` hanya menangani asset/upload/scan/visibility | Perubahan asosiasi, urutan, role, caption, alt text harus membuat revision baru dan menyalin pin asosiasi ke revision baru. Upload/scan/visibility asset sendiri tidak membuat revision konten. |
+
+**Catatan rancangan implementasi:** master MeetingPoint dan AddOn memiliki dampak lintas produk; master Destination dan ExperienceCategory juga memiliki relasi lintas produk. Coordinator harus menghitung impacted product IDs dari relasi sumber, lalu melakukan lock dalam urutan ID stabil sebelum snapshot dibangun. Package/tier/children/eligibility bersifat product-scoped. `Departure` dan status scan/delivery media tidak boleh ikut disalin sebagai data operasional ke snapshot produk; eligibility departure perlu tetap konsisten dengan kontrak validator dan perlu dipisahkan dari state ketersediaan aktual.
+
+**Urutan implementasi yang ditetapkan:** (1) snapshot builder lengkap berbasis typed source rows dan registry validator; (2) coordinator transaction-aware untuk satu atau banyak produk; (3) hubungkan seluruh mutation service di atas; (4) implementasikan itinerary dan revision-media association; (5) Preview private read-only; (6) Review gate; (7) Publish/Unpublish; (8) PostgreSQL integration tests untuk rollback, multi-product, concurrency, media pinning, dan invalidasi Review. Tidak boleh mengaktifkan Publish sebelum semua jalur mutasi terhubung.
