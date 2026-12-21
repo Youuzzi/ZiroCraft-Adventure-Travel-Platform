@@ -1785,3 +1785,14 @@ Perubahan D7:
 - `b051706d99008fea4f9fe969b4448614af48f283`
 
 Pemeriksaan hasil awal menunjukkan masih ada istilah campuran yang perlu diperhalus, terutama di bagian checkout dan pembayaran. Seluruh bagian D7 setelah bagian yang telah dibaca, lampiran, serta contoh integrasi belum selesai diperiksa. Nama route, field, enum, header, nama komponen, dan identifier teknis tetap harus dipertahankan persis. D7 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 8 (21 Desember 2026)
+
+Pemeriksaan D8 dimulai pada tujuan/batas keamanan, kepemilikan dan kepercayaan, sesi/cookie, challenge MFA, TOTP, kode pemulihan, step-up, Origin/CORS/CSRF, serta proxy tepercaya. Uraian awal telah dialihkan ke Bahasa Indonesia, termasuk byte acak aman secara kriptografis, sesi yang dicabut, aktivasi kembali, batas waktu challenge, penggunaan counter secara atomik, kode pemulihan sekali pakai, pengujian penerimaan, fallback Referer, pertahanan berlapis, dan klasifikasi route.
+
+Perubahan D8:
+- `4737f313a6d512172a1d40e14f381508d5987e03`
+- `e36bf672b9c6093d650bd3af8ac50f36439b8955` (pemulihan istilah teknis Restricted Evidence dan identifier kebijakan)
+
+D8 belum selesai. Masih terdapat kalimat yang perlu disunting agar tidak bercampur atau terdengar janggal, dan bagian-bagian selanjutnya tentang izin, PII, media, retensi, audit, serta kontrol runtime harus diperiksa. Nama permission, field, env var, guard, header, route, enum, dan identifier keamanan tidak boleh diterjemahkan atau diubah.
