@@ -2814,3 +2814,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Pemeriksaan ulang kontrak checkout menemukan narasi fisik D4 yang tertinggal dari migration `20261220120000_catalog_tier_checkout_eligibility`: source Booking V1 Open Trip dan Private Trip katalog sama-sama memakai PricePackage, dan checkout context Private Trip katalog memakai typed target `PRIVATE_TRIP_BOOKING` yang terikat pada Departure. D4 diselaraskan dengan schema/migration aktif; D8 memperjelas bahwa bootstrap CSRF berlaku untuk kedua jenis produk katalog; D9 memperjelas bahwa checkout context V1 tidak memakai PrivateTripOffer.
 - Tidak ada keputusan bisnis baru dan tidak ada perubahan schema/runtime. Booking checkout API/service tetap belum tersedia; berikutnya implementasi runtime context + Booking atomik harus mengikuti D1–D10 dan acceptance PostgreSQL pada D10.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Commit sinkronisasi dokumen ini memerlukan CI exact-head baru.
+
+
+### 9.57 — CI #4284 sukses untuk sinkronisasi kontrak checkout
+
+- CI #4284 (run ID `50914650586`) **SUCCESS** pada exact head `4c222452cb04685ae2fb61fb166c805ef386642d`; seluruh 47 langkah utama berhasil, termasuk validasi/generate Prisma, migrasi dan schema assertions PostgreSQL 18.7, behavior assertions lintas modul, lint, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, serta `rush test`.
+- Pemeriksaan kontrak lanjutan menemukan D5 §2.0/keamanan dan D8 §kapabilitas publik masih menyebut checkout Open Trip saja. Keduanya diperjelas agar berlaku untuk Open Trip dan Private Trip katalog yang memakai Departure; PrivateTripRequest/Offer tetap legacy/deferred.
+- Tidak ada perubahan keputusan bisnis, schema, atau runtime. Implementasi checkout context dan Booking runtime masih belum tersedia dan menjadi pekerjaan berikutnya.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Perubahan dokumentasi ini memerlukan CI exact-head baru.
