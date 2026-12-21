@@ -2931,3 +2931,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - `DeparturePublicService.hasEligibleParticipantCount` memeriksa jumlah peserta terhadap tier yang benar-benar ada pada published `TravelProductRevision` dan mencocokkan id, rentang peserta, unit amount, serta currency terhadap row `PricePackageTier` aktif. Ini mencegah tier relational yang berubah tetapi belum terpublikasi dipakai untuk checkout.
 - `CheckoutContextService` menolak jumlah peserta yang tidak didukung tier sebelum context/idempotency record dibuat. Test mencakup SQL contract, input invalid, dan tidak ada persistence saat tier tidak eligible.
 - Validasi ini hanya preflight; Booking final tetap harus mengulang seluruh validasi di transaksi checkout dengan row lock dan alokasi kapasitas atomik.
+
+
+### 9.73 — Lengkapi acceptance tier pada PostgreSQL context test
+
+- Acceptance PostgreSQL untuk `CheckoutContextService` ditambahkan pada lokasi test suite yang benar: saat `DeparturePublicService` menyatakan tidak ada tier yang cocok, bootstrap harus mengembalikan `DEPARTURE_PARTICIPANT_COUNT_UNAVAILABLE` dan tidak membuat `IdempotencyRecord` atau context.
+- Test juga memastikan package id dan participant count diteruskan ke query eligibility. Exact-head CI berikutnya memvalidasi service, integration test, dan tracker.

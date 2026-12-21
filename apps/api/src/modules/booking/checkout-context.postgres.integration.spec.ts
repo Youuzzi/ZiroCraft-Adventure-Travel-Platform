@@ -151,6 +151,28 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     expect(after[0]?.capacity_allocated).toBe(before[0]?.capacity_allocated);
   });
 
+  it('rejects a participant count that has no published package tier before persisting context', async () => {
+    const key = 'context-tier-' + randomUUID();
+    idempotencyKeys.push(key);
+    departureReader.hasEligibleParticipantCount.mockResolvedValueOnce(false);
+
+    await expect(service.create({
+      checkoutKind: 'OPEN_TRIP_BOOKING',
+      departureId,
+      participantCount: 3,
+    }, key, requestContext(), responseContext().response)).rejects.toMatchObject({
+      response: { code: 'DEPARTURE_PARTICIPANT_COUNT_UNAVAILABLE' },
+    });
+
+    expect(departureReader.hasEligibleParticipantCount).toHaveBeenCalledWith(departureId, [packageId], 3);
+    const persisted = await db.$queryRawUnsafe<Array<{ count: number }>>(
+      'SELECT COUNT(*)::integer AS count FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
+      'public.checkout.context.create',
+      key,
+    );
+    expect(persisted[0]?.count).toBe(0);
+  });
+
   it('replays one context for concurrent identical idempotency requests', async () => {
     const key = 'context-race-' + randomUUID();
     idempotencyKeys.push(key);
