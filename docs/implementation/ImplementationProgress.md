@@ -2498,3 +2498,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Mempersempit tipe hasil di batas test menggunakan structural type yang hanya menyatakan field yang dipakai; tidak mengubah kontrak runtime/service atau menyembunyikan error melalui `any`.
 - Perbaikan test dikomit pada `eb0db49206d8915688f9bb365c6adfe817277ea7`. Validasi typecheck dan test PostgreSQL exact head masih menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.24 — Koreksi cleanup PostgreSQL lifecycle setelah CI #4239
+
+- CI #4239 (run ID `50886734539`) berhasil melewati migrasi/assertion PostgreSQL, lint, build API/database, build web, Finance importer, encrypted backup runtime, dan typecheck seluruh workspace; `rush test` gagal pada cleanup fixture integration lifecycle.
+- Akar masalah: test berhasil mem-publish TravelProduct, tetapi `afterAll` mengosongkan `published_revision_id` sementara status produk masih `PUBLISHED`. CHECK `travel_products_revision_pointer_ck` dengan benar menolak baris PUBLISHED tanpa published revision. Ini kegagalan cleanup test, bukan kegagalan lifecycle runtime.
+- Memperbaiki cleanup agar mengembalikan status fixture ke `DRAFT` dalam statement yang sama saat mengosongkan current/published revision pointer, sebelum revision dan product dihapus. Tidak mengubah constraint maupun perilaku aplikasi.
+- Perbaikan dikomit pada `e45c0de20d68a937d99988e377a28cedf7236428`. Validasi ulang PostgreSQL integration dan seluruh `rush test` pada exact head masih menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
