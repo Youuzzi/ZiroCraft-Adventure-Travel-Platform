@@ -504,6 +504,24 @@ export class CatalogPricingService {
     return rows.map(row => this.tierProjection(row));
   }
 
+  async listPackageExclusions(packageId: string) {
+    const parent = await this.requirePackage(this.prisma, packageId);
+    const rows = await this.prisma.$queryRawUnsafe<PackageExclusionRow[]>(
+      `SELECT id, price_package_id, title, description, sort_order, is_active,
+              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM package_exclusions
+       WHERE price_package_id = $1::uuid
+       ORDER BY sort_order, id`,
+      packageId,
+    );
+    return {
+      packageId,
+      updatedAt: parent.updatedAt,
+      items: rows.map(row => this.packageExclusionProjection(row)),
+    };
+  }
+
   async replacePackageExclusions(
     packageId: string, input: ReplacePackageExclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
   ) {
