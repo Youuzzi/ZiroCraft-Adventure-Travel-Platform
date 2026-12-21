@@ -531,13 +531,13 @@ Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit
 Saat Departure History difinalisasi, snapshot roster kru menyimpan nama tampilan dan label peran sebagai catatan historis, bukan nomor telepon pribadi. Ini terpisah dari snapshot peserta: DepartureHistoryParticipant hanya menyimpan referensi peserta terdaftar dan tidak menyalin nama, NIK, dokumen identitas, atau status kehadiran.
 
 #### 2.21 Pemilik CMS dan revision
-Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
+Status pemilik data (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
 - Edit published content membuat DRAFT revision baru sementara published pointer tetap.
 - PUBLISH atomik memindahkan published pointer dan menjaga revision lama sebagai SUPERSEDED.
 - UNPUBLISHED menyembunyikan konten tanpa menghapus revisi yang telah diterbitkan.
-Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media tidak dapat diubah. Bukti Review dicatat terpisah dan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) per revision. Publish hanya dapat memakai bukti Review dari draf aktif revision yang sama; perubahan draft membentuk revision baru yang belum direview.
+Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media tidak dapat diubah. Bukti Review dicatat terpisah dan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) per revision. Publish hanya dapat memakai bukti Review dari draf aktif revision yang sama; perubahan draft membentuk revision baru yang belum direview.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
 Konfigurasi global website mencakup kebutuhan presentasi Header/Footer, CTA utama, Navigation, FAQ, dan default SEO. Navigation memiliki tepat dua kelompok menu yang terpisah: `NavigationMenu.code=HEADER` dan `NavigationMenu.code=FOOTER`; `navigation_items.menu_id` menghubungkan setiap item ke kelompoknya. Public DTO memproyeksikan keduanya sebagai `headerNavigation` dan `footerNavigation` yang flat. CTA Header bukan NavigationItem; nilainya disimpan terpisah pada SiteConfigurationRevision sebagai `headerCta` nullable. Perubahan source Navigation/FAQ tidak menjadi public state langsung: konten global mengikuti published SiteConfigurationRevision. Menu hanya merujuk Page/resource yang dimiliki domain asalnya; CMS tidak mengambil alih ownership Catalog TravelProduct.
@@ -549,7 +549,7 @@ Metadata SEO global berfungsi sebagai default. Metadata khusus Page dimiliki CMS
 TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelProduct, dan CrewProfile operasional. UI Admin/website mengikuti Spesifikasi Frontend; publication/media runtime mengikuti Operasional Runtime; acceptance mengikuti Pengujian dan Rilis.
 
 - Aggregate status: ACTIVE, INACTIVE, ARCHIVED.
-- Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
+- Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED.
 - Profil baru dimulai INACTIVE dengan satu draft revision; hanya satu draft aktif per profil.
 - Setiap perubahan konten atau asosiasi media menghasilkan revision draft tidak dapat diubah baru dan menandai draft sebelumnya DISCARDED; tidak ada edit in-place pada revision atau association row yang sudah tersimpan.
 - Publish draft memakai expected draft pointer, mengunci aggregate/revision/media yang dirujuk, memvalidasi snapshot dan seluruh media CMS_CONTENT + CLEAN + PUBLIC, lalu mempromosikan revision serta mengubah aggregate menjadi ACTIVE secara atomik.
@@ -1287,7 +1287,7 @@ API command bukan trust boundary terpisah dari retention. Upload completion, CMS
 
 Outbox event adalah internal command berversi: media.asset.orphan_cleanup.requested.v1, finance.evidence.archive.requested.v1, dan finance.evidence.original_delete.requested.v1. Reservation/state transition dan OutboxMessage terkait harus di-commit atomik. Payload hanya berisi opaque ID dan generation metadata; pekerja latar memuat ulang exact pinned source version, purpose, tenant/resource scope, storage coordinates, source map lengkap, dan Legal Hold dari row database otoritatif. Storage key, signed URL, bytes, NIK, atau PII tidak boleh dimasukkan ke payload/log/dead-letter.
 
-Finance archive memiliki dua tahap durable. Archive pekerja latar menyalin dan memverifikasi versi sumber yang tepat di luar DB lock; transaksi berikutnya memeriksa ulang source-map equality dan Legal Hold, meng-commit metadata VERIFIED, lalu menerbitkan event original-delete. Delete pekerja latar menjalankan final fenced lease + source-map + archive integrity + Legal Hold check, meng-commit storage_delete_started_at, kemudian memanggil provider di luar DB lock. Hanya exact-version absence yang mengizinkan tombstone completion. At-least-once delivery memakai deterministic target/source-version/generation idempotency; lease fencing mencegah stale completion. Replay menjalankan ulang seluruh guard dan tidak pernah mengosongkan reservation atau start marker. Hold atau ketidakpastian mempertahankan kedua copy dan menghentikan delete stage.
+Pengarsipan Finance memiliki dua tahap yang tersimpan secara permanen. Worker pengarsipan menyalin dan memverifikasi versi sumber yang tepat di luar penguncian basis data. Transaksi berikutnya memeriksa kembali kesamaan peta sumber dan status Legal Hold, menyimpan metadata VERIFIED, lalu menerbitkan event penghapusan sumber asli. Worker penghapusan menjalankan pemeriksaan akhir atas lease berpagar, peta sumber, keutuhan arsip, dan Legal Hold; menyimpan storage_delete_started_at; kemudian memanggil penyedia penyimpanan di luar penguncian basis data. Penghapusan hanya dapat diselesaikan jika versi sumber yang tepat sudah tidak tersedia. Pengiriman setidaknya satu kali menggunakan kunci idempotensi deterministik berdasarkan target, versi sumber, dan generasi; lease fencing mencegah penyelesaian oleh proses lama. Pemutaran ulang menjalankan seluruh pemeriksaan kembali dan tidak pernah mengosongkan penanda reservasi atau penanda awal penghapusan. Jika Legal Hold aktif atau statusnya tidak dapat dipastikan, kedua salinan tetap dipertahankan dan tahap penghapusan dihentikan.
 
 ### 17. Matriks rollback dan hasil yang diharapkan
 
