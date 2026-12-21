@@ -1087,3 +1087,25 @@ Pemeriksaan ulang isi lengkap D1–D10 pada baseline dan branch mengonfirmasi ba
 5. Bahasa dokumen harus Indonesia untuk prosa/penjelasan. Bahasa Inggris tetap dipakai untuk nama file, route, DTO, class/method, field, enum/status, permission code, SQL, dan istilah teknis standar yang lebih tepat dipertahankan.
 
 **Batas status:** belum ada terjemahan atau edit D1–D10 pada tahap audit ini. Setelah daftar final gap dua jalur lengkap, perubahan dokumen kanonis akan dipisahkan dari status tracker. Fakta historis pada D4/D8 tidak boleh ditulis ulang seolah-olah merupakan status saat ini.
+
+
+### 8.29 Inventaris service dan batas lifecycle domain — 2026-12-21
+
+Recursive source inventory pada kedua SHA menunjukkan:
+
+| Komponen | main | PR |
+|---|---:|---:|
+| Modul API | 13 | 16 |
+| Controller | 23 | 28 |
+| File service non-test | 26 | 31 |
+
+Service baru pada PR terkonsentrasi pada Catalog Pricing, TravelProduct public read, Expense read/create, dan Departure read. Tidak ditemukan BookingService/BookingController, PaymentAttempt lifecycle service/controller, Midtrans Snap/webhook/Get Status runtime, Refund lifecycle service/controller, atau Finance report/export service/controller. Modul PaymentException dan RefundPayoutException yang sudah ada merupakan jalur exception, bukan pengganti alur pembayaran normal dan refund normal NUN V1.
+
+Temuan ini memperjelas perbedaan antara persistence dan workflow:
+- PaymentAttempt table/migration dan SQL behavior test membuktikan struktur serta constraint persistence, bukan instruksi pembayaran provider atau pengakuan transaksi normal.
+- PublicAccessGrant, participant lifecycle, allocation, PaymentException, dan RefundPayoutException adalah komponen pendukung yang sudah ada; komponen tersebut belum membentuk atomic public Booking workflow.
+- CrewProfile/CrewRoster service dan controller ada, tetapi tidak menggantikan TripExecution, OperationalChecklist, atau UI Admin roster.
+- Finance Adjustment/Reconciliation service/controller ada, tetapi permission provisioning dan Finance summary/report/export masih belum lengkap.
+- CMS Page/SiteConfiguration/Team Member service ada, tetapi tidak otomatis membuktikan kelengkapan seluruh editor Admin, Review workflow, ataupun konsistensi Header/Footer desktop/mobile terhadap published SiteConfiguration.
+
+**Klasifikasi:** gap lifecycle utama masih ada pada baseline dan tetap terbuka di PR. Tambahan service pada PR adalah kemajuan parsial, bukan penyelesaian modul V1 secara end-to-end. Tidak ada source fix pada tahap audit.
