@@ -2222,3 +2222,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menghapus pemanggilan helper usang; jalur Exclusions kini hanya me-refresh produk pemilik package satu kali dalam transaksi yang sama, tanpa query pemetaan tambahan.
 - Ini merupakan koreksi source sebelum validasi; CI #4195 pada head sebelumnya perlu dianggap tidak mewakili exact head terbaru dan akan digantikan CI baru.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.88 — Penyelarasan tipe hasil optimistic update Package Inclusions
+
+- Pemeriksaan tipe setelah integrasi Pricing menemukan bahwa query optimistic update Package Inclusions sudah mengembalikan travel_product_id dan jalur refresh menggunakannya, tetapi generic hasil query belum mendeklarasikan field tersebut.
+- Menyelaraskan tipe hasil query agar kontrak TypeScript sesuai kolom RETURNING dan produk pemilik package dapat diteruskan ke coordinator tanpa query tambahan.
+- CI #4197 pada head sebelum koreksi tipe tidak menjadi validasi exact head terbaru. Menunggu CI baru pada commit setelah koreksi dan tracker ini.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
