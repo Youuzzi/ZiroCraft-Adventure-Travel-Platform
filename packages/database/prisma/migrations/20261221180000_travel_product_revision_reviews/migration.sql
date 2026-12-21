@@ -53,7 +53,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$review_guard$;
 
 CREATE TRIGGER travel_product_revision_reviews_current_draft_guard
 BEFORE INSERT ON travel_product_revision_reviews
