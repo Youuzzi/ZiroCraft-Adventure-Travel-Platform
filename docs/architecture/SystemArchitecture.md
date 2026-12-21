@@ -334,7 +334,7 @@ interface PaymentObligationPort {
 
 Pembagian kepemilikan:
 - CMS memublikasikan snapshot Page statis dan SiteConfiguration.
-- Catalog memublikasikan snapshot TravelProduct dan halaman detail produk.
+- Catalog memublikasikan snapshot TravelProduct dan halaman detail produk. Bukti Review TravelProduct dicatat sebagai append-only evidence per revision; command Review dan AuditEvent berada dalam transaksi yang sama, dan publish gate hanya menerima bukti untuk current draft revision yang persis sama.
 - CMS tidak boleh menulis tabel Catalog; kartu produk pada homepage menggunakan CatalogPublishedReadPort.
 - Row sumber Navigation/FAQ bukan sumber publik; SiteConfigurationRevision adalah snapshot global yang dipublikasikan.
 - Row sumber Gallery bukan publikasi mandiri; asosiasinya harus disalin ke revision Page/SiteConfiguration/TravelProduct yang dipublikasikan.
