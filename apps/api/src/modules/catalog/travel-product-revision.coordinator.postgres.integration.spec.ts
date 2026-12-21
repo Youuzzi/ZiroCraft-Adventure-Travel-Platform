@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { CatalogPricingService } from './catalog-pricing.service.js';
+import { TravelProductAdminService } from './travel-product-admin.service.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
@@ -16,6 +17,7 @@ const productB = productIds[1]!;
 const revisionIds = new Map<string, string>(productIds.map(id => [id, randomUUID()]));
 const pricingKey = 'revision-integration-package-' + userId;
 const pricingScope = 'pricing.package.create:' + productA + ':' + userId;
+const lifecycleProductIds: string[] = [];
 const context = () => ({
   requestId: randomUUID(),
   sourceIp: '127.0.0.1',
@@ -118,6 +120,15 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           WHERE travel_product_id = ANY(${productIds}::uuid[])
         `;
         await tx.$executeRaw`DELETE FROM travel_products WHERE id = ANY(${productIds}::uuid[])`;
+        if (lifecycleProductIds.length) {
+          await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='TRAVEL_PRODUCT' AND entity_id = ANY(${lifecycleProductIds}::uuid[])`;
+          await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='TRAVEL_PRODUCT_REVISION' AND entity_id IN (SELECT id FROM travel_product_revisions WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[]))`;
+          await tx.$executeRaw`DELETE FROM travel_product_revision_reviews WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])`;
+          await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope LIKE 'catalog.travel_product.%' AND scope LIKE ${'%' + userId + '%'}`;
+          await tx.$executeRaw`UPDATE travel_products SET current_draft_revision_id=NULL,published_revision_id=NULL WHERE id = ANY(${lifecycleProductIds}::uuid[])`;
+          await tx.$executeRaw`DELETE FROM travel_product_revisions WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])`;
+          await tx.$executeRaw`DELETE FROM travel_products WHERE id = ANY(${lifecycleProductIds}::uuid[])`;
+        }
         await tx.$executeRaw`DELETE FROM users WHERE id=${userId}::uuid`;
       });
     } finally {
@@ -196,6 +207,99 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         AND entity_id IN (SELECT id FROM travel_product_revisions WHERE travel_product_id=ANY(${productIds}::uuid[]))
     `;
     expect(audit[0]?.count).toBe(4);
+  });
+
+  it('enforces the PostgreSQL Preview, Review, Publish, Unpublish and republish lifecycle', async () => {
+    const registry = new TravelProductSnapshotRegistry();
+    const audit = new AuditService();
+    const admin = new TravelProductAdminService(db, audit, registry, new TravelProductSnapshotBuilder(registry));
+    const created = await admin.create({
+      slug: 'revision-lifecycle-' + userId,
+      participationType: 'OPEN_TRIP',
+      contentSnapshot: editorial('Lifecycle integration trip'),
+    }, userId, 'lifecycle-create-' + userId, context());
+    lifecycleProductIds.push(created.id);
+    const revisionId = created.currentDraftRevision.id;
+
+    const preview = await admin.preview(created.id, { revisionId });
+    expect(preview).toMatchObject({
+      productId: created.id, revisionId, revisionNumber: 1, publicationState: 'DRAFT',
+      contentSnapshot: { content: { title: 'Lifecycle integration trip' }, packages: [] },
+      mediaAssociations: [],
+    });
+
+    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
+
+    const review = await admin.review(
+      created.id, revisionId, userId, 'lifecycle-review-' + userId, context(),
+    );
+    expect(review).toMatchObject({ productId: created.id, revisionId, reviewStatus: 'REVIEWED' });
+
+    const published = await admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context());
+    expect(published).toMatchObject({ productId: created.id, revisionId, status: 'PUBLISHED', republished: false });
+
+    const unpublished = await admin.unpublish(
+      created.id, { reason: 'Konten perjalanan dihentikan sementara untuk pemeriksaan.' }, userId, context(),
+    );
+    expect(unpublished).toMatchObject({
+      productId: created.id, status: 'UNPUBLISHED', publishedRevisionId: revisionId, alreadyUnpublished: false,
+    });
+
+    const republished = await admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context());
+    expect(republished).toMatchObject({
+      productId: created.id, revisionId, status: 'PUBLISHED', republished: true, alreadyPublished: false,
+    });
+
+    const state = await db.$queryRaw<Array<{
+      status: string; current_draft_revision_id: string | null; published_revision_id: string | null;
+      publication_state: string; review_count: number;
+    }>>`
+      SELECT p.status,p.current_draft_revision_id,p.published_revision_id,r.publication_state,
+             (SELECT count(*)::int FROM travel_product_revision_reviews
+              WHERE travel_product_revision_id=r.id) AS review_count
+      FROM travel_products p
+      JOIN travel_product_revisions r ON r.id=p.published_revision_id AND r.travel_product_id=p.id
+      WHERE p.id=${created.id}::uuid
+    `;
+    expect(state).toEqual([{
+      status: 'PUBLISHED', current_draft_revision_id: null, published_revision_id: revisionId,
+      publication_state: 'PUBLISHED', review_count: 1,
+    }]);
+  });
+
+  it('invalidates prior Review evidence when a new draft revision is saved', async () => {
+    const registry = new TravelProductSnapshotRegistry();
+    const audit = new AuditService();
+    const admin = new TravelProductAdminService(db, audit, registry, new TravelProductSnapshotBuilder(registry));
+    const created = await admin.create({
+      slug: 'revision-review-invalidation-' + userId,
+      participationType: 'PRIVATE_TRIP',
+      contentSnapshot: editorial('Review invalidation original'),
+    }, userId, 'review-invalidation-create-' + userId, context());
+    lifecycleProductIds.push(created.id);
+    const originalRevisionId = created.currentDraftRevision.id;
+
+    await admin.review(
+      created.id, originalRevisionId, userId, 'review-invalidation-first-' + userId, context(),
+    );
+    const updated = await admin.updateDraft(created.id, {
+      expectedRevisionId: originalRevisionId,
+      contentSnapshot: editorial('Review invalidation updated'),
+    }, userId, 'review-invalidation-update-' + userId, context());
+    const nextRevisionId = updated.currentDraftRevision.id;
+
+    expect(nextRevisionId).not.toBe(originalRevisionId);
+    await expect(admin.publish(created.id, { expectedRevisionId: originalRevisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
+    await expect(admin.publish(created.id, { expectedRevisionId: nextRevisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
+
+    const reviews = await db.$queryRaw<Array<{ revision_id: string }>>`
+      SELECT travel_product_revision_id AS revision_id
+      FROM travel_product_revision_reviews WHERE travel_product_id=${created.id}::uuid
+    `;
+    expect(reviews.map(row => row.revision_id)).toEqual([originalRevisionId]);
   });
 
   it('replays a Pricing package creation response with its original revision metadata and no duplicate revision', async () => {
