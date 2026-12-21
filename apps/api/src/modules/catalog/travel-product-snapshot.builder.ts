@@ -1,22 +1,15 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '@zirocraft/database';
-import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+import { TravelProductSnapshotRegistry, type TravelProductDraftSnapshot } from './travel-product-snapshot.registry.js';
 
 type SnapshotExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
-type EditorialSnapshot = {
-  schemaVersion: 1;
-  templateVersion: 1;
-  content: Record<string, unknown>;
-  seo?: Record<string, unknown>;
-};
-
 /** Builds one immutable public snapshot from normalized catalog source rows. */
 @Injectable()
 export class TravelProductSnapshotBuilder {
   constructor(private readonly registry: TravelProductSnapshotRegistry) {}
 
-  async build(tx: SnapshotExecutor, productId: string, revisionId: string, editorial: EditorialSnapshot) {
+  async build(tx: SnapshotExecutor, productId: string, revisionId: string, editorial: TravelProductDraftSnapshot) {
     const [destinations, experienceCategories, facilities, requirements, safetyNotices, packages, media] = await Promise.all([
       tx.$queryRawUnsafe<Array<{ id: string; slug: string; name: string; region: string | null }>>(
         `SELECT d.id, d.slug, d.name, d.region FROM product_destinations pd
@@ -84,7 +77,7 @@ export class TravelProductSnapshotBuilder {
           const items = await tx.$queryRawUnsafe<Array<{ sort_order: number; time_label: string | null; title: string; description: string | null }>>(
             `SELECT sort_order, time_label, title, description FROM itinerary_items
              WHERE itinerary_day_id = $1::uuid ORDER BY sort_order, id`, day.id);
-          return { dayNumber: day.day_number, title: day.title, description: day.description, items };
+          return { dayNumber: day.day_number, title: day.title, description: day.description, items: items.map(item => ({ sortOrder: item.sort_order, timeLabel: item.time_label, title: item.title, description: item.description })) };
         }));
         return { id: itinerary.id, title: itinerary.title, summary: itinerary.summary, durationDays: itinerary.duration_days, days: daySnapshots };
       }));
@@ -93,7 +86,8 @@ export class TravelProductSnapshotBuilder {
         id: pkg.id, code: pkg.code, name: pkg.name, description: pkg.description, terms: pkg.terms,
         pricingUnit: pkg.pricing_unit, currency: pkg.currency,
         tiers: tiers.map(t => ({ id: t.id, minParticipants: t.min_participants, maxParticipants: t.max_participants, unitAmount: t.base_amount })),
-        inclusions, exclusions,
+        inclusions: inclusions.map(row => ({ title: row.title, description: row.description, sortOrder: row.sort_order })),
+        exclusions: exclusions.map(row => ({ title: row.title, description: row.description, sortOrder: row.sort_order })),
         meetingPoints: meetingPoints.map(p => ({ id: p.id, code: p.code, name: p.name, address: p.address, additionalFeePerParticipant: p.amount, currency: p.currency })),
         addOns: addOnRows.map(a => ({
           productAddOnId: a.product_add_on_id, addOnId: a.add_on_id, code: a.code, name: a.name,

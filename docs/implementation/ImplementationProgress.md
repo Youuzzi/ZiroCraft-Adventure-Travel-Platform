@@ -2054,3 +2054,14 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit perbaikan test: `3aae9e4d1907794dc5e47ab1337f9d6cedde8fdc`.
 - **Status validasi:** perbaikan assertion sudah masuk branch; menunggu CI baru pada exact head yang mencakup perubahan test dan tracker. Belum dinyatakan lulus sampai seluruh job selesai.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.70 — CI pulih dan fondasi TravelProduct Snapshot Builder
+
+- CI #4158 (run ID `50823383229`) **SUCCESS** pada exact head `92c549db6eb7142902db7be68e1355fbb2db4be5`. Seluruh langkah job selesai, termasuk PostgreSQL, validasi/generasi Prisma, migration dan assertion database, lint, build web, typecheck seluruh proyek, test seluruh proyek, serta runtime backup terenkripsi.
+- Menambahkan `TravelProductSnapshotBuilder` sebagai penyusun satu snapshot publik dari sumber relasional TravelProduct: Destination, Experience Category, fasilitas, persyaratan, safety notice, paket aktif/publik, tier, inclusion/exclusion, Meeting Point, AddOn dan eligibility, itinerary, serta asosiasi media.
+- Builder memvalidasi hasil melalui `TravelProductSnapshotRegistry` dan menyalin asosiasi `ProductMedia` ke `TravelProductRevisionMedia` di dalam transaksi revision yang sama. Status scan/delivery media tidak disalin sebagai konten snapshot; gate delivery tetap terpisah.
+- `TravelProductAdminService.create` dan `updateDraft` kini membuat revision row terlebih dahulu di dalam transaksi, membangun snapshot lengkap, memperbarui `content_snapshot`, lalu menggeser pointer draft. Kegagalan validasi atau pin media membatalkan transaksi.
+- Menambahkan pengujian unit dasar untuk snapshot produk tanpa relasi dan pinning media, serta memastikan snapshot editorial tidak valid ditolak sebelum pinning.
+- **Batas implementasi saat ini:** builder baru terintegrasi pada create/updateDraft TravelProduct. Mutation path Pricing, master Catalog, itinerary, dan asosiasi media belum seluruhnya dihubungkan ke Revision Coordinator; Preview/Publish belum boleh diaktifkan. Perlu pengujian integrasi PostgreSQL untuk sumber data berisi, rollback, multi-produk, serta concurrency sebelum menyatakan lifecycle konsisten penuh.
+- CI #4158 memvalidasi commit sebelumnya yang hanya memperbaiki assertion worker. Perubahan builder pada bagian ini masih menunggu CI berikutnya.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
