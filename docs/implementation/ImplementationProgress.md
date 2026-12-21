@@ -1647,7 +1647,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 | Snapshot builder Catalog | Bentuk snapshot dari seluruh relasi Catalog/Pricing/itinerary dalam transaksi publish | ☐ Belum selesai |
 | Media revision pinning | Validasi asset CATALOG_CONTENT/CLEAN/PUBLIC, attach ke revision, urutan dan alt/caption | ☐ Belum selesai |
 | Publish / unpublish TravelProduct | Gate bukti Review revision terbaru, validasi relasi/media, pointer atomik, cache invalidation, audit | ☐ Belum selesai |
-| PackageInclusion API | Replacement daftar, validasi, optimistic concurrency parent, idempotency, audit | ◐ Endpoint dan validasi tersedia; perbaikan optimistic concurrency + kontrak D5 masuk, menunggu CI exact head |
+| PackageInclusion API | Replacement daftar, validasi, optimistic concurrency parent, idempotency, audit | ☑ Selesai; CI #4132 SUCCESS pada exact head `5bc1af11191ce44e711a87b713dd09244673b7c1` |
 | Scheduling / Departure / Capacity | Mutasi Departure, kapasitas, hold/allocation/release/reschedule/cancellation | ☐ Belum selesai |
 | Booking / Participant / Checkout | Alur Booking atomik, peserta, immutable financial snapshot, capacity allocation dan access grant | ☐ Belum selesai |
 | Payment / Midtrans | Snap, PaymentAttempt, webhook signature, rekonsiliasi Get Status dan ledger recognition | ☐ Belum selesai |
@@ -1905,6 +1905,15 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - Memperbaiki kalimat campuran/berbahasa Inggris yang ditemukan pada D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease.
 - Menjaga istilah teknis yang memang merupakan nama model, field, endpoint, permission, status, standar, atau perintah agar tidak diterjemahkan secara keliru.
 - Audit akhir belum ditutup. D7 FrontendSpecification, sisa tabel/heading D3–D10, dan catatan historis tracker masih perlu pemeriksaan rinci; CI untuk dokumentasi terbaru belum dijalankan sesuai instruksi Owner.
+
+
+### 8.57 Validasi CI setelah penyelesaian audit bahasa — 21 Desember 2026
+
+- CI #4132 (run ID `50804942683`) berhasil pada exact head `5bc1af11191ce44e711a87b713dd09244673b7c1`.
+- Seluruh langkah berhasil: validasi dan generate Prisma, migrasi PostgreSQL 18.7, pemeriksaan katalog skema dan perilaku database, lint, build API/database dan web, typecheck seluruh proyek Rush, serta seluruh pengujian Rush.
+- Dengan hasil ini, perubahan optimistic concurrency PackageInclusion tervalidasi pada exact head tersebut; statusnya pada matriks gap diperbarui menjadi selesai.
+- Audit bahasa D1–D10 dan tracker telah ditutup pada tahap 22. CI memvalidasi kode dan pengujian, bukan menggantikan audit redaksi dokumen.
+- PR #177 tetap terbuka dan Draft. Branch `main` tidak diubah.
 
 
 ## Catatan audit bahasa dokumentasi — tahap 22 (21 Desember 2026)
