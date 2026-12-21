@@ -46,14 +46,14 @@ export class CatalogItineraryService {
       isActive = filters.isActive === 'true';
     }
     const rows = await this.prisma.$queryRawUnsafe<VariantRow[]>(
-      \`SELECT id, travel_product_id, price_package_id, title, summary, duration_days, is_active,
+      `SELECT id, travel_product_id, price_package_id, title, summary, duration_days, is_active,
               to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
               to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
        FROM itinerary_variants
        WHERE travel_product_id = $1::uuid
          AND ($2::uuid IS NULL OR price_package_id = $2::uuid)
          AND ($3::boolean IS NULL OR is_active = $3)
-       ORDER BY price_package_id, title, id\`,
+       ORDER BY price_package_id, title, id`,
       productId, packageId, isActive,
     );
     return Promise.all(rows.map(row => this.projectVariant(this.prisma, row)));
@@ -69,12 +69,12 @@ export class CatalogItineraryService {
       await this.requirePackage(executor, productId, input.packageId, true);
       const id = randomUUID();
       const rows = await tx.$queryRawUnsafe<VariantRow[]>(
-        \`INSERT INTO itinerary_variants
+        `INSERT INTO itinerary_variants
            (id, travel_product_id, price_package_id, title, summary, duration_days, is_active)
          VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, TRUE)
          RETURNING id, travel_product_id, price_package_id, title, summary, duration_days, is_active,
            to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
-           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at\`,
+           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
         id, productId, input.packageId, data.title, data.summary, data.durationDays,
       );
       if (!rows[0]) throw new ConflictException({ code: 'ITINERARY_CREATE_FAILED' });
@@ -107,12 +107,12 @@ export class CatalogItineraryService {
       const productId = owners[0].travel_product_id;
       await this.requireProduct(executor, productId, true);
       const rows = await tx.$queryRawUnsafe<VariantRow[]>(
-        \`UPDATE itinerary_variants
+        `UPDATE itinerary_variants
          SET title = $3, summary = $4, duration_days = $5, updated_at = clock_timestamp()
          WHERE id = $1::uuid AND travel_product_id = $2::uuid AND updated_at = $6::timestamptz
          RETURNING id, travel_product_id, price_package_id, title, summary, duration_days, is_active,
            to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
-           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at\`,
+           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
         variantId, productId, data.title, data.summary, data.durationDays, input.expectedUpdatedAt,
       );
       if (!rows[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
@@ -150,9 +150,9 @@ export class CatalogItineraryService {
       );
       if (references[0]) throw new ConflictException({ code: 'ITINERARY_VARIANT_REFERENCED' });
       const changed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        \`UPDATE itinerary_variants SET is_active = FALSE, updated_at = clock_timestamp()
+        `UPDATE itinerary_variants SET is_active = FALSE, updated_at = clock_timestamp()
          WHERE id = $1::uuid AND travel_product_id = $2::uuid AND is_active = TRUE
-         RETURNING id\`,
+         RETURNING id`,
         variantId, productId,
       );
       if (!changed[0]) throw new ConflictException({ code: 'ITINERARY_VARIANT_INACTIVE' });
@@ -170,7 +170,7 @@ export class CatalogItineraryService {
 
   private async requireProduct(tx: ItineraryExecutor, productId: string, lock = false): Promise<ProductRow> {
     const rows = await tx.$queryRawUnsafe<ProductRow[]>(
-      \`SELECT id, status FROM travel_products WHERE id = $1::uuid \${lock ? 'FOR UPDATE' : ''}\`,
+      `SELECT id, status FROM travel_products WHERE id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
       productId,
     );
     if (!rows[0]) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
@@ -180,8 +180,8 @@ export class CatalogItineraryService {
 
   private async requirePackage(tx: ItineraryExecutor, productId: string, packageId: string, lock = false) {
     const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-      \`SELECT id FROM price_packages
-       WHERE id = $1::uuid AND travel_product_id = $2::uuid \${lock ? 'FOR UPDATE' : ''}\`,
+      `SELECT id FROM price_packages
+       WHERE id = $1::uuid AND travel_product_id = $2::uuid ${lock ? 'FOR UPDATE' : ''}`,
       packageId, productId,
     );
     if (!rows[0]) throw new BadRequestException({ code: 'ITINERARY_PACKAGE_PRODUCT_MISMATCH' });
@@ -223,15 +223,15 @@ export class CatalogItineraryService {
   private async insertDays(tx: ItineraryExecutor, variantId: string, days: NormalizedDay[]) {
     for (const day of days) {
       const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        \`INSERT INTO itinerary_days (id, itinerary_variant_id, day_number, title, description)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5) RETURNING id\`,
+        `INSERT INTO itinerary_days (id, itinerary_variant_id, day_number, title, description)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5) RETURNING id`,
         randomUUID(), variantId, day.dayNumber, day.title, day.description,
       );
       if (!rows[0]) throw new ConflictException({ code: 'ITINERARY_DAY_SAVE_FAILED' });
       for (const item of day.items) {
         await tx.$executeRawUnsafe(
-          \`INSERT INTO itinerary_items (id, itinerary_day_id, sort_order, time_label, title, description)
-           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)\`,
+          `INSERT INTO itinerary_items (id, itinerary_day_id, sort_order, time_label, title, description)
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)`,
           randomUUID(), rows[0].id, item.sortOrder, item.timeLabel, item.title, item.description,
         );
       }
@@ -249,10 +249,10 @@ export class CatalogItineraryService {
 
   private async loadVariant(tx: ItineraryExecutor, variantId: string) {
     const rows = await tx.$queryRawUnsafe<VariantRow[]>(
-      \`SELECT id, travel_product_id, price_package_id, title, summary, duration_days, is_active,
+      `SELECT id, travel_product_id, price_package_id, title, summary, duration_days, is_active,
               to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
               to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
-       FROM itinerary_variants WHERE id = $1::uuid\`,
+       FROM itinerary_variants WHERE id = $1::uuid`,
       variantId,
     );
     if (!rows[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
@@ -261,14 +261,14 @@ export class CatalogItineraryService {
 
   private async projectVariant(tx: ItineraryExecutor, row: VariantRow) {
     const days = await tx.$queryRawUnsafe<DayRow[]>(
-      \`SELECT id, day_number, title, description FROM itinerary_days
-       WHERE itinerary_variant_id = $1::uuid ORDER BY day_number, id\`,
+      `SELECT id, day_number, title, description FROM itinerary_days
+       WHERE itinerary_variant_id = $1::uuid ORDER BY day_number, id`,
       row.id,
     );
     const projectedDays = await Promise.all(days.map(async day => {
       const items = await tx.$queryRawUnsafe<ItemRow[]>(
-        \`SELECT id, sort_order, time_label, title, description FROM itinerary_items
-         WHERE itinerary_day_id = $1::uuid ORDER BY sort_order, id\`,
+        `SELECT id, sort_order, time_label, title, description FROM itinerary_items
+         WHERE itinerary_day_id = $1::uuid ORDER BY sort_order, id`,
         day.id,
       );
       return {

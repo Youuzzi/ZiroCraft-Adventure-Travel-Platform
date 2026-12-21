@@ -2262,3 +2262,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - OWNER dan ADMIN memakai permission yang sudah tersedia; tidak menambah migration atau permission baru. Unit test dasar mencakup pembuatan itinerary, larangan deactivate variant yang masih direferensikan, dan penggantian asosiasi media dalam transaksi.
 - Status validasi: perubahan ini menunggu CI pada exact head setelah commit batch. Pengujian PostgreSQL integrasi untuk rollback multi-sumber dan concurrency masih perlu ditambahkan.
 - \`main\` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.93 — Koreksi escaping pada source Catalog Itinerary
+
+- Review source setelah commit 8.92 menemukan escaping literal yang tertinggal dari proses pembuatan file pada template SQL di CatalogItineraryService. Hal ini dapat membuat source TypeScript tidak valid dan ekspresi lock SQL tidak dievaluasi.
+- Mengoreksi literal template dan interpolasi dinamis sebelum CI; batch 8.92 tidak dianggap tervalidasi sampai CI exact head setelah koreksi selesai.
+- Tidak ada perubahan kontrak API atau perilaku domain. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
