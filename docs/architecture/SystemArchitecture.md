@@ -334,25 +334,25 @@ interface PaymentObligationPort {
 
 Pembagian kepemilikan:
 - CMS memublikasikan snapshot Page statis dan SiteConfiguration.
-- Catalog memublikasikan snapshot TravelProduct dan halaman detail produk. Bukti Review TravelProduct dicatat sebagai append-only evidence per revision; command Review dan AuditEvent berada dalam transaksi yang sama, dan publish gate hanya menerima bukti untuk current draft revision yang persis sama.
+- Catalog memublikasikan snapshot TravelProduct dan halaman detail produk. Bukti Review TravelProduct dicatat sebagai append-only evidence per revision; command Review dan AuditEvent berada dalam transaksi yang sama, dan publish gate hanya menerima bukti untuk revisi draf yang sedang aktif yang persis sama.
 - CMS tidak boleh menulis tabel Catalog; kartu produk pada homepage menggunakan CatalogPublishedReadPort.
 - Row sumber Navigation/FAQ bukan sumber publik; SiteConfigurationRevision adalah snapshot global yang dipublikasikan.
 - Row sumber Gallery bukan publikasi mandiri; asosiasinya harus disalin ke revision Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
-CMS Page publish:
-1. CMS locks Page owner and current draft revision.
-2. Validate expectedRevisionId, templateKey/templateVersion/schemaVersion, required fields, slug and media associations.
+Publikasi CMS Page:
+1. CMS mengunci Page dan revisi draf yang sedang aktif.
+2. Validasi expectedRevisionId, templateKey/templateVersion/schemaVersion, field wajib, slug, dan asosiasi media.
 3. Verifikasi seluruh media berstatus CLEAN, visibility sesuai, dan terpasang pada revision ini dengan usage role yang diizinkan.
-4. Atomically supersede prior published revision, promote draft, update owner pointers/status, and insert AuditEvent + OutboxMessage.
+4. Dalam satu transaksi atomik, ubah revisi terbit sebelumnya menjadi SUPERSEDED, terbitkan draf, perbarui penunjuk/status pemilik, lalu simpan AuditEvent dan OutboxMessage.
 5. Setelah commit, consumer cache/index memproses `cms.content.published.v1`. Kegagalan consumer dicoba ulang secara idempoten; publikasi tetap berstatus berhasil.
 
 Publikasi SiteConfiguration membuat snapshot Header/Footer/Navigation/FAQ/SEO global dan mengganti pointer publik secara atomik. Pengeditan row sumber saja tidak mengubah output publik.
 
-Keputusan produk memisahkan Header Menu dan Footer Menu untuk pengelolaan Owner serta menyediakan CTA utama Header yang dapat dikonfigurasi. Pada batas modul, CMS memiliki konten konfigurasi situs dan source Navigation; CMS tidak mengambil alih kepemilikan Page dari CMS atau metadata khusus resource perjalanan dari Catalog. Kontrak V1 menetapkan tepat dua grup menu (`HEADER` dan `FOOTER`) dengan item flat, diproyeksikan sebagai `headerNavigation` dan `footerNavigation`; `headerCta` adalah konfigurasi terpisah yang nullable. Target Navigation dapat berupa slug Page published (`PAGE`), URL absolut HTTP/HTTPS (`URL`), atau stable system route key yang di-allowlist (`SYSTEM_ROUTE`; V1: `TRIP_CATALOG`). CMS menyimpan key, bukan path frontend; frontend memetakan key ke route aktual. `headerCta` tetap PAGE/URL. Public projection hanya membaca satu SiteConfiguration published snapshot.
+Keputusan produk memisahkan Header Menu dan Footer Menu untuk pengelolaan Owner serta menyediakan CTA utama Header yang dapat dikonfigurasi. Pada batas modul, CMS memiliki konten konfigurasi situs dan source Navigation; CMS tidak mengambil alih kepemilikan Page dari CMS atau metadata khusus resource perjalanan dari Catalog. Kontrak V1 menetapkan tepat dua grup menu (`HEADER` dan `FOOTER`) dengan item flat, diproyeksikan sebagai `headerNavigation` dan `footerNavigation`; `headerCta` adalah konfigurasi terpisah yang nullable. Target Navigation dapat berupa slug Page published (`PAGE`), URL absolut HTTP/HTTPS (`URL`), atau key route sistem yang tetap yang di-allowlist (`SYSTEM_ROUTE`; V1: `TRIP_CATALOG`). CMS menyimpan key, bukan path frontend; frontend memetakan key ke route aktual. `headerCta` tetap PAGE/URL. Proyeksi publik hanya membaca satu SiteConfiguration snapshot yang telah diterbitkan.
 
 SEO global SiteConfiguration adalah default; metadata khusus tetap dimiliki resource owner (Page oleh CMS, TravelProduct/destinasi Catalog oleh Catalog) dan mengungguli default saat tersedia. Fallback ke default berlaku saat metadata khusus tidak tersedia. Dukungan teknis tiap resource harus ditutup dalam kontrak owner sebelum perubahan application port atau snapshot diterapkan.
 
-Provisioning awal membuat SiteConfiguration PRIMARY, satu menu HEADER, satu menu FOOTER, dan starter items dalam satu transaksi hanya ketika SiteConfiguration PRIMARY belum ada. Jika konfigurasi sudah ada, provisioning menjadi no-op: tidak menambal item yang hilang, membuat ulang item yang dihapus, menduplikasi menu, atau menimpa perubahan Owner. Setelah inisialisasi, CMS menjadi sumber kebenaran dan Owner mengelola source menu; perubahan publik hanya berlaku setelah Draft → Preview → validasi → Publish atomik. Perilaku runtime dan starter content dirinci pada [Operasional Runtime](../runtime/RuntimeOperations.md). Tidak diperlukan service atau worker baru.
+Provisioning awal membuat SiteConfiguration PRIMARY, satu menu HEADER, satu menu FOOTER, dan item awal dalam satu transaksi hanya ketika SiteConfiguration PRIMARY belum ada. Jika konfigurasi sudah ada, provisioning menjadi tanpa perubahan: tidak menambal item yang hilang, membuat ulang item yang dihapus, menduplikasi menu, atau menimpa perubahan Owner. Setelah inisialisasi, CMS menjadi sumber kebenaran dan Owner mengelola data sumber menu; perubahan publik hanya berlaku setelah Draft → Preview → validasi → Publish atomik. Perilaku runtime dan starter content dirinci pada [Operasional Runtime](../runtime/RuntimeOperations.md). Tidak diperlukan layanan atau worker baru.
 
 Publikasi produk Catalog mengikuti pola revision-pointer yang sama dalam kepemilikan Catalog dan menerbitkan event catalog.product.published.v1. CMS tidak memublikasikan TravelProduct atas nama Catalog.
 
@@ -490,8 +490,8 @@ Event name berikut adalah konvensi rancangan, bukan bukti event telah diproduksi
 | Jenis event | Pemilik | Diterbitkan setelah |
 |---|---|---|
 | `cms.content.published.v1` | CMS Page/SiteConfiguration | Commit revision Page atau SiteConfiguration yang dipublikasikan. |
-| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner berubah ke UNPUBLISHED sementara published revision dan histori tetap dipertahankan. |
-| `cms.team_member.published.v1` | CMS Team Profile | Commit published pointer TeamMemberProfile. |
+| `cms.content.unpublished.v1` | CMS Page/SiteConfiguration | Owner berubah ke UNPUBLISHED sementara revisi yang telah diterbitkan dan histori tetap dipertahankan. |
+| `cms.team_member.published.v1` | CMS Team Profile | Commit penunjuk revisi terbit TeamMemberProfile. |
 | `cms.team_member.unpublished.v1` | CMS Team Profile | Aggregate berubah menjadi INACTIVE. |
 | `cms.team_member.archived.v1` | CMS Team Profile | Aggregate berubah menjadi ARCHIVED. |
 | `cms.team_member.reordered.v1` | CMS Team Profile | Commit perubahan sortOrder/generasi direktori. |
@@ -631,7 +631,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Batas verifikasi utama |
 |---|---|---|---|---|
 | Create content draft | Admin; cms create permission | Buat owner dan revision draft dengan template tetap | Slug unik; template/field allowlist; belum public | Duplicate slug, invalid template, public isolation |
-| Edit draft revision | Admin; cms update permission; expected revision | Buat/update draft revision | Optimistic concurrency; edit draft tidak mengubah published snapshot | Stale revision conflict, draft/public separation |
+| Edit draft revision | Admin; cms update permission; expected revision | Buat/update draft revision | Optimistic concurrency; edit draft tidak mengubah snapshot yang telah diterbitkan | Stale revision conflict, draft/public separation |
 | Preview content | Admin; preview permission | Render revision tertentu untuk preview terautentikasi | Preview tidak dapat diakses public/cached public | Unauthorized preview, no public leak |
 | Publish revision | Admin; publish permission; step-up bila policy mensyaratkan | Promote revision menjadi public revision | Atomic expected-revision check; audit; cache invalidation/outbox | Concurrent publish, wrong revision, audit failure |
 | Unpublish content | Admin; publish permission | Hentikan public exposure tanpa menghapus history | Published revision tetap historis; invalidasi cache | Unpublish visibility, history retained |
@@ -639,16 +639,16 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | Create media upload intent | Admin; media upload permission | Buat metadata upload dan target quarantine | Validasi size/type/checksum; private storage | Invalid type/size, unauthorized upload |
 | Complete and scan media | Admin/system scanner | Verifikasi upload dan catat scan result | Media PENDING_SCAN tidak dapat dipublikasikan; scanner callback terautentikasi | Spoofed callback, scan failure, malware rejection |
 | Attach/detach media | Admin; resource update permission | Kaitkan media ke revision/owner | Ownership check; historical revision tidak rusak | Cross-owner attach denied, historical reference retained |
-| Read published public content | Public | Ambil published snapshot untuk website | Draft, preview, private media dan PII tidak pernah keluar | Draft non-disclosure, slug redirect, cache invalidation |
+| Read published public content | Public | Ambil snapshot yang telah diterbitkan untuk website | Draft, preview, private media dan PII tidak pernah keluar | Draft non-disclosure, slug redirect, cache invalidation |
 | Process media scan | System scanner worker | Set scan result dan emit event | Authenticated workload; error tidak pernah dianggap CLEAN | Spoofed callback, malware rejection, retry/idempotency |
-| Manage gallery source records | Admin; cms.gallery.manage | Kelola GalleryAlbum/GalleryItem source records | Gallery bukan standalone public owner; media harus di-attach ke published revision | Cross-owner attach denied, no standalone public gallery |
+| Manage gallery source records | Admin; cms.gallery.manage | Kelola GalleryAlbum/GalleryItem source records | Gallery bukan standalone public owner; media harus di-attach ke revisi yang telah diterbitkan | Cross-owner attach denied, no standalone public gallery |
 | Rename static Page slug | Admin; cms.page.update | Update slug dan buat SlugRedirect atomik | Reject collision/cycle; edit content tidak otomatis rename | Redirect old slug, cycle prevention, concurrent rename |
 | Manage team member profile draft | Admin; cms.team_member.create/update | Membuat dan mengubah profil tim/pemandu terstruktur beserta revision draft | Slug unik; category allowlist; optimistic concurrency; bukan CrewProfile/User | Duplicate slug, stale revision, field validation, public isolation |
 | Publish/unpublish/archive team member profile | Admin; cms.team_member.publish/archive | Mempublikasikan atau menghentikan paparan profil dan mempertahankan histori | Expected revision; media CMS_CONTENT CLEAN/PUBLIC + latch NULL; audit/cache invalidation | Concurrent publish, draft leak, media rejection, unpublish visibility |
 | Reorder team member profiles | Admin; cms.team_member.reorder | Menyimpan urutan profil aktif/published | Scope instalasi; idempotent; tidak mengubah isi revision | Duplicate/missing IDs, stale version, order persistence |
 | Read public team directory/profile | Public | Menyajikan daftar, filter kategori, ringkasan editorial, dan detail profil published | No draft/PII; hanya published/active; rating/statistik editorial bukan agregasi otomatis | Category filter, slug lookup, hidden empty fields, cache invalidation |
 | Open WhatsApp Private Trip consultation | Public browser | Menggunakan `cta.whatsappUrl` dari API detail profil yang dibentuk server dengan kontak resmi dan template bahasa NUN; pesan menyebut nama anggota tim terpilih (tanpa jabatan) serta meminta tujuan/gunung, tanggal rencana, jumlah peserta, dan durasi | Tidak membuat Booking/PrivateTripRequest/Offer/payment/capacity/assignment; nomor resmi dari konfigurasi; nama diambil dari profil aktif | URL encoding, missing official contact, no booking efek samping, correct profile identity, template copy |
-| Approve CMS media public delivery | Admin; `cms.media.manage` + fresh step-up | Explicitly promote CMS_CONTENT media PRIVATE→PUBLIC and clear `public_delivery_blocked_at` at asset level across valid same-purpose associations through `/admin/cms/media/{mediaAssetId}/make-public` | Reason, expectedUpdatedAt, Idempotency-Key, CLEAN, valid CMS owner association; update updated_at, AuditEvent + OutboxMessage atomik; public delivery still requires published revision/usage role; no upload visibility input | Tolak purpose/association salah, asset belum CLEAN, versi stale, reason/step-up tidak ada; replay idempoten |
+| Approve CMS media public delivery | Admin; `cms.media.manage` + fresh step-up | Explicitly promote CMS_CONTENT media PRIVATE→PUBLIC and clear `public_delivery_blocked_at` at asset level across valid same-purpose associations through `/admin/cms/media/{mediaAssetId}/make-public` | Reason, expectedUpdatedAt, Idempotency-Key, CLEAN, valid CMS owner association; update updated_at, AuditEvent + OutboxMessage atomik; public delivery still requires revisi yang telah diterbitkan/usage role; no upload visibility input | Tolak purpose/association salah, asset belum CLEAN, versi stale, reason/step-up tidak ada; replay idempoten |
 
 ### 5. Katalog Destinasi dan Pricing
 
@@ -796,7 +796,7 @@ Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/
 | Identity dan Access | User, credential, session, role grant, MFA, recovery, dan authorization decision | Tidak ada domain lain yang membaca credential/session secret atau mengubah role grant secara langsung. |
 | CMS | Page, revision, SiteConfiguration, navigation, FAQ, gallery, dan TeamMemberProfile | TeamMemberProfile adalah profil publik editorial; bukan CrewProfile dan bukan User. |
 | Media | MediaAsset, UploadIntent, object version, asal-usul hasil pemindaian, penyajian/pencabutan, dan cleanup | Domain pemilik konten menulis association; Media mengelola lifecycle file dan storage. |
-| Catalog | Destination, TravelProduct, category, itinerary, facilities, requirements, dan safety notices | Public read hanya published revision; tidak membaca mutable draft. |
+| Catalog | Destination, TravelProduct, category, itinerary, facilities, requirements, dan safety notices | Public read hanya revisi yang telah diterbitkan; tidak membaca mutable draft. |
 | Pricing | Package, inclusion, MeetingPoint, add-on, quotation, dan price snapshot | Backend menjadi sumber harga; Booking menyimpan snapshot yang immutable. |
 | Scheduling | Departure, availability, CapacityAllocation, operator cancellation event/resolution | Tidak menulis Booking atau Payment secara langsung. |
 | Booking | Booker, participant, Booking, cancellation permintaan, Booking history; PrivateTripRequest/Offer hanya legacy/deferred persistence | Booking menjadi satu-satunya writer status Booking dan participant lifecycle. |
