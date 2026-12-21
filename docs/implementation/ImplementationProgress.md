@@ -2186,3 +2186,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit koreksi test: `f1bfb7bd364834ed47e58914a330e7af9a48240c`.
 - **Status validasi:** menunggu CI pada exact head setelah koreksi test dan pembaruan tracker ini. Belum ada klaim bahwa integrasi seluruh mutation path Pricing/Itinerary/Media atau lifecycle Preview/Review/Publish telah selesai.
 - `main` tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.84 — CI #4186 berhasil dan verifikasi ulang status Revision Coordinator
+
+- CI #4186 (run ID `50859576411`) berstatus **SUCCESS** pada exact head `db4da822105297a9e3c1b7ab03673ec71761da5c`. Seluruh job selesai sukses, termasuk validasi/generate Prisma, PostgreSQL migration dan assertion schema, seluruh assertion perilaku database lintas modul, lint, build API/database, build web, Finance reconciliation importer, encrypted PostgreSQL/media backup runtime, typecheck, dan test seluruh workspace.
+- Koreksi assertion Promise pada test `CatalogSourceService` telah tervalidasi oleh CI ini.
+- Audit lanjutan Pricing menemukan mutation path yang masih perlu dihubungkan ke coordinator: perubahan master MeetingPoint/AddOn, package dan package tiers, inclusions/exclusions, package–MeetingPoint prices, product AddOns, serta eligibility AddOn. Setiap jalur perlu menyelesaikan affected-product mapping dan refresh di transaksi yang sama; idempotency replay tidak boleh membuat revision baru.
+- Belum ada perubahan runtime Pricing pada entri ini. Implementasi akan dilakukan per kelompok jalur dengan unit/integration test yang membuktikan affected-product mapping, atomic rollback, dan idempotency. Preview/Review/Publish tetap ditahan sampai coverage seluruh mutation path termasuk Itinerary dan Media terverifikasi.
+- main tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
