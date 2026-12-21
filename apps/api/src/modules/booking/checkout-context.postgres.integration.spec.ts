@@ -151,6 +151,43 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     expect(after[0]?.capacity_allocated).toBe(before[0]?.capacity_allocated);
   });
 
+  it('locks the active context and its exact participant slots for Booking finalization', async () => {
+    const item = fixtures[0]!;
+    const key = 'context-lock-' + randomUUID();
+    idempotencyKeys.push(key);
+    const { response, headers } = responseContext();
+    const created = await service.create({
+      checkoutKind: item.kind,
+      departureId: item.departureId,
+      participantCount: item.participantCount,
+    }, key, requestContext(), response);
+    contextIds.push(created.contextId);
+
+    const cookiePair = headers['set-cookie']!.split(';')[0]!;
+    const token = decodeURIComponent(cookiePair.slice(cookiePair.indexOf('=') + 1));
+    const slotIds = created.participantSlots.map(slot => slot.checkoutParticipantSlotId);
+    const locked = await db.$transaction(tx => service.lockForBooking(
+      tx,
+      token,
+      item.kind,
+      item.departureId,
+      item.participantCount,
+      slotIds,
+    ));
+
+    expect(locked.contextId).toBe(created.contextId);
+    expect(locked.status).toBe('ACTIVE');
+    expect(locked.participantSlots.map(slot => slot.checkoutParticipantSlotId)).toEqual(slotIds);
+    await expect(db.$transaction(tx => service.lockForBooking(
+      tx,
+      token,
+      item.kind,
+      item.departureId,
+      item.participantCount,
+      [randomUUID(), ...slotIds.slice(1)],
+    ))).rejects.toMatchObject({ response: { code: 'CHECKOUT_CONTEXT_SLOTS_NOT_USABLE' } });
+  });
+
   it('rejects a participant count that has no published package tier before persisting context', async () => {
     const key = 'context-tier-' + randomUUID();
     idempotencyKeys.push(key);

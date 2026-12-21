@@ -197,6 +197,139 @@ export class CheckoutContextService {
     };
   }
 
+  async lockForBooking(
+    tx: CheckoutContextTransaction,
+    token: string,
+    expectedKind: CreateCheckoutContextDto['checkoutKind'],
+    expectedDepartureId: string,
+    expectedParticipantCount: number,
+    expectedSlotIds: string[],
+    options: { allowCompleted?: boolean; expectedBookingId?: string } = {},
+  ) {
+    if (
+      !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+      Buffer.from(token, 'base64url').length !== 32 ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedDepartureId) ||
+      !Number.isSafeInteger(expectedParticipantCount) ||
+      expectedParticipantCount < 1 ||
+      expectedSlotIds.length !== expectedParticipantCount ||
+      expectedSlotIds.some(id => !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) ||
+      new Set(expectedSlotIds).size !== expectedSlotIds.length
+    ) {
+      throw new BadRequestException({ code: 'CHECKOUT_CONTEXT_REQUEST_INVALID' });
+    }
+
+    const contexts = await tx.$queryRawUnsafe<LockedContextRow[]>(
+      'SELECT id::text AS id, checkout_kind, departure_id::text AS departure_id, '
+        + 'participant_count, status, booking_id::text AS booking_id, expires_at, absolute_expires_at '
+        + 'FROM public_checkout_contexts WHERE context_token_hash = $1 FOR UPDATE',
+      this.hashContextToken(token),
+    );
+    const context = contexts[0];
+    if (!context) throw new NotFoundException({ code: 'CHECKOUT_CONTEXT_NOT_FOUND' });
+
+    const isActive = context.status === 'ACTIVE' && context.booking_id === null;
+    const isCompletedReplay =
+      context.status === 'COMPLETED' &&
+      options.allowCompleted === true &&
+      options.expectedBookingId !== undefined &&
+      context.booking_id === options.expectedBookingId;
+    if (
+      (!isActive && !isCompletedReplay) ||
+      context.checkout_kind !== expectedKind ||
+      context.departure_id !== expectedDepartureId ||
+      context.participant_count !== expectedParticipantCount
+    ) {
+      throw new ConflictException({ code: 'CHECKOUT_CONTEXT_NOT_USABLE' });
+    }
+
+    const refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
+      'UPDATE public_checkout_contexts '
+        + 'SET expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
+        + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
+        + 'WHERE id = $1::uuid AND status = $2 '
+        + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() '
+        + 'RETURNING expires_at, absolute_expires_at',
+      context.id,
+      context.status,
+    );
+    if (!refreshed[0]) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_EXPIRED' });
+
+    const slots = await tx.$queryRawUnsafe<LockedSlotRow[]>(
+      'SELECT slot.id::text AS id, slot.slot_number, participant.booking_id::text AS booking_id '
+        + 'FROM checkout_participant_slots slot '
+        + 'LEFT JOIN booking_participants participant '
+        + 'ON participant.checkout_participant_slot_id = slot.id '
+        + 'WHERE slot.checkout_context_id = $1::uuid '
+        + 'ORDER BY slot.slot_number FOR UPDATE OF slot',
+      context.id,
+    );
+    if (
+      slots.length !== expectedParticipantCount ||
+      slots.some((slot, index) =>
+        slot.slot_number !== index + 1 ||
+        !expectedSlotIds.includes(slot.id) ||
+        (isActive && slot.booking_id !== null) ||
+        (isCompletedReplay && slot.booking_id !== options.expectedBookingId)
+      )
+    ) {
+      throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOTS_NOT_USABLE' });
+    }
+
+    return {
+      contextId: context.id,
+      checkoutKind: context.checkout_kind,
+      departureId: context.departure_id,
+      participantCount: context.participant_count,
+      status: context.status,
+      bookingId: context.booking_id,
+      expiresAt: refreshed[0].expires_at,
+      absoluteExpiresAt: refreshed[0].absolute_expires_at,
+      participantSlots: slots.map(slot => ({
+        checkoutParticipantSlotId: slot.id,
+        slotNumber: slot.slot_number,
+      })),
+    };
+  }
+
+  async completeForBooking(
+    tx: CheckoutContextTransaction,
+    contextId: string,
+    bookingId: string,
+  ): Promise<void> {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contextId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId)
+    ) {
+      throw new BadRequestException({ code: 'CHECKOUT_CONTEXT_COMPLETION_INVALID' });
+    }
+
+    const completed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      'UPDATE public_checkout_contexts context '
+        + 'SET status = \'COMPLETED\', booking_id = $2::uuid, completed_at = clock_timestamp(), '
+        + 'expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
+        + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
+        + 'WHERE context.id = $1::uuid AND context.status = \'ACTIVE\' AND context.booking_id IS NULL '
+        + 'AND context.expires_at > clock_timestamp() AND context.absolute_expires_at > clock_timestamp() '
+        + 'AND context.participant_count = ('
+        + ' SELECT COUNT(*) FROM checkout_participant_slots slot '
+        + ' WHERE slot.checkout_context_id = context.id'
+        + ') '
+        + 'AND context.participant_count = ('
+        + ' SELECT COUNT(*) FROM checkout_participant_slots slot '
+        + ' JOIN booking_participants participant '
+        + ' ON participant.checkout_participant_slot_id = slot.id '
+        + ' WHERE slot.checkout_context_id = context.id AND participant.booking_id = $2::uuid'
+        + ') '
+        + 'RETURNING context.id::text AS id',
+      contextId,
+      bookingId,
+    );
+    if (!completed[0]) {
+      throw new ConflictException({ code: 'CHECKOUT_CONTEXT_NOT_COMPLETABLE' });
+    }
+  }
+
   private async replayExisting(
     tx: CheckoutContextTransaction,
     contextId: string,

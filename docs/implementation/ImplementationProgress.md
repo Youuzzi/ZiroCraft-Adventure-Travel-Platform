@@ -2952,3 +2952,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - CI #4302 gagal pada lint karena `BookingPriceCalculator` diimpor ke controller, padahal provider dideklarasikan di `booking.module.ts`; import controller tidak terpakai. API build telah mencapai lint dan hanya menemukan error tersebut.
 - Registrasi diperbaiki pada modul yang benar: `BookingPriceCalculator` menjadi provider dan export `BookingModule`, sementara import yang tidak terpakai di controller dihapus. Tidak ada perubahan kalkulasi atau API.
+
+
+### 9.76 — Penguncian dan finalisasi CheckoutContext
+
+- CI #4303 SUCCESS pada exact SHA fbd8af8a61c691278d78cc7947a9a012a6978da4; 52 langkah lulus untuk kalkulator harga Booking dan tier eligibility.
+- `CheckoutContextService.lockForBooking` men-lock context dengan hash capability token, memvalidasi kind/Departure/participant count, memperpanjang idle expiry hanya dalam absolute TTL, lalu men-lock seluruh slot secara berurutan. Slot harus cocok tepat dengan request dan belum dipakai; replay COMPLETED hanya diizinkan untuk Booking yang sama.
+- `completeForBooking` mengubah context ACTIVE menjadi COMPLETED hanya jika semua slot telah terhubung ke participant milik Booking yang sama. Semua operasi menerima transaction executor; tidak membuka transaksi sendiri.
+- Test unit dan PostgreSQL integration mencakup active lock, exact slot binding, completed replay, slot mismatch, dan finalization guard. Endpoint POST /public/bookings tetap menunggu keputusan desain PII sebelum dapat diaktifkan.
