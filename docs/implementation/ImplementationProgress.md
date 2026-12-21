@@ -2138,3 +2138,14 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit koreksi test: `16d1d4dd36b80192da56ffca4cb0f5c4638a0c91`.
 - **Status validasi:** menunggu CI pada exact HEAD setelah koreksi; tahap test belum dijalankan pada CI #4175 karena typecheck gagal. CI #4175 tidak menunjukkan kegagalan migration, build, atau lint.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.79 — Perbaikan startup API dan skrip setup lingkungan lokal
+
+- Memperbaiki ekspor `CsrfTokenService` dari `IdentityAccessModule` agar dependency `CsrfGuard` dapat di-resolve oleh modul NestJS yang menggunakannya. Sebelum perbaikan, API gagal saat inisialisasi; setelah perbaikan, API berhasil startup dan health endpoint `live` serta `ready` mengembalikan status OK.
+- Memperbaiki dua kondisi PowerShell pada `scripts/setup-local-env.ps1` yang sebelumnya menyebabkan ParserError akibat operator logika `-or` ditempatkan pada awal baris lanjutan.
+- Menjalankan setup environment lokal, Prisma Client generation, dan deployment 53 migration hingga berhasil. PostgreSQL lokal berjalan pada port 5433 agar tidak mengganggu layanan PostgreSQL proyek lain.
+- Validasi lokal API: typecheck berhasil, ESLint berhasil, dan 77 test files dengan 485 test berhasil (0 gagal, 0 skipped). Pemeriksaan sintaks PowerShell dan `git diff --check` juga berhasil.
+- Perubahan kode yang menunggu commit: `identity-access.module.ts` dan `scripts/setup-local-env.ps1`. File `.env`, konfigurasi Docker override, serta artefak instalasi lokal tidak dimaksudkan sebagai perubahan repository.
+- **Status CI:** hasil validasi di atas berasal dari lingkungan lokal, bukan CI GitHub. CI baru harus dijalankan dan diverifikasi pada exact commit setelah perubahan dipush.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.

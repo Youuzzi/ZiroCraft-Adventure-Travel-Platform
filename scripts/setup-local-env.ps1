@@ -116,8 +116,8 @@ if ($mediaAdapter -eq 'local') {
     if ($scannerAdapter -eq 'http' -and $scannerDb -and $scannerGatewayUrl -and $scannerGatewayKey) {
         $scannerReady = $true
     }
-    if (-not $absoluteRoot -or -not $httpsBase -or -not $variantDb -or -not $deliveryDb -or -not $publicReadDb -or -not $cleanupDb
-        -or [System.Text.Encoding]::UTF8.GetByteCount($signingKey) -lt 32 -or -not $scannerReady) {
+    if (-not $absoluteRoot -or -not $httpsBase -or -not $variantDb -or -not $deliveryDb -or -not $publicReadDb -or -not $cleanupDb -or
+        [System.Text.Encoding]::UTF8.GetByteCount($signingKey) -lt 32 -or -not $scannerReady) {
         Set-EnvValue 'MEDIA_STORAGE_ADAPTER' ''
         Set-EnvValue 'MEDIA_STORAGE_ROOT' ''
         Set-EnvValue 'MEDIA_SCANNER_ADAPTER' ''
@@ -130,8 +130,8 @@ $scannerDb = Get-EnvValue 'MEDIA_SCANNER_DATABASE_URL'
 $scannerGatewayUrl = Get-EnvValue 'MEDIA_SCANNER_GATEWAY_URL'
 $scannerGatewayKey = Get-EnvValue 'MEDIA_SCANNER_GATEWAY_API_KEY'
 $mediaAdapter = Get-EnvValue 'MEDIA_STORAGE_ADAPTER'
-if (($scannerAdapter -eq 'clamav' -and ($mediaAdapter -ne 'local' -or -not $scannerDb))
-    -or ($scannerAdapter -eq 'http' -and (-not $scannerDb -or -not $scannerGatewayUrl -or -not $scannerGatewayKey))) {
+if (($scannerAdapter -eq 'clamav' -and ($mediaAdapter -ne 'local' -or -not $scannerDb)) -or
+    ($scannerAdapter -eq 'http' -and (-not $scannerDb -or -not $scannerGatewayUrl -or -not $scannerGatewayKey))) {
     Set-EnvValue 'MEDIA_SCANNER_ADAPTER' ''
     $regenerated.Add('MEDIA_SCANNER_ADAPTER (paused; scanner configuration is incomplete)')
 }
