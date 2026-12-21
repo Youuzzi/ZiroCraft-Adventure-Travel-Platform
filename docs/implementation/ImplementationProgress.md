@@ -1187,3 +1187,41 @@ Pemeriksaan langsung D4, `schema.prisma`, dan migration `20261221120000_payment_
 - Temuan 8–9 adalah kontrak integritas yang sudah memiliki sebagian enforcement database tetapi masih memerlukan bukti transaksi runtime dan test.
 
 Tidak ada perubahan pada schema, migration, API, atau D4 pada tahap audit ini.
+
+
+### 8.33 Pemetaan D10 terhadap bukti test aktual — 2026-12-21
+
+D10 memiliki cakupan acceptance yang luas dan cukup rinci, termasuk Booking/checkout, Midtrans PaymentAttempt, refund, RBAC, Finance, Scheduling/capacity, Operations, CMS/Catalog, media, serta frontend. Audit ini membedakan **skenario yang ditulis di D10** dari **test yang benar-benar tersedia di source**.
+
+| Acceptance D10 | Bukti test yang tersedia di branch | Status keterlacakan |
+|---|---|---|
+| CMS Page/revision/publish | CMS controller/service specs, PostgreSQL page/media integration, SQL page runtime behavior | Parsial; route admin UI/review browser belum dibuktikan |
+| Navigation/FAQ/Gallery | CMS source controller/service specs dan HTTP integration | Backend parsial; UI CMS workspace dan browser E2E belum ada |
+| SiteConfiguration | DTO/controller/service/registry/provisioning specs | Backend parsial; seluruh field Owner-editable dan responsive public rendering belum dibuktikan browser |
+| Team Directory | Team Member service/controller/media PostgreSQL specs dan SQL behavior | Backend kuat; frontend E2E `/team`/`/team/:slug` dan fallback 404 belum dibuktikan |
+| Catalog source/Pricing | Catalog source/pricing service specs dan SQL role grants | Parsial; Product Workspace lifecycle, PackageInclusion API, preview/publish, dan UI belum ada |
+| PackageExclusion | Pricing service specs dan migration/schema | Parsial; route/service ada, tetapi CI API build gagal dan test HTTP route/optimistic concurrency perlu diverifikasi |
+| Public TravelProduct | Public service/snapshot registry specs | Read path parsial; tidak ada Admin lifecycle/preview/publish workflow |
+| Booking checkout | Tidak ditemukan Booking controller/service atau Booking integration test runtime | Tidak terpenuhi; D10 acceptance checkout belum mempunyai runtime pembuktian |
+| PaymentAttempt/Midtrans normal | SQL `payment_attempt_behavior.sql` dan persistence migration | Hanya persistence; tidak ada Midtrans adapter/webhook/Get Status/payment lifecycle test |
+| PaymentException/Refund payout exception | Service specs dan SQL behavior tests | Exception workflow parsial tersedia; tidak menggantikan payment/refund normal |
+| Refund normal | Tidak ditemukan Refund controller/service/API integration test | Tidak terpenuhi |
+| RBAC | Catalog/CMS role-grant SQL tests; auth/identity service specs | Parsial; permission decorator coverage belum ada `PermissionsGuard`/HTTP role matrix test; sejumlah grants hilang |
+| Finance Expense | Expense read/create/void service specs; SQL expense void behavior | Parsial; route/controller/DTO mapping, attachment, browser workflow dan permission matrix belum lengkap |
+| Finance Adjustment/Reconciliation | Service specs dan SQL adjustment/reconciliation behavior/concurrency | Service/database behavior tersedia; route authorization terblokir karena permission row/grant tidak ada; frontend belum ada |
+| Finance report/export | D10 menyebut report/export dan export job acceptance; tidak ditemukan service/controller/UI atau test implementasi export | Tidak terpenuhi |
+| Scheduling/capacity/reschedule/operator cancellation | Departure read service spec, Departure crew roster SQL behavior, completion integration | Sangat parsial; tidak ada full scheduling mutation/capacity/reschedule workflow test atau controller |
+| CrewProfile/CrewRoster | Service/controller specs dan roster SQL behavior | Backend tersedia; permission grant hilang untuk Crew/Roster dan UI/E2E belum tersedia |
+| Operations TripExecution/checklist/history | Completion integration dan SQL tests terkait Departure/finance; TripExecution/checklist runtime belum ditemukan | Parsial; bukan bukti seluruh execution/checklist lifecycle |
+| Media lifecycle | Banyak unit/integration/SQL tests untuk scan, variant, storage, delivery, retention, concurrency | Relatif kuat di backend; UI state/flow dan cross-browser E2E masih belum terbukti |
+| Identity lifecycle | Auth, invitation, role lifecycle, MFA, CSRF, session, security PostgreSQL tests | Parsial; D8 staff suspend/reactivate/disable/session revoke API belum ada; RBAC permission route tests belum lengkap |
+| Frontend checkout, responsive, accessibility | Tidak ada test/spec frontend browser atau component test terdeteksi; package web tidak memiliki test script | Tidak terpenuhi sebagai acceptance evidence |
+
+#### Catatan khusus D10
+
+1. D10 §17.6 dan §19 menyatakan browser E2E/component/accessibility test diperlukan untuk acceptance frontend dan workflow berisiko. Inventaris branch tidak menemukan Playwright/Cypress atau frontend test suite. CI lint/build tidak menggantikan bukti browser behavior.
+2. Test SQL membuktikan constraint/trigger/database behavior, bukan otorisasi HTTP, DTO validation, error mapping, CSRF, optimistic concurrency pada route, atau workflow UI. Test service juga tidak membuktikan decorator/guard/grant efektif pada request nyata.
+3. Banyak test D10 yang ditulis sebagai target belum mempunyai implementasi domain yang dapat diuji (Booking, Payment normal, Refund normal, Scheduling mutasi/reschedule, Finance export). Ini bukan alasan untuk menghapus acceptance; implementasi harus memenuhi kontrak yang telah disepakati.
+4. Exact-head CI yang terakhir berhasil dijalankan untuk source head `22ecea1` gagal pada API build. Dengan demikian acceptance yang bergantung pada build/test lanjutan belum terverifikasi pada source head tersebut; head PR terbaru setelah update tracker belum memiliki run CI yang ditemukan.
+
+**Klasifikasi:** D10 cukup rinci sebagai kontrak, tetapi coverage implementasi/test tertinggal pada workflow utama. File test yang tersedia tidak boleh dipakai sebagai klaim bahwa domain lengkap. Tidak ada test baru atau perubahan source pada tahap audit.
