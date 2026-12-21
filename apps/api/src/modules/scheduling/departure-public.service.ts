@@ -29,6 +29,7 @@ type PublicDeparture = {
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+type PublicDepartureFilters = { travelProductId: string | null; packageId: string | null; from: Date | null; to: Date | null };
 
 @Injectable()
 export class DeparturePublicService {
@@ -79,13 +80,13 @@ export class DeparturePublicService {
 
   private async query(
     departureId: string | null,
-    filters: ReturnType<DeparturePublicService['normalizeFilters']> | {},
+    filters: Partial<PublicDepartureFilters>,
   ): Promise<PublicDeparture[]> {
     const normalized = {
-      travelProductId: 'travelProductId' in filters ? filters.travelProductId : null,
-      packageId: 'packageId' in filters ? filters.packageId : null,
-      from: 'from' in filters ? filters.from : null,
-      to: 'to' in filters ? filters.to : null,
+      travelProductId: filters.travelProductId ?? null,
+      packageId: filters.packageId ?? null,
+      from: filters.from ?? null,
+      to: filters.to ?? null,
     };
     return this.prisma.$queryRawUnsafe<PublicDeparture[]>(
       `SELECT departure.id AS "departureId",

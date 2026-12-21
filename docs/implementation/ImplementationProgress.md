@@ -2750,3 +2750,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Query filters travelProductId, packageId, from, to divalidasi sebelum akses database; hasil dibatasi 200 Departure.
 - Unit tests ditambahkan untuk query gates, published snapshot isolation, safe projection, dan filter validation. PostgreSQL integration, HTTP route tests, concurrent Booking/capacity revalidation, dan browser acceptance tetap terbuka.
 - CI exact-head wajib dijalankan; slice ini belum dinyatakan selesai.
+
+
+### 9.49 — Remediasi lint Public Departure availability
+
+- CI #4276 (run ID `50909507971`) gagal hanya pada lint `@typescript-eslint/no-empty-object-type` di signature query service yang menggunakan union `| {}`; migration/schema assertions telah lewat.
+- Mengganti tipe kosong dengan `Partial<PublicDepartureFilters>` dan normalisasi null yang eksplisit. Tidak ada perubahan query/aturan bisnis.
+- Exact-head CI setelah koreksi wajib dijalankan.
