@@ -1534,3 +1534,10 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
   - Behavior test: `2544eb0d1cb820a7f18c5eb7fab652d73090bcd7`
   - CI workflow: `313af0f8f9d94cde619771650967b5bc4726c380`
 - Validasi exact-head masih menunggu CI setelah batch ini. Grant Finance/Payment dan akses PII kru untuk ADMIN tidak ditambahkan tanpa keputusan role matrix yang eksplisit.
+
+
+### 8.44 Koreksi assertion SQL grant Crew — 2026-12-21
+
+- Pemeriksaan ulang file `crew_role_permissions_behavior.sql` menemukan nama variabel PL/pgSQL berpotensi ambigu dengan kolom `permission_id`. Variabel diganti menjadi `v_permission_id` dan seluruh pembandingan diperiksa ulang.
+- Koreksi test: `238e0b8ccbec6852149b987eb8a624a8a924d025`.
+- CI exact-head tetap menjadi bukti wajib untuk migration dan behavior assertion Crew/Identity/Payment/Expense.
