@@ -2010,3 +2010,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Perubahan Header mobile: `e2e22bc80a8a50e47e3331cc08ad69aec95a1934`.
 - **Status validasi:** perubahan telah masuk ke branch PR #177. Build, typecheck, lint, dan pengujian frontend belum dijalankan pada exact head terbaru; tampilan mobile juga masih memerlukan pemeriksaan browser pada ukuran layar nyata.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.65 — Pengujian unit worker email Identity
+
+- Menambahkan `identity-email-delivery.worker.spec.ts` untuk memeriksa bahwa worker mengklaim satu pesan tepat sebelum pemrosesan, tidak mengirim pesan ketika baris delivery tidak berhasil diklaim, dan tidak memperbarui delivery/mencatat keberhasilan ketika pembaruan outbox menunjukkan lease telah hilang.
+- Pemrosesan dibatasi maksimal 10 pesan per siklus, tetapi setiap pesan diklaim secara terpisah tepat sebelum diproses. Dengan demikian, antrean tetap dapat dikuras tanpa membuat pesan berikutnya menunggu dengan lease yang sudah berjalan.
+- Pengujian memakai mock Prisma dan provider HTTP; ini merupakan pengujian unit, bukan pengganti pengujian konkurensi PostgreSQL multi-worker.
+- Perubahan pemrosesan klaim bertahap: `fa465bd0241dc4a6365d298bb4ee7521ad56f4d7` dan `248e761cc04423cf46fa38d800078e975c72839c`.
+- Berkas pengujian baru: `de56478095fed50f30f0ea130ad02a9ad72b5aab`.
+- **Status validasi:** CI #50821696044 telah terdaftar pada exact head saat pengujian ditambahkan dan masih berstatus antre. Hasilnya belum diketahui; jangan menyatakan lulus sebelum seluruh pekerjaan CI selesai.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
