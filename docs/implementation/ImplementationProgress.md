@@ -2557,3 +2557,49 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Test mengharapkan tiga event MeetingPoint, padahal hanya ada dua update yang berhasil dikomit. Update ketiga sengaja memicu kegagalan snapshot builder dalam transaksi dan seluruh transaksinya, termasuk audit event, harus rollback.
 - Mengoreksi assertion menjadi dua event. Ini menegaskan atomicity transaksi dan tidak mengubah runtime, schema, atau kontrak API.
 - Validasi CI exact-head setelah koreksi masih menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.31 Validasi CI #4253 dan penilaian penyelesaian modul — 2026-12-22
+
+#### Hasil CI exact-head
+
+GitHub Actions CI #4253 (run ID `50897917309`) pada commit `b9913a813b122f257e5c1e4bcbef2cd7bf1ef928` selesai **SUCCESS**. Satu job `Build, lint, typecheck and test` dan seluruh langkahnya berhasil, termasuk validasi Prisma, penerapan seluruh migration ke PostgreSQL 18.7 sementara, schema/domain SQL assertions, permission/lifecycle/concurrency checks, Rush lint, build API/database, build web, typecheck, dan test seluruh workspace. Finance reconciliation importer serta encrypted PostgreSQL/media backup runtime checks juga berhasil.
+
+CI ini memvalidasi source pada SHA tersebut. CI tidak membuktikan pemasangan pada database klien, browser E2E, UAT, staging, konfigurasi provider produksi, backup off-site, restore drill, monitoring, atau kesiapan produksi. Koreksi assertion audit MeetingPoint yang dicatat pada §9.30 telah tervalidasi.
+
+#### Apakah ada modul V1 yang benar-benar selesai?
+
+**Belum ada domain/modul V1 yang dapat dinyatakan selesai secara menyeluruh (end-to-end) berdasarkan kontrak D1–D10 dan acceptance D10.** Kelulusan CI berarti source yang diuji lulus pemeriksaan otomatis yang tersedia; bukan berarti seluruh use case, UI, otorisasi route, dan acceptance domain telah selesai.
+
+Penilaian berbasis bukti saat ini:
+
+| Modul/area | Penilaian | Batas yang masih menghalangi status selesai |
+|---|---|---|
+| Media Runtime | Backend paling matang; lifecycle inti memiliki test unit, PostgreSQL, SQL, dan concurrency | Belum ada bukti UI Admin/browser E2E menyeluruh, staging, konfigurasi scanner/storage klien, serta backup/restore operasional |
+| Identity & Access | Fondasi autentikasi, MFA, session, role, dan beberapa lifecycle tersedia | Lifecycle staf/session belum lengkap; permission route matrix HTTP positif/negatif belum menyeluruh; beberapa grant/permission masih perlu verifikasi |
+| CMS & SiteConfiguration | Backend Page, Team Member, Navigation, FAQ, Gallery, SiteConfiguration tersedia dalam bagian-bagian teruji | UI Admin/workflow preview-review-publish, public rendering menyeluruh, route acceptance, dan browser E2E belum lengkap |
+| Catalog & Pricing | Source, relasi/pricing tertentu, snapshot/revision infrastructure, dan test database bertambah | Product Workspace dan lifecycle penuh belum lengkap; beberapa endpoint/relasi kontrak belum tersedia; browser acceptance belum ada |
+| Scheduling & Capacity | Schema, Departure read, crew roster dan sebagian invariant database tersedia | Departure mutation, availability, hold/allocation/release, reschedule, cancellation, dan concurrency workflow belum lengkap |
+| Booking & Participant | Beberapa model, invariant, participant lifecycle, dan fondasi akses tersedia | Belum ada checkout runtime atomik yang menghubungkan Booking, peserta, snapshot finansial, PaymentObligation, dan kapasitas |
+| Payment & Midtrans | Persistence PaymentAttempt dan exception workflow memiliki bukti schema/test | PaymentAttempt normal lifecycle, Snap, webhook signature/status, Get Status, dan pengakuan transaksi normal belum tersedia |
+| Refund & Payout | Exception handling dan sebagian Finance/Payout support tersedia | Refund normal, kalkulasi kebijakan, approval, payout, dan rekonsiliasi end-to-end belum tersedia |
+| Finance | Expense read/create/void, Adjustment, Reconciliation memiliki sebagian service/database tests | RBAC untuk beberapa route, laporan/export, ringkasan, attachment, dan integrasi transaksi lintas domain belum lengkap |
+| Crew & Operations | CrewProfile/CrewRoster dan sebagian roster behavior tersedia | Grant/route acceptance dan UI Admin; TripExecution, checklist, manifest, serta Departure History belum lengkap |
+| Frontend & customer journey | Build web berhasil | Checkout, Product Workspace, sejumlah Admin workspace, mobile navigation sesuai D7, browser E2E, accessibility, dan responsive acceptance belum selesai |
+
+#### Kriteria untuk menyatakan modul selesai
+
+Modul baru dapat diberi status **SELESAI** jika seluruh kondisi berikut terbukti pada ruang lingkup modul tersebut:
+1. Seluruh use case V1 dan kontrak API/domain yang berlaku telah diimplementasikan; tidak ada placeholder atau jalur inti yang masih hilang.
+2. Schema, migration, transaksi, idempotency, audit, dan invariant sesuai D1–D6 serta D8.
+3. Permission OWNER/ADMIN terbukti melalui pengujian route/guard positif dan negatif, bukan hanya keberadaan decorator atau migration.
+4. Test unit, integration PostgreSQL, rollback/concurrency, dan acceptance D10 yang relevan lulus.
+5. UI/workflow yang menjadi tanggung jawab modul terhubung dan lulus browser E2E, responsive, serta accessibility acceptance sesuai D7/D10.
+6. Dokumentasi kontrak kanonis dan tracker sinkron; tidak ada keputusan Owner yang belum dipenuhi.
+7. Batas operasional modul diuji pada environment yang sesuai; klaim staging/produksi hanya dibuat jika bukti environment tersebut benar-benar tersedia.
+
+Komponen yang sudah matang tetap boleh dinyatakan **selesai pada sub-scope teknisnya** jika scope dan bukti dibatasi secara eksplisit. Jangan menaikkan status seluruh modul hanya karena satu service, tabel, endpoint, atau test telah selesai.
+
+#### Status branch
+
+PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjadi workspace pengerjaan. Setelah pembaruan tracker ini, CI baru harus diperiksa pada commit tracker terbaru; hasil #4253 tetap menjadi bukti validasi source pada SHA `b9913a8`, bukan otomatis bukti CI untuk commit berikutnya.
