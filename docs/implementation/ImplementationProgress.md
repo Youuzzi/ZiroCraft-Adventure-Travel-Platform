@@ -2841,3 +2841,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Actor audit bootstrap diperbaiki menjadi `BOOTSTRAP` (bukan `SYSTEM_WORKER`) agar provenance aktor sesuai asal request publik.
 - Context COMPLETED hanya dapat direplay melalui idempotency yang sama selama batas expiry masih valid; tidak dapat digunakan untuk membuat Booking baru. Penggunaan baru tetap hanya ACTIVE.
 - Langkah berikutnya tetap melengkapi validasi tier participantCount dan POST /public/bookings dengan transaksi Booking/capacity/payment-obligation/snapshot/grant/history/audit/outbox/idempotency yang atomik. Modul Booking belum selesai.
+
+
+### 9.61 — Koreksi regresi query lock pada hardening expiry
+
+- Saat menggabungkan hardening expiry §9.60, source checkout context tanpa sengaja mengambil versi query advisory lock sebelum perbaikan Prisma §9.59. Ini mengembalikan hasil `void` dan berisiko mengulang kegagalan CI #4286.
+- Query dikembalikan ke bentuk yang sudah terbukti lulus CI #4287 (`IS NULL AS acquired`) sambil mempertahankan expiry berbasis database clock dan replay context COMPLETED yang identik.
+- Audit actor bootstrap disetel ke `BOOTSTRAP`, sesuai provenance request publik.
+- Commit ini harus divalidasi pada exact-head CI sebelum pekerjaan Booking berikutnya digabungkan.
