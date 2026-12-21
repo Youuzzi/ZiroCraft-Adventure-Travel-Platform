@@ -2431,3 +2431,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menambahkan integration test PostgreSQL nyata untuk rollback atomik lintas dua TravelProduct ketika builder gagal pada produk kedua; verifikasi pointer draft, revision lama, dan audit tetap utuh.
 - Menambahkan test dua transaksi bersamaan dengan urutan input produk berlawanan untuk membuktikan coordinator mengunci dalam urutan UUID deterministik, menghasilkan revision number berurutan, hanya menyisakan satu current draft per produk, dan mengembalikan metadata revision setiap produk.
 - Test memakai database CI melalui `DATABASE_URL`; validasi exact head menunggu.
+
+
+### 9.16 — CI #4224 dan PostgreSQL integration Revision Coordinator
+
+- CI #4224 (run ID `50879270984`) **SUCCESS** pada exact head `0087ced1fedd4022a44b939ff917d187db7bf055`.
+- PostgreSQL integration test baru lulus untuk rollback atomik lintas dua produk ketika snapshot build gagal pada produk kedua; current draft pointers, revision DRAFT lama, dan audit tetap tidak berubah.
+- Test konkurensi dua transaksi dengan urutan input terbalik juga lulus: lock order deterministik, kedua refresh terserialisasi, revision number mencapai 3 pada kedua produk, hanya satu DRAFT current per produk, dan empat audit event tercatat.
+- Lint, build API/database, build web, typecheck seluruh workspace, test seluruh workspace, migrasi PostgreSQL, Finance importer, dan encrypted backup runtime lulus.
