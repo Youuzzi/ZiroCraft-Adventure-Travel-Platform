@@ -22,3 +22,8 @@ export class UpdateTravelProductDraftDto {
   @IsObject()
   contentSnapshot!: Record<string, unknown>;
 }
+
+export class ReviewTravelProductRevisionDto {
+  @IsUUID()
+  revisionId!: string;
+}
