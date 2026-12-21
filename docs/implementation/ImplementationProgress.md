@@ -2390,3 +2390,9 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Response update MeetingPoint/AddOn, perubahan harga MeetingPoint per paket, ProductAddOn, paket/tier, inclusions/exclusions, dan eligibility kini menyertakan `revisionUpdates[]` dari coordinator.
 - Untuk endpoint yang menggunakan idempotency snapshot, metadata revision disimpan bersama response pertama dan dikembalikan persis saat replay; coordinator tidak dijalankan ulang.
 - Perubahan master yang belum dipakai produk menghasilkan daftar kosong; perubahan master yang dipakai beberapa produk mengembalikan seluruh revision hasil refresh. CI exact head menunggu.
+
+
+### 9.10 — Koreksi response deactivation Itinerary
+
+- Jalur deactivation aktif sekarang mengembalikan `revisionUpdates` hasil coordinator; retry pada variant yang sudah nonaktif mengembalikan `revisionUpdates: []` dan tidak membuat revision baru.
+- CI #4217 menemukan lint unused variable pada metadata deactivation; koreksi ini memastikan metadata dipakai di response. CI exact head berikutnya menunggu.

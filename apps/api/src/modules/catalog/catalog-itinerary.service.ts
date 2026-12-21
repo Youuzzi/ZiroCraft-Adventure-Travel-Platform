@@ -150,7 +150,7 @@ export class CatalogItineraryService {
         variantId, productId,
       );
       if (!lockedVariants[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
-      if (!lockedVariants[0].is_active) return this.loadVariant(executor, variantId);
+      if (!lockedVariants[0].is_active) return { ...(await this.loadVariant(executor, variantId)), revisionUpdates: [] };
       const changed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         `UPDATE itinerary_variants SET is_active = FALSE, updated_at = clock_timestamp()
          WHERE id = $1::uuid AND travel_product_id = $2::uuid AND is_active = TRUE
@@ -166,7 +166,7 @@ export class CatalogItineraryService {
         reason,
         metadata: { productId },
       });
-      return this.loadVariant(executor, variantId);
+      return { ...(await this.loadVariant(executor, variantId)), revisionUpdates };
     });
   }
 
