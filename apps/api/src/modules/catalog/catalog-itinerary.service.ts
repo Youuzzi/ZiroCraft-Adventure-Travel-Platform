@@ -78,15 +78,16 @@ export class CatalogItineraryService {
         id, productId, input.packageId, data.title, data.summary, data.durationDays,
       );
       if (!rows[0]) throw new ConflictException({ code: 'ITINERARY_CREATE_FAILED' });
-      await this.insertDays(executor, id, data.days);
+      const createdVariantId = rows[0].id;
+      await this.insertDays(executor, createdVariantId, data.days);
       await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_ITINERARY_CREATED',
-        entityType: 'ITINERARY_VARIANT', entityId: id, outcome: 'SUCCESS',
+        entityType: 'ITINERARY_VARIANT', entityId: createdVariantId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { productId, packageId: input.packageId, durationDays: data.durationDays },
       });
-      return this.loadVariant(executor, id);
+      return this.loadVariant(executor, createdVariantId);
     });
   }
 
@@ -149,19 +150,19 @@ export class CatalogItineraryService {
         variantId, productId,
       );
       if (!lockedVariants[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
-      if (!lockedVariants[0].is_active) throw new ConflictException({ code: 'ITINERARY_VARIANT_INACTIVE' });
+      if (!lockedVariants[0].is_active) return this.loadVariant(executor, variantId);
       const references = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id FROM departure_meeting_points WHERE itinerary_variant_id = $1::uuid ORDER BY id LIMIT 1',
         variantId,
       );
-      if (references[0]) throw new ConflictException({ code: 'ITINERARY_VARIANT_REFERENCED' });
+      if (references[0]) throw new ConflictException({ code: 'RESOURCE_ALREADY_REFERENCED' });
       const changed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         `UPDATE itinerary_variants SET is_active = FALSE, updated_at = clock_timestamp()
          WHERE id = $1::uuid AND travel_product_id = $2::uuid AND is_active = TRUE
          RETURNING id`,
         variantId, productId,
       );
-      if (!changed[0]) throw new ConflictException({ code: 'ITINERARY_VARIANT_INACTIVE' });
+      if (!changed[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
       await this.revisions.refreshDrafts(executor as never, [productId], actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_ITINERARY_DEACTIVATED',
@@ -189,7 +190,7 @@ export class CatalogItineraryService {
       'SELECT id FROM price_packages WHERE id = $1::uuid AND travel_product_id = $2::uuid',
       packageId, productId,
     );
-    if (!rows[0]) throw new BadRequestException({ code: 'ITINERARY_PACKAGE_PRODUCT_MISMATCH' });
+    if (!rows[0]) throw new BadRequestException({ code: 'ITINERARY_INCOMPATIBLE' });
   }
 
   private normalize(input: CreateItineraryVariantDto | UpdateItineraryVariantDto) {

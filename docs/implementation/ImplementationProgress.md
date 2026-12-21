@@ -2293,3 +2293,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - CI #4205 menemukan satu error TypeScript pada controller GET itinerary: object filter mengirim properti `undefined` eksplisit, sedangkan service menggunakan exact optional property types.
 - Controller kini hanya mengirim properti filter yang benar-benar diberikan; tidak ada perubahan kontrak HTTP atau perilaku filter.
 - CI #4205 gagal hanya pada build API akibat error ini; tahap setelah build (web/typecheck/test workspace) tidak dijalankan. Menunggu CI exact head setelah koreksi.
+
+
+### 8.97 — Koreksi test create itinerary dan penyelarasan error contract
+
+- CI #4206 berhasil melewati lint, build API/database, build web, serta typecheck, tetapi gagal pada satu unit test create itinerary karena mock mengembalikan ID yang berbeda dari UUID yang dibuat service untuk INSERT dan audit.
+- Service kini memakai ID dari row RETURNING sebagai ID aggregate untuk child rows, audit, dan response; test memverifikasi satu identitas konsisten. Ini juga membuat kontrak audit eksplisit mengikuti record yang benar-benar tersimpan.
+- Menyelaraskan error package/Departure reference dengan error domain D5 (`ITINERARY_INCOMPATIBLE`, `RESOURCE_ALREADY_REFERENCED`) dan menjadikan deactivation ulang pada variant yang sudah inactive sebagai operasi idempotent tanpa revision tambahan.
+- Menunggu CI exact head setelah koreksi.

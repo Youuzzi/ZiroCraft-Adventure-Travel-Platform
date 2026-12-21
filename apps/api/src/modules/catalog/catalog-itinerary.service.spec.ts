@@ -68,7 +68,7 @@ describe('CatalogItineraryService', () => {
     const service = new CatalogItineraryService(prisma as never, {} as never, revisions as never);
 
     await expect(service.deactivate(variantId, { reason: 'Tidak lagi ditawarkan untuk perjalanan baru.' }, actorId, requestContext))
-      .rejects.toMatchObject({ response: { code: 'ITINERARY_VARIANT_REFERENCED' } });
+      .rejects.toMatchObject({ response: { code: 'RESOURCE_ALREADY_REFERENCED' } });
     expect(revisions.refreshDrafts).not.toHaveBeenCalled();
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
   });
