@@ -34,6 +34,35 @@ describe('DeparturePublicService', () => {
     expect(query).not.toContain('capacity_allocations');
   });
 
+  it('checks participant count against a tier in the published snapshot and current price rows', async () => {
+    const departureId = '11111111-1111-4111-8111-111111111111';
+    const packageId = '22222222-2222-4222-8222-222222222222';
+    prisma.$queryRawUnsafe.mockResolvedValueOnce([{ eligible: true }]);
+
+    await expect(service.hasEligibleParticipantCount(departureId, [packageId], 3)).resolves.toBe(true);
+
+    const [sql, actualDepartureId, packageIds, participantCount] = prisma.$queryRawUnsafe.mock.calls[0]!;
+    expect(String(sql)).toContain('price_package_tiers');
+    expect(String(sql)).toContain("published_tier.value->>'minParticipants'");
+    expect(String(sql)).toContain("published_tier.value->>'unitAmount'");
+    expect(String(sql)).toContain("published_package.value->>'currency'");
+    expect(String(sql)).toContain('capacity_total > departure.capacity_allocated');
+    expect([actualDepartureId, packageIds, participantCount]).toEqual([departureId, [packageId], 3]);
+  });
+
+  it('rejects invalid participant-tier inputs before querying', async () => {
+    await expect(service.hasEligibleParticipantCount('invalid', ['22222222-2222-4222-8222-222222222222'], 2))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.hasEligibleParticipantCount('11111111-1111-4111-8111-111111111111', [], 2))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.hasEligibleParticipantCount(
+      '11111111-1111-4111-8111-111111111111',
+      ['22222222-2222-4222-8222-222222222222'],
+      0,
+    )).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$queryRawUnsafe).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid filters before querying', async () => {
     await expect(service.list({ travelProductId: 'not-a-uuid' })).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.list({ packageId: 'not-a-uuid' })).rejects.toBeInstanceOf(BadRequestException);

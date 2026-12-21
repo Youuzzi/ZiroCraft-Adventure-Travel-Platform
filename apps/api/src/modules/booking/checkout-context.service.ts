@@ -287,6 +287,15 @@ export class CheckoutContextService {
     if (result.data.capacityAvailable < requiredCapacityUnits) {
       throw new ConflictException({ code: 'DEPARTURE_CAPACITY_INSUFFICIENT' });
     }
+    const eligiblePackageIds = result.data.packages.map(item => item.pricePackageId);
+    const hasEligibleTier = await this.departures.hasEligibleParticipantCount(
+      body.departureId,
+      eligiblePackageIds,
+      body.participantCount,
+    );
+    if (!hasEligibleTier) {
+      throw new ConflictException({ code: 'DEPARTURE_PARTICIPANT_COUNT_UNAVAILABLE' });
+    }
   }
 
   private validateBody(body: CreateCheckoutContextDto): void {

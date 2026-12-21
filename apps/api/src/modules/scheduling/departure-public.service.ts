@@ -52,6 +52,69 @@ export class DeparturePublicService {
     return { data: rows[0] };
   }
 
+  async hasEligibleParticipantCount(
+    departureId: string,
+    packageIds: string[],
+    participantCount: number,
+  ): Promise<boolean> {
+    if (
+      !uuidPattern.test(departureId) ||
+      packageIds.length === 0 ||
+      packageIds.some(id => !uuidPattern.test(id)) ||
+      !Number.isSafeInteger(participantCount) ||
+      participantCount < 1
+    ) {
+      throw new BadRequestException({ code: 'DEPARTURE_PARTICIPANT_COUNT_INVALID' });
+    }
+
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ eligible: boolean }>>(
+      'SELECT EXISTS ('
+        + ' SELECT 1 '
+        + ' FROM departures departure '
+        + ' INNER JOIN travel_products product ON product.id = departure.travel_product_id '
+        + ' INNER JOIN travel_product_revisions revision '
+        + '   ON revision.id = product.published_revision_id '
+        + '  AND revision.travel_product_id = product.id '
+        + '  AND revision.publication_state = \'PUBLISHED\' '
+        + ' INNER JOIN price_packages package '
+        + '   ON package.travel_product_id = product.id '
+        + '  AND package.id = ANY($2::uuid[]) '
+        + ' INNER JOIN price_package_tiers tier ON tier.price_package_id = package.id '
+        + ' INNER JOIN LATERAL jsonb_array_elements(revision.content_snapshot->\'packages\') '
+        + '   AS published_package(value) '
+        + '   ON published_package.value->>\'id\' = package.id::text '
+        + ' INNER JOIN LATERAL jsonb_array_elements(published_package.value->\'tiers\') '
+        + '   AS published_tier(value) '
+        + '   ON published_tier.value->>\'id\' = tier.id::text '
+        + ' WHERE departure.id = $1::uuid '
+        + '   AND departure.status = \'PUBLISHED\' '
+        + '   AND product.status = \'PUBLISHED\' '
+        + '   AND departure.booking_opens_at <= statement_timestamp() '
+        + '   AND departure.booking_closes_at > statement_timestamp() '
+        + '   AND departure.starts_at > statement_timestamp() '
+        + '   AND departure.capacity_total > departure.capacity_allocated '
+        + '   AND package.is_active = TRUE '
+        + '   AND package.is_public = TRUE '
+        + '   AND package.valid_from <= departure.booking_opens_at '
+        + '   AND (package.valid_until IS NULL OR package.valid_until >= departure.starts_at) '
+        + '   AND tier.min_participants <= $3::integer '
+        + '   AND (tier.max_participants IS NULL OR tier.max_participants >= $3::integer) '
+        + '   AND (published_tier.value->>\'minParticipants\')::integer = tier.min_participants '
+        + '   AND CASE WHEN published_tier.value->>\'maxParticipants\' IS NULL '
+        + '            THEN NULL '
+        + '            ELSE (published_tier.value->>\'maxParticipants\')::integer '
+        + '       END IS NOT DISTINCT FROM tier.max_participants '
+        + '   AND (published_tier.value->>\'unitAmount\')::numeric = tier.base_amount '
+        + '   AND published_package.value->>\'currency\' = tier.currency'
+        + ') AS eligible',
+      departureId,
+      packageIds,
+      participantCount,
+    );
+
+    return rows[0]?.eligible === true;
+  }
+
   private normalizeFilters(filters: {
     travelProductId?: string;
     packageId?: string;

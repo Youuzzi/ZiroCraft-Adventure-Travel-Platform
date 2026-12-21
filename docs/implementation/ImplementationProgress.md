@@ -2923,3 +2923,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Review sebelum typecheck menemukan `PrismaService` pada CapacityAllocation, PaymentObligation, dan Outbox hanya digunakan sebagai tipe transaction executor. Import disesuaikan menjadi `import type` agar kompatibel dengan `verbatimModuleSyntax`.
 - Tidak ada perubahan runtime; exact-head CI berikutnya memvalidasi semua command port dan unit tests.
+
+
+### 9.72 — Validasi jumlah peserta terhadap tier paket terpublikasi
+
+- CI #4299 SUCCESS pada exact SHA 37ddcdc918e38ab300ea2eb58e93ef7a83f03989; 52 langkah lulus untuk CapacityAllocationService, PaymentObligationService, OutboxService, SchedulingModule, dan unit tests.
+- `DeparturePublicService.hasEligibleParticipantCount` memeriksa jumlah peserta terhadap tier yang benar-benar ada pada published `TravelProductRevision` dan mencocokkan id, rentang peserta, unit amount, serta currency terhadap row `PricePackageTier` aktif. Ini mencegah tier relational yang berubah tetapi belum terpublikasi dipakai untuk checkout.
+- `CheckoutContextService` menolak jumlah peserta yang tidak didukung tier sebelum context/idempotency record dibuat. Test mencakup SQL contract, input invalid, dan tidak ada persistence saat tier tidak eligible.
+- Validasi ini hanya preflight; Booking final tetap harus mengulang seluruh validasi di transaksi checkout dengan row lock dan alokasi kapasitas atomik.

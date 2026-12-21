@@ -16,6 +16,7 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
   const productId = randomUUID();
   const departureId = randomUUID();
+  const packageId = randomUUID();
   const departureReference = 'CTX-' + productId.replaceAll('-', '').slice(0, 20);
   const contextIds: string[] = [];
   const idempotencyKeys: string[] = [];
@@ -26,9 +27,10 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
         participationType: 'OPEN_TRIP',
         capacityUnit: 'PARTICIPANT',
         capacityAvailable: 10,
-        packages: [{ pricePackageId: randomUUID() }],
+        packages: [{ pricePackageId: packageId }],
       },
     }),
+    hasEligibleParticipantCount: vi.fn().mockResolvedValue(true),
   };
 
   beforeAll(async () => {
