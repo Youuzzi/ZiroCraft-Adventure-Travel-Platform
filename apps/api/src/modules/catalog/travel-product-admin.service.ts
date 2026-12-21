@@ -179,6 +179,55 @@ export class TravelProductAdminService {
     };
   }
 
+  async review(productId: string, revisionId: string, actor: string, key: string, ctx: AuditRequestContext) {
+    this.assertKey(key);
+    const scope = `catalog.travel_product.review:${productId}:${actor}`;
+    const requestHash = this.hash({ productId, revisionId });
+    const reviewId = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      const executor = tx as unknown as CatalogExecutor;
+      if (await this.consumeIdempotency(executor, scope, key, requestHash, reviewId)) {
+        return this.loadSnapshot(executor, scope, key);
+      }
+      const products = await tx.$queryRawUnsafe<Array<Pick<ProductRow, 'id' | 'current_draft_revision_id'>>>(
+        `SELECT id, current_draft_revision_id
+         FROM travel_products WHERE id = $1::uuid FOR UPDATE`,
+        productId,
+      );
+      const product = products[0];
+      if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+      if (product.current_draft_revision_id !== revisionId) {
+        throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVIEW_REVISION_NOT_CURRENT' });
+      }
+      const revisions = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `SELECT id FROM travel_product_revisions
+         WHERE id = $1::uuid AND travel_product_id = $2::uuid AND publication_state = 'DRAFT'`,
+        revisionId, productId,
+      );
+      if (!revisions[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVIEW_REVISION_NOT_DRAFT' });
+      const reviews = await tx.$queryRawUnsafe<Array<{ id: string; reviewed_at: string }>>(
+        `INSERT INTO travel_product_revision_reviews
+           (id, travel_product_revision_id, travel_product_id, reviewed_by_user_id)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid)
+         RETURNING id, to_char(reviewed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS reviewed_at`,
+        reviewId, revisionId, productId, actor,
+      );
+      if (!reviews[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVIEW_RECORD_FAILED' });
+      const result = {
+        productId, revisionId, reviewId: reviews[0].id,
+        reviewedByUserId: actor, reviewedAt: reviews[0].reviewed_at,
+        reviewStatus: 'REVIEWED' as const,
+      };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_REVISION_REVIEWED',
+        entityType: 'TRAVEL_PRODUCT_REVISION', entityId: revisionId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { productId, revisionId, reviewId: reviews[0].id },
+      });
+      return this.saveSnapshot(executor, scope, key, result);
+    });
+  }
+
   async updateDraft(productId: string, input: UpdateTravelProductDraftDto, actor: string, key: string, ctx: AuditRequestContext) {
     const contentSnapshot = this.validateDraft(input.contentSnapshot);
     this.assertKey(key);
