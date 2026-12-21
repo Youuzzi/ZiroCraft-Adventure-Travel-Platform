@@ -2416,3 +2416,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 
 - CI #4221 hanya menyisakan satu assertion lama pada response penggantian PackageExclusions; assertion kini mencakup `revisionUpdates: []` untuk fixture tanpa coordinator.
 - Lint, build API/web, dan typecheck pada CI #4221 telah lulus; test workspace akan diulang pada exact head baru.
+
+
+### 9.14 — CI #4222 berhasil untuk kontrak response revision
+
+- CI #4222 (run ID `50878286309`) **SUCCESS** pada exact head `faef61cf70f33a9d197671b6cd32315e9d988cb2`.
+- Validasi Prisma, migrasi PostgreSQL, seluruh assertion schema/behavior, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck seluruh workspace, dan test seluruh workspace lulus.
+- Kontrak API diperjelas: mutasi no-op tanpa revision baru mengembalikan `revisionUpdates: []`, sedangkan idempotency replay mengembalikan response tersimpan beserta metadata revision asli tanpa membuat revision tambahan.
+- PR #177 tetap OPEN/DRAFT; pekerjaan berikutnya adalah memperkuat PostgreSQL integration coverage untuk rollback multi-product, lock ordering, concurrency, dan idempotency end-to-end.
