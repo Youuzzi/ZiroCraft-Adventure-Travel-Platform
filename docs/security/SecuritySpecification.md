@@ -786,7 +786,7 @@ Tabel ini mendefinisikan pemisahan fungsi yang harus dapat ditegakkan. Ini bukan
 | Restricted evidence | Capability generik opsional dan nonaktif pada NUN V1; jika diaktifkan instalasi lain, search metadata hanya melalui Booking/participant/Departure scope; file access terpisah, subject-scoped, step-up + reason + audit; tidak ada folder global/bulk export |
 | System worker | Service identity terpisah dari user Admin; scope hanya job yang dibutuhkan |
 
-### 5. Step-up kebijakan matrix
+### 5. Matriks kebijakan step-up
 
 Step-up masa berlaku verifikasi window dan faktor yang diterima harus ditetapkan dalam security configuration. Matriks berikut adalah minimum operasi yang harus dievaluasi untuk step-up; tidak boleh ditafsirkan sebagai implementasi yang sudah tersedia.
 
@@ -890,18 +890,18 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 CMS media list/read/attach hanya boleh mengakses CMS_CONTENT. Catalog media list/read/attach hanya boleh mengakses CATALOG_CONTENT melalui permission Catalog terpisah. NUN V1 tidak membuat PAYMENT_PROOF untuk transaksi Midtrans; PAYMENT_PROOF hanya generic manual-payment extension. Refund/PaymentException payout menggunakan REFUND_PROOF, dan Finance expense menggunakan EXPENSE_ATTACHMENT melalui alur di sisi server. Satu asset tidak boleh digunakan lintas purpose; bila binary dibutuhkan oleh dua domain, buat salinan asset/object terpisah. RestrictedEvidenceRecord tetap menggunakan penyimpanan evidence terenkripsi yang terpisah dan permission `evidence.*`; subsistem ini bukan purpose MediaAsset. Purpose tidak dapat dipilih klien atau diubah setelah create. OPERATIONAL_PRIVATE tidak masuk daftar izin V1 karena belum ada association Operations/Crew. isolasi tujuan media menetapkan purpose-association guard, siklus hidup latches, MediaAssetVariant, serta batas Media Runtime/Media Cleanup. Sebelum produksi activation, jalankan populated-database/storage preflight dan verifikasi filesystem, ClamAV, reverse proxy/no-store, cleanup retry, dan E2E upload-to-public-delivery. Generic Booking/Participant retention dan Finance evidence archive bukan scope V1.
 
 
-### Finance reconciliation reversal — negative otorisasi cases
+### Pembalikan rekonsiliasi Finance — kasus penolakan otorisasi
 
 - `finance.reconciliation.create` tidak mengizinkan reversal; hanya `finance.reconciliation.reverse` dengan step-up MFA terbaru, source/account scope, reason, evidence reference, idempotency, dan AuditEvent.
 - Tolak partial/duplicate reversal, cross-source/account scope, original match yang sudah direverse, tidak ada/kedaluwarsa step-up, serta upaya memakai ulang statement-line identity original.
 
 
-### Finance evidence archive-backed binary access
+### Akses berkas bukti Finance melalui arsip
 
 Permission spesifik sumber yang sudah ada tetap menjadi acuan; tidak ditambahkan permission baca arsip generik. `payment.exception.proof.read`, `payment.refund.payout.proof.read`, `payment.refund.payout.exception.proof.read`, dan `finance.expense.attachment.read` hanya mengizinkan akses pada cakupan sumber bertipe masing-masing. Setiap pembacaan binary mewajibkan MFA step-up terbaru, alasan/purpose, dan `AuditEvent`, termasuk pembacaan lampiran Expense. Service mencari `MediaAsset` sumber secara internal dan hanya boleh menyajikan objek live yang versinya telah dipatok atau `FinanceEvidenceArchive` berstatus `VERIFIED`. Jika objek asli sudah menjadi tombstone tanpa arsip valid, integritas tidak cocok, atau cakupan sumber tidak sesuai, akses harus ditolak secara menolak secara aman jika pemeriksaan gagal. Permission baca/metadata/laporan/ekspor Finance tidak pernah memberikan akses binary, akses locator arsip, atau visibilitas storage key. Tidak ada endpoint/permission khusus arsip atau URL publik yang diekspos.
 
 
-### MediaAsset siklus hidup otorisasi boundary
+### Batas otorisasi siklus hidup MediaAsset
 
 Tidak ada permission baru untuk operasi cleanup, arsip, atau penyimpanan; operasi tersebut hanya dijalankan oleh identitas workload internal. Permission domain yang sudah ada tetap menjadi satu-satunya cara untuk mengunggah, mengaitkan, mempromosikan, atau membaca bukti. Perintah aplikasi wajib menegakkan gerbang seluruh asosiasi asset dengan mengunci MediaAsset (`FOR UPDATE`): tolak asosiasi, claim, publikasi, MakeMediaPublic, atau delivery publik jika `storage_delete_reserved_at`, `storage_delete_started_at`, atau `storage_deleted_at` tidak NULL. Pemanggil tidak boleh mengirim atau mengubah field tersebut, versi object, generasi arsip, storage key, maupun status Outbox. MakeMediaPublic hanya boleh menghapus `public_delivery_blocked_at` setelah pemeriksaan owner, status CLEAN, dan step-up yang berlaku; operasi ini tidak pernah menghapus deletion latch.
 
@@ -946,7 +946,7 @@ Pada baseline sebelum isolasi tujuan media belum ada `purpose`; `owner_domain` j
 
 Migration 0002 pada baseline awal mempunyai publish-time trigger untuk Page, TravelProduct, dan SiteConfiguration yang memeriksa CLEAN + PUBLIC. Migration isolasi tujuan media memperluas gate tersebut untuk purpose, `public_delivery_blocked_at IS NULL`, dan association/published pointer yang benar. Guard immutable-purpose dan cross-purpose association menjadi bagian dari kontrak isolasi tujuan media.
 
-#### 2.2 Seluruh association yang diverifikasi
+#### 2.2 Seluruh asosiasi yang diverifikasi
 
 | Association table / column | Domain owner | Purpose target | Existing nullability / behavior |
 |---|---|---|---|
@@ -984,7 +984,7 @@ Contoh:
 
 Tidak ada purpose yang otomatis berarti public.
 
-### 4. Model data dan invarian DB
+### 4. Model data dan invariant basis data
 
 #### 4.1 Perluasan MediaAsset
 
@@ -1013,7 +1013,7 @@ Alternatif composite FK dengan discriminator purpose pada setiap row asosiasi da
 
 Asset bukti/lampiran keuangan tidak boleh digunakan ulang pada record sumber yang berbeda. Baseline menegakkan one-time binding melalui `MediaAssetUploadIntent.media_asset_id` yang UNIQUE, target bertipe yang immutable, dan financial-claim triggers yang memverifikasi sumber serta target yang sama sebelum intent menjadi CLAIMED. migrasi pengecualian pembayaran menambahkan claim binding untuk PaymentException RETURN_FUNDS; migrasi pengecualian payout refund menambahkan claim binding untuk RefundPayoutException. Karena itu, dokumen ini tidak mengklaim adanya unique index langsung pada setiap kolom `proof_media_asset_id`/`attachment_media_asset_id`; trigger + satu intent per asset adalah enforcement yang didefinisikan pada kontrak schema isolasi tujuan media. Jika kelak ada source path yang tidak memakai typed intent/claim guard, barulah diperlukan constraint/index source-specific terpisah. CMS_CONTENT dan CATALOG_CONTENT boleh digunakan oleh beberapa asosiasi dalam purpose masing-masing karena snapshot revision dapat menggunakan ulang asset visual yang sama.
 
-#### 4.3 Persistensi intent upload yang terikat pada domain
+#### 4.3 Penyimpanan intent unggah yang terikat pada domain
 
 `MediaAssetUploadIntent` merupakan record workflow upload yang mengikat MediaAsset yang dibuat dengan purpose domain, resource sumber, expiry, dan one-time claim. Untuk evidence keuangan, purpose saja tidak cukup: asset PAYMENT_PROOF yang diunggah saat membuka Booking A tidak boleh dipasang ke Booking B. Model bertipe dasar dan penegakan target-binding merupakan bagian dari kontrak schema isolasi tujuan media. migrasi pengecualian pembayaran telah menambahkan `payment_exception_return_payout_attempt_id` untuk bukti RETURN_FUNDS; migrasi pengecualian payout refund menambahkan `refund_payout_exception_id` untuk bukti RefundPayoutException. Keduanya memiliki typed FK/CHECK dan claim/source-binding ke target Payment-owned yang tepat. Penyelesaian upload/scanning untuk proof ini memakai shared Media Runtime sesuai [Operasional Runtime](../runtime/RuntimeOperations.md). Perluasan financial target ini terpisah dari lima purpose-association triggers dan keluarga enforcement isolasi tujuan media lainnya. Migration isolasi tujuan media baseline membuat 13 trigger yang diperiksa catalog assertion: lima purpose-association, tiga asset/upload-intent siklus hidup/immutability/visibility, tiga financial-claim, dan dua deferred integrity/claimed-source. Team Directory menambahkan purpose-association trigger keenam; trigger siklus hidup/pointer/publication khusus Team dihitung terpisah.
 
@@ -1045,7 +1045,7 @@ Target-binding guard pada asosiasi keuangan wajib memvalidasi purpose dan resour
 - Expense: upload intent harus EXPENSE_ATTACHMENT, menargetkan Expense.id yang sama, berstatus UPLOADED, dan MediaAsset CLEAN + RESTRICTED. `expires_at` tidak diperiksa ulang setelah status UPLOADED. Pemasangan lampiran dan perubahan status menjadi CLAIMED dilakukan secara atomik.
 - Upload intent keuangan yang sudah di-claim tidak dapat digunakan ulang atau dipindahkan ke record sumber lain. UPDATE asosiasi yang mengganti proof/attachment harus menggunakan intent baru serta mempertahankan jejak audit dan retensi asset lama.
 
-#### 4.4 Matriks guard purpose
+#### 4.4 Matriks penjagaan purpose
 
 | Asosiasi | Purpose yang diharapkan | Boleh NULL |
 |---|---|---|
@@ -1119,9 +1119,9 @@ Public delivery hanya untuk:
 
 Asset Payment/refund/expense tidak pernah bersifat publik walaupun `visibility` salah dikonfigurasi menjadi PUBLIC; purpose guard pada delivery harus menolaknya. Sebagai pertahanan berlapis, purpose non-publik wajib menggunakan `visibility = RESTRICTED` saat dibuat dan delivery tetap harus menolak akses publik.
 
-### 6. Rencana backfill dan migration
+### 6. Rencana pengisian balik dan migration
 
-#### 6.1 Inventarisasi preflight
+#### 6.1 Inventarisasi pemeriksaan awal
 
 Sebelum migration enforcement:
 1. Hitung seluruh MediaAsset.
@@ -1257,9 +1257,9 @@ Jika masih ada asset yang belum terselesaikan, Stage D wajib gagal daripada mene
 
 Penghapusan asset bukan endpoint CMS. Orphan cleanup baseline memeriksa sembilan tabel asosiasi yang sudah ada; setelah migration Team Directory, inventory, orphan cleanup, dan race guard wajib memeriksa seluruh sepuluh tabel asosiasi, state upload, Legal Hold, dan retensi. Asosiasi revision historis dan transaksi tetap dilindungi RESTRICT; jangan menghapus binary hanya karena sudah dilepas dari draft saat ini.
 
-### 8. Kriteria penerimaan dan pengujian database
+### 8. Kriteria penerimaan dan pengujian basis data
 
-### Database / migration
+### Basis data / migration
 - Asset PAYMENT_PROOF tidak dapat dipasang ke lebih dari satu PaymentSubmission; REFUND_PROOF tidak dapat digunakan ulang pada row RefundPayout atau PaymentExceptionResolution berbeda; EXPENSE_ATTACHMENT tidak dapat digunakan ulang pada row Expense berbeda.
 - Migration membuat satu MediaAssetUploadIntent CLAIMED yang terikat pada setiap record sumber finansial legacy; penggunaan ulang asset finansial dalam purpose yang sama dipisahkan per sumber; asset CMS/Catalog legacy boleh tidak memiliki upload intent.
 - Kolom target dan purpose MediaAssetUploadIntent bersifat immutable; transisi status yang tidak valid ditolak; ketidakcocokan target Booking/RefundPayoutAttempt/PaymentException/Expense ditolak; intent yang sudah di-claim tidak dapat di-claim ulang.
@@ -1287,7 +1287,7 @@ Penghapusan asset bukan endpoint CMS. Orphan cleanup baseline memeriksa sembilan
 
 Bagian ini menutup keputusan teknis yang sebelumnya masih berupa rekomendasi. API path dan permission yang sudah ditetapkan di API contract/Authorization Matrix tetap canonical; isolasi tujuan media tidak membuat permission atau route generik baru.
 
-#### 9.1 Matriks final purpose dan visibility
+#### 9.1 Matriks akhir purpose dan visibility
 
 | Purpose | Visibility yang diizinkan | Pemilik upload | Perilaku claim | Delivery publik |
 |---|---|---|---|---|
@@ -1400,7 +1400,7 @@ Untuk Payment, Refund, PaymentException, dan Finance, server menentukan purpose 
 
 Metadata dan preview CMS/Catalog dibatasi pada purpose masing-masing. Pengiriman publik hanya melalui MediaDeliveryService dan revision yang sedang dipublikasikan; tidak diizinkan bypass menggunakan UUID, storage key, direct bucket URL, URL draft lama, atau private signed URL permanen.
 
-#### 9.6 Kontrak transaksi, konkurensi, dan idempotency
+#### 9.6 Kontrak transaksi, konkurensi, dan idempotensi
 
 - Pembuatan intent: validasi aktor/resource/purpose dan metadata file; dalam satu transaksi SQL buat MediaAsset (PENDING_SCAN) + MediaAssetUploadIntent (AUTHORIZED) + AuditEvent/Outbox. Lakukan commit sebelum meminta target upload dari provider. Jika pembuatan target gagal, cabut intent dan antrekan cleanup; retry dengan idempotency key yang sama mengembalikan intent logis yang sama atau conflict deterministik.
 - Penyelesaian upload: verifikasi object immutable di luar transaksi SQL; kemudian kunci intent → asset, ubah AUTHORIZED menjadi UPLOADED, pertahankan scan state PENDING_SCAN, dan antrekan pekerjaan scanner + audit dalam satu transaksi. Penyelesaian berulang dengan object terverifikasi yang sama bersifat idempoten; byte/checksum yang berbeda ditolak.
