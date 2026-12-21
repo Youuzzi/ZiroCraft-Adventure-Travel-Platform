@@ -1307,3 +1307,12 @@ Audit source, schema, migration, controller/permission, frontend route/component
 #### Status CI terkini
 
 PR #177 head `68d8a051df53bb50206dda861d36ddd35b20fd52`, base `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, OPEN/DRAFT. CI run #50761624169 untuk exact head terbaru berstatus **QUEUED**; belum ada conclusion. Tidak boleh mengklaim lulus/gagal untuk head ini sebelum workflow selesai.
+
+
+### 8.36 Pemeriksaan akhir CI dan integritas jalur audit — 2026-12-21
+
+- Head PR sebelum catatan final ini adalah `68d8a051df53bb50206dda861d36ddd35b20fd52`; CI run #50761624169 sempat QUEUED lalu IN_PROGRESS, tetapi job berakhir **CANCELLED** sebelum checkout. Semua langkah build/test dilewati. Ini bukan pass maupun failure source.
+- Setelah tracker diperbarui, head PR menjadi `535eb01659f422a46400013153af2ff74ff627b8`; pencarian workflow exact-head tidak menemukan run CI. Dengan demikian tidak ada CI valid untuk head terbaru.
+- PR #177 tetap OPEN/DRAFT, base SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, 241 commits ahead, 78 changed files. `main` tidak berubah.
+- Audit source tidak membuat perubahan source code, Prisma schema, migration, controller, frontend, atau test. Aktivitas audit hanya memperbarui tracker di branch PR.
+- Temuan utama D1–D10 sudah dipetakan pada §8.26–§8.35. Status audit: pemeriksaan keterlacakan utama selesai pada tingkat inventaris dan traceability, daftar final gap dua jalur dapat disusun. Sebelum remediation, Owner perlu meninjau ketidaksesuaian kontrak D4 Payment provider/FK dan D5 Expense DTO/PackageInclusion/TravelProduct, serta menyetujui penempatan catatan pengecualian public figure/influencer pada D1/D2. Tidak ada keputusan baru yang diasumsikan.
