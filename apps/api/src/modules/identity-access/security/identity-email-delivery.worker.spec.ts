@@ -125,6 +125,8 @@ describe('IdentityEmailDeliveryWorker lease fencing', () => {
     expect(transactionExecute).toHaveBeenCalledTimes(3);
     expect(transactionExecute.mock.calls[0]?.[0].join(' ')).toContain("SET status = 'PROCESSED'");
     expect(transactionExecute.mock.calls[1]?.[0].join(' ')).toContain("SET status = 'DELIVERED'");
-    expect(transactionExecute.mock.calls[2]?.[0].join(' ')).toContain("SET status = 'RETRY_WAIT'");
+    const retryOutboxQuery = transactionExecute.mock.calls[2];
+    expect(retryOutboxQuery?.[0].join(' ')).toContain('UPDATE outbox_messages SET status = ');
+    expect(retryOutboxQuery?.[1]).toBe('RETRY_WAIT');
   });
 });
