@@ -83,7 +83,7 @@ describe('TravelProductAdminService', () => {
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
-    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry());
+    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never);
 
     await expect(service.updateDraft(productId, {
       expectedRevisionId: revisionId, contentSnapshot: draft,
@@ -122,7 +122,7 @@ describe('TravelProductAdminService', () => {
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
-    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry());
+    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never);
 
     await expect(service.review(productId, revisionId, actorId, 'travel-product-review-01', requestContext))
       .resolves.toMatchObject({
