@@ -2175,6 +2175,6 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Setelah perubahan sumber berhasil di dalam transaksi, service memanggil `TravelProductRevisionCoordinator.refreshDrafts` untuk seluruh produk terdampak. Penguncian dan pembuatan snapshot dilakukan coordinator dalam transaksi yang sama; kegagalan satu produk membatalkan perubahan master dan seluruh revision batch.
 - AuditEvent perubahan master tetap dicatat dalam transaksi yang sama dan metadata mencatat jumlah produk terdampak. Operasi create master tidak memicu refresh karena master baru belum memiliki relasi produk.
 - Menambahkan unit test service yang memverifikasi pemanggilan refresh untuk seluruh produk terdampak dalam callback transaksi. Pengujian ini belum menggantikan integration test PostgreSQL untuk rollback multi-produk dan concurrency.
-- Commit implementasi: `c0c1a81e3aba3956b9b59395fe9d5d58dfe88977`; commit test: `664dc762cc09317d02303f81057f088de81a102c`.
-- **Status validasi:** menunggu CI pada exact head setelah tracker diperbarui. Belum ada klaim bahwa jalur Pricing, Itinerary, Media, atau seluruh lifecycle revision sudah terintegrasi.
+- Commit implementasi: `c0c1a81e3aba3956b9b59395fe9d5d58dfe88977`; commit test: `664dc762cc09317d02303f81057f088de81a102c`; koreksi fixture constructor: `dcea01dbb532d1264d38944128e2357e24100c63`.
+- **Status validasi:** CI #4182 berjalan pada head sebelumnya `e12a1dff1cbad6648b04beae5e3fc2c2a86971c8`, sebelum koreksi fixture constructor. Head terbaru setelah koreksi dan pembaruan tracker akan memerlukan CI tersendiri. Belum ada klaim bahwa jalur Pricing, Itinerary, Media, atau seluruh lifecycle revision sudah terintegrasi.
 - `main` tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
