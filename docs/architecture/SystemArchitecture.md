@@ -829,3 +829,7 @@ Bagian ini menetapkan pemilik data dan batas integrasi antarmodul. Daftar route/
 - [Operasional Runtime](../runtime/RuntimeOperations.md) — worker, provisioning, backup, dan runbook.
 - [Pengujian dan Rilis](../testing/TestingAndRelease.md) — skenario penerimaan dan release gate.
 - [Implementation Progress](../implementation/ImplementationProgress.md) — status implementasi dan evidence aktual.
+
+## Konsistensi Transaksi TravelProduct
+
+Catalog/Pricing/Itinerary/Media memakai satu pola aplikasi untuk mutasi yang memengaruhi proyeksi TravelProduct: source mutation dan pembuatan revision DRAFT seluruh produk terdampak dilakukan melalui satu transaction boundary. Untuk perubahan master bersama, Catalog menemukan semua produk yang mengacu pada master, mengunci aggregate dalam urutan ID deterministik, membangun snapshot masing-masing, lalu menulis AuditEvent dan Outbox sesuai kontrak. Tidak ada pemisahan commit antara source data dan revision pointer. Snapshot builder berada pada sisi Catalog dan membaca typed source rows; Pricing/Itinerary/Media tidak membangun snapshot publik sendiri. Public Website API hanya membaca published revision dan revision-media; Preview Admin hanya membaca current draft. Status scanner/delivery dan Departure availability tetap menjadi gate terpisah, bukan alasan untuk mengubah revision konten.
