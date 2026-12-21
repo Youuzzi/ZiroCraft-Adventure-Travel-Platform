@@ -1924,3 +1924,11 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - D1 ProductRequirements dan D2 BusinessRules telah diperiksa sebagai acuan gaya; D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease telah diperiksa serta dirapikan bertahap. Tracker ini juga telah diperiksa dan diperbarui pada setiap tahap.
 - **Status audit bahasa: selesai.** Pemeriksaan ini tidak mengubah keputusan bisnis atau kontrak teknis. Istilah teknis yang memang merupakan identifier tetap berbahasa aslinya.
 - **Gerbang berikutnya:** jalankan CI pada head PR terbaru setelah catatan audit ini masuk ke branch. Hasil CI belum diklaim sampai workflow pada SHA yang tepat selesai.
+
+
+### 8.58 Perapian rujukan dokumen runtime — 21 Desember 2026
+
+- Pemeriksaan akhir menemukan tautan ganda ke Skema Basis Data pada urutan otoritas bagian Runtime Booking dan Checkout.
+- Tautan kedua diperbaiki menjadi Model Domain agar urutan rujukan mencakup sumber aturan bisnis, identitas, API, skema fisik, dan model domain tanpa duplikasi.
+- Perubahan hanya memperbaiki rujukan silang; tidak mengubah kontrak atau perilaku sistem.
+- CI #4132 berhasil pada head sebelum pembaruan catatan ini. CI untuk perubahan dokumentasi terbaru harus diperiksa pada exact head setelah commit tracker.
