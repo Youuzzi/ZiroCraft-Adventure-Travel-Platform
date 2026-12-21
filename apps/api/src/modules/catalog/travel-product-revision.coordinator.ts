@@ -6,7 +6,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 
-type RevisionExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
+type RevisionExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type LockedProduct = {
   id: string;
   status: string;
