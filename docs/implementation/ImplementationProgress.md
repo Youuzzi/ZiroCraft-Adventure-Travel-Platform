@@ -2911,3 +2911,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Menambahkan `OutboxService` untuk append envelope versioned/deduplicated berstatus PENDING. Tidak ada worker, provider call, atau efek eksternal di dalam transaksi.
 - Ketiga service menerima transaction executor dari Booking orchestrator; tidak membuka transaksi sendiri. BookingService/POST /public/bookings belum dibuat karena proteksi PII peserta masih memerlukan keputusan Owner.
 - Unit tests dibuat untuk reserve/release capacity, DP/FULL obligation, dan Outbox envelope. Exact-head CI berikutnya wajib memvalidasi command ports.
+
+
+### 9.70 — Hardening serialisasi Outbox
+
+- Sebelum CI, review tipe TypeScript menemukan `JSON.stringify` dapat menghasilkan `undefined` untuk objek dengan `toJSON` khusus. Outbox sekarang menolak hasil non-string sebelum query persistence, selain menangani circular/serialization error.
+- Perubahan ini menjaga payload Outbox selalu berupa JSON object valid; exact-head CI menjadi bukti validasi seluruh command ports.

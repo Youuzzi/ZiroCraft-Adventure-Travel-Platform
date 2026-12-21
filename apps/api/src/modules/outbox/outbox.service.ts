@@ -22,7 +22,11 @@ export class OutboxService {
     this.validate(input);
     let payload: string;
     try {
-      payload = JSON.stringify(input.payload);
+      const serialized = JSON.stringify(input.payload);
+      if (typeof serialized !== 'string') {
+        throw new Error('Outbox payload did not serialize to JSON');
+      }
+      payload = serialized;
     } catch {
       throw new BadRequestException({ code: 'OUTBOX_PAYLOAD_INVALID' });
     }
