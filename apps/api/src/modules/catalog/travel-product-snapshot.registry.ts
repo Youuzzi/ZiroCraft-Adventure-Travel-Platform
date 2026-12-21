@@ -76,7 +76,9 @@ export class TravelProductSnapshotRegistry {
     const codes = new Set<string>();
     for (const item of value.packages) {
       if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_PACKAGE_INVALID');
-      this.onlyKeys(item, ['id', 'code', 'name', 'description', 'terms', 'pricingUnit', 'currency', 'tiers', 'inclusions', 'meetingPoints', 'addOns', 'itineraries'], 'TRAVEL_PRODUCT_PACKAGE_INVALID');
+      this.onlyKeys(item, ['id', 'code', 'name', 'description', 'terms', 'pricingUnit', 'currency', 'tiers', 'inclusions', 'exclusions', 'meetingPoints', 'addOns', 'itineraries'], 'TRAVEL_PRODUCT_PACKAGE_INVALID');
+      // Published revisions created before PackageExclusion existed remain readable.
+      if (item.exclusions === undefined) item.exclusions = [];
       if (!UUID.test(String(item.id)) || !['A', 'B', 'C'].includes(String(item.code)) || codes.has(String(item.code))) {
         throw new Error('TRAVEL_PRODUCT_PACKAGE_INVALID');
       }
@@ -112,6 +114,16 @@ export class TravelProductSnapshotRegistry {
       this.text(item.title, 180, 'TRAVEL_PRODUCT_INCLUSION_INVALID', true);
       this.nullableText(item.description, 2000, 'TRAVEL_PRODUCT_INCLUSION_INVALID');
       if (!Number.isSafeInteger(item.sortOrder) || Number(item.sortOrder) < 0) throw new Error('TRAVEL_PRODUCT_INCLUSION_INVALID');
+    }
+
+    const exclusions = pkg.exclusions;
+    if (!Array.isArray(exclusions) || exclusions.length > 100) throw new Error('TRAVEL_PRODUCT_EXCLUSIONS_INVALID');
+    for (const item of exclusions) {
+      if (!this.record(item)) throw new Error('TRAVEL_PRODUCT_EXCLUSION_INVALID');
+      this.onlyKeys(item, ['title', 'description', 'sortOrder'], 'TRAVEL_PRODUCT_EXCLUSION_INVALID');
+      this.text(item.title, 180, 'TRAVEL_PRODUCT_EXCLUSION_INVALID', true);
+      this.nullableText(item.description, 2000, 'TRAVEL_PRODUCT_EXCLUSION_INVALID');
+      if (!Number.isSafeInteger(item.sortOrder) || Number(item.sortOrder) < 0) throw new Error('TRAVEL_PRODUCT_EXCLUSION_INVALID');
     }
 
     const meetingPoints = pkg.meetingPoints;

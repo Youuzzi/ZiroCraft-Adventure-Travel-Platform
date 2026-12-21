@@ -56,7 +56,7 @@ describe('TravelProductSnapshotRegistry', () => {
         id: uuid, code: 'A', name: 'Paket A', description: null, terms: null,
         pricingUnit: 'PER_PARTICIPANT', currency: 'IDR',
         tiers: [{ id: uuid, minParticipants: 1, maxParticipants: null, unitAmount: '250000.00' }],
-        inclusions: [], meetingPoints: [], addOns: [], itineraries: [],
+        inclusions: [], exclusions: [], meetingPoints: [], addOns: [], itineraries: []
       }],
     };
     expect(registry.validatePublished(snapshot)).toEqual(snapshot);
@@ -82,6 +82,7 @@ describe('TravelProductSnapshotRegistry', () => {
       pricingUnit: 'PER_PARTICIPANT', currency: 'IDR',
       tiers: [{ id: uuid, minParticipants: 1, maxParticipants: null, unitAmount: '250000.00' }],
       inclusions: [{ title: 'Guide', description: null, sortOrder: 0 }],
+      exclusions: [{ title: 'Transportasi asal', description: null, sortOrder: 0 }],
       meetingPoints: [{ id: uuid, code: 'JKT', name: 'Jakarta', address: 'Jakarta', additionalFeePerParticipant: '0.00', currency: 'IDR' }],
       addOns: [{ productAddOnId: uuid, addOnId: '123e4567-e89b-42d3-a456-426614174001', code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE', unitAmount: '100000.00', currency: 'IDR', minQuantity: 0, maxQuantity: 2, eligibleDepartureIds: [] }],
       itineraries: [{ id: '123e4567-e89b-42d3-a456-426614174002', title: 'Dua hari', summary: null, durationDays: 2, days: [
@@ -102,6 +103,25 @@ describe('TravelProductSnapshotRegistry', () => {
         pkg.itineraries[0]!.days[1]!,
       ] }] },
     ] })).toThrow('TRAVEL_PRODUCT_ITINERARY_DAY_INVALID');
+  });
+
+  it('normalizes legacy published packages without exclusions to an empty list', () => {
+    const pkg = { id: uuid, code: 'A', name: 'Paket A', description: null, terms: null,
+      pricingUnit: 'PER_PARTICIPANT', currency: 'IDR',
+      tiers: [{ id: uuid, minParticipants: 1, maxParticipants: null, unitAmount: '250000.00' }],
+      inclusions: [], meetingPoints: [], addOns: [], itineraries: [] };
+    const result = registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [pkg] }) as { packages: Array<{ exclusions: unknown[] }> };
+    expect(result.packages[0]?.exclusions).toEqual([]);
+  });
+
+  it('rejects malformed package exclusions', () => {
+    const pkg = { id: uuid, code: 'A', name: 'Paket A', description: null, terms: null,
+      pricingUnit: 'PER_PARTICIPANT', currency: 'IDR',
+      tiers: [{ id: uuid, minParticipants: 1, maxParticipants: null, unitAmount: '250000.00' }],
+      inclusions: [], exclusions: [{ title: '', description: null, sortOrder: 0 }],
+      meetingPoints: [], addOns: [], itineraries: [] };
+    expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [pkg] }))
+      .toThrow('TRAVEL_PRODUCT_EXCLUSION_INVALID');
   });
 
   it('rejects overlapping participant tiers in the published snapshot', () => {

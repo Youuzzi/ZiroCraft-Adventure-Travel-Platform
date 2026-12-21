@@ -30,6 +30,35 @@ export class UpdatePricePackageTierDto extends CreatePricePackageTierDto {
   expectedUpdatedAt!: string;
 }
 
+export class ReplacePackageExclusionItemDto {
+  @IsString()
+  @MaxLength(180)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string | null;
+
+  @IsBoolean()
+  isActive!: boolean;
+
+  @IsInt()
+  @Min(0)
+  sortOrder!: number;
+}
+
+export class ReplacePackageExclusionsDto {
+  @IsISO8601({ strict: true })
+  expectedUpdatedAt!: string;
+
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ReplacePackageExclusionItemDto)
+  items!: ReplacePackageExclusionItemDto[];
+}
+
 export class ReplaceProductAddOnEligibilityItemDto {
   @IsUUID()
   pricePackageId!: string;

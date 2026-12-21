@@ -48,6 +48,16 @@ describe('CatalogPricingService', () => {
     expect(invokePrivate(service, 'normalizeEligibilityItems', [])).toEqual([]);
   });
 
+  it('validates ordered package exclusions and rejects duplicate sort positions', () => {
+    const service = new CatalogPricingService({} as never, {} as never);
+    expect(invokePrivate(service, 'normalizePackageExclusionItems', [
+      { title: ' Transportasi ', description: ' Dari kota asal ', isActive: true, sortOrder: 0 },
+    ])).toEqual([{ title: 'Transportasi', description: 'Dari kota asal', isActive: true, sortOrder: 0 }]);
+    expect(() => invokePrivate(service, 'normalizePackageExclusionItems', [
+      { title: 'A', isActive: true, sortOrder: 0 }, { title: 'B', isActive: false, sortOrder: 0 },
+    ])).toThrow();
+  });
+
   it('creates a stable A/B/C package with a server-created default participant tier', async () => {
     const packageRow = {
       id: '99999999-9999-4999-8999-999999999999', travel_product_id: productId,

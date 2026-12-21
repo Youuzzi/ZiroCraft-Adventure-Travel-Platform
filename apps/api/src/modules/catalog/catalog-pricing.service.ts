@@ -5,7 +5,7 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type {
   CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
-  ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
+  ReplacePackageExclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
   UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
 
@@ -42,6 +42,10 @@ type ProductAddOnRow = {
   pricing_unit: string; base_amount: string; currency: string; is_active: boolean;
   is_available: boolean; min_quantity: number; max_quantity: number | null;
   has_legacy_price_override: boolean;
+};
+type PackageExclusionRow = {
+  id: string; price_package_id: string; title: string; description: string | null;
+  sort_order: number; is_active: boolean; created_at: string; updated_at: string;
 };
 type PackageMeetingPointPriceRow = {
   id: string; price_package_id: string; meeting_point_id: string; code: string; name: string;
@@ -500,6 +504,61 @@ export class CatalogPricingService {
     return rows.map(row => this.tierProjection(row));
   }
 
+  async replacePackageExclusions(
+    packageId: string, input: ReplacePackageExclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
+  ) {
+    if (!input.expectedUpdatedAt || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
+    }
+    const items = this.normalizePackageExclusionItems(input.items);
+    this.assertIdempotencyKey(key);
+    const scope = `pricing.package.exclusions.replace:${packageId}:${actor}`;
+    const requestHash = this.hash({ expectedUpdatedAt: input.expectedUpdatedAt, items });
+    const reference = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      const executor = tx as unknown as PricingExecutor;
+      if (await this.consumeIdempotency(executor, scope, key, requestHash, reference)) {
+        return this.loadSnapshot(executor, scope, key);
+      }
+      const parent = await tx.$queryRawUnsafe<Array<{ id: string; updated_at: string }>>(
+        `UPDATE price_packages SET updated_at = clock_timestamp()
+         WHERE id = $1::uuid AND updated_at = $2::timestamptz
+         RETURNING id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+        packageId, input.expectedUpdatedAt,
+      );
+      if (!parent[0]) {
+        const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT id FROM price_packages WHERE id = $1::uuid', packageId,
+        );
+        if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      await tx.$executeRawUnsafe('DELETE FROM package_exclusions WHERE price_package_id = $1::uuid', packageId);
+      const persisted: PackageExclusionRow[] = [];
+      for (const item of items) {
+        const rows = await tx.$queryRawUnsafe<PackageExclusionRow[]>(
+          `INSERT INTO package_exclusions (id, price_package_id, title, description, is_active, sort_order)
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)
+           RETURNING id, price_package_id, title, description, sort_order, is_active,
+             to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+             to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+          randomUUID(), packageId, item.title, item.description, item.isActive, item.sortOrder,
+        );
+        if (!rows[0]) throw new ConflictException({ code: 'PACKAGE_EXCLUSION_SAVE_FAILED' });
+        persisted.push(rows[0]);
+      }
+      persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
+      const result = { packageId, updatedAt: parent[0].updated_at, items: persisted.map(row => this.packageExclusionProjection(row)) };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
+        entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { exclusionCount: items.length },
+      });
+      return this.saveSnapshot(executor, scope, key, result);
+    });
+  }
+
   async createPackageTier(
     packageId: string, input: CreatePricePackageTierDto, actor: string, key: string, ctx: AuditRequestContext,
   ) {
@@ -812,6 +871,28 @@ export class CatalogPricingService {
       baseAmount: input.baseAmount,
       currency: input.currency,
     };
+  }
+
+  private normalizePackageExclusionItems(items: ReplacePackageExclusionsDto['items']) {
+    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'PACKAGE_EXCLUSIONS_INVALID' });
+    const sortOrders = new Set<number>();
+    return items.map(item => {
+      const title = typeof item.title === 'string' ? item.title.trim() : '';
+      const description = item.description == null ? null : item.description.trim();
+      if (!title || title.length > 180 || description !== null && description.length > 2000
+        || typeof item.isActive !== 'boolean' || !Number.isSafeInteger(item.sortOrder)
+        || item.sortOrder < 0 || sortOrders.has(item.sortOrder)) {
+        throw new BadRequestException({ code: 'PACKAGE_EXCLUSION_INVALID' });
+      }
+      sortOrders.add(item.sortOrder);
+      return { title, description: description || null, isActive: item.isActive, sortOrder: item.sortOrder };
+    });
+  }
+
+  private packageExclusionProjection(row: PackageExclusionRow) {
+    return { id: row.id, pricePackageId: row.price_package_id, title: row.title,
+      description: row.description, sortOrder: row.sort_order, isActive: row.is_active,
+      createdAt: row.created_at, updatedAt: row.updated_at };
   }
 
   private normalizeEligibilityItems(items: ReplaceProductAddOnEligibilityDto['items']) {

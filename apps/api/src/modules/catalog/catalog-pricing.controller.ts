@@ -12,7 +12,7 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import {
   CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
-  ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
+  ReplacePackageExclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
   UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
 import { CatalogPricingService } from './catalog-pricing.service.js';
@@ -206,6 +206,23 @@ export class CatalogPricingController {
   ) {
     const data = await this.pricing.updatePackage(
       packageId, body, user.userId, auditRequestContext(request),
+    );
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Put('pricing/packages/:packageId/exclusions')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.package.manage')
+  async replacePackageExclusions(
+    @Param('packageId', ParseUUIDPipe) packageId: string,
+    @Body() body: ReplacePackageExclusionsDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.replacePackageExclusions(
+      packageId, body, user.userId, key ?? '', auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
   }

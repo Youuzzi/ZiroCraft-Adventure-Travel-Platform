@@ -740,6 +740,7 @@ model PricePackage {
 
   rel_itinerary_variants_price_package_id ItineraryVariant[] @relation("R_itinerary_variants_price_package_id")
   rel_package_inclusions_price_package_id PackageInclusion[] @relation("R_package_inclusions_price_package_id")
+  rel_package_exclusions_price_package_id PackageExclusion[] @relation("R_package_exclusions_price_package_id")
   rel_package_meeting_point_prices_price_package_id PackageMeetingPointPrice[] @relation("R_package_meeting_point_prices_price_package_id")
   rel_price_package_tiers_price_package_id PricePackageTier[] @relation("R_price_package_tiers_price_package_id")
   rel_product_add_on_eligibilities_price_package_id ProductAddOnEligibility[] @relation("R_product_add_on_eligibilities_price_package_id")
@@ -782,6 +783,21 @@ model PackageInclusion {
 
   rel_price_package_id PricePackage @relation("R_package_inclusions_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@map("package_inclusions")
+}
+
+model PackageExclusion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  price_package_id String @db.Uuid
+  title String @db.VarChar(180)
+  description String? @db.Text
+  sort_order Int @default(0)
+  is_active Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  rel_price_package_id PricePackage @relation("R_package_exclusions_price_package_id", fields: [price_package_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([price_package_id, sort_order, id])
+  @@map("package_exclusions")
 }
 
 model MeetingPoint {
