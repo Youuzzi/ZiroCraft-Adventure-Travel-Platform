@@ -2937,3 +2937,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Acceptance PostgreSQL untuk `CheckoutContextService` ditambahkan pada lokasi test suite yang benar: saat `DeparturePublicService` menyatakan tidak ada tier yang cocok, bootstrap harus mengembalikan `DEPARTURE_PARTICIPANT_COUNT_UNAVAILABLE` dan tidak membuat `IdempotencyRecord` atau context.
 - Test juga memastikan package id dan participant count diteruskan ke query eligibility. Exact-head CI berikutnya memvalidasi service, integration test, dan tracker.
+
+
+### 9.74 — Kalkulator harga Booking V1
+
+- CI #4301 SUCCESS pada exact SHA 7f4dd4435f33b72f75cb93def10cf0f5c793d328; 52 langkah lulus, termasuk test PostgreSQL bootstrap context dan validasi tier peserta.
+- Menambahkan `BookingPriceCalculator` sebagai kalkulator murni berbasis integer minor units. Harga tier paket dan biaya Meeting Point dihitung per peserta; AddOn opsional dihitung sesuai `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, atau `PER_GUIDE` dan quantity rules D2/D5. AddOn yang quantity 0 tidak menghasilkan snapshot/biaya.
+- Snapshot lines memisahkan alokasi `PARTICIPANT` (paket/Meeting Point per participant) dan `BOOKING_SHARED` (AddOn tanpa pemetaan identitas peserta). Discount, fee, dan tax tetap 0; tidak ada biaya operasional atau harga dari client.
+- Kalkulator didaftarkan di BookingModule dan diuji untuk semua unit, quantity, currency mismatch, duplikasi, zero quantity, dan aritmetika tanpa floating point.
+- Booking orchestrator tetap belum diaktifkan karena proteksi PII dan key management belum mendapat keputusan Owner.
