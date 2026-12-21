@@ -142,7 +142,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Bedakan instruksi pembayaran, status penyedia pembayaran, status PaymentObligation, konfirmasi Booking, dan PaymentException/rekonsiliasi. Receipt yang belum direkonsiliasi bukan pembayaran yang diakui dan tidak mengonfirmasi Booking.
 - Tampilkan CONFIRMED hanya setelah backend melaporkan konfirmasi. Jangan menunggu atau membuat asumsi adanya pencatatan kehadiran Operations; peserta terkonfirmasi menjadi sumber model baca manifest melalui Booking dan CapacityAllocation. Tampilkan status Booking dan PaymentObligation sebagai dua nilai terpisah.
 - Jangan memperkenalkan pengalihan ke halaman pembayaran terkelola, tautan pembayaran eksternal, atau tautan pengisian data peserta.
-- Refund peserta dan reschedule tidak memakai portal peserta. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Kebijakan dan kelayakan refund/reschedule ditentukan [Aturan Bisnis](../business/BusinessRules.md) §12.2.6–§12.2.7.
+- Refund peserta dan penjadwalan ulang tidak memakai portal peserta. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Kebijakan dan kelayakan refund/reschedule ditentukan [Aturan Bisnis](../business/BusinessRules.md) §12.2.6–§12.2.7.
 
 ## 5. Penanganan Kesalahan dan Pemulihan Checkout
 
@@ -179,7 +179,7 @@ Alur dan endpoint pada subbagian ini adalah kontrak integrasi Team Directory. Re
 - Daftar, membuat, mengubah, mengurutkan ulang, menerbitkan, membatalkan publikasi, dan mengarsipkan memakai endpoint serta permission eksplisit pada kontrak API. Tindakan sembunyikan/nonaktifkan di UI hanya petunjuk tindakan pada antarmuka; backend tetap wajib menegakkan otorisasi.
 - Draft disimpan sebagai revisi baru yang tidak dapat diubah dengan `expectedRevisionId`; konflik ditampilkan sebagai konflik perubahan bersamaan dan tidak boleh menimpa data tanpa pemberitahuan.
 - Preview memanggil `POST /admin/team-members/{id}/preview` dengan `revisionId`; memerlukan `cms.team_member.preview`, sesi yang telah terautentikasi, dan tidak membuka pratinjau publik/dapat dibagikan. Response `no-store`; UI tidak boleh memasukkan preview ke cache kueri publik. Foto draft hanya dirender melalui referensi pratinjau media Admin yang telah diotorisasi berumur pendek; jangan menggunakan URL penyajian publik, kunci penyimpanan, atau URL bucket.
-- Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya aset berstatus CLEAN dapat dihubungkan. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima kunci penyimpanan/URL dari user.
+- Media dipilih dari Pustaka Media CMS dengan cakupan `CMS_CONTENT`; hanya aset berstatus CLEAN dapat dihubungkan. Aset PRIVATE dapat tetap pada draf, tetapi publikasi memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima kunci penyimpanan/URL dari user.
 - `roleLabel`, statistik, kredensials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan kredensials terverifikasi oleh platform.
 
 ### 6.3 Perilaku konsumen dan pemindahan media
@@ -191,7 +191,7 @@ Alur dan endpoint pada subbagian ini adalah kontrak integrasi Team Directory. Re
 - Untuk pratinjau berkas biner draf gunakan authorized endpoint media pratinjau dengan session/permission yang sama, response `no-store`, object URL sementara, dan revoke object URL saat komponen/gambar dilepas. Jangan memakai URL publik, kunci penyimpanan, atau bucket URL.
 - Upload mengikuti `uploadTarget.method`, URL, seluruh headers, dan expiry yang dikembalikan server. Kirim raw File bytes (bukan multipart/form-data) dengan `credentials: omit` dan redirect error; jangan mengirim session cookie atau CSRF token ke capability URL. Setelah transfer, panggil complete dengan body sesuai kontrak [Kontrak API](../api/APIContracts.md) dan refresh metadata sampai state scan final.
 - Jangan menampilkan upload sebagai siap-publikasi hanya karena transfer selesai. Status scan, visibility, safe variants, dan delivery eligibility selalu berasal dari respons server.
-- Frontend tidak menyusun URL gambar publik dari `mediaAssetId`, object key, object version, atau upload capability. Render hanya PublicMediaRef/delivery reference yang disediakan response publik.
+- Frontend tidak menyusun URL gambar publik dari `mediaAssetId`, kunci objek, versi objek, atau kapabilitas unggah. Tampilkan hanya PublicMediaRef/referensi penyajian yang disediakan respons publik.
 
 ### 6.4 Pengalaman publik dan aturan konten Team Directory
 
@@ -316,7 +316,7 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 - [Katalog Use Case Backend](../architecture/SystemArchitecture.md)
 - [Spesifikasi Pengujian Backend](../testing/TestingAndRelease.md)
 
-Frontend hanya menyajikan aksi yang diizinkan oleh effective permission dari `GET /api/v1/auth/me`. Menyembunyikan tombol bukan kontrol keamanan; backend tetap memvalidasi session, status User, permission, target scope, step-up, dan state transition.
+Frontend hanya menyajikan tindakan yang diizinkan oleh permission efektif dari `GET /api/v1/auth/me`. Menyembunyikan tombol bukan kontrol keamanan; backend tetap memvalidasi session, status User, permission, target scope, step-up, dan state transition.
 
 Role manusia aktif V1 hanya `OWNER` dan `ADMIN`. UI grant/revoke hanya menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` hanya berasal dari bootstrap dan tidak boleh dipilih, diberikan, atau dicabut melalui UI. Finance, Content Editor, dan Operations adalah area kerja, bukan opsi role V1. Semua akun `ADMIN` menerima mapping permission yang sama; UI tidak menyediakan per-user permission override atau editor role catalog.
 
@@ -480,7 +480,7 @@ Contoh domain untuk implementasi NUN ADVENTURE:
 - Area Finance berada di dalam portal yang sama, misalnya /finance.
 - API backend: https://api.nunadventure.com.
 
-Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan aplikasi/subdomain terpisah pada V1. Origin di atas merupakan konfigurasi deployment NUN ADVENTURE, bukan domain yang diasumsikan sudah aktif. Rincian batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/SystemArchitecture.md).
+Finance adalah modul sejajar di dalam Admin Dashboard, bukan submenu CMS dan bukan aplikasi/subdomain terpisah pada V1. Origin di atas merupakan konfigurasi deployment NUN ADVENTURE, bukan domain yang diasumsikan sudah aktif. Rincian batas akses ada pada [arsitektur website publik, admin, dan Finance](../architecture/SystemArchitecture.md).
 
 Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
 
@@ -595,7 +595,7 @@ API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL 
 Untuk metadata title/description, frontend memakai metadata khusus halaman atau resource perjalanan bila tersedia dan memakai default global bila metadata khusus tidak tersedia. Metadata khusus tetap berasal dari owner Page/Catalog yang bersangkutan; frontend tidak menggabungkan atau menimpa metadata secara mandiri. Field dan perilaku URL/metadata mengikuti kontrak API yang berlaku; keputusan ini tidak menambah indexing, canonical, Open Graph, atau aturan SEO teknis di luar kontrak.
 
 ### 13.7 Hubungan URL dengan API
-Frontend mengelola rendering rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
+Frontend mengelola penyajian rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
 Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/APIContracts.md) dan [Kontrak API Booking/Payment](../api/APIContracts.md). Contoh kelompok endpoint meliputi `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
 Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen tidak membuktikan endpoint runtime sudah diimplementasikan.
