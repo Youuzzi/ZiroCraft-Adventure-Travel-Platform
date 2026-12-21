@@ -53,7 +53,7 @@ describe('CatalogSourceService input boundaries', () => {
 
   it('rejects an update with no mutable fields before reading the database', async () => {
     const query = vi.fn();
-    const service = new CatalogSourceService({ $queryRawUnsafe: query } as never, {} as never);
+    const service = new CatalogSourceService({ $queryRawUnsafe: query } as never, {} as never, {} as never);
     await expect(service.updateDestination('00000000-0000-4000-8000-000000000001', {
       expectedUpdatedAt: '2026-12-20T10:00:00.000Z',
     }, 'actor', { requestId: 'request' })).rejects.toMatchObject({ response: { code: 'CATALOG_UPDATE_EMPTY' } });
