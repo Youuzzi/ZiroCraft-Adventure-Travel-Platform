@@ -1495,3 +1495,16 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Belum ada migration RBAC baru pada batch ini.
 
 **Status batch:** Expense source diselaraskan ke kontrak; CI menunggu exact head. D4 schema reconciliation dan role grant matrix tetap menjadi blocker kontrak sebelum implementasi terkait dilanjutkan.
+
+
+### 8.41 Provisioning permission undangan staf sesuai D8 — 2026-12-21
+
+- Pemeriksaan D8 dan `IdentityLifecycleController` menunjukkan endpoint create/resend/revoke invitation memakai `identity.user.invite`, tetapi migration sebelumnya belum membuat permission row/grant yang dibutuhkan. `PermissionsGuard` default-deny sehingga endpoint tidak dapat dipakai meskipun Owner telah login.
+- D8 menetapkan `identity.user.invite` diberikan kepada OWNER dan tidak diberikan kepada ADMIN secara default. Migration forward-only `20261221150000_identity_invitation_permissions` kini membuat permission tersebut dan memberi grant hanya kepada system OWNER; tidak membuat akun atau assignment `user_roles`.
+- Ditambahkan PostgreSQL behavior test `identity_invitation_role_permissions_behavior.sql` yang memastikan OWNER menerima grant dan ADMIN tidak menerimanya.
+- CI workflow kini menjalankan assertion tersebut setelah identity token persistence test.
+- Perubahan:
+  - Migration: `7cbf571300f532794118f5a1efa1a966d5d6bba1`
+  - Behavior test: `275ecbde013d5c990ba7587b9f98b8681e35d299`
+  - CI workflow: `87340aa42648f74c3bafed4063ec5dfdb226750e`
+- Validasi migration/test baru menunggu CI pada exact head terbaru. Grant Finance/Payment/Scheduling/Crew lainnya tetap tidak diubah sebelum matriks role disetujui berdasarkan D8 dan keputusan Owner.
