@@ -1,14 +1,15 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DepartureManagementService } from './departure-management.service.js';
 
 describe('DepartureManagementService', () => {
-  const prisma = { $queryRawUnsafe: vi.fn() };
+  const prisma = { $queryRawUnsafe: vi.fn(), $transaction: vi.fn() };
+  const audit = { record: vi.fn() };
   let service: DepartureManagementService;
   beforeEach(() => {
     vi.resetAllMocks();
     prisma.$queryRawUnsafe.mockResolvedValue([]);
-    service = new DepartureManagementService(prisma as never);
+    service = new DepartureManagementService(prisma as never, audit as never);
   });
 
   it('returns departure schedule and derived available capacity from the query projection', async () => {
@@ -25,5 +26,81 @@ describe('DepartureManagementService', () => {
     await expect(service.list({ pricePackage: 'not-a-uuid' })).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.list({ from: '2026-12-22', to: '2026-12-20' })).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$queryRawUnsafe).not.toHaveBeenCalled();
+  });
+
+  it('creates a draft Departure with matching product capacity semantics and an atomic audit/idempotency snapshot', async () => {
+    const productId = '11111111-1111-4111-8111-111111111111';
+    const packageId = '22222222-2222-4222-8222-222222222222';
+    const actorId = '33333333-3333-4333-8333-333333333333';
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ acquired: 1 }])
+        .mockResolvedValueOnce([{ id: 'idem-1' }])
+        .mockResolvedValueOnce([{
+          id: productId, participationType: 'OPEN_TRIP', slug: 'trip-a', productTitle: 'Trip A',
+        }])
+        .mockResolvedValueOnce([{ id: packageId, name: 'Paket A' }])
+        .mockResolvedValueOnce([{
+          id: '44444444-4444-4444-8444-444444444444',
+          departureReference: 'DEP-ABC', travelProductId: productId, pricePackageId: packageId,
+          startsAt: new Date('2027-01-10T00:00:00.000Z'), endsAt: new Date('2027-01-11T00:00:00.000Z'),
+          bookingOpensAt: new Date('2026-12-22T00:00:00.000Z'), bookingClosesAt: new Date('2027-01-09T00:00:00.000Z'),
+          status: 'DRAFT', capacityUnit: 'PARTICIPANT', capacityTotal: 12, capacityAllocated: 0,
+          updatedAt: new Date('2026-12-22T00:00:00.000Z'),
+        }]),
+      $executeRawUnsafe: vi.fn().mockResolvedValue(1),
+    };
+    prisma.$transaction.mockImplementation(async (work: (value: typeof tx) => unknown) => work(tx));
+    await expect(service.create({
+      travelProductId: productId, pricePackageId: packageId,
+      startsAt: '2027-01-10T00:00:00.000Z', endsAt: '2027-01-11T00:00:00.000Z',
+      bookingOpensAt: '2026-12-22T00:00:00.000Z', bookingClosesAt: '2027-01-09T00:00:00.000Z',
+      capacityUnit: 'PARTICIPANT', capacityTotal: 12,
+    }, 'departure-create-1', actorId, {
+      requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test',
+    })).resolves.toMatchObject({
+      data: { travelProductId: productId, pricePackageId: packageId, status: 'DRAFT',
+        capacityUnit: 'PARTICIPANT', capacityTotal: 12, capacityAvailable: 12, productTitle: 'Trip A' },
+    });
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'SCHEDULING_DEPARTURE_CREATED', entityType: 'DEPARTURE',
+    }));
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledOnce();
+  });
+
+  it('rejects an OPEN_TRIP Departure with GROUP capacity before opening a transaction', async () => {
+    await expect(service.create({
+      travelProductId: '11111111-1111-4111-8111-111111111111',
+      startsAt: '2027-01-10T00:00:00.000Z', endsAt: '2027-01-11T00:00:00.000Z',
+      bookingOpensAt: '2026-12-22T00:00:00.000Z', bookingClosesAt: '2027-01-09T00:00:00.000Z',
+      capacityUnit: 'GROUP', capacityTotal: 12,
+    }, 'departure-create-2', '33333333-3333-4333-8333-333333333333', {
+      requestId: 'request-2',
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects a package that does not belong to the selected TravelProduct', async () => {
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ acquired: 1 }])
+        .mockResolvedValueOnce([{ id: 'idem-1' }])
+        .mockResolvedValueOnce([{
+          id: '11111111-1111-4111-8111-111111111111',
+          participationType: 'OPEN_TRIP', slug: 'trip-a', productTitle: 'Trip A',
+        }])
+        .mockResolvedValueOnce([]),
+      $executeRawUnsafe: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (work: (value: typeof tx) => unknown) => work(tx));
+    await expect(service.create({
+      travelProductId: '11111111-1111-4111-8111-111111111111',
+      pricePackageId: '22222222-2222-4222-8222-222222222222',
+      startsAt: '2027-01-10T00:00:00.000Z', endsAt: '2027-01-11T00:00:00.000Z',
+      bookingOpensAt: '2026-12-22T00:00:00.000Z', bookingClosesAt: '2027-01-09T00:00:00.000Z',
+      capacityUnit: 'PARTICIPANT', capacityTotal: 12,
+    }, 'departure-create-3', '33333333-3333-4333-8333-333333333333', {
+      requestId: 'request-3',
+    })).rejects.toBeInstanceOf(NotFoundException);
   });
 });

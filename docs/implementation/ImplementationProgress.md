@@ -2603,3 +2603,14 @@ Komponen yang sudah matang tetap boleh dinyatakan **selesai pada sub-scope tekni
 #### Status branch
 
 PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjadi workspace pengerjaan. Setelah pembaruan tracker ini, CI baru harus diperiksa pada commit tracker terbaru; hasil #4253 tetap menjadi bukti validasi source pada SHA `b9913a8`, bukan otomatis bukti CI untuk commit berikutnya.
+
+
+### 9.32 — CI #4254 berhasil dan fondasi pembuatan Departure
+
+- CI #4254 (run ID `50898759407`) **SUCCESS** pada exact head `3905a8a8aeb0bf190ec1df8a97c82bda2bcb2708`. Seluruh langkah wajib berhasil, termasuk migrasi PostgreSQL 18.7, seluruh assertion database, lint, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, serta seluruh test workspace.
+- Penilaian penyelesaian modul diperjelas: belum ada domain V1 yang lengkap end-to-end sampai UI/browser acceptance dan bukti operasional; namun sub-scope backend yang dibatasi dengan jelas telah selesai, termasuk PackageInclusion API dan TravelProduct backend lifecycle/snapshot pipeline. Media Runtime backend juga memiliki bukti kuat untuk lifecycle inti. Status keseluruhan modul tetap mengikuti gap UI, route authorization, E2E, staging, dan acceptance masing-masing.
+- Memulai Alur Kerja Scheduling berdasarkan kontrak D4/D5/D8/D10 yang sudah ada. Migration `20261222110000_scheduling_departure_management_permissions` menambahkan permission granular `scheduling.departure.create/update/meeting_point.manage/cancel` dan grant eksplisit OWNER/ADMIN. Pembatalan tetap wajib fresh MFA step-up dan reason sesuai D5/D8; tidak ada wildcard atau Owner bypass.
+- Endpoint `POST /admin/scheduling/departures` ditambahkan dengan SessionAuth, PermissionsGuard, CSRF, permission `scheduling.departure.create`, Idempotency-Key, AuditEvent, dan response snapshot dalam transaksi yang sama. Departure baru berstatus DRAFT dan kapasitas awal nol; validasi mengikat capacity unit ke jenis partisipasi produk (OPEN_TRIP=PARTICIPANT, PRIVATE_TRIP=GROUP), memeriksa rentang waktu, serta memastikan PricePackage aktif dimiliki TravelProduct yang dipilih.
+- Unit tests baru mencakup create transaction/audit/idempotency snapshot, ketidakcocokan capacity unit, dan package ownership. SQL behavior test membuktikan grant OWNER/ADMIN untuk permission Scheduling; CI workflow menjalankan assertion tersebut.
+- Perubahan ini baru merupakan fondasi create Departure. GET detail, update dengan optimistic concurrency, mapping MeetingPoint/itinerary, publication/availability, capacity allocation, cancellation/resolution, dan PostgreSQL integration tests masih belum selesai. CI untuk commit ini menunggu exact head.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

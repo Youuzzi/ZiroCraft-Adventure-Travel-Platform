@@ -132,6 +132,9 @@ jobs:
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/typed_reconciliation_concurrency.sql
 
 
+      - name: Assert D8 Owner/Admin Scheduling Departure permissions
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/scheduling_departure_role_permissions_behavior.sql
+
       - name: Assert M2E Departure crew roster behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/departure_crew_roster_behavior.sql
 
