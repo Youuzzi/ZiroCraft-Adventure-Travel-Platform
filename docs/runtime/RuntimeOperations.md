@@ -288,7 +288,7 @@ skenario pengujian, skenario positif/negatif, pemeriksaan konkurensi, penerimaan
 CMS V1 adalah pengelolaan konten terstruktur untuk website operator perjalanan. CMS menyediakan form, validasi, revisioning, preview, publication, media workflow, dan proyeksi baca publik. CMS **bukan page builder**.
 
 - Layout, komponen, urutan section, dan desain halaman ditentukan oleh template frontend/backend yang dikontrol ZiroCraft.
-- Admin mengisi field yang diizinkan, mengaktifkan/nonaktifkan konten, dan mengurutkan item berulang yang memang didefinisikan sebagai list (misalnya item navigasi atau galeri).
+- Admin mengisi field yang diizinkan, mengaktifkan/menonaktifkan konten, dan mengurutkan item berulang yang memang didefinisikan sebagai daftar (misalnya item navigasi atau galeri).
 - Admin tidak dapat membuat komponen baru, memindahkan bagian halaman, mengubah tata letak secara bebas, memasukkan HTML/CSS/JS sembarang, atau membuat halaman dengan cara seret dan lepas.
 - Setiap klien memiliki deployment/database terpisah. SiteConfiguration code PRIMARY adalah singleton per deployment, bukan shared multi-tenant site registry.
 - Situs publik hanya membaca snapshot yang telah diterbitkan. Draft, preview, PII, bukti pembayaran, file privat/terbatas, dan internal notes tidak pernah keluar melalui API CMS publik.
@@ -391,7 +391,7 @@ Registry mendefinisikan:
 
 V1 static template keys ditetapkan dalam source code: HOME, ABOUT, CONTACT, POLICY, dan TEAM_DIRECTORY. TEAM_DIRECTORY adalah template tetap untuk heading/intro/teamSummary editorial; profile cards diisi dari public TeamMemberProfile query terpisah, bukan ID profil dalam PageRevision.content_snapshot. Tidak ada template editor di Admin.
 
-Schema TEAM_DIRECTORY V1: `content.title` adalah string wajib; `content.intro` adalah string opsional; `content.teamSummary` opsional berisi `totalMembers` (integer non-negatif), `totalTrips` (integer non-negatif), dan `averageRating` (number 0–5). Nilai statistik editorial, tidak dihitung dari transaksi. Template renderer mengisi fixed profile-list slot dari `GET /public/team-members`; PageRevision tidak menyimpan profile IDs.
+Skema TEAM_DIRECTORY V1: `content.title` adalah string wajib; `content.intro` adalah string opsional; `content.teamSummary` opsional berisi `totalMembers` (integer non-negatif), `totalTrips` (integer non-negatif), dan `averageRating` (number 0–5). Nilai statistik editorial, tidak dihitung dari transaksi. Template renderer mengisi fixed profile-list slot dari `GET /public/team-members`; PageRevision tidak menyimpan profile IDs.
 
 TravelProduct detail menggunakan Catalog-owned travel-product template registry. CMS tidak mendefinisikan ulang template produk.
 
@@ -407,11 +407,11 @@ TravelProduct detail menggunakan Catalog-owned travel-product template registry.
 
 CMS memiliki aggregate terstruktur `TeamMemberProfile` untuk direktori publik tim/pemandu. Aggregate ini memiliki `TeamMemberProfileRevision` dan `TeamMemberProfileRevisionMedia` tersendiri; bukan Page generic, bukan `CrewProfile` operasional, dan bukan User/Role Identity. Team Directory Admin/Public mengikuti siklus hidup profil, revision, media association, publication, audit, Outbox, dan proyeksi baca publik yang didefinisikan pada bagian ini.
 
-Runtime Page V1 menggunakan template code-owned HOME, ABOUT, CONTACT, POLICY, dan TEAM_DIRECTORY. HOME memakai hero wajib, story opsional, dan highlights opsional (maksimal 8); ABOUT memakai hero dan story wajib serta highlights opsional; CONTACT memakai title dan intro opsional; POLICY memakai title, intro opsional, serta 1–30 section berurutan; TEAM_DIRECTORY mempertahankan title, intro opsional, dan `teamSummary` editorial. Semua field memiliki allowlist, batas panjang, dan penolakan markup. Kanal kontak resmi tidak diduplikasi di CONTACT Page karena owner datanya adalah SiteConfiguration.
+Runtime Page V1 menggunakan template HOME, ABOUT, CONTACT, POLICY, dan TEAM_DIRECTORY yang dikelola melalui kode. HOME memakai hero wajib, story opsional, dan highlights opsional (maksimal 8); ABOUT memakai hero dan story wajib serta highlights opsional; CONTACT memakai title dan intro opsional; POLICY memakai title, intro opsional, serta 1–30 section berurutan; TEAM_DIRECTORY mempertahankan title, intro opsional, dan `teamSummary` editorial. Semua field memiliki allowlist, batas panjang, dan penolakan markup. Kanal kontak resmi tidak diduplikasi di CONTACT Page karena owner datanya adalah SiteConfiguration.
 
 Page media slots menggunakan allowlist HERO, SECTION_IMAGE, GALLERY_IMAGE, dan OG_IMAGE. Asset, urutan, alt text, serta caption disimpan pada PageRevisionMedia. Snapshot hanya menyimpan nama slot dan role; update draft membuat asosiasi pada revision baru dan mempertahankan asosiasi revision sumber bila field `mediaAssociations` tidak dikirim. Publish memvalidasi seluruh asset CMS_CONTENT, CLEAN, PUBLIC, latch delivery kosong, pinned object version, dan varian aman yang sesuai. Public projection menyelesaikan URL melalui MediaDeliveryService. Rename slug menggunakan SlugRedirect secara atomik, termasuk redirect permanen dan perataan redirect lama. PageRevisionMedia tidak digunakan untuk template TEAM_DIRECTORY karena gambar kartu profil dimiliki TeamMemberProfile.
 
-Owner bootstrap dan enforcement MFA mengikuti kontrak Identity/Security dan prosedur deployment terkait. Permission efektif role OWNER tidak boleh diberikan sebelum MFA TOTP aktif dan terverifikasi; bootstrap Owner tetap merupakan prosedur deployment satu kali. UI Admin/public, assignment role melalui provisioning, serta E2E/provider staging mengikuti kontrak Frontend, Security, dan Testing. Heading/intro/teamSummary tetap menjadi tanggung jawab PageRevision dan tidak boleh dipindahkan ke TeamMemberProfile. Kontak WhatsApp diambil dari SiteConfiguration kontak resmi. CTA hanya membuka WhatsApp dan tidak memulai Booking/PrivateTripRequest.
+Bootstrap Owner dan penegakan MFA mengikuti kontrak Identity/Security dan prosedur pemasangan terkait. Permission efektif role OWNER tidak boleh diberikan sebelum MFA TOTP aktif dan terverifikasi; bootstrap Owner tetap merupakan prosedur deployment satu kali. UI Admin/public, assignment role melalui provisioning, serta E2E/provider staging mengikuti kontrak Frontend, Security, dan Testing. Heading/intro/teamSummary tetap menjadi tanggung jawab PageRevision dan tidak boleh dipindahkan ke TeamMemberProfile. Kontak WhatsApp diambil dari SiteConfiguration kontak resmi. CTA hanya membuka WhatsApp dan tidak memulai Booking/PrivateTripRequest.
 
 ### 3. Siklus hidup revisi dan batas transaksi
 
@@ -438,9 +438,9 @@ Aturan:
 - Owner DRAFT belum memiliki penunjuk revisi terbit.
 - Published/SUPERSEDED revision immutable.
 - Edit published page membuat revisi draf baru dengan snapshot awal hasil copy dari revisi yang telah diterbitkan; tidak menulis ulang revisi yang telah diterbitkan.
-- Update draft menggunakan expectedRevisionId/optimistic concurrency. Save membuat revision draft baru dan menandai draft lama DISCARDED atau SUPERSEDED; partial unique memastikan hanya satu draft aktif.
+- Pembaruan draf menggunakan expectedRevisionId/pengendalian perubahan bersamaan secara optimistis. Penyimpanan membuat revision draf baru dan menandai draft lama DISCARDED atau SUPERSEDED; partial unique memastikan hanya satu draft aktif.
 - Preview membaca revision ID eksplisit, memerlukan permission, mengirim Cache-Control: no-store, dan tidak memakai public cache.
-- Unpublish mengubah owner status ke UNPUBLISHED, mempertahankan published_revision_id dan revision history. Public endpoint tidak mengirim konten owner UNPUBLISHED.
+- Unpublish mengubah status pemilik menjadi UNPUBLISHED, mempertahankan published_revision_id dan riwayat revision. Public endpoint tidak mengirim konten owner UNPUBLISHED.
 - Re-publish memerlukan revisi draf baru atau explicit publish operation yang lolos expected-revision check.
 
 #### 3.3 Transaksi PublishPageRevision
@@ -480,7 +480,7 @@ SiteConfiguration memiliki code PRIMARY dan satu published snapshot per installa
 - Perubahan source record tidak mengubah situs publik secara langsung.
 - SiteConfigurationRevision.content_snapshot membekukan header/footer, `headerNavigation`, nullable `headerCta`, `footerNavigation`, FAQ list, global SEO/default metadata, dan kontak/sosial publik. Allowlist V1: `contact.whatsappNumber` (E.164), `contact.email` (normalized email), `social.instagramUrl` (HTTPS instagram.com/www.instagram.com), dan `social.tiktokUrl` (HTTPS tiktok.com/www.tiktok.com); seluruh field boleh null bila kanal tidak digunakan. Tolak URL dengan credential, port non-default, scheme selain HTTPS, host tidak sesuai, atau redirect URL yang tidak canonical. Nilai hanya berubah melalui draft + publish.
 - Publish SiteConfiguration memvalidasi daftar navigation datar (item/order unik per menu dan target type allowlist), FAQ content, media roles, global schema, format WhatsApp/email, dan allowlist host sosial. Media pada revision harus sudah CLEAN + PUBLIC + `public_delivery_blocked_at IS NULL`; PRIVATE/blocked asset lebih dahulu melalui MakeMediaPublic dengan `cms.media.manage`.
-- Publish mengganti snapshot global secara atomik. Public GET /public/site membaca hanya published_revision_id. Kegagalan validasi fatal tidak mengubah pointer/snapshot published sebelumnya.
+- Publish mengganti snapshot global secara atomik. GET /public/site publik hanya membaca published_revision_id. Kegagalan validasi fatal tidak mengubah pointer/snapshot published sebelumnya.
 - Draft navigation/FAQ tidak boleh bocor ke public response sebelum SiteConfiguration publish.
 - Target Page pada navigation item harus published agar ditampilkan. Bila Page menjadi draft/unpublished/deleted setelah item dibuat, item tetap tersimpan di CMS, diberi warning kepada Owner, dan dihilangkan dari proyeksi publik; item tidak dihapus otomatis. Page public lookup yang tidak memiliki revisi yang telah diterbitkan atau redirect eksplisit yang valid menghasilkan HTTP 404.
 - Invalid target item yang dapat diisolasi tidak membatalkan publikasi konten valid lainnya; kesalahan schema, media readiness, revision concurrency, atau invariant snapshot fatal membatalkan seluruh publish.
@@ -504,7 +504,7 @@ Jika SiteConfiguration PRIMARY sudah ada, provisioning langsung no-op. Tidak ada
 - Slug Page adalah routing identity; lowercase normalization dan unique expression index harus ditegakkan.
 - Rename slug adalah explicit operation dengan SlugRedirect (old slug → Page owner/current slug) dalam transaksi yang sama.
 - Edit content draft tidak boleh otomatis mengubah slug.
-- Public lookup pada slug lama mengembalikan redirect sesuai contract; redirect chain/cycle harus ditolak.
+- Pencarian publik pada slug lama mengembalikan pengalihan sesuai kontrak; rangkaian/siklus pengalihan harus ditolak.
 - Product slug adalah milik Catalog; CMS tidak membuat redirect product sendiri.
 
 ### 4. Integrasi CMS dengan runtime Media
@@ -528,10 +528,10 @@ Kontrak umum purpose, upload, completion, scan, variant, public/private delivery
 
 #### 4.3 Penyajian publik dan pratinjau CMS
 
-- Public Page/SiteConfiguration/TeamMemberProfile hanya merujuk media yang terkait pada revision yang sedang dipublikasikan dan memenuhi usage role template. CMS tidak menyimpan storage key, bucket URL, permanent download URL, scanner internals, atau provider metadata pada `content_snapshot`.
+- Page/SiteConfiguration/TeamMemberProfile publik hanya merujuk media yang terkait pada revision yang sedang diterbitkan dan memenuhi usage role template. CMS tidak menyimpan storage key, bucket URL, permanent download URL, scanner internals, atau provider metadata pada `content_snapshot`.
 - Local NUN V1 penyajian publik memeriksa PostgreSQL pada setiap request dan menggunakan `no-store`; provider/cache invalidation hanya digunakan jika instalasi secara eksplisit memakai external cache mode.
 - Preview draft TeamMemberProfile memerlukan session terautentikasi, permission `cms.team_member.preview`, dan owner/revision cakupan. Response menggunakan `Cache-Control: no-store`, tidak menerbitkan public media URL, dan tidak boleh masuk CDN/public/query cache.
-- Payment proof, refund payout proof, expense attachment, Restricted Evidence, dan crew/private documents tidak boleh diserialisasi oleh CMS public response atau CMS Media Library. RestrictedEvidenceRecord memakai storage terpisah, bukan MediaAsset; NUN V1 tidak mengumpulkan foto/scan KTP.
+- Bukti Payment, bukti pencairan refund, lampiran Expense, Restricted Evidence, dan dokumen kru/privat tidak boleh diserialisasi oleh respons publik CMS atau Pustaka Media CMS. RestrictedEvidenceRecord memakai storage terpisah, bukan MediaAsset; NUN V1 tidak mengumpulkan foto/scan KTP.
 
 #### 4.4 Peran media pada template CMS
 
