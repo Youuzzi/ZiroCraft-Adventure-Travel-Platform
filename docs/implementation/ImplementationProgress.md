@@ -2083,3 +2083,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit koreksi: `725b897ae35efbc531ded32d6e03c0959f00ddb2`.
 - **Status validasi:** menunggu CI ulang pada exact head setelah koreksi.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.73 — Koreksi injeksi Snapshot Builder pada seluruh pengujian Admin
+
+- CI #4164 (run ID `50825908227`) berhasil melewati validasi database, lint, build API, dan build web. Tahap typecheck menemukan dua pemanggilan `TravelProductAdminService` pada test yang belum menyertakan dependency Snapshot Builder.
+- Melengkapi dua pemanggilan test tersebut dengan mock builder yang mempertahankan snapshot editorial, konsisten dengan test create/update draft lainnya. Tidak ada perubahan runtime pada batch koreksi ini.
+- Commit koreksi test: `97234f1ec0b3625217ac9d478f20744697cd9558`.
+- **Status validasi:** menunggu CI ulang pada exact head yang memuat koreksi semua constructor test.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
