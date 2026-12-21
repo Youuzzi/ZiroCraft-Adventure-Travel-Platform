@@ -2805,3 +2805,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Akar masalah: test mengharapkan payload Nest generik `{ statusCode: 404 }`, sedangkan exception contract API yang benar mengembalikan `{ code: 'DEPARTURE_NOT_FOUND' }`. Status HTTP tetap 404 dan `Cache-Control: no-store` juga sudah benar.
 - Assertion diperbaiki agar memverifikasi payload error domain yang aktual. Tidak ada perubahan runtime, query, schema, atau kontrak API.
 - Exact-head CI setelah koreksi wajib lulus sebelum scope dilanjutkan.
+
+
+### 9.56 — CI #50913541338 sukses dan sinkronisasi kontrak Booking
+
+- CI #50913541338 **SUCCESS** pada exact head `36ae9672904b6deef4188ea4a88ac10a411bff29`; seluruh 47 langkah utama workflow berhasil, termasuk migrasi PostgreSQL 18.7, schema/behavior assertions, lint, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, serta `rush test`.
+- Kegagalan CI sebelumnya pada HTTP test Public Departure telah diselesaikan dengan assertion error contract `DEPARTURE_NOT_FOUND`; tidak ada perubahan runtime pada perbaikan tersebut.
+- Pemeriksaan ulang kontrak checkout menemukan narasi fisik D4 yang tertinggal dari migration `20261220120000_catalog_tier_checkout_eligibility`: source Booking V1 Open Trip dan Private Trip katalog sama-sama memakai PricePackage, dan checkout context Private Trip katalog memakai typed target `PRIVATE_TRIP_BOOKING` yang terikat pada Departure. D4 diselaraskan dengan schema/migration aktif; D8 memperjelas bahwa bootstrap CSRF berlaku untuk kedua jenis produk katalog; D9 memperjelas bahwa checkout context V1 tidak memakai PrivateTripOffer.
+- Tidak ada keputusan bisnis baru dan tidak ada perubahan schema/runtime. Booking checkout API/service tetap belum tersedia; berikutnya implementasi runtime context + Booking atomik harus mengikuti D1–D10 dan acceptance PostgreSQL pada D10.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Commit sinkronisasi dokumen ini memerlukan CI exact-head baru.

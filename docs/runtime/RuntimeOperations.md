@@ -23,7 +23,7 @@ Jika dokumen ini tampak bertentangan dengan sumber yang lebih tinggi, hentikan p
 ### 2. Cakupan dan hal yang tidak dikerjakan
 
 #### Termasuk
-- Siklus hidup konteks checkout anonim untuk Open Trip dan penerimaan Private Trip Offer.
+- Siklus hidup konteks checkout anonim untuk Open Trip dan Private Trip katalog publik yang sama-sama terikat pada Departure. PrivateTripRequest/Offer adalah legacy/deferred dan bukan target checkout V1.
 - Pengumpulan data Booker dan peserta dalam satu sesi checkout website NUN.
 - Input NIK sebagai teks yang terikat pada BookingParticipant; tidak ada unggahan foto KTP.
 - Validasi server, kelayakan usia, enkripsi, masking, audit, idempotency, dan kontrol penyalahgunaan.
