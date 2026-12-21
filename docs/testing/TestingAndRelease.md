@@ -409,7 +409,8 @@ Public endpoint harus menguji tidak ada akses draft/preview, participant PII, pr
 
 ### Inclusions dan Exclusions per paket
 - Setiap PricePackage A/B/C memiliki daftar PackageInclusion dan PackageExclusion independen; item milik paket lain tidak dapat dibaca, diubah, atau dipublikasikan melalui package ID yang tidak sesuai.
-- Create/update/reorder/soft-disable kedua daftar memvalidasi title, optional description, active state, sortOrder, ownership, dan optimistic concurrency/idempotency sesuai kontrak API; urutan publik deterministik.
+- Create/update/reorder/soft-disable kedua daftar memvalidasi title, optional description, active state, sortOrder, dan package ownership; urutan publik deterministik. Untuk replacement PackageExclusion, request wajib membawa `expectedUpdatedAt` milik parent PricePackage dan `Idempotency-Key`; stale timestamp menghasilkan HTTP 409 `REVISION_CONFLICT`, key sama + payload sama me-replay response awal tanpa mutasi/audit ulang, dan key sama + payload berbeda menghasilkan HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- Replacement PackageExclusion, pembaruan `PricePackage.updatedAt`, dan audit event harus atomik dalam satu transaksi. Concurrent child-collection edits menggunakan parent timestamp yang sama sehingga stale replacement tidak menimpa perubahan terbaru; kegagalan apa pun me-rollback seluruh operasi.
 - Exclusion tidak dihitung sebagai harga, tidak otomatis membuat AddOn, dan tidak menambah Booking total. Hanya AddOn yang dipilih secara eksplisit yang dapat menambah harga sesuai aturan Pricing.
 - Draft source changes pada inclusion/exclusion tidak mengubah published TravelProductRevision. Publish menyalin item aktif dari masing-masing paket ke revision snapshot; revision lama tetap immutable.
 - Snapshot revision lama tanpa properti exclusions tetap valid dan dibaca sebagai daftar kosong; snapshot baru selalu memproyeksikan array exclusions, termasuk bila tidak ada item.
