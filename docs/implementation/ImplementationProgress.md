@@ -2129,3 +2129,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - **Status validasi:** menunggu CI pada exact head setelah koreksi. CI #4173 tidak melanjutkan build web, typecheck, atau test karena build API gagal. Pesan PostgreSQL reconciliation yang muncul di log merupakan fixture negatif yang ditangani dan bukan penyebab kegagalan job.
 - Coordinator tetap belum terhubung ke mutation path CatalogPricing/CatalogSource/Itinerary/Media; Preview/Publish tetap ditahan sampai seluruh jalur dan rollback diuji.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.78 — Koreksi typecheck test Revision Coordinator setelah CI #4175
+
+- CI #4175 (run ID `50831076524`) berhasil menyelesaikan PostgreSQL migration/assertion, seluruh assertion database, lint, build API/database, build web, dan pemeriksaan backup/import. Typecheck gagal hanya pada dua akses indeks `mock.calls[0][0]` dan `mock.calls[0][1]` di `travel-product-revision.coordinator.spec.ts` karena TypeScript menganggap elemen pertama array panggilan mungkin tidak tersedia.
+- Mengubah kedua assertion menjadi akses indeks opsional agar sesuai strict type checking. Tidak mengubah runtime coordinator.
+- Commit koreksi test: `16d1d4dd36b80192da56ffca4cb0f5c4638a0c91`.
+- **Status validasi:** menunggu CI pada exact HEAD setelah koreksi; tahap test belum dijalankan pada CI #4175 karena typecheck gagal. CI #4175 tidak menunjukkan kegagalan migration, build, atau lint.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
