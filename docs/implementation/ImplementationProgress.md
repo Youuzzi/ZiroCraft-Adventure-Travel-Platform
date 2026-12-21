@@ -1988,3 +1988,15 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 **Catatan rancangan implementasi:** master MeetingPoint dan AddOn memiliki dampak lintas produk; master Destination dan ExperienceCategory juga memiliki relasi lintas produk. Coordinator harus menghitung impacted product IDs dari relasi sumber, lalu melakukan lock dalam urutan ID stabil sebelum snapshot dibangun. Package/tier/children/eligibility bersifat product-scoped. `Departure` dan status scan/delivery media tidak boleh ikut disalin sebagai data operasional ke snapshot produk; eligibility departure perlu tetap konsisten dengan kontrak validator dan perlu dipisahkan dari state ketersediaan aktual.
 
 **Urutan implementasi yang ditetapkan:** (1) snapshot builder lengkap berbasis typed source rows dan registry validator; (2) coordinator transaction-aware untuk satu atau banyak produk; (3) hubungkan seluruh mutation service di atas; (4) implementasikan itinerary dan revision-media association; (5) Preview private read-only; (6) Review gate; (7) Publish/Unpublish; (8) PostgreSQL integration tests untuk rollback, multi-product, concurrency, media pinning, dan invalidasi Review. Tidak boleh mengaktifkan Publish sebelum semua jalur mutasi terhubung.
+
+### 8.63 — Perbaikan fencing worker email Identity
+
+- Mengubah klaim outbox worker dari batch 10 pesan menjadi satu pesan per siklus. Ini mencegah pesan pada bagian akhir batch menunggu terlalu lama hingga lease 45 detiknya habis sebelum mulai diproses.
+- Perubahan status `notification_deliveries` menjadi `PROCESSING` kini mensyaratkan outbox masih dimiliki worker yang sama dan lease belum kedaluwarsa.
+- Penyelesaian `PROCESSED`/`DELIVERED`, pembatalan token yang tidak lagi aktif, serta penjadwalan retry/dead-letter kini dibatasi oleh status `PROCESSING`, pemilik lease, dan `lease_until > NOW()`.
+- Jika klaim notification delivery tidak dapat dipasangkan dengan outbox yang masih dimiliki worker, klaim outbox dilepas sebagai `CANCELLED`; worker tidak mengirim pesan tanpa klaim delivery yang sah.
+- Pembaruan notification dan pencatatan attempt hanya dijalankan setelah perubahan outbox berhasil dimiliki worker pada transaksi yang sama. Worker lama yang lease-nya telah berpindah tidak dapat menimpa status hasil worker baru.
+- Provider tetap menerima `x-idempotency-key` berbasis ID outbox untuk mengurangi risiko pengiriman ganda ketika proses eksternal selesai tetapi lease berubah sebelum pencatatan hasil.
+- Perubahan kode: `b6581bef23095ce0be755a6dd817800539dcbf28` dan `04d69025251e48e752c695814cba68d6ab0b62ea`.
+- **Status validasi:** perubahan runtime telah masuk ke branch PR #177. Pengujian khusus worker belum tersedia dan CI untuk exact head setelah perubahan belum dijalankan/ditinjau. Perbaikan ini belum boleh dinyatakan tervalidasi sampai pengujian dan CI selesai.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
