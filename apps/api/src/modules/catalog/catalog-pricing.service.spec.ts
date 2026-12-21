@@ -89,6 +89,7 @@ describe('CatalogPricingService', () => {
         id: inclusionId, pricePackageId: packageId, title: 'Transportasi lokal',
         description: null, sortOrder: 0, isActive: true, createdAt: now, updatedAt: now,
       }],
+      revisionUpdates: [],
     });
     expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('UPDATE price_packages');
     expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('updated_at = $2::timestamptz');
@@ -276,11 +277,11 @@ describe('CatalogPricingService', () => {
 
     await expect(service.replaceProductAddOnEligibility(productId, productAddOnId, {
       items: [{ pricePackageId: packageId, departureId, isAvailable: true }],
-    }, actorId, requestContext)).resolves.toEqual([{
+    }, actorId, requestContext)).resolves.toEqual({ items: [{
       id: eligibilityRow.id, productAddOnId, travelProductId: productId,
       pricePackageId: packageId, packageCode: 'A', departureId,
       departureReference: 'DEP-001', isAvailable: true, createdAt: now, updatedAt: now,
-    }]);
+    }], revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'CATALOG_PRODUCT_ADD_ON_ELIGIBILITY_REPLACED', entityId: productAddOnId,
@@ -341,11 +342,11 @@ describe('CatalogPricingService', () => {
 
     await expect(service.replacePackageMeetingPointPrices(packageId, {
       items: [{ meetingPointId, additionalFeePerParticipant: '0.00', currency: 'IDR' }],
-    }, actorId, requestContext)).resolves.toEqual([{
+    }, actorId, requestContext)).resolves.toEqual({ items: [{
       id: mappingRow.id, pricePackageId: packageId, meetingPointId,
       code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung',
       additionalFeePerParticipant: '0.00', currency: 'IDR', isActive: true,
-    }]);
+    }], revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'PRICING_PACKAGE_MEETING_POINTS_REPLACED', entityId: packageId,
@@ -373,12 +374,12 @@ describe('CatalogPricingService', () => {
 
     await expect(service.replaceProductAddOns(productId, {
       items: [{ addOnId, isAvailable: true, minQuantity: 0, maxQuantity: 2 }],
-    }, actorId, requestContext)).resolves.toEqual([{
+    }, actorId, requestContext)).resolves.toEqual({ items: [{
       id: productAddOnRow.id, travelProductId: productId, addOnId,
       code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE',
       baseAmount: '75000.00', currency: 'IDR', addOnIsActive: true,
       isAvailable: true, minQuantity: 0, maxQuantity: 2, hasLegacyPriceOverride: false,
-    }]);
+    }], revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
     expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).toContain('price_override');
     expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).not.toContain('price_override = EXCLUDED');

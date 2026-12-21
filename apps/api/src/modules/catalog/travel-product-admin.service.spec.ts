@@ -174,7 +174,7 @@ describe('TravelProductAdminService', () => {
     }];
 
     await expect(service.replaceMedia(productId, { mediaAssociations }, actorId, requestContext))
-      .resolves.toEqual({ productId, mediaAssociations });
+      .resolves.toEqual({ productId, mediaAssociations, revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
     expect(tx.$executeRawUnsafe.mock.calls[0]?.[0]).toContain('DELETE FROM product_media');
     expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).toContain('INSERT INTO product_media');
@@ -212,9 +212,9 @@ describe('TravelProductAdminService', () => {
     );
 
     await expect(service.replaceDestinations(productId, { destinationIds: [destinationId] }, actorId, requestContext))
-      .resolves.toEqual({ productId, destinationIds: [destinationId] });
+      .resolves.toEqual({ productId, destinationIds: [destinationId], revisionUpdates: [] });
     await expect(service.replaceExperienceCategories(productId, { experienceCategoryIds: [categoryId] }, actorId, requestContext))
-      .resolves.toEqual({ productId, experienceCategoryIds: [categoryId] });
+      .resolves.toEqual({ productId, experienceCategoryIds: [categoryId], revisionUpdates: [] });
     expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(1, destinationTx, [productId], actorId, requestContext);
     expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(2, categoryTx, [productId], actorId, requestContext);
     expect(destinationTx.$queryRawUnsafe.mock.calls[1]?.[0]).toContain("status = 'ACTIVE'");

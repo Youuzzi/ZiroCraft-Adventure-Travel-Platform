@@ -2396,3 +2396,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 
 - Jalur deactivation aktif sekarang mengembalikan `revisionUpdates` hasil coordinator; retry pada variant yang sudah nonaktif mengembalikan `revisionUpdates: []` dan tidak membuat revision baru.
 - CI #4217 menemukan lint unused variable pada metadata deactivation; koreksi ini memastikan metadata dipakai di response. CI exact head berikutnya menunggu.
+
+
+### 9.11 — Penyesuaian test contract response revisionUpdates
+
+- Memperbarui test Pricing dan Admin untuk bentuk response `revisionUpdates[]`, termasuk array replacement yang kini dibungkus sebagai `{ items, revisionUpdates }`.
+- Create Destination/ExperienceCategory, MeetingPoint, dan AddOn mengembalikan `revisionUpdates: []` karena master baru belum terhubung ke produk. Replay idempotency menyimpan dan mengembalikan field tersebut.
+- CI sebelumnya menemukan tujuh assertion yang masih memakai response lama; fixture test diselaraskan dengan kontrak baru. CI berikutnya menunggu.

@@ -89,7 +89,7 @@ export class CatalogSourceService {
       if (!rows[0]) throw new ConflictException({ code: 'CATALOG_SLUG_CONFLICT' });
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
       await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_CREATED' : 'CATALOG_EXPERIENCE_CATEGORY_CREATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { slug: data.slug } });
-      return this.saveSnapshot(executor, scope, key, projected);
+      return this.saveSnapshot(executor, scope, key, { ...projected, revisionUpdates: [] });
     });
   }
 

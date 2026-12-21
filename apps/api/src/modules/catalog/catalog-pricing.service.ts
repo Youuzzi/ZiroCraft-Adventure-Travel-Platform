@@ -113,7 +113,7 @@ export class CatalogPricingService {
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { code: data.code },
         });
-        return this.saveSnapshot(executor, scope, key, result);
+        return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates: [] });
       });
     } catch (error) {
       this.mapCatalogWriteError(error, 'MEETING_POINT');
