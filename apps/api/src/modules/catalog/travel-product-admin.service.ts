@@ -6,6 +6,8 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { CreateTravelProductDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
+import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
+import type { ReplaceTravelProductMediaDto } from './dto/travel-product-admin.dto.js';
 
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 type ProductRow = {
@@ -25,6 +27,7 @@ export class TravelProductAdminService {
     private readonly audit: AuditService,
     private readonly snapshots: TravelProductSnapshotRegistry,
     private readonly snapshotBuilder: TravelProductSnapshotBuilder,
+    private readonly revisions?: TravelProductRevisionCoordinator,
   ) {}
 
   async list(query: { participationType?: string; status?: string; search?: string; page?: string; pageSize?: string }) {
@@ -333,6 +336,72 @@ export class TravelProductAdminService {
         metadata: { expectedRevisionId: input.expectedRevisionId, revisionId: newRevisionId, revisionNumber },
       });
       return this.saveSnapshot(executor, scope, key, result);
+    });
+  }
+
+
+  async replaceMedia(productId: string, input: ReplaceTravelProductMediaDto, actor: string, ctx: AuditRequestContext) {
+    const items = this.normalizeMediaAssociations(input.mediaAssociations);
+    return this.prisma.$transaction(async tx => {
+      const products = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+        'SELECT id, status FROM travel_products WHERE id = $1::uuid FOR UPDATE',
+        productId,
+      );
+      if (!products[0]) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+      if (products[0].status === 'ARCHIVED') throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
+
+      const assets = items.length
+        ? await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          "SELECT id FROM media_assets WHERE id = ANY($1::uuid[]) AND purpose = 'CATALOG_CONTENT' ORDER BY id FOR UPDATE",
+          items.map(item => item.mediaAssetId),
+        )
+        : [];
+      if (assets.length !== items.length) {
+        throw new BadRequestException({ code: 'CATALOG_MEDIA_ASSET_INVALID' });
+      }
+
+      await tx.$executeRawUnsafe('DELETE FROM product_media WHERE travel_product_id = $1::uuid', productId);
+      for (const item of items) {
+        await tx.$executeRawUnsafe(
+          'INSERT INTO product_media (id, travel_product_id, media_asset_id, usage_role, sort_order, alt_text, caption) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7)',
+          randomUUID(), productId, item.mediaAssetId, item.usageRole, item.sortOrder, item.altText, item.caption,
+        );
+      }
+
+      await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_MEDIA_REPLACED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { mediaCount: items.length },
+      });
+      return { productId, mediaAssociations: items };
+    });
+  }
+
+  private normalizeMediaAssociations(items: ReplaceTravelProductMediaDto['mediaAssociations']) {
+    if (!Array.isArray(items) || items.length > 100) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_MEDIA_INVALID' });
+    }
+    const mediaIds = new Set<string>();
+    let coverCount = 0;
+    return items.map(item => {
+      const altText = item.altText == null ? null : item.altText.trim();
+      const caption = item.caption == null ? null : item.caption.trim();
+      if (!item.mediaAssetId || !['COVER', 'GALLERY'].includes(item.usageRole)
+        || !Number.isSafeInteger(item.sortOrder) || item.sortOrder < 0
+        || mediaIds.has(item.mediaAssetId)
+        || altText !== null && altText.length > 500
+        || caption !== null && caption.length > 500) {
+        throw new BadRequestException({ code: 'TRAVEL_PRODUCT_MEDIA_INVALID' });
+      }
+      if (item.usageRole === 'COVER') coverCount += 1;
+      if (coverCount > 1) throw new BadRequestException({ code: 'TRAVEL_PRODUCT_MEDIA_COVER_DUPLICATE' });
+      mediaIds.add(item.mediaAssetId);
+      return {
+        mediaAssetId: item.mediaAssetId, usageRole: item.usageRole, sortOrder: item.sortOrder,
+        altText: altText || null, caption: caption || null,
+      };
     });
   }
 

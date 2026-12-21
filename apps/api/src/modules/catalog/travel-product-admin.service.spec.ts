@@ -154,4 +154,34 @@ describe('TravelProductAdminService', () => {
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(3);
   });
 
+  it('replaces product media associations and refreshes the draft revision atomically', async () => {
+    const mediaAssetId = '77777777-7777-4777-8777-777777777777';
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([{ id: mediaAssetId }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const revisions = { refreshDrafts: vi.fn(async () => []) };
+    const service = new TravelProductAdminService(
+      prisma as never, audit as never, new TravelProductSnapshotRegistry(),
+      createSnapshotBuilder() as never, revisions as never,
+    );
+    const mediaAssociations = [{
+      mediaAssetId, usageRole: 'COVER' as const, sortOrder: 0, altText: 'Pemandangan gunung', caption: null,
+    }];
+
+    await expect(service.replaceMedia(productId, { mediaAssociations }, actorId, requestContext))
+      .resolves.toEqual({ productId, mediaAssociations });
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
+    expect(tx.$executeRawUnsafe.mock.calls[0]?.[0]).toContain('DELETE FROM product_media');
+    expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).toContain('INSERT INTO product_media');
+    expect(revisions.refreshDrafts).toHaveBeenCalledWith(tx, [productId], actorId, requestContext);
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'TRAVEL_PRODUCT_MEDIA_REPLACED', entityId: productId,
+    }));
+  });
+
 });

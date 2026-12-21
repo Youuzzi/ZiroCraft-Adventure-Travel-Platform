@@ -7,7 +7,7 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateTravelProductDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
+import { CreateTravelProductDto, ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 
 @Controller('admin/catalog/travel-products')
@@ -81,6 +81,21 @@ export class TravelProductAdminController {
     const data = await this.products.review(
       productId, body.revisionId, user.userId, key ?? '', auditRequestContext(request),
     );
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+
+  @Put(':productId/media')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.media.manage')
+  async replaceMedia(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReplaceTravelProductMediaDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.replaceMedia(productId, body, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 

@@ -2245,3 +2245,20 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbarui baris `itinerary_variants` di D4 untuk menghapus status keputusan yang sudah kedaluwarsa dan menegaskan pemisahan source mutable dengan immutable published snapshot. Tidak mengubah keputusan Owner atau menambahkan skema baru.
 - Jalur API itinerary dan ProductMedia tetap belum tersedia di runtime; implementasinya harus mengikuti kontrak D5 dan menghubungkan mutasi sumber dengan Revision Coordinator dalam transaksi yang sama.
 - Koreksi D4 berada pada branch PR #177 saja; `main` tidak diubah. PR #177 tetap OPEN/DRAFT.
+
+
+### 8.91 — CI #4201 berhasil setelah koreksi kontrak D4
+
+- CI #4201 (run ID \`50863028918\`) berstatus SUCCESS pada exact head \`215a5bdc9ec24a05dea2a64a3a399f4166080fba\`.
+- Seluruh job berhasil: PostgreSQL migration/assertion, seluruh pemeriksaan perilaku database, lint, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, serta test seluruh workspace.
+- CI memvalidasi koreksi dokumentasi D4 yang menyelaraskan source itinerary dengan snapshot TravelProductRevision. Belum memvalidasi endpoint itinerary dan product-media yang ditambahkan pada batch berikutnya.
+- \`main\` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.92 — Implementasi endpoint itinerary dan asosiasi media TravelProduct
+
+- Menambahkan API itinerary sesuai kontrak D5: list scoped per produk dengan filter package/status, create variant beserta days/items, update dengan expectedUpdatedAt dan replacement days/items, serta deactivate dengan reason.
+- Semua mutasi itinerary mengunci TravelProduct, memvalidasi kepemilikan package, mengubah sumber dan membangun draft revision melalui Revision Coordinator dalam transaksi yang sama. Deactivation ditolak bila variant masih direferensikan Departure MeetingPoint sehingga referensi historis tidak terputus.
+- Menambahkan PUT \`/admin/catalog/travel-products/{productId}/media\` dengan permission \`catalog.product.media.manage\`; validasi CATALOG_CONTENT, duplicate asset, role COVER/GALLERY, dan maksimum satu COVER. Penggantian product_media dan pinning revision baru berlangsung atomik; status scan/delivery tetap mengikuti lifecycle Media.
+- OWNER dan ADMIN memakai permission yang sudah tersedia; tidak menambah migration atau permission baru. Unit test dasar mencakup pembuatan itinerary, larangan deactivate variant yang masih direferensikan, dan penggantian asosiasi media dalam transaksi.
+- Status validasi: perubahan ini menunggu CI pada exact head setelah commit batch. Pengujian PostgreSQL integrasi untuk rollback multi-sumber dan concurrency masih perlu ditambahkan.
+- \`main\` tidak diubah; PR #177 tetap OPEN/DRAFT.

@@ -13,10 +13,12 @@ import { TravelProductPublicController } from './travel-product-public.controlle
 import { TravelProductPublicService } from './travel-product-public.service.js';
 import { TravelProductAdminController } from './travel-product-admin.controller.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
+import { CatalogItineraryController } from './catalog-itinerary.controller.js';
+import { CatalogItineraryService } from './catalog-itinerary.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, TravelProductPublicController, TravelProductAdminController],
-  providers: [CatalogSourceService, CatalogPricingService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, TravelProductAdminService],
+  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, CatalogItineraryController, TravelProductPublicController, TravelProductAdminController],
+  providers: [CatalogSourceService, CatalogPricingService, CatalogItineraryService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, TravelProductAdminService],
 })
 export class CatalogModule {}
