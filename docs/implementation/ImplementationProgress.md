@@ -2681,3 +2681,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Satu unit test capacity unit masih mengharapkan `BadRequestException` setelah validasi create diselaraskan ke HTTP 422 sesuai D5/D10. Runtime menghasilkan `UnprocessableEntityException` dengan code `DEPARTURE_CAPACITY_UNIT_INVALID`, sesuai kontrak.
 - Ekspektasi test diperbarui menjadi `UnprocessableEntityException`; tidak ada perubahan runtime.
 - Exact-head CI setelah koreksi ini masih wajib.
+
+
+### 9.41 — CI #4263 berhasil untuk Departure update/publish
+
+- CI #4263 (run ID `50903700207`) **SUCCESS** pada exact head `8eb523836e0c408bd7a5bdbed9b2f8c1a57a7aac`.
+- Seluruh langkah wajib lulus: migration PostgreSQL 18.7, schema catalog dan seluruh SQL behavior assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan semua test workspace.
+- Dengan hasil ini, POST create, GET detail, dan PUT update/publish Departure telah melewati CI dan unit tests. PUT memiliki optimistic concurrency, idempotency snapshot, audit, row lock, publish eligibility, schedule lock saat allocation aktif, capacity reduction guard, dan counter/ledger reconciliation guard.
+- Belum ada PostgreSQL integration test yang memanggil POST/PUT service melalui database nyata, belum ada HTTP route authorization E2E, dan belum ada browser Admin acceptance. Maka ini tetap backend implementation slice, bukan modul Scheduling selesai.
+- Pekerjaan berikutnya: Departure MeetingPoint mapping + itinerary variant assignment, diikuti public availability, atomic capacity allocation/hold/release, cancellation/resolution, serta integration/concurrency tests.
