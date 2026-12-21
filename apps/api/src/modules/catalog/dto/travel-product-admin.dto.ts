@@ -1,6 +1,6 @@
 import { IsIn, IsObject, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const slugPattern = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 
 export class CreateTravelProductDto {
   @IsString()
