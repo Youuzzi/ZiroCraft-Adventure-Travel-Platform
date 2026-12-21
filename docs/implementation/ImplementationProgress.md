@@ -2834,8 +2834,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Exact-head CI wajib dijalankan setelah seluruh perubahan source dan tracker pada commit ini.
 
 
-### 9.59 — Perbaikan hasil query advisory lock checkout context
+### 9.60 — Verifikasi bootstrap checkout context dan hardening waktu
 
-- CI #4286 gagal pada empat PostgreSQL integration tests karena Prisma tidak dapat mendeserialisasi return type PostgreSQL `void` dari `pg_advisory_xact_lock` ketika dipanggil melalui `$queryRawUnsafe`.
-- Query lock diperbaiki agar memproyeksikan hasil boolean (`IS NULL AS acquired`) yang didukung Prisma; lock tetap transaction-scoped dan urutan idempotency tetap sama.
-- Kegagalan terjadi sebelum operasi persistence context dijalankan; belum ada indikasi kegagalan schema, kapasitas, atau invariant checkout. Exact-head CI setelah perbaikan wajib dijalankan.
+- CI #4287 SUCCESS pada exact SHA c867ec8ba42238f37173f956d64e94d936213b42; 52 langkah lulus, termasuk PostgreSQL migrations/schema behavior, lint, build, backup runtime, typecheck, dan seluruh Rush tests. CI #4286 sebelumnya gagal hanya karena Prisma tidak dapat membaca hasil `void` advisory lock; perbaikan di §9.59 tervalidasi.
+- Audit ulang D1–D10 menemukan batas context idle 30 menit dan absolute 2 jam pada D8. Validasi expiry idempotency/context dipindahkan ke database clock agar tidak bergantung pada jam proses aplikasi.
+- Actor audit bootstrap diperbaiki menjadi `BOOTSTRAP` (bukan `SYSTEM_WORKER`) agar provenance aktor sesuai asal request publik.
+- Context COMPLETED hanya dapat direplay melalui idempotency yang sama selama batas expiry masih valid; tidak dapat digunakan untuk membuat Booking baru. Penggunaan baru tetap hanya ACTIVE.
+- Langkah berikutnya tetap melengkapi validasi tier participantCount dan POST /public/bookings dengan transaksi Booking/capacity/payment-obligation/snapshot/grant/history/audit/outbox/idempotency yang atomik. Modul Booking belum selesai.

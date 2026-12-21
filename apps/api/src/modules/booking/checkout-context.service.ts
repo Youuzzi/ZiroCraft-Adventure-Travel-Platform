@@ -25,12 +25,14 @@ type IdempotencyRow = {
   request_hash: string;
   response_reference: string;
   expires_at: Date | null;
+  is_expired: boolean;
 };
 type ContextRow = {
   checkout_kind: string;
   departure_id: string | null;
   participant_count: number;
   status: string;
+  booking_id: string | null;
   context_token_hash: Uint8Array;
   expires_at: Date;
   absolute_expires_at: Date;
@@ -76,7 +78,8 @@ export class CheckoutContextService {
       .digest('hex');
     const requestContext = auditRequestContext(request);
     const prior = await this.prisma.$queryRawUnsafe<IdempotencyRow[]>(
-      'SELECT request_hash, response_reference::text AS response_reference, expires_at '
+      'SELECT request_hash, response_reference::text AS response_reference, expires_at, '
+        + '(expires_at IS NOT NULL AND expires_at <= clock_timestamp()) AS is_expired '
         + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
       IDEMPOTENCY_SCOPE,
       key,
@@ -85,12 +88,13 @@ export class CheckoutContextService {
 
     const created = await this.prisma.$transaction(async tx => {
       await tx.$queryRawUnsafe(
-        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0)) IS NULL AS acquired',
+        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
         IDEMPOTENCY_SCOPE + ':' + key,
       );
 
       const existing = await tx.$queryRawUnsafe<IdempotencyRow[]>(
-        'SELECT request_hash, response_reference::text AS response_reference, expires_at '
+        'SELECT request_hash, response_reference::text AS response_reference, expires_at, '
+          + '(expires_at IS NOT NULL AND expires_at <= clock_timestamp()) AS is_expired '
           + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
         IDEMPOTENCY_SCOPE,
         key,
@@ -100,7 +104,7 @@ export class CheckoutContextService {
         if (existing[0].request_hash !== requestHash) {
           throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED' });
         }
-        if (existing[0].expires_at && existing[0].expires_at.getTime() <= Date.now()) {
+        if (existing[0].is_expired) {
           throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         }
         return this.replayExisting(tx, existing[0].response_reference, body);
@@ -200,7 +204,7 @@ export class CheckoutContextService {
   ): Promise<CreatedContext> {
     const contexts = await tx.$queryRawUnsafe<ContextRow[]>(
       'SELECT checkout_kind, departure_id::text AS departure_id, participant_count, status, '
-        + 'context_token_hash, expires_at, absolute_expires_at '
+        + 'booking_id::text AS booking_id, context_token_hash, expires_at, absolute_expires_at '
         + 'FROM public_checkout_contexts WHERE id = $1::uuid FOR UPDATE',
       contextId,
     );
@@ -221,23 +225,27 @@ export class CheckoutContextService {
       throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_CREDENTIAL_INTEGRITY_FAILED' });
     }
 
-    if (
-      context.status !== 'ACTIVE' ||
-      context.expires_at.getTime() <= Date.now() ||
-      context.absolute_expires_at.getTime() <= Date.now()
-    ) {
+    let refreshed: ExpiryRow[];
+    if (context.status === 'ACTIVE') {
+      refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
+        'UPDATE public_checkout_contexts '
+          + 'SET expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
+          + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
+          + 'WHERE id = $1::uuid AND status = \'ACTIVE\' '
+          + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() '
+          + 'RETURNING expires_at, absolute_expires_at',
+        contextId,
+      );
+    } else if (context.status === 'COMPLETED' && context.booking_id) {
+      refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
+        'SELECT expires_at, absolute_expires_at FROM public_checkout_contexts '
+          + 'WHERE id = $1::uuid AND status = \'COMPLETED\' AND booking_id IS NOT NULL '
+          + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp()',
+        contextId,
+      );
+    } else {
       throw new ConflictException({ code: 'CHECKOUT_CONTEXT_NOT_ACTIVE' });
     }
-
-    const refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
-      'UPDATE public_checkout_contexts '
-        + 'SET expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
-        + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
-        + 'WHERE id = $1::uuid AND status = \'ACTIVE\' '
-        + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() '
-        + 'RETURNING expires_at, absolute_expires_at',
-      contextId,
-    );
     if (!refreshed[0]) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_EXPIRED' });
 
     const slots = await tx.$queryRawUnsafe<SlotRow[]>(
