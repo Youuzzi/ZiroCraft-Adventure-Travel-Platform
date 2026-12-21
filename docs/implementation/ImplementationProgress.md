@@ -2718,3 +2718,16 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Unit tests mapping replacement, duplicate tuple, currency derivation, dan guard deactivation itinerary ikut lulus pada CI.
 - Status tetap **partial backend slice**: PostgreSQL integration khusus endpoint mapping, route authorization/CSRF E2E, failure-injection/concurrency tests, browser Admin acceptance, public availability, Booking gate, serta atomic capacity allocation/hold/release belum selesai.
 - Commit dokumentasi ini memerlukan CI exact-head baru; keberhasilan #4271 tidak otomatis membuktikan commit dokumentasi turunannya.
+
+
+### 9.45 — Koreksi sisa narasi Private Trip legacy pada D10
+
+- Audit seluruh D1–D10 menemukan dua kriteria D10 lama yang masih menyatakan itinerary/MeetingPoint Private Trip V1 berasal dari accepted PrivateTripOffer.
+- D10 dikoreksi: Open Trip dan Private Trip katalog sama-sama memakai Departure + PricePackage + MeetingPoint + itinerary mapping; snapshot Offer hanya untuk data legacy/deferred.
+- Koreksi ini menyelaraskan D10 dengan keputusan direct Private Trip catalog Booking dan schema migration yang sudah ada; tidak ada keputusan Owner baru.
+
+### 9.46 — CI #4272 sukses setelah sinkronisasi D4
+
+- CI #4272 (run ID `50907219237`) **SUCCESS** pada exact head `29bf5c632cb4b8a643089f2241390b48d1860a24`.
+- PostgreSQL migration/schema assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh test workspace lulus.
+- Perubahan berikutnya pada D10/tracker tetap memerlukan CI exact-head baru.
