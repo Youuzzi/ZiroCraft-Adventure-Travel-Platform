@@ -571,7 +571,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 - `PublicCheckoutContext` bukan credential pasca-checkout: context selesai menjadi COMPLETED dan tetap dibatasi idle 30 menit/absolute 2 jam. Grant akses Booking adalah resource terpisah.
 - Tidak ada akun pelanggan, password, OTP, magic link, atau public recovery endpoint. Kehilangan cookie ditangani melalui kanal resmi NUN.
 
-## Akses Private Trip Request/Offer melalui website (legacy/deferred)
+## Akses Private Trip Request/Offer melalui situs web (warisan/ditunda)
 
 > Warisan/ditunda contract. NUN V1 tidak menerbitkan PrivateTripRequest, Offer, atau PublicPrivateTripRequestAccessGrant untuk customer journey. Private Trip katalog publik memakai PublicBookingAccessGrant setelah checkout Booking standar; permintaan khusus ditangani di luar sistem. Poin-poin berikut hanya mempertahankan invariant keamanan historis jika persistence legacy ditinjau; seluruh route/flow ini tidak termasuk V1 acceptance dan tidak boleh diaktifkan.
 
@@ -581,7 +581,7 @@ Kontrol Security tidak memerlukan dokumen standalone tambahan. Threat/risk, inci
 - Tidak ada akun pelanggan, password, OTP, magic link, atau participant-intake link. Jika cookie hilang, pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang dicatat dan diaudit; tidak ada recovery lintas perangkat otomatis.
 - Route read/accept/decline hanya tersimpan sebagai legacy reference di [Kontrak API](../api/APIContracts.md) §3; tidak ada route aktif pada V1. `PublicPrivateTripRequestAccessGrant` bukan authority customer journey V1. Jangan memprovisioning TTL atau mengimplementasikan cookie issuance/revocation/browser acceptance legacy.
 
-## Batas API edge dan deployment otorisasi
+## Batas API edge dan otorisasi pemasangan
 
 - Installation scope adalah batas deployment yang dipilih server dari konfigurasi runtime/connection binding yang tervalidasi. Client tidak dapat memilih atau override scope melalui tenantId, installationId, Host, forwarded host, query, cookie tambahan, atau header custom.
 - V1 mengisolasi klien melalui backend/database/secrets/storage/provider credentials terpisah. Tidak ada shared-database tenant partitioning V1. Di dalam satu instalasi, seluruh use case tetap memvalidasi ownership/cakupan sumber daya dan relasi aggregate; identifier yang valid bukan bukti akses.
@@ -725,7 +725,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `evidence.reketated.file.read` | Membuka/mengunduh file Restricted Evidence bila capability diaktifkan | Opsional; explicit subject scope, step-up terbaru, purpose/reason, AuditEvent, short-lived read-only access; tidak diaktifkan pada NUN V1 |
 | `evidence.disclose` | Mengungkapkan Restricted Evidence kepada penerima berwenang bila capability diaktifkan | Opsional; verifikasi kewenangan/dasar hukum, subject scope, dan penerima; audit sebelum/bersamaan disclosure; tidak diaktifkan pada NUN V1 |
 
-#### 3.1 Baseline grants Owner dan Admin untuk CMS/Media/Catalog/Pricing source
+#### 3.1 Grant dasar Owner dan Admin untuk sumber CMS/Media/Catalog/Pricing
 
 ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Role adalah kumpulan permission; setiap request tetap diperiksa oleh backend. Untuk pekerjaan operasional katalog V1, OWNER dan ADMIN memiliki kewenangan yang setara pada resource Catalog dan Pricing yang disebutkan di bawah; tidak ada approval Owner tambahan untuk tindakan katalog rutin.
 
@@ -855,7 +855,7 @@ Semua modul wajib memiliki test deny cases berikut sesuai relevansi:
 
 ### 8. Konfigurasi akses saat orientasi awal
 
-#### 8.1 Tanggung jawab engineering ZiroCraft
+#### 8.1 Tanggung jawab rekayasa ZiroCraft
 
 - ZiroCraft menetapkan katalog role bawaan, role-to-permission mapping, permission code, scope, guard, dan aturan delegation. NUN tidak diminta merancang atau menamai struktur RBAC teknis.
 - ZiroCraft menetapkan apakah refund approval dan payout harus dipisahkan sebagai dual control, berdasarkan threat/risk dan kebutuhan audit. Ini bukan pertanyaan desain untuk NUN.
@@ -1364,7 +1364,7 @@ Purpose-association dan financial-claim guards:
 - Intent CMS/Catalog tetap berstatus UPLOADED setelah attachment; attachment direpresentasikan oleh association table dan dapat digunakan ulang dalam purpose yang sama sesuai aturan. Intent keuangan berubah menjadi CLAIMED tepat satu kali.
 - Upload keuangan yang ditolak/ditinggalkan dicabut dan menjadi kandidat cleanup; submission/attempt baru memerlukan asset dan intent baru.
 
-#### 9.4 Validasi file dan kontrak adapter storage
+#### 9.4 Validasi berkas dan kontrak adapter penyimpanan
 
 V1 accepted content:
 - CMS_CONTENT/CATALOG_CONTENT: JPEG and PNG images only.
