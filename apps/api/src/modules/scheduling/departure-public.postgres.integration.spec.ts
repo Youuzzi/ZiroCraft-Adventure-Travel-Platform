@@ -55,9 +55,9 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
       `;
       await tx.$executeRaw`
         INSERT INTO travel_product_revisions (
-          id, travel_product_id, revision_number, content_snapshot, publication_state
+          id, travel_product_id, revision_number, content_snapshot, publication_state, published_at
         ) VALUES (
-          ${revisionId}::uuid, ${productId}::uuid, 1, ${JSON.stringify(snapshot)}::jsonb, 'PUBLISHED'
+          ${revisionId}::uuid, ${productId}::uuid, 1, ${JSON.stringify(snapshot)}::jsonb, 'PUBLISHED', clock_timestamp()
         )
       `;
       await tx.$executeRaw`

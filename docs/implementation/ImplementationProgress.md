@@ -2773,3 +2773,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Akar masalah: fixture memasukkan TravelProduct berstatus PUBLISHED sebelum mengisi `published_revision_id`; CHECK berlaku meski trigger dinonaktifkan untuk fixture.
 - Fixture diperbaiki: insert sebagai DRAFT, buat revision PUBLISHED, lalu set pointer + status PUBLISHED dalam satu UPDATE. Cleanup mengembalikan status DRAFT sebelum melepas pointer.
 - Runtime public availability tidak berubah; exact-head CI wajib diulang.
+
+
+### 9.52 — Koreksi constraint fixture PostgreSQL public Departure
+
+- CI #4279 (run ID `50911121450`) melewati migrasi PostgreSQL 18.7, seluruh schema/behavior assertions, lint, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, serta typecheck. `rush test` gagal pada suite PostgreSQL `departure-public.postgres.integration.spec.ts`.
+- Akar masalah: fixture membuat `travel_product_revisions` dengan `publication_state='PUBLISHED'` tetapi tidak mengisi `published_at`, sehingga CHECK `travel_product_revisions_published_at_ck` menolak insert. Status/pointer TravelProduct sudah disusun dalam urutan yang benar pada koreksi sebelumnya; fixture revisi masih belum memenuhi invariant publikasi.
+- Fixture kini mengisi `published_at` menggunakan waktu PostgreSQL (`clock_timestamp()`) pada insert revision PUBLISHED. Tidak ada perubahan runtime, schema, kontrak, atau keputusan produk.
+- Exact-head CI setelah koreksi ini wajib dijalankan; public availability belum dinyatakan lulus PostgreSQL integration sampai hasil tersebut berhasil.
