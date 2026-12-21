@@ -163,7 +163,7 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 Jangan menyimpan nilai formulir sensitif melewati restart peramban. Jika refresh menghilangkan data dalam memori, UI boleh memulai ulang konteks checkout; UI tidak boleh mengarang recovery token atau menyimpan konteks kredensial pada storage yang dapat dibaca JavaScript.
 
-## 6. Integrasi alur CMS Team Directory dan Media
+## 6. Integrasi alur CMS Direktori Tim dan Media
 
 ### 6.1 Website publik
 
@@ -384,7 +384,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 
 ### 11.5 Direktori staf dan undangan
 
-#### 11.5.1 Staff directory
+#### 11.5.1 Direktori staf
 
 - `GET /api/v1/admin/users` hanya dipanggil jika effective permission memuat `identity.user.read`.
 - Filter dan pagination harus menggunakan allowlist server; tampilkan data minimum seperti identitas kerja, status, dan metadata yang memang diizinkan.
