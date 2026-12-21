@@ -1109,3 +1109,13 @@ Temuan ini memperjelas perbedaan antara persistence dan workflow:
 - CMS Page/SiteConfiguration/Team Member service ada, tetapi tidak otomatis membuktikan kelengkapan seluruh editor Admin, Review workflow, ataupun konsistensi Header/Footer desktop/mobile terhadap published SiteConfiguration.
 
 **Klasifikasi:** gap lifecycle utama masih ada pada baseline dan tetap terbuka di PR. Tambahan service pada PR adalah kemajuan parsial, bukan penyelesaian modul V1 secara end-to-end. Tidak ada source fix pada tahap audit.
+
+
+### 8.30 Status audit dan CI setelah pencatatan temuan — 2026-12-21
+
+- PR #177 tetap OPEN/DRAFT, base SHA tetap `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, dan branch audit tetap menjadi satu-satunya workspace perubahan.
+- Head PR setelah pencatatan audit terbaru: `ad8f8cc244b10f8de6b9d0894a66a6ea79d21127` (234 commit di atas baseline; 78 file berubah). Perubahan terbaru hanya memperluas tracker audit; tidak ada source fix.
+- Pencarian workflow untuk exact head `ad8f8cc244b10f8de6b9d0894a66a6ea79d21127` belum mengembalikan run CI. Karena itu tidak ada hasil CI exact-head yang dapat diklaim untuk head terbaru.
+- Run CI #50757930566 pada source head `22ecea185441b97b23796ee5554f566401161acf` tetap menjadi bukti validasi source terakhir yang diperiksa dan hasilnya FAILURE pada TS2551 `parent.updatedAt` vs `updated_at`. Source tidak berubah sejak source head tersebut; namun status CI head terbaru tetap belum terverifikasi.
+
+Audit keterlacakan belum ditutup. Tahap yang masih harus diselesaikan sebelum daftar final: rekonsiliasi seluruh permission decorator terhadap migration/grant dan negative test; pemetaan D1–D10 terhadap service/use case serta schema constraints untuk domain Booking, Payment, Refund, Scheduling, Operations, CMS, Finance, Identity, dan Media; pemeriksaan setiap acceptance D10 terhadap test file yang benar-benar membuktikan behavior; serta klasifikasi semua temuan terhadap baseline `main` atau perubahan PR. Tidak ada perubahan D1–D10 maupun source pada tahap ini.
