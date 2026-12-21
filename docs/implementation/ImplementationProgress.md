@@ -2471,3 +2471,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - ESLint melaporkan parsing error pada baris 257 file `travel-product-revision.coordinator.postgres.integration.spec.ts`: terdapat satu penutup `});` berlebih setelah test idempotency Pricing. Penutupan test concurrency yang ditambahkan sebelumnya sudah benar; penutup berlebih berada di akhir blok `describe`.
 - Menghapus hanya penutup berlebih tersebut. Perubahan dikomit pada `1a47259719a1b1437b84c49a5da21daf711450fe`; validasi CI exact head setelah koreksi masih menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.21 — Perbaikan deserialisasi advisory lock pada idempotency Pricing
+
+- CI #4231 attempt pertama dibatalkan saat inisialisasi runner; attempt kedua berjalan dan melewati migrasi/assertion PostgreSQL, lint, build API/database, build web, Finance importer, encrypted backup runtime, serta typecheck seluruh workspace.
+- rush test menemukan Prisma gagal mendeserialisasi hasil void dari SELECT pg_advisory_xact_lock(...) pada CatalogPricingService.consumeIdempotency.
+- Mengubah query menjadi CTE MATERIALIZED yang tetap mengeksekusi advisory transaction lock, tetapi hanya mengembalikan kolom integer acquired kepada Prisma. Scope lock dan urutan transaksi tidak berubah.
+- Perbaikan kode dikomit pada 2c7d596d793f8181c32bbb37c72f202d0bce6a53. Validasi CI exact head setelah koreksi masih menunggu.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
