@@ -2205,3 +2205,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Dependency coordinator dibuat opsional pada constructor agar unit test service lama tetap dapat membuat instance tanpa mengubah fixture yang tidak menguji lifecycle revision; NestJS CatalogModule tetap menyediakan coordinator sebagai provider runtime. Perlu test eksplisit yang membuktikan injection dan refresh multi-produk pada jalur master.
 - Status validasi: perubahan runtime Pricing sudah dikomit; CI untuk exact head setelah pembaruan tracker masih menunggu. Unit/integration test khusus rollback multi-produk, concurrency, idempotency replay, dan lock order belum ditambahkan dalam batch ini. Jalur Itinerary dan product-media association juga masih perlu ditelusuri dan diintegrasikan.
 - Preview/Review/Publish tetap ditahan. main tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.86 — Test pemetaan produk terdampak untuk master Pricing
+
+- Menambahkan unit test service untuk perubahan master MeetingPoint dan AddOn. Test memastikan setiap jalur menjalankan query pemetaan produk terdampak dan meneruskan seluruh ID produk ke Revision Coordinator dengan transaction executor yang sama dengan mutasi sumber.
+- Test mencakup lebih dari satu produk untuk masing-masing master, serta memastikan audit tetap dijalankan setelah refresh berhasil.
+- Belum ada klaim pengujian PostgreSQL integrasi untuk rollback multi-produk atau concurrency; test baru ini memverifikasi wiring dan pemetaan service. Perlu dilengkapi sebelum lifecycle dinyatakan matang.
+- CI #4193 pada head sebelumnya sedang berjalan saat test ini ditambahkan; commit terbaru memerlukan validasi CI baru pada exact head.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
