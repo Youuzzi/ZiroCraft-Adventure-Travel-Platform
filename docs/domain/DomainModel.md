@@ -96,6 +96,7 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 | ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
 | TravelProduct | Identitas produk/routing stabil dengan current draft dan published revision pointer; tidak menyimpan public content mutable sebagai source of truth |
 | TravelProductRevision | Revision immutable berisi schemaVersion/templateVersion, editorial content, SEO resource metadata, serta snapshot relasi dan commercial presentation (termasuk inclusions dan exclusions per paket) yang disalin saat publish |
+| TravelProductRevisionReview | Bukti append-only bahwa reviewer telah memeriksa Preview full-page dari satu revision draft tertentu; tidak berpindah ke revision berikutnya |
 | ProductDestination | Relasi produk dan destinasi |
 | ProductExperience | Relasi produk dan kategori pengalaman |
 | ItineraryDay | Urutan hari pada itinerary produk |
@@ -536,7 +537,7 @@ Owner status (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUB
 - Edit published content membuat DRAFT revision baru sementara published pointer tetap.
 - PUBLISH atomik memindahkan published pointer dan menjaga revision lama sebagai SUPERSEDED.
 - UNPUBLISHED menyembunyikan konten tanpa menghapus published revision.
-Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable.
+Revision status: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media immutable. Bukti Review dicatat terpisah dan append-only per revision. Publish hanya dapat memakai bukti Review dari current draft revision yang sama; perubahan draft membentuk revision baru yang belum direview.
 Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
 Konfigurasi global website mencakup kebutuhan presentasi Header/Footer, CTA utama, Navigation, FAQ, dan default SEO. Navigation memiliki tepat dua kelompok menu yang terpisah: `NavigationMenu.code=HEADER` dan `NavigationMenu.code=FOOTER`; `navigation_items.menu_id` menghubungkan setiap item ke kelompoknya. Public DTO memproyeksikan keduanya sebagai `headerNavigation` dan `footerNavigation` yang flat. CTA Header bukan NavigationItem; nilainya disimpan terpisah pada SiteConfigurationRevision sebagai `headerCta` nullable. Perubahan source Navigation/FAQ tidak menjadi public state langsung: konten global mengikuti published SiteConfigurationRevision. Menu hanya merujuk Page/resource yang dimiliki domain asalnya; CMS tidak mengambil alih ownership Catalog TravelProduct.
