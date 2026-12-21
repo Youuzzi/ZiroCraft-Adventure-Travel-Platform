@@ -717,7 +717,7 @@ skenario penerimaan, kriteria penerimaan scenario, dependency, residual risk, da
 
 #### 2.1 Page endpoints
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/cms/pages` | `cms.page.read` | No query filters in the current V1 route | Page summaries + current draft/published revision IDs; current runtime returns TEAM_DIRECTORY pages | Draft visibility Admin-only; pagination/filter parameters are not part of this route until separately implemented and accepted |
 | POST `/admin/cms/pages` | `cms.page.create` | `Idempotency-Key`; `slug`, `templateKey`, `contentSnapshot` (schemaVersion + templateVersion + fixed content fields), `mediaAssociations[]?` | `{ pageId, revisionId, slug, status, replayed }` | Static Page only; slug unique; code-owned template allowlist; media associations validated separately; replay preserves all first-result fields and sets `replayed: true` |
@@ -771,7 +771,7 @@ Kontrak Page runtime mendukung template tetap `HOME`, `ABOUT`, `CONTACT`, `FAQ`,
 
 #### 2.2 Site configuration endpoints
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | POST `/admin/cms/site-configuration/provision` | `cms.site_configuration.manage` | Empty body; authenticated Owner session + CSRF | Provisioning result; first call creates starter FAQ/Policy Page drafts, FAQ source records, Header/Footer menus, and SiteConfiguration DRAFT revision; later calls return no-op | Explicit installation operation; one PostgreSQL transaction + installation advisory lock; no API-startup execution; if PRIMARY exists, do not inspect, repair, recreate, or overwrite any starter records; partial pre-existing source collisions without PRIMARY abort and roll back |
 | GET `/admin/cms/site-configuration` | `cms.site_configuration.read` | — | Singleton owner + revision pointers | One installation-level configuration |
@@ -796,7 +796,7 @@ SEO global menjadi default; metadata khusus milik Page/Catalog resource harus me
 
 #### 2.3 Pengeditan sumber Navigasi dan FAQ
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/cms/navigation-menus` | `cms.navigation.read` | — | Menu list and items | Source/editing records |
 | PUT `/admin/cms/navigation-menus/{menuId}/items` | `cms.navigation.manage` | `items[]`: `id?` (UUID; client supplies UUID for new items and existing IDs are retained), `label`, `targetType` (`PAGE`, `URL`, or `SYSTEM_ROUTE`), `targetValue` (published Page slug, absolute HTTP/HTTPS URL, or allowlisted route key; V1 key: `TRIP_CATALOG`), `sortOrder`, `isActive` | Validated flat ordered item list in camelCase | Whole replacement is transactional; omitted items are removed, retained UUIDs are updated in place, new UUIDs are independent items; duplicate IDs/order, malformed target, unavailable PAGE on direct edit, and legacy `parentId` input are rejected. If an existing target becomes unavailable later, item is retained in CMS with Owner warning and omitted from public projection until valid again |
@@ -926,7 +926,7 @@ Nested header/footer fields dan seluruh Catalog/Admin DTO masih harus ditutup pa
 
 #### 3.1 Media endpoints
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/cms/media` | `cms.media.read` | Query: `scanStatus`, `visibility`, `page`, `pageSize` | Metadata list with server-assigned purpose and `updatedAt` optimistic-concurrency version | Always scoped to purpose CMS_CONTENT; no Catalog or private evidence metadata |
 | POST `/admin/cms/media/upload-intents` | `cms.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksumSha256` | `mediaAssetId`, `uploadIntentId`, upload target from storage adapter, `uploadExpiresAt` | Server assigns CMS_CONTENT and visibility under CMS owner policy; purpose/visibility are not client inputs; validate allowlisted MIME/size |
@@ -1021,7 +1021,7 @@ Payload upload-intent tidak menerima field `visibility`. Server menetapkan visib
 
 #### 3.1.1 Endpoint media Catalog
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/media` | `catalog.product.media.read` | Query: `scanStatus`, `visibility`, pagination | Metadata list including `updatedAt` | Always scoped to CATALOG_CONTENT; no CMS/payment/refund/finance metadata |
 | POST `/admin/catalog/media/upload-intents` | `catalog.product.media.upload` | `originalFilename`, `mimeType`, `sizeBytes`, `checksumSha256` | `mediaAssetId`, `uploadIntentId`, upload target, `uploadExpiresAt` | Server assigns CATALOG_CONTENT and PRIVATE quarantine; purpose/visibility are not client inputs |
@@ -1059,7 +1059,7 @@ Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association 
 
 #### 3.3 Gallery endpoints
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/cms/galleries` | `cms.gallery.read` | Pagination/status filters | Gallery albums and item summaries | Admin source records |
 | POST `/admin/cms/galleries` | `cms.gallery.manage` | `slug`, `title`, `description?` | Gallery album | Application assigns initial draft state; slug unique; no arbitrary public binary URL |
@@ -1073,7 +1073,7 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 
 #### 4.1 Destinasi dan ExperienceCategory
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/destinations` | `catalog.destination.read` | Query: `status`, `search`, pagination | Destination list | Admin can view inactive |
 | POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?` | Destination | Slug unique |
@@ -1086,7 +1086,7 @@ One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan s
 
 #### 4.2 Endpoint revisi TravelProduct
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/travel-products` | `catalog.product.read` | Query: `participationType`, `status`, `search`, pagination | Product summaries and revision pointers | Draft/public status explicit |
 | POST `/admin/catalog/travel-products` | `catalog.product.create` | `slug`, `participationType`, `contentSnapshot` | Product + initial draft revision | No publication by creation |
@@ -1155,10 +1155,10 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 
 | Metode & path | Respons | Aturan |
 |---|---|---|
-| GET `/public/destinations` | Published destination summaries | Public only |
-| GET `/public/destinations/{slug}` | Published destination and related published products | No draft relations |
+| GET `/public/destinations` | Ringkasan destinasi yang telah diterbitkan | Hanya data publik |
+| GET `/public/destinations/{slug}` | Destinasi dan produk terkait yang telah diterbitkan | Tidak menyertakan relasi draf |
 | GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
-| GET `/public/travel-products/{slug}` | Complete published product snapshot: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Implemented read path joins only `TravelProduct.published_revision_id` to its PUBLISHED revision; media is resolved through the same revision association and public delivery gate; never joins mutable editing records |
+| GET `/public/travel-products/{slug}` | Snapshot produk terbit yang lengkap: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Implemented read path joins only `TravelProduct.published_revision_id` to its PUBLISHED revision; media is resolved through the same revision association and public delivery gate; never joins mutable editing records |
 
 Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
 
@@ -1166,11 +1166,11 @@ Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk
 
 #### 5.1 Endpoint paket
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
-| GET `/admin/pricing/packages` | `pricing.package.read` | Query: `travelProductId`, `isActive`, `isPublic` | Package summaries | Admin can inspect archived/inactive |
-| POST `/admin/pricing/packages` | `pricing.package.manage` | `travelProductId`, `code` A/B/C, `name`, `description?`, `terms?`, `pricingMode`, `pricingUnit`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic`, `validFrom`, `validUntil?` | Package | Maximum three slots; unique code per product |
-| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Mutable package fields | Updated package source record | Existing Booking snapshots unchanged |
+| GET `/admin/pricing/packages` | `pricing.package.read` | Query: `travelProductId`, `isActive`, `isPublic` | Ringkasan paket | Admin dapat melihat data yang diarsipkan/tidak aktif |
+| POST `/admin/pricing/packages` | `pricing.package.manage` | `travelProductId`, `code` A/B/C, `name`, `description?`, `terms?`, `pricingMode`, `pricingUnit`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic`, `validFrom`, `validUntil?` | Package | Maksimal tiga pilihan; kode harus unik untuk setiap produk |
+| PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | Mutable package fields | Updated package source record | Snapshot Booking yang sudah ada tidak berubah |
 | POST `/admin/pricing/packages/{packageId}/deactivate` | `pricing.package.manage` | `reason` | Inactive package | Referenced package is not physically deleted |
 
 A/B/C hanya merupakan identifier slot tetap. Kode tersebut tidak berarti termurah/menengah/premium. Paket yang belum digunakan, nonaktif, atau belum dipublikasikan disembunyikan dari pemesanan publik dan ditolak untuk Booking baru.
@@ -1248,7 +1248,7 @@ Rules:
 
 ### 5.5 Endpoint add-on
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/pricing/add-ons` | `pricing.add_on.read` | Query: `isActive`, search | AddOn list | Service supplements only |
 | POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount` (decimal string), `currency`; wajib `Idempotency-Key` | AddOn | No merchandise/equipment rental |
@@ -1268,11 +1268,11 @@ Rules:
 
 ### 6. Endpoint itinerary
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.read` | Query: `packageId`, `isActive` | Itinerary variants | Scoped to product |
 | POST `/admin/catalog/travel-products/{productId}/itineraries` | `catalog.itinerary.manage` | `packageId`, `title`, `summary?`, `durationDays`, `days[]` | Variant dengan struktur hari dan item | Package harus menjadi bagian dari product yang sama |
-| PUT `/admin/catalog/itineraries/{variantId}` | `catalog.itinerary.manage` | `expectedUpdatedAt`, title/summary/duration/days/items | Updated variant | Existing Booking snapshots unchanged |
+| PUT `/admin/catalog/itineraries/{variantId}` | `catalog.itinerary.manage` | `expectedUpdatedAt`, title/summary/duration/days/items | Updated variant | Snapshot Booking yang sudah ada tidak berubah |
 | POST `/admin/catalog/itineraries/{variantId}/deactivate` | `catalog.itinerary.manage` | `reason` | Inactive variant | Cannot remove referenced historical variant |
 | PUT `/admin/scheduling/departures/{departureId}/meeting-points` | `scheduling.departure.meeting_point.manage` | `items[]`: `meetingPointId`, `itineraryVariantId?`, `priceAdjustment`, `currency` | Departure Meeting Point mapping | Open Trip only; product/package/Meeting Point/itinerary compatibility validated |
 
@@ -1280,7 +1280,7 @@ Varian itinerary dibatasi pada satu TravelProduct dan satu PricePackage. Mapping
 
 ### 7. Endpoint Scheduling dan ketersediaan
 
-| Metode & path | Permission | Permintaan | Respons | Notes |
+| Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/scheduling/departures` | `scheduling.departure.read` | Query: product, package, date range, status | Departure summaries | Admin |
 | POST `/admin/scheduling/departures` | `scheduling.departure.create` | `travelProductId`, `pricePackageId?`, `startsAt`, `endsAt`, `bookingOpensAt`, `bookingClosesAt`, `capacityUnit`, `capacityTotal` | Departure | Open Trip dan Private Trip katalog publik wajib mengacu pada TravelProduct dan PricePackage yang sesuai; Offer conversion adalah legacy/deferred dan bukan jalur create Departure V1 |
