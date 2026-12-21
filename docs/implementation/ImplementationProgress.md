@@ -1897,3 +1897,11 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - Merapikan redaksi historis tracker terkait persiapan frontend, ketergantungan skema, runtime media lokal, integrasi Catalog, kesenjangan PackageExclusion, serta status kesiapan Booking/Payment/Refund/Finance.
 - Memastikan catatan diagnosis CI terdahulu menggunakan Bahasa Indonesia dan tetap membedakan hasil pengujian dari bukti implementasi produksi.
 - Audit bahasa tracker masih berlanjut; bagian historis lain dan pemeriksaan akhir seluruh D1–D10 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 21 (21 Desember 2026)
+
+- Memeriksa ulang redaksi pada D1–D10 dengan pencarian kalimat berbahasa Inggris, judul bagian, tabel, dan catatan penerimaan; D1 ProductRequirements dan D2 BusinessRules relatif konsisten menggunakan Bahasa Indonesia dan menjadi acuan gaya.
+- Memperbaiki kalimat campuran/berbahasa Inggris yang ditemukan pada D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease.
+- Menjaga istilah teknis yang memang merupakan nama model, field, endpoint, permission, status, standar, atau perintah agar tidak diterjemahkan secara keliru.
+- Audit akhir belum ditutup. D7 FrontendSpecification, sisa tabel/heading D3–D10, dan catatan historis tracker masih perlu pemeriksaan rinci; CI untuk dokumentasi terbaru belum dijalankan sesuai instruksi Owner.
