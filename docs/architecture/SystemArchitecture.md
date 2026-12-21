@@ -59,13 +59,13 @@ CMS TeamMemberProfile, CrewProfile/CrewRoster, dan Identity User adalah tiga kon
 
 - Destination Catalog dan Pricing menyediakan data katalog/quotation yang dibutuhkan Scheduling dan Booking melalui interface yang ditetapkan.
 - Scheduling menjadi pemilik kapasitas Departure. Booking meminta reserve/release melalui operasi resmi Scheduling; Booking tidak mengubah capacity counter atau allocation milik Scheduling secara langsung.
-- Booking memiliki participant dan lifecycle Booking. Payment memiliki PaymentObligation, recognized transaction, dan alokasi nominal peserta; Booking tidak menulis fakta pembayaran.
-- Payment memanggil Booking transition port hanya setelah fakta pembayaran provider atau exception resolution yang sah divalidasi.
+- Booking memiliki peserta dan siklus hidup Booking. Payment memiliki PaymentObligation, transaksi pembayaran yang telah diakui, dan alokasi nominal peserta; Booking tidak menulis fakta pembayaran.
+- Payment memanggil port transisi Booking hanya setelah fakta pembayaran dari penyedia atau penyelesaian exception yang sah divalidasi.
 - Operations membaca Booking/participant dan Scheduling/Departure melalui query/command ports; Operations tidak menjadi sumber kebenaran untuk Booking, Payment, atau capacity.
 - Crew menyediakan profil kru; Operations memiliki roster pada Departure. CMS TeamMemberProfile tidak digunakan untuk penugasan kru.
-- Finance mengonsumsi fakta sumber Booking/Payment dan menulis expense/adjustment/reconciliation dalam kepemilikan Finance; Finance tidak mengubah Booking, Payment, atau Refund.
+- Finance membaca fakta sumber Booking/Payment dan menulis Expense/Adjustment/Reconciliation dalam kepemilikan Finance; Finance tidak mengubah Booking, Payment, atau Refund.
 - CMS mengelola publikasi konten; Media mengelola asset lifecycle. CMS/Catalog/Payment/Finance menggunakan Media melalui port relasi/unggah/baca bertipe, bukan akses storage langsung.
-- Identity and Access memutuskan autentikasi/otorisasi; aturan bisnis domain tetap memiliki aturan bisnisnya sendiri.
+- Identity & Access memutuskan autentikasi/otorisasi; setiap domain tetap memiliki aturan bisnisnya sendiri.
 - Notification/Outbox menangani efek samping setelah commit. Provider call/email tidak dijalankan saat penguncian transaksi utama masih terbuka.
 
 Rincian antarmuka aplikasi, port perintah/kueri, dan orkestrasi lintas domain berada pada [Kontrak Integrasi Antar Modul Backend V1](./SystemArchitecture.md). Katalog use case stabil berada pada [Katalog Use Case Backend V1](./SystemArchitecture.md); batas transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md), runtime Outbox/worker [Operasional Runtime](../runtime/RuntimeOperations.md), dan kriteria penerimaan/bukti rilis [Pengujian dan Rilis](../testing/TestingAndRelease.md).
@@ -86,7 +86,7 @@ Rincian antarmuka aplikasi, port perintah/kueri, dan orkestrasi lintas domain be
 ### 5.2 Transaksi dan konsistensi
 
 - Perubahan yang wajib berhasil/gagal bersama berada dalam satu transaksi PostgreSQL.
-- Booking creation dan capacity allocation harus atomik serta aman terhadap permintaan bersamaan.
+- Pembuatan Booking dan alokasi kapasitas harus atomik serta aman terhadap permintaan bersamaan.
 - Operasi kritis yang dapat diulang harus idempoten.
 - Unique constraint, conditional update/row lock, dan canonical lock order tetap menjadi lapisan integritas; idempotency key tidak menggantikannya.
 - Efek eksternal seperti email/provider API tidak dijalankan sebelum transaksi utama commit.
@@ -448,7 +448,7 @@ Kebijakan retensi dan otorisasi dimiliki [Spesifikasi Keamanan](../security/Secu
 
 - Customer cancellation: Booking menangani permintaan dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
 - Operator Departure cancellation: Scheduling memiliki Departure, cancellation event/resolution, dan CapacityAllocation. Scheduling mengambil affected Booking IDs melalui Booking query/lock port, lalu mengorkestrasi `Booking.CancelByOperator` atau `Booking.Reschedule` dan `Payment.CreateOperatorRefunds` melalui command ports dalam konteks transaksi yang sama. Payment menjalankan payout setelah commit dan menerbitkan `refund.payout.succeeded.v1`; Scheduling mengonsumsi event tersebut untuk menutup resolution setelah seluruh payout yang diwajibkan sukses. Tidak ada direct write ke tabel Booking/Payment oleh Scheduling.
-- Refund approval tidak sama dengan payout. Payment mencatat successful payout setelah transfer benar-benar berhasil dan bukti/reference ada.
+- Persetujuan Refund tidak sama dengan pencairan dana. Payment mencatat pencairan berhasil setelah transfer benar-benar berhasil dan bukti/referensi tersedia.
 - Kebijakan pembatalan peserta mengikuti immutable RefundPolicyCalculationSnapshot: H-14 atau lebih awal refund 100%, H-13 sampai H-7 refund 50%, H-6 sampai H-0 refund 0% dari nominal yang telah dibayar peserta terkait. Backend menghitung nominal eligible; Admin hanya approve seluruh nominal tersebut atau reject, tidak ada discretionary partial approval. Reschedule maksimal satu kali, paling lambat H-7 sebelum jadwal awal, gratis, harga sama. Refund dibuat per peserta; setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama dan source amount tidak boleh melebihi refundable share alokasi tersebut. Pelepasan CapacityAllocation setelah pembatalan yang sah merupakan tanggung jawab engineering. Satu Refund yang disetujui hanya memiliki satu payout sukses; payout attempt gagal dicatat terpisah.
 
 #### 4.5.1 Reschedule atas permintaan pelanggan
@@ -477,7 +477,7 @@ Departure History dimiliki Operations dan difinalisasi melalui Admin use case te
 
 #### 4.7 Pembacaan Finance dan rekonsiliasi
 
-Finance membaca fakta Booking, PaymentTransaction, PaymentException queue/application/resolution, RefundPayout, RefundPayoutException VERIFIED, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` finalized adalah canonical exception-return cash-out source terpisah dari successful RefundPayout; `RefundPayoutException VERIFIED` adalah exceptional refund cash-out source terpisah. Finance menulis Expense, FinanceAdjustment, ReconciliationRecord, dan ReconciliationReversal. ReconciliationReversal hanya melakukan full unmatch append-only, memakai source/original-match lock, alasan/bukti/idempotency/AuditEvent, tidak membebaskan statement-line identity, dan menghitung ulang net source ceiling tanpa mengubah data sumber Payment/Booking. SYSTEM_IMPORT berjalan hanya melalui internal workload command dengan provenance batch/row/hash/workload dan idempotency wajib.
+Finance membaca fakta Booking, PaymentTransaction, antrean/penerapan/penyelesaian PaymentException, RefundPayout, RefundPayoutException VERIFIED, dan Outbox melalui query contract/read model yang eksplisit. `PaymentExceptionResolution RETURN_FUNDS` finalized adalah canonical exception-return cash-out source terpisah dari successful RefundPayout; `RefundPayoutException VERIFIED` adalah exceptional refund cash-out source terpisah. Finance menulis Expense, FinanceAdjustment, ReconciliationRecord, dan ReconciliationReversal. ReconciliationReversal hanya melakukan full unmatch append-only, memakai source/original-match lock, alasan/bukti/idempotency/AuditEvent, tidak membebaskan statement-line identity, dan menghitung ulang net source ceiling tanpa mengubah data sumber Payment/Booking. SYSTEM_IMPORT berjalan hanya melalui internal workload command dengan provenance batch/row/hash/workload dan idempotency wajib.
 
 
 ### 5. Batas transaksi dan kepemilikan urutan lock
