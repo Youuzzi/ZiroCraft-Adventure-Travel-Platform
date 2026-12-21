@@ -111,7 +111,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
             AND (lease_until IS NULL OR lease_until <= NOW())
           ORDER BY available_at, created_at
           FOR UPDATE SKIP LOCKED
-          LIMIT 10
+          LIMIT 1
         )
         UPDATE outbox_messages AS message
         SET status = 'PROCESSING', lease_owner = ${this.workerId},
@@ -122,10 +122,16 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
       `;
       for (const message of claimed) {
-        await this.prisma.$executeRaw`
+        const deliveryClaimed = await this.prisma.$executeRaw`
           UPDATE notification_deliveries SET status = 'PROCESSING', updated_at = NOW()
           WHERE outbox_message_id = ${message.id}::uuid AND status IN ('PENDING', 'RETRY_WAIT')
+            AND EXISTS (
+              SELECT 1 FROM outbox_messages
+              WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+                AND lease_owner = ${this.workerId} AND lease_until > NOW()
+            )
         `;
+        if (deliveryClaimed !== 1) continue;
         await this.deliver(message, configuration.url, configuration.apiKey);
       }
     } finally {
@@ -169,14 +175,16 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
           `;
       if (!activeTokens[0]) {
         await this.prisma.$transaction(async (tx) => {
-          await tx.$executeRaw`
+          const released = await tx.$executeRaw`
             UPDATE outbox_messages SET status = 'CANCELLED',
               lease_owner = NULL, lease_until = NULL
-            WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+            WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+              AND lease_owner = ${this.workerId} AND lease_until > NOW()
           `;
+          if (released !== 1) return;
           await tx.$executeRaw`
             UPDATE notification_deliveries SET status = 'CANCELLED', updated_at = NOW()
-            WHERE id = ${deliveryId}::uuid
+            WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
           `;
           await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
@@ -214,15 +222,17 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
           : null;
 
       await this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`
+        const completed = await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
             lease_owner = NULL, lease_until = NULL, last_error = NULL
-          WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+          WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+            AND lease_owner = ${this.workerId} AND lease_until > NOW()
         `;
+        if (completed !== 1) return;
         await tx.$executeRaw`
           UPDATE notification_deliveries SET status = 'DELIVERED',
             provider_reference = ${providerReference}, delivered_at = NOW(), updated_at = NOW()
-          WHERE id = ${deliveryId}::uuid
+          WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
         `;
         await tx.$executeRaw`
           INSERT INTO notification_delivery_attempts (
@@ -237,17 +247,19 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       await this.prisma.$transaction(async (tx) => {
         const deadLetter = message.attempt_count >= 8;
         const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
-        await tx.$executeRaw`
+        const released = await tx.$executeRaw`
           UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
             available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),
             lease_owner = NULL, lease_until = NULL, last_error = ${errorCode},
             dead_lettered_at = CASE WHEN ${deadLetter} THEN NOW() ELSE NULL END
-          WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+          WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+            AND lease_owner = ${this.workerId} AND lease_until > NOW()
         `;
+        if (released !== 1) return;
         if (deliveryId) {
           await tx.$executeRaw`
             UPDATE notification_deliveries SET status = ${deadLetter ? 'FAILED' : 'RETRY_WAIT'}, updated_at = NOW()
-            WHERE id = ${deliveryId}::uuid
+            WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
           `;
           await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
