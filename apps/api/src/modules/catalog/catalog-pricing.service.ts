@@ -218,7 +218,7 @@ export class CatalogPricingService {
          ORDER BY mp.name, mp.id`,
         packageId,
       );
-      await this.refreshPackageDraft(tx as unknown as PricingExecutor, packageId, actor, ctx);
+      await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_MEETING_POINTS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
@@ -542,7 +542,7 @@ export class CatalogPricingService {
       const parent = await tx.$queryRawUnsafe<Array<{ id: string; updated_at: string }>>(
         `UPDATE price_packages SET updated_at = clock_timestamp()
          WHERE id = $1::uuid AND updated_at = $2::timestamptz
-         RETURNING id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+         RETURNING id, travel_product_id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
         packageId, input.expectedUpdatedAt,
       );
       if (!parent[0]) {
@@ -571,7 +571,7 @@ export class CatalogPricingService {
         packageId, updatedAt: parent[0].updated_at,
         items: persisted.map(row => this.packageInclusionProjection(row)),
       };
-      await this.refreshPackageDraft(executor, packageId, actor, ctx);
+      await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
@@ -854,15 +854,6 @@ export class CatalogPricingService {
 
   private async refreshProductDraft(tx: PricingExecutor, productId: string, actor: string, ctx: AuditRequestContext) {
     await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
-  }
-
-  private async refreshPackageDraft(tx: PricingExecutor, packageId: string, actor: string, ctx: AuditRequestContext) {
-    const rows = await tx.$queryRawUnsafe<Array<{ travel_product_id: string }>>(
-      'SELECT travel_product_id FROM price_packages WHERE id = $1::uuid',
-      packageId,
-    );
-    if (!rows[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
-    await this.refreshProductDraft(tx, rows[0].travel_product_id, actor, ctx);
   }
 
   private async refreshMeetingPointDrafts(tx: PricingExecutor, meetingPointId: string, actor: string, ctx: AuditRequestContext) {
