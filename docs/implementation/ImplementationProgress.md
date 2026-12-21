@@ -1679,3 +1679,11 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - `schema_catalog_assertions.sql` kini memverifikasi kedua trigger tersebut. D4 DatabaseSchema dan D10 TestingAndRelease diperbarui untuk mencerminkan invariant database.
 - Commit penguatan migration `85943b2622328e9e94f8689a4a005858f4476553`; assertion `43f6b605b68acd965437166f1bc00e3555ae3bd9`; D4 `beea8adc08ccf7b4feac0003f03617564bfc9b95`; D10 `e7884703ce45c036bfcd65d46493242c37cf6498`.
 - CI #4019 gagal pada lint karena literal newline pada source; perbaikan telah masuk. CI #4020 untuk head `9c3ec68...` sempat berjalan tetapi kemudian tersupersede oleh perubahan penguatan DB. CI exact head terbaru wajib diverifikasi sebelum status Review berubah menjadi selesai.
+
+
+### 8.54 Perbaikan delimiter migration dan sinkronisasi index Prisma — 2026-12-21
+
+- CI #4028 (run ID `50784886987`) memvalidasi Prisma schema/generation, tetapi migration `20261221180000_travel_product_revision_reviews` gagal dengan PostgreSQL SQLSTATE `42601`: delimiter fungsi trigger tertulis `AS $` dan penutup `$;`, bukan dollar-quoted body yang lengkap.
+- Delimiter fungsi diperbaiki menjadi `$review_guard$` pada commit `6e47bfdcd96e5a587214d82207eeabd0317d2ec6`.
+- Index Prisma `TravelProductRevisionReview` diselaraskan dengan migration: urutan `travel_product_revision_id, reviewed_at DESC, id` dan nama index fisik dipetakan eksplisit pada commit `796bd37f0ccebd70397e41b3022366229316689f`.
+- CI #4028 adalah FAILURE dan tidak dihitung lulus. Menunggu CI exact head terbaru setelah perbaikan delimiter/index.
