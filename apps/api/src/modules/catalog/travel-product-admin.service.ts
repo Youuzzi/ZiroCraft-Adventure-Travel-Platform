@@ -5,6 +5,7 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { CreateTravelProductDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 type ProductRow = {
@@ -23,6 +24,7 @@ export class TravelProductAdminService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly snapshots: TravelProductSnapshotRegistry,
+    private readonly snapshotBuilder: TravelProductSnapshotBuilder,
   ) {}
 
   async list(query: { participationType?: string; status?: string; search?: string; page?: string; pageSize?: string }) {
@@ -110,6 +112,17 @@ export class TravelProductAdminService {
         revisionId, productId, JSON.stringify(contentSnapshot), actor,
       );
       if (!revisions[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_CREATE_FAILED' });
+      const completeSnapshot = await this.snapshotBuilder.build(executor, productId, revisionId, contentSnapshot);
+      const completedRevision = await tx.$queryRawUnsafe<RevisionRow[]>(
+        `UPDATE travel_product_revisions SET content_snapshot = $2::jsonb
+         WHERE id = $1::uuid AND travel_product_id = $3::uuid AND publication_state = 'DRAFT'
+         RETURNING id, travel_product_id, revision_number, content_snapshot, publication_state,
+           edited_by_user_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           published_at`,
+        revisionId, JSON.stringify(completeSnapshot), productId,
+      );
+      if (!completedRevision[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_SNAPSHOT_UPDATE_FAILED' });
       const updated = await tx.$queryRawUnsafe<ProductRow[]>(
         `UPDATE travel_products SET current_draft_revision_id = $2::uuid, updated_at = clock_timestamp()
          WHERE id = $1::uuid
@@ -121,7 +134,7 @@ export class TravelProductAdminService {
       if (!updated[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_POINTER_UPDATE_FAILED' });
       const result = {
         ...this.productProjection(updated[0]),
-        currentDraftRevision: this.revisionProjection(revisions[0]),
+        currentDraftRevision: this.revisionProjection(completedRevision[0]),
         publishedRevision: null,
       };
       await this.audit.record(tx, {
@@ -289,6 +302,17 @@ export class TravelProductAdminService {
         newRevisionId, productId, revisionNumber, JSON.stringify(contentSnapshot), actor,
       );
       if (!revisions[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_CREATE_FAILED' });
+      const completeSnapshot = await this.snapshotBuilder.build(executor, productId, newRevisionId, contentSnapshot);
+      const completedRevision = await tx.$queryRawUnsafe<RevisionRow[]>(
+        `UPDATE travel_product_revisions SET content_snapshot = $2::jsonb
+         WHERE id = $1::uuid AND travel_product_id = $3::uuid AND publication_state = 'DRAFT'
+         RETURNING id, travel_product_id, revision_number, content_snapshot, publication_state,
+           edited_by_user_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           published_at`,
+        newRevisionId, JSON.stringify(completeSnapshot), productId,
+      );
+      if (!completedRevision[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_SNAPSHOT_UPDATE_FAILED' });
       const updated = await tx.$queryRawUnsafe<ProductRow[]>(
         `UPDATE travel_products SET current_draft_revision_id = $2::uuid, updated_at = clock_timestamp()
          WHERE id = $1::uuid
@@ -300,7 +324,7 @@ export class TravelProductAdminService {
       if (!updated[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_POINTER_UPDATE_FAILED' });
       const result = {
         ...this.productProjection(updated[0]),
-        currentDraftRevision: this.revisionProjection(revisions[0]),
+        currentDraftRevision: this.revisionProjection(completedRevision[0]),
       };
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_DRAFT_UPDATED',
