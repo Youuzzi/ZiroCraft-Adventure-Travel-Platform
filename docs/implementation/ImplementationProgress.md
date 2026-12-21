@@ -2849,3 +2849,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Query dikembalikan ke bentuk yang sudah terbukti lulus CI #4287 (`IS NULL AS acquired`) sambil mempertahankan expiry berbasis database clock dan replay context COMPLETED yang identik.
 - Audit actor bootstrap disetel ke `BOOTSTRAP`, sesuai provenance request publik.
 - Commit ini harus divalidasi pada exact-head CI sebelum pekerjaan Booking berikutnya digabungkan.
+
+
+### 9.62 — CI hardening checkout context sukses
+
+- CI #4289 SUCCESS pada exact SHA b450c7531f4f2387e7b4f6fe26c52c0803a09f30; seluruh 52 langkah lulus, termasuk migrasi PostgreSQL, schema/behavior assertions, lint, API/web build, backup runtime, typecheck, dan seluruh Rush tests.
+- Validasi mencakup hasil advisory lock Prisma, idempotency replay, persistence context/slot, rollback saat audit gagal, HTTP bootstrap route, cookie capability, serta CSRF binding.
+- Bootstrap context tetap merupakan slice awal; belum menyelesaikan validasi tier participantCount, endpoint POST /public/bookings, enkripsi PII peserta, atomic capacity allocation, financial snapshot, PaymentObligation, PublicBookingAccessGrant, history, Outbox, dan concurrency/oversell acceptance end-to-end.
+- PR #177 tetap OPEN/DRAFT. Lanjutkan ke validasi checkout final dan orkestrasi Booking sesuai urutan lock D2/D9; jangan mengubah main.
