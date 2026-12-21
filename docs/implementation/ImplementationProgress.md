@@ -1642,7 +1642,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 |---|---|---|
 | Baseline `main` dan PR #177 | Isolasi branch, main tidak diubah, PR tetap Draft | ☑ Selesai; PR tetap Draft |
 | CI TravelProduct dasar | List/create/detail/update draft dan audit event pada exact head sebelumnya | ☑ Selesai; CI #4002 SUCCESS pada `27530dad...` |
-| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi masuk; menunggu CI exact head terbaru |
+| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi masuk; perbaikan lint diterapkan; menunggu CI exact head terbaru |
 | Preview privat full-page | Endpoint preview aman dan proyeksi yang sama dengan halaman publik | ☐ Belum selesai |
 | Snapshot builder Catalog | Bentuk snapshot dari seluruh relasi Catalog/Pricing/itinerary dalam transaksi publish | ☐ Belum selesai |
 | Media revision pinning | Validasi asset CATALOG_CONTENT/CLEAN/PUBLIC, attach ke revision, urutan dan alt/caption | ☐ Belum selesai |
@@ -1662,3 +1662,11 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 | Bahasa tracker implementasi | Audit dan rapikan entri historis; pertahankan identifier/istilah teknis | ☐ Belum selesai |
 
 **Aturan pembaruan matriks:** status hanya boleh menjadi ☑ setelah implementasi, dokumentasi, tes, dan CI pada exact head terkait tervalidasi. ◐ berarti parsial atau menunggu bukti; ☐ berarti belum selesai. Setiap batch lanjutan wajib memperbarui tabel ini dan catatan kronologis pada dokumen ini.
+
+
+### 8.52 Diagnosis lint CI dan koreksi format — 2026-12-21
+
+- CI #4019 (run ID `50784255829`) pada merge head PR yang membawa source `308c0a60d079c3cfb3e87edd10dcb7a6c2e1313f` gagal hanya pada `rush lint` untuk API: `travel-product-admin.service.ts:186:88 Parsing error: Invalid character`.
+- Prisma validation/generation, migration PostgreSQL 18.7, schema catalog assertions, dan seluruh behavior SQL assertions pada run tersebut telah melewati tahapnya sebelum lint. Build/typecheck/test tidak dijalankan setelah lint gagal.
+- Akar masalah: karakter literal backslash-`n` tidak sengaja masuk ke source TypeScript saat menambahkan field `currentDraftReviews`. Diperbaiki menjadi newline sebenarnya pada commit `5b019c6226587b8b9f19837934f8ae84e80a30a8`. Pemisah paragraf literal pada D5 APIContracts juga dibetulkan pada commit `9c3ec68ab7fd3660ad23ba37be0780111e0de65b`.
+- Run #4019 adalah kegagalan nyata dan tidak dihitung sebagai lulus. CI baru untuk exact head `9c3ec68ab7fd3660ad23ba37be0780111e0de65b` terdeteksi sebagai run #4020 / ID `50784546504`, status QUEUED saat dicatat. Validasi akhir menunggu run tersebut atau run exact-head yang lebih baru.
