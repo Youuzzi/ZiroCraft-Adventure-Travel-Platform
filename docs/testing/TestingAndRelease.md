@@ -1825,3 +1825,12 @@ Penerimaan UI Identity melengkapi, bukan menggantikan, pengujian backend untuk a
 - Semua tindakan memiliki hasil API yang didefinisikan.
 - Product Workspace mengizinkan Owner/Admin mengedit konten Catalog/Pricing terstruktur tanpa mengubah desain website; paket aktif/nonaktif dan panel detail berperilaku sesuai server, daftar inclusions/exclusions dapat dikelola tanpa tabel lebar atau drag-only interaction, dan preview menampilkan revision yang dipilih tanpa mempublikasikan draft.
 - Sitemap dan kontrak API diperbarui bersama saat rute/fitur berubah.
+
+## Kriteria Penerimaan Konsistensi Revision TravelProduct
+
+- Setiap mutasi product-scoped yang memengaruhi halaman/penawaran TravelProduct membuat tepat satu revision DRAFT baru untuk produk pemiliknya dalam transaksi yang sama; uji berlaku untuk itinerary, PricePackage/tier, inclusion/exclusion, MeetingPoint fee/mapping, ProductAddOn/eligibility, destination/category, facilities/requirements/safety, dan asosiasi media.
+- Perubahan master MeetingPoint atau AddOn yang dipakai lebih dari satu produk membuat revision baru bagi seluruh produk terdampak dalam satu transaksi; uji bahwa kegagalan validasi, konflik, atau audit pada salah satu produk me-rollback perubahan master dan seluruh revision.
+- Uji concurrency dua mutasi pada produk yang sama, penguncian multi-produk dengan urutan stabil, idempotency replay, dan expected-version conflict; tidak boleh ada revision hilang/duplikat atau pointer draft yang tertinggal.
+- Setelah perubahan sumber, Review revision sebelumnya tidak memenuhi publish gate; Preview dan Review harus dilakukan kembali pada revision terbaru.
+- Published revision dan Booking snapshot historis tidak berubah akibat perubahan sumber berikutnya; public API hanya berubah setelah revision baru berhasil dipublikasikan.
+- Perubahan status scan, visibility, delivery-revocation latch, atau ketersediaan Departure tidak membuat revision konten otomatis, tetapi tetap ditegakkan sebagai gate delivery/publish/checkout yang relevan.
