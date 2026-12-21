@@ -643,7 +643,7 @@ Route, request/response, dan DTO CMS/Catalog/Scheduling yang kanonis berada pada
 
 #### 6.1 Public response and cache rules
 
-- Include revisionId, templateKey, templateVersion, schemaVersion, and stable slug in public content response.
+- Sertakan `revisionId`, `templateKey`, `templateVersion`, `schemaVersion`, dan slug yang stabil dalam respons konten publik.
 - Konten `TEAM_DIRECTORY` disajikan melalui rute CMS Page terpublikasi seperti biasa. Heading/intro/teamSummary hanya berasal dari snapshot PageRevision; kumpulan profil diambil secara terpisah melalui `GET /public/team-members`, yang hanya mengembalikan kartu profil dan pagination. Jangan menghitung atau memperbarui statistik editorial secara diam-diam dari Booking/Departure/Review.
 - Jika external cache/provider mode diaktifkan, cache key mencakup owner ID/slug + revisi yang telah diterbitkan ID dan publish/unpublish menerbitkan Outbox event untuk invalidasi. Mode lokal NUN V1 tidak memakai cache publik; public GET membaca published state terkini dari PostgreSQL dan mengirim `no-store`.
 - Draft preview never shares public cache; TeamMemberProfile preview uses its dedicated permission and `Cache-Control: no-store`.
@@ -673,7 +673,7 @@ Audit actions:
 - TeamMemberProfile created/updated/previewed/published/unpublished/archived/reordered;
 - site configuration updated/published/unpublished;
 - navigation/FAQ/gallery source updated;
-- media niat unggah created/completed, scan result, rescan, attach/detach, access denied.
+- catat pembuatan/penyelesaian niat unggah media, hasil pemindaian, pemindaian ulang, pemasangan/pelepasan asosiasi, dan penolakan akses.
 
 Metadata audit tidak boleh memuat byte file, signed URL, credential storage, isi konten privat, atau PII sembarang. Publikasi Outbox di-commit bersama state revision; aksi eksternal cache/index/storage dilakukan setelah commit.
 
@@ -690,8 +690,8 @@ Sebelum CMS runtime diaktifkan, bukti yang relevan harus mencakup revision/publi
 - Standalone media marketplace or direct public bucket browsing.
 - Publikasi galeri publik mandiri; galeri harus ditanamkan pada revision Page/SiteConfiguration/TravelProduct yang telah dipublikasikan.
 - Direct CMS mutation of Catalog product/pricing/scheduling records.
-- Media upload through permanent public bucket before scan.
-- Public preview URLs or anonymous draft preview.
+- Unggahan media tidak boleh langsung masuk ke bucket publik permanen sebelum pemindaian selesai.
+- URL pratinjau publik atau pratinjau draf tanpa autentikasi.
 - Cross-client shared content database.
 
 ### 10. Keputusan baseline runtime dan gerbang deployment tersisa
@@ -955,7 +955,7 @@ MediaCleanupWorker wajib menegakkan seluruh perilaku berikut:
 - Reservation intent dan asset bersifat durable. Sebelum destructive provider call, worker mengulang pemeriksaan dan mengisi storage_delete_started_at. Claim/association/delivery harus tetap menolak asset setelah reservation.
 - Pada mode lokal, invalidasi gateway adalah no-op karena public GET memeriksa PostgreSQL setiap request dan respons `no-store`. Pada mode provider, cache invalidation tetap harus diterima sebelum penghapusan. Safe variants dan source dihapus berdasarkan storage key serta object version tepat; hasil operasi yang ambigu tidak dianggap sukses. Tombstone intent dan asset ditulis hanya setelah seluruh penghapusan terkonfirmasi.
 - Untuk intent REVOKED yang belum pernah mencapai UPLOADED dan tidak memiliki pinned version, gateway harus membuktikan bahwa quarantine key benar-benar tidak memiliki versi objek. Jika provider menemukan versi atau tidak dapat memastikan ketiadaan objek, cleanup berhenti tanpa menghapus apa pun.
-- Migration menambahkan state intent DELETING/DELETED, reservation/tombstone timestamp, least-privilege grants, guard immutable, serta guard agar Legal Hold atau RetentionAssignment baru tidak dapat disisipkan setelah reservation.
+- Migration menambahkan status intent DELETING/DELETED, timestamp reservation/tombstone, grant dengan hak minimum, penjagaan data yang tidak dapat diubah, serta penjagaan agar Legal Hold atau RetentionAssignment baru tidak dapat disisipkan setelah reservation.
 
 Pada setiap deployment target, acceptance operasional minimum mencakup:
 
@@ -975,7 +975,7 @@ Tiga field asset-wide `storage_delete_reserved_at`, `storage_delete_started_at`,
 - Worker memuat ulang exact pinned version, tenant/purpose/cakupan, source references, archive generation, dan Legal Hold dari database. Copy/scan/delete I/O berjalan di luar DB lock. Worker memakai deterministic kunci idempotensi serta DB-time lease/fencing token; stale worker tidak boleh commit state.
 - Finance archive copy dan original deletion adalah dua event terpisah. VERIFIED archive dan post-copy hold/source-map check harus commit sebelum event original-delete diterbitkan. Sebelum delete, periksa ulang hold, exact version, source map, archive integrity, dan lease; commit `storage_delete_started_at` sebelum memanggil storage provider.
 - Hasil operasi ambigu mempertahankan reservation dan retry pada versi yang sama. Outbox replay tidak dapat melewati guard atau menghapus lifecycle latch.
-- Finance proof resolver hanya menyajikan live exact-pinned object sebelum delete-start. Setelah delete-start, resolver hanya boleh menyajikan VERIFIED archive yang cocok dengan MediaAsset dan pinned source version; jika tidak, fail closed. Setelah `storage_deleted_at` terisi, live fallback dilarang.
+- Resolver bukti Finance hanya menyajikan objek aktif dengan versi yang terikat secara tepat sebelum proses penghapusan dimulai. Setelah penghapusan dimulai, resolver hanya boleh menyajikan arsip VERIFIED yang cocok dengan MediaAsset dan versi sumber yang terikat; jika tidak cocok, akses harus ditolak secara aman. Setelah `storage_deleted_at` terisi, penggunaan objek aktif sebagai jalur cadangan dilarang.
 - Permission source-cakupan, fresh MFA, reason/purpose, dan AuditEvent tetap wajib untuk private evidence access.
 
 #### 11.3 RetentionSubject, RetentionAssignment, dan Legal Hold
@@ -1063,7 +1063,7 @@ Daftar ini menetapkan pemeriksaan teknis pada setiap lingkungan sebelum Media Ru
 - Pengujian otorisasi untuk setiap domain/purpose; kasus negatif lintas domain dan IDOR.
 - Pengujian penyajian publik untuk asset draft/stale/private/unscanned/rejected dan perilaku cache per mode. Tambahkan race test publish-versus-scan-state transition: lock MediaAsset harus menghasilkan urutan serial yang deterministik; scan downgrade setelah publish menetapkan latch dan menutup delivery. Mode lokal membuktikan live PostgreSQL check + `no-store` tanpa cache purge; mode provider membuktikan invalidasi cache eksternal; CLEAN rescan tidak menghapus latch; hanya MakeMediaPublic yang membuka delivery kembali setelah policy/association check dan audit.
 - Restricted financial read test dengan permission metadata/binary terpisah dan audit.
-- Frontend test untuk progress upload, retry, expiry, pending scan, rejection, dan tidak ada purpose/status yang dikendalikan client.
+- Pengujian frontend untuk kemajuan unggahan, percobaan ulang, kedaluwarsa, pemindaian tertunda, penolakan, serta memastikan purpose/status tidak dikendalikan client.
 - E2E test lintas workflow sumber CMS, Catalog, Payment, PaymentException, Refund, dan Finance.
 - Runbook diuji untuk storage/scanner outage, scan macet, delete gagal, orphan object, cache leak, rotasi credential, dan pembatasan insiden.
 
