@@ -2702,3 +2702,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - D4, D5, D8, dan D10 diselaraskan sebagai koreksi atas keputusan V1 Private Trip katalog langsung menggunakan PricePackage dan mapping package-specific yang telah ada di D1/D4; tidak ada keputusan bisnis baru.
 - Unit tests ditambahkan untuk replacement, derivasi currency, duplicate tuple, dan referensi itinerary. PostgreSQL integration, route authorization E2E, concurrency/failure-injection, dan browser Admin acceptance masih terbuka.
 - CI exact-head wajib dijalankan sebelum slice ini dapat dinyatakan tervalidasi.
+
+
+### 9.43 — Audit sinkronisasi D4 untuk Catalog/Pricing/Private Trip
+
+- Audit ulang D1–D10 terhadap `main` dan head PR menemukan narasi lama D4 §4.1 serta §Scope V1 masih menyebut tier, fee MeetingPoint NOT NULL, eligibility Add-on, dan direct Private Trip Booking belum tersedia, padahal migration `20261220120000_catalog_tier_checkout_eligibility` telah menerapkannya.
+- D4 dikoreksi agar membedakan schema yang sudah tersedia dari runtime Booking/Capacity dan preflight database klien yang masih belum tersedia. Tidak ada keputusan bisnis baru.
+- Baris relasional `departure_meeting_points` juga sudah diselaraskan dengan UNIQUE package-specific yang aktif; D5/D8/D10 telah diselaraskan pada commit sebelumnya.
