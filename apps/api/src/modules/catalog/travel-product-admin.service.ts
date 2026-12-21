@@ -357,9 +357,9 @@ export class TravelProductAdminService {
     if (!revision) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_REVISION_NOT_FOUND' });
     try {
       if (revision.publication_state === 'PUBLISHED' || revision.publication_state === 'SUPERSEDED') {
-        this.snapshotRegistry.validatePublished(revision.content_snapshot);
+        this.snapshots.validatePublished(revision.content_snapshot);
       } else {
-        this.snapshotRegistry.validateDraft(this.extractDraftSnapshot(revision.content_snapshot));
+        this.snapshots.validateDraft(this.extractDraftSnapshot(revision.content_snapshot));
       }
     } catch {
       throw new ConflictException({ code: 'INVALID_CONTENT_SCHEMA' });
@@ -433,7 +433,7 @@ export class TravelProductAdminService {
       if (!reviews[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
 
       try {
-        this.snapshotRegistry.validatePublished(revision.content_snapshot);
+        this.snapshots.validatePublished(revision.content_snapshot);
       } catch {
         throw new ConflictException({ code: 'INVALID_CONTENT_SCHEMA' });
       }
@@ -452,7 +452,9 @@ export class TravelProductAdminService {
                  WHERE variant.media_asset_id = asset.id
                    AND variant.profile IN ('PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY')
                    AND variant.source_object_version = asset.storage_object_version
-                   AND variant.source_checksum = asset.checksum) AS safe_variant_count
+                   AND variant.source_checksum = asset.checksum
+                   AND variant.storage_object_version IS NOT NULL
+                   AND variant.storage_key LIKE 'private/derived/%') AS safe_variant_count
          FROM travel_product_revision_media association
          INNER JOIN media_assets asset ON asset.id = association.media_asset_id
          WHERE association.travel_product_revision_id = $1::uuid
@@ -502,11 +504,11 @@ export class TravelProductAdminService {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_PUBLISHED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-        metadata: { revisionId: input.expectedRevisionId, republished },
+        metadata: { revisionId: input.expectedRevisionId, republishing },
       });
       return {
         productId, revisionId: input.expectedRevisionId, status: 'PUBLISHED',
-        publishedAt, republished, alreadyPublished: false,
+        publishedAt, republished: republishing, alreadyPublished: false,
       };
     });
   }

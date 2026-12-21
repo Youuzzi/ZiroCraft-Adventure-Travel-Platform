@@ -2360,3 +2360,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Publish retry untuk revision yang sama bersifat idempotent; product UNPUBLISHED tanpa draft baru dapat dipublish kembali memakai published revision yang masih current dan bukti Review yang sama, dengan media gate diperiksa ulang.
 - Menambahkan Unpublish idempotent yang mengubah status owner menjadi UNPUBLISHED, mempertahankan published pointer dan revision history; tidak mengubah snapshot revision.
 - Unit tests dasar untuk Preview scope, Publish review/media gates, dan Unpublish retention/idempotency ditambahkan. CI exact head masih menunggu.
+
+
+### 9.05 — Koreksi build Preview/Publish dan selaraskan gate varian publik
+
+- CI #4214 menemukan compile error pada nama property registry (`snapshots`, bukan `snapshotRegistry`) dan nama variabel audit (`republishing`). Keduanya dikoreksi.
+- Publish gate diperketat agar hanya menghitung varian PUBLIC_THUMBNAIL/PUBLIC_DISPLAY yang memiliki storage object version dan storage key pada prefix `private/derived/`, sesuai resolver public media delivery. Unit test memastikan predicate ini tetap ada.
+- CI exact head setelah koreksi menunggu.

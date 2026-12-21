@@ -305,6 +305,7 @@ describe('TravelProductAdminService', () => {
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(6);
     expect(tx.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('FOR UPDATE');
     expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('travel_product_revision_media');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain("variant.storage_key LIKE 'private/derived/%'");
     expect(tx.$queryRawUnsafe.mock.calls[5]?.[0]).toContain('current_draft_revision_id = NULL');
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'TRAVEL_PRODUCT_PUBLISHED' }));
   });
