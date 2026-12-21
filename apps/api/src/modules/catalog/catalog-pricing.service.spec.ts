@@ -75,7 +75,8 @@ describe('CatalogPricingService', () => {
     };
     const service = new CatalogPricingService(prisma as never, {} as never);
     await expect(service.listPackageExclusions(packageId)).resolves.toMatchObject({
-      packageId, items: [{ id: exclusionRow.id, title: 'Transportasi asal', isActive: false }],
+      packageId, updatedAt: now,
+      items: [{ id: exclusionRow.id, title: 'Transportasi asal', isActive: false }],
     });
     expect(prisma.$queryRawUnsafe.mock.calls[1]?.[0]).toContain('ORDER BY sort_order, id');
   });
