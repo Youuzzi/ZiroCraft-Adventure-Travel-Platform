@@ -169,7 +169,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 #### 12.2.3 Akun awal dan akses
 - Setiap instalasi NUN memiliki tepat satu akun bootstrap Owner yang nyata dan menjadi milik NUN.
 - Tidak membuat akun dummy, akun contoh, atau akun tambahan palsu.
-- Owner mengaktifkan akun melalui provisioning aman dengan kredensial unik/sekali pakai; tidak ada shared default password. Owner kemudian mengundang/membuat Admin dan staf.
+- Owner mengaktifkan akun melalui provisioning aman dengan kredensial unik/sekali pakai; tidak ada kata sandi bawaan yang sama untuk semua instalasi. Owner kemudian mengundang/membuat Admin dan staf.
 - ZiroCraft merancang RBAC, permission, backend guards, default-deny, MFA/step-up, session security, dan audit. NUN hanya menetapkan orang/staf nyata yang perlu diberi akses sesuai tanggung jawab.
 
 #### 12.2.4 Booking dan peserta
@@ -233,12 +233,12 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 - Di bawah H-7 sampai hari keberangkatan (termasuk H-0): tidak ada refund; dana yang telah dibayarkan hangus.
 - Jika satu peserta dari Booking rombongan membatalkan, kebijakan refund dihitung hanya untuk pembayaran yang dapat diatribusikan kepada peserta tersebut. Slot peserta yang membatalkan hangus; tidak dialihkan otomatis. Perlakuan kapasitas tersisa untuk penjualan kembali mengikuti keputusan operasional NUN.
 - Reschedule maksimal satu kali, diajukan paling lambat H-7 sebelum keberangkatan awal, tanpa biaya tambahan, mengikuti ketersediaan jadwal, dan harga jadwal pengganti dianggap sama. Tidak ada penagihan/pengembalian selisih harga.
-- Refund 50% pada rentang H-13 sampai H-7 merupakan 50% dari nominal yang telah dibayar untuk peserta terkait, bukan 50% dari total Booking. Nominal eligible dihitung sistem dari policy snapshot dan paid-share; Admin hanya menyetujui atau menolak hasil tersebut, bukan mengurangi/menentukan nominal secara discretionary. Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak diaktifkan.
+- Refund 50% pada rentang H-13 sampai H-7 merupakan 50% dari nominal yang telah dibayar untuk peserta terkait, bukan 50% dari total Booking. Nominal yang memenuhi syarat dihitung sistem dari snapshot kebijakan dan bagian pembayaran peserta; Admin hanya menyetujui atau menolak hasil tersebut, bukan mengurangi/menentukan nominal secara discretionary. Satu Refund yang disetujui memiliki satu payout sukses; percobaan payout gagal dicatat terpisah. Multiple successful payout untuk satu Refund tidak diaktifkan.
 
 #### 12.2.8 Kanal operasional refund
 - V1 tidak menyediakan public refund request form. Pelanggan menghubungi kanal resmi NUN; Admin mencatat dan memproses permintaan di Dashboard.
-- Refund approval, payout attempt, dan payout yang benar-benar berhasil adalah fakta terpisah. Payout manual dicatat dengan reference dan bukti transfer.
-- Finance V1 adalah operational recordkeeping/reconciliation, bukan ERP/general ledger/full accounting.
+- Persetujuan Refund, attempt pencairan, dan pencairan yang benar-benar berhasil merupakan fakta terpisah. Pencairan manual dicatat dengan referensi dan bukti transfer.
+- Finance V1 merupakan pencatatan dan rekonsiliasi operasional, bukan ERP/buku besar umum/sistem akuntansi penuh.
 
 #### 12.2.9 Kedaluwarsa Booking dan pelunasan H-3
 - **Expiry transaksi Midtrans:** masa berlaku transaksi awal FULL/DEPOSIT adalah parameter integrasi provider yang harus mengikuti konfigurasi dan response Midtrans setelah merchant onboarding. TTL 15 menit berasal dari rancangan instruksi transfer manual lama dan tidak menjadi kebijakan bisnis V1 yang otomatis dibawa ke Midtrans. Backend hanya menetapkan expiry dari konfigurasi/response provider yang terverifikasi; jangan mengarang atau meng-hardcode 15 menit sebelum bukti sandbox/provider tersedia.
