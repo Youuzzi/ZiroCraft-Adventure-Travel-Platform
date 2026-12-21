@@ -684,7 +684,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     `;
     expect(masterAudit).toEqual([
       { entity_type: 'ADD_ON', action_count: 1 },
-      { entity_type: 'MEETING_POINT', action_count: 3 },
+      { entity_type: 'MEETING_POINT', action_count: 2 },
     ]);
   });
 

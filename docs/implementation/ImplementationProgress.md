@@ -2550,3 +2550,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Mengubah sisi fixture/assertion menjadi perbandingan text dengan `masterPackageIds.id::text`; tidak mengubah runtime, schema, atau kontrak API.
 - Tahap Prisma, migrasi, seluruh assertion database, lint, build API/database/web, Finance importer, encrypted backup runtime, dan typecheck pada CI #4251 berhasil. Test workspace gagal pada assertion tersebut; validasi ulang exact-head menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.30 — Koreksi ekspektasi audit event setelah CI #4252
+
+- CI #4252 (run ID `50897362089`) berhasil melewati seluruh tahap hingga typecheck; `rush test` gagal hanya pada assertion jumlah audit event di PostgreSQL integration test shared MeetingPoint/AddOn.
+- Test mengharapkan tiga event MeetingPoint, padahal hanya ada dua update yang berhasil dikomit. Update ketiga sengaja memicu kegagalan snapshot builder dalam transaksi dan seluruh transaksinya, termasuk audit event, harus rollback.
+- Mengoreksi assertion menjadi dua event. Ini menegaskan atomicity transaksi dan tidak mengubah runtime, schema, atau kontrak API.
+- Validasi CI exact-head setelah koreksi masih menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
