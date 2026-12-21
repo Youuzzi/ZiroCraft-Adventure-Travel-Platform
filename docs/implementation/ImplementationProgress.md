@@ -2439,3 +2439,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - PostgreSQL integration test baru lulus untuk rollback atomik lintas dua produk ketika snapshot build gagal pada produk kedua; current draft pointers, revision DRAFT lama, dan audit tetap tidak berubah.
 - Test konkurensi dua transaksi dengan urutan input terbalik juga lulus: lock order deterministik, kedua refresh terserialisasi, revision number mencapai 3 pada kedua produk, hanya satu DRAFT current per produk, dan empat audit event tercatat.
 - Lint, build API/database, build web, typecheck seluruh workspace, test seluruh workspace, migrasi PostgreSQL, Finance importer, dan encrypted backup runtime lulus.
+
+
+### 9.17 — PostgreSQL integration idempotency Pricing
+
+- Menambahkan integration test end-to-end `CatalogPricingService.createPackage` dengan PostgreSQL, SnapshotBuilder, RevisionCoordinator, dan AuditService nyata.
+- Dua request bersamaan memakai idempotency key yang sama; test memastikan response snapshot dan `revisionUpdates` identik, satu package tersimpan, hanya satu revision baru dibuat, dan satu audit event tercatat.
+- Cleanup integration fixture mencakup audit package, idempotency record, dan package fixture. CI exact head menunggu.

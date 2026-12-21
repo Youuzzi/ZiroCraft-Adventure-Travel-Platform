@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
+import { CatalogPricingService } from './catalog-pricing.service.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
+import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -12,6 +14,8 @@ const productIds = [randomUUID(), randomUUID()].sort();
 const productA = productIds[0]!;
 const productB = productIds[1]!;
 const revisionIds = new Map<string, string>(productIds.map(id => [id, randomUUID()]));
+const pricingKey = 'revision-integration-package-' + userId;
+const pricingScope = 'pricing.package.create:' + productA + ':' + userId;
 const context = () => ({
   requestId: randomUUID(),
   sourceIp: '127.0.0.1',
@@ -103,6 +107,13 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           WHERE id = ANY(${productIds}::uuid[])
         `;
         await tx.$executeRaw`
+          DELETE FROM audit_events
+          WHERE entity_type='PRICE_PACKAGE'
+            AND entity_id IN (SELECT id FROM price_packages WHERE travel_product_id=ANY(${productIds}::uuid[]))
+        `;
+        await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${pricingScope}`;
+        await tx.$executeRaw`DELETE FROM price_packages WHERE travel_product_id=ANY(${productIds}::uuid[])`;
+        await tx.$executeRaw`
           DELETE FROM travel_product_revisions
           WHERE travel_product_id = ANY(${productIds}::uuid[])
         `;
@@ -185,5 +196,60 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         AND entity_id IN (SELECT id FROM travel_product_revisions WHERE travel_product_id=ANY(${productIds}::uuid[]))
     `;
     expect(audit[0]?.count).toBe(4);
+  it('replays a Pricing package creation response with its original revision metadata and no duplicate revision', async () => {
+    const registry = new TravelProductSnapshotRegistry();
+    const audit = new AuditService();
+    const realBuilder = new TravelProductSnapshotBuilder(registry);
+    const pricingCoordinator = new TravelProductRevisionCoordinator(realBuilder, registry, audit);
+    const pricing = new CatalogPricingService(db, audit, pricingCoordinator);
+    const input = {
+      code: 'A',
+      name: 'Package A',
+      minParticipants: 1,
+      maxParticipants: 4,
+      baseAmount: '250000.00',
+      currency: 'IDR',
+      isPublic: true,
+      validFrom: new Date().toISOString(),
+    };
+
+    const results = await Promise.all([
+      pricing.createPackage(productA, input, userId, pricingKey, context()),
+      pricing.createPackage(productA, input, userId, pricingKey, context()),
+    ]);
+    expect(results[0]).toEqual(results[1]);
+    const first = results[0] as {
+      id: string;
+      revisionUpdates: Array<{ productId: string; revisionId: string; revisionNumber: number }>;
+    };
+    expect(first.revisionUpdates).toHaveLength(1);
+    expect(first.revisionUpdates[0]).toMatchObject({ productId: productA, revisionNumber: 4 });
+
+    const snapshot = await db.$queryRaw<Array<{ response_snapshot: unknown }>>`
+      SELECT response_snapshot FROM idempotency_records
+      WHERE scope=${pricingScope} AND idempotency_key=${pricingKey}
+    `;
+    expect(snapshot[0]?.response_snapshot).toEqual(first);
+
+    const state = await db.$queryRaw<Array<{
+      package_count: number; revision_count: number; current_revision_number: number;
+    }>>`
+      SELECT
+        (SELECT count(*)::int FROM price_packages WHERE travel_product_id=${productA}::uuid) AS package_count,
+        (SELECT count(*)::int FROM travel_product_revisions WHERE travel_product_id=${productA}::uuid) AS revision_count,
+        (SELECT r.revision_number FROM travel_products p
+         JOIN travel_product_revisions r ON r.id=p.current_draft_revision_id AND r.travel_product_id=p.id
+         WHERE p.id=${productA}::uuid) AS current_revision_number
+    `;
+    expect(state[0]).toEqual({ package_count: 1, revision_count: 4, current_revision_number: 4 });
+
+    const auditRows = await db.$queryRaw<Array<{ action: string; count: number }>>`
+      SELECT action,count(*)::int AS count FROM audit_events
+      WHERE entity_type='PRICE_PACKAGE' AND entity_id=${first.id}::uuid
+      GROUP BY action
+    `;
+    expect(auditRows).toEqual([{ action: 'PRICING_PACKAGE_CREATED', count: 1 }]);
+  });
+
   });
 });
