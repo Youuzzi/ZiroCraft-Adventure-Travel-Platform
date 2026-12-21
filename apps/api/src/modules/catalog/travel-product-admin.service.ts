@@ -166,6 +166,16 @@ export class TravelProductAdminService {
       ? revisions.find(row => row.id === product.current_draft_revision_id) ?? null : null;
     const published = product.published_revision_id
       ? revisions.find(row => row.id === product.published_revision_id) ?? null : null;
+    const currentDraftReviews = product.current_draft_revision_id
+      ? await this.prisma.$queryRawUnsafe<Array<{ id: string; reviewed_by_user_id: string; reviewed_at: string }>>(
+        `SELECT id, reviewed_by_user_id,
+          to_char(reviewed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS reviewed_at
+         FROM travel_product_revision_reviews
+         WHERE travel_product_revision_id = $1::uuid
+         ORDER BY reviewed_at DESC, id DESC`,
+        product.current_draft_revision_id,
+      )
+      : [];
     return {
       ...this.productProjection(product),
       relations: {
@@ -173,7 +183,7 @@ export class TravelProductAdminService {
         experienceCategoryIds: categories.map(row => row.experience_category_id),
         packages: packages.map(row => ({ id: row.id, code: row.code, name: row.name, isActive: row.is_active })),
       },
-      currentDraftRevision: currentDraft ? this.revisionProjection(currentDraft) : null,
+      currentDraftRevision: currentDraft ? this.revisionProjection(currentDraft) : null,\n      currentDraftReviews: currentDraftReviews.map(row => ({ id: row.id, reviewedByUserId: row.reviewed_by_user_id, reviewedAt: row.reviewed_at })),
       publishedRevision: published ? this.revisionProjection(published) : null,
       revisions: revisions.map(row => this.revisionMetadataProjection(row)),
     };
