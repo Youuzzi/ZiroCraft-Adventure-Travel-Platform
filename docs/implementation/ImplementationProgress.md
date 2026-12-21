@@ -951,3 +951,17 @@ Pemeriksaan lanjutan terhadap source frontend dan kontrak D5/D7/D8/D10 menambahk
 - Pada pemeriksaan PR, PR #177 masih OPEN/DRAFT, base `main` tetap `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, head `2214bb3286fdb093cec6f743f94a3a56508a985a`, 228 commit di atas base, dan 78 file berubah. `main` tidak diubah.
 
 **Batas audit:** hasil ini masih merupakan audit lintas jalur tahap awal. Pemeriksaan detail semua modul backend, migration/data compatibility, permission matrix, API route matrix, serta test-to-requirement traceability harus diselesaikan sebelum mulai memperbaiki source secara terkonsolidasi.
+
+### 8.24 Audit RBAC — inventaris lengkap role_permissions pada 49 migration — 2026-12-21
+
+Pemeriksaan seluruh 49 file migration pada branch menunjukkan hanya migration berikut yang menjalankan `INSERT INTO role_permissions`: `20261213160000_cms_media_role_permissions`, `20261214100000_identity_role_delegation`, `20261218100000_cms_source_management_permissions`, `20261220100000_cms_site_configuration_permissions`, `20261220110000_catalog_source_permissions`, `20261221100000_catalog_product_pricing_role_permissions`, `20261221110000_scheduling_departure_read_permission`, `20261221111000_finance_expense_read_permission`, dan `20261221130000_finance_expense_create_permission`.
+
+Temuan lintas-check:
+- `PermissionsGuard` hanya memeriksa `request.auth.permissions`; tidak ada bypass otomatis untuk OWNER.
+- `AuthService` membangun daftar permission melalui join `user_roles → role_permissions → permissions`. Owner/Admin hanya memperoleh permission yang benar-benar dipetakan pada `role_permissions`.
+- Migration yang membuat permission `payment.exception.read/resolve/proof.read`, `payment.refund.payout.exception.*`, `crew.*`, dan `operations.crew.roster.*` tidak membuat role grant.
+- Tidak ditemukan provisioning permission/grant yang sesuai untuk `finance.expense.void`, `finance.adjustment.*`, `finance.reconciliation.*`, atau permission mutasi Scheduling yang tercantum di D8.
+- D8 §3 mencantumkan operasi-operasi tersebut sebagai permission catalog, tetapi controller yang memakai permission tanpa row/grant yang sesuai akan ditolak oleh `PermissionsGuard`. Untuk permission yang tidak ada pada tabel `permissions`, grant juga tidak dapat diberikan melalui assignment role biasa.
+- `identity.role.manage` hanya mengelola assignment role user dan tidak mengubah katalog `permissions` atau `role_permissions`; sehingga kekurangan mapping ini tidak dapat diperbaiki oleh Owner melalui workflow role assignment.
+
+**Klasifikasi:** temuan RBAC prioritas tinggi. Sebelum dianggap sebagai blocker final untuk setiap endpoint, cocokkan semua permission code controller dengan row `permissions` dan mapping OWNER/ADMIN, lalu tambahkan migration role-grant yang eksplisit sesuai D8 dan keputusan Admin operasional. Jangan memberi wildcard atau bypass Owner; gunakan mapping granular yang sudah disetujui. Pemeriksaan ini belum mengubah migration/source.
