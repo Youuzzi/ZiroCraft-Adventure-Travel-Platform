@@ -2065,3 +2065,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - **Batas implementasi saat ini:** builder baru terintegrasi pada create/updateDraft TravelProduct. Mutation path Pricing, master Catalog, itinerary, dan asosiasi media belum seluruhnya dihubungkan ke Revision Coordinator; Preview/Publish belum boleh diaktifkan. Perlu pengujian integrasi PostgreSQL untuk sumber data berisi, rollback, multi-produk, serta concurrency sebelum menyatakan lifecycle konsisten penuh.
 - CI #4158 memvalidasi commit sebelumnya yang hanya memperbaiki assertion worker. Perubahan builder pada bagian ini masih menunggu CI berikutnya.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.71 — Koreksi pelestarian konten editorial pada Snapshot Builder
+
+- Builder menggunakan data relasional fasilitas, persyaratan, dan safety notice jika tersedia. Jika relasi sumber belum memiliki baris, builder mempertahankan array editorial dari draft agar konten yang sudah dikirim melalui kontrak draft tidak hilang saat snapshot dibentuk.
+- Normalisasi bentuk data `inclusions`, `exclusions`, dan item itinerary ke properti camelCase yang diwajibkan registry (`sortOrder`, `timeLabel`). Tipe input builder memakai `TravelProductDraftSnapshot` yang diekspor registry agar kontrak TypeScript tetap sama dengan validator draft.
+- Commit koreksi: `c4e576c12e3a6c633f681613dfddbafd6bb3f7fb`.
+- **Status validasi:** menunggu CI untuk batch Snapshot Builder pada exact head setelah tracker ini diperbarui.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
