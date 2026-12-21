@@ -373,7 +373,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal; penutupan mengubah seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure tersebut secara atomik bersama TripExecution dan Departure. Departure History difinalisasi melalui use case Admin terpisah, bukan dibuat otomatis saat execution close.
 - CANCELLED, EXPIRED, COMPLETED terminal.
-- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai payment plan dan policy Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
+- Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai rencana pembayaran dan kebijakan Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation.
 
 #### 2.3 PaymentObligation
 
@@ -475,7 +475,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 
 ##### 2.13.1 BookingReschedule
 
-Booking tidak memperoleh status baru saat reschedule. Jika diizinkan oleh policy Aturan Bisnis, reschedule merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule; batas waktu, eligibility, harga, dan biaya mengikuti Aturan Bisnis. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan snapshot komersial, PaymentObligation, dan status Booking. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
+Booking tidak memperoleh status baru saat reschedule. Jika diizinkan oleh kebijakan Aturan Bisnis, penjadwalan ulang merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule; batas waktu, eligibility, harga, dan biaya mengikuti Aturan Bisnis. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan snapshot komersial, PaymentObligation, dan status Booking. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
 
 #### 2.14 Refund
 Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
@@ -1113,7 +1113,7 @@ Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuot
 Reschedule adalah pemindahan seluruh Booking beserta semua peserta terdaftar ke Departure lain, bukan pembatalan lalu booking baru. V1 tidak mendukung pemindahan sebagian peserta dari satu Booking; kebutuhan tersebut memerlukan proses pemisahan Booking yang terpisah dan bukan bagian dari kontrak saat ini.
 
 Baseline V1:
-- Admin mencatat dan mengeksekusi permintaan yang diterima melalui kanal resmi NUN; tidak ada public reschedule form.
+- Admin mencatat dan mengeksekusi permintaan yang diterima melalui kanal resmi NUN; tidak ada formulir penjadwalan ulang publik.
 - Batas frekuensi, deadline, dan eligibility reschedule untuk CUSTOMER_REQUEST serta OPERATOR_CANCELLATION mengikuti [Aturan Bisnis](../business/BusinessRules.md). Transaction layer menegakkan keputusan tersebut sebagai satu pemindahan maksimum per Booking dan menolak pemindahan berikutnya.
 - Departure tujuan harus untuk TravelProduct dan participation type yang sama, berstatus PUBLISHED/bookable, memiliki capacity unit yang kompatibel, tersedia, dan mendukung Meeting Point yang tersimpan pada Booking.
 - Sumber reschedule normal (permintaan Booker) harus Departure PUBLISHED dan memenuhi deadline [Aturan Bisnis](../business/BusinessRules.md). Sumber reschedule operator hanya boleh Departure CANCELLED yang memiliki DepartureCancellationEvent valid dan resolution PENDING; jalur ini mengikuti eligibility [Aturan Bisnis](../business/BusinessRules.md). Kedua jalur tetap memakai batas satu kali pemindahan yang sama.
@@ -1209,7 +1209,7 @@ Setiap statement line bank/provider yang diimpor atau dimasukkan manual memiliki
 
 #### 14.1 Ringkasan Finance dan kontrak metrik laporan
 
-Finance overview terdiri dari metrik operasional yang diberi label terpisah, bukan satu angka aditif “total revenue/cash”. Setiap metrik dihitung dalam currency source dan dikelompokkan berdasarkan currency; currency berbeda tidak boleh dijumlahkan atau dikonversi menggunakan FX implisit.
+Ringkasan Finance terdiri dari metrik operasional yang diberi label terpisah, bukan satu angka aditif “total revenue/cash”. Setiap metrik dihitung dalam currency source dan dikelompokkan berdasarkan currency; currency berbeda tidak boleh dijumlahkan atau dikonversi menggunakan FX implisit.
 
 | Metrik | Source kanonis dan basis tanggal | Perhitungan / pengecualian |
 |---|---|---|
