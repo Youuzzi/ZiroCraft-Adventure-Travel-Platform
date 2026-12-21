@@ -2158,3 +2158,14 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Tidak ada step gagal. Hasil CI ini memvalidasi exact commit yang memuat ekspor `CsrfTokenService` dan koreksi sintaks `scripts/setup-local-env.ps1`.
 - PR #177 tetap OPEN/DRAFT dengan base `main`. Keberhasilan CI tidak menyatakan seluruh ruang lingkup NUN ADVENTURE V1 selesai dan bukan persetujuan merge/release.
 - `main` tidak diubah.
+
+
+### 8.81 — Audit awal integrasi TravelProduct Revision Coordinator
+
+- CI #4177 telah memvalidasi seluruh workflow pada exact commit kode 7dbf64d926514d6596b3d4e93e0f18c135106df1; pembaruan tracker hasil CI dicatat pada commit dokumentasi terpisah.
+- Pemeriksaan source branch menunjukkan TravelProductRevisionCoordinator sudah terdaftar sebagai provider CatalogModule, tetapi belum diinjeksi/dipanggil oleh CatalogPricingService maupun CatalogSourceService. Tidak ditemukan pemanggilan refreshDrafts pada kedua service tersebut.
+- TravelProductAdminService.create dan updateDraft masih membangun snapshot secara langsung melalui TravelProductSnapshotBuilder; jalur ini harus dipertahankan konsisten atau direfaktor dengan hati-hati agar tidak membuat dua revision untuk satu mutasi.
+- Inventaris mutation path Pricing yang memengaruhi snapshot mencakup perubahan package, tier, inclusions/exclusions, package-meeting-point prices, product add-ons, add-on eligibility, serta perubahan master MeetingPoint/AddOn yang digunakan oleh produk. Perubahan master perlu menemukan seluruh produk terdampak dan me-refresh draft dalam transaksi yang sama.
+- Perubahan Destination/ExperienceCategory perlu memetakan produk yang terhubung melalui product_destinations dan product_experiences. Perubahan media scan/delivery/visibility tidak otomatis menjadi perubahan konten; asosiasi product_media harus ditangani hanya pada jalur perubahan asosiasi/metadata editorialnya.
+- Status: audit awal mengonfirmasi integrasi coordinator belum selesai. Belum ada perubahan runtime pada entri ini. Sebelum implementasi, verifikasi ulang D1–D10 terhadap main dan keputusan Owner, lalu selesaikan peta dependency/affected-product untuk seluruh mutation path. Implementasi wajib menjaga source mutation, revision snapshot/pinning, pointer update, dan AuditEvent dalam transaksi yang sama; sertakan uji PostgreSQL untuk rollback multi-produk, urutan lock deterministik, idempotency replay, dan concurrency.
+- Preview/Review/Publish/Unpublish tetap ditahan sampai seluruh jalur sumber dan gate revision terbukti konsisten. main tidak diubah; PR #177 tetap OPEN/DRAFT.
