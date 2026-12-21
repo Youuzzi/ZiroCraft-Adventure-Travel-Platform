@@ -358,9 +358,9 @@ Pekerjaan tersisa berupa penyelarasan teknis, bukan pembukaan kembali keputusan 
 |---|---|---|---|
 | Penyunting FAQ dan kebijakan CMS Admin | DIIMPLEMENTASIKAN PADA PR — CI PERUBAHAN TERBARU MENUNGGU | PR #159, branch `feat/frontend-rush-integration`; UI editor tersedia di `apps/web/src/modules/website-content/cms-content-editor.tsx`, route `/dashboard/cms`, dan navigasi dashboard. Commit awal editor: `530521904923f861cb1deac8ab203e414ac1fa18`; follow-up untuk mencegah FAQ diedit sebelum SiteConfiguration provisioning: `06732af0f13cb2a1e6db1c1be2b8889871b03337`. | CI run #3646 SUCCESS pada head sebelumnya `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; follow-up terbaru belum diverifikasi CI. Pengujian penerimaan browser dan deployment tetap belum dibuktikan. |
 | FAQ | DIIMPLEMENTASIKAN PADA PR — RUNTIME BELUM DIVERIFIKASI | UI membaca dan mengubah FAQ melalui endpoint admin yang tersedia; snapshot SiteConfiguration menangkap FAQ aktif dari sumber database. Akses editor FAQ dikunci sampai SiteConfiguration terdeteksi sudah diprovisikan agar tidak membuat konflik dengan provisioning satu kali. | Tidak ada FAQ yang diubah atau dipublikasikan pada environment klien oleh pekerjaan ini; pengujian penerimaan melalui browser belum dilakukan. |
-| Halaman FAQ dan kebijakan | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI mengedit draft halaman FAQ, Refund, Terms, dan Privacy; save draft, publish, serta unpublish menggunakan API yang sudah tersedia. Publish halaman mengikuti MFA step-up. | Tidak ada halaman yang diterbitkan. Placeholder tanggal publikasi, nomor resmi, dan email resmi tetap harus diganti sebelum kebijakan dapat dipublikasikan. |
-| Starter CMS provisioning | UI AVAILABLE ON PR — NOT EXECUTED | Tombol provisioning eksplisit memanggil endpoint satu kali yang sudah tersedia; hasil provisioning tetap DRAFT. | Tidak menjalankan provisioning, tidak membuat akun Owner, tidak melakukan publikasi, dan tidak mengubah data deployment. |
-| Dashboard routing | MERGED ON MAIN — CI VERIFIED | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 merged; post-merge CI #3649 SUCCESS pada main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`. Pengujian penerimaan browser dan deployment tetap belum dibuktikan. |
+| Halaman FAQ dan kebijakan | DIIMPLEMENTASIKAN PADA PR — RUNTIME BELUM DIVERIFIKASI | UI mengedit draft halaman FAQ, Refund, Terms, dan Privacy; save draft, publish, serta unpublish menggunakan API yang sudah tersedia. Publish halaman mengikuti MFA step-up. | Tidak ada halaman yang diterbitkan. Placeholder tanggal publikasi, nomor resmi, dan email resmi tetap harus diganti sebelum kebijakan dapat dipublikasikan. |
+| Penyiapan awal CMS | UI TERSEDIA PADA PR — BELUM DIJALANKAN | Tombol provisioning eksplisit memanggil endpoint satu kali yang sudah tersedia; hasil provisioning tetap DRAFT. | Tidak menjalankan provisioning, tidak membuat akun Owner, tidak melakukan publikasi, dan tidak mengubah data deployment. |
+| Navigasi Dashboard | DIGABUNGKAN KE MAIN — CI TERVERIFIKASI | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 merged; post-merge CI #3649 SUCCESS pada main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`. Pengujian penerimaan browser dan deployment tetap belum dibuktikan. |
 
 
 ### Penyelarasan lengkap dokumen/kode sumber V1 — 2026-12-20
@@ -369,19 +369,19 @@ Audit awal dilakukan terhadap main SHA 9d0e41ab3ba1a724f4871997515b41229d096983 
 
 **Keputusan yang direkonsiliasi pada branch audit ini:**
 - Harga paket adalah harga dasar per peserta; Meeting Point merupakan biaya tambahan per peserta; Add-on opsional dengan unit PER_PARTICIPANT, PER_BOOKING, PER_UNIT, atau PER_GUIDE dan aturan quantity sesuai Business Rules.
-- Private Trip katalog publik dapat dipesan langsung mulai satu peserta dengan tier harga per peserta yang dikonfigurasi Admin; permintaan tujuan khusus di luar katalog ditangani NUN di luar sistem V1. PrivateTripRequest/Offer adalah warisan/ditunda.
-- BookingPriceSnapshot immutable menjadi sumber komersial PaymentObligation. PaymentAttempt terpisah untuk setiap upaya Midtrans Snap; PaymentTransaction hanya mencatat dana yang berhasil diverifikasi. Webhook wajib signature-verified/idempoten, dan Get Status dipakai untuk rekonsiliasi.
-- Keputusan Payment sudah didokumentasikan pada Business Rules, Domain Model, Database Schema, API Contracts, Runtime Operations, dan Testing. Tidak ada klaim bahwa runtime PaymentAttempt/Midtrans sudah diimplementasikan.
+- Private Trip katalog publik dapat dipesan langsung mulai satu peserta dengan tier harga per peserta yang dikonfigurasi Admin; permintaan tujuan khusus di luar katalog ditangani NUN di luar sistem V1. PrivateTripRequest/Offer merupakan fitur warisan/ditunda.
+- BookingPriceSnapshot yang tidak dapat diubah menjadi sumber nilai komersial PaymentObligation. Setiap upaya Midtrans Snap memiliki PaymentAttempt terpisah; PaymentTransaction hanya mencatat dana yang berhasil diverifikasi. Webhook wajib diverifikasi tanda tangannya dan idempoten; Get Status digunakan untuk rekonsiliasi.
+- Keputusan Payment sudah didokumentasikan pada BusinessRules, DomainModel, DatabaseSchema, APIContracts, RuntimeOperations, dan TestingAndRelease. Tidak ada klaim bahwa runtime PaymentAttempt/Midtrans telah diimplementasikan.
 
 **Temuan implementasi awal:**
-- API Catalog hanya mengelola Destination dan ExperienceCategory; TravelProduct lifecycle, PricePackage, MeetingPoint, Add-on, kalkulator penawaran harga, Booking checkout, core Payment, dan Scheduling runtime belum ditemukan sebagai modul backend.
-- Schema memiliki sebagian besar persistence Booking/Pricing/Payment, tetapi beberapa bagian tidak sesuai keputusan: Private Trip tier/Booking relation, Add-on eligibility package/Departure, nullable Meeting Point amount, legacy DepartureMeetingPoint price_adjustment, dan belum adanya PaymentAttempt.
-- Frontend CMS FAQ/Policy dan Destination/ExperienceCategory UI terhubung; halaman katalog/package masih memakai mock/empty adapters dan Booking checkout belum terintegrasi.
+- API Catalog hanya mengelola Destination dan ExperienceCategory; siklus hidup TravelProduct, PricePackage, MeetingPoint, Add-on, kalkulator penawaran harga, checkout Booking, inti Payment, dan runtime Scheduling belum ditemukan sebagai modul backend.
+- Skema memiliki sebagian besar penyimpanan Booking/Pricing/Payment, tetapi beberapa bagian belum sesuai keputusan: relasi tier Private Trip/Booking, kelayakan Add-on berdasarkan paket/Departure, nilai Meeting Point yang masih nullable, `DepartureMeetingPoint.price_adjustment` warisan, serta belum adanya PaymentAttempt.
+- UI frontend CMS FAQ/Policy dan Destination/ExperienceCategory sudah terhubung; halaman katalog/package masih menggunakan mock/adapter kosong dan checkout Booking belum terintegrasi.
 - PR #164 sudah merged; CI #3687 SUCCESS dan post-merge CI run 50595952073 SUCCESS pada main SHA 9d0e41ab3ba1a724f4871997515b41229d096983.
 - PR #162 tetap Draft/tidak di-merge; Private Trip decision diambil selektif, bukan merge PR secara keseluruhan.
-- Security branch fix/audit-security-docs memiliki CI SUCCESS pada head 9a134f7a79477e941fcdb6bbdcdb3496b8c70665, tetapi masih diverged 20 ahead/3 behind dari main dan belum di-merge. Wajib review/reconcile sebelum merge.
+- Branch keamanan fix/audit-security-docs memiliki CI SUCCESS pada head 9a134f7a79477e941fcdb6bbdcdb3496b8c70665, tetapi masih berbeda 20 commit lebih maju dan 3 commit tertinggal dari main serta belum digabungkan. Wajib ditinjau dan diselaraskan sebelum penggabungan.
 
-**Prioritas penyelesaian setelah audit docs:** security fixes dan route coverage; Catalog/TravelProduct; Pricing schema + runtime; MeetingPoint/Itinerary; Departure/Capacity; Booking/Participant + immutable snapshot; PaymentAttempt/Midtrans; Refund/Finance UI; public/admin integration; environment acceptance/release. Status final tetap dicatat pada tracker §3 dengan exact evidence.
+**Prioritas penyelesaian setelah audit dokumentasi:** perbaikan keamanan dan cakupan route; Catalog/TravelProduct; skema + runtime Pricing; MeetingPoint/Itinerary; Departure/Capacity; Booking/Participant + snapshot yang tidak dapat diubah; PaymentAttempt/Midtrans; UI Refund/Finance; integrasi publik/Admin; penerimaan lingkungan/rilis. Status akhir tetap dicatat pada tracker §3 beserta bukti yang tepat.
 
 ### Audit mendalam Catalog dan TravelProduct — 2026-12-20
 
@@ -390,40 +390,40 @@ Audit dilakukan pada main `b51e574621fdcf4409fbfb18a69997c66658dd65` setelah PR 
 **Backend yang benar-benar tersedia:**
 - `apps/api/src/modules/catalog/catalog.module.ts` mendaftarkan `CatalogSourceController`, `CatalogMediaController`, dan `CatalogSourceService`.
 - `CatalogSourceController` hanya memiliki `GET/POST/PUT /admin/catalog/destinations` serta `GET/POST/PUT /admin/catalog/experience-categories`. Tidak ada delete endpoint; lifecycle source menggunakan status ACTIVE/INACTIVE/ARCHIVED.
-- `CatalogSourceService` melakukan filter/pagination terparameterisasi, validasi slug/text, create dengan Idempotency-Key + response snapshot + AuditEvent dalam transaksi, serta update memakai `expectedUpdatedAt` untuk optimistic concurrency. Ini adalah source CRUD yang tersedia, bukan TravelProduct CRUD.
-- `CatalogMediaController` menyediakan listing/detail/upload-intent/complete/rescan/make-public untuk media katalog. Ini mengelola media library; belum ada command untuk mengaitkan media ke revision TravelProduct atau mempublikasikan produk.
+- `CatalogSourceService` melakukan penyaringan/penomoran halaman dengan parameter, validasi slug/teks, pembuatan data dengan Idempotency-Key + snapshot respons + AuditEvent dalam satu transaksi, serta pembaruan menggunakan `expectedUpdatedAt` untuk kendali konkurensi optimistis. Ini adalah CRUD data sumber yang tersedia, bukan CRUD TravelProduct.
+- `CatalogMediaController` menyediakan daftar/rincian/upload-intent/complete/rescan/make-public untuk media katalog. Fitur ini mengelola pustaka media; belum ada perintah untuk mengaitkan media dengan revisi TravelProduct atau menerbitkan produk.
 - `20261220110000_catalog_source_permissions` hanya memberi permission `catalog.destination.*` dan `catalog.experience_category.*` kepada OWNER/ADMIN. Permission media katalog terpisah dan tidak membuktikan permission TravelProduct management.
 
 **Frontend yang benar-benar tersedia:**
 - `apps/web/src/app/(dashboard)/dashboard/[section]/page.tsx` menghubungkan section destinations ke `CatalogSourceManagementView` hanya pada API mode. Section packages pada API mode tetap `DashboardPreviewTable` kosong.
 - `apps/web/src/modules/catalog/catalog-source-management-view.tsx` memakai API Admin Destination/ExperienceCategory. `apps/web/src/modules/destinations/api.ts` dan `apps/web/src/modules/packages/api.ts` mengembalikan collection kosong; operasi write package/destination yang belum didukung melempar `BackendContractUnavailableError`.
-- `apps/web/src/lib/data-provider.ts` memilih adapter API atau mock. Mock Destination/Package menyimpan record di browser `localStorage`; ini bukan persistence backend dan tidak boleh dianggap data katalog produksi.
-- Public Destination/Package pages membaca repository tersebut. Pada API mode, katalog akan empty-state sampai public projection API tersedia.
+- `apps/web/src/lib/data-provider.ts` memilih adapter API atau mock. Mock Destination/Package menyimpan data di `localStorage` browser; ini bukan penyimpanan backend dan tidak boleh dianggap sebagai data katalog produksi.
+- Halaman publik Destination/Package membaca repository tersebut. Dalam mode API, katalog akan menampilkan keadaan kosong sampai API proyeksi publik tersedia.
 - Halaman `/packages/private-trip` masih menampilkan helper konsultasi custom yang mengarahkan ke `/private-trip/request`; form tersebut hanya merangkai pesan WhatsApp di browser dan tidak membuat PrivateTripRequest atau Booking backend. Perlakukan sebagai helper kontak, bukan Request/Offer workflow V1.
 
-**Persistence yang tersedia dan gap schema:**
+**Penyimpanan yang tersedia dan kesenjangan skema:**
 - Prisma memiliki `Destination`, `ExperienceCategory`, `TravelProduct`, `TravelProductRevision`, relasi ProductDestination/ProductExperience/ProductMedia, ProductFacility/Requirement/SafetyNotice, dan `TravelProductRevisionMedia`. DB juga memiliki unique lower-case slug, satu draft revision per product, status/participation CHECK, revision-pointer CHECK + deferred pointer guard, published-revision immutability (PUBLISHED hanya dapat menjadi SUPERSEDED tanpa mengubah content), media-link draft-only, dan CLEAN+PUBLIC media check saat publish. Guard ini membuktikan sebagian integrity lifecycle di database, bukan API/use case Admin atau public projection. `ProductMedia` dan `TravelProductRevisionMedia` sama-sama tersedia; peran/source-of-truth keduanya perlu ditegaskan sebelum runtime.
-- `PricePackage` memiliki UNIQUE `(travel_product_id, code)`, sehingga satu produk hanya dapat memiliki satu row untuk kode A/B/C; ini belum mendukung beberapa tier harga untuk satu kode paket Private Trip berdasarkan participantCount.
+- `PricePackage` memiliki UNIQUE `(travel_product_id, code)`, sehingga satu produk hanya dapat memiliki satu baris untuk kode A/B/C; struktur ini belum mendukung beberapa tier harga untuk satu kode paket Private Trip berdasarkan jumlah peserta.
 - `ProductAddOn` hanya mengikat Add-on ke TravelProduct dan quantity bounds; belum menyatakan eligibility terhadap PricePackage serta Departure.
-- `PackageMeetingPointPrice.amount` masih nullable; `DepartureMeetingPoint.price_adjustment` masih ada sebagai legacy adjustment. Keduanya harus direkonsiliasi melalui migration forward-only sebelum quote runtime.
-- `Departure.price_package_id` masih nullable dan relasi Booking PRIVATE_TRIP masih terkait Offer pada baseline. Ini blocker terpisah dari TravelProduct CRUD.
+- `PackageMeetingPointPrice.amount` masih nullable; `DepartureMeetingPoint.price_adjustment` masih tersedia sebagai penyesuaian warisan. Keduanya harus diselaraskan melalui migration forward-only sebelum runtime penawaran harga dibuat.
+- `Departure.price_package_id` masih nullable dan relasi Booking PRIVATE_TRIP pada baseline masih terkait Offer. Ini merupakan penghambat terpisah dari CRUD TravelProduct.
 
-**Test/evidence dan readiness:**
+**Pengujian/bukti dan kesiapan:**
 - `catalog-source.service.spec.ts` menguji validasi slug/text/pagination/status/search, parameterized list query, dan empty update. `catalog_source_role_permissions_behavior.sql` memverifikasi grant OWNER/ADMIN untuk empat permission Destination/ExperienceCategory dan memastikan grant tersebut tidak meluas ke Product media/Itinerary/Booking/Payment/Refund. `schema_catalog_assertions.sql` memeriksa katalog schema umum. Tidak ditemukan controller/HTTP test khusus seluruh route permission/CSRF, create idempotency replay/conflict, audit rollback, atau behavior TravelProduct lifecycle.
-- Catalog source Destination/ExperienceCategory dinilai IMPLEMENTED SOURCE dengan acceptance browser/deployment belum diverifikasi. TravelProduct lifecycle/public projection dinilai NOT READY. Pricing tetap NOT READY dan akan diaudit sebagai slice terpisah setelah kontrak Product siap.
-- Urutan implementasi yang direkomendasikan: (1) tetapkan kontrak TravelProduct draft/revision/publish/unpublish/archive dan public projection berdasarkan dokumen induk; (2) review schema/revision-media association dan permissions; (3) implementasikan satu slice backend Catalog Product beserta tests; (4) sambungkan UI Admin dan public projection; (5) baru lanjut Pricing/Meeting Point/Add-on. Jangan membangun ulang Destination/ExperienceCategory API dan jangan memulai Pricing calculator sebelum schema/eligibility disetujui.
+- Data sumber Catalog Destination/ExperienceCategory dinilai TELAH DIIMPLEMENTASIKAN pada kode sumber, tetapi penerimaan melalui browser/pemasangan belum diverifikasi. Siklus hidup/proyeksi publik TravelProduct dinilai BELUM SIAP. Pricing tetap BELUM SIAP dan akan diaudit sebagai bagian terpisah setelah kontrak Product siap.
+- Urutan implementasi yang disarankan: (1) tetapkan kontrak draf/revisi/publikasi/pembatalan publikasi/arsip TravelProduct dan proyeksi publik berdasarkan dokumen induk; (2) tinjau skema/asosiasi media revisi dan permission; (3) implementasikan satu bagian backend Catalog Product beserta pengujiannya; (4) hubungkan UI Admin dan proyeksi publik; (5) lanjutkan Pricing/Meeting Point/Add-on. Jangan membangun ulang API Destination/ExperienceCategory dan jangan memulai kalkulator Pricing sebelum skema/kelayakannya disetujui.
 ### Audit mendalam Pricing, Meeting Point, dan Add-on — 2026-12-20
 
 Audit source dilakukan pada main `d8bc88a312b393ea641e3636fdd3dde061f7c56b`; post-merge CI #50600657019 SUCCESS. Tidak ditemukan `PricingModule`, Pricing controller/service, MeetingPoint controller/service, quote endpoint, atau calculator runtime pada `apps/api/src/modules`.
 
 **Frontend:**
 - Dashboard API mode masih menampilkan Package sebagai `DashboardPreviewTable` kosong. Public Package/Destination repositories memakai empty API adapters; mode mock menyimpan data browser melalui `localStorage`. Belum ada Admin Package/Pricing/MeetingPoint/Add-on workflow yang tersambung ke backend.
-- `PriceCalculation` hanya merupakan kalkulasi sementara menurut Domain Model; tidak ada tabel `price_quotes` generik. Pertahankan kalkulasi di memori dan snapshot transaksi, jangan menambah quote persistence tanpa kebutuhan nyata.
+- `PriceCalculation` hanya merupakan kalkulasi sementara menurut DomainModel; tidak ada tabel `price_quotes` generik. Pertahankan kalkulasi di memori dan snapshot transaksi; jangan menambah penyimpanan penawaran harga tanpa kebutuhan nyata.
 
 **PricePackage:**
 - `PricePackage` menyimpan product, code A/B/C, pricing_mode, pricing_unit, min/max participants, base_amount, currency, public/active, dan validity. CHECK tersedia untuk code A/B/C, min/max participants, base_amount >= 0, dan valid period.
 - UNIQUE `(travel_product_id, code)` berarti satu produk hanya dapat memiliki satu row per kode A/B/C. Ini tidak mendukung beberapa tier participantCount untuk kode paket Private Trip yang sama; perlu tier relation atau model schema lain yang disetujui.
-- `pricing_mode` dan `pricing_unit` masih VARCHAR tanpa allowlist CHECK yang ditemukan. Backend harus membatasi nilai sesuai kontrak harga per peserta V1; schema target perlu menegakkan allowlist bila disetujui.
+- `pricing_mode` dan `pricing_unit` masih VARCHAR tanpa CHECK daftar izin yang ditemukan. Backend harus membatasi nilainya sesuai kontrak harga per peserta V1; skema target perlu menegakkan daftar izin jika disetujui.
 
 **Meeting Point dan Departure mapping:**
 - `MeetingPoint` persistence memiliki code/name/address/coordinates/map/instructions/is_active; coordinate pair/range CHECK tersedia. Tidak ada CRUD runtime.
@@ -434,17 +434,17 @@ Audit source dilakukan pada main `d8bc88a312b393ea641e3636fdd3dde061f7c56b`; pos
 **Add-on:**
 - `AddOn` menyimpan pricing_unit/base_amount/currency/is_active. DB CHECK hanya memastikan base_amount >= 0; allowlist pricing_unit PER_PARTICIPANT, PER_BOOKING, PER_UNIT, PER_GUIDE belum ditegakkan oleh DB constraint.
 - `ProductAddOn` hanya mengikat Add-on ke TravelProduct; quantity min/max dan price_override >= 0 sudah memiliki CHECK. Belum ada mapping eligibility untuk PricePackage dan Departure seperti kontrak bisnis yang disetujui.
-- `BookingAddOn` menyimpan description_snapshot, quantity, unit_amount, line_total, currency, tetapi tidak memiliki typed pricing_unit snapshot atau UNIQUE `(booking_id, add_on_id)`. Snapshot JSON/lines harus menjadi sumber historis yang immutable; runtime perlu menyimpan unit dan aturan harga yang dipakai, bukan membaca ulang konfigurasi AddOn saat menampilkan Booking lama.
+- `BookingAddOn` menyimpan description_snapshot, quantity, unit_amount, line_total, dan currency, tetapi belum memiliki snapshot `pricing_unit` bertipe atau UNIQUE `(booking_id, add_on_id)`. Snapshot JSON/baris harus menjadi sumber riwayat yang tidak dapat diubah; runtime perlu menyimpan satuan dan aturan harga yang digunakan, bukan membaca ulang konfigurasi AddOn saat menampilkan Booking lama.
 
 **BookingPriceSnapshot dan bukti immutability:**
-- `BookingPriceSnapshot` header memiliki trigger append-only di migration integrity; `BookingPriceSnapshotLine` memiliki trigger append-only pada M3A. Snapshot lines juga memiliki allocation_scope guard dan composite FK participant/booking. Jadi DB guard header+lines memang sudah tersedia; gap-nya adalah belum ada Booking runtime yang membuat snapshot dan belum ada end-to-end test yang membuktikan seluruh komponen harga masuk dengan benar.
-- Header menyimpan currency; lines menyimpan line_type/source_reference/description/quantity/unit_amount/line_total. Pricing unit harus ikut dibekukan dalam `snapshot_data`; format/schema version snapshot perlu ditetapkan dan divalidasi runtime karena belum ada typed unit column pada snapshot line/BookingAddOn.
+- Header `BookingPriceSnapshot` memiliki trigger append-only pada migration integrity; `BookingPriceSnapshotLine` memiliki trigger append-only pada M3A. Baris snapshot juga memiliki penjagaan allocation_scope dan composite FK participant/booking. Jadi penjagaan basis data untuk header dan baris sudah tersedia; kesenjangannya adalah belum ada runtime Booking yang membuat snapshot dan belum ada pengujian menyeluruh yang membuktikan seluruh komponen harga tercatat dengan benar.
+- Header menyimpan currency; baris menyimpan line_type/source_reference/description/quantity/unit_amount/line_total. Satuan harga harus ikut dibekukan dalam `snapshot_data`; format/versi skema snapshot perlu ditetapkan dan divalidasi oleh runtime karena belum ada kolom satuan bertipe pada baris snapshot/BookingAddOn.
 - `BookingPriceSnapshot.tax_total` default 0. V1 tidak menghitung PPN/pajak; Owner menangani kewajiban pajak di luar sistem. Runtime V1 tidak boleh mengisi tax_total melalui tax engine.
 
 **Readiness dan urutan:**
-- Pricing, MeetingPoint, dan Add-on runtime dinilai NOT READY. Persistence ada, tetapi schema compatibility belum cocok sepenuhnya dengan keputusan V1 dan tidak ada API/quote runtime.
-- Sebelum migration: tetapkan tier Private Trip; semantics NULL/0 MeetingPoint; mapping Departure/MeetingPoint/PricePackage; Add-on eligibility product/package/Departure; allowlist pricing_unit; dan bentuk snapshot Add-on yang immutable. Lakukan populated-data preflight dan backfill terkontrol; jangan mengubah nominal historis otomatis.
-- Setelah kontrak/schema disetujui: implementasikan Admin CRUD + in-memory quote calculation + compatibility/quantity validation + BookingPriceSnapshot persistence dalam transaksi, lalu tests untuk harga paket, biaya Meeting Point per peserta, zero fee, Add-on optionality/unit/quantity, dan immutable snapshot. Tidak perlu generic quote table, cost calculator, tax engine, worker, atau inventory subsystem.
+- Runtime Pricing, MeetingPoint, dan Add-on dinilai BELUM SIAP. Penyimpanan sudah tersedia, tetapi kesesuaian skema belum sepenuhnya mengikuti keputusan V1 dan API/runtime penawaran harga belum tersedia.
+- Sebelum migration: tetapkan tier Private Trip; makna NULL/0 MeetingPoint; pemetaan Departure/MeetingPoint/PricePackage; kelayakan Add-on berdasarkan product/package/Departure; daftar izin pricing_unit; dan bentuk snapshot Add-on yang tidak dapat diubah. Lakukan pemeriksaan awal data yang sudah terisi dan pengisian balik secara terkendali; jangan mengubah nominal historis secara otomatis.
+- Setelah kontrak/skema disetujui: implementasikan CRUD Admin + perhitungan penawaran harga di memori + validasi kesesuaian/jumlah + penyimpanan BookingPriceSnapshot dalam satu transaksi. Tambahkan pengujian untuk harga paket, biaya Meeting Point per peserta, biaya nol, pilihan/unit/jumlah Add-on, dan snapshot yang tidak dapat diubah. Tidak diperlukan tabel penawaran harga generik, kalkulator biaya operasional, mesin pajak, worker, atau subsistem inventaris.
 ### Audit mendalam Departure, Itinerary, dan Capacity — 2026-12-20
 
 Audit dilakukan pada main `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged. PR #167 CI pada head persis #50601336383 SUCCESS; CI main setelah penggabungan #50601583236 masih IN_PROGRESS saat audit ini dicatat.
@@ -1869,3 +1869,10 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - Menerjemahkan uraian berbahasa Inggris dan campuran yang ditemukan pada persetujuan Owner, kontrak SiteConfiguration, alur revisi/publikasi, integrasi FAQ/kebijakan, penyiapan awal CMS, serta status tabel Admin CMS.
 - Nama kode, endpoint, field, enum, permission, class, file, istilah teknis yang diperlukan, SHA commit, dan bukti CI dipertahankan agar tetap akurat.
 - Pemeriksaan bahasa dokumen tracker masih berlangsung; bagian historis lain dan seluruh dokumen induk D1–D10 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 17 (21 Desember 2026)
+
+- Melanjutkan audit bahasa pada riwayat pemeriksaan katalog, TravelProduct, Pricing, Meeting Point, dan Add-on di tracker.
+- Memperjelas istilah status kesiapan serta menerjemahkan uraian teknis yang sebelumnya masih bercampur bahasa Inggris, tanpa mengubah temuan, keputusan, atau batas bukti.
+- Audit bahasa tracker masih berlangsung. Riwayat audit Scheduling, Booking, Payment, Refund, Finance, serta pemeriksaan akhir D1–D10 masih perlu ditinjau.
