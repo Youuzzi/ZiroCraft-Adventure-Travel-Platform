@@ -2739,3 +2739,14 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - PostgreSQL migration/schema assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh test workspace lulus.
 - D4/D5/D8/D10 kini konsisten bahwa Private Trip katalog V1 menggunakan PricePackage + Departure package-specific MeetingPoint/itinerary mapping; PrivateTripOffer tetap legacy/deferred.
 - CI ini membuktikan perubahan source dan dokumen pada head tersebut. CI #4274 (run ID `50908349159`) juga **SUCCESS** pada exact head tracker `ed710e3cd4c7f7cf86b2ad6216e8a2f0a74c1f81`.
+
+
+### 9.48 — Public Departure availability (implementasi awal)
+
+- Menambahkan `GET /public/departures` dan `GET /public/departures/{id}` tanpa autentikasi, dengan `Cache-Control: no-store`.
+- Query hanya menampilkan Departure PUBLISHED yang TravelProduct-nya PUBLISHED, booking window sedang terbuka menurut waktu PostgreSQL, jadwal masih di masa depan, dan kapasitas tersedia.
+- Package, MeetingPoint, dan ItineraryVariant harus aktif/eligible dan tercantum pada published TravelProductRevision yang sama. Mapping tanpa itinerary aktif tidak ditampilkan sebagai opsi Booking.
+- Respons mengelompokkan opsi MeetingPoint per PricePackage, mengembalikan kapasitas tersedia yang indikatif, serta tidak membaca atau mengekspos Booking/participant PII/allocation rows.
+- Query filters travelProductId, packageId, from, to divalidasi sebelum akses database; hasil dibatasi 200 Departure.
+- Unit tests ditambahkan untuk query gates, published snapshot isolation, safe projection, dan filter validation. PostgreSQL integration, HTTP route tests, concurrent Booking/capacity revalidation, dan browser acceptance tetap terbuka.
+- CI exact-head wajib dijalankan; slice ini belum dinyatakan selesai.
