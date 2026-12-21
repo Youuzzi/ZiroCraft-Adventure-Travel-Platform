@@ -107,6 +107,7 @@ export class CatalogPricingService {
         if (!rows[0]) throw new ConflictException({ code: 'MEETING_POINT_CREATE_FAILED' });
         const result = this.meetingPointProjection(rows[0]);
         await this.refreshMeetingPointDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
+        
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_CREATED',
           entityType: 'MEETING_POINT', entityId: id, outcome: 'SUCCESS',
@@ -146,6 +147,7 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.meetingPointProjection(rows[0]);
+        await this.refreshMeetingPointDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_UPDATED',
           entityType: 'MEETING_POINT', entityId: id, outcome: 'SUCCESS',
@@ -269,6 +271,7 @@ export class CatalogPricingService {
         if (!rows[0]) throw new ConflictException({ code: 'ADD_ON_CREATE_FAILED' });
         const result = this.addOnProjection(rows[0]);
         await this.refreshAddOnDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
+        
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_CREATED',
           entityType: 'ADD_ON', entityId: id, outcome: 'SUCCESS',
@@ -307,6 +310,7 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.addOnProjection(rows[0]);
+        await this.refreshAddOnDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_UPDATED',
           entityType: 'ADD_ON', entityId: id, outcome: 'SUCCESS',
