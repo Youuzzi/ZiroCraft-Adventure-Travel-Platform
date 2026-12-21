@@ -11,7 +11,7 @@ import type {
 
 type PricingExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 
-type PackageRow = { id: string; travel_product_id: string; currency: string };
+type PackageRow = { id: string; travel_product_id: string; currency: string; updated_at: string };
 type ProductRow = { id: string; status: string };
 type PackageSummaryRow = {
   id: string; travel_product_id: string; code: string; name: string; description: string | null;
@@ -857,7 +857,8 @@ export class CatalogPricingService {
 
   private async requirePackage(tx: PricingExecutor, packageId: string, lock = false): Promise<PackageRow> {
     const rows = await tx.$queryRawUnsafe<PackageRow[]>(
-      `SELECT id, travel_product_id, trim(currency) AS currency
+      `SELECT id, travel_product_id, trim(currency) AS currency,
+              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
        FROM price_packages WHERE id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
       packageId,
     );
