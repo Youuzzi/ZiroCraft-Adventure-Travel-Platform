@@ -1705,14 +1705,14 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 
 ### 18.3 Gerbang rilis keamanan dan privasi
 
-- CSRF synchronizer-token enforcement is route-level. Origin/CORS middleware alone is not a substitute.
-- Every cookie-authenticated mutation must have a tested CSRF guard; every privileged/sensitive action must have authorization, cakupan sumber daya, audit, and step-up where required.
+- Penegakan CSRF synchronizer-token wajib dilakukan pada setiap route. Middleware Origin/CORS saja bukan penggantinya.
+- Setiap mutasi yang menggunakan autentikasi cookie wajib memiliki CSRF guard yang telah diuji; setiap tindakan istimewa/sensitif wajib memiliki otorisasi, pemeriksaan cakupan sumber daya, audit, dan step-up bila diwajibkan.
 - Inventory cookie-authenticated mutation wajib mencakup CrewProfile, CrewRoster, ExpenseVoid, FinanceAdjustment, PaymentException, dan seluruh controller mutasi lain yang masuk scope. Setiap route wajib memakai synchronizer-token `CsrfGuard` serta positive/negative route-level tests sebelum workflow Admin terkait diaktifkan. Origin middleware adalah mitigasi cross-origin, bukan pengganti CSRF token.
 - NIK pada NUN V1 hanya diinput sebagai teks, dienkripsi sebelum disimpan, ditampilkan secara tersamarkan, tidak dimasukkan ke log/analytics/tracing/error payload, dan tidak pernah digunakan sebagai identifier publik atau kunci pencarian.
-- WNI-only and minimum age are installation/business policy, not universal Core schema constraints.
+- Ketentuan khusus WNI dan batas usia minimum merupakan kebijakan instalasi/bisnis, bukan constraint skema Core yang berlaku universal.
 - RestrictedEvidence terpisah dari MediaAsset. NUN V1 tidak mengaktifkan unggahan KTP atau menjadikan evidence identitas sebagai prasyarat checkout.
 - Retention/Legal Hold menerapkan prinsip menolak tindakan jika pemeriksaan gagal. Retensi generik destruktif atau arsip Finance tidak boleh diaktifkan tanpa policy yang disetujui, durasi/dasar hukum eksplisit, assignment/provenance, pemeriksaan hold, dan pemulihan yang telah diuji.
-- Trusted proxy, canonical Host/Origin, CORS allowlist, cookie domain, session secret, encryption keys, and provider credentials must be deployment-configured and tested per client.
+- Trusted proxy, Host/Origin kanonis, daftar izin CORS, domain cookie, session secret, encryption key, dan kredensial penyedia wajib dikonfigurasi serta diuji pada setiap pemasangan klien.
 
 ### 18.4 Dependency dan urutan implementasi
 
