@@ -2194,3 +2194,14 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Audit lanjutan Pricing menemukan mutation path yang masih perlu dihubungkan ke coordinator: perubahan master MeetingPoint/AddOn, package dan package tiers, inclusions/exclusions, package–MeetingPoint prices, product AddOns, serta eligibility AddOn. Setiap jalur perlu menyelesaikan affected-product mapping dan refresh di transaksi yang sama; idempotency replay tidak boleh membuat revision baru.
 - Belum ada perubahan runtime Pricing pada entri ini. Implementasi akan dilakukan per kelompok jalur dengan unit/integration test yang membuktikan affected-product mapping, atomic rollback, dan idempotency. Preview/Review/Publish tetap ditahan sampai coverage seluruh mutation path termasuk Itinerary dan Media terverifikasi.
 - main tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.85 — Integrasi mutation path Pricing ke TravelProduct Revision Coordinator
+
+- Menghubungkan perubahan yang memengaruhi snapshot TravelProduct ke TravelProductRevisionCoordinator.refreshDrafts dalam transaksi sumber yang sama: perubahan master MeetingPoint dan AddOn; perubahan package; tier create/update/delete; penggantian inclusion/exclusion; harga package–MeetingPoint; ProductAddOn; serta eligibility AddOn.
+- Perubahan master MeetingPoint memetakan seluruh produk melalui package_meeting_point_prices dan price_packages; perubahan master AddOn memetakan seluruh produk melalui product_add_ons. Coordinator menerima daftar produk hasil deduplikasi query dan mengunci dalam urutan UUID deterministik.
+- Mutasi package/tier dan relasi turunannya me-refresh produk pemilik package; ProductAddOn/eligibility me-refresh produk yang bersangkutan. Penghapusan tier kini juga mengunci package sebelum mutasi agar identitas produk induk stabil.
+- Jalur create master MeetingPoint/AddOn tidak membuat revision karena master baru belum memiliki relasi produk. Idempotency replay pada create package/tier dan replacement inclusion/exclusion tetap mengembalikan response snapshot sebelum pemanggilan refresh, sehingga replay tidak menggandakan revision.
+- Dependency coordinator dibuat opsional pada constructor agar unit test service lama tetap dapat membuat instance tanpa mengubah fixture yang tidak menguji lifecycle revision; NestJS CatalogModule tetap menyediakan coordinator sebagai provider runtime. Perlu test eksplisit yang membuktikan injection dan refresh multi-produk pada jalur master.
+- Status validasi: perubahan runtime Pricing sudah dikomit; CI untuk exact head setelah pembaruan tracker masih menunggu. Unit/integration test khusus rollback multi-produk, concurrency, idempotency replay, dan lock order belum ditambahkan dalam batch ini. Jalur Itinerary dan product-media association juga masih perlu ditelusuri dan diintegrasikan.
+- Preview/Review/Publish tetap ditahan. main tidak diubah; PR #177 tetap OPEN/DRAFT.
