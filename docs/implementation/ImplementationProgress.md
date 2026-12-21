@@ -1541,3 +1541,11 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Pemeriksaan ulang file `crew_role_permissions_behavior.sql` menemukan nama variabel PL/pgSQL berpotensi ambigu dengan kolom `permission_id`. Variabel diganti menjadi `v_permission_id` dan seluruh pembandingan diperiksa ulang.
 - Koreksi test: `238e0b8ccbec6852149b987eb8a624a8a924d025`.
 - CI exact-head tetap menjadi bukti wajib untuk migration dan behavior assertion Crew/Identity/Payment/Expense.
+
+
+### 8.45 Perbaikan typecheck CI pada unit test Expense — 2026-12-21
+
+- CI run #50774722537 untuk PR head `5aa9bcd890c3564d2fcc983fa1f41acb4da519d1` menyelesaikan migration PostgreSQL, seluruh assertion schema/behavior, lint, build API/database/web, dan runtime importer/backup checks. Tahap `rush typecheck` gagal pada satu error TS2379 di `expense-create.service.spec.ts`: test mengirim properti `description: undefined`, yang tidak sesuai `exactOptionalPropertyTypes`.
+- Kontrak tetap `description?: string`; tidak mengubah DTO maupun runtime contract. Test sekarang membentuk objek request dengan menghilangkan properti `description` melalui destructuring, sehingga benar-benar menguji field yang tidak dikirim.
+- Perubahan test: `618a26f5e037f76de1ba739b60b42e7f4c6b2e93`.
+- CI exact-head untuk perbaikan ini belum selesai/terdeteksi pada saat catatan ditulis. Tahap Rush tests sebelumnya dilewati karena typecheck gagal; harus dibuktikan ulang setelah typecheck lulus.
