@@ -1642,12 +1642,12 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 |---|---|---|
 | Baseline `main` dan PR #177 | Isolasi branch, main tidak diubah, PR tetap Draft | ☑ Selesai; PR tetap Draft |
 | CI TravelProduct dasar | List/create/detail/update draft dan audit event pada exact head sebelumnya | ☑ Selesai; CI #4002 SUCCESS pada `27530dad...` |
-| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi masuk; CI #4030 gagal pada delimiter penutup fungsi DB guard; diperbaiki pada `2f9f724...`, menunggu CI exact head baru |
+| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ☑ Selesai pada source; CI #4032 SUCCESS exact head `b10b070...` |
 | Preview privat full-page | Endpoint preview aman dan proyeksi yang sama dengan halaman publik | ☐ Belum selesai |
 | Snapshot builder Catalog | Bentuk snapshot dari seluruh relasi Catalog/Pricing/itinerary dalam transaksi publish | ☐ Belum selesai |
 | Media revision pinning | Validasi asset CATALOG_CONTENT/CLEAN/PUBLIC, attach ke revision, urutan dan alt/caption | ☐ Belum selesai |
 | Publish / unpublish TravelProduct | Gate bukti Review revision terbaru, validasi relasi/media, pointer atomik, cache invalidation, audit | ☐ Belum selesai |
-| PackageInclusion API | `PUT /admin/pricing/packages/{packageId}/inclusions`, validasi, concurrency, idempotency, audit | ☐ Belum selesai |
+| PackageInclusion API | Replacement daftar, validasi, optimistic concurrency parent, idempotency, audit | ◐ Endpoint dan validasi tersedia; perbaikan optimistic concurrency + kontrak D5 masuk, menunggu CI exact head |
 | Scheduling / Departure / Capacity | Mutasi Departure, kapasitas, hold/allocation/release/reschedule/cancellation | ☐ Belum selesai |
 | Booking / Participant / Checkout | Alur Booking atomik, peserta, immutable financial snapshot, capacity allocation dan access grant | ☐ Belum selesai |
 | Payment / Midtrans | Snap, PaymentAttempt, webhook signature, Get Status reconciliation dan ledger recognition | ☐ Belum selesai |
@@ -1696,3 +1696,12 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Migration diperbaiki dengan menutup fungsi menggunakan delimiter yang sama, yaitu `$review_guard$;`. Tidak ada perubahan aturan bisnis, skema, atau kontrak selain memperbaiki sintaks fungsi trigger yang sudah disetujui.
 - Commit perbaikan: `2f9f724f47ca681cd4c613e41b14aa0f7ec23555`.
 - CI #4030 tetap dicatat sebagai FAILURE dan tidak dihitung lulus. Validasi migrasi, seluruh assertion PostgreSQL, lint, build, typecheck, dan test harus diperiksa ulang pada exact PR head setelah perbaikan ini.
+
+
+### 8.56 Penyelarasan optimistic concurrency PackageInclusion — 2026-12-21
+
+- Audit ulang menunjukkan PackageInclusion API sebenarnya sudah tersedia pada `PUT /admin/pricing/packages/{packageId}/inclusions`, lengkap dengan validasi daftar, transaksi, idempotency response snapshot, dan AuditEvent. Status ☐ pada matriks sebelumnya tidak akurat untuk keberadaan endpoint; yang belum terpenuhi adalah optimistic concurrency yang diwajibkan D10.
+- Berbeda dari PackageExclusion, replacement PackageInclusion sebelumnya memperbarui `PricePackage.updatedAt` tanpa membandingkan versi yang dikirim editor. Dua editor dapat menimpa daftar terbaru tanpa menerima `REVISION_CONFLICT`.
+- DTO sekarang mewajibkan `expectedUpdatedAt` ISO 8601. Service membandingkan timestamp parent pada conditional UPDATE; bila parent tidak ada hasilnya 404, bila timestamp stale hasilnya 409. Request hash idempotency mencakup timestamp dan daftar item. Parent update, replacement item, AuditEvent, dan response snapshot tetap satu transaksi.
+- Kontrak D5 diperbarui agar identik dengan acceptance D10: `Idempotency-Key` + `expectedUpdatedAt`, response menyertakan `updatedAt`, stale edit ditolak, dan replay tidak membuat audit kedua.
+- Unit test memverifikasi conditional update memakai timestamp yang dikirim client. Validasi CI exact head setelah perubahan ini masih menunggu.
