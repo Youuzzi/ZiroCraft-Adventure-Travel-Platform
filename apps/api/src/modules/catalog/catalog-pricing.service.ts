@@ -106,7 +106,6 @@ export class CatalogPricingService {
         );
         if (!rows[0]) throw new ConflictException({ code: 'MEETING_POINT_CREATE_FAILED' });
         const result = this.meetingPointProjection(rows[0]);
-        await this.refreshMeetingPointDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_CREATED',
@@ -270,7 +269,6 @@ export class CatalogPricingService {
         );
         if (!rows[0]) throw new ConflictException({ code: 'ADD_ON_CREATE_FAILED' });
         const result = this.addOnProjection(rows[0]);
-        await this.refreshAddOnDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_CREATED',
@@ -645,6 +643,7 @@ export class CatalogPricingService {
       }
       persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
       const result = { packageId, updatedAt: parent[0].updated_at, items: persisted.map(row => this.packageExclusionProjection(row)) };
+      await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
       await this.refreshPackageDraft(executor, packageId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
