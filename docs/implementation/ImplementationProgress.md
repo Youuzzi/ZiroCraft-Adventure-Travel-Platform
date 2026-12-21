@@ -2832,3 +2832,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Menambahkan unit test cookie, CSRF capability, serta HTTP route boundary. Slice ini belum memiliki bukti PostgreSQL integration untuk persistence/idempotency/rollback dan belum melengkapi POST /public/bookings; karena itu modul Booking tetap partial / belum selesai.
 - D1–D10 dibandingkan ulang terhadap main; perbedaan yang ada merupakan keputusan/kontrak yang sudah diselaraskan pada branch, termasuk Private Trip katalog berbasis Departure dan PRIVATE_TRIP_BOOKING. Tidak ditemukan keputusan Owner baru yang memerlukan perubahan canonical docs.
 - Exact-head CI wajib dijalankan setelah seluruh perubahan source dan tracker pada commit ini.
+
+
+### 9.59 — Perbaikan hasil query advisory lock checkout context
+
+- CI #4286 gagal pada empat PostgreSQL integration tests karena Prisma tidak dapat mendeserialisasi return type PostgreSQL `void` dari `pg_advisory_xact_lock` ketika dipanggil melalui `$queryRawUnsafe`.
+- Query lock diperbaiki agar memproyeksikan hasil boolean (`IS NULL AS acquired`) yang didukung Prisma; lock tetap transaction-scoped dan urutan idempotency tetap sama.
+- Kegagalan terjadi sebelum operasi persistence context dijalankan; belum ada indikasi kegagalan schema, kapasitas, atau invariant checkout. Exact-head CI setelah perbaikan wajib dijalankan.
