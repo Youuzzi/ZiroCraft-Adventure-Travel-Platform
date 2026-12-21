@@ -2535,3 +2535,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - PostgreSQL integration test TravelProduct membuktikan Preview/Review/Publish/Unpublish/republish, pointer/review invalidation, serta penolakan Publish sampai media revision berstatus CLEAN, visibility PUBLIC, safe variants lengkap dan cocok dengan source object version/checksum, public-delivery latch kosong, serta tidak ada storage deletion reservation.
 - Fixture media yang memerlukan bypass trigger dilakukan hanya dalam transaksi test melalui pengaturan lokal; tidak ada perubahan runtime, schema, atau keputusan Owner.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Pematangan berikutnya berfokus pada pengujian PostgreSQL untuk konsistensi perubahan shared MeetingPoint/AddOn master terhadap seluruh TravelProduct terdampak, termasuk rollback, urutan lock, concurrency, dan idempotency.
+
+### 9.28 — PostgreSQL integration shared catalog master updates
+
+- Menambahkan fixture PostgreSQL untuk satu MeetingPoint dan satu AddOn yang masing-masing digunakan oleh dua TravelProduct melalui PackageMeetingPointPrice dan ProductAddOn.
+- Integration test menjalankan update MeetingPoint yang gagal saat snapshot produk kedua dibangun; memastikan perubahan master, pointer/revision kedua produk, dan audit event seluruhnya rollback.
+- Setelah rollback, test memvalidasi update master berhasil merefresh kedua produk, lalu menjalankan update MeetingPoint dan AddOn secara bersamaan terhadap himpunan produk yang sama. Test memeriksa metadata revision kedua produk, urutan nomor revision yang terserialisasi, satu current draft per produk, dan audit event yang tepat.
+- Idempotency request create Pricing tetap diuji terpisah pada test PostgreSQL yang sudah ada; endpoint update master tidak memiliki kontrak idempotency key dan tidak ditambahkan perilaku baru.
+- Validasi exact-head CI menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

@@ -19,6 +19,9 @@ const pricingKey = 'revision-integration-package-' + userId;
 const pricingScope = 'pricing.package.create:' + productA + ':' + userId;
 const lifecycleProductIds: string[] = [];
 const lifecycleMediaAssetIds: string[] = [];
+const masterMeetingPointId = randomUUID();
+const masterAddOnId = randomUUID();
+const masterPackageIds = productIds.map(() => randomUUID());
 const context = () => ({
   requestId: randomUUID(),
   sourceIp: '127.0.0.1',
@@ -90,6 +93,33 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         `;
       }
     });
+    await db.$executeRaw\`
+      INSERT INTO meeting_points (id,code,name,address,is_active)
+      VALUES (\${masterMeetingPointId}::uuid,\${'REV-' + userId.slice(0,8)},'Shared Meeting Point','Alamat fixture',TRUE)
+    \`;
+    await db.$executeRaw\`
+      INSERT INTO add_ons (id,code,name,pricing_unit,base_amount,currency,is_active)
+      VALUES (\${masterAddOnId}::uuid,\${'REV-ADD-' + userId.slice(0,8)},'Shared Add-on','PER_UNIT',10000,'IDR',TRUE)
+    \`;
+    for (let index = 0; index < productIds.length; index += 1) {
+      await db.$executeRaw\`
+        INSERT INTO price_packages (
+          id,travel_product_id,code,name,pricing_mode,pricing_unit,min_participants,
+          max_participants,base_amount,currency,valid_from,is_public,is_active
+        ) VALUES (
+          \${masterPackageIds[index]}::uuid,\${productIds[index]}::uuid,'A','Shared Master Fixture',
+          'TIERED','PER_PARTICIPANT',1,5,100000,'IDR',clock_timestamp(),TRUE,TRUE
+        )
+      \`;
+      await db.$executeRaw\`
+        INSERT INTO package_meeting_point_prices (price_package_id,meeting_point_id,amount,currency)
+        VALUES (\${masterPackageIds[index]}::uuid,\${masterMeetingPointId}::uuid,0,'IDR')
+      \`;
+      await db.$executeRaw\`
+        INSERT INTO product_add_ons (travel_product_id,add_on_id,is_available,min_quantity)
+        VALUES (\${productIds[index]}::uuid,\${masterAddOnId}::uuid,TRUE,0)
+      \`;
+    }
   });
 
   afterAll(async () => {
@@ -114,8 +144,15 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           WHERE entity_type='PRICE_PACKAGE'
             AND entity_id IN (SELECT id FROM price_packages WHERE travel_product_id=ANY(${productIds}::uuid[]))
         `;
-        await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope=${pricingScope}`;
-        await tx.$executeRaw`DELETE FROM price_packages WHERE travel_product_id=ANY(${productIds}::uuid[])`;
+        await tx.$executeRaw\`DELETE FROM audit_events WHERE entity_type IN ('MEETING_POINT','ADD_ON') AND entity_id IN (\${masterMeetingPointId}::uuid,\${masterAddOnId}::uuid)\`;
+        await tx.$executeRaw\`DELETE FROM package_meeting_point_prices WHERE price_package_id=ANY(\${masterPackageIds}::uuid[])\`;
+        await tx.$executeRaw\`DELETE FROM product_add_ons WHERE add_on_id=\${masterAddOnId}::uuid\`;
+        await tx.$executeRaw\`DELETE FROM price_package_tiers WHERE price_package_id=ANY(\${masterPackageIds}::uuid[])\`;
+        await tx.$executeRaw\`DELETE FROM price_packages WHERE id=ANY(\${masterPackageIds}::uuid[])\`;
+        await tx.$executeRaw\`DELETE FROM meeting_points WHERE id=\${masterMeetingPointId}::uuid\`;
+        await tx.$executeRaw\`DELETE FROM add_ons WHERE id=\${masterAddOnId}::uuid\`;
+        await tx.$executeRaw\`DELETE FROM idempotency_records WHERE scope=\${pricingScope}\`;
+        await tx.$executeRaw\`DELETE FROM price_packages WHERE travel_product_id=ANY(\${productIds}::uuid[])\`;
         await tx.$executeRaw`
           DELETE FROM travel_product_revisions
           WHERE travel_product_id = ANY(${productIds}::uuid[])
@@ -490,4 +527,107 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     `;
     expect(auditRows).toEqual([{ action: 'PRICING_PACKAGE_CREATED', count: 1 }]);
   });
+  it('refreshes every dependent product atomically for shared MeetingPoint and AddOn master updates', async () => {
+    const audit = new AuditService();
+    const pricing = new CatalogPricingService(db, audit, coordinator);
+    const pointBefore = (await db.$queryRaw<Array<{ updated_at: Date; name: string }>>\`
+      SELECT updated_at,name FROM meeting_points WHERE id=\${masterMeetingPointId}::uuid
+    \`)[0]!;
+    const revisionsBefore = await db.$queryRaw<Array<{
+      id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
+    }>>\`
+      SELECT p.id,p.current_draft_revision_id,count(r.id)::int AS revision_count,
+             count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count
+      FROM travel_products p JOIN travel_product_revisions r ON r.travel_product_id=p.id
+      WHERE p.id=ANY(\${productIds}::uuid[])
+      GROUP BY p.id,p.current_draft_revision_id ORDER BY p.id
+    \`;
+
+    buildCalls = 0;
+    failOnBuildCall = 2;
+    await expect(pricing.updateMeetingPoint(masterMeetingPointId, {
+      expectedUpdatedAt: pointBefore.updated_at.toISOString(),
+      name: 'Meeting Point rollback must not persist', address: 'Alamat fixture', isActive: true,
+    }, userId, context())).rejects.toThrow('integration builder failure');
+    failOnBuildCall = null;
+
+    const afterRollbackPoint = await db.$queryRaw<Array<{ name: string }>>\`
+      SELECT name FROM meeting_points WHERE id=\${masterMeetingPointId}::uuid
+    \`;
+    const afterRollbackProducts = await db.$queryRaw<Array<{
+      id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
+    }>>\`
+      SELECT p.id,p.current_draft_revision_id,count(r.id)::int AS revision_count,
+             count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count
+      FROM travel_products p JOIN travel_product_revisions r ON r.travel_product_id=p.id
+      WHERE p.id=ANY(\${productIds}::uuid[])
+      GROUP BY p.id,p.current_draft_revision_id ORDER BY p.id
+    \`;
+    expect(afterRollbackPoint[0]?.name).toBe('Shared Meeting Point');
+    expect(afterRollbackProducts).toEqual(revisionsBefore);
+    const rollbackAudit = await db.$queryRaw<Array<{ count: number }>>\`
+      SELECT count(*)::int AS count FROM audit_events
+      WHERE entity_type='MEETING_POINT' AND entity_id=\${masterMeetingPointId}::uuid
+        AND action='PRICING_MEETING_POINT_UPDATED'
+    \`;
+    expect(rollbackAudit[0]?.count).toBe(0);
+
+    const pointResult = await pricing.updateMeetingPoint(masterMeetingPointId, {
+      expectedUpdatedAt: pointBefore.updated_at.toISOString(),
+      name: 'Shared Meeting Point Updated', address: 'Alamat fixture diperbarui', isActive: true,
+    }, userId, context());
+    expect(pointResult.revisionUpdates.map(item => item.productId)).toEqual(productIds);
+
+    const currentMasters = await db.$queryRaw<Array<{
+      point_updated_at: Date; addon_updated_at: Date;
+    }>>\`
+      SELECT mp.updated_at AS point_updated_at,a.updated_at AS addon_updated_at
+      FROM meeting_points mp CROSS JOIN add_ons a
+      WHERE mp.id=\${masterMeetingPointId}::uuid AND a.id=\${masterAddOnId}::uuid
+    \`;
+    const concurrent = await Promise.all([
+      pricing.updateMeetingPoint(masterMeetingPointId, {
+        expectedUpdatedAt: currentMasters[0]!.point_updated_at.toISOString(),
+        name: 'Shared Meeting Point Concurrent', address: 'Alamat concurrent', isActive: true,
+      }, userId, context()),
+      pricing.updateAddOn(masterAddOnId, {
+        expectedUpdatedAt: currentMasters[0]!.addon_updated_at.toISOString(),
+        name: 'Shared Add-on Concurrent', pricingUnit: 'PER_UNIT',
+        baseAmount: '12500.00', currency: 'IDR', isActive: true,
+      }, userId, context()),
+    ]);
+    expect(concurrent[0].revisionUpdates.map(item => item.productId)).toEqual(productIds);
+    expect(concurrent[1].revisionUpdates.map(item => item.productId)).toEqual(productIds);
+
+    const finalProducts = await db.$queryRaw<Array<{
+      id: string; revision_count: number; draft_count: number; revision_number: number;
+    }>>\`
+      SELECT p.id,count(r.id)::int AS revision_count,
+             count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count,
+             max(r.revision_number) FILTER (WHERE r.id=p.current_draft_revision_id)::int AS revision_number
+      FROM travel_products p JOIN travel_product_revisions r ON r.travel_product_id=p.id
+      WHERE p.id=ANY(\${productIds}::uuid[])
+      GROUP BY p.id ORDER BY p.id
+    \`;
+    expect(finalProducts).toHaveLength(2);
+    for (let index = 0; index < finalProducts.length; index += 1) {
+      expect(finalProducts[index]!.revision_count).toBe(revisionsBefore[index]!.revision_count + 3);
+      expect(finalProducts[index]!.draft_count).toBe(1);
+      expect(finalProducts[index]!.revision_number).toBe(revisionsBefore[index]!.revision_count + 3);
+    }
+
+    const masterAudit = await db.$queryRaw<Array<{ entity_type: string; action_count: number }>>\`
+      SELECT entity_type,count(*)::int AS action_count FROM audit_events
+      WHERE (entity_type='MEETING_POINT' AND entity_id=\${masterMeetingPointId}::uuid
+             AND action='PRICING_MEETING_POINT_UPDATED')
+         OR (entity_type='ADD_ON' AND entity_id=\${masterAddOnId}::uuid
+             AND action='PRICING_ADD_ON_UPDATED')
+      GROUP BY entity_type ORDER BY entity_type
+    \`;
+    expect(masterAudit).toEqual([
+      { entity_type: 'ADD_ON', action_count: 1 },
+      { entity_type: 'MEETING_POINT', action_count: 3 },
+    ]);
+  });
+
 });
