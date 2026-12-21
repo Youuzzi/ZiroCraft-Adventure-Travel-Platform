@@ -628,6 +628,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `catalog.product.read` | Membaca katalog Admin | Draft scope; tidak membuka private evidence |
 | `catalog.product.create` | Membuat product draft | Field/category allowlist |
 | `catalog.product.update` | Mengubah product draft | Expected revision; snapshot transaksi tidak berubah |
+| `catalog.product.review` | Mencatat konfirmasi Review revision TravelProduct | Hanya current draft revision; bukti append-only; CSRF, Idempotency-Key, AuditEvent; tidak mempublikasikan |
 | `catalog.product.publish` | Publish catalog revision | Step-up sesuai policy; media CATALOG_CONTENT CLEAN/PUBLIC/unblocked + revision-owned; explicit media promotion memerlukan `catalog.product.media.manage` dari OWNER atau ADMIN; audit |
 | `catalog.product.media.read` | Membaca metadata media Catalog | Hanya purpose CATALOG_CONTENT; tidak membaca CMS/payment/refund/finance assets |
 | `catalog.product.media.upload` | Upload media Catalog ke quarantine | Server menetapkan CATALOG_CONTENT; scanner worker only may set CLEAN |
@@ -735,7 +736,7 @@ ZiroCraft menyiapkan role sistem dan grants dasar berikut melalui migration. Rol
 
 - `cms.media.manage` mencakup rescan dan perubahan visibilitas media CMS dari PRIVATE menjadi PUBLIC; grant ini tetap mengikuti purpose CMS_CONTENT dan asosiasi CMS yang valid. OWNER memiliki permission tersebut; ADMIN tidak mendapatkannya secara default.
 - OWNER dan ADMIN sama-sama memiliki permission `catalog.product.media.manage`, sehingga keduanya dapat attach/detach media Catalog dan mempromosikan media CATALOG_CONTENT yang memenuhi syarat dari PRIVATE menjadi PUBLIC. Tidak ada persetujuan Owner terpisah. Aksi promosi tetap memerlukan fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, pemeriksaan CLEAN + CATALOG_CONTENT + owner association, serta AuditEvent/Outbox atomik.
-- OWNER dan ADMIN sama-sama dapat membaca, membuat, mengubah, dan menerbitkan TravelProduct serta mengelola Destination, Experience Category, dan Itinerary melalui permission exact masing-masing. Kewenangan tersebut tidak membuka data Booking/Payment/PII dan tidak mengubah snapshot transaksi historis.
+- OWNER dan ADMIN sama-sama dapat membaca, membuat, mengubah, melakukan Review, dan menerbitkan TravelProduct serta mengelola Destination, Experience Category, dan Itinerary melalui permission exact masing-masing. Kewenangan tersebut tidak membuka data Booking/Payment/PII dan tidak mengubah snapshot transaksi historis.
 - OWNER dan ADMIN sama-sama dapat membaca dan mengelola PricePackage/tier, Meeting Point dan fee mapping, serta Add-on dan eligibility melalui permission Pricing exact. Harga yang telah disimpan dalam snapshot transaksi tidak berubah ketika konfigurasi katalog diperbarui.
 - Owner dan Admin sama-sama dapat membaca serta mengelola source Navigation, FAQ, dan Gallery. Permission tersebut tidak menerbitkan source secara langsung: FAQ/Gallery tetap mengikuti publication melalui revision/published SiteConfiguration atau snapshot pemilik konten yang ditetapkan; Gallery tidak memperoleh standalone public endpoint.
 - Kewenangan media Catalog di atas tidak memberikan akses ke media CMS, payment, refund, finance, atau restricted evidence. Scanner tetap satu-satunya principal yang dapat menetapkan hasil scan; upload-intent tidak dapat menetapkan CLEAN atau PUBLIC.
