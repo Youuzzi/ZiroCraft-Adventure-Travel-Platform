@@ -509,6 +509,23 @@ BEGIN
     RAISE EXCEPTION 'one or more critical integrity triggers are missing';
   END IF;
 
+  IF to_regclass('public.travel_product_revision_reviews') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'travel_product_revision_reviews_revision_scope_fk' AND contype = 'f')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'travel_product_revision_reviews_immutable_trg' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM permissions WHERE code = 'catalog.product.review')
+     OR NOT EXISTS (
+       SELECT 1 FROM role_permissions rp
+       INNER JOIN roles role ON role.id = rp.role_id AND role.code = 'OWNER' AND role.is_system = true
+       INNER JOIN permissions permission ON permission.id = rp.permission_id AND permission.code = 'catalog.product.review'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM role_permissions rp
+       INNER JOIN roles role ON role.id = rp.role_id AND role.code = 'ADMIN' AND role.is_system = true
+       INNER JOIN permissions permission ON permission.id = rp.permission_id AND permission.code = 'catalog.product.review'
+     ) THEN
+    RAISE EXCEPTION 'TravelProduct revision Review evidence schema, immutability, or OWNER/ADMIN permission grants are missing';
+  END IF;
+
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_identity_immutable' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_visibility_change_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_lifecycle_guard' AND NOT tgisinternal)
