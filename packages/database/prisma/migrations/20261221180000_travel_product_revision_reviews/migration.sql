@@ -31,7 +31,7 @@ CREATE INDEX travel_product_revision_reviews_revision_reviewed_at_idx
   ON travel_product_revision_reviews(travel_product_revision_id, reviewed_at DESC, id);
 
 CREATE OR REPLACE FUNCTION guard_travel_product_revision_review_insert()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $review_guard$
 DECLARE
   current_revision_id UUID;
   revision_state VARCHAR(24);
