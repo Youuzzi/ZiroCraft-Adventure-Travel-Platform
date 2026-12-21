@@ -1186,7 +1186,25 @@ Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan 
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| PUT `/admin/pricing/packages/{packageId}/exclusions` | `pricing.package.manage` | Ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package exclusions |
+| PUT `/admin/pricing/packages/{packageId}/exclusions` | `pricing.package.manage` | Required headers: `Idempotency-Key`; body: `expectedUpdatedAt` (PricePackage parent timestamp), ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Updated package exclusions and parent package `updatedAt` |
+
+Request body example:
+
+```json
+{
+  "expectedUpdatedAt": "2026-12-21T07:00:00.000Z",
+  "items": [
+    {
+      "title": "Transportasi dari kota asal",
+      "description": "Transportasi menuju meeting point tidak termasuk.",
+      "isActive": true,
+      "sortOrder": 1
+    }
+  ]
+}
+```
+
+The endpoint replaces the complete exclusion collection for the PricePackage identified by `packageId`. `expectedUpdatedAt` must equal the current parent PricePackage `updatedAt`; a stale value returns HTTP 409 `REVISION_CONFLICT` and makes no changes. The parent timestamp is advanced as part of the successful transaction so concurrent edits to the package's managed child collections are serialized against the same revision. The replacement, parent timestamp update, and audit event commit atomically; any failure rolls back the entire operation. The caller must provide an `Idempotency-Key`: same key and canonical payload replays the original response without re-running mutation/audit, while the same key with a different payload returns HTTP 409 `IDEMPOTENCY_CONFLICT`. Authorization is re-evaluated on replay. Validation and package ownership checks apply to every item; the response returns the package identifier, persisted ordered exclusions, and current parent `updatedAt`.
 
 Exclusion adalah item yang tidak termasuk dalam harga paket dan dikelola independen untuk setiap PricePackage A/B/C. Exclusion bukan AddOn dan tidak otomatis menimbulkan biaya; layanan berbayar tambahan hanya ditagihkan bila dikonfigurasi sebagai AddOn dan dipilih secara eksplisit. Hanya exclusion aktif yang masuk ke published TravelProductRevision. Untuk revision lama yang belum memiliki properti `exclusions`, consumer memperlakukannya sebagai daftar kosong; revision baru memproyeksikan `exclusions` sebagai array (termasuk array kosong).
 
