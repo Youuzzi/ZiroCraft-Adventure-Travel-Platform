@@ -1463,3 +1463,35 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Pemeriksaan awal D8 terhadap kontrak keamanan dan migration terbaru mengonfirmasi grant OWNER/ADMIN untuk Catalog/Pricing, Scheduling Departure read, Finance Expense read, dan Finance Expense create. Guard tetap default-deny dan tidak memiliki Owner bypass.
 - Daftar permission lain yang belum memiliki provisioning/grant harus diverifikasi terhadap seluruh controller, migration, dan test sebelum menambah migration. Tidak ada grant baru yang dibuat pada batch ini agar tidak memberi akses berdasarkan asumsi.
 - Tahap 0 (CI exact-head) diterima. Pekerjaan berikutnya melanjutkan Tahap 1/2: audit kontrak D4/D5/D8 terhadap Prisma, migration, controller, dan PostgreSQL behavior tests; setiap perbedaan schema/kontrak yang memerlukan keputusan Owner tetap ditahan, sedangkan gap implementasi yang sudah ditentukan kontrak akan diperbaiki secara forward-only.
+
+
+### 8.40 Perbaikan kontrak Expense dan temuan rekonsiliasi D4/D8 — 2026-12-21
+
+#### Expense API/UI
+
+- D5/API menetapkan request Expense memakai `expenseCategoryId` dan `description?`. Source sebelumnya memakai `categoryId` dan mewajibkan `description`, meskipun Prisma serta D4 DatabaseSchema sudah mengizinkan `expenses.description` NULL.
+- DTO, service, unit test, dan Finance Expense UI diselaraskan ke `expenseCategoryId`; description kini opsional, tetap divalidasi minimal 3 dan maksimal 1.000 karakter bila dikirim.
+- Finance UI mengirim field description hanya bila tidak kosong. Idempotency-Key sekarang dipertahankan untuk retry dengan payload yang sama ketika hasil request belum pasti; key dilepas setelah sukses atau respons 4xx non-conflict yang memastikan operasi ditolak. Jika payload diubah setelah hasil ambigu, server tetap fail-closed terhadap penggunaan key yang sama dengan payload berbeda.
+- Perubahan source:
+  - DTO: `ffaf72f483002d36f262610093a312466cf52436`
+  - Service: `7ba88ae7539c0496ae053fb1ace17e4d2026253e`
+  - Unit test: `768b8c7cafb67a919eadef4ec78d200dd1322058`
+  - UI: `678e95b434ef3568b1e0658c80df7b33b8678bb7`, `2ae035d96a7311ab9ac198a5d34a9f90e1de7985`
+- CI untuk batch source ini belum diverifikasi pada exact head saat catatan ini ditulis.
+
+#### Rekonsiliasi D4 Payment
+
+- Prisma dan migration PaymentAttempt terbaru sudah menambahkan tabel dan FK PaymentTransaction→PaymentAttempt, tetapi nama kolom fisik masih `provider` dan `amount`, sedangkan target schema D4 menyebut `provider_code` dan `amount_expected`; field `payment_method` juga belum ada pada model/migration.
+- D4 mencatat `payment_exceptions.payment_attempt_id` sebagai target additive, tetapi model Prisma dan migration yang diperiksa belum menyediakan kolom/FK tersebut. Trigger immutability M3B juga belum memasukkan field itu dalam daftar fakta yang tidak boleh diubah.
+- D4 masih memiliki kalimat historis bahwa PaymentAttempt belum tersedia pada baseline Prisma, padahal migration `20261221120000_payment_attempt_persistence` sudah membuatnya. Catatan implementasi harus diperbarui setelah rekonsiliasi fisik selesai.
+- Belum ada perubahan schema/migration pada batch ini. Perubahan ditahan sampai seluruh kontrak Payment dan kebutuhan field provider dipastikan konsisten; jangan menebak tipe/allowlist `payment_method` atau mengubah data historis.
+
+#### Pemeriksaan awal D8 RBAC
+
+- `PermissionsGuard` terbukti default-deny dan tidak memiliki Owner bypass.
+- Controller Finance Expense void, Finance Adjustment/Reconciliation, Crew Roster, Payment Exception, Refund Payout Exception, dan Identity Invitation memakai permission exact masing-masing.
+- Migration yang diperiksa menunjukkan beberapa capability hanya membuat permission row tanpa role grant (Crew Roster dan Refund Payout Exception); migration Expense void, Finance Adjustment/Reconciliation, serta Identity Invitation juga belum menunjukkan provisioning/grant lengkap. Finance Expense read/create dan Catalog/Pricing grants OWNER/ADMIN sudah tersedia.
+- D8 menetapkan `identity.user.invite` untuk OWNER, bukan ADMIN. D8 juga melarang grant otomatis `booking.*`, `payment.*`, `finance.*`, dan `scheduling.*`; setiap grant domain harus eksplisit. Karena itu role matrix Finance/Payment/Scheduling tidak diubah berdasarkan asumsi. Perlu penetapan Owner per permission yang belum memiliki grant.
+- Belum ada migration RBAC baru pada batch ini.
+
+**Status batch:** Expense source diselaraskan ke kontrak; CI menunggu exact head. D4 schema reconciliation dan role grant matrix tetap menjadi blocker kontrak sebelum implementasi terkait dilanjutkan.
