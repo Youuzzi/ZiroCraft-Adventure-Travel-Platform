@@ -2424,3 +2424,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Validasi Prisma, migrasi PostgreSQL, seluruh assertion schema/behavior, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck seluruh workspace, dan test seluruh workspace lulus.
 - Kontrak API diperjelas: mutasi no-op tanpa revision baru mengembalikan `revisionUpdates: []`, sedangkan idempotency replay mengembalikan response tersimpan beserta metadata revision asli tanpa membuat revision tambahan.
 - PR #177 tetap OPEN/DRAFT; pekerjaan berikutnya adalah memperkuat PostgreSQL integration coverage untuk rollback multi-product, lock ordering, concurrency, dan idempotency end-to-end.
+
+
+### 9.15 — PostgreSQL integration test Revision Coordinator
+
+- Menambahkan integration test PostgreSQL nyata untuk rollback atomik lintas dua TravelProduct ketika builder gagal pada produk kedua; verifikasi pointer draft, revision lama, dan audit tetap utuh.
+- Menambahkan test dua transaksi bersamaan dengan urutan input produk berlawanan untuk membuktikan coordinator mengunci dalam urutan UUID deterministik, menghasilkan revision number berurutan, hanya menyisakan satu current draft per produk, dan mengembalikan metadata revision setiap produk.
+- Test memakai database CI melalui `DATABASE_URL`; validasi exact head menunggu.
