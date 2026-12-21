@@ -2507,3 +2507,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbaiki cleanup agar mengembalikan status fixture ke `DRAFT` dalam statement yang sama saat mengosongkan current/published revision pointer, sebelum revision dan product dihapus. Tidak mengubah constraint maupun perilaku aplikasi.
 - Perbaikan dikomit pada `e45c0de20d68a937d99988e377a28cedf7236428`. Validasi ulang PostgreSQL integration dan seluruh `rush test` pada exact head masih menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.25 — CI #4241 berhasil memvalidasi lifecycle TravelProduct
+
+- CI #4241 (run ID `50888590932`) **SUCCESS** pada exact head `118e75db0ef79cdb1881db63912b9dadbbecd166`.
+- Seluruh tahap berhasil: setup PostgreSQL 18.7, Prisma validation/generation, migrations, seluruh assertion schema dan behavior database, lint seluruh proyek Rush, build API/database, build web, Finance reconciliation importer, encrypted PostgreSQL/media backup runtime, typecheck seluruh workspace, dan `rush test` seluruh workspace.
+- Test PostgreSQL lifecycle TravelProduct kini lulus, termasuk Preview, penolakan Publish sebelum Review, Review, Publish, Unpublish, republish, konsistensi pointer, invalidasi Review lama setelah draft baru, dan cleanup fixture yang menghormati CHECK constraint.
+- Akar kegagalan #4239 telah dikoreksi pada commit kode `e45c0de20d68a937d99988e377a28cedf7236428`; tidak ada perubahan constraint atau perilaku runtime untuk memperbaiki cleanup test.
+- CI ini memvalidasi exact head tersebut. Pembaruan tracker ini akan menghasilkan head baru dan memerlukan CI berikutnya untuk memvalidasi exact head terbaru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Pematangan modul V1 berlanjut sesuai daftar pekerjaan yang masih terbuka.
