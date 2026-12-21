@@ -1508,3 +1508,16 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
   - Behavior test: `275ecbde013d5c990ba7587b9f98b8681e35d299`
   - CI workflow: `87340aa42648f74c3bafed4063ec5dfdb226750e`
 - Validasi migration/test baru menunggu CI pada exact head terbaru. Grant Finance/Payment/Scheduling/Crew lainnya tetap tidak diubah sebelum matriks role disetujui berdasarkan D8 dan keputusan Owner.
+
+
+### 8.42 Binding PaymentException ke PaymentAttempt — 2026-12-21
+
+- D4 DatabaseSchema sudah mendefinisikan `payment_exceptions.payment_attempt_id` sebagai target additive dan mewajibkan FK ke PaymentAttempt yang sesuai. Model Prisma serta migration sebelumnya belum memiliki field/relasi tersebut.
+- Migration forward-only `20261221160000_payment_exception_attempt_binding` menambahkan kolom nullable, composite FK ke pasangan PaymentAttempt/PaymentObligation/currency, CHECK bahwa attempt yang terikat harus memiliki PaymentObligation, dan index lookup. Receipt legacy/unmatched tetap dapat memiliki `payment_attempt_id = NULL`; tidak ada backfill atau perubahan data historis.
+- Fungsi trigger M3B diperbarui agar `payment_attempt_id` menjadi bagian dari immutable receipt identity. Relasi Prisma ditambahkan pada PaymentException dan PaymentAttempt.
+- `payment_attempt_behavior.sql` kini memeriksa keberadaan composite FK, CHECK obligation, dan guard immutability.
+- Perubahan:
+  - Migration: `6705912689e47d5031791ce072f3bb3027c2d6ed`
+  - Prisma schema: `40ae17dc54a7867bf75d70b2162fa51dad4f5d0f`
+  - PostgreSQL behavior assertion: `726486f30576ef2dd1defbee17f0c4db5103941c`
+- Validasi Prisma/migration/behavior test menunggu CI pada exact head terbaru. Ketidaksesuaian nama kolom PaymentAttempt (`provider`/`amount` vs target D4 `provider_code`/`amount_expected`) dan ketiadaan `payment_method` belum diubah karena rekonsiliasi keseluruhan kontrak Payment masih berlangsung.
