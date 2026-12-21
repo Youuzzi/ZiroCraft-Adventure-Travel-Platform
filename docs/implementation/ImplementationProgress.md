@@ -1521,3 +1521,16 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
   - Prisma schema: `40ae17dc54a7867bf75d70b2162fa51dad4f5d0f`
   - PostgreSQL behavior assertion: `726486f30576ef2dd1defbee17f0c4db5103941c`
 - Validasi Prisma/migration/behavior test menunggu CI pada exact head terbaru. Ketidaksesuaian nama kolom PaymentAttempt (`provider`/`amount` vs target D4 `provider_code`/`amount_expected`) dan ketiadaan `payment_method` belum diubah karena rekonsiliasi keseluruhan kontrak Payment masih berlangsung.
+
+
+### 8.43 Grant operasional Crew untuk OWNER/ADMIN sesuai batas data privat — 2026-12-21
+
+- D8 mendefinisikan CrewProfile dan DepartureCrewRoster sebagai operasi Admin, dengan permission privat `crew.pii.read` yang terpisah, terbatas pada Departure, wajib reason dan AuditEvent.
+- Mengikuti keputusan Owner bahwa Admin harus dapat menyelesaikan operasi rutin tanpa bottleneck persetujuan Owner, migration `20261221170000_crew_role_permissions` memberi `crew.read`, `crew.manage`, `operations.crew.roster.read`, dan `operations.crew.roster.manage` kepada OWNER serta ADMIN.
+- Akses kontak privat `crew.pii.read` hanya diberikan kepada OWNER pada baseline. ADMIN tidak mendapat akses massal/privat secara default; permission terpisah tetap dapat dievaluasi bila kebutuhan operasional nyata memerlukannya, dengan reason dan audit.
+- Ditambahkan PostgreSQL behavior test `crew_role_permissions_behavior.sql` dan langkah CI khusus untuk memastikan matrix tersebut.
+- Perubahan:
+  - Migration: `6e49e221347fdc343b5911bdf80b2df331ed1b73`
+  - Behavior test: `2544eb0d1cb820a7f18c5eb7fab652d73090bcd7`
+  - CI workflow: `313af0f8f9d94cde619771650967b5bc4726c380`
+- Validasi exact-head masih menunggu CI setelah batch ini. Grant Finance/Payment dan akses PII kru untuk ADMIN tidak ditambahkan tanpa keputusan role matrix yang eksplisit.
