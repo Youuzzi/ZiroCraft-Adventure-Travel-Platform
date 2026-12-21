@@ -2319,3 +2319,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menyelaraskan D5 media: `product_media` adalah mutable association source; Revision Coordinator mem-pin asosiasi ke `TravelProductRevisionMedia`. Asosiasi boleh dilakukan pada asset PRIVATE/PENDING_SCAN, tetapi asset deleted/deletion-reserved ditolak; publish/public delivery tetap mewajibkan CLEAN/PUBLIC.
 - D5 ProductMedia request kini eksplisit memakai ordered `mediaAssociations[]`; D5/D10 deactivation dan media-attach criteria diperjelas agar konsisten.
 - CI #4207 SUCCESS memvalidasi head sebelumnya; perubahan semantik ini memerlukan CI baru pada exact head.
+
+
+### 9.00 — Sinkronisasi acceptance ProductMedia dengan lifecycle asset
+
+- Memperbaiki satu acceptance D10 yang masih mensyaratkan CLEAN pada saat attach ProductMedia, padahal D5 membedakan asosiasi sumber dari gerbang publish/public delivery. Asosiasi sumber kini boleh PRIVATE/PENDING_SCAN selama asset CATALOG_CONTENT, satu instalasi, dan tidak deleted/deletion-reserved; publish/delivery tetap CLEAN/PUBLIC dan pinned ke published revision.
+- D5 menegaskan product_media sebagai mutable source dan TravelProductRevisionMedia sebagai pin revision. D10 menegaskan deactivate itinerary mempertahankan mapping historis; RESOURCE_ALREADY_REFERENCED tetap reserved untuk hard-delete yang belum menjadi kontrak.
+- Tidak ada perubahan keputusan Owner; hanya menyelaraskan kontrak dan acceptance yang sebelumnya saling bertentangan.

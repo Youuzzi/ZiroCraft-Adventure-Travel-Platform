@@ -607,7 +607,7 @@ Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otor
 - **Catalog upload intent server-assigns CATALOG_CONTENT and PRIVATE quarantine:** CMS_CONTENT or financial purpose cannot be selected by client.
 - **Catalog media list/read is scoped to CATALOG_CONTENT and catalog.product.media.*:** CMS and restricted/financial asset metadata never leaks.
 - **Completion verifies pinned object version, MIME, size, checksum and remains PENDING_SCAN:** only authenticated scanner can set CLEAN/REJECTED/QUARANTINED.
-- **Catalog product/revision attach accepts only same-installation CATALOG_CONTENT asset in CLEAN state and valid product owner scope.:**
+- **Catalog product/revision attach accepts only same-installation CATALOG_CONTENT asset that is not deleted/deletion-reserved and belongs to the product owner scope:** PRIVATE/PENDING_SCAN association is allowed during upload/scan; publication and public delivery still require CLEAN/PUBLIC plus an association pinned to the published revision.
 - **PUBLIC + PENDING_SCAN, CLEAN + PRIVATE, or asset without a published TravelProductRevision association is not publicly delivered.:**
 - **Catalog public delivery requires CLEAN + PUBLIC + CATALOG_CONTENT + valid usage role + currently published TravelProductRevision pointer + all deletion latches NULL.:**
 - **MakeMediaPublic requires catalog.product.media.manage, fresh step-up, reason, expectedUpdatedAt, Idempotency-Key, CLEAN CATALOG_CONTENT and valid Catalog owner association:** AuditEvent + Outbox are atomic.
