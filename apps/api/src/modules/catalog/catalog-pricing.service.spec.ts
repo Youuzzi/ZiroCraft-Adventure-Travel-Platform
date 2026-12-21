@@ -72,7 +72,6 @@ describe('CatalogPricingService', () => {
       $queryRawUnsafe: vi.fn()
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
-        .mockResolvedValueOnce([{ id: packageId, travel_product_id: productId, currency: 'IDR', updated_at: now }])
         .mockResolvedValueOnce([{ id: packageId, updated_at: nextUpdatedAt }])
         .mockResolvedValueOnce([inclusionRow]),
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
@@ -82,6 +81,7 @@ describe('CatalogPricingService', () => {
     const service = new CatalogPricingService(prisma as never, audit as never);
 
     await expect(service.replacePackageInclusions(packageId, {
+      expectedUpdatedAt: now,
       items: [{ title: 'Transportasi lokal', isActive: true, sortOrder: 0 }],
     }, actorId, 'package-inclusions-key-01', requestContext)).resolves.toEqual({
       packageId, updatedAt: nextUpdatedAt,
@@ -90,10 +90,12 @@ describe('CatalogPricingService', () => {
         description: null, sortOrder: 0, isActive: true, createdAt: now, updatedAt: now,
       }],
     });
-    expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('FROM price_packages');
-    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('UPDATE price_packages');
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('UPDATE price_packages');
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('updated_at = $2::timestamptz');
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[1]).toBe(packageId);
+    expect(tx.$queryRawUnsafe.mock.calls[2]?.[2]).toBe(now);
     expect(tx.$executeRawUnsafe.mock.calls[0]?.[0]).toContain('DELETE FROM package_inclusions');
-    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('INSERT INTO package_inclusions');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('INSERT INTO package_inclusions');
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED', entityType: 'PRICE_PACKAGE', entityId: packageId,
     }));
