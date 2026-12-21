@@ -196,6 +196,8 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         AND entity_id IN (SELECT id FROM travel_product_revisions WHERE travel_product_id=ANY(${productIds}::uuid[]))
     `;
     expect(audit[0]?.count).toBe(4);
+  });
+
   it('replays a Pricing package creation response with its original revision metadata and no duplicate revision', async () => {
     const registry = new TravelProductSnapshotRegistry();
     const audit = new AuditService();
