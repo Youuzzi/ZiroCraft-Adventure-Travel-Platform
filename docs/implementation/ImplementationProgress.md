@@ -2119,3 +2119,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commits: coordinator `df30354390c687040b266c503f5be1d6a4e9e53b`; provider `23b436e79855d0b37e159d85de35bcebf901cbed`; tests `dab50580781f8fdfc3fb007ef97505766120e05c`.
 - **Batas implementasi:** coordinator ini baru fondasi dan belum dihubungkan ke mutation path CatalogPricing/CatalogSource/Itinerary/Media. Jangan menganggap revision otomatis telah terjamin sampai seluruh pemanggil diintegrasikan dan integration tests membuktikan rollback multi-produk. Publish tetap harus ditahan.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.77 — Perbaikan kontrak executor Audit pada Revision Coordinator setelah CI #4173
+
+- CI #4173 (run ID `50829543341`) gagal pada tahap build API setelah validasi PostgreSQL, assertion database, dan lint berhasil. Kegagalan tunggal TypeScript berada di `travel-product-revision.coordinator.ts:129`: executor transaksi coordinator belum mendeklarasikan `$executeRaw` yang diwajibkan `AuditService.record`.
+- Memperluas tipe `RevisionExecutor` agar menyertakan `$executeRaw` dan melengkapi mock executor pada unit test. Perubahan ini menyelaraskan kontrak tipe dengan pemanggilan AuditEvent dalam transaksi yang sama; tidak mengubah perilaku runtime.
+- Commit koreksi: `e0d3893f854474a652e1df854b784ff00fc88203`; commit fixture test: `f576090636d7dd1441b1da300824158017fd4bdb`.
+- **Status validasi:** menunggu CI pada exact head setelah koreksi. CI #4173 tidak melanjutkan build web, typecheck, atau test karena build API gagal. Pesan PostgreSQL reconciliation yang muncul di log merupakan fixture negatif yang ditangani dan bukan penyebab kegagalan job.
+- Coordinator tetap belum terhubung ke mutation path CatalogPricing/CatalogSource/Itinerary/Media; Preview/Publish tetap ditahan sampai seluruh jalur dan rollback diuji.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
