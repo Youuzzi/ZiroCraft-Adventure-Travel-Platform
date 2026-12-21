@@ -1796,3 +1796,14 @@ Perubahan D8:
 - `e36bf672b9c6093d650bd3af8ac50f36439b8955` (pemulihan istilah teknis Restricted Evidence dan identifier kebijakan)
 
 D8 belum selesai. Masih terdapat kalimat yang perlu disunting agar tidak bercampur atau terdengar janggal, dan bagian-bagian selanjutnya tentang izin, PII, media, retensi, audit, serta kontrol runtime harus diperiksa. Nama permission, field, env var, guard, header, route, enum, dan identifier keamanan tidak boleh diterjemahkan atau diubah.
+
+
+## Catatan audit bahasa dokumentasi — tahap 9 (21 Desember 2026)
+
+Pemeriksaan D9 dimulai pada kontrak runtime Booking/Checkout, tujuan/otoritas, cakupan, batas modul, akses Booker, konteks checkout, pengumpulan/validasi peserta, perlindungan identitas, pembuatan Booking, dan integrasi pembayaran Midtrans. Uraian awal mulai dirapikan, antara lain pencadangan/pemulihan, penyiapan awal, siklus hidup konteks checkout, kolom isian, kredensial, pemeriksaan kelayakan, kebijakan refund, dan istilah penyedia pembayaran.
+
+Perubahan D9:
+- `197aaab808f952bbe7005ce561e4b2a5891c12e8`
+- `802e5a04095291a755ecff7deb63f2998d09e325` (pemulihan nama kolom `scope` pada contoh SQL)
+
+D9 masih jauh dari selesai. Dokumen ini hampir 2.000 baris dan berisi runbook serta contoh perintah/SQL/JSON. Bagian selanjutnya perlu diaudit per kelompok; setiap contoh kode, nama kolom, environment variable, command, status, dan kontrak runtime harus dipertahankan persis. D9 belum dinyatakan selesai.
