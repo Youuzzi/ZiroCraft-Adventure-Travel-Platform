@@ -965,3 +965,30 @@ Temuan lintas-check:
 - `identity.role.manage` hanya mengelola assignment role user dan tidak mengubah katalog `permissions` atau `role_permissions`; sehingga kekurangan mapping ini tidak dapat diperbaiki oleh Owner melalui workflow role assignment.
 
 **Klasifikasi:** temuan RBAC prioritas tinggi. Sebelum dianggap sebagai blocker final untuk setiap endpoint, cocokkan semua permission code controller dengan row `permissions` dan mapping OWNER/ADMIN, lalu tambahkan migration role-grant yang eksplisit sesuai D8 dan keputusan Admin operasional. Jangan memberi wildcard atau bypass Owner; gunakan mapping granular yang sudah disetujui. Pemeriksaan ini belum mengubah migration/source.
+
+### 8.25 Matriks controller → permission → provisioning — 2026-12-21
+
+Pemeriksaan controller API branch dilanjutkan dengan membandingkan seluruh decorator `RequirePermissions` pada 28 controller terhadap permission insert dan grant pada 49 migration.
+
+| Area/controller | Permission yang dipakai | Hasil provisioning |
+|---|---|---|
+| CMS Page/Media/Team Member | `cms.page.*`, `cms.media.*`, `cms.team_member.*` | Grant OWNER/ADMIN sesuai migration; `cms.media.manage` Owner-only sesuai D8 |
+| CMS Navigation/FAQ/Gallery | `cms.navigation.*`, `cms.faq.*`, `cms.gallery.*` | Grant OWNER/ADMIN tersedia |
+| SiteConfiguration | `cms.site_configuration.*` | Grant OWNER-only tersedia |
+| Catalog source, media, Pricing | `catalog.*`, `pricing.*` | Grant OWNER/ADMIN tersedia untuk permission yang diprovision |
+| Scheduling Departure | `scheduling.departure.read` | Grant OWNER/ADMIN hanya untuk read; controller hanya GET |
+| Finance Expense read/create | `finance.expense.read/create` | Grant OWNER/ADMIN tersedia |
+| Expense void | `finance.expense.void` | Controller memakai permission ini, tetapi row permission/grant tidak ditemukan pada migration |
+| Finance Adjustment | `finance.adjustment.read/create` | Controller memakai permission ini, tetapi provisioning permission/grant tidak ditemukan pada migration |
+| Finance Reconciliation | `finance.reconciliation.read/create/reverse` | Controller memakai permission ini, tetapi provisioning permission/grant tidak ditemukan pada migration |
+| PaymentException | `payment.exception.read/resolve` | Permission dibuat, tetapi grant OWNER/ADMIN tidak ditemukan |
+| RefundPayoutException | `payment.refund.payout.exception.read/manage/proof.read` | Permission dibuat, tetapi grant OWNER/ADMIN tidak ditemukan |
+| CrewProfile | `crew.read/manage/pii.read` | Permission dibuat, tetapi grant OWNER/ADMIN tidak ditemukan |
+| CrewRoster | `operations.crew.roster.read/manage` | Permission dibuat, tetapi grant OWNER/ADMIN tidak ditemukan |
+| Identity invitation | `identity.user.invite` | Controller memakai permission ini, tetapi row permission/grant tidak ditemukan; `identity.role.read/manage` saja yang diprovision |
+
+`PermissionsGuard` tidak memberi bypass role OWNER. `AuthService` memuat permission hanya dari join `user_roles`, `role_permissions`, dan `permissions`. Oleh karena itu, area yang tidak memiliki row/grant tidak dapat digunakan oleh role melalui controller tersebut. Perbaikan harus menambahkan permission dan grant eksplisit sesuai D8 serta kebijakan Admin/Owner, disertai SQL behavior test yang membuktikan OWNER/ADMIN allowed/denied sesuai matriks.
+
+D8 juga mencantumkan permission target untuk Booking, Payment normal, Refund normal, mutasi Departure, TripExecution, checklist, DepartureHistory, Finance report/export/download, Expense attachment, dan user lifecycle/session revoke. Controller runtime untuk domain-domain tersebut belum ditemukan dalam inventaris API branch. Ini merupakan gap implementasi, bukan sekadar grant yang tertinggal.
+
+**Klasifikasi:** RBAC controller coverage belum lengkap. Jangan menyimpulkan endpoint terlindungi dengan benar hanya karena decorator `RequirePermissions` ada; harus dibuktikan bahwa permission row, role grant, dan test allow/deny tersedia.
