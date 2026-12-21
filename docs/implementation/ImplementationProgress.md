@@ -1658,8 +1658,8 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 | Frontend publik dan Admin | Integrasi API, loading/empty/error state, mobile header native-app-like tanpa hamburger/drawer | ◐ Parsial; belum memenuhi seluruh D7 |
 | Browser E2E / accessibility | Alur lintas modul, viewport mobile/desktop, keyboard/focus/reduced motion | ☐ Belum selesai |
 | Runtime / release | Preflight DB client, rehearsal staging, penyiapan akun penyedia, backup restore, monitoring, release acceptance | ☐ Belum selesai |
-| Bahasa D1–D10 | Audit per dokumen dan terjemahkan seluruh prosa non-teknis ke Bahasa Indonesia | ☐ Belum selesai |
-| Bahasa tracker implementasi | Audit dan rapikan entri historis; pertahankan identifier/istilah teknis | ☐ Belum selesai |
+| Bahasa D1–D10 | Audit per dokumen, terjemahkan seluruh uraian non-teknis, sederhanakan kalimat, dan periksa konsistensi istilah | ◐ Pemeriksaan awal dan perapian sebagian telah dilakukan; audit lengkap seluruh dokumen belum selesai |
+| Bahasa tracker implementasi | Audit dan rapikan seluruh entri historis; pertahankan identifier/istilah teknis | ◐ Catatan baru sudah berbahasa Indonesia; audit dan perapian entri historis masih berjalan |
 
 **Aturan pembaruan matriks:** status hanya boleh menjadi ☑ setelah implementasi, dokumentasi, tes, dan CI pada exact head terkait tervalidasi. ◐ berarti parsial atau menunggu bukti; ☐ berarti belum selesai. Setiap batch lanjutan wajib memperbarui tabel ini dan catatan kronologis pada dokumen ini.
 
@@ -1816,3 +1816,10 @@ Pemeriksaan D10 dimulai pada tujuan/otoritas pengujian, lapisan pengujian, keter
 Perubahan D10: `4c2fa3b05ffed5074e5a14992fdffc2a94a8b1fa`.
 
 D10 belum selesai. Bagian berikutnya berisi banyak tabel skenario, gerbang rilis, serta catatan teknis historis yang perlu diperiksa satu per satu. Status, kode, nama permission, enum, SQL, dan bukti CI harus tetap persis. D10 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 11 (21 Desember 2026)
+
+Pemeriksaan awal dan perapian sebagian telah dilakukan pada seluruh berkas sasaran: D1–D10 serta tracker ini. D1 dan D2 pada dasarnya sudah menggunakan Bahasa Indonesia, tetapi masih memerlukan pemeriksaan istilah dan konsistensi akhir. D3–D10 telah menerima perapian pada bagian awal/terpilih, tetapi belum seluruh bagian, tabel, catatan historis, dan contoh integrasinya diterjemahkan atau disunting. Tracker juga baru dirapikan pada bagian awal dan beberapa istilah umum; catatan historis yang panjang masih memerlukan penerjemahan bertahap.
+
+**Status resmi:** audit bahasa D1–D10 dan tracker adalah **parsial/berjalan**, bukan selesai. Pengembangan fitur tetap ditunda sampai seluruh dokumen selesai diaudit, seluruh uraian non-teknis mudah dipahami dalam Bahasa Indonesia, istilah konsisten, dan identifier/kode/kontrak telah diperiksa agar tidak berubah. Tidak ada keputusan produk, aturan bisnis, kontrak API, skema basis data, atau perilaku sistem yang diubah oleh pekerjaan bahasa ini.
