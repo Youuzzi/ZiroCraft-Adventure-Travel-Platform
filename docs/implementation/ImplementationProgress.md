@@ -1852,3 +1852,12 @@ Penyuntingan lanjutan mencakup Spesifikasi Keamanan, Operasional Runtime, Kontra
 Perubahan utama tahap ini: `463d2a5207e7f68337ab307f71e0788ed9102dca`, `1314a38545b5091cc56c4533fa32e27d36291dfa`, `e868d737adb346be86866dbd5fac6fca8d9ce7ed`, `047df6d6837683a6d5340670d7e6ea424d6f8cc1`, `0b5a7b281a312153890c74164be6428084bec855`, `0bc7648d2019c3161ad060960cf76a68a463a4f4`, `603d05876237704fd2a030cb1a5e8ebb1fe3288e`, dan `ef809adb815dfd8e8b0ad1601e94075c2f1afe77`.
 
 Pemeriksaan lanjutan masih diperlukan untuk judul tabel, kolom, catatan historis, dan paragraf campuran bahasa yang belum tersentuh. Status audit keseluruhan tetap parsial; belum ada dokumen yang dinyatakan selesai hanya berdasarkan penyuntingan sebagian.
+
+
+## Catatan audit bahasa dokumentasi — tahap 15 (21 Desember 2026)
+
+Penyuntingan difokuskan pada tabel Skema Basis Data, tabel endpoint Kontrak API, serta istilah pada Model Domain. Keterangan tabel mengenai snapshot SiteConfiguration, tier harga paket, Departure, alokasi kapasitas, Booking, media, dan laporan Finance telah diperjelas dalam Bahasa Indonesia. Tabel endpoint Identity dan Catalog juga dirapikan agar judul kolom serta keterangan perilakunya mudah dipahami tanpa mengubah nama route, permission, field, enum, atau bentuk respons.
+
+Perubahan utama tahap ini: `1e49c46e090a5f4bfbf5cfa99be69202d2efe918`, `7111d93afe0e646fa09dcfcb8d2484fa21bf618c`, dan `76d2f1c82448caad212c5456a6bc8e694f5eb7bd`.
+
+Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 serta catatan historis tracker tetap perlu diperiksa per bagian. Seluruh status pekerjaan dan keputusan teknis tetap dipertahankan; perubahan tahap ini hanya menyunting redaksi.
