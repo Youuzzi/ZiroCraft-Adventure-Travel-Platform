@@ -1751,3 +1751,14 @@ Perubahan D4:
 - `1052272f89b284d16079d35106367f916d7077ce`
 
 Pemeriksaan D4 masih berlangsung. Karena dokumen berisi banyak tabel dan uraian historis, seluruh kolom, catatan migrasi, indeks, constraint, nama field, dan contoh SQL harus diperiksa agar perapian bahasa tidak mengubah identifier atau kontrak skema. D4 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 5 (21 Desember 2026)
+
+Pemeriksaan D5 dimulai pada tujuan/batas kontrak, konvensi umum, format respons dan kesalahan, keamanan permintaan, idempotensi/konkurensi, struktur kontrak per domain, serta standar minimum operasi. Uraian yang tidak perlu berbahasa Inggris mulai dirapikan, termasuk istilah format respons, autentikasi, keamanan permintaan, pemantauan sistem, kriteria penerimaan, bukti pengujian, dan perilaku pemutaran ulang.
+
+Perubahan D5:
+- `9650f93712cc71f6a2816b2f454b05f7e3fdc0d3`
+- `214d141a922010d85e313de68e1dd3613413225e`
+
+Pemeriksaan awal juga menemukan beberapa kalimat yang perlu disederhanakan lebih lanjut agar tidak menjadi campuran istilah yang janggal. Bagian endpoint per domain pada D5 masih sangat panjang dan belum seluruhnya diperiksa. D5 belum dinyatakan selesai; nama endpoint, field, enum, permission, header, dan kode respons harus tetap persis.
