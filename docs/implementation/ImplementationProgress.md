@@ -1557,4 +1557,19 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Test tetap menguji request tanpa properti `description`, tetapi objek sekarang dibentuk eksplisit hanya dari field wajib. Tidak ada perubahan kontrak atau service runtime.
 - Seluruh PostgreSQL migration dan behavior assertions pada run tersebut lulus; lint API adalah blocker yang teridentifikasi. Build/typecheck/test lanjutan dilewati akibat urutan CI yang berhenti pada lint.
 - Perbaikan test: `05c9135fa2ddeb605dbb92229ad29988e60809f0`.
-- CI exact-head setelah perbaikan masih menunggu. Tidak menganggap lint/typecheck/test lulus sebelum run baru selesai.
+- CI exact-head setelah perbaikan telah lulus pada run #50776536576 (run #3989), SHA `45fa62c15617a65de396cffc552f775ec307add9`. Seluruh 46 langkah utama selesai sukses: Prisma validation/generation, migration PostgreSQL 18.7, schema dan behavior assertions, Rush lint, build API/database dan web, runtime importer/backup checks, Rush typecheck, serta seluruh Rush tests. Tidak ada langkah utama yang dilewati.
+
+
+### 8.47 Implementasi PackageInclusion API — 2026-12-21
+
+- Pemeriksaan D5, Prisma, dan source memastikan tabel `package_inclusions` serta model `PackageInclusion` sudah tersedia, tetapi route `PUT /admin/pricing/packages/{packageId}/inclusions` belum diimplementasikan.
+- Ditambahkan DTO ordered `items[]` dengan `title`, `description?`, `isActive`, dan `sortOrder`; validasi service membatasi 100 item, panjang title/description, sortOrder non-negatif, dan posisi urut unik.
+- Ditambahkan endpoint PUT dengan session, permission exact `pricing.package.manage`, CSRF, `Cache-Control: no-store`, serta `Idempotency-Key` wajib.
+- Penggantian daftar berjalan dalam satu transaksi: idempotency, row lock pada PricePackage, pembaruan `updated_at` parent, penggantian seluruh child rows, audit event, dan penyimpanan response snapshot. Item aktif maupun nonaktif dipertahankan pada response; urutan deterministik berdasarkan `sortOrder` lalu ID. Tidak ada perubahan skema/migration atau business rule.
+- Ditambahkan unit tests untuk normalisasi/validasi dan penggantian atomik + audit.
+- Commit:
+  - DTO: `45fae6424276e803a837e9165102c5dfc60089ee`
+  - Controller: `6e7900547e55c9f5b23a14d90a631b0e6516a0e5`
+  - Service: `4e071343da41f36de23e96d0f8f94ab6d60936a1`
+  - Unit tests: `e7793c9538cd187787322b734e206038200451d8`
+- Validasi lint/build/typecheck/Rush tests dan PostgreSQL CI untuk batch inclusion wajib diperiksa pada exact head terbaru; belum diklaim lulus.
