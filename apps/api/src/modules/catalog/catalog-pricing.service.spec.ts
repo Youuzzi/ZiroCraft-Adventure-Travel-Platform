@@ -58,6 +58,28 @@ describe('CatalogPricingService', () => {
     ])).toThrow();
   });
 
+  it('lists all package exclusions in deterministic order and includes parent revision', async () => {
+    const exclusionRow = {
+      id: '99999999-9999-4999-8999-999999999998', price_package_id: packageId,
+      title: 'Transportasi asal', description: null, sort_order: 0, is_active: false,
+      created_at: now, updated_at: now,
+    };
+    const prisma = {
+      $queryRawUnsafe: vi.fn().mockResolvedValueOnce([{
+        id: packageId, travel_product_id: productId, code: 'A', name: 'Package A',
+        description: null, terms: null, pricing_mode: 'TIERED', pricing_unit: 'PER_PARTICIPANT',
+        min_participants: 1, max_participants: 4, base_amount: '250000.00', currency: 'IDR',
+        is_public: false, is_active: true, valid_from: now, valid_until: null,
+        created_at: now, updated_at: now,
+      }]).mockResolvedValueOnce([exclusionRow]),
+    };
+    const service = new CatalogPricingService(prisma as never, {} as never);
+    await expect(service.listPackageExclusions(packageId)).resolves.toMatchObject({
+      packageId, items: [{ id: exclusionRow.id, title: 'Transportasi asal', isActive: false }],
+    });
+    expect(prisma.$queryRawUnsafe.mock.calls[1]?.[0]).toContain('ORDER BY sort_order, id');
+  });
+
   it('replaces package exclusions with parent optimistic concurrency, idempotency, and audit in one transaction', async () => {
     const exclusionId = '99999999-9999-4999-8999-999999999998';
     const nextUpdatedAt = '2026-12-21T08:00:00.000000Z';
