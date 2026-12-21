@@ -2073,3 +2073,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit koreksi: `c4e576c12e3a6c633f681613dfddbafd6bb3f7fb`.
 - **Status validasi:** menunggu CI untuk batch Snapshot Builder pada exact head setelah tracker ini diperbarui.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.72 — Koreksi build Snapshot Builder setelah CI #4162
+
+- CI #4162 (run ID `50825381791`) gagal pada tahap build API. Tiga error TypeScript menunjukkan bahwa validator draft menerima `facilities`, `requirements`, dan `safetyNotices`, tetapi tipe `TravelProductDraftSnapshot.content` belum mendeklarasikan ketiga field tersebut.
+- Menyelaraskan tipe draft dengan field yang memang sudah divalidasi, termasuk tipe severity safety notice.
+- Memperbarui pengujian `TravelProductAdminService` untuk menyuntikkan mock Snapshot Builder dan menyesuaikan urutan assertion setelah pembaruan `content_snapshot` pada revision row.
+- Lint, validasi Prisma, migration, dan assertion PostgreSQL pada CI #4162 selesai; build API menghentikan job sebelum tahap build web/typecheck/test lanjutan. Error database reconciliation yang muncul sebagai log pada fixture bukan step CI yang menggagalkan job ini.
+- Commit koreksi: `725b897ae35efbc531ded32d6e03c0959f00ddb2`.
+- **Status validasi:** menunggu CI ulang pada exact head setelah koreksi.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
