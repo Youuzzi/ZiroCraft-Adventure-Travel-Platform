@@ -562,8 +562,8 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     };
     const masterCoordinator = new TravelProductRevisionCoordinator(masterBuilder as never, registry, audit);
     const pricing = new CatalogPricingService(db, audit, masterCoordinator);
-    const pointBefore = (await db.$queryRaw<Array<{ updated_at: Date; name: string }>>`
-      SELECT updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
+    const pointBefore = (await db.$queryRaw<Array<{ updated_at: string; name: string }>>`
+      SELECT to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
     `)[0]!;
     const revisionsBefore = await db.$queryRaw<Array<{
       id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
@@ -578,7 +578,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     buildCalls = 0;
     failOnBuildCall = 2;
     await expect(pricing.updateMeetingPoint(masterMeetingPointId, {
-      expectedUpdatedAt: pointBefore.updated_at.toISOString(),
+      expectedUpdatedAt: pointBefore.updated_at,
       name: 'Meeting Point rollback must not persist', address: 'Alamat fixture', isActive: true,
     }, userId, context())).rejects.toThrow('integration builder failure');
     failOnBuildCall = null;
@@ -605,25 +605,26 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     expect(rollbackAudit[0]?.count).toBe(0);
 
     const pointResult = await pricing.updateMeetingPoint(masterMeetingPointId, {
-      expectedUpdatedAt: pointBefore.updated_at.toISOString(),
+      expectedUpdatedAt: pointBefore.updated_at,
       name: 'Shared Meeting Point Updated', address: 'Alamat fixture diperbarui', isActive: true,
     }, userId, context());
     expect(pointResult.revisionUpdates.map(item => item.productId)).toEqual(productIds);
 
     const currentMasters = await db.$queryRaw<Array<{
-      point_updated_at: Date; addon_updated_at: Date;
+      point_updated_at: string; addon_updated_at: string;
     }>>`
-      SELECT mp.updated_at AS point_updated_at,a.updated_at AS addon_updated_at
+      SELECT to_char(mp.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS point_updated_at,
+             to_char(a.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS addon_updated_at
       FROM meeting_points mp CROSS JOIN add_ons a
       WHERE mp.id=${masterMeetingPointId}::uuid AND a.id=${masterAddOnId}::uuid
     `;
     const concurrent = await Promise.all([
       pricing.updateMeetingPoint(masterMeetingPointId, {
-        expectedUpdatedAt: currentMasters[0]!.point_updated_at.toISOString(),
+        expectedUpdatedAt: currentMasters[0]!.point_updated_at,
         name: 'Shared Meeting Point Concurrent', address: 'Alamat concurrent', isActive: true,
       }, userId, context()),
       pricing.updateAddOn(masterAddOnId, {
-        expectedUpdatedAt: currentMasters[0]!.addon_updated_at.toISOString(),
+        expectedUpdatedAt: currentMasters[0]!.addon_updated_at,
         name: 'Shared Add-on Concurrent', pricingUnit: 'PER_UNIT',
         baseAmount: '12500.00', currency: 'IDR', isActive: true,
       }, userId, context()),
