@@ -2527,3 +2527,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Fixture menggunakan media asset dan variant khusus test; perubahan state fixture yang melewati lifecycle worker dilakukan hanya di transaksi test dengan trigger dinonaktifkan secara lokal, dan cleanup menghapus association, variants, serta asset sebelum revision. Tidak mengubah runtime service, constraint, atau keputusan Owner.
 - Commit test + tracker dilakukan sebagai satu commit atomik; CI #4242 pada head sebelumnya dapat dibatalkan oleh pembaruan ini. Validasi PostgreSQL integration, typecheck, dan seluruh `rush test` pada head baru menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.27 — CI #4244 berhasil memvalidasi lifecycle dan media gate TravelProduct
+
+- CI #4244 (run ID `50891911638`) **SUCCESS** pada exact head `3cb66c7e285281f29e3b83e847f72b04803d2298`.
+- Seluruh pipeline berhasil: PostgreSQL 18.7, Prisma validation/generation, migrations, schema dan behavior assertions lintas modul, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck seluruh workspace, dan `rush test`.
+- PostgreSQL integration test TravelProduct membuktikan Preview/Review/Publish/Unpublish/republish, pointer/review invalidation, serta penolakan Publish sampai media revision berstatus CLEAN, visibility PUBLIC, safe variants lengkap dan cocok dengan source object version/checksum, public-delivery latch kosong, serta tidak ada storage deletion reservation.
+- Fixture media yang memerlukan bypass trigger dilakukan hanya dalam transaksi test melalui pengaturan lokal; tidak ada perubahan runtime, schema, atau keputusan Owner.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Pematangan berikutnya berfokus pada pengujian PostgreSQL untuk konsistensi perubahan shared MeetingPoint/AddOn master terhadap seluruh TravelProduct terdampak, termasuk rollback, urutan lock, concurrency, dan idempotency.
