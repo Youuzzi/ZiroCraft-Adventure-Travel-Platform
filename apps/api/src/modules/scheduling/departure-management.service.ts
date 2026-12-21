@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
@@ -135,7 +135,7 @@ export class DepartureManagementService {
         ? 'PARTICIPANT'
         : product.participationType === 'PRIVATE_TRIP' ? 'GROUP' : null;
       if (!expectedCapacityUnit || input.capacityUnit !== expectedCapacityUnit) {
-        throw new BadRequestException({ code: 'DEPARTURE_CAPACITY_UNIT_INVALID' });
+        throw new UnprocessableEntityException({ code: 'DEPARTURE_CAPACITY_UNIT_INVALID' });
       }
 
       let packageName: string | null = null;
@@ -421,10 +421,10 @@ export class DepartureManagementService {
           ? 'PARTICIPANT'
           : product?.participationType === 'PRIVATE_TRIP' ? 'GROUP' : null;
         if (!product || product.status !== 'PUBLISHED' || product.publicationState !== 'PUBLISHED') {
-          throw new ConflictException({ code: 'TRAVEL_PRODUCT_NOT_PUBLISHED' });
+          throw new UnprocessableEntityException({ code: 'TRAVEL_PRODUCT_NOT_PUBLISHED' });
         }
         if (!expectedCapacityUnit || current.capacityUnit !== expectedCapacityUnit) {
-          throw new ConflictException({ code: 'DEPARTURE_CAPACITY_UNIT_INVALID' });
+          throw new UnprocessableEntityException({ code: 'DEPARTURE_CAPACITY_UNIT_INVALID' });
         }
         if (current.pricePackageId) {
           const packages = await tx.$queryRawUnsafe<Array<{ id: string }>>(
@@ -440,7 +440,7 @@ export class DepartureManagementService {
              FOR SHARE OF package`,
             current.pricePackageId, current.travelProductId, bookingOpensAt.toISOString(), startsAt.toISOString(),
           );
-          if (!packages[0]) throw new ConflictException({ code: 'PACKAGE_NOT_BOOKABLE' });
+          if (!packages[0]) throw new UnprocessableEntityException({ code: 'PACKAGE_NOT_BOOKABLE' });
         } else {
           const packages = await tx.$queryRawUnsafe<Array<{ hasBookablePackage: boolean }>>(
             `SELECT EXISTS (

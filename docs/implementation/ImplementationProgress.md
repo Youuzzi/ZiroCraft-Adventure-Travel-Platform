@@ -2666,3 +2666,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Pemeriksaan statis sebelum CI menemukan import type `UpdateDepartureDto` belum ditambahkan pada service. Import tersebut diperbaiki sebelum validasi CI; tidak ada perubahan perilaku runtime akibat koreksi ini.
 - D5 §9 ditambah error code yang benar-benar digunakan oleh PUT: transition invalid, active allocations, capacity reduction, counter/ledger reconciliation, capacity unit mismatch, dan unpublished TravelProduct.
 - Exact-head CI untuk batch PUT setelah koreksi ini masih menunggu.
+
+
+### 9.39 — Penyelarasan HTTP status untuk publish validation
+
+- Sebelum exact-head CI PUT Departure selesai, review kontrak menemukan tiga kegagalan publish yang merupakan validasi kelayakan input, bukan konflik concurrency: TravelProduct belum published, capacity unit tidak cocok, dan PricePackage tidak bookable.
+- Service kini memetakan kondisi tersebut ke HTTP 422 sesuai D5/D10; konflik state/concurrency/capacity ledger tetap HTTP 409. Tidak mengubah business rule atau schema.
+- Exact-head CI setelah penyelarasan ini masih menunggu.
