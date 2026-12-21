@@ -112,7 +112,13 @@ BEGIN
         (permission.code LIKE 'finance.%' AND permission.code NOT IN ('finance.expense.read', 'finance.expense.create'))
         OR permission.code LIKE 'payment.%'
         OR permission.code LIKE 'booking.%'
-        OR (permission.code LIKE 'scheduling.%' AND permission.code <> 'scheduling.departure.read')
+        OR (permission.code LIKE 'scheduling.%' AND permission.code NOT IN (
+          'scheduling.departure.read',
+          'scheduling.departure.create',
+          'scheduling.departure.update',
+          'scheduling.departure.meeting_point.manage',
+          'scheduling.departure.cancel'
+        ))
         OR permission.code LIKE 'evidence.%'
       )
   ) THEN

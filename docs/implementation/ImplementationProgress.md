@@ -2614,3 +2614,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Unit tests baru mencakup create transaction/audit/idempotency snapshot, ketidakcocokan capacity unit, dan package ownership. SQL behavior test membuktikan grant OWNER/ADMIN untuk permission Scheduling; CI workflow menjalankan assertion tersebut.
 - Perubahan ini baru merupakan fondasi create Departure. GET detail, update dengan optimistic concurrency, mapping MeetingPoint/itinerary, publication/availability, capacity allocation, cancellation/resolution, dan PostgreSQL integration tests masih belum selesai. CI untuk commit ini menunggu exact head.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.33 — Koreksi assertion RBAC setelah grant Scheduling eksplisit
+
+- CI #4255 (run ID `50899681154`) gagal pada step `Assert CMS and Media Owner/Admin permission boundaries`. PostgreSQL migration, schema catalog, dan assertion sebelum step tersebut berhasil. Log menunjukkan assertion lama menolak setiap permission `scheduling.*` selain `scheduling.departure.read`.
+- Akar masalah adalah test CMS/Media yang belum diperbarui setelah migration Scheduling memberi grant granular kepada OWNER/ADMIN. Ini bukan kegagalan migrasi atau runtime Scheduling.
+- Assertion diperbaiki agar tetap menolak permission Scheduling yang belum disetujui, tetapi mengizinkan tepat lima permission yang tercatat pada D8: `read`, `create`, `update`, `meeting_point.manage`, dan `cancel`. D8 §3.1 diperbarui untuk merekam pengecualian eksplisit OWNER/ADMIN dan kontrol step-up pada pembatalan.
+- Tidak ada perubahan terhadap migration atau runtime pada koreksi ini. CI ulang wajib memvalidasi ulang assertion RBAC dan seluruh test pada exact head baru.
