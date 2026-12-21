@@ -2699,6 +2699,6 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Currency diturunkan dari PricePackage. Legacy `price_adjustment` selalu ditulis nol; tidak ada input currency/nominal/price adjustment dari client.
 - Mutasi, timestamp Departure, AuditEvent, dan idempotency response snapshot berada dalam satu transaksi. Mapping yang tidak berubah secara semantik diurutkan deterministik untuk request hash.
 - Menambahkan guard agar ItineraryVariant yang masih direferensikan DepartureMeetingPoint tidak dapat dinonaktifkan.
-- D5, D8, dan D10 diselaraskan sebagai koreksi atas keputusan V1 Private Trip katalog langsung menggunakan PricePackage dan mapping package-specific yang telah ada di D1/D4; tidak ada keputusan bisnis baru.
+- D4, D5, D8, dan D10 diselaraskan sebagai koreksi atas keputusan V1 Private Trip katalog langsung menggunakan PricePackage dan mapping package-specific yang telah ada di D1/D4; tidak ada keputusan bisnis baru.
 - Unit tests ditambahkan untuk replacement, derivasi currency, duplicate tuple, dan referensi itinerary. PostgreSQL integration, route authorization E2E, concurrency/failure-injection, dan browser Admin acceptance masih terbuka.
 - CI exact-head wajib dijalankan sebelum slice ini dapat dinyatakan tervalidasi.
