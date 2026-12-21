@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { PrismaService } from '@zirocraft/database';
+import type { PrismaService } from '@zirocraft/database';
 
 type OutboxTransaction = Pick<PrismaService, '$queryRawUnsafe'>;
 type CreatedOutboxRow = { id: string };

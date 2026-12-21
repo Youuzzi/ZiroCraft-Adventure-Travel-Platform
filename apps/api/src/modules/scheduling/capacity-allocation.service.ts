@@ -5,7 +5,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '@zirocraft/database';
+import type { PrismaService } from '@zirocraft/database';
 
 export type DepartureCapacityUnit = 'PARTICIPANT' | 'GROUP';
 

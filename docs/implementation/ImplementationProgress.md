@@ -2917,3 +2917,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Sebelum CI, review tipe TypeScript menemukan `JSON.stringify` dapat menghasilkan `undefined` untuk objek dengan `toJSON` khusus. Outbox sekarang menolak hasil non-string sebelum query persistence, selain menangani circular/serialization error.
 - Perubahan ini menjaga payload Outbox selalu berupa JSON object valid; exact-head CI menjadi bukti validasi seluruh command ports.
+
+
+### 9.71 — Import type-only untuk transaction executor
+
+- Review sebelum typecheck menemukan `PrismaService` pada CapacityAllocation, PaymentObligation, dan Outbox hanya digunakan sebagai tipe transaction executor. Import disesuaikan menjadi `import type` agar kompatibel dengan `verbatimModuleSyntax`.
+- Tidak ada perubahan runtime; exact-head CI berikutnya memvalidasi semua command port dan unit tests.
