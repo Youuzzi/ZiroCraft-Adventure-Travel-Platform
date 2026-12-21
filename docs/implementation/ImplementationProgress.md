@@ -2543,3 +2543,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Setelah rollback, test memvalidasi update master berhasil merefresh kedua produk, lalu menjalankan update MeetingPoint dan AddOn secara bersamaan terhadap himpunan produk yang sama. Test memeriksa metadata revision kedua produk, urutan nomor revision yang terserialisasi, satu current draft per produk, dan audit event yang tepat.
 - Idempotency request create Pricing tetap diuji terpisah pada test PostgreSQL yang sudah ada; endpoint update master tidak memiliki kontrak idempotency key dan tidak ditambahkan perilaku baru.
 - Validasi exact-head CI menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.29 — Koreksi CI shared master snapshot assertion
+
+- CI #4251 gagal hanya pada PostgreSQL integration test shared MeetingPoint/AddOn: query assertion membandingkan JSON text `item->>'id'` dengan UUID fixture sehingga PostgreSQL menolak operator `text = uuid`.
+- Mengubah sisi fixture/assertion menjadi perbandingan text dengan `masterPackageIds.id::text`; tidak mengubah runtime, schema, atau kontrak API.
+- Tahap Prisma, migrasi, seluruh assertion database, lint, build API/database/web, Finance importer, encrypted backup runtime, dan typecheck pada CI #4251 berhasil. Test workspace gagal pada assertion tersebut; validasi ulang exact-head menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

@@ -655,13 +655,13 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       SELECT p.id,
         (SELECT item->'meetingPoints'->0->>'name'
          FROM jsonb_array_elements(r.content_snapshot->'packages') item
-         WHERE item->>'id'=masterPackageIds.id) AS meeting_point_name,
+         WHERE item->>'id'=masterPackageIds.id::text) AS meeting_point_name,
         (SELECT item->'addOns'->0->>'name'
          FROM jsonb_array_elements(r.content_snapshot->'packages') item
-         WHERE item->>'id'=masterPackageIds.id) AS add_on_name,
+         WHERE item->>'id'=masterPackageIds.id::text) AS add_on_name,
         (SELECT item->'addOns'->0->>'unitAmount'
          FROM jsonb_array_elements(r.content_snapshot->'packages') item
-         WHERE item->>'id'=masterPackageIds.id) AS add_on_amount
+         WHERE item->>'id'=masterPackageIds.id::text) AS add_on_amount
       FROM travel_products p
       JOIN travel_product_revisions r ON r.id=p.current_draft_revision_id AND r.travel_product_id=p.id
       JOIN unnest(${productIds}::uuid[],${masterPackageIds}::uuid[]) AS masterPackageIds(product_id,id)
