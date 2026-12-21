@@ -433,7 +433,7 @@ Keputusan skema:
 
 ### 3. Private Trip Request dan Offer — Legacy/deferred, bukan V1
 
-> **Batas NUN V1:** endpoint Request/Offer pada bagian ini adalah legacy/deferred contract dan tidak diaktifkan untuk jalur Private Trip V1. Produk Private Trip yang dipublikasikan di katalog dipesan langsung melalui Booking publik menggunakan paket/tier harga per peserta. Permintaan perjalanan khusus di luar katalog ditangani langsung oleh NUN di luar sistem; tidak membuat Request/Offer/Booking melalui workflow ini. Seluruh tabel route, payload, grant, dan invariant di bawah dipertahankan hanya sebagai referensi historis persistence/contract; endpoint tersebut bukan route aktif, bukan kriteria penerimaan V1, dan tidak boleh diimplementasikan untuk customer journey NUN V1.
+ > **Batas NUN V1:** endpoint Request/Offer pada bagian ini merupakan kontrak warisan/tertunda dan tidak diaktifkan untuk jalur Private Trip V1. Produk Private Trip yang diterbitkan di katalog dipesan langsung melalui Booking publik menggunakan paket/tier harga per peserta. Permintaan perjalanan khusus di luar katalog ditangani langsung oleh NUN di luar sistem; tidak membuat Request/Offer/Booking melalui alur ini. Seluruh tabel route, payload, grant, dan invariant di bawah dipertahankan hanya sebagai referensi historis penyimpanan/kontrak; endpoint tersebut bukan route aktif, bukan kriteria penerimaan V1, dan tidak boleh diimplementasikan untuk alur pelanggan NUN V1.
 
 
 #### 3.1 Membuat Request
@@ -446,7 +446,7 @@ Request fields:
 - `booker.fullName` wajib; email/phone sesuai contact policy.
 - `requirements` adalah structured JSON dengan schema version/allowlist; bukan arbitrary executable content.
 - Request status awal SUBMITTED.
-- Private Trip Request bukan Booking dan tidak menahan kapasitas Departure. Kapasitas GROUP dialokasikan saat Offer diterima dan Booking dikonversi secara atomik; tidak ada temporary capacity hold pada Request V1.
+- Private Trip Request bukan Booking dan tidak menahan kapasitas Departure. Kapasitas GROUP dialokasikan saat Offer diterima dan Request dikonversi menjadi Booking secara atomik; V1 tidak menahan kapasitas sementara pada tahap Request.
 - Server membuat request-scoped access grant acak minimum 256-bit, menyimpan hash saja, dan mengirim cookie Secure/HttpOnly/SameSite=Lax melalui response. Cookie tidak boleh masuk JSON, URL, log, atau analytics.
 - Grant berlaku untuk satu Request saja, masa berlaku maksimum 180 hari, dapat dicabut, dan dicabut ketika Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking menggunakan `PublicBookingAccessGrant` yang terpisah.
 - Kehilangan cookie tidak dipulihkan dengan akun pelanggan, OTP, magic link, atau participant-intake link. Pelanggan menghubungi kanal resmi NUN untuk bantuan Admin yang diaudit; tidak ada transfer grant otomatis ke perangkat lain.
