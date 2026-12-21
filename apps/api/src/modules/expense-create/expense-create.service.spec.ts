@@ -40,7 +40,8 @@ describe('ExpenseCreateService', () => {
 
   it('allows description to be omitted', async () => {
     prisma.$transaction.mockResolvedValueOnce('created');
-    await expect(service.create({ ...body, description: undefined }, 'key-optional', 'user-1', context))
+    const { description: _description, ...bodyWithoutDescription } = body;
+    await expect(service.create(bodyWithoutDescription, 'key-optional', 'user-1', context))
       .resolves.toBe('created');
     expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
