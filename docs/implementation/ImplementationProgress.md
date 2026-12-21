@@ -1453,3 +1453,13 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Perbaikan dilakukan dengan membaca parent.updated_at. Tidak ada perubahan kontrak API, skema database, atau perilaku bisnis.
 - Commit perbaikan: cd6f28b9d8225c47fe17e9491af05e9f90185ed6.
 - Validasi berikutnya wajib dijalankan pada exact head terbaru. Status lulus belum diklaim sebelum seluruh job selesai; khususnya build API, web build, typecheck, Rush tests, dan langkah integrasi yang sebelumnya terlewati.
+
+
+### 8.39 Validasi CI exact head dan pemeriksaan awal RBAC — 2026-12-21
+
+- GitHub Actions CI run #50772324598 berjalan pada exact PR head `286c6203b3a5a0c1aa886dbeba743e5699d1ed64` dan berstatus `success`.
+- Seluruh job `Build, lint, typecheck and test` selesai sukses. Langkah yang terverifikasi mencakup validasi Prisma, migration PostgreSQL 18.7, schema catalog, preflight read-only, behavior assertions untuk CMS/Media/Catalog/Finance/Identity/Payment/Departure, lint, API/database build, web build, typecheck, dan Rush tests. Tidak ada langkah utama yang dilewati pada run ini.
+- PR #177 tetap OPEN/DRAFT, base `main`, head `remediation/audit-findings-2026-12-20`; `main` tidak diubah. GitHub saat pemeriksaan melaporkan `mergeable: true`, yang tidak mengubah gerbang rilis atau izin merge.
+- Pemeriksaan awal D8 terhadap kontrak keamanan dan migration terbaru mengonfirmasi grant OWNER/ADMIN untuk Catalog/Pricing, Scheduling Departure read, Finance Expense read, dan Finance Expense create. Guard tetap default-deny dan tidak memiliki Owner bypass.
+- Daftar permission lain yang belum memiliki provisioning/grant harus diverifikasi terhadap seluruh controller, migration, dan test sebelum menambah migration. Tidak ada grant baru yang dibuat pada batch ini agar tidak memberi akses berdasarkan asumsi.
+- Tahap 0 (CI exact-head) diterima. Pekerjaan berikutnya melanjutkan Tahap 1/2: audit kontrak D4/D5/D8 terhadap Prisma, migration, controller, dan PostgreSQL behavior tests; setiap perbedaan schema/kontrak yang memerlukan keputusan Owner tetap ditahan, sedangkan gap implementasi yang sudah ditentukan kontrak akan diperbaiki secara forward-only.
