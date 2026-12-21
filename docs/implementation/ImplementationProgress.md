@@ -2367,3 +2367,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - CI #4214 menemukan compile error pada nama property registry (`snapshots`, bukan `snapshotRegistry`) dan nama variabel audit (`republishing`). Keduanya dikoreksi.
 - Publish gate diperketat agar hanya menghitung varian PUBLIC_THUMBNAIL/PUBLIC_DISPLAY yang memiliki storage object version dan storage key pada prefix `private/derived/`, sesuai resolver public media delivery. Unit test memastikan predicate ini tetap ada.
 - CI exact head setelah koreksi menunggu.
+
+
+### 9.06 — CI #4215 và audit cakupan mutation revision
+
+- CI #4215 (run ID `50869700808`) **SUCCESS** pada exact head `7b974c169b0baf59c87d9d318a1dd8004c9bbe31`: build API/web, lint, typecheck, seluruh test workspace, Finance importer, dan encrypted backup runtime lulus.
+- Audit jalur itinerary mengonfirmasi create/update/deactivate memanggil `TravelProductRevisionCoordinator.refreshDrafts` di transaksi source yang sama.
+- Audit Pricing mengonfirmasi package create/update, tier create/update/delete, inclusions/exclusions, MeetingPoint price mapping, ProductAddOn, eligibility, serta perubahan master MeetingPoint/AddOn telah memiliki pemanggilan refresh. Master MeetingPoint/AddOn mengambil semua product terdampak secara DISTINCT; coordinator mengurutkan UUID, mengunci semua product, dan menggagalkan batch secara atomik jika satu snapshot gagal.
+- Audit media association mengonfirmasi `replaceMedia` menulis `product_media` lalu membangun revision baru dalam transaksi yang sama. Scan/visibility operasional tetap tidak membuat revision.
+- Gap validasi tersisa: bukti yang tersedia saat ini didominasi unit tests; belum ditemukan PostgreSQL integration test khusus yang membuktikan rollback lintas beberapa product, urutan lock deterministik pada database, dan concurrency/idempotency end-to-end untuk coordinator + pricing. Lanjutkan dengan test integrasi nyata sebelum lifecycle dinyatakan matang.
