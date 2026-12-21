@@ -992,3 +992,50 @@ Pemeriksaan controller API branch dilanjutkan dengan membandingkan seluruh decor
 D8 juga mencantumkan permission target untuk Booking, Payment normal, Refund normal, mutasi Departure, TripExecution, checklist, DepartureHistory, Finance report/export/download, Expense attachment, dan user lifecycle/session revoke. Controller runtime untuk domain-domain tersebut belum ditemukan dalam inventaris API branch. Ini merupakan gap implementasi, bukan sekadar grant yang tertinggal.
 
 **Klasifikasi:** RBAC controller coverage belum lengkap. Jangan menyimpulkan endpoint terlindungi dengan benar hanya karena decorator `RequirePermissions` ada; harus dibuktikan bahwa permission row, role grant, dan test allow/deny tersedia.
+
+
+### 8.26 Keterlacakan dua jalur — inventaris repo, route, migration, dan test — 2026-12-21
+
+Pemeriksaan dilakukan pada baseline `main` SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8` dan branch PR SHA `22ecea185441b97b23796ee5554f566401161acf`. Compare GitHub menunjukkan branch PR tepat 231 commit di depan dan 0 commit di belakang baseline; perubahan belum masuk ke `main`.
+
+#### Inventaris terukur
+
+| Komponen | `main` | Branch PR | Catatan |
+|---|---:|---:|---|
+| File dalam recursive repository tree | 613 | 658 | Selisih 45 file |
+| Migration SQL | 42 | 49 | PR menambah 7 migration |
+| File test/spec dan SQL test yang terdeteksi | 95 | 102 | PR menambah 7 artefak test; jumlah file bukan ukuran coverage |
+| Modul API | 13 kelompok | 16 kelompok | PR menambah Expense create/read dan Scheduling |
+| Controller API | 23 | 28 | PR menambah Pricing, public TravelProduct, Expense create/read, Scheduling |
+| Route halaman Next.js | 26 | 26 | Tidak ada route page baru pada PR |
+
+Daftar route halaman publik/Admin yang terdeteksi sama antara `main` dan PR. Artinya, penambahan backend Catalog/Pricing, TravelProduct public read, Expense, dan Scheduling belum disertai route halaman baru untuk sebagian besar workspace Admin/public yang dijanjikan D7. Ini memperkuat temuan bahwa UI yang ada masih parsial; perubahan beberapa komponen pada route yang sama tidak dianggap sebagai penyelesaian halaman/workflow.
+
+#### Hasil pemetaan dokumen induk terhadap perubahan branch
+
+| Dokumen | Perubahan pada PR dibanding `main` | Status keterlacakan awal |
+|---|---|---|
+| D1 ProductRequirements | Berubah sangat kecil | Perlu pastikan perubahan benar-benar memuat keputusan V1; pengecualian kolaborasi public figure belum tertulis eksplisit |
+| D2 BusinessRules | Berubah | Sebagian keputusan bisnis tercermin; alur Booking/Payment/Refund masih belum tersedia di runtime |
+| D3 DomainModel | Berubah | Model lebih lengkap daripada runtime; gap lifecycle Booking/Payment/Refund/Scheduling tetap terbuka |
+| D4 DatabaseSchema | Berubah | Ada schema baru, tetapi beberapa kontrak PaymentAttempt dan FK historis masih perlu rekonsiliasi |
+| D5 APIContracts | Berubah | Sebagian route Catalog/Pricing dan TravelProduct ditambahkan; masih ada endpoint yang dijanjikan tetapi tidak ditemukan pada controller |
+| D6 SystemArchitecture | Berubah | Batas arsitektur relatif stabil; keterlacakan modul/runtime tetap harus dibuktikan melalui implementasi |
+| D7 FrontendSpecification | Berubah | Route page tidak bertambah; beberapa Admin workspace, checkout, review, dan UX mobile masih belum memenuhi kontrak |
+| D8 SecuritySpecification | Berubah | Permission catalog lebih luas daripada provisioning/grant dan controller runtime; lifecycle Identity belum lengkap |
+| D9 RuntimeOperations | Tidak berubah | Harus diperiksa terhadap perubahan runtime, deployment, preflight, dan batas operasional terbaru; jangan menganggap otomatis selaras hanya karena tidak ada perubahan |
+| D10 TestingAndRelease | Berubah | Test SQL/API bertambah, tetapi belum ada browser E2E frontend; test file count tidak membuktikan semua acceptance terpenuhi |
+
+#### Temuan tambahan keterlacakan
+
+1. **Perbedaan route vs kontrak:** API controller branch bertambah dari 23 menjadi 28, tetapi route page Next.js tetap 26 dan sama dengan baseline. Controller baru belum membuktikan adanya Admin workflow atau customer journey yang dapat digunakan.
+2. **Keterlacakan test:** file test branch bertambah dari 95 menjadi 102. Tambahan test teridentifikasi untuk Catalog Pricing, TravelProduct snapshot/public read, Expense read/create, Scheduling read, dan PaymentAttempt persistence. Belum ada bukti browser E2E untuk booking checkout, Admin CMS/Product Workspace, responsive mobile/desktop, atau aksesibilitas.
+3. **Keterlacakan migration:** 7 migration baru branch mencakup tier/checkout eligibility, Catalog/Pricing grants, Scheduling read grant, Expense read/create grant, PaymentAttempt persistence, dan PackageExclusion. Tidak ada migration baru yang menutup seluruh grant D8 untuk Finance Adjustment/Reconciliation/Expense void, Payment Exception, Refund Payout Exception, Crew/Roster, atau Identity invitation.
+4. **Pemisahan implementasi dan keputusan:** D9 tidak berubah meski branch menambah runtime Expense, Pricing, Scheduling, dan PaymentAttempt. Perlu cek isi D9 terhadap kontrak runtime yang benar-benar berubah. Bila hanya status implementasi yang berubah, status tetap berada di tracker; D9 hanya diubah jika kontrak operasional kanonis memang tidak sesuai.
+5. **Tidak ada bukti route baru untuk checkout:** halaman `/booking` dan `/booking/[reference]` tetap route yang sama dan belum memiliki integrasi checkout. Perubahan API di Catalog belum menghasilkan workflow pemesanan end-to-end.
+
+#### CI exact-head
+
+CI #50757930566 untuk PR head `22ecea185441b97b23796ee5554f566401161acf` selesai **FAILURE**. Prisma validation/generation, seluruh migration PostgreSQL 18.7, schema assertions, seluruh SQL behavior checks yang dijalankan, dan Rush lint berhasil. `rush build --to @zirocraft/travel-api` gagal pada `apps/api/src/modules/catalog/catalog-pricing.service.ts:520`: `parent.updatedAt` tidak tersedia pada `PackageRow`; field yang didefinisikan adalah `updated_at`. Build web, typecheck, dan Rush test dilewati akibat kegagalan build. Tidak boleh menyatakan CI berhasil untuk SHA ini.
+
+**Batas status:** audit keterlacakan masih berlangsung. Angka inventaris di atas bersumber dari recursive Git tree dan menunjukkan cakupan file, bukan kualitas atau kelengkapan fitur. Source belum diperbaiki. Setelah penelusuran semua kontrak D1–D10 selesai, gap akan diklasifikasikan sebagai baseline `main`, sudah ditangani PR, masih terbuka pada PR, regresi/perbedaan PR, atau keputusan Owner yang diperlukan. `main` tetap tidak diubah.
