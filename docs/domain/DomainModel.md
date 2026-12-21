@@ -332,7 +332,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 | TripExecution complete/abort | Operations orchestrator; Scheduling dan Booking melalui command port bila diperlukan | TripExecution dan Departure terminal konsisten; ABORTED tidak membuat remedy/refund/reschedule otomatis atau mengubah allocation; History difinalisasi Admin terpisah |
 | Rekonsiliasi Finance | Finance | ReconciliationRecord hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) menghubungkan statement line ke satu canonical source; tidak menciptakan atau mengubah fakta cash/Booking/Payment |
 
-## Katalog Status dan Lifecycle Domain V1
+## Katalog Status dan Siklus Hidup Domain V1
 
 > Katalog allowlist, mesin status, dan transisi domain V1. Setiap status menyatakan lifecycle aggregate-nya sendiri; kondisi turunan tidak disimpan sebagai status tambahan. Runtime behavior, physical schema, dan acceptance mengikuti Database Schema–Pengujian dan Rilis.
 
@@ -346,7 +346,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 6. Status pekerja latar hanya mencerminkan state yang benar-benar digunakan pekerja latar.
 7. Allowlist teknis tidak menetapkan hak refund, nominal refund, DP confirmation policy, pelepasan kapasitas, atau konsekuensi force majeure peserta.
 
-### 2. Lifecycle aggregate
+### 2. Siklus hidup aggregate
 
 #### 2.1 Users
 Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
@@ -1184,7 +1184,7 @@ Rekonsiliasi Finance adalah catatan pencocokan dan kontrol antara statement deng
 - ReconciliationRecord adalah snapshot/match tidak dapat diubah antara statement dan satu source. Record ini tidak membuat, mengakui, membalikkan, atau mengubah kas; tidak boleh mengubah state PaymentTransaction, RefundPayout, Refund, PaymentObligation, atau Booking. ReconciliationRecord tidak pernah ditambahkan ke total inflow/outflow yang diakui.
 - Model baca Finance harus menampilkan ukuran secara terpisah: nilai Booking, dana masuk PaymentTransaction yang diakui, RefundPayout berhasil, RefundPayoutException VERIFIED (pengeluaran dana refund pengecualian), PaymentException RETURN_FUNDS yang berhasil, bukti PaymentException yang belum terselesaikan, serta status/selisih rekonsiliasi. Exception-return outflow hanya bersumber dari resolution RETURN_FUNDS final setelah transfer sukses; exceptional refund cash-out hanya dari RefundPayoutException VERIFIED. Exception pending/rejected dan payout attempt pending/failed/unknown dikecualikan. Jangan menyimpulkan kas dari nilai Booking, submission, payout attempt, receipt exception yang sudah diaplikasikan, atau row rekonsiliasi.
 
-#### 13.2 Identitas source dan statement line deterministik
+#### 13.2 Identitas sumber dan baris statement deterministik
 
 Setiap baris rekonsiliasi harus menunjuk tepat satu source kanonis:
 - `source_type=PAYMENT_TRANSACTION` dengan tepat satu `payment_transaction_id`; atau
@@ -1205,7 +1205,7 @@ Setiap statement line bank/provider yang diimpor atau dimasukkan manual memiliki
 - Resolusi discrepancy oleh Admin adalah use case terpisah yang memerlukan authorization, lock source/statement, reason, step-up bila diwajibkan policy, idempotency, dan audit. Resolusi hanya boleh membuat fakta source-domain yang sesuai melalui use case milik Payment/Refund/PaymentException; rekonsiliasi sendiri tidak boleh membuatnya.
 - PaymentException RETURN_FUNDS adalah fakta kas keluar tersendiri yang hanya direpresentasikan oleh PaymentExceptionResolution final setelah PaymentExceptionReturnPayoutAttempt sukses. Nilai ini dilaporkan terpisah dari RefundPayout dan tidak boleh disimpulkan dari row rekonsiliasi.
 
-### 14. Pelaporan Finance, lifecycle Expense, dan batas FinanceAdjustment
+### 14. Pelaporan Finance, siklus hidup Expense, dan batas FinanceAdjustment
 
 #### 14.1 Ringkasan Finance dan kontrak metrik laporan
 
@@ -1257,7 +1257,7 @@ Jika source policy tepercaya dan event eligibility lifecycle telah disetujui, wo
 
 Worker melakukan copy/verifikasi eksternal tanpa DB lock, lalu memperoleh kembali retention lock order (RetentionSubject → LegalHoldSubject → LegalHoldCase) dan memeriksa ulang hold, source reference, pinned version, serta assignment provenance. Hold atau ketidakpastian mempertahankan kedua copy dan mencegah detachment pointer RetentionSubject maupun penghapusan object asli. Sebelum setiap storage target destruktif, Legal Hold dan integritas archive diperiksa ulang. FK sumber Finance tidak diubah dalam kondisi apa pun. Tanpa source policy yang disetujui, trusted lifecycle event, typed source map lengkap, atau archive terverifikasi, tindakan Finance evidence tetap no-action/quarantine; durasi atau dasar hukum tidak boleh diasumsikan. Seluruh archive Finance ini adalah future target dan tidak diaktifkan pada NUN V1.
 
-#### 15.1 Pembacaan bukti Finance berbasis archive
+#### 15.1 Pembacaan bukti Finance berbasis arsip
 
 Pembacaan proof Finance tetap dimiliki source domain, bukan archive. Caller harus memakai permission dan source scope yang sudah berlaku untuk RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense. Service me-resolve MediaAsset ID dari source lalu memilih live pinned object atau FinanceEvidenceArchive VERIFIED secara internal. Semua binary read memerlukan fresh MFA step-up, purpose/reason eksplisit, dan AuditEvent; binary read attachment Expense mengikuti syarat yang sama.
 
