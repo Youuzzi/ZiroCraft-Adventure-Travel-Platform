@@ -1603,3 +1603,11 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Perbaikan: `TRAVEL_PRODUCT_CREATED` memakai `products[0].id` sebagai `AuditEvent.entityId`, dan metadata revision memakai `revisions[0].id` hasil INSERT. Ini menyelaraskan audit dengan row yang benar-benar dibuat dan membuat pengujian mock deterministik tanpa melemahkan assertion.
 - Commit perbaikan service: `005de8305fec0666586d4137dd53809c6a3aad9a`.
 - CI exact-head setelah perbaikan wajib diperiksa; belum dinyatakan lulus.
+
+
+### 8.50 Validasi CI dan rekonsiliasi lifecycle TravelProduct — 2026-12-21
+
+- CI #4002 (run ID `50780590390`) SUCCESS pada exact PR head `27530dad5fba2cfa57f23d5e74627c83a6a5f35d`. Seluruh 50 langkah job selesai sukses, termasuk Prisma validation/generation, migration PostgreSQL 18.7, schema catalog assertions, seluruh behavior assertions, Rush lint, build API/database, build web, runtime importer/backup checks, typecheck, dan seluruh Rush tests. Tidak ada step utama yang gagal atau dilewati.
+- Pemeriksaan ulang D1–D10 pada branch PR dan source Catalog mengonfirmasi kontrak TravelProduct: snapshot publik harus dibangun dari relasi sumber dalam transaksi publish; media harus dipin ke TravelProductRevision; public read hanya memakai published revision; publish/unpublish atomik dan mempertahankan revision historis. Tidak ditemukan kebutuhan mengubah aturan bisnis V1 untuk bagian tersebut.
+- Ditemukan celah kontrak yang belum dapat diimplementasikan tanpa keputusan persistence: D7 mensyaratkan hanya revision terbaru yang telah di-Review boleh dipublikasikan; D5 baru mendefinisikan endpoint Preview dan Publish serta belum mendefinisikan command/payload untuk mencatat Review; D4 TravelProductRevision belum memiliki kolom atau entitas bukti Review. Membuka Preview saja tidak membuktikan pengguna telah menyelesaikan pemeriksaan halaman penuh. Jangan menambah schema atau melemahkan publish gate sebelum mekanisme bukti Review ditetapkan.
+- Source lifecycle Admin saat ini baru list/create/detail/update draft; Preview, snapshot builder, media association/pinning, publish, dan unpublish belum tersedia. Pekerjaan lanjutan pada bagian tersebut menunggu penyelarasan mekanisme Review di kontrak D4/D5/D7.
