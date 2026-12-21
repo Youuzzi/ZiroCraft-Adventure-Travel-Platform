@@ -2091,3 +2091,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit koreksi test: `97234f1ec0b3625217ac9d478f20744697cd9558`.
 - **Status validasi:** menunggu CI ulang pada exact head yang memuat koreksi semua constructor test.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.74 — Perbaikan fixture pengujian Snapshot Builder setelah CI #4166
+
+- CI #4166 (run ID `50826476343`) lulus pada validasi PostgreSQL, lint, build API/web, dan typecheck seluruh proyek. Tahap test menemukan dua masalah fixture: test `updateDraft` belum menyediakan hasil query untuk pembaruan `content_snapshot`, dan test invalid snapshot mengharapkan pesan exception mentah padahal builder memetakan error validasi menjadi `ConflictException` dengan `response.code`.
+- Menambahkan hasil mock `completedRevision` pada urutan query test `updateDraft` dan mengubah assertion invalid snapshot agar memeriksa `response.code = TRAVEL_PRODUCT_TITLE_INVALID`.
+- Commit koreksi test: `2e91ebed6f8135c7f3e1e4f54ef6cf3be5bf109f`.
+- **Status validasi:** menunggu CI ulang pada exact head yang memuat fixture test terbaru.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
