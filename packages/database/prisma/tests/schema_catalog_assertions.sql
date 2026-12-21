@@ -512,6 +512,7 @@ BEGIN
   IF to_regclass('public.travel_product_revision_reviews') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'travel_product_revision_reviews_revision_scope_fk' AND contype = 'f')
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'travel_product_revision_reviews_immutable_trg' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'travel_product_revision_reviews_current_draft_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM permissions WHERE code = 'catalog.product.review')
      OR NOT EXISTS (
        SELECT 1 FROM role_permissions rp
