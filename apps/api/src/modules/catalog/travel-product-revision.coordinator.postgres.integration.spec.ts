@@ -22,6 +22,7 @@ const lifecycleMediaAssetIds: string[] = [];
 const masterMeetingPointId = randomUUID();
 const masterAddOnId = randomUUID();
 const masterPackageIds = productIds.map(() => randomUUID());
+const masterDepartureIds = productIds.map(() => randomUUID());
 const context = () => ({
   requestId: randomUUID(),
   sourceIp: '127.0.0.1',
@@ -115,9 +116,28 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         INSERT INTO package_meeting_point_prices (price_package_id,meeting_point_id,amount,currency)
         VALUES (${masterPackageIds[index]}::uuid,${masterMeetingPointId}::uuid,0,'IDR')
       `;
-      await db.$executeRaw`
+      const productAddOnRows = await db.$queryRaw<Array<{ id: string }>>`
         INSERT INTO product_add_ons (travel_product_id,add_on_id,is_available,min_quantity)
         VALUES (${productIds[index]}::uuid,${masterAddOnId}::uuid,TRUE,0)
+        RETURNING id
+      `;
+      await db.$executeRaw`
+        INSERT INTO departures (
+          id,departure_reference,travel_product_id,starts_at,ends_at,
+          booking_opens_at,booking_closes_at,status,capacity_unit,capacity_total,capacity_allocated
+        ) VALUES (
+          ${masterDepartureIds[index]}::uuid,${'REV-DEP-' + userId.slice(0,8) + '-' + index},
+          ${productIds[index]}::uuid,NOW()+INTERVAL '2 days',NOW()+INTERVAL '3 days',
+          NOW(),NOW()+INTERVAL '1 day','DRAFT','PARTICIPANT',10,0
+        )
+      `;
+      await db.$executeRaw`
+        INSERT INTO product_add_on_eligibilities (
+          product_add_on_id,travel_product_id,price_package_id,departure_id,is_available
+        ) VALUES (
+          ${productAddOnRows[0]!.id}::uuid,${productIds[index]}::uuid,
+          ${masterPackageIds[index]}::uuid,${masterDepartureIds[index]}::uuid,TRUE
+        )
       `;
     }
   });
@@ -146,7 +166,9 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         `;
         await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type IN ('MEETING_POINT','ADD_ON') AND entity_id IN (${masterMeetingPointId}::uuid,${masterAddOnId}::uuid)`;
         await tx.$executeRaw`DELETE FROM package_meeting_point_prices WHERE price_package_id=ANY(${masterPackageIds}::uuid[])`;
+        await tx.$executeRaw`DELETE FROM product_add_on_eligibilities WHERE departure_id=ANY(${masterDepartureIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM product_add_ons WHERE add_on_id=${masterAddOnId}::uuid`;
+        await tx.$executeRaw`DELETE FROM departures WHERE id=ANY(${masterDepartureIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM price_package_tiers WHERE price_package_id=ANY(${masterPackageIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM price_packages WHERE id=ANY(${masterPackageIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM meeting_points WHERE id=${masterMeetingPointId}::uuid`;
@@ -529,7 +551,17 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
   });
   it('refreshes every dependent product atomically for shared MeetingPoint and AddOn master updates', async () => {
     const audit = new AuditService();
-    const pricing = new CatalogPricingService(db, audit, coordinator);
+    const registry = new TravelProductSnapshotRegistry();
+    const realBuilder = new TravelProductSnapshotBuilder(registry);
+    const masterBuilder = {
+      build: async (tx: unknown, productId: string, revisionId: string, source: Record<string, unknown>) => {
+        buildCalls += 1;
+        if (failOnBuildCall === buildCalls) throw new Error('integration builder failure');
+        return realBuilder.build(tx as never, productId, revisionId, source as never);
+      },
+    };
+    const masterCoordinator = new TravelProductRevisionCoordinator(masterBuilder as never, registry, audit);
+    const pricing = new CatalogPricingService(db, audit, masterCoordinator);
     const pointBefore = (await db.$queryRaw<Array<{ updated_at: Date; name: string }>>`
       SELECT updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
     `)[0]!;
@@ -616,6 +648,31 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       expect(finalProducts[index]!.revision_number).toBe(revisionsBefore[index]!.revision_count + 3);
     }
 
+    const publishedSnapshots = await db.$queryRaw<Array<{
+      id: string; meeting_point_name: string; add_on_name: string; add_on_amount: string;
+    }>>`
+      SELECT p.id,
+        (SELECT item->'meetingPoints'->0->>'name'
+         FROM jsonb_array_elements(r.content_snapshot->'packages') item
+         WHERE item->>'id'=masterPackageIds.id) AS meeting_point_name,
+        (SELECT item->'addOns'->0->>'name'
+         FROM jsonb_array_elements(r.content_snapshot->'packages') item
+         WHERE item->>'id'=masterPackageIds.id) AS add_on_name,
+        (SELECT item->'addOns'->0->>'unitAmount'
+         FROM jsonb_array_elements(r.content_snapshot->'packages') item
+         WHERE item->>'id'=masterPackageIds.id) AS add_on_amount
+      FROM travel_products p
+      JOIN travel_product_revisions r ON r.id=p.current_draft_revision_id AND r.travel_product_id=p.id
+      JOIN unnest(${productIds}::uuid[],${masterPackageIds}::uuid[]) AS masterPackageIds(product_id,id)
+        ON masterPackageIds.product_id=p.id
+      ORDER BY p.id
+    `;
+    expect(publishedSnapshots).toEqual(productIds.map(id => ({
+      id,
+      meeting_point_name: 'Shared Meeting Point Concurrent',
+      add_on_name: 'Shared Add-on Concurrent',
+      add_on_amount: '12500.00',
+    })));
     const masterAudit = await db.$queryRaw<Array<{ entity_type: string; action_count: number }>>`
       SELECT entity_type,count(*)::int AS action_count FROM audit_events
       WHERE (entity_type='MEETING_POINT' AND entity_id=${masterMeetingPointId}::uuid
