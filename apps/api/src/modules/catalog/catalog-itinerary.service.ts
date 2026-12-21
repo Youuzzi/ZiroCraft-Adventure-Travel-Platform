@@ -151,6 +151,11 @@ export class CatalogItineraryService {
       );
       if (!lockedVariants[0]) throw new NotFoundException({ code: 'ITINERARY_VARIANT_NOT_FOUND' });
       if (!lockedVariants[0].is_active) return { ...(await this.loadVariant(executor, variantId)), revisionUpdates: [] };
+      const references = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT id FROM departure_meeting_points WHERE itinerary_variant_id = $1::uuid LIMIT 1',
+        variantId,
+      );
+      if (references.length > 0) throw new ConflictException({ code: 'RESOURCE_ALREADY_REFERENCED' });
       const changed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         `UPDATE itinerary_variants SET is_active = FALSE, updated_at = clock_timestamp()
          WHERE id = $1::uuid AND travel_product_id = $2::uuid AND is_active = TRUE
