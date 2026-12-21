@@ -1905,3 +1905,13 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - Memperbaiki kalimat campuran/berbahasa Inggris yang ditemukan pada D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease.
 - Menjaga istilah teknis yang memang merupakan nama model, field, endpoint, permission, status, standar, atau perintah agar tidak diterjemahkan secara keliru.
 - Audit akhir belum ditutup. D7 FrontendSpecification, sisa tabel/heading D3–D10, dan catatan historis tracker masih perlu pemeriksaan rinci; CI untuk dokumentasi terbaru belum dijalankan sesuai instruksi Owner.
+
+
+## Catatan audit bahasa dokumentasi — tahap 22 (21 Desember 2026)
+
+- Menyelesaikan pemeriksaan bahasa D1–D10 dan tracker aktif dengan meninjau kalimat, judul bagian, tabel, catatan, kriteria penerimaan, serta riwayat implementasi yang sebelumnya masih menggunakan redaksi bahasa Inggris.
+- Merapikan istilah umum menjadi Bahasa Indonesia yang lebih mudah dipahami. Nama model, tabel, field, endpoint, permission, enum/status, perintah, standar, dan istilah teknis yang menjadi bagian dari kontrak kode tetap dipertahankan agar tidak mengubah makna teknis.
+- Memperbaiki pengulangan kata pada judul FinanceAdjustment dan beberapa redaksi campuran yang ditemukan saat pemeriksaan silang.
+- D1 ProductRequirements dan D2 BusinessRules telah diperiksa sebagai acuan gaya; D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease telah diperiksa serta dirapikan bertahap. Tracker ini juga telah diperiksa dan diperbarui pada setiap tahap.
+- **Status audit bahasa: selesai.** Pemeriksaan ini tidak mengubah keputusan bisnis atau kontrak teknis. Istilah teknis yang memang merupakan identifier tetap berbahasa aslinya.
+- **Gerbang berikutnya:** jalankan CI pada head PR terbaru setelah catatan audit ini masuk ke branch. Hasil CI belum diklaim sampai workflow pada SHA yang tepat selesai.
