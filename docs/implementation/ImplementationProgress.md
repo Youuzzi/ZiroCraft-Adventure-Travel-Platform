@@ -1587,7 +1587,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Create menginisialisasi product + revision + draft pointer dalam satu transaksi agar deferred pointer guard terpenuhi. Update mengunci product, memeriksa `expectedRevisionId`, menaikkan revision number, lalu memindahkan pointer secara atomik. Published pointer/status tetap dipertahankan ketika draft baru dibuat.
 - Ditambahkan unit tests untuk create atomic/idempotent, edit pertama dari published revision, optimistic concurrency setup, dan validasi snapshot.
 - Perubahan:
-  - DTO: `29d4c2071cace966d26957deff67116babc6deb3`
+  - DTO: `29d4c2071cace966d26957deff67116babc6deb3`; validasi DTO juga diselaraskan agar menerima slug campuran huruf besar/kecil sebelum normalisasi lowercase oleh service (`40f5ab20cb9b69aac075ea77efcbead35ad72a81`).
   - Service: `1e5b3548b7daff20d2e57af3c43a5b9273de9c14`
   - Controller: `8fe6dddb22b675fadee13c94e7da810922e7fee6`
   - Module registration: `3114f1a679ee28ac8ccc9fe4b9433d90d2a017ae`
