@@ -125,7 +125,6 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         const message = claimed[0];
         if (!message) break;
 
-      for (const message of claimed) {
         const deliveryClaimed = await this.prisma.$executeRaw`
           UPDATE notification_deliveries SET status = 'PROCESSING', updated_at = NOW()
           WHERE outbox_message_id = ${message.id}::uuid AND status IN ('PENDING', 'RETRY_WAIT')
