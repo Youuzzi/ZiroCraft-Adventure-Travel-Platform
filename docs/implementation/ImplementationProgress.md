@@ -2403,3 +2403,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbarui test Pricing dan Admin untuk bentuk response `revisionUpdates[]`, termasuk array replacement yang kini dibungkus sebagai `{ items, revisionUpdates }`.
 - Create Destination/ExperienceCategory, MeetingPoint, dan AddOn mengembalikan `revisionUpdates: []` karena master baru belum terhubung ke produk. Replay idempotency menyimpan dan mengembalikan field tersebut.
 - CI sebelumnya menemukan tujuh assertion yang masih memakai response lama; fixture test diselaraskan dengan kontrak baru. CI berikutnya menunggu.
+
+
+### 9.12 — Pastikan metadata master AddOn diteruskan ke response
+
+- Memperbaiki helper `refreshAddOnDrafts` agar mengembalikan hasil coordinator, bukan membuangnya; update AddOn kini benar-benar menyertakan seluruh `revisionUpdates` yang dibuat.
+- Test master MeetingPoint/AddOn diperketat untuk memastikan response mengandung metadata revision yang dikembalikan coordinator.
+- CI exact head menunggu.

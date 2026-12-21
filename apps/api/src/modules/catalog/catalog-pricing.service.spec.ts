@@ -470,18 +470,19 @@ describe('CatalogPricingService', () => {
         .mockImplementationOnce(async (work: (value: typeof addOnTx) => unknown) => work(addOnTx)),
     };
     const audit = { record: vi.fn(async () => undefined) };
-    const revisions = { refreshDrafts: vi.fn(async () => []) };
+    const revisionUpdate = { productId, revisionId: '77777777-7777-4777-8777-777777777777', revisionNumber: 4 };
+    const revisions = { refreshDrafts: vi.fn(async () => [revisionUpdate]) };
     const service = new CatalogPricingService(prisma as never, audit as never, revisions as never);
 
     await expect(service.updateMeetingPoint(meetingPointId, {
       expectedUpdatedAt: now, name: 'Base Camp Updated', address: 'Jl. Gunung', isActive: true,
-    }, actorId, requestContext)).resolves.toMatchObject({ id: meetingPointId, name: 'Base Camp Updated' });
+    }, actorId, requestContext)).resolves.toMatchObject({ id: meetingPointId, name: 'Base Camp Updated', revisionUpdates: [revisionUpdate] });
     expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(1, meetingPointTx, [productId, secondProductId], actorId, requestContext);
 
     await expect(service.updateAddOn(addOnId, {
       expectedUpdatedAt: now, name: 'Porter Updated', pricingUnit: 'PER_GUIDE',
       baseAmount: '80000.00', currency: 'IDR', isActive: true,
-    }, actorId, requestContext)).resolves.toMatchObject({ id: addOnId, name: 'Porter Updated' });
+    }, actorId, requestContext)).resolves.toMatchObject({ id: addOnId, name: 'Porter Updated', revisionUpdates: [revisionUpdate] });
     expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(2, addOnTx, [productId, secondProductId], actorId, requestContext);
     expect(audit.record).toHaveBeenCalledTimes(2);
   });

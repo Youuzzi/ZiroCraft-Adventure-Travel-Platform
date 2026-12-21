@@ -874,7 +874,7 @@ export class CatalogPricingService {
        ORDER BY travel_product_id`,
       addOnId,
     );
-    await this.revisions?.refreshDrafts(tx as never, rows.map(row => row.id), actor, ctx);
+    return this.revisions?.refreshDrafts(tx as never, rows.map(row => row.id), actor, ctx) ?? [];
   }
 
   private normalizeMeetingPointInput(input: CreateMeetingPointDto | (UpdateMeetingPointDto & { code: string })) {
