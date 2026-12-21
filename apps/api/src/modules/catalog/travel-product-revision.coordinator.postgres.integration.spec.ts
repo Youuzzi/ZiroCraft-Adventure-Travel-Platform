@@ -125,7 +125,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='TRAVEL_PRODUCT_REVISION' AND entity_id IN (SELECT id FROM travel_product_revisions WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[]))`;
           await tx.$executeRaw`DELETE FROM travel_product_revision_reviews WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])`;
           await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope LIKE 'catalog.travel_product.%' AND scope LIKE ${'%' + userId + '%'}`;
-          await tx.$executeRaw`UPDATE travel_products SET current_draft_revision_id=NULL,published_revision_id=NULL WHERE id = ANY(${lifecycleProductIds}::uuid[])`;
+          await tx.$executeRaw`UPDATE travel_products SET status='DRAFT',current_draft_revision_id=NULL,published_revision_id=NULL WHERE id = ANY(${lifecycleProductIds}::uuid[])`;
           await tx.$executeRaw`DELETE FROM travel_product_revisions WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])`;
           await tx.$executeRaw`DELETE FROM travel_products WHERE id = ANY(${lifecycleProductIds}::uuid[])`;
         }
