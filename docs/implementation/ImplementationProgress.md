@@ -2886,3 +2886,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Test integritas envelope PII diubah agar memodifikasi byte authentication tag secara langsung. Ini menghindari false negative akibat perubahan karakter Base64URL pada bit padding yang tidak mengubah byte hasil decode.
 - Tidak ada perubahan runtime atau kontrak; exact-head CI tetap menjadi gerbang validasi.
+
+
+### 9.67 — Perbaikan import type PII encryption
+
+- CI #4294 gagal pada API build dengan TypeScript TS1484: `OnModuleInit` merupakan type dan harus diimpor menggunakan `import type` karena `verbatimModuleSyntax` aktif.
+- Import dipisahkan menjadi runtime `Injectable` dan type-only `OnModuleInit`. Lint dan database migrations pada CI tersebut sudah lulus; build berhenti tepat pada satu error kompilasi ini.
+- Exact-head CI setelah koreksi wajib memvalidasi ulang API/web build, typecheck, dan seluruh tests.
