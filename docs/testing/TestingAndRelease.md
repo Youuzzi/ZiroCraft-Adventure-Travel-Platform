@@ -857,7 +857,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - At-least-once duplicate delivery tidak menghasilkan duplicate business effect.
 - Notification/provider outage tidak membatalkan source transaction yang telah commit.
 
-## 10. Rangkaian pengujian Operations, Departure History, dan Restricted Evidence
+## 10. Rangkaian pengujian Operations, Riwayat Departure, dan Restricted Evidence
 
 Skenario Restricted Evidence adalah capability Core generik yang opsional per instalasi. Seluruh jalur KTP/Restricted Evidence tetap nonaktif pada NUN V1; tidak ada perubahan keputusan NIK-only checkout. Skenario manifest/history mengikuti batas operasional NUN: tidak ada attendance/check-in workflow dan tidak ada klaim bahwa peserta benar-benar hadir/berangkat.
 
@@ -975,7 +975,7 @@ Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route Crew
 - Uji batch adjustment append-only: minimal dua peserta berbeda, jumlah delta nol, satu Booking/transaksi sumber, saldo net peserta tidak negatif, total alokasi tetap sama dengan transaksi sumber, batch atomik/idempoten, dan ledger alokasi lama tidak berubah. Uji single-sided/non-zero-sum batch harus ditolak.
 - Slot peserta yang CANCELLED tidak dialihkan otomatis; CapacityAllocation tidak dilepas otomatis. Perubahan kapasitas hanya melalui aksi Admin terotorisasi dan audit.
 
-### 15.2 Forfeiture H-3, expiry instruksi awal, dan worker Booking
+### 15.2 Penghangusan H-3, kedaluwarsa instruksi awal, dan worker Booking
 
 - Peserta ACTIVE yang masih memiliki remainingAmount saat H-3 berubah menjadi FORFEITED; slot dan paid-share hangus tanpa refund, unpaid remainder tidak lagi ditagih, peserta lain yang telah lunas tetap ACTIVE.
 - Peserta lain dalam Booking yang sama tetap aktif bila kewajibannya terpenuhi.
@@ -991,7 +991,7 @@ Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route Crew
 - **idempotency/concurrency:** provider expiry callback/Get Status reconciliation yang berjalan paralel atau berlomba dengan payment verification menghasilkan satu transisi Booking, satu pelepasan allocation, dan satu set history/audit/outbox; H-3 worker yang berjalan paralel atau berlomba dengan cancellation/payment verification menghasilkan satu state peserta yang sah tanpa double forfeiture/refund, dan tidak pernah melepas CapacityAllocation otomatis.
 - **provider expiry vs H-3:** expiry instruksi BALANCE mengikuti expiry provider yang dikonfigurasi/terverifikasi; tidak ada TTL 15 menit yang diwariskan. H-3 adalah deadline pelunasan peserta dan tidak boleh diperlakukan sebagai provider transaction expiry.
 
-### 15.3 Reschedule Booking
+### 15.3 Penjadwalan ulang Booking
 
 - Reschedule atas permintaan pelanggan memindahkan seluruh Booking dan semua peserta; pemindahan sebagian peserta tidak didukung V1.
 - Maksimal satu pemindahan Departure per Booking; permintaan pelanggan yang diterima setelah batas H-7 sebelum jadwal awal ditolak. RESCHEDULE dari pembatalan operator memakai resolution operator dan batas satu pemindahan yang sama.
@@ -1285,7 +1285,7 @@ Batas bukti: CLI checks tidak menjalankan restore ke database production, tidak 
 
 Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belum dijelaskan secara utuh. Skenario generic manual-payment hanya berlaku untuk instalasi yang mengaktifkannya; seluruhnya nonaktif untuk NUN V1 Midtrans. Skenario ini adalah spesifikasi, bukan klaim bahwa runtime test telah dieksekusi.
 
-### Open Trip checkout context
+### Konteks checkout Open Trip
 - **Context Open Trip hanya diterbitkan untuk Departure PUBLISHED dan booking window aktif:** product/package/Meeting Point/itinerary harus kompatibel.
 - **Context menyimpan installation, target type/ID, expiry, dan slot count:** client tidak dapat mengganti target atau jumlah slot setelah penerbitan.
 - **Context expired, revoked, completed, atau target tidak lagi eligible menolak checkout tanpa membuat Booking.:**
@@ -1301,7 +1301,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **DB failure pada tahap participant/snapshot/payment obligation/history/audit/outbox mengembalikan seluruh transaksi tanpa state parsial.:**
 - **Pemisahan kredensial checkout context:** Context ID hanya locator, bukan kredensial; cookie authority bersifat host-only Secure/HttpOnly, raw cookie secret tidak pernah dikembalikan melalui JSON/URL/log, dan token CSRF hanya dikembalikan melalui bootstrap `no-store` yang terdokumentasi serta terikat pada cookie/grant yang benar.
 
-### Participant checkout dan NIK
+### Checkout peserta dan NIK
 - **Setiap slot peserta harus memiliki tepat satu participant payload:** duplicate/missing slot ditolak.
 - **Urutan kartu frontend tidak mengubah slot identity:** mapping server memakai slot ID, bukan array index.
 - **Field wajib peserta divalidasi di sisi server dan normalisasi tidak mengubah identitas secara ambigu.:**
@@ -1380,7 +1380,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Accept commit Booking, participants, snapshots, obligation, allocation, status history, grant state, idempotency, audit, dan outbox atomik.:**
 - **Failure setelah reservation capacity atau saat insert Booking me-rollback seluruh state dan tidak meninggalkan allocation orphan.:**
 
-### Booking cancellation request
+### Permintaan pembatalan Booking
 - **Admin hanya dapat mencatat request melalui kanal resmi NUN:** tidak ada customer cancellation endpoint/form pada V1.
 - **Request scope BOOKING memerlukan verified Booking access, permission, reason, idempotency, dan actor audit.:**
 - **Request scope PARTICIPANT wajib menunjuk participant yang masih eligible dan milik Booking tersebut.:**
@@ -1401,7 +1401,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Filter product/date/Meeting Point hanya mengembalikan Departure yang cocok dengan relasi eligible.:**
 - **Departure yang berubah menjadi penuh/closed setelah query ditolak saat checkout melalui transactional revalidation.:**
 
-### Operator Departure cancellation
+### Pembatalan Departure oleh operator
 - **Cancel command hanya Admin berizin dengan fresh step-up, reason, expectedUpdatedAt, dan idempotency.:**
 - **Event cancellation snapshot seluruh active allocations pada Departure dalam satu transaction:** duplicate event idempotent.
 - **Departure CANCELLED dan pending resolution set dibuat atomik:** failure tidak meninggalkan event parsial.
@@ -1409,7 +1409,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **FULL_REFUND hanya menghasilkan refund atas paid-share yang eligible:** tidak melebihi nominal diterima dan tidak membuat payout otomatis sukses.
 - **RESCHEDULE hanya dapat dipilih melalui resolution valid:** target kompatibel dan maksimal satu reschedule sesuai policy.
 
-### Payment obligation
+### Kewajiban pembayaran
 - **Satu Booking memiliki tepat satu PaymentObligation:** duplicate create ditolak oleh unique invariant.
 - **amount_due dan currency berasal dari immutable Booking commercial snapshot:** client amount/currency diabaikan atau ditolak.
 - **FULL berarti collectible obligation 100% tanpa deposit_amount.:**
@@ -1762,7 +1762,7 @@ Bagian ini adalah pemilik acceptance frontend. [Spesifikasi Frontend](../fronten
 - DP tepat 50% yang terverifikasi dapat menghasilkan Booking `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`; UI tidak boleh menganggap kombinasi ini inkonsisten.
 - Data sensitif tidak muncul pada browser storage, analytics, logs, atau session replay.
 
-### CMS Team & Guide Directory
+### CMS Direktori Tim dan Pemandu
 - `/team` menggabungkan published Page `TEAM_DIRECTORY` dan `GET /public/team-members` sebagai sumber terpisah; heading/intro/teamSummary berasal dari PageRevision, profile cards dari TeamMemberProfile ACTIVE/PUBLISHED. Gunakan pagination envelope dari server; kategori tanpa profil aktif tidak perlu ditampilkan.
 - `teamSummary` bersifat editorial/manual dan tidak dihitung dari Booking/Departure/Review atau berubah otomatis saat profil diedit.
 - Page belum published menghasilkan 404; perubahan profil tidak memutasi PageRevision; cache page/list/detail mengikuti revision/version masing-masing.
