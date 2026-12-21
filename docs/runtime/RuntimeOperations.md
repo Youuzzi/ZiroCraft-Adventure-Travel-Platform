@@ -293,7 +293,7 @@ CMS V1 adalah structured content management untuk website operator perjalanan. C
 - Setiap klien memiliki deployment/database terpisah. SiteConfiguration code PRIMARY adalah singleton per deployment, bukan shared multi-tenant site registry.
 - Public website hanya membaca published snapshots. Draft, preview, PII, bukti pembayaran, file private/restricted, dan internal notes tidak pernah keluar melalui public CMS API.
 
-#### 1.1 Batas CMS Page vs Catalog TravelProduct
+**Review dan publikasi TravelProduct:** Preview adalah halaman privat no-store. Setelah pemeriksaan full-page, pengguna melakukan konfirmasi Review eksplisit; backend mengunci produk, memastikan revision masih current DRAFT, menyimpan reviewer/waktu secara append-only, dan mencatat AuditEvent dalam satu transaksi. Perubahan draft membentuk revision baru tanpa bukti Review; publish hanya boleh memakai bukti pada revision terbaru yang sama.\n\n#### 1.1 Batas CMS Page vs Catalog TravelProduct
 
 | Halaman publik | Aggregate owner | Template | Dibuat melalui |
 |---|---|---|---|
@@ -322,6 +322,7 @@ CMS tidak boleh menulis TravelProduct, TravelProductRevision, package, inclusion
 | GalleryAlbum, GalleryItem | Source/editing records; tidak punya standalone immutable publication owner |
 | MediaAsset | Media-owned file metadata, opaque storage key, immutable server-assigned purpose, visibility, scan state, object-version and delivery/deletion lifecycle; CMS consumes it through Media application ports; isolasi tujuan media purpose schema and association guards are defined by the Media Purpose Isolation contract |
 | TravelProduct, TravelProductRevision | Catalog-owned product identity dan content snapshot |
+| TravelProductRevisionReview | Bukti Review append-only per revision; bukan status global produk dan tidak diwariskan ke revision baru |
 | TravelProductRevisionMedia | Media associations milik satu product revision |
 | ProductMedia | Mutable Catalog editing relation; bukan public source langsung |
 
