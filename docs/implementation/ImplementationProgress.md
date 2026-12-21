@@ -1594,3 +1594,12 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
   - Unit tests: `c787f599ed68feb7e6efac8711a7997b4bc41297`
 - Cakupan belum lengkap: Preview privat full-page, builder snapshot dari relasi source, revision media association/pinning, publish gate termasuk bukti Review revision terbaru, dan unpublish belum diimplementasikan. Tidak ada perubahan skema atau D1–D10 pada batch ini.
 - CI exact-head untuk batch lifecycle ini wajib diperiksa sebelum menyatakan implementasi tervalidasi.
+
+
+### 8.49 Perbaikan CI lifecycle TravelProduct — 2026-12-21
+
+- CI #4000 (`50778583577`) pada merge SHA `61e1127b3929ac7ea11dcb9087ee2e3744f7ee17`: seluruh PostgreSQL schema/migration/behavior assertions, lint, API/database build, web build, runtime checks, dan typecheck berhasil; satu kegagalan berada di unit test `TravelProductAdminService`.
+- Test memakai mock hasil INSERT yang mengembalikan ID fixture tetap, sedangkan service menulis audit menggunakan ID acak hasil `randomUUID()` yang dikirim sebagai parameter INSERT. Di PostgreSQL nyata, nilai ID hasil INSERT sama dengan parameter; namun audit lebih tepat merujuk nilai ID yang dikembalikan database, bukan variabel lokal sebelum INSERT.
+- Perbaikan: `TRAVEL_PRODUCT_CREATED` memakai `products[0].id` sebagai `AuditEvent.entityId`, dan metadata revision memakai `revisions[0].id` hasil INSERT. Ini menyelaraskan audit dengan row yang benar-benar dibuat dan membuat pengujian mock deterministik tanpa melemahkan assertion.
+- Commit perbaikan service: `005de8305fec0666586d4137dd53809c6a3aad9a`.
+- CI exact-head setelah perbaikan wajib diperiksa; belum dinyatakan lulus.
