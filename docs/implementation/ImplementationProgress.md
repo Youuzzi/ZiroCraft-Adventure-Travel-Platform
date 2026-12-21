@@ -2765,3 +2765,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Migration/schema assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh unit/workspace tests lulus.
 - Query public availability telah lulus lint/build/unit tests. PostgreSQL integration untuk eksekusi query terhadap published snapshot dan mapping nyata ditambahkan pada langkah berikutnya; route E2E dan booking-time capacity revalidation tetap terbuka.
 - Commit integrasi ini memerlukan CI exact-head baru.
+
+
+### 9.51 — Remediasi fixture PostgreSQL public availability
+
+- CI #4278 (run ID `50910580625`) melewati migration, lint, build, dan typecheck, tetapi PostgreSQL integration fixture gagal pada CHECK `travel_products_revision_pointer_ck`.
+- Akar masalah: fixture memasukkan TravelProduct berstatus PUBLISHED sebelum mengisi `published_revision_id`; CHECK berlaku meski trigger dinonaktifkan untuk fixture.
+- Fixture diperbaiki: insert sebagai DRAFT, buat revision PUBLISHED, lalu set pointer + status PUBLISHED dalam satu UPDATE. Cleanup mengembalikan status DRAFT sebelum melepas pointer.
+- Runtime public availability tidak berubah; exact-head CI wajib diulang.

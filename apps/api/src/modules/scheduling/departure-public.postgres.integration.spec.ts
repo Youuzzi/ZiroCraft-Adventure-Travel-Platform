@@ -51,7 +51,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         INSERT INTO travel_products (id, slug, participation_type, status)
-        VALUES (${productId}::uuid, ${slug}, 'OPEN_TRIP', 'PUBLISHED')
+        VALUES (${productId}::uuid, ${slug}, 'OPEN_TRIP', 'DRAFT')
       `;
       await tx.$executeRaw`
         INSERT INTO travel_product_revisions (
@@ -61,7 +61,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
         )
       `;
       await tx.$executeRaw`
-        UPDATE travel_products SET published_revision_id = ${revisionId}::uuid
+        UPDATE travel_products SET published_revision_id = ${revisionId}::uuid, status = 'PUBLISHED'
         WHERE id = ${productId}::uuid
       `;
       await tx.$executeRaw`
@@ -125,7 +125,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
       await tx.$executeRaw`DELETE FROM package_meeting_point_prices WHERE price_package_id = ${packageId}::uuid`;
       await tx.$executeRaw`DELETE FROM price_package_tiers WHERE id = ${tierId}::uuid`;
       await tx.$executeRaw`
-        UPDATE travel_products SET published_revision_id = NULL WHERE id = ${productId}::uuid
+        UPDATE travel_products SET published_revision_id = NULL, status = 'DRAFT' WHERE id = ${productId}::uuid
       `;
       await tx.$executeRaw`DELETE FROM travel_product_revisions WHERE id = ${revisionId}::uuid`;
       await tx.$executeRaw`DELETE FROM price_packages WHERE id = ${packageId}::uuid`;
