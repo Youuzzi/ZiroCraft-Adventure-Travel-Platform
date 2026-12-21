@@ -210,6 +210,17 @@ export class CatalogPricingController {
     return { data, meta: { requestId: request.requestId } };
   }
 
+  @Get('pricing/packages/:packageId/exclusions')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('pricing.package.read')
+  async listPackageExclusions(
+    @Param('packageId', ParseUUIDPipe) packageId: string,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.pricing.listPackageExclusions(packageId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
   @Put('pricing/packages/:packageId/exclusions')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
