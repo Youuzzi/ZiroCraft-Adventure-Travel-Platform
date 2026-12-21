@@ -1774,3 +1774,14 @@ Perubahan D6:
 - `07a530a6837119602cc13ddd75be3e9f81137da0` (pemulihan path dan nama teknis yang harus tetap persis)
 
 D6 masih dalam audit. Beberapa istilah campuran perlu penyuntingan lanjutan agar kalimatnya alami dan mudah dipahami. Seluruh bagian lanjutan, lampiran, contoh kode, nama path, dan tautan silang belum selesai diperiksa. D6 belum dinyatakan selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 7 (21 Desember 2026)
+
+Pemeriksaan D7 dimulai pada otoritas/cakupan frontend, prinsip bersama, Ruang Kerja Katalog Produk Admin, checkout publik, pembayaran, penanganan kesalahan, serta integrasi CMS Team Directory dan Media. Istilah antarmuka dan uraian alur yang tidak perlu berbahasa Inggris mulai diterjemahkan, termasuk daftar/akses produk, ringkasan produk, bagian kontekstual, penampilan bertahap, ruang kerja paket, penyuntingan konten, draf/pratinjau/publikasi, peninjauan responsif, pemulihan checkout, dan pernyataan persetujuan Booker.
+
+Perubahan D7:
+- `2e536f021b7a090c1d86e26d4425db76c6ea6c4b`
+- `b051706d99008fea4f9fe969b4448614af48f283`
+
+Pemeriksaan hasil awal menunjukkan masih ada istilah campuran yang perlu diperhalus, terutama di bagian checkout dan pembayaran. Seluruh bagian D7 setelah bagian yang telah dibaca, lampiran, serta contoh integrasi belum selesai diperiksa. Nama route, field, enum, header, nama komponen, dan identifier teknis tetap harus dipertahankan persis. D7 belum dinyatakan selesai.
