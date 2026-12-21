@@ -709,7 +709,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
-### 9.1 Pengujian RBAC, delegation, dan role lifecycle
+### 9.1 Pengujian RBAC, delegasi, dan siklus hidup role
 - **V1 role allowlist:** katalog role manusia hanya mengembalikan `OWNER` dan `ADMIN`; `FINANCE`, `CONTENT_EDITOR`, dan `OPERATIONS` tidak diprovision atau dapat di-assign pada V1.
 - **fixed V1 role grants:** seluruh akun `ADMIN` memperoleh mapping permission yang sama; tidak ada per-user permission override atau role editor runtime.
 - **Owner grant boundary:** `OWNER` hanya dibuat melalui bootstrap deployment; tidak dapat di-grant/revoke melalui Admin API dan tidak muncul sebagai opsi grant UI.
@@ -728,7 +728,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **step-up and reason:** grant/revoke ditolak untuk missing/stale step-up, missing reason, missing idempotency, atau wrong session masa kesegaran verifikasi.
 - **atomic audit and scope:** AuditEvent failure membatalkan grant/revoke; actor di luar target/delegation scope ditolak tanpa perubahan permission.
 
-### 9.2 Pengujian AuditEvent envelope, integrity, dan redaction
+### 9.2 Pengujian envelope AuditEvent, integritas, dan penyamaran data
 - **human actor:** HUMAN event mewajibkan actor_user_id valid dan tidak menerima actor_reference sebagai pengganti.
 - **workload actor:** SYSTEM_WORKER/PROVIDER/BOOTSTRAP event menggunakan actor_reference termasuk daftar izin dan actor_user_id NULL; tidak membuat User palsu.
 - **actor envelope constraints:** kombinasi actor_type/actor_user_id/actor_reference yang tidak sah ditolak oleh database/application validation.
@@ -746,7 +746,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **audit-read access telemetry:** setiap request audit.read termasuk DENIED/FAILED menghasilkan satu record minimal pada security-access telemetry terpisah; telemetry tidak berisi event payload/hasil query/PII/secret dan tidak memanggil AuditRecordPort (no recursive event). Jika telemetry write gagal, endpoint audit read menolak tindakan jika pemeriksaan gagal.
 - **telemetry integrity and retention:** telemetry memiliki append-only writer, integrity/sequence verification, least-privilege read, alert atas gap/tamper, dan retention/access policy terpisah; restore tidak boleh diam-diam menghapus atau memundurkan sequence telemetry.
 
-### 9.3 Pengujian invitation dan staff lifecycle
+### 9.3 Pengujian undangan dan siklus hidup staf
 - **permission gate:** direktori staf hanya dapat dibaca dengan `identity.user.read`; missing/revoked permission ditolak.
 - **termasuk daftar izin query:** filter status/role/email dan pagination menerima hanya parameter allowlist serta batas page/pageSize; invalid/oversized query ditolak.
 - **response minimization:** response tidak memuat password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau PII yang tidak diperlukan.
@@ -776,14 +776,14 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **idempotent revoke:** revoke-all replay identik aman; concurrent revoke/status change tidak menghidupkan session.
 - **refresh boundary:** tidak ada refresh-token endpoint V1; bila kelak ditambahkan, wajib memeriksa User status dan session revocation yang sama.
 
-### 9.5 Pengujian recovery-code rotation self-service
+### 9.5 Pengujian rotasi kode pemulihan mandiri
 - **current-session ownership:** hanya sesi penuh milik current user yang dapat merotasi recovery code; MFA_PENDING, target user ID, dan staff RBAC permission tidak menjadi jalur otorisasi.
 - **fresh same-session TOTP:** rotation memerlukan fresh TOTP step-up dari sesi yang sama; recovery-code login atau step-up pada session lain tidak memenuhi guard; masa kesegaran verifikasi dikonsumsi setelah rotation.
 - **atomic replacement:** seluruh unused code lama direvoke dan hash code baru disimpan dalam satu transaksi; AuditEvent wajib atomik; kegagalan transaksi mempertahankan set lama.
 - **one-time disclosure and redaction:** plaintext set baru hanya dikembalikan sekali setelah commit; tidak masuk DB, log, AuditEvent, Outbox, telemetry, atau response berikutnya.
 - **concurrent rotation:** dua request memakai masa kesegaran verifikasi yang sama tidak dapat menghasilkan dua set valid; hanya satu rotation berhasil dan request berikutnya memerlukan fresh step-up baru.
 
-### 9.6 Pengujian Admin-assisted MFA recovery policy gate
+### 9.6 Pengujian gerbang kebijakan pemulihan MFA dengan bantuan Admin
 - **no generic reset:** Admin tidak dapat reset/revoke credential melalui generic user update atau RBAC permission.
 - **self-service separation:** Admin reset tidak menggunakan current-user recovery rotation atas target user.
 - **identity verification:** workflow belum dapat diaktifkan sebelum independent target identity verification policy disetujui ZiroCraft.
@@ -807,7 +807,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **password change:** current password wajib benar; MFA-enabled user memerlukan same-session fresh TOTP step-up; all sessions revoked dan cookie clear.
 - **password audit redaction:** PASSWORD_RESET_REQUESTED/COMPLETED, PASSWORD_CHANGED, DENIED event tidak memuat password/hash/token/email plaintext; anonymous request memakai SYSTEM_WORKER identity + HMAC scope dan tidak mengungkap account match.
 
-### 9.8 Pengujian first Owner bootstrap dan privileged-access recovery
+### 9.8 Pengujian bootstrap Owner pertama dan pemulihan akses istimewa
 - **no public bootstrap:** tidak ada HTTP/public signup route untuk first Owner atau last-operator recovery.
 - **authorized deployment actor:** bootstrap hanya menerima authorized ZiroCraft deployment identity; event actor_type BOOTSTRAP, actor_user_id NULL, stable actor_reference.
 - **empty installation guard:** bootstrap hanya berhasil pada installation yang belum memiliki completion marker dan belum memiliki Owner grant aktif.
@@ -821,7 +821,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **recovery audit/post-review:** recovery tooling menulis immutable BOOTSTRAP AuditEvent, revokes all sessions, forces MFA re-enrollment, dan menyimpan post-event review reference tanpa secret.
 - **no direct credential mutation:** direct SQL password/MFA credential edits, dummy account, shared password, atau reopen bootstrap marker tidak menjadi supported recovery path.
 
-### 9.9 Pengujian restore Identity security state tanpa RCJ
+### 9.9 Pengujian pemulihan status keamanan Identity tanpa RCJ
 - **session invalidation:** setelah restore, seluruh session hasil snapshot termasuk MFA_PENDING dianggap tidak tepercaya dan ditolak. Uji mekanisme invalidasi global/session-key rotation yang tersedia; cookie lama tidak boleh valid kembali setelah layanan dibuka.
 - **privileged credential recovery:** autentikasi privileged tetap ditutup sampai Owner dan akun privileged diverifikasi melalui sumber operasional tepercaya. Password reset dan MFA re-enrollment terkontrol dilakukan bila credential state tidak dapat dipastikan; tidak ada default password atau MFA bypass.
 - **User/RBAC reconciliation:** operator memverifikasi status User dan role assignment dari sumber tepercaya yang tersedia. Jika status SUSPENDED/DISABLED atau role revoke setelah restore point tidak dapat dipastikan, akses privileged tetap ditolak; snapshot lama tidak dianggap sebagai bukti state terkini.
@@ -1685,7 +1685,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 - Setiap klaim test/CI harus mencantumkan exact SHA, workflow/run, event, dan cakupan. File test yang ada bukan bukti test tersebut pernah dieksekusi.
 - Baseline source, exact SHA, workflow run, dan bukti environment dicatat pada `ImplementationProgress.md` — [Progress Implementasi](../implementation/ImplementationProgress.md); dokumen ini hanya menetapkan jenis bukti dan kriteria penerimaannya.
 
-### 18.2 Gerbang kesiapan per workstream
+### 18.2 Gerbang kesiapan per alur kerja
 
 | Workstream | Bukti keluar minimum sebelum consumer/release terkait |
 |---|---|
@@ -1714,7 +1714,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 - Retention/Legal Hold menerapkan prinsip menolak tindakan jika pemeriksaan gagal. Retensi generik destruktif atau arsip Finance tidak boleh diaktifkan tanpa policy yang disetujui, durasi/dasar hukum eksplisit, assignment/provenance, pemeriksaan hold, dan pemulihan yang telah diuji.
 - Trusted proxy, Host/Origin kanonis, daftar izin CORS, domain cookie, session secret, encryption key, dan kredensial penyedia wajib dikonfigurasi serta diuji pada setiap pemasangan klien.
 
-### 18.4 Dependency dan urutan implementasi
+### 18.4 Ketergantungan dan urutan implementasi
 
 Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [ImplementationProgress.md](../implementation/ImplementationProgress.md). Batas modul dan dependency arsitektural tetap mengikuti [Arsitektur Sistem](../architecture/SystemArchitecture.md).
 
@@ -1783,7 +1783,7 @@ Bagian ini adalah pemilik acceptance frontend. [Spesifikasi Frontend](../fronten
 - Permission metadata dan binary read dibedakan.
 - Perilaku expiry, retry, penghapusan, dan invalidasi cache mengikuti response server.
 
-### 19.2 Admin Identity, Staff Directory, dan RBAC
+### 19.2 Identitas Admin, Direktori Staf, dan RBAC
 
 | Skenario | Hasil wajib |
 |---|---|
@@ -1801,7 +1801,7 @@ Bagian ini adalah pemilik acceptance frontend. [Spesifikasi Frontend](../fronten
 
 Penerimaan UI Identity melengkapi, bukan menggantikan, pengujian backend untuk autentikasi, MFA, session, invitation, recovery, RBAC, dan audit. Browser E2E wajib mencakup login/MFA, invitation, password recovery/change, staff lifecycle, RBAC, CSRF, session revocation, dan recovery.
 
-### 19.3 CrewProfile dan Departure Crew Roster
+### 19.3 CrewProfile dan Roster Kru Departure
 
 - Daftar CrewProfile dan roster menampilkan hanya field yang diizinkan dan tidak membocorkan kontak privat.
 - Admin dapat membuat/mengubah/menonaktifkan CrewProfile sesuai permission dan versioning.
