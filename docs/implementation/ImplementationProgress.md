@@ -2028,3 +2028,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Detail CRUD tier tetap berada pada §5.3; tidak ada perubahan kode runtime atau aturan bisnis.
 - Perubahan D5: `32ec491e8ff62e0815bb7ee5ac3ff94df8f9d575`.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.67 — Penguatan konsistensi transisi worker dan status validasi
+
+- Worker kini juga mewajibkan tepat satu baris `notification_deliveries` berhasil berubah sebelum mencatat attempt `CANCELLED`, `DELIVERED`, `FAILED`, atau `RETRY_WAIT`. Jika transisi delivery tidak cocok, transaksi dibatalkan sehingga status outbox dan attempt tidak dapat commit secara parsial.
+- Pengujian unit tambahan mencakup konflik ketika outbox berhasil diubah tetapi baris notification delivery tidak lagi berstatus `PROCESSING`; pencatatan sukses harus dibatalkan dan jalur retry tidak boleh menulis attempt sukses.
+- Perubahan fencing lanjutan: `10f73a429e5580c11dac15627fa997e875de567d`; pengujian konflik: `f420a4e77710436309dd5959b4526c3ff13937a5`.
+- **Koreksi status CI:** run #4141–#4151 yang muncul selama rangkaian commit berurutan dibatalkan oleh pembaruan commit berikutnya. Pembatalan bukan hasil lulus/gagal pengujian. CI #4140 sukses hanya pada baseline sebelumnya (`0fe5d3f31e7288d074a7de4c0ee2b4e1613adfa2`), bukan pada perubahan perbaikan ini.
+- **Status validasi terkini:** belum ada hasil CI final pada head perbaikan. Setelah perubahan dikonsolidasikan, CI harus dijalankan pada satu exact head dan seluruh pekerjaan harus selesai sebelum perbaikan dinyatakan tervalidasi.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
