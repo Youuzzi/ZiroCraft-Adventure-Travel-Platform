@@ -2230,3 +2230,18 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menyelaraskan tipe hasil query agar kontrak TypeScript sesuai kolom RETURNING dan produk pemilik package dapat diteruskan ke coordinator tanpa query tambahan.
 - CI #4197 pada head sebelum koreksi tipe tidak menjadi validasi exact head terbaru. Menunggu CI baru pada commit setelah koreksi dan tracker ini.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.89 — CI #4199 berhasil memvalidasi integrasi Pricing
+
+- CI #4199 (run ID `50862436920`) berstatus SUCCESS pada exact head sebelum koreksi dokumentasi D4, yaitu commit `05aa5d46311559c28845abf7ac6c38295f9a1a32`.
+- Seluruh job berhasil: instalasi Rush/dependency, validasi dan generate Prisma, PostgreSQL migration, assertion schema dan perilaku database, lint seluruh workspace, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, serta test seluruh workspace. Tidak ada step gagal.
+- CI ini memvalidasi runtime Pricing dan test pemetaan master MeetingPoint/AddOn. Ia tidak membuktikan rollback/concurrency multi-produk pada PostgreSQL integrasi atau menyelesaikan itinerary/product-media endpoint yang belum ada.
+- PR #177 tetap OPEN/DRAFT dan `main` tidak berubah.
+
+### 8.90 — Koreksi kontrak source-of-truth itinerary pada D4
+
+- Audit silang D4 dengan D1/D3/D5 menemukan catatan D4 `itinerary_variants` yang menyatakan source-of-truth/snapshot itinerary publik belum ditetapkan, padahal D1/D3/D5 sudah menetapkan itinerary sebagai mutable Catalog source yang diproyeksikan ke TravelProductRevision snapshot dan public read hanya dari published revision.
+- Memperbarui baris `itinerary_variants` di D4 untuk menghapus status keputusan yang sudah kedaluwarsa dan menegaskan pemisahan source mutable dengan immutable published snapshot. Tidak mengubah keputusan Owner atau menambahkan skema baru.
+- Jalur API itinerary dan ProductMedia tetap belum tersedia di runtime; implementasinya harus mengikuti kontrak D5 dan menghubungkan mutasi sumber dengan Revision Coordinator dalam transaksi yang sama.
+- Koreksi D4 berada pada branch PR #177 saja; `main` tidak diubah. PR #177 tetap OPEN/DRAFT.
