@@ -2630,3 +2630,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Satu unit test gagal karena mengharapkan mismatch capacity unit ditolak sebelum transaksi dibuka. Implementasi harus membaca `participation_type` dari TravelProduct di dalam transaksi agar keputusan capacity unit memakai sumber data otoritatif dan konsisten terhadap perubahan bersamaan.
 - Test diperbaiki dengan mock transaksi yang mengembalikan OPEN_TRIP, lalu memverifikasi GROUP ditolak setelah pembacaan produk dan sebelum package/departure write, audit, atau snapshot idempotency. Runtime tidak diubah.
 - CI ulang pada exact head setelah koreksi masih wajib; belum boleh menyatakan batch create Departure lulus penuh.
+
+
+### 9.35 — CI #4257 berhasil untuk fondasi Departure create
+
+- CI #4257 (run ID `50900823048`) **SUCCESS** pada exact head `0b753c66ad07b4ca0b62b16502434d43da426573`.
+- Seluruh langkah CI berhasil: Prisma validation/generation, seluruh migration pada PostgreSQL 18.7, schema catalog assertions, seluruh SQL behavior tests (termasuk CMS/Media role boundary dan Scheduling OWNER/ADMIN grants), Rush lint, build API/database, build web, Finance reconciliation importer, encrypted PostgreSQL/media backup runtime, typecheck, dan seluruh test workspace.
+- Test mismatch capacity unit sekarang memverifikasi urutan yang benar: idempotency lock/record → baca participation type TravelProduct → reject capacity unit yang tidak cocok → tidak melakukan package/departure write, audit, atau response snapshot.
+- Hasil ini memvalidasi source dan unit/SQL test yang tersedia pada SHA tersebut. Belum ada PostgreSQL integration test yang menjalankan POST Departure melalui service/controller terhadap DB nyata; karena itu endpoint create belum dinyatakan selesai secara acceptance.
+- Status Scheduling: fondasi permission dan POST create tersedia serta CI lulus; GET detail, PUT update/optimistic concurrency, publish/availability, Departure MeetingPoint/itinerary mapping, capacity allocation, cancellation/resolution, serta API PostgreSQL integration/E2E masih terbuka.
