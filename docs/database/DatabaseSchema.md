@@ -375,7 +375,7 @@ Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-d
 - Tidak menggunakan PostgreSQL ENUM pada V1. Perubahan status harus tetap tervalidasi domain dan history.
 - Tidak menyimpan password/token/secret mentah. Bukti pembayaran dan media privat tidak boleh menjadi objek publik.
 - Tidak ada hard delete untuk data transaksi, pembayaran, refund, audit, atau master yang sudah direferensikan.
-- Payment plan, rasio DP, deadline pelunasan, refund, dan reschedule adalah keputusan bisnis tunggal [Aturan Bisnis](../business/BusinessRules.md). dokumen ini hanya mendeskripsikan physical schema enforcement: migrasi integritas DP dan Booker CHECK mengimplementasikan rasio yang ditetapkan [Aturan Bisnis](../business/BusinessRules.md) untuk `DEPOSIT_AND_BALANCE`; pemeriksaan awal mendeteksi kewajiban legacy yang tidak sesuai dan menghentikan migration tanpa mengubah riwayat uang. Expiry transaksi Midtrans dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`; dokumen ini hanya mendefinisikan field/persistence provider expiry yang relevan.
+- Payment plan, rasio DP, deadline pelunasan, refund, dan reschedule adalah keputusan bisnis tunggal [Aturan Bisnis](../business/BusinessRules.md). dokumen ini hanya menjelaskan penegakan struktur fisik skema: migrasi integritas DP dan Booker CHECK mengimplementasikan rasio yang ditetapkan [Aturan Bisnis](../business/BusinessRules.md) untuk `DEPOSIT_AND_BALANCE`; pemeriksaan awal mendeteksi kewajiban legacy yang tidak sesuai dan menghentikan migration tanpa mengubah riwayat uang. Expiry transaksi Midtrans dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md`; dokumen ini hanya mendefinisikan field/persistence provider expiry yang relevan.
 
 ### 2. Keputusan tipe, default, dan representasi
 
@@ -746,13 +746,13 @@ Wajib ditegakkan lewat transaksi yang mengunci aggregate root, unique index, dan
 - jumlah seluruh BookingParticipant yang dibuat saat checkout = `Booking.participant_count`; jumlah ACTIVE dapat lebih kecil setelah pembatalan/forfeiture dan tidak mengubah snapshot Booking;
 - Departure.capacity_allocated harus sama dengan SUM(capacity_units) dari allocation ACTIVE sebagai invariant transaksi aplikasi; DB hanya CHECK 0 <= capacity_allocated <= capacity_total, bukan aggregate sum trigger;
 - total snapshot/offer lines = header total;
-- payment stages FULL eksklusif dari DEPOSIT/BALANCE;
+- tahap pembayaran FULL bersifat eksklusif dan tidak dapat digabung dengan DEPOSIT/BALANCE;
 - total pembayaran yang diakui tidak melampaui kewajiban;
 - total reconciliation tidak melebihi PaymentTransaction sumber;
 - deduplication_key mencegah event Outbox yang sama dibuat dua kali; consumer idempotency menangani delivery at-least-once;
 - akumulasi refund approved/processing/completed tidak melampaui pembayaran bersih dan setiap transaksi sumber;
 - jumlah reconciliation tidak melampaui payment transaction;
-- refund policy rules tidak tumpang tindih pada policy yang diaktifkan;
+- aturan kebijakan refund tidak boleh tumpang tindih pada kebijakan yang diaktifkan;
 - add-on dipilih hanya jika tersedia untuk travel product terkait;
 - tipe produk, departure capacity unit, paket, offer, dan Booking saling konsisten;
 - API CMS publik hanya membaca `owner.published_revision_id` saat status PUBLISHED (untuk TeamMemberProfile status ACTIVE); preview Admin hanya membaca `current_draft_revision_id`; kalkulasi harga Booking menggunakan snapshot TravelProduct yang telah dipublikasikan, bukan tabel draft yang masih dapat berubah.
