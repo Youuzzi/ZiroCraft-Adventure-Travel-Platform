@@ -2383,3 +2383,10 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Coordinator kini mengembalikan `productId`, `revisionId`, dan `revisionNumber` untuk setiap produk yang berhasil direfresh.
 - Response mutasi Destination/ExperienceCategory, Itinerary, dan editorial/media TravelProduct membawa `revisionUpdates[]` agar Admin dapat langsung mengetahui revision yang perlu Preview dan Review.
 - Integrasi response Pricing masih menjadi bagian berikutnya; CI exact head menunggu.
+
+
+### 9.08 — Metadata revision pada seluruh response mutasi Pricing
+
+- Response update MeetingPoint/AddOn, perubahan harga MeetingPoint per paket, ProductAddOn, paket/tier, inclusions/exclusions, dan eligibility kini menyertakan `revisionUpdates[]` dari coordinator.
+- Untuk endpoint yang menggunakan idempotency snapshot, metadata revision disimpan bersama response pertama dan dikembalikan persis saat replay; coordinator tidak dijalankan ulang.
+- Perubahan master yang belum dipakai produk menghasilkan daftar kosong; perubahan master yang dipakai beberapa produk mengembalikan seluruh revision hasil refresh. CI exact head menunggu.

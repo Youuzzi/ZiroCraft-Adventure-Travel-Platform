@@ -146,14 +146,14 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.meetingPointProjection(rows[0]);
-        await this.refreshMeetingPointDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
+        const revisionUpdates = await this.refreshMeetingPointDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_UPDATED',
           entityType: 'MEETING_POINT', entityId: id, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { isActive: result.isActive },
         });
-        return result;
+        return { ...result, revisionUpdates };
       });
     } catch (error) {
       this.mapCatalogWriteError(error, 'MEETING_POINT');
@@ -217,14 +217,14 @@ export class CatalogPricingService {
          ORDER BY mp.name, mp.id`,
         packageId,
       );
-      await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
+      const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_MEETING_POINTS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { meetingPointCount: items.length },
       });
-      return rows.map(row => this.packageMeetingPointProjection(row));
+      return { items: rows.map(row => this.packageMeetingPointProjection(row)), revisionUpdates };
       });
     } catch (error) {
       this.mapCatalogWriteError(error, 'MEETING_POINT');
@@ -308,14 +308,14 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.addOnProjection(rows[0]);
-        await this.refreshAddOnDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
+        const revisionUpdates = await this.refreshAddOnDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_UPDATED',
           entityType: 'ADD_ON', entityId: id, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { pricingUnit: result.pricingUnit, isActive: result.isActive },
         });
-        return result;
+        return { ...result, revisionUpdates };
       });
     } catch (error) {
       this.mapCatalogWriteError(error, 'ADD_ON');
@@ -371,14 +371,14 @@ export class CatalogPricingService {
          WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
         productId,
       );
-      await this.refreshProductDraft(tx as unknown as PricingExecutor, productId, actor, ctx);
+      const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, productId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_PRODUCT_ADD_ONS_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { addOnCount: items.length },
       });
-      return rows.map(row => this.productAddOnProjection(row));
+      return { items: rows.map(row => this.productAddOnProjection(row)), revisionUpdates };
       });
     } catch (error) {
       this.mapCatalogWriteError(error, 'ADD_ON');
@@ -448,14 +448,14 @@ export class CatalogPricingService {
         );
         if (!rows[0]) throw new ConflictException({ code: 'PRICE_PACKAGE_CREATE_FAILED' });
         const result = this.packageProjection(rows[0]);
-        await this.refreshProductDraft(executor, productId, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(executor, productId, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_CREATED',
           entityType: 'PRICE_PACKAGE', entityId: id, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { productId, code: data.code },
         });
-        return this.saveSnapshot(executor, scope, key, result);
+        return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
       });
     } catch (error) {
       this.mapPackageWriteError(error);
@@ -492,14 +492,14 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.packageProjection(rows[0]);
-        await this.refreshProductDraft(tx as unknown as PricingExecutor, result.travelProductId, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, result.travelProductId, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_UPDATED',
           entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { code: result.code, isActive: result.isActive, isPublic: result.isPublic },
         });
-        return result;
+        return { ...result, revisionUpdates };
       });
     } catch (error) {
       this.mapPackageWriteError(error);
@@ -569,14 +569,14 @@ export class CatalogPricingService {
         packageId, updatedAt: parent[0].updated_at,
         items: persisted.map(row => this.packageInclusionProjection(row)),
       };
-      await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
+      const revisionUpdates = await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { inclusionCount: items.length },
       });
-      return this.saveSnapshot(executor, scope, key, result);
+      return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
     });
   }
 
@@ -643,14 +643,14 @@ export class CatalogPricingService {
       }
       persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
       const result = { packageId, updatedAt: parent[0].updated_at, items: persisted.map(row => this.packageExclusionProjection(row)) };
-      await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
+      const revisionUpdates = await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { exclusionCount: items.length },
       });
-      return this.saveSnapshot(executor, scope, key, result);
+      return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
     });
   }
 
@@ -683,14 +683,14 @@ export class CatalogPricingService {
         const row = rows[0];
         if (!row) throw new ConflictException({ code: 'PRICE_PACKAGE_TIER_CREATE_FAILED' });
         const result = this.tierProjection(row);
-        await this.refreshProductDraft(executor, pkg.travel_product_id, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(executor, pkg.travel_product_id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_CREATED',
           entityType: 'PRICE_PACKAGE_TIER', entityId: id, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { packageId, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants },
         });
-        return this.saveSnapshot(executor, scope, key, result);
+        return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
       });
     } catch (error) {
       this.mapTierWriteError(error);
@@ -724,14 +724,14 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.tierProjection(rows[0]);
-        await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_UPDATED',
           entityType: 'PRICE_PACKAGE_TIER', entityId: tierId, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { packageId, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants },
         });
-        return result;
+        return { ...result, revisionUpdates };
       });
     } catch (error) {
       this.mapTierWriteError(error);
@@ -761,14 +761,14 @@ export class CatalogPricingService {
           if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_TIER_NOT_FOUND' });
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
-        await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_DELETED',
           entityType: 'PRICE_PACKAGE_TIER', entityId: tierId, outcome: 'SUCCESS',
           requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
           metadata: { packageId },
         });
-        return { id: tierId, deleted: true };
+        return { id: tierId, deleted: true, revisionUpdates };
       });
     } catch (error) {
       this.mapTierWriteError(error);
@@ -836,14 +836,14 @@ export class CatalogPricingService {
          ORDER BY p.code, d.starts_at, e.id`,
         productId, productAddOnId,
       );
-      await this.refreshProductDraft(tx as unknown as PricingExecutor, productId, actor, ctx);
+      const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, productId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_PRODUCT_ADD_ON_ELIGIBILITY_REPLACED',
         entityType: 'PRODUCT_ADD_ON', entityId: productAddOnId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
         metadata: { productId, eligiblePairCount: items.length },
       });
-      return rows.map(row => this.eligibilityProjection(row));
+      return { items: rows.map(row => this.eligibilityProjection(row)), revisionUpdates };
       });
     } catch (error) {
       this.mapCatalogWriteError(error, 'ADD_ON');
@@ -851,7 +851,7 @@ export class CatalogPricingService {
   }
 
   private async refreshProductDraft(tx: PricingExecutor, productId: string, actor: string, ctx: AuditRequestContext) {
-    await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+    return this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
   }
 
   private async refreshMeetingPointDrafts(tx: PricingExecutor, meetingPointId: string, actor: string, ctx: AuditRequestContext) {
@@ -863,7 +863,7 @@ export class CatalogPricingService {
        ORDER BY p.travel_product_id`,
       meetingPointId,
     );
-    await this.revisions?.refreshDrafts(tx as never, rows.map(row => row.id), actor, ctx);
+    return this.revisions?.refreshDrafts(tx as never, rows.map(row => row.id), actor, ctx) ?? [];
   }
 
   private async refreshAddOnDrafts(tx: PricingExecutor, addOnId: string, actor: string, ctx: AuditRequestContext) {
