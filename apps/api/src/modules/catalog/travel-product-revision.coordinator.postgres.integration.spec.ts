@@ -203,7 +203,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const pricingCoordinator = new TravelProductRevisionCoordinator(realBuilder, registry, audit);
     const pricing = new CatalogPricingService(db, audit, pricingCoordinator);
     const input = {
-      code: 'A',
+      code: 'A' as const,
       name: 'Package A',
       minParticipants: 1,
       maxParticipants: 4,
