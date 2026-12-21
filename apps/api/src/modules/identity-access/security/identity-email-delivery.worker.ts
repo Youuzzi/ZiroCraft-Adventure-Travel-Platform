@@ -102,25 +102,29 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     if (!configuration) return;
     this.running = true;
     try {
-      const claimed = await this.prisma.$queryRaw<ClaimedDelivery[]>`
-        WITH candidates AS (
-          SELECT id FROM outbox_messages
-          WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
-            AND status IN ('PENDING', 'RETRY_WAIT')
-            AND available_at <= NOW()
-            AND (lease_until IS NULL OR lease_until <= NOW())
-          ORDER BY available_at, created_at
-          FOR UPDATE SKIP LOCKED
-          LIMIT 1
-        )
-        UPDATE outbox_messages AS message
-        SET status = 'PROCESSING', lease_owner = ${this.workerId},
-            lease_until = NOW() + INTERVAL '45 seconds',
-            attempt_count = message.attempt_count + 1
-        FROM candidates
-        WHERE message.id = candidates.id
-        RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
-      `;
+      for (let processed = 0; processed < 10; processed += 1) {
+        const claimed = await this.prisma.$queryRaw<ClaimedDelivery[]>`
+          WITH candidates AS (
+            SELECT id FROM outbox_messages
+            WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
+              AND status IN ('PENDING', 'RETRY_WAIT')
+              AND available_at <= NOW()
+              AND (lease_until IS NULL OR lease_until <= NOW())
+            ORDER BY available_at, created_at
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+          )
+          UPDATE outbox_messages AS message
+          SET status = 'PROCESSING', lease_owner = ${this.workerId},
+              lease_until = NOW() + INTERVAL '45 seconds',
+              attempt_count = message.attempt_count + 1
+          FROM candidates
+          WHERE message.id = candidates.id
+          RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
+        `;
+        const message = claimed[0];
+        if (!message) break;
+
       for (const message of claimed) {
         const deliveryClaimed = await this.prisma.$executeRaw`
           UPDATE notification_deliveries SET status = 'PROCESSING', updated_at = NOW()
