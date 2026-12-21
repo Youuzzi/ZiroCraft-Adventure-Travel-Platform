@@ -1164,3 +1164,26 @@ Pemeriksaan seluruh controller aktual pada branch PR menunjukkan bahwa `Permissi
 4. Jangan menambah wildcard, Owner bypass, atau grant luas. Perbaikan kelak harus berupa permission granular dan matrix eksplisit sesuai D8 dan keputusan Admin/Owner, dengan positive dan negative HTTP authorization tests.
 
 **Klasifikasi:** gap RBAC pada modul Finance, Payment Exception, Refund Payout Exception, Crew/Roster, dan Identity Invitation ada pada branch PR dan berasal dari baseline atau belum ditutup oleh PR. Ini merupakan blocker operasional. Belum ada perubahan permission, migration, controller, atau test pada tahap audit.
+
+
+### 8.32 Rekonsiliasi D4 terhadap Prisma dan migration Payment — 2026-12-21
+
+Pemeriksaan langsung D4, `schema.prisma`, dan migration `20261221120000_payment_attempt_persistence` menemukan ketidaksesuaian spesifik berikut. Ini bukan sekadar catatan historis D4 tentang schema sebelum PaymentAttempt ditambahkan; beberapa baris data dictionary saat ini masih mendeskripsikan kolom/FK yang tidak ada pada schema aktual.
+
+1. **PaymentAttempt provider field:** D4 memakai nama `provider_code` pada data dictionary/indeks target, sedangkan Prisma dan migration membuat `payment_attempts.provider`. Schema membatasi nilai provider ke MIDTRANS di SQL. Perlu diseragamkan nama kontrak dokumentasi dan schema; jangan mengganti nama kolom tanpa migration keputusan.
+2. **PaymentTransaction provider code:** D4 mendokumentasikan kolom `provider_code` dan unique `(provider_code, provider_reference)`, tetapi model Prisma `PaymentTransaction` hanya memiliki `provider_reference`; migration PaymentAttempt tidak menambahkan `provider_code` pada `payment_transactions`. Unique yang ada adalah `payment_attempt_id` dan scope FK `(payment_attempt_id, payment_obligation_id, currency)`.
+3. **PaymentAttempt stage ownership:** D4 menyebut composite FK attempt/obligation/stage. Migration dan Prisma hanya memiliki composite identity `(payment_attempt_id, payment_obligation_id, currency)` dan tidak menautkan `payment_stage` milik PaymentTransaction ke `payment_stage` milik PaymentAttempt. Kesesuaian stage belum ditegakkan oleh FK komposit aktual.
+4. **PaymentException → PaymentAttempt:** D4 §4.6 dan §6 mendeskripsikan `payment_exceptions.payment_attempt_id` sebagai nullable target additive. Prisma `PaymentException` hanya memiliki `booking_id`, `payment_obligation_id`, dan `payment_instruction_id`; migration PaymentAttempt tidak menambahkan `payment_attempt_id` atau FK terkait pada `payment_exceptions`. Ini adalah ketidaksesuaian nyata antara data dictionary dan schema/migration saat ini.
+5. **PaymentAttempt lifecycle:** tabel `payment_attempts` dan FK opsional pada `payment_transactions` sudah ada pada PR; tetapi belum ada service/controller untuk membuat attempt, meminta transaksi Midtrans, menerima/menandatangani webhook, memanggil Get Status, atau mengakui transaksi. Persistence belum memenuhi lifecycle Payment D5/D6.
+6. **PackageInclusion:** model dan tabel ada dengan parent FK, `sort_order`, dan `is_active`, tetapi belum ada API Admin GET/PUT. Ini gap runtime, bukan gap schema.
+7. **PackageExclusion:** model/migration sudah ada dengan index `(price_package_id, sort_order, id)` dan endpoint GET/PUT. Build masih gagal pada akses field `parent.updatedAt` yang seharusnya disesuaikan dengan row shape `updated_at`.
+8. **CapacityAllocation:** model memakai FK independen ke Booking dan Departure, serta `allocation_sequence`; hal ini konsisten dengan kontrak reschedule yang mempertahankan Departure asal pada allocation RELEASED. Jangan mengembalikan composite FK Booking/Departure yang lama. Invariant allocation ACTIVE sama dengan `bookings.departure_id` tetap memerlukan transaksi/use case dan test runtime karena tidak dapat ditegakkan oleh dua FK independen saja.
+9. **Booking financial snapshot:** D4 menyatakan BookingPriceSnapshot header/lines immutable dan audit source mengonfirmasi trigger serta ownership FK telah ada. Gap tersisa adalah runtime Booking yang menulis seluruh snapshot secara atomik dan acceptance test end-to-end; jangan menambah trigger duplikat.
+
+#### Dampak dan klasifikasi
+
+- Temuan 1–4 adalah ketidaksesuaian D4 ↔ Prisma/migration yang memerlukan rekonsiliasi kontrak sebelum perubahan schema. Perlu dipastikan apakah dokumentasi harus mengikuti schema yang sudah berjalan atau schema perlu migration additive untuk memenuhi kontrak yang disetujui. Tidak dilakukan asumsi atau perubahan otomatis.
+- Temuan 5–7 adalah gap runtime API/use case pada branch PR.
+- Temuan 8–9 adalah kontrak integritas yang sudah memiliki sebagian enforcement database tetapi masih memerlukan bukti transaksi runtime dan test.
+
+Tidak ada perubahan pada schema, migration, API, atau D4 pada tahap audit ini.
