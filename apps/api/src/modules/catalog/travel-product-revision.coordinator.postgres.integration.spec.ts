@@ -107,7 +107,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           id,travel_product_id,code,name,pricing_mode,pricing_unit,min_participants,
           max_participants,base_amount,currency,valid_from,is_public,is_active
         ) VALUES (
-          ${masterPackageIds[index]}::uuid,${productIds[index]}::uuid,'A','Shared Master Fixture',
+          ${masterPackageIds[index]}::uuid,${productIds[index]}::uuid,${index === 0 ? 'B' : 'A'},'Shared Master Fixture',
           'TIERED','PER_PARTICIPANT',1,5,100000,'IDR',clock_timestamp(),TRUE,TRUE
         )
       `;
@@ -512,7 +512,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       package_count: number; revision_count: number; current_revision_number: number;
     }>>`
       SELECT
-        (SELECT count(*)::int FROM price_packages WHERE travel_product_id=${productA}::uuid) AS package_count,
+        (SELECT count(*)::int FROM price_packages WHERE id=${first.id}::uuid) AS package_count,
         (SELECT count(*)::int FROM travel_product_revisions WHERE travel_product_id=${productA}::uuid) AS revision_count,
         (SELECT r.revision_number FROM travel_products p
          JOIN travel_product_revisions r ON r.id=p.current_draft_revision_id AND r.travel_product_id=p.id
