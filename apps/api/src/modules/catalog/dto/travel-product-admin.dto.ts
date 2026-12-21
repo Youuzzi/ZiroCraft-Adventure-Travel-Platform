@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 const slugPattern = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 
@@ -150,4 +150,22 @@ export class ReplaceProductSafetyNoticesDto {
   @ValidateNested({ each: true })
   @Type(() => ProductSafetyNoticeInputDto)
   items!: ProductSafetyNoticeInputDto[];
+}
+
+
+export class PreviewTravelProductRevisionDto {
+  @IsUUID()
+  revisionId!: string;
+}
+
+export class PublishTravelProductRevisionDto {
+  @IsUUID()
+  expectedRevisionId!: string;
+}
+
+export class UnpublishTravelProductDto {
+  @IsString()
+  @MinLength(10)
+  @MaxLength(500)
+  reason!: string;
 }

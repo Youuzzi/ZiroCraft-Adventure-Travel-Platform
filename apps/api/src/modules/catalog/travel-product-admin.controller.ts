@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -8,7 +8,8 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import {
-  CreateTravelProductDto, ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto,
+  CreateTravelProductDto, PreviewTravelProductRevisionDto, PublishTravelProductRevisionDto, UnpublishTravelProductDto,
+  ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto,
   ReplaceProductFacilitiesDto, ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto,
   ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto,
 } from './dto/travel-product-admin.dto.js';
@@ -68,6 +69,50 @@ export class TravelProductAdminController {
     @Req() request: ApiRequest,
   ) {
     const data = await this.products.get(productId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+
+  @Post(':productId/preview')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.read')
+  async preview(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: PreviewTravelProductRevisionDto,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.preview(productId, body);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':productId/publish')
+  @HttpCode(200)
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.publish')
+  async publish(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: PublishTravelProductRevisionDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.publish(productId, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':productId/unpublish')
+  @HttpCode(200)
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.publish')
+  async unpublish(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: UnpublishTravelProductDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.unpublish(productId, body, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 

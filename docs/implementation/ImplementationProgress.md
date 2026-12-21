@@ -2351,3 +2351,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - CI #4212 (run ID `50868063202`) **SUCCESS** pada exact head `241162bb9784572369f46d46fa13156721564636`.
 - Seluruh pipeline kembali lulus setelah pembaruan D4 integrity matrix dan fixture `COVER`: Prisma validation/generation, PostgreSQL migrations/assertions, lint, build API/web, Finance importer, encrypted backup, typecheck, dan seluruh test workspace.
 - Tidak ada perubahan runtime pada commit ini; perubahan hanya dokumentasi D4 dan fixture unit test yang diselaraskan dengan enum role media database.
+
+
+### 9.04 — Implementasi Preview, Publish, dan Unpublish TravelProduct
+
+- Menambahkan Preview privat berdasarkan revisionId dengan owner/revision scope, validasi schema, no-store, dan asosiasi media revision yang dipin.
+- Menambahkan Publish atomik: lock product, exact current revision, bukti Review append-only untuk revision yang sama, validasi published snapshot, gate asset CATALOG_CONTENT CLEAN/PUBLIC + latch/deletion kosong + object version + PUBLIC_THUMBNAIL/PUBLIC_DISPLAY versi/checksum cocok, supersede published revision lama, dan update pointer/status dalam transaksi yang sama.
+- Publish retry untuk revision yang sama bersifat idempotent; product UNPUBLISHED tanpa draft baru dapat dipublish kembali memakai published revision yang masih current dan bukti Review yang sama, dengan media gate diperiksa ulang.
+- Menambahkan Unpublish idempotent yang mengubah status owner menjadi UNPUBLISHED, mempertahankan published pointer dan revision history; tidak mengubah snapshot revision.
+- Unit tests dasar untuk Preview scope, Publish review/media gates, dan Unpublish retention/idempotency ditambahkan. CI exact head masih menunggu.

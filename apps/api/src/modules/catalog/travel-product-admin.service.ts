@@ -10,6 +10,7 @@ import { TravelProductRevisionCoordinator } from './travel-product-revision.coor
 import type {
   ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto, ReplaceProductFacilitiesDto,
   ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto, ReplaceTravelProductMediaDto,
+  PreviewTravelProductRevisionDto, PublishTravelProductRevisionDto, UnpublishTravelProductDto,
 } from './dto/travel-product-admin.dto.js';
 
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
@@ -343,6 +344,219 @@ export class TravelProductAdminService {
   }
 
 
+
+
+  async preview(productId: string, input: PreviewTravelProductRevisionDto) {
+    const revisions = await this.prisma.$queryRawUnsafe<Array<{
+      id: string; revision_number: number; publication_state: string; content_snapshot: unknown;
+    }>>(
+      'SELECT id, revision_number, publication_state, content_snapshot FROM travel_product_revisions WHERE id = $1::uuid AND travel_product_id = $2::uuid',
+      input.revisionId, productId,
+    );
+    const revision = revisions[0];
+    if (!revision) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_REVISION_NOT_FOUND' });
+    try {
+      if (revision.publication_state === 'PUBLISHED' || revision.publication_state === 'SUPERSEDED') {
+        this.snapshotRegistry.validatePublished(revision.content_snapshot);
+      } else {
+        this.snapshotRegistry.validateDraft(this.extractDraftSnapshot(revision.content_snapshot));
+      }
+    } catch {
+      throw new ConflictException({ code: 'INVALID_CONTENT_SCHEMA' });
+    }
+    const media = await this.prisma.$queryRawUnsafe<Array<{
+      media_asset_id: string; usage_role: string; sort_order: number; alt_text: string | null;
+      caption: string | null; visibility: string; scan_status: string;
+    }>>(
+      `SELECT association.media_asset_id, association.usage_role, association.sort_order,
+              association.alt_text, association.caption, asset.visibility, asset.scan_status
+       FROM travel_product_revision_media association
+       INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+       WHERE association.travel_product_revision_id = $1::uuid
+       ORDER BY association.usage_role, association.sort_order, association.media_asset_id`,
+      input.revisionId,
+    );
+    return {
+      productId, revisionId: revision.id, revisionNumber: revision.revision_number,
+      publicationState: revision.publication_state, contentSnapshot: revision.content_snapshot,
+      mediaAssociations: media.map(item => ({
+        mediaAssetId: item.media_asset_id, usageRole: item.usage_role, sortOrder: item.sort_order,
+        altText: item.alt_text, caption: item.caption, visibility: item.visibility, scanStatus: item.scan_status,
+      })),
+    };
+  }
+
+  async publish(productId: string, input: PublishTravelProductRevisionDto, actor: string, ctx: AuditRequestContext) {
+    return this.prisma.$transaction(async tx => {
+      const products = await tx.$queryRawUnsafe<Array<{
+        status: string; current_draft_revision_id: string | null; published_revision_id: string | null;
+      }>>(
+        'SELECT status, current_draft_revision_id, published_revision_id FROM travel_products WHERE id = $1::uuid FOR UPDATE',
+        productId,
+      );
+      const product = products[0];
+      if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+      const alreadyPublished = product.status === 'PUBLISHED'
+        && product.published_revision_id === input.expectedRevisionId
+        && product.current_draft_revision_id === null;
+      if (alreadyPublished) {
+        return { productId, revisionId: input.expectedRevisionId, status: 'PUBLISHED', alreadyPublished: true };
+      }
+      const republishing = product.status === 'UNPUBLISHED'
+        && product.current_draft_revision_id === null
+        && product.published_revision_id === input.expectedRevisionId;
+      const isCurrentDraft = product.current_draft_revision_id === input.expectedRevisionId;
+      if (!republishing && !isCurrentDraft) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+
+      const revisions = await tx.$queryRawUnsafe<Array<{
+        id: string; publication_state: string; content_snapshot: unknown; published_at: string | null;
+      }>>(
+        `SELECT id, publication_state, content_snapshot,
+                CASE WHEN published_at IS NULL THEN NULL
+                     ELSE to_char(published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS published_at
+         FROM travel_product_revisions
+         WHERE id = $1::uuid AND travel_product_id = $2::uuid
+         FOR UPDATE`,
+        input.expectedRevisionId, productId,
+      );
+      const revision = revisions[0];
+      if (!revision) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_REVISION_NOT_FOUND' });
+      if (revision.publication_state !== (republishing ? 'PUBLISHED' : 'DRAFT')) {
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      const reviews = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `SELECT id FROM travel_product_revision_reviews
+         WHERE travel_product_revision_id = $1::uuid AND travel_product_id = $2::uuid
+         ORDER BY reviewed_at DESC, id LIMIT 1`,
+        input.expectedRevisionId, productId,
+      );
+      if (!reviews[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+
+      try {
+        this.snapshotRegistry.validatePublished(revision.content_snapshot);
+      } catch {
+        throw new ConflictException({ code: 'INVALID_CONTENT_SCHEMA' });
+      }
+
+      const media = await tx.$queryRawUnsafe<Array<{
+        id: string; purpose: string; visibility: string; scan_status: string;
+        public_delivery_blocked_at: Date | null; storage_object_version: string | null;
+        storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null;
+        storage_deleted_at: Date | null; safe_variant_count: number;
+      }>>(
+        `SELECT asset.id, asset.purpose, asset.visibility, asset.scan_status,
+                asset.public_delivery_blocked_at, asset.storage_object_version,
+                asset.storage_delete_reserved_at, asset.storage_delete_started_at, asset.storage_deleted_at,
+                (SELECT COUNT(DISTINCT variant.profile)::int
+                 FROM media_asset_variants variant
+                 WHERE variant.media_asset_id = asset.id
+                   AND variant.profile IN ('PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY')
+                   AND variant.source_object_version = asset.storage_object_version
+                   AND variant.source_checksum = asset.checksum) AS safe_variant_count
+         FROM travel_product_revision_media association
+         INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+         WHERE association.travel_product_revision_id = $1::uuid
+         ORDER BY asset.id
+         FOR UPDATE OF asset`,
+        input.expectedRevisionId,
+      );
+      if (media.some(asset =>
+        asset.purpose !== 'CATALOG_CONTENT' || asset.visibility !== 'PUBLIC' || asset.scan_status !== 'CLEAN'
+        || asset.public_delivery_blocked_at !== null || !asset.storage_object_version
+        || asset.storage_delete_reserved_at !== null || asset.storage_delete_started_at !== null
+        || asset.storage_deleted_at !== null || Number(asset.safe_variant_count) !== 2
+      )) {
+        throw new ConflictException({ code: 'MEDIA_NOT_PUBLISHABLE' });
+      }
+
+      let publishedAt = revision.published_at;
+      if (!republishing) {
+        if (product.published_revision_id && product.published_revision_id !== input.expectedRevisionId) {
+          const superseded = await tx.$executeRawUnsafe(
+            `UPDATE travel_product_revisions SET publication_state = 'SUPERSEDED'
+             WHERE id = $1::uuid AND travel_product_id = $2::uuid AND publication_state = 'PUBLISHED'`,
+            product.published_revision_id, productId,
+          );
+          if (superseded !== 1) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+        }
+        const published = await tx.$queryRawUnsafe<Array<{ published_at: string }>>(
+          `UPDATE travel_product_revisions
+           SET publication_state = 'PUBLISHED', published_at = clock_timestamp()
+           WHERE id = $1::uuid AND travel_product_id = $2::uuid AND publication_state = 'DRAFT'
+           RETURNING to_char(published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS published_at`,
+          input.expectedRevisionId, productId,
+        );
+        if (!published[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+        publishedAt = published[0].published_at;
+      }
+      const updated = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `UPDATE travel_products
+         SET status = 'PUBLISHED', published_revision_id = $2::uuid,
+             current_draft_revision_id = NULL, updated_at = clock_timestamp()
+         WHERE id = $1::uuid
+         RETURNING id`,
+        productId, input.expectedRevisionId,
+      );
+      if (!updated[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_PUBLISHED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { revisionId: input.expectedRevisionId, republished },
+      });
+      return {
+        productId, revisionId: input.expectedRevisionId, status: 'PUBLISHED',
+        publishedAt, republished, alreadyPublished: false,
+      };
+    });
+  }
+
+  async unpublish(productId: string, input: UnpublishTravelProductDto, actor: string, ctx: AuditRequestContext) {
+    const reason = input.reason?.trim() ?? '';
+    if (reason.length < 10 || reason.length > 500 || /[\u0000-\u001f\u007f]/.test(reason)) {
+      throw new BadRequestException({ code: 'INVALID_CONTENT_SCHEMA' });
+    }
+    return this.prisma.$transaction(async tx => {
+      const products = await tx.$queryRawUnsafe<Array<{ status: string; published_revision_id: string | null }>>(
+        'SELECT status, published_revision_id FROM travel_products WHERE id = $1::uuid FOR UPDATE',
+        productId,
+      );
+      const product = products[0];
+      if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+      if (product.status === 'UNPUBLISHED' && product.published_revision_id) {
+        return { productId, status: 'UNPUBLISHED', publishedRevisionId: product.published_revision_id, alreadyUnpublished: true };
+      }
+      if (product.status !== 'PUBLISHED' || !product.published_revision_id) {
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      const updated = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `UPDATE travel_products SET status = 'UNPUBLISHED', updated_at = clock_timestamp()
+         WHERE id = $1::uuid AND status = 'PUBLISHED' RETURNING id`,
+        productId,
+      );
+      if (!updated[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_UNPUBLISHED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { publishedRevisionId: product.published_revision_id, reason },
+      });
+      return { productId, status: 'UNPUBLISHED', publishedRevisionId: product.published_revision_id, alreadyUnpublished: false };
+    });
+  }
+
+  private extractDraftSnapshot(snapshot: unknown) {
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+      throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
+    }
+    const value = snapshot as Record<string, unknown>;
+    return {
+      schemaVersion: value.schemaVersion,
+      templateVersion: value.templateVersion,
+      content: value.content,
+      ...(value.seo !== undefined ? { seo: value.seo } : {}),
+    };
+  }
 
   async replaceDestinations(productId: string, input: ReplaceProductDestinationsDto, actor: string, ctx: AuditRequestContext) {
     const ids = this.normalizeRelationIds(input.destinationIds);

@@ -246,4 +246,86 @@ describe('TravelProductAdminService', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
+  it('previews only a revision belonging to the requested product and returns pinned media associations', async () => {
+    const snapshot = {
+      schemaVersion: 1, templateVersion: 1,
+      content: { title: 'Camping Ranu Kumbolo', description: 'Perjalanan pendakian dan camping.' },
+      destinations: [], experienceCategories: [], packages: [],
+    };
+    const prisma = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{
+          id: revisionId, revision_number: 2, publication_state: 'DRAFT', content_snapshot: snapshot,
+        }])
+        .mockResolvedValueOnce([{
+          media_asset_id: '44444444-4444-4444-8444-444444444444', usage_role: 'COVER',
+          sort_order: 0, alt_text: 'Gunung', caption: null, visibility: 'PRIVATE', scan_status: 'CLEAN',
+        }]),
+    };
+    const service = new TravelProductAdminService(
+      prisma as never, {} as never, new TravelProductSnapshotRegistry(),
+      createSnapshotBuilder() as never,
+    );
+
+    await expect(service.preview(productId, { revisionId })).resolves.toMatchObject({
+      productId, revisionId, revisionNumber: 2, publicationState: 'DRAFT',
+      mediaAssociations: [{ usageRole: 'COVER', visibility: 'PRIVATE', scanStatus: 'CLEAN' }],
+    });
+  });
+
+  it('publishes only the current reviewed revision after snapshot and media gates pass', async () => {
+    const snapshot = {
+      schemaVersion: 1, templateVersion: 1,
+      content: { title: 'Camping Ranu Kumbolo', description: 'Perjalanan pendakian dan camping.' },
+      destinations: [], experienceCategories: [], packages: [],
+    };
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{
+          status: 'DRAFT', current_draft_revision_id: revisionId, published_revision_id: null,
+        }])
+        .mockResolvedValueOnce([{
+          id: revisionId, publication_state: 'DRAFT', content_snapshot: snapshot, published_at: null,
+        }])
+        .mockResolvedValueOnce([{ id: 'review-evidence' }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ published_at: now }])
+        .mockResolvedValueOnce([{ id: productId }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new TravelProductAdminService(
+      prisma as never, audit as never, new TravelProductSnapshotRegistry(),
+      createSnapshotBuilder() as never,
+    );
+
+    await expect(service.publish(productId, { expectedRevisionId: revisionId }, actorId, requestContext))
+      .resolves.toMatchObject({ productId, revisionId, status: 'PUBLISHED', publishedAt: now, republished: false });
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(6);
+    expect(tx.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('FOR UPDATE');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('travel_product_revision_media');
+    expect(tx.$queryRawUnsafe.mock.calls[5]?.[0]).toContain('current_draft_revision_id = NULL');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'TRAVEL_PRODUCT_PUBLISHED' }));
+  });
+
+  it('unpublishes without deleting the published revision and is idempotent on retry', async () => {
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ status: 'PUBLISHED', published_revision_id: revisionId }])
+        .mockResolvedValueOnce([{ id: productId }]),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const audit = { record: vi.fn(async () => undefined) };
+    const service = new TravelProductAdminService(
+      prisma as never, audit as never, new TravelProductSnapshotRegistry(),
+      createSnapshotBuilder() as never,
+    );
+
+    await expect(service.unpublish(productId, { reason: 'Konten sedang diperbarui oleh tim.' }, actorId, requestContext))
+      .resolves.toMatchObject({ status: 'UNPUBLISHED', publishedRevisionId: revisionId, alreadyUnpublished: false });
+    expect(tx.$queryRawUnsafe.mock.calls[1]?.[0]).toContain("status = 'UNPUBLISHED'");
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'TRAVEL_PRODUCT_UNPUBLISHED' }));
+  });
+
 });
