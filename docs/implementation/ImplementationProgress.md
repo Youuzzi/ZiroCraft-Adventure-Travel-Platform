@@ -1948,3 +1948,19 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - D10 TestingAndRelease.md: atomicity, rollback, multi-product, concurrency, idempotency, invalidation, dan isolation acceptance.
 
 **Batas status:** perubahan ini baru menyelaraskan kontrak dan acceptance criteria. Runtime belum boleh dinyatakan selesai: audit implementasi berikutnya harus memetakan seluruh mutation path Catalog/Pricing/Itinerary/Media, membangun satu snapshot builder transaksional, menghubungkan seluruh mutation path ke coordinator, serta menambah pengujian PostgreSQL untuk rollback dan concurrency. Jangan menandai lifecycle siap publish sampai Preview/Publish/Unpublish, revision media pinning, dan seluruh mutation path lulus CI pada SHA persis.
+
+### 8.61 — Inventaris mutation path sebelum implementasi coordinator
+
+Pemeriksaan kode pada branch PR #177 setelah penyelarasan kontrak menemukan batas implementasi berikut:
+
+- `TravelProductAdminController` saat ini hanya menyediakan list/create/detail/review/update-draft. Route Preview, Publish, dan Unpublish belum ada pada controller.
+- `TravelProductAdminService.get()` membaca relasi destination/category/package secara terpisah; belum ada builder snapshot publik lengkap yang menyusun seluruh source rows menjadi revision draft.
+- `TravelProductSnapshotRegistry` sudah memvalidasi envelope draft dan struktur snapshot publik, termasuk package/tier/inclusion/exclusion/MeetingPoint/AddOn/itinerary; registry ini validator, bukan snapshot builder.
+- `CatalogPricingService` memiliki mutation path MeetingPoint master, PackageMeetingPointPrice, AddOn master, ProductAddOn, PricePackage, tier, inclusion/exclusion, dan ProductAddOnEligibility. Mutation tersebut saat ini mencatat audit dalam transaksi masing-masing, tetapi belum mengorkestrasi revision baru untuk seluruh produk terdampak.
+- `CatalogSourceService` mengubah Destination dan ExperienceCategory; mutation path tersebut juga belum membentuk revision TravelProduct yang menggunakan sumber terkait.
+- `CatalogMediaController` saat ini mengelola daftar/detail asset, upload-intent/completion, rescan, dan promosi PRIVATE→PUBLIC. Tidak ada endpoint asosiasi media ke revision pada controller ini.
+- Tidak ditemukan `itinerary.controller.ts` atau `itinerary.service.ts` di lokasi Catalog yang diperiksa, dan `CatalogModule` belum mendaftarkan runtime itinerary. Tabel itinerary sudah ada, tetapi lifecycle mutation runtime belum tersedia.
+
+**Implikasi:** tidak aman menambahkan satu pemanggilan revision bump sederhana ke sebagian endpoint. Implementasi harus lebih dulu membuat Catalog-owned snapshot builder/coordinator yang bisa dipanggil memakai transaction executor yang sama, mengembalikan revision baru bagi seluruh produk terdampak, dan mempertahankan relasi media revision. Seluruh mutation path yang ada kemudian dihubungkan ke coordinator; endpoint itinerary dan asosiasi media harus dilengkapi sebagai bagian dari cakupan ini. Tidak ada klaim runtime telah berubah pada tahap inventaris ini.
+
+**Repositori:** PR #177 OPEN/DRAFT, base SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; dokumentasi kontrak diselaraskan sampai commit `48df454de77bb3c4e8d26fc24016f7e3b0f03533`. CI untuk head tersebut belum muncul saat pemeriksaan; tidak ada klaim CI sukses. PR tetap tidak merge.
