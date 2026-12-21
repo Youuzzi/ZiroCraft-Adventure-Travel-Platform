@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
+import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import type { CreateDestinationDto, CreateExperienceCategoryDto, UpdateDestinationDto, UpdateExperienceCategoryDto } from './dto/catalog-source.dto.js';
 
 type CatalogRow = {
@@ -13,7 +14,11 @@ type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsaf
 
 @Injectable()
 export class CatalogSourceService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly revisions: TravelProductRevisionCoordinator,
+  ) {}
 
   async listDestinations(query: { status?: string; search?: string; page?: string; pageSize?: string }) {
     const { page, pageSize } = this.pagination(query.page, query.pageSize);
@@ -101,7 +106,17 @@ export class CatalogSourceService {
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
-      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_UPDATED' : 'CATALOG_EXPERIENCE_CATEGORY_UPDATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { updatedFields: Object.keys(next) } });
+      const affectedProducts = table === 'destinations'
+        ? await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT DISTINCT travel_product_id AS id FROM product_destinations WHERE destination_id = $1::uuid ORDER BY travel_product_id',
+          id,
+        )
+        : await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT DISTINCT travel_product_id AS id FROM product_experiences WHERE experience_category_id = $1::uuid ORDER BY travel_product_id',
+          id,
+        );
+      await this.revisions.refreshDrafts(tx as unknown as CatalogExecutor, affectedProducts.map(product => product.id), actor, ctx);
+      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_UPDATED' : 'CATALOG_EXPERIENCE_CATEGORY_UPDATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { updatedFields: Object.keys(next), affectedProductCount: affectedProducts.length } });
       return projected;
     });
   }
