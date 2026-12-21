@@ -2790,3 +2790,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - PostgreSQL integration `departure-public.postgres.integration.spec.ts` berhasil menjalankan query terhadap fixture published TravelProductRevision, package/tier, MeetingPoint eligibility, itinerary variant, Departure, dan mapping; filter serta safe projection juga lulus.
 - Public availability kini memiliki bukti query PostgreSQL nyata pada exact head ini. Hasil tetap bersifat indikatif; checkout harus mengulang validasi dan alokasi kapasitas secara atomik. Route-level HTTP authorization/cache tests, transactional capacity reserve/release, concurrency, Booking integration, dan browser acceptance masih terbuka.
 - PR #177 tetap OPEN/DRAFT; tidak ada perubahan pada `main`. Commit dokumentasi ini memerlukan CI exact-head tersendiri.
+
+
+### 9.54 — HTTP boundary tests untuk public Departure availability
+
+- Menambahkan HTTP integration tests untuk `GET /public/departures` dan `GET /public/departures/{id}` melalui Nest application nyata dengan service/Prisma dependency yang terisolasi.
+- Membuktikan route publik tidak membutuhkan session, kedua route mengirim `Cache-Control: no-store`, filter diteruskan sebagai parameter bertipe, filter UUID malformed ditolak sebelum query PostgreSQL, dan Departure yang tidak bookable tidak dienumerasi (404).
+- Ini melengkapi PostgreSQL query integration pada §9.53; belum menguji browser, checkout, atau atomic capacity reservation. Exact-head CI wajib dijalankan.
