@@ -1335,3 +1335,6 @@ PrivateTripRequest/Offer dan GROUP allocation dari Offer adalah legacy/deferred,
 
 skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sign-off criteria dimiliki Pengujian dan Rilis. Status implementasi, exact SHA, migration run, test evidence, blocker, serta environment verification hanya dicatat pada `ImplementationProgress.md`.
 
+## Konsistensi Aggregate TravelProduct
+
+TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Setiap mutasi sumber yang memengaruhi proyeksi TravelProduct harus, dalam transaksi yang sama, membangun revision DRAFT baru untuk setiap TravelProduct terdampak. Sumber product-scoped mencakup editorial, relasi destinasi/kategori, itinerary, PricePackage/tier, inclusion/exclusion, mapping dan fee MeetingPoint, ProductAddOn/eligibility, serta asosiasi media produk. Perubahan master MeetingPoint atau AddOn yang dipakai bersama dapat berdampak pada beberapa TravelProduct; seluruh aggregate terdampak harus dikunci dan memperoleh revision baru secara atomik. Revision sebelumnya tidak diubah; draft aktif lama menjadi DISCARDED, Review hanya berlaku untuk revision ID yang tepat, dan published revision tetap immutable. Perubahan status scan/delivery asset dan ketersediaan Departure tetap mengikuti lifecycle pemiliknya dan tidak otomatis membuat revision konten.
