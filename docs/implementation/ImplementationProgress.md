@@ -1832,3 +1832,14 @@ Audit bahasa tracker dilanjutkan pada catatan historis keputusan Owner, kontrak 
 Perubahan tracker: `38256700b87555d75f21333f60db8c39ccea52a9`.
 
 Pemeriksaan historis tracker masih berlanjut setelah bagian ini. Catatan teknis, hasil CI, dan keputusan lama harus tetap lengkap; hanya uraian penjelas yang diterjemahkan. Status bahasa D1–D10 dan tracker tetap parsial.
+
+
+## Catatan audit bahasa dokumentasi — tahap 13 (21 Desember 2026)
+
+Penyuntingan dilanjutkan pada Model Domain, Skema Basis Data, Kontrak API, Arsitektur Sistem, Spesifikasi Frontend, dan Operasional Runtime. Uraian bahasa Inggris yang ditemukan pada publikasi CMS Page, pembacaan daftar/detail TravelProduct, pengarsipan Finance, migrasi skema, serta beberapa istilah status dan alur telah diterjemahkan. Istilah yang masih diperlukan untuk ketepatan teknis—seperti nama enum, field, endpoint, permission, class, tabel, dan komponen—dipertahankan.
+
+Pemeriksaan redaksi frontend dan keamanan juga menemukan beberapa campuran istilah yang tidak konsisten serta satu pengulangan kata. Bagian tersebut telah dirapikan, termasuk penggantian istilah umum seperti lifecycle, allowlist, fail-closed, dan authenticated session ke padanan Bahasa Indonesia pada uraian penjelas. Perubahan ini hanya menyunting redaksi; kode, identifier, aturan, dan perilaku kontrak harus tetap dipertahankan.
+
+Perubahan utama tahap ini: `8c24262a95fda02776d97fdcb2ee2e2b3487c48b`, `5c4b365375f51cebc44665b9846da9101e6fc9ad`, `687312000af2f8427f051cda1647db9eff4cae43`, `35445e783d0a4ce78a3f9a68fe8753370725aaeb`, `165f0f9234e5afde32acb5fcd8bc33981d16fdb0`, `8402f1a2a85ecdbb45169f8244b20d2c9f499dc5`, dan `bd3eb36522564167a2491384978b6927763ae828`.
+
+**Status:** audit bahasa seluruh dokumen tetap parsial. Bagian tabel, uraian historis, dan seluruh bagian lain yang belum diperiksa masih harus ditinjau. Perlu pemeriksaan akhir untuk memastikan penggantian istilah tidak mengubah teks identifier atau contoh teknis.
