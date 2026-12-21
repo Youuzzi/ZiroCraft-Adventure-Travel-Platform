@@ -1721,3 +1721,12 @@ Perubahan dokumentasi pada tahap ini:
 - D2: `9129fa77c12c063042a5f2e9c3761f0b39ab303b`
 
 Tahap ini hanya merapikan bahasa. Tidak ada keputusan produk, aturan bisnis, kontrak teknis, batas V1, atau perilaku sistem yang diubah. Status audit bahasa D1–D10 dan tracker tetap **berjalan**, belum selesai.
+
+
+## Catatan audit bahasa dokumentasi — tahap 2 (21 Desember 2026)
+
+Pemeriksaan D3 dimulai dari bagian tujuan/model, peta domain, CMS/Media, katalog destinasi, Pricing, Scheduling, Booking, dan Payment. Uraian bahasa Inggris yang ditemukan pada deskripsi kepemilikan data dan istilah penjelas telah dirapikan menjadi Bahasa Indonesia, dengan mempertahankan nama domain, entitas, tabel, field, enum, identifier, serta istilah teknis yang memang menjadi bagian kontrak. Contohnya: sumber kebenaran, revisi yang telah diterbitkan, draf aktif, tampilan publik, aset bersama, siklus hidup penyimpanan, tahap pembayaran, dan referensi pesanan.
+
+Perubahan D3: `38626e3634ea06bf9fec93f68cdd62591311b631`.
+
+D3 masih **dalam pemeriksaan**. Perapian istilah pada bagian yang sudah dibaca bukan bukti bahwa seluruh 1.338 baris telah diaudit. Bagian lanjutan dan konsistensi istilah pada seluruh dokumen tetap harus diperiksa. D1 dan D2 juga masih memerlukan pemeriksaan akhir dan pemeriksaan silang.
