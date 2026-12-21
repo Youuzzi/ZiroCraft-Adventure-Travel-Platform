@@ -196,3 +196,7 @@ Batas lain yang tetap di luar V1: marketplace multi-operator, aplikasi seluler n
 - [Strategi Testing dan Acceptance](../testing/TestingAndRelease.md)
 - [Kesiapan Operasional dan Deployment](../runtime/RuntimeOperations.md)
 - [Progress Implementasi](../implementation/ImplementationProgress.md) — satu-satunya sumber status progres dan evidence aktual.
+
+## Ketentuan Konsistensi Revisi Produk
+
+Setiap perubahan data sumber yang memengaruhi konten atau penawaran TravelProduct yang terlihat pelanggan wajib menghasilkan TravelProductRevision DRAFT baru dalam transaksi database yang sama dengan perubahan sumber tersebut. Cakupannya meliputi editorial produk, destinasi/kategori yang diproyeksikan, itinerary, PricePackage dan tier, inclusion/exclusion, biaya dan pilihan Meeting Point, Add-on dan eligibility, serta asosiasi media produk. Perubahan data master Meeting Point atau Add-on yang dipakai beberapa produk harus memperbarui revision draft untuk seluruh produk terdampak secara atomik; tidak boleh ada sebagian produk yang tertinggal. Perubahan teknis asset yang tidak mengubah konten/asosiasi produk (misalnya status scan atau delivery revocation) mengikuti lifecycle Media dan tidak dengan sendirinya membuat revision konten baru.
