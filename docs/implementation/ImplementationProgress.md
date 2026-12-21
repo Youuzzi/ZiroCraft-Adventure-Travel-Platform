@@ -1445,3 +1445,11 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Daftar ini menjadi peta remediasi tunggal. Temuan baru ditambahkan ke bagian terkait di tracker, bukan dibuat sebagai dokumen progres paralel.
 
 **Status daftar final:** disusun berdasarkan audit dua jalur; belum berarti seluruh remediasi telah dikerjakan. Source code dan D1–D10 tidak diubah dalam batch penyusunan daftar ini.
+
+
+### 8.38 Perbaikan blocker CI pertama — 2026-12-21
+
+- Log job CI #50761774255 telah diperiksa. Kegagalan Build API berasal dari TypeScript TS2551 pada catalog-pricing.service.ts:520: PackageRow mendefinisikan updated_at, tetapi proyeksi GET PackageExclusions membaca parent.updatedAt.
+- Perbaikan dilakukan dengan membaca parent.updated_at. Tidak ada perubahan kontrak API, skema database, atau perilaku bisnis.
+- Commit perbaikan: cd6f28b9d8225c47fe17e9491af05e9f90185ed6.
+- Validasi berikutnya wajib dijalankan pada exact head terbaru. Status lulus belum diklaim sebelum seluruh job selesai; khususnya build API, web build, typecheck, Rush tests, dan langkah integrasi yang sebelumnya terlewati.
