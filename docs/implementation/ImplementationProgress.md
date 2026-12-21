@@ -1549,3 +1549,12 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Kontrak tetap `description?: string`; tidak mengubah DTO maupun runtime contract. Test sekarang membentuk objek request dengan menghilangkan properti `description` melalui destructuring, sehingga benar-benar menguji field yang tidak dikirim.
 - Perubahan test: `618a26f5e037f76de1ba739b60b42e7f4c6b2e93`.
 - CI exact-head untuk perbaikan ini belum selesai/terdeteksi pada saat catatan ditulis. Tahap Rush tests sebelumnya dilewati karena typecheck gagal; harus dibuktikan ulang setelah typecheck lulus.
+
+
+### 8.46 Perbaikan lint CI pada unit test Expense — 2026-12-21
+
+- CI run #50776142201 pada merge SHA `a651fce96c4472186db67b680c53e68380e90a8c` (PR head `ca067ddeed14247c4ddd9b846e0151ab64759f4e`) gagal di `rush lint`, bukan pada migration/database assertions. Lint menemukan `_description` tidak digunakan di `expense-create.service.spec.ts` (ESLint `@typescript-eslint/no-unused-vars`).
+- Test tetap menguji request tanpa properti `description`, tetapi objek sekarang dibentuk eksplisit hanya dari field wajib. Tidak ada perubahan kontrak atau service runtime.
+- Seluruh PostgreSQL migration dan behavior assertions pada run tersebut lulus; lint API adalah blocker yang teridentifikasi. Build/typecheck/test lanjutan dilewati akibat urutan CI yang berhenti pada lint.
+- Perbaikan test: `05c9135fa2ddeb605dbb92229ad29988e60809f0`.
+- CI exact-head setelah perbaikan masih menunggu. Tidak menganggap lint/typecheck/test lulus sebelum run baru selesai.
