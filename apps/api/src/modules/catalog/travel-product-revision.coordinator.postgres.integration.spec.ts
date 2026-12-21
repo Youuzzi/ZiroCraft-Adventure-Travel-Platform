@@ -217,7 +217,9 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       slug: 'revision-lifecycle-' + userId,
       participationType: 'OPEN_TRIP',
       contentSnapshot: editorial('Lifecycle integration trip'),
-    }, userId, 'lifecycle-create-' + userId, context());
+    }, userId, 'lifecycle-create-' + userId, context()) as {
+      id: string; currentDraftRevision: { id: string };
+    };
     lifecycleProductIds.push(created.id);
     const revisionId = created.currentDraftRevision.id;
 
@@ -276,7 +278,9 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       slug: 'revision-review-invalidation-' + userId,
       participationType: 'PRIVATE_TRIP',
       contentSnapshot: editorial('Review invalidation original'),
-    }, userId, 'review-invalidation-create-' + userId, context());
+    }, userId, 'review-invalidation-create-' + userId, context()) as {
+      id: string; currentDraftRevision: { id: string };
+    };
     lifecycleProductIds.push(created.id);
     const originalRevisionId = created.currentDraftRevision.id;
 
@@ -286,7 +290,9 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const updated = await admin.updateDraft(created.id, {
       expectedRevisionId: originalRevisionId,
       contentSnapshot: editorial('Review invalidation updated'),
-    }, userId, 'review-invalidation-update-' + userId, context());
+    }, userId, 'review-invalidation-update-' + userId, context()) as {
+      currentDraftRevision: { id: string };
+    };
     const nextRevisionId = updated.currentDraftRevision.id;
 
     expect(nextRevisionId).not.toBe(originalRevisionId);
