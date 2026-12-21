@@ -35,7 +35,7 @@ Snapshot repositori yang diverifikasi pada audit ini:
 - Catalog API yang tersedia mengelola Destination dan ExperienceCategory; belum membuktikan siklus revisi/publikasi TravelProduct, CRUD PricePackage/MeetingPoint/Add-on, kalkulator penawaran harga, atau proyeksi produk publik. penyedia package/destination pada Web masih memakai MockRepository berbasis localStorage; halaman Booking hanya mengarahkan ke Contact dan halaman referensi memakai OrderLookupDemo. PrivateTripRequestForm hanya menyusun pesan WhatsApp di browser, tidak membuat catatan di backend.
 - Skema penyimpanan memuat BookingPriceSnapshot, BookingPriceSnapshotLine, PaymentObligation, PaymentTransaction, alokasi peserta, serta catatan exception/refund. Database memiliki trigger append-only untuk header dan baris snapshot (integrity migration + M3A), tetapi belum ditemukan runtime Booking untuk membuat snapshot secara transaksional. PaymentAttempt belum memiliki penyimpanan. payment-exceptions hanya menangani exception/payout workflows. PublicCheckoutContext saat ini hanya mendukung OPEN_TRIP_BOOKING dan PRIVATE_TRIP_OFFER_ACCEPTANCE; Booking/Departure masih mengikat Private Trip tertentu ke Offer, sehingga perlu migration forward-only untuk Private Trip katalog.
 - PR #162 tetap Draft dan tidak menjadi source of truth. Keputusan Private Trip katalog publik (tier harga per peserta, mulai satu peserta; tujuan khusus di luar katalog ditangani langsung di luar sistem) sudah direkonsiliasi selektif pada PR #165/#167; PrivateTripRequest/Offer lama tetap ditunda. Wording pricing lama di PR #162 sudah digantikan kontrak pada PR #164.
-- Keputusan BookingPriceSnapshot + PaymentAttempt + PaymentTransaction + Midtrans Snap sudah disetujui dan diselaraskan pada PR #165. PR #165 merged pada `b51e574621fdcf4409fbfb18a69997c66658dd65`; CI run `50599492301` SUCCESS pada head PR persis `c7690949d8f12211471d78b258603d3c060513c6`. Runtime PaymentAttempt/Midtrans tetap belum tersedia.
+- Keputusan BookingPriceSnapshot + PaymentAttempt + PaymentTransaction + Midtrans Snap sudah disetujui dan diselaraskan pada PR #165. PR #165 merged pada `b51e574621fdcf4409fbfb18a69997c66658dd65`; CI run `50599492301` SUCCESS pada head PR yang tepat `c7690949d8f12211471d78b258603d3c060513c6`. Runtime PaymentAttempt/Midtrans tetap belum tersedia.
 - Branch fix/audit-security-docs diverged dari main (20 commit lebih maju dan 3 commit tertinggal), tetapi pemeriksaan blob SHA membuktikan berkas kode sumber perbaikan keamanan dan tests yang relevan identik dengan versi pada main. Perubahan SiteConfiguration StepUpGuard, CrewProfile private-contact no-store, ApiExceptionFilter, dan controller tests sudah tersedia di main; branch lama tidak perlu digabungkan ulang. Dokumentasi pada branch lama tetap kedaluwarsa dan tidak menjadi sumber kebenaran.
 - Semua status modul di §3 tetap merupakan status tingkat kode sumber; tidak menyatakan sudah dipasang, diterima melalui UAT, atau siap produksi tanpa evidence khusus.
 
@@ -125,7 +125,7 @@ Bagian ini menggantikan catatan gerbang dokumentasi yang sudah selesai. Riwayat 
 | Identity lifecycle | M2B Invitation dan Password Reset | PR #131; commit penggabungan `1b1eae5d6ad0b97d53106c0ce98eee5159ed441a`. | Backend scope PR tersedia; environment/key custody dan UI tetap terpisah. |
 | Refund payout exception | M3B2 RefundPayoutException | PR #133; commit penggabungan `444358a4490cb15959ccecf316f4416cd3962812`. | Backend lifecycle tersedia; provider/full payout orchestration belum selesai. |
 | Finance reconciliation | M3C rekonsiliasi/impor Finance bertipeer | PR #136; commit penggabungan `430fcbf2dd978dcee890fa11dc56c3ac9a8e8729`. | Backend scope PR tersedia; export/UI dan integrasi penyedia tetap terpisah. |
-| CMS dan Media Runtime | CMS Page fixed templates, Direktori Tim, Media Runtime lokal, ClamAV, variants, delivery, cleanup, bootstrap/IAM-014 | PR #137; commit penggabungan `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3427 SUCCESS pada head PR persis. | Fondasi backend tersedia; SiteConfiguration, Navigation/FAQ/Gallery source APIs, CMS UI, dan environment gates belum selesai. |
+| CMS dan Media Runtime | CMS Page fixed templates, Direktori Tim, Media Runtime lokal, ClamAV, variants, delivery, cleanup, bootstrap/IAM-014 | PR #137; commit penggabungan `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3427 SUCCESS pada head PR yang tepat. | Fondasi backend tersedia; SiteConfiguration, Navigation/FAQ/Gallery source APIs, CMS UI, dan environment gates belum selesai. |
 | Dokumentasi kanonis | 10 dokumen induk + tracker + indeks | PR #139 merged; commit penggabungan `1384751d753b97967a7e7d828abe2d637be38367`; CI #3431 dan post-merge CI #3432 SUCCESS. | Gerbang dokumentasi ditutup; dokumen induk stabil. |
 
 ### Hasil pemeriksaan lokal 2026-12-18
@@ -134,7 +134,7 @@ Repository lokal terverifikasi pada `main`, HEAD `127d46339b70457927e206ff1952ec
 
 Catatan historis pemeriksaan awal 2026-12-18: kontrak SiteConfiguration saat itu belum cukup terurai untuk memulai runtime. Kesenjangan kontrak produk/struktur Header/Footer kini ditutup melalui keputusan Owner yang disetujui dan didokumentasikan pada PR #155 (ProductRequirements, BusinessRules, DomainModel, DatabaseSchema, APIContracts, RuntimeOperations, FrontendSpecification, SecuritySpecification, dan TestingAndRelease). Penghambat keputusan Owner/schema produk tersebut CLOSED; SiteConfiguration runtime, route acceptance, dan bukti PostgreSQL/staging tetap pekerjaan implementasi yang belum selesai.
 
-Tidak ada pertanyaan atau keputusan Owner yang masih tertunda untuk kontrak Header/Footer/CTA V1. Dokumen induk menjadi baseline stabil; jangan membuka ulang keputusan tersebut. Perubahan selanjutnya hanya untuk koreksi faktual atau keputusan/kontrak baru yang secara eksplisit disetujui.
+Tidak ada pertanyaan atau keputusan Owner yang masih tertunda untuk kontrak Header/Footer/CTA V1. Dokumen induk menjadi baseline yang stabil; jangan membuka ulang keputusan tersebut. Perubahan selanjutnya hanya untuk koreksi faktual atau keputusan/kontrak baru yang secara eksplisit disetujui.
 
 ### Hasil implementasi lokal Workstream 04 — CMS source management
 
@@ -147,113 +147,113 @@ Tidak ada pertanyaan atau keputusan Owner yang masih tertunda untuk kontrak Head
 
 Evidence lokal `2026-12-18` pada source kerja di atas baseline `main` SHA `127d46339b70457927e206ff1952ec44a5f78e95` (perubahan lokal belum merged): CMS suite 8 files passed/3 skipped, 90 tests passed/8 skipped; Media suite 16 files passed/2 skipped, 107 tests passed/3 skipped; API typecheck, seluruh API lint, dan API build berhasil; `git diff --check` berhasil. Unit suite baru mencakup 4 input-boundary tests. Skips adalah integration tests karena `DATABASE_URL` tidak tersedia; belum ada HTTP/PostgreSQL acceptance evidence untuk route baru. Workstream 04 tetap PARTIALLY READY; SiteConfiguration belum selesai. CRUD Navigation/FAQ/Gallery lokal tidak membuktikan public publication.
 
-### Rekonsiliasi keputusan Owner — 2026-12-18
+### Penyelarasan keputusan Owner — 2026-12-18
 
-Keputusan Owner untuk kebutuhan Header/Footer/CMS dan navbar V1 flat berstatus **APPROVED**; rincian normatif berada di [D1 §3.4](../product/ProductRequirements.md) dan [D7 §§13.5.1–13.5.2](../frontend/FrontendSpecification.md). Teknologi frontend yang dipakai dipertahankan, dengan audit repository frontend menunggu stabilisasi backend/API.
+Keputusan Owner untuk kebutuhan Header/Footer/CMS dan navbar V1 datar berstatus **APPROVED**; rincian normatif berada di [D1 §3.4](../product/ProductRequirements.md) dan [D7 §§13.5.1–13.5.2](../frontend/FrontendSpecification.md). Teknologi frontend yang dipakai dipertahankan, dengan audit repositori frontend menunggu backend/API stabil.
 
-**CMS HEADER/FOOTER CONTRACT — APPROVED AND DOCUMENTED:** one-time atomic provisioning only when SiteConfiguration PRIMARY is absent; retries after initialization are no-op and never reseed/recreate Owner-deleted items; exactly two stable menu groups (HEADER and FOOTER); editable flat items; internal target Page published / external absolute HTTP/HTTPS; optional separate headerCta; missing Page returns HTTP 404; unavailable navigation target is retained in CMS with Owner warning and omitted publicly; Draft → Preview → validation → atomic Publish; prior published snapshot remains active on fatal failure. Rincian normatif berada pada ProductRequirements §3.4, BusinessRules §8, DomainModel bagian CMS, APIContracts §2.2/§2.6, DatabaseSchema §4.2.1, RuntimeOperations §3.4, FrontendSpecification §13.5, TestingAndRelease §8.1, dan SecuritySpecification §3.1. Ini bukan keputusan Owner yang masih pending.
+**KONTRAK HEADER/FOOTER CMS — DISETUJUI DAN DIDOKUMENTASIKAN:** penyiapan awal satu kali secara atomik hanya ketika SiteConfiguration PRIMARY belum ada; percobaan ulang setelah inisialisasi tidak melakukan perubahan dan tidak pernah membuat ulang item yang dihapus Owner; tepat dua kelompok menu yang tetap (HEADER dan FOOTER); item datar yang dapat diubah; target internal berupa Page yang telah diterbitkan / target eksternal berupa URL HTTP/HTTPS absolut; headerCta terpisah yang bersifat opsional; Page yang tidak ditemukan mengembalikan HTTP 404; target navigasi yang tidak tersedia tetap disimpan di CMS dengan peringatan kepada Owner dan tidak ditampilkan ke publik; Draf → Pratinjau → validasi → Publikasi atomik; snapshot yang sebelumnya telah diterbitkan tetap aktif jika terjadi kegagalan fatal. Rincian normatif berada pada ProductRequirements §3.4, BusinessRules §8, DomainModel bagian CMS, APIContracts §2.2/§2.6, DatabaseSchema §4.2.1, RuntimeOperations §3.4, FrontendSpecification §13.5, TestingAndRelease §8.1, dan SecuritySpecification §3.1. Keputusan ini bukan keputusan Owner yang masih tertunda.
 
-**RBAC V1 — TWO ACTIVE HUMAN ROLES:** hanya `OWNER` dan `ADMIN` yang menjadi role keamanan manusia aktif. Semua akun `ADMIN` memakai mapping permission yang sama; tidak ada per-user override. Finance, Content Editor, dan Operations adalah area kerja/aktor fungsional, bukan role aktif V1; Guide/Assistant/Porter/Documenter adalah kategori tim/penugasan, bukan role keamanan. `SYSTEM_WORKER` tetap principal workload non-manusia. Schema role/permission tetap generik untuk kemungkinan role spesialis masa depan, tetapi role baru tidak diprovision tanpa keputusan scope dan migration versioned. Baseline dokumentasi menetapkan OWNER memiliki CMS SiteConfiguration + CMS/media management, identity user lifecycle permissions, dan `identity.role.read/manage`; ADMIN memiliki CMS Page/Team Member/Navigation/FAQ/Gallery management, CMS media read/upload, dan `identity.role.read`, tanpa `cms.site_configuration.*`, `cms.media.manage`, atau identity user-administration grants secara default. **Mapping migration OWNER untuk `identity.user.*`/`identity.session.revoke` dan negative tests Admin harus diverifikasi terhadap source sebelum dinyatakan tersedia.** Role grant V1 hanya dapat mendelegasikan `ADMIN`; OWNER hanya melalui bootstrap. Permission domain lain tidak diwariskan berdasarkan nama area kerja; bila dibutuhkan pada V1, grant harus ditambahkan eksplisit ke OWNER atau ADMIN melalui migration dan berlaku sama bagi semua pengguna role tersebut. Positive/negative authorization tests wajib membuktikan batas ini.
+**RBAC V1 — DUA ROLE MANUSIA AKTIF:** hanya `OWNER` dan `ADMIN` yang menjadi role keamanan manusia yang aktif. Semua akun `ADMIN` memakai pemetaan permission yang sama; tidak ada pengaturan khusus per pengguna. Finance, Content Editor, dan Operations adalah area kerja/aktor fungsional, bukan role aktif V1; Guide/Assistant/Porter/Documenter adalah kategori tim/penugasan, bukan role keamanan. `SYSTEM_WORKER` tetap principal beban kerja non-manusia. Skema role/permission tetap umum untuk kemungkinan role spesialis masa depan, tetapi role baru tidak disiapkan tanpa keputusan cakupan dan migrasi berversi. Baseline dokumentasi menetapkan OWNER memiliki CMS SiteConfiguration + pengelolaan CMS/media, permission siklus hidup pengguna Identity, dan `identity.role.read/manage`; ADMIN memiliki CMS Page/Team Member/Navigation/FAQ/Gallery management, CMS media read/upload, dan `identity.role.read`, tanpa `cms.site_configuration.*`, `cms.media.manage`, atau grant administrasi pengguna Identity secara bawaan. **Pemetaan migrasi OWNER untuk `identity.user.*`/`identity.session.revoke` dan pengujian penolakan untuk Admin harus diverifikasi terhadap kode sumber sebelum dinyatakan tersedia.** Pemberian role V1 hanya dapat mendelegasikan `ADMIN`; OWNER hanya melalui bootstrap. Permission domain lain tidak otomatis diwariskan berdasarkan nama area kerja; bila dibutuhkan pada V1, grant harus ditambahkan secara eksplisit ke OWNER atau ADMIN melalui migration dan berlaku sama bagi semua pengguna role tersebut. Pengujian otorisasi positif/negatif wajib membuktikan batas ini.
 
-**OTHER TECHNICAL CONTRACTS STILL OPEN:** allowlist/response metadata SEO Catalog/Destination dan ownership metadata harus ditetapkan oleh domain schema/API owner. Detail responsive desktop/tablet/mobile navbar tetap pekerjaan fase frontend; struktur data tetap flat.
+**KONTRAK TEKNIS LAIN YANG MASIH TERBUKA:** daftar izin/metadata respons SEO Catalog/Destination dan ownership metadata harus ditetapkan oleh pemilik skema/API domain. Rincian responsif navbar desktop/tablet/mobile tetap pekerjaan pada fase frontend; struktur data tetap flat.
 
-### Audit idempotency CMS - 2026-12-19
+### Audit idempotensi CMS — 2026-12-19
 
-Audit bersama menemukan `idempotency_records` dipakai CMS Source, CMS Page, Team Member, Media, Finance Adjustment, Payment Exception Resolution, Reconciliation create/reversal/import, Expense Void, Refund/Payout exceptions, dan Crew Roster. `response_reference` dipakai sebagai pointer/relasi operasional oleh beberapa modul dan trigger; tipe, makna, constraint, dan relasinya dipertahankan.
+Audit bersama menemukan `idempotency_records` digunakan oleh CMS Source, CMS Page, Team Member, Media, Finance Adjustment, Payment Exception Resolution, Reconciliation create/reversal/import, Expense Void, Refund/Payout exceptions, dan Crew Roster. `response_reference` dipakai sebagai penunjuk/relasi operasional oleh beberapa modul dan trigger; tipe, makna, constraint, dan relasinya dipertahankan.
 
-Migrasi additive `20261219120000_idempotency_response_snapshot` menambahkan `response_snapshot JSONB NULL` dan mempersempit SELECT/INSERT restricted DB roles menjadi column-level grants tanpa akses ke snapshot. CMS Source menyimpan hanya DTO hasil operasi yang diperlukan pada transaksi bisnis yang sama. CMS Page create dan Team Member create turut menyimpan snapshot karena hasil replay sebelumnya tidak lengkap/dibaca ulang. FAQ reorder, Team Member reorder, dan Gallery item replacement replay dari request kanonis yang deterministik tanpa mengubah response shape. Record lama tanpa snapshot yang dibutuhkan gagal dengan `IDEMPOTENCY_RESULT_UNAVAILABLE`; tidak membaca latest state dan tidak menjalankan mutasi lagi. Modul Finance, reconciliation, payment, expense, media dan roster tetap memakai `response_reference` dan tidak diubah.
+Migrasi tambahan `20261219120000_idempotency_response_snapshot` menambahkan `response_snapshot JSONB NULL` dan mempersempit SELECT/INSERT role basis data dengan akses terbatas menjadi grant pada tingkat kolom tanpa akses ke snapshot. CMS Source hanya menyimpan DTO hasil operasi yang diperlukan pada transaksi bisnis yang sama. CMS Page create dan Team Member create turut menyimpan snapshot karena hasil pemutaran ulang sebelumnya tidak lengkap/dibaca ulang. FAQ reorder, Team Member reorder, dan Gallery item replacement replay dari permintaan kanonis yang deterministik tanpa mengubah bentuk respons. Catatan lama tanpa snapshot yang dibutuhkan akan gagal dengan `IDEMPOTENCY_RESULT_UNAVAILABLE`; tidak membaca status terbaru dan tidak menjalankan mutasi lagi. Modul Finance, rekonsiliasi, payment, expense, media, dan roster tetap memakai `response_reference` dan tidak diubah.
 
-**Bukti test:** GitHub Actions CI run [#50373645670](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50373645670) pada commit `3b27f278` berstatus SUCCESS. CI memvalidasi dan menerapkan seluruh migration ke PostgreSQL 18.7 sementara, lalu meluluskan seluruh pemeriksaan SQL schema/constraint, Media Runtime lifecycle dan concurrency, Direktori Tim, CMS Page, CMS/Media role permissions, retention, domain integrity, rekonsiliasi/impor Financeer, serta backup. `rush lint`, `rush build`, `rush typecheck`, dan `rush test` juga SUCCESS. PR #144 telah merged melalui commit `3b27f278`; perbaikannya mencakup column-level grant assertions untuk kedua restricted roles dan query advisory lock yang mengembalikan tipe integer yang didukung Prisma.
+**Bukti pengujian:** GitHub Actions CI run [#50373645670](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50373645670) pada commit `3b27f278` berstatus SUCCESS. CI memvalidasi dan menerapkan seluruh migrasi ke PostgreSQL 18.7 sementara, lalu meluluskan seluruh pemeriksaan skema/constraint SQL, siklus hidup dan konkurensi Media Runtime, Direktori Tim, CMS Page, permission role CMS/Media, retention, integritas domain, rekonsiliasi/impor Finance, serta backup. `rush lint`, `rush build`, `rush typecheck`, dan `rush test` juga SUCCESS. PR #144 telah digabungkan melalui commit `3b27f278`; perbaikannya mencakup assertion grant pada tingkat kolom untuk kedua role dengan akses terbatas dan kueri advisory lock yang mengembalikan tipe integer yang didukung Prisma.
 
-Desain dipilih: kolom JSONB nullable pada tabel bersama adalah additive dan mempertahankan seluruh konsumen lama. `response_reference` tidak berubah. Hanya respons DTO yang di-allowlist disimpan; tidak menyimpan raw request, token, credential, storage locator, atau PII sensitif. Snapshot, mutation, idempotency record, dan audit commit/rollback bersama.
+Desain dipilih: kolom JSONB nullable pada tabel bersama bersifat tambahan dan mempertahankan semua konsumen lama. `response_reference` tidak berubah. Hanya respons DTO yang masuk daftar izin disimpan; tidak menyimpan permintaan mentah, token, kredensial, penunjuk penyimpanan, atau PII sensitif. Snapshot, mutasi, catatan idempotensi, dan audit di-commit/rollback bersama.
 
-Migrasi idempotency snapshot dan flat Navigation telah diaplikasikan serta diuji pada PostgreSQL 18.7 sementara di CI; keduanya belum dijalankan pada database deployment klien. PR #153 CI #50462933872 SUCCESS pada head PR persis `3cb9c7195100fa91a1703027cfe83a97c0034112`, mencakup Prisma validation, migration/catalog assertions, Rush lint, typecheck, dan seluruh test termasuk CMS Source PostgreSQL integration. CMS Source Management tetap PARTIALLY READY karena provisioning Navigation, public publication, HTTP route acceptance, dan staging evidence masih pending; permission source Admin/FAQ/Gallery sudah memiliki grant OWNER/ADMIN pada main.
-### Slice implementasi berikutnya
+Migrasi idempotency snapshot dan Navigation datar telah diaplikasikan serta diuji pada PostgreSQL 18.7 sementara di CI; keduanya belum dijalankan pada basis data pada lingkungan pemasangan klien. PR #153 CI #50462933872 SUCCESS pada head PR yang tepat `3cb9c7195100fa91a1703027cfe83a97c0034112`, mencakup validasi Prisma, assertion migrasi/katalog, Rush lint, typecheck, dan seluruh pengujian termasuk integrasi CMS Source dengan PostgreSQL. CMS Source Management tetap PARTIALLY READY karena penyiapan Navigation, publikasi publik, pengujian penerimaan route HTTP, dan bukti staging masih tertunda; permission sumber Admin/FAQ/Gallery sudah memiliki grant OWNER/ADMIN pada main.
+### Tahap implementasi berikutnya
 
-**Lanjutkan dari Workstream 04 — Runtime CMS dan Media.** Kontrak produk Header/Footer/CTA dan prinsip RBAC V1 telah disetujui serta didokumentasikan. Tidak ada perubahan dokumen induk tambahan yang direncanakan; lanjutkan implementasi terhadap baseline stabil dan catat progres/evidence hanya pada tracker ini.
+**Lanjutkan dari Alur Kerja 04 — Runtime CMS dan Media.** Kontrak produk Header/Footer/CTA dan prinsip RBAC V1 telah disetujui serta didokumentasikan. Tidak ada perubahan dokumen induk tambahan yang direncanakan; lanjutkan implementasi terhadap baseline yang stabil dan catat progres/bukti hanya pada tracker ini.
 
-Urutan delivery yang disetujui Owner:
-1. Implementasikan dan uji kontrak CMS Header/Footer yang telah disetujui serta stabilkan SiteConfiguration runtime/public projection, provisioning, dan publication/snapshot; SEO Catalog/Destination tetap mengikuti kontrak domain owner.
-2. Implementasikan dan uji CMS backend terhadap kontrak induk yang sudah disahkan; jika menemukan gap teknis nyata, catat dan selesaikan sebagai pekerjaan engineering tanpa membuka kembali keputusan Owner yang sudah disepakati.
-3. Verifikasi endpoint dan API publik projection terhadap kontrak yang sudah terdokumentasi, termasuk evidence test yang relevan.
-4. Setelah itu audit repository frontend untuk memastikan stack aktual dan rencana integrasi; repository tersebut bukan ruang lingkup pekerjaan saat ini.
+Urutan pengiriman yang disetujui Owner:
+1. Implementasikan dan uji kontrak CMS Header/Footer yang telah disetujui serta stabilkan runtime/proyeksi publik SiteConfiguration, penyiapan awal, dan publikasi/snapshot; SEO Catalog/Destination tetap mengikuti kontrak pemilik domain.
+2. Implementasikan dan uji backend CMS sesuai kontrak induk yang sudah disahkan; jika menemukan gap teknis nyata, catat dan selesaikan sebagai pekerjaan rekayasa tanpa membuka kembali keputusan Owner yang sudah disepakati.
+3. Verifikasi endpoint dan proyeksi API publik terhadap kontrak yang sudah terdokumentasi, termasuk bukti pengujian yang relevan.
+4. Setelah itu audit repositori frontend untuk memastikan tumpukan teknologi aktual dan rencana integrasi; repository tersebut bukan cakupan pekerjaan saat ini.
 5. Integrasikan frontend dengan backend, lalu kembangkan modul frontend bertahap satu per satu sebagai pekerjaan terpisah.
 
-Workstream 05 Katalog dan Pricing baru dievaluasi setelah dependency CMS diselesaikan.
+Alur Kerja 05 Katalog dan Pricing baru dievaluasi setelah ketergantungan CMS diselesaikan.
 
-Batas implementasi slice ini: tidak membangun page builder, Article/blog, standalone gallery publication, cache/provider infrastructure baru, atau worker baru tanpa kebutuhan V1 yang terbukti. Tidak mengulang MediaAsset storage/scanner/variant/cleanup/Direktori Tim/CMS Page lifecycle yang sudah tersedia pada main.
+Batas implementasi tahap ini: tidak membangun pembuat halaman, Article/blog, publikasi galeri mandiri, infrastruktur cache/penyedia baru, atau worker baru tanpa kebutuhan V1 yang terbukti. Tidak mengulang penyimpanan/pemindai/varian/pembersihan MediaAsset/Direktori Tim/CMS Page lifecycle yang sudah tersedia pada main.
 
 ### Audit branch integrasi frontend — 2026-12-20
 
-Snapshot kandidat yang diaudit: branch `feat/frontend-rush-integration`, PR #159, exact HEAD `5018b64a4db546271d2bdd396f9909a0c480f0bf`. Perubahan local-development environment pada commit ini telah lulus GitHub Actions run [#50513816124](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50513816124) pada exact SHA tersebut: Rush lint/build/typecheck/test, Prisma validation/generation, migration PostgreSQL 18.7, schema/domain assertions, dan backup runtime SUCCESS. Ini adalah bukti source/CI kandidat branch; belum membuktikan local runtime, browser E2E, staging, atau production.
+Snapshot kandidat yang diperiksa: branch `feat/frontend-rush-integration`, PR #159, HEAD yang tepat `5018b64a4db546271d2bdd396f9909a0c480f0bf`. Perubahan lingkungan pengembangan lokal pada commit ini telah lulus GitHub Actions run [#50513816124](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50513816124) pada SHA tersebut: Rush lint/build/typecheck/test, Prisma validation/generation, migration PostgreSQL 18.7, schema/domain assertions, dan backup runtime SUCCESS. Ini adalah bukti kode sumber/CI untuk kandidat branch; belum membuktikan runtime lokal, pengujian E2E browser, staging, atau produksi.
 
-Audit source pada branch kandidat menemukan:
-- Root `.env` sebelumnya tidak dimuat secara konsisten ketika API dan Prisma CLI dijalankan dari working directory package masing-masing. Commit `5018b64a` menambahkan satu loader root-env untuk API dan path eksplisit root-env pada Prisma config; README dan `.env.example` diperbarui.
-- Media worker kini paused secara default pada local setup bila adapter/credentials belum diprovisikan. Local Media Runtime belum dinyatakan siap; konfigurasi local storage tetap membutuhkan absolute persistent root, HTTPS public base URL, dan dedicated worker DB identities. ClamAV tidak disediakan oleh PostgreSQL-only Compose.
-- `RateLimitService` dan `PublicAccessGrantService` mendekode `RATE_LIMIT_HMAC_KEY` serta `PUBLIC_ACCESS_TOKEN_HMAC_KEY` sebagai Base64 32-byte. Nilai hex 64 karakter bukan format yang valid untuk kedua key tersebut. Nilai secret aktual tidak dicatat di tracker/Git.
-- `AppModule` mendaftarkan CMS Page, Direktori Tim, dan CMS source Navigation/FAQ/Gallery, tetapi belum ada SiteConfiguration controller/service/public projection/provisioning runtime. Tabel Prisma SiteConfiguration dan revision/media tersedia; kontrak endpoint telah ditulis. Migrasi grant `cms.site_configuration.read/manage` belum ditemukan pada branch ini.
-- `CatalogModule` saat ini hanya mendaftarkan Catalog Media controller. Belum ada runtime Destination/TravelProduct/Pricing API; repository frontend API untuk Destination dan Package secara eksplisit mengembalikan koleksi kosong dan menolak write.
-- Belum ada runtime module/route Booking checkout, Midtrans adapter/callback, Private Trip Request/Offer, atau refund calculator/policy snapshot lengkap. Keberadaan schema/persistence dan UI scaffold tidak dihitung sebagai workflow selesai.
-- Frontend yang tergabung pada branch ini masih scaffold untuk katalog, checkout, dan Admin workflows. Direktori Tim dan homepage CMS memiliki pembacaan API; integrasi itu tidak membuktikan seluruh public website/Admin operasional.
+Audit kode sumber pada branch kandidat menemukan:
+- Berkas `.env` di root sebelumnya tidak dimuat secara konsisten ketika API dan Prisma CLI dijalankan dari direktori kerja masing-masing paket. Commit `5018b64a` menambahkan satu pemuat `.env` root untuk API dan path `.env` root yang ditetapkan secara eksplisit pada konfigurasi Prisma; README dan `.env.example` diperbarui.
+- Media worker kini dijeda secara bawaan pada local setup bila adapter/kredensial belum disiapkan. Local Media Runtime belum dinyatakan siap; konfigurasi local storage tetap membutuhkan direktori penyimpanan permanen dengan path absolut, URL dasar publik HTTPS, dan identitas basis data khusus untuk worker. ClamAV tidak disediakan oleh Compose yang hanya menyediakan PostgreSQL.
+- `RateLimitService` dan `PublicAccessGrantService` mendekode `RATE_LIMIT_HMAC_KEY` dan `PUBLIC_ACCESS_TOKEN_HMAC_KEY` sebagai Base64 32-byte. Nilai hex 64 karakter bukan format yang sah untuk kedua key tersebut. Nilai secret sebenarnya tidak dicatat di tracker/Git.
+- `AppModule` mendaftarkan CMS Page, Direktori Tim, dan CMS source Navigation/FAQ/Gallery, tetapi belum tersedia controller/service/proyeksi publik/penyiapan awal runtime SiteConfiguration. Tabel Prisma SiteConfiguration serta revisi/media tersedia; kontrak endpoint telah ditulis. Migrasi grant `cms.site_configuration.read/manage` belum ditemukan pada branch ini.
+- `CatalogModule` saat ini hanya mendaftarkan Catalog Media controller. Belum tersedia runtime API Destination/TravelProduct/Pricing; repositori API frontend untuk Destination dan Package secara eksplisit mengembalikan koleksi kosong dan menolak operasi tulis.
+- Belum tersedia modul/route runtime Booking checkout, Midtrans adapter/callback, Private Trip Request/Offer, atau kalkulator refund/snapshot kebijakan yang lengkap. Keberadaan skema/penyimpanan dan kerangka UI tidak dihitung sebagai alur kerja yang selesai.
+- Frontend yang tergabung pada branch ini masih berupa kerangka untuk katalog, checkout, dan Admin workflows. Direktori Tim dan halaman utama CMS sudah menggunakan pembacaan API; integrasi itu tidak membuktikan seluruh situs publik/Admin sudah operasional.
 
-Urutan engineering berikutnya tetap mengikuti dependency yang disetujui:
-1. Workstream 04: SiteConfiguration schema registry, initial provisioning yang idempotent, draft/preview/publish/unpublish, public published projection, media association gates, role grants OWNER-only sesuai baseline, dan route/PostgreSQL acceptance. Sebelum implementasi, lengkapi technical field schema Header/Footer dan media usage-role mapping dari kategori konten yang sudah disetujui; jangan membuat arbitrary JSON/page builder atau mengubah keputusan produk.
-2. Verifikasi seluruh CMS/Media authorization dan route-level negative tests; lakukan local PostgreSQL/runtime verification setelah environment lokal siap.
-3. Baru mulai Workstream 05 Katalog dan Pricing. Booking/Payment/Private Trip dan integrasi frontend tetap menunggu dependency domain tersebut.
+Urutan rekayasa berikutnya tetap mengikuti ketergantungan yang disetujui:
+1. Alur Kerja 04: SiteConfiguration registry skema, penyiapan awal yang idempoten, draf/pratinjau/publikasi/pembatalan publikasi, proyeksi publik dari konten yang telah diterbitkan, gerbang asosiasi media, grant role khusus OWNER sesuai baseline, dan pengujian penerimaan route/PostgreSQL. Sebelum implementasi, lengkapi skema field teknis Header/Footer dan pemetaan usage-role media dari kategori konten yang sudah disetujui; jangan membuat JSON bebas/pembuat halaman atau mengubah keputusan produk.
+2. Verifikasi seluruh otorisasi CMS/Media dan pengujian negatif pada tingkat route; lakukan verifikasi PostgreSQL/runtime lokal setelah environment lokal siap.
+3. Baru mulai Alur Kerja 05 Katalog dan Pricing. Booking/Payment/Private Trip dan integrasi frontend tetap menunggu ketergantungan domain tersebut.
 
-Tidak ada perubahan pada `main`, merge PR, bootstrap Owner, atau deployment pada snapshot audit ini.
-
-
-### SiteConfiguration permission dan contract audit — 2026-12-20
-
-Migrasi `20261220100000_cms_site_configuration_permissions` telah diterapkan pada branch `feat/frontend-rush-integration` melalui commit `fb7465223937027e12241ae6666bf998cd1b9f45`. GitHub Actions run [#50515589564](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50515589564) berstatus SUCCESS pada exact SHA tersebut. Migrasi menambahkan `cms.site_configuration.read/manage` dan hanya memberikan keduanya kepada system role OWNER; migration tidak membuat Owner account. System OWNER role dibuat oleh migration CMS/Media role sebelumnya, sehingga urutan dependency migration terpenuhi.
-
-Audit lanjutan mengonfirmasi tabel `site_configurations`, `site_configuration_revisions`, `site_configuration_revision_media`, Navigation, dan FAQ sudah tersedia. `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` juga sudah tersedia dan memeriksa published pointer, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, delivery latch, object version, checksum, serta public variants. Runtime SiteConfiguration controller/service/projection/provisioning tetap belum tersedia.
-
-**Technical contract gap yang harus ditutup sebelum implementasi runtime (tanpa mengubah keputusan produk):** APIContracts.md menetapkan kelompok field SiteConfiguration, aturan Header/Footer/CTA, target navigasi, kontak/sosial, serta media association table, tetapi belum memberikan satu schemaVersion 1 field-level snapshot definition yang lengkap dan allowlist usageRole SiteConfiguration. Jangan menebak schema key, media role, atau menyimpan storage locator dalam snapshot. Existing frontend header/footer hard-coded arrays dapat menjadi input audit, bukan kontrak backend otomatis. FAQ hard-coded frontend juga memuat pilihan DP 60%/70% yang bertentangan dengan keputusan pembayaran final DP 50% atau FULL; jangan menyalinnya sebagai starter FAQ.
-
-Urutan berikutnya: tetapkan mapping teknis fixed snapshot dan media role dari kontrak kategori konten yang telah disetujui; setelah mapping terverifikasi, implementasikan registry + explicit one-time provisioning (transactional, retry no-op), lalu draft/preview/publish/unpublish dan public published-only projection. Tidak ada endpoint create menu dan provisioning tidak dijalankan otomatis saat API startup. PR #159 tetap OPEN/DRAFT, base main; tidak ada merge, perubahan main, Owner bootstrap, atau deployment.
+Tidak ada perubahan pada `main`, penggabungan PR, bootstrap Owner, atau pemasangan pada snapshot audit ini.
 
 
-**Koreksi batas keputusan SiteConfiguration:** penelusuran riwayat keputusan Owner pada 2026-12-18 mengonfirmasi bahwa schema field-level, DTO/projection publik, menu identity/code, starter navigation items, FAQ seed, provisioning mechanics, dan allowlist media usageRole memang belum disetujui. Contoh logo/brand/CTA/footer/SEO yang pernah dibahas hanya ilustrasi, bukan schema yang disahkan. Tidak ada menu code/name atau starter content yang boleh diasumsikan dari frontend statis. Implementasi SiteConfiguration runtime/provisioning tetap BLOCKED sampai spesifikasi teknis tersebut diajukan dan mendapat persetujuan Owner. Keputusan produk yang sudah disetujui (Header/Footer navigation terpisah, Header CTA, Footer identity/contact/social/policy links, global SEO fallback, dan publikasi melalui immutable published snapshot) tetap dipertahankan; jangan membuka ulang keputusan tersebut.
+### Audit permission dan kontrak SiteConfiguration — 2026-12-20
+
+Migrasi `20261220100000_cms_site_configuration_permissions` telah diterapkan pada branch `feat/frontend-rush-integration` melalui commit `fb7465223937027e12241ae6666bf998cd1b9f45`. GitHub Actions run [#50515589564](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50515589564) berstatus SUCCESS pada SHA tersebut. Migrasi menambahkan `cms.site_configuration.read/manage` dan hanya memberikan keduanya kepada system role OWNER; migrasi tidak membuat akun Owner. System OWNER role dibuat oleh migrasi role CMS/Media sebelumnya, sehingga urutan ketergantungan migrasi terpenuhi.
+
+Audit lanjutan memastikan tabel `site_configurations`, `site_configuration_revisions`, `site_configuration_revision_media`, Navigation, dan FAQ sudah tersedia. `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` juga sudah tersedia dan memeriksa published pointer, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, delivery latch, object version, checksum, serta public variants. Runtime controller/service/proyeksi/penyiapan awal SiteConfiguration tetap belum tersedia.
+
+**Celah kontrak teknis yang harus ditutup sebelum implementasi runtime (tanpa mengubah keputusan produk):** APIContracts.md menetapkan kelompok field SiteConfiguration, aturan Header/Footer/CTA, target navigasi, kontak/sosial, serta media association table, tetapi belum memberikan satu definisi snapshot tingkat field schemaVersion 1 yang lengkap dan daftar izin usageRole SiteConfiguration. Jangan menebak schema key atau media role, dan jangan menyimpan penunjuk penyimpanan dalam snapshot. Array Header/Footer frontend yang sudah ditulis tetap dapat menjadi masukan audit, bukan kontrak backend secara otomatis. FAQ frontend yang ditulis tetap juga memuat pilihan DP 60%/70% yang bertentangan dengan keputusan pembayaran final DP 50% atau FULL; jangan menyalinnya sebagai FAQ awal.
+
+Urutan berikutnya: tetapkan pemetaan teknis snapshot tetap dan media role dari kontrak kategori konten yang telah disetujui; setelah mapping terverifikasi, implementasikan registry + penyiapan awal eksplisit satu kali (transaksional, percobaan ulang tanpa perubahan), lalu draf/pratinjau/publikasi/pembatalan publikasi dan public published-only projection. Tidak ada endpoint untuk membuat menu dan penyiapan awal tidak dijalankan otomatis saat API dimulai. PR #159 tetap OPEN/DRAFT, base main; tidak ada merge, perubahan main, Owner bootstrap, atau deployment.
+
+
+**Koreksi batas keputusan SiteConfiguration:** penelusuran riwayat keputusan Owner pada 2026-12-18 mengonfirmasi bahwa skema tingkat field, DTO/proyeksi publik, identitas/kode menu, item navigasi awal, data awal FAQ, mekanisme penyiapan awal, dan daftar izin usageRole media memang belum disetujui. Contoh logo/brand/CTA/footer/SEO yang pernah dibahas hanya ilustrasi, bukan skema yang disahkan. Tidak boleh mengasumsikan kode/nama menu atau konten awal dari frontend statis. Implementasi runtime/penyiapan awal SiteConfiguration tetap BLOCKED sampai spesifikasi teknis tersebut diajukan dan mendapat persetujuan Owner. Keputusan produk yang sudah disetujui (Header/Footer navigation terpisah, Header CTA, Footer identity/contact/social/policy links, global SEO fallback, dan publikasi melalui immutable published snapshot) tetap dipertahankan; jangan membuka ulang keputusan tersebut.
 
 ### Draft technical specification SiteConfiguration — 2026-12-20
 
-Draft proposal dibuat pada `docs/proposals/SiteConfigurationTechnicalSpecification.md`, commit `4fead84e3f87640bfb6e6235618a8737692b750a`. Dokumen memisahkan keputusan produk yang telah disahkan dari detail teknis yang masih memerlukan persetujuan Owner. Isinya mencakup usulan fixed `schemaVersion: 1`, capture Navigation/FAQ source ke immutable revision, lifecycle draft/preview/publish/unpublish, public published-only projection, media delivery gate, authorization Owner-only, acceptance tests, serta daftar keputusan terbuka.
+Draft proposal dibuat pada `docs/proposals/SiteConfigurationTechnicalSpecification.md`, commit `4fead84e3f87640bfb6e6235618a8737692b750a`. Dokumen memisahkan keputusan produk yang telah disahkan dari detail teknis yang masih memerlukan persetujuan Owner. Isinya mencakup usulan fixed `schemaVersion: 1`, capture Navigation/FAQ source ke immutable revision, lifecycle draf/pratinjau/publikasi/pembatalan publikasi, public published-only projection, media delivery gate, authorization Owner-only, acceptance tests, serta daftar keputusan terbuka.
 
-Belum ada runtime SiteConfiguration yang diimplementasikan. Keputusan terbuka mencakup fixed snapshot field schema, brand logo/media role, FAQ target/template, starter Page slugs/content, menu identity codes, Footer starter items, initial Header CTA, FAQ seed, provisioning trigger, dan public unavailable response. Draft secara eksplisit menolak menyalin FAQ frontend yang stale karena masih memuat DP 60%/70%, tidak memperluas SYSTEM_ROUTE allowlist secara diam-diam, dan tidak menambah page builder. Perlu review/persetujuan Owner sebelum implementasi. PR #159 tetap OPEN/DRAFT, base `main`; tidak ada merge, Owner bootstrap, atau deployment.
+Belum ada runtime SiteConfiguration yang diimplementasikan. Keputusan terbuka mencakup snapshot tetap field schema, brand logo/media role, FAQ target/template, starter Page slugs/content, menu identity codes, Footer starter items, initial Header CTA, data awal FAQ, provisioning trigger, dan public unavailable response. Draft secara eksplisit menolak menyalin FAQ frontend yang stale karena masih memuat DP 60%/70%, tidak memperluas SYSTEM_ROUTE allowlist secara diam-diam, dan tidak menambah page builder. Perlu review/persetujuan Owner sebelum implementasi. PR #159 tetap OPEN/DRAFT, base `main`; tidak ada merge, Owner bootstrap, atau deployment.
 
 
 ### Owner approval — SiteConfiguration V1 direction — 2026-12-20
 
 Owner approved the baseline direction: fixed `schemaVersion: 1` snapshot; exactly one Header and one Footer menu; navigation targets `PAGE`, `URL`, and allowlisted `SYSTEM_ROUTE=TRIP_CATALOG`; FAQ starter content follows the approved business rules; reuse an existing media `usageRole` only if compatible and never invent one; explicit one-time transactional provisioning, retry no-op, no startup auto-provisioning, and no reseeding/overwriting Owner changes. Frontend is a UI/UX and content-depth reference only; its business logic is not authoritative. Payment remains DP exactly 50% or FULL 100%; stale frontend DP 60%/70% FAQ copy is excluded.
 
-Remaining work is engineering reconciliation, not reopening these decisions: resolve FAQ destination against the fixed CMS Page templates, inspect existing starter Page prerequisites and Footer source contract, determine whether any SiteConfiguration media association is actually needed, and complete the exact DTO/validator from the signed-off API contract. Do not create new media usage roles or expand SYSTEM_ROUTE allowlist. Runtime remains unimplemented until these checks are complete.
+Pekerjaan tersisa adalah penyelarasan teknis, bukan membuka kembali keputusan tersebut: menyelaraskan tujuan FAQ dengan template CMS Page yang tetap, memeriksa prasyarat Page awal yang tersedia dan kontrak sumber Footer, memastikan apakah asosiasi media SiteConfiguration memang diperlukan, and melengkapi DTO/validator yang tepat berdasarkan kontrak API yang telah disahkan. Jangan membuat usage role media baru atau memperluas daftar izin SYSTEM_ROUTE. Runtime belum diimplementasikan sampai seluruh pemeriksaan ini selesai.
 
-## SiteConfiguration FAQ Page decision — 2026-12-20
+## Keputusan Halaman FAQ SiteConfiguration — 2026-12-20
 
-- Owner approved the fixed CMS Page template `FAQ` at slug `faq`.
-- Page revision owns only page-level `title` and optional `intro`; it does not duplicate FAQ questions/answers.
-- FAQ entries remain in FAQ source records and are exposed publicly only through the published SiteConfiguration snapshot.
-- Public page composition: `GET /public/pages/faq` supplies page title/intro; `GET /public/site` supplies published `faqs[]`. Frontend must not read FAQ source records.
-- Header/Footer FAQ navigation uses `PAGE` target slug `faq`; no new `SYSTEM_ROUTE` key.
-- Initial provisioning creates the FAQ Page with starter content. Provisioning retry after PRIMARY exists remains a no-op and never recreates an intentionally deleted Page.
-- Canonical contract update: `docs/api/APIContracts.md`; technical decision record: `docs/proposals/SiteConfigurationTechnicalSpecification.md`.
-- Documentation commits: `26f221e788c23755983f1d13e83a8ef199dfb0c9` and `e6546d80a26a0022347a69695c970da5f84be0ff`. CI result for these exact commits is pending verification.
-- Scope boundary: frontend contributes UI/UX and informational depth only. Existing frontend FAQ wording with DP 60%/70% is stale and excluded; approved payment choices remain DP 50% or FULL 100%.
-- Runtime implementation remains not started until remaining provisioning details are reconciled with the canonical contracts and existing schema.
+- Owner menyetujui template CMS Page tetap `FAQ` at slug `faq`.
+- Revisi Page hanya memiliki `title` and optional `intro`; dan tidak menggandakan pertanyaan/jawaban FAQ.
+- Entri FAQ tetap disimpan pada catatan sumber FAQ and are ditampilkan ke publik hanya melalui the published SiteConfiguration snapshot.
+- Komposisi halaman publik: `GET /public/pages/faq` supplies page title/intro; `GET /public/site` supplies published `faqs[]`. Frontend tidak boleh membaca catatan sumber FAQ.
+- Navigasi FAQ Header/Footer menggunakan `PAGE` target slug `faq`; tidak ada key `SYSTEM_ROUTE` baru.
+- Penyiapan awal membuat the FAQ Page with starter content. Percobaan ulang penyiapan setelah PRIMARY tersedia tidak mengubah data and tidak pernah membuat ulang Page yang sengaja dihapus.
+- Pembaruan kontrak kanonis: `docs/api/APIContracts.md`; catatan keputusan teknis: `docs/proposals/SiteConfigurationTechnicalSpecification.md`.
+- Commit dokumentasi: `26f221e788c23755983f1d13e83a8ef199dfb0c9` and `e6546d80a26a0022347a69695c970da5f84be0ff`. Hasil CI untuk commit tersebut masih menunggu verifikasi.
+- Batas cakupan: frontend contributes UI/UX and informational depth only. Redaksi FAQ frontend yang sudah ada with DP 60%/70% sudah kedaluwarsa dan tidak digunakan; pilihan pembayaran yang disetujui tetap DP 50% or FULL 100%.
+- Implementasi runtime belum dimulai sampai rincian penyiapan awal yang tersisa diselaraskan with the canonical contracts and existing schema.
 
-### FAQ template implementation slice — 2026-12-20
+### Tahap implementasi template FAQ — 2026-12-20
 
-- Added `FAQ` to the fixed `CmsTemplateRegistry` allowlist.
-- FAQ Page snapshot accepts only `content.title` (required) and `content.intro` (optional), matching the fixed page-level editorial pattern. Unknown `faqs` fields are rejected so FAQ entries cannot be duplicated in Page revisions.
-- Added registry unit coverage for valid FAQ page metadata and rejection of embedded FAQ arrays.
-- Source commits: registry `9b782f2add1bb64eb8873305e7f29790c104bbec`; unit test `4745cd6b19fa42ba411b93a5be528d86ca16678e`.
-- CI run #50519112718 is running against exact test/source commit `4745cd6b19fa42ba411b93a5be528d86ca16678e`; no success claim until completed.
-- Proposal alignment commit: `0daf0beb464ae2fa4da53b98db2def08251a3e98`.
-- This slice does not yet implement SiteConfiguration revision/publication endpoints, FAQ provisioning, or frontend consumption. Frontend FAQ remains static until the backend public contracts are implemented and verified.
+- Menambahkan `FAQ` ke daftar izin `CmsTemplateRegistry` yang tetap.
+- Snapshot FAQ Page hanya menerima `content.title` (required) and `content.intro` (optional), sesuai pola editorial tingkat halaman yang telah ditetapkan. Field `faqs` yang tidak dikenal ditolak agar entri FAQ tidak digandakan dalam revisi Page.
+- Menambahkan cakupan pengujian unit registry for metadata FAQ Page yang valid dan penolakan array FAQ yang disisipkan.
+- Commit kode sumber: registry `9b782f2add1bb64eb8873305e7f29790c104bbec`; unit test `4745cd6b19fa42ba411b93a5be528d86ca16678e`.
+- CI #50519112718 sedang berjalan pada commit pengujian/kode sumber yang tepat `4745cd6b19fa42ba411b93a5be528d86ca16678e`; jangan menyatakan berhasil sebelum selesai.
+- Commit penyelarasan proposal: `0daf0beb464ae2fa4da53b98db2def08251a3e98`.
+- Tahap ini belum mengimplementasikan SiteConfiguration revision/publication endpoints, FAQ provisioning, atau penggunaan oleh frontend. FAQ frontend masih statis sampai kontrak publik backend diimplementasikan dan diverifikasi.
 
-## 4. Approved SiteConfiguration V1 decisions (2026-12-20)
+## 4. Keputusan SiteConfiguration V1 yang disetujui (2026-12-20)
 
 - SiteConfiguration is the single publication boundary for public Header/Footer navigation, Header CTA, FAQ content, global SEO defaults, contact, social links, and brand identity.
 - Header and Footer share one brand-logo media association with application allowlist role `BRAND_LOGO`; do not create separate Header/Footer logo uploads, a new media table, or a media service/worker.
@@ -261,7 +261,7 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Fixed snapshot schema remains `schemaVersion: 1`. Provisioning is explicit, one-time, transactional, idempotent, and a no-op when PRIMARY already exists; it must not recreate removed starter content or overwrite Owner edits.
 - Header/Footer each use one flat menu. The only V1 `SYSTEM_ROUTE` is `TRIP_CATALOG`. FAQ page template `FAQ` at `/faq` renders FAQ entries from the published SiteConfiguration snapshot only; do not duplicate FAQ content in PageRevision or revive legacy frontend FAQ business rules.
 
-### SiteConfiguration implementation slice — in progress (2026-12-20)
+### Tahap implementasi SiteConfiguration — sedang berjalan (2026-12-20)
 
 - Added the code-owned `SiteConfigurationRegistry` for fixed `schemaVersion: 1` snapshot validation, unknown-key rejection, navigation target allowlists, FAQ/contact/social/SEO field checks, and markup rejection. Added unit coverage in `site-configuration.registry.spec.ts`.
 - Added `SiteConfigurationMediaAssociationDto` with the approved single `BRAND_LOGO` role and required alt text, plus DTO validation tests. Registered the snapshot registry in `CmsModule`.
@@ -269,54 +269,54 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Relevant source commits: registry `ba1fcd9d791341f25a48c5839c5427ed15193a42`; DTO/tests `2bb1f1fb42ae6146f4c0fb11d385f4e8bde4b93c8` / `28964350335d6527f687fedf8e4d58059581df06`; module registration `868f213ef0ccd1893181c2e529089d35fd9b8499`; API contract `037a5121137fdaba75cc02f69d5fb9294becda3b`; approved media specification `2ef2caa3df5f147878e49ed27e278f43b1403491`.
 - **Not yet verified:** CI/unit tests have not been observed for this latest source slice; SiteConfiguration controller/service, provisioning, revision workflow, publish/unpublish, and public projection are not implemented yet. Do not mark Workstream 04 complete.
 
-### SiteConfiguration read runtime — in progress (2026-12-20)
+### Runtime pembacaan SiteConfiguration — sedang berjalan (2026-12-20)
 
 - Added `SiteConfigurationService.getAdmin()` to read the PRIMARY aggregate, revision pointers, immutable revision snapshots, and revision media associations for the authorized CMS admin endpoint.
 - Added `SiteConfigurationService.getPublic()` and `GET /public/site`. Public reads are restricted to the published PRIMARY pointer and PUBLISHED revision; source Navigation/FAQ records are not read on public requests. Unavailable PAGE navigation targets and the Header CTA are filtered at projection time.
 - The optional shared `BRAND_LOGO` is resolved through the existing `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` and exposed only as `PublicMediaRef | null`. Added service tests for published-only projection, PAGE target filtering, logo resolution, and admin revision/media reads.
-- Source commits: public/admin controllers `300acb50b43b919b4821dbcf7dc1490d7f4733f2` / `13d40021547c8c090fe14db08054558fa4269ae2`; service `68ebdae3aa307c14ed8dffc2227cf4a13e7c38f8`; module wiring `61da2832c0573506e9dbb5fd5d22611869a658a8`; tests `0c0f2ac4b9eb821e1e98f7f751a2ae4c5ff7c7ad`; projection invariant fix `260c83b5c5da6af2bb71e4e4f90aa8545c5a37e4`.
+- Commit kode sumber: public/admin controllers `300acb50b43b919b4821dbcf7dc1490d7f4733f2` / `13d40021547c8c090fe14db08054558fa4269ae2`; service `68ebdae3aa307c14ed8dffc2227cf4a13e7c38f8`; module wiring `61da2832c0573506e9dbb5fd5d22611869a658a8`; tests `0c0f2ac4b9eb821e1e98f7f751a2ae4c5ff7c7ad`; projection invariant fix `260c83b5c5da6af2bb71e4e4f90aa8545c5a37e4`.
 - CI on previous head `ea54506be6d5b8e1329272134641dd0f6656097e` failed three registry tests because root canonical path `/` was rejected. Fixed by `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. A workflow run for the current head has not yet appeared; current changes remain unverified by CI.
 - **Not implemented yet:** draft save/source capture, preview, publish/unpublish, provisioning, and end-to-end PostgreSQL tests. Do not mark SiteConfiguration complete.
 
-### SiteConfiguration publication workflow — in progress (2026-12-20)
+### Alur publikasi SiteConfiguration — sedang berjalan (2026-12-20)
 
 - Added Owner-permission admin routes for `GET /admin/cms/site-configuration`, `POST .../preview`, `POST .../publish`, and `POST .../unpublish`, plus the public `GET /public/site` route.
 - Preview reads only the current DRAFT revision, reports unavailable PAGE targets and media readiness warnings, and records an AuditEvent.
-- Publish locks PRIMARY, verifies the expected draft pointer, validates the fixed snapshot and published POLICY pages, checks BRAND_LOGO eligibility and current public variants, then changes revision and published pointers with the AuditEvent in one transaction.
+- Publish locks PRIMARY, verifies the expected draft pointer, validates the snapshot tetap and published POLICY pages, checks BRAND_LOGO eligibility and current public variants, then changes revision and published pointers with the AuditEvent in one transaction.
 - Unpublish requires a reason, changes only aggregate status, retains the last published pointer, and records the AuditEvent in the same transaction.
 - Added unit tests for published-only read, admin read, preview warning, atomic publish path, and unpublish pointer retention.
 - Relevant commits: workflow service `59a954e3ba76ff6accfd894261c7d329af2822db`; DTOs `3bbdc29f1e898d7622b4d1833848ba32491acb23`; controller `34334edb1ca0fbd0eb09a2ff5c5cb4dcfcef0adc`; controller cleanup `899f199dad3b1c5225724dc6b3994b6d76b8ae49`; test setup `183f5dec74197b760aa3984b77f445ea2eaa36da`; workflow tests `8c8b0882ca8b0139925b1d2f4539ba9b50a97888`.
 - **CI status:** the previous head failed three registry tests due the root canonical path case; fixed in `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. GitHub Actions has not yet reported a run for the current branch head, so this workflow slice is not CI-verified.
 - **Still pending:** draft save/source capture, initial provisioning, and PostgreSQL integration tests. The technical specification still has unresolved starter menu codes/content and initial CTA details; do not invent them or mark SiteConfiguration complete.
 
-### Owner-confirmed starter Footer menu detail (2026-12-20)
+### Rincian menu Footer awal yang dikonfirmasi Owner (2026-12-20)
 
 - Retrieved the earlier Owner-approved Footer Navigation order: `Kebijakan Privasi`, `Syarat & Ketentuan`, `Kebijakan Refund`, `Kontak`. Recorded it in the SiteConfiguration technical specification.
 - The earlier discussion also used the manageable Header CTA label `Pesan Trip`, but did not establish its initial destination. Do not invent a PAGE/URL target. FAQ starter Q&A and policy page konten hukum are still not confirmed.
 - Added negative publication tests for stale expectedRevisionId and a non-PUBLIC BRAND_LOGO; both assert no publication writes and no success audit.
 
 
-### CI failure diagnosis and correction — 2026-12-20
+### Diagnosis dan perbaikan kegagalan CI — 2026-12-20
 
 - GitHub Actions run #50526810801 on head `ac2eeae5ba0354c6686ef5eb7958c067f3b43bdf` completed with failure in the Rush test operation. Install, Prisma validation/generation, PostgreSQL migration/catalog checks, lint, build dependency graph, backup runtime exercise, and typecheck all completed successfully.
 - The only reported failed test was `SiteConfigurationService > publishes atomically after policy and media invariants pass`: its mock expected three `$executeRaw` calls but the test fixture has no previous published revision, so the correct path executes two updates (publish revision + update PRIMARY pointer). Production logic already conditionally executes the third update only when a previous published revision exists.
 - Corrected the test expectation from 3 to 2 in commit `3f64505e7011b6913380713010f2afedbb4255e9`. This is a test expectation correction; no production behavior was changed.
 - A new CI run for the correction has not yet been observed. Keep this slice CI-unverified until the workflow for the corrected head completes successfully.
 
-### Starter FAQ wording draft — 2026-12-20
+### Draf redaksi FAQ awal — 2026-12-20
 
 - Added a proposed four-entry FAQ draft to `docs/proposals/SiteConfigurationTechnicalSpecification.md`: payment options (DP 50% or FULL 100%), H-3 unpaid-balance forfeiture, the approved refund bands, and Open Trip/Private Trip with Camping/official One Day Trip.
 - The wording is explicitly marked as a draft for Owner review. It is not yet provisioned, saved as starter source records, or published. No legacy 60%/70% payment wording was copied and no additional refund or payment promises were introduced.
 
 
-### CI verification after test correction — 2026-12-20
+### Verifikasi CI setelah perbaikan pengujian — 2026-12-20
 
 - GitHub Actions CI run #50527296253 (run number 3613) completed **SUCCESS** on exact head `8ba9529e5032d7afa068ca2f0b28ae0346b2a0a8`.
 - The corrected SiteConfiguration publish unit test passed with the full Rush workflow, including lint, build, typecheck, test, PostgreSQL migration/catalog checks, and existing backend validation steps.
 - This confirms the test correction and source state at the exact commit above. It does not prove local Windows runtime, browser E2E, full SiteConfiguration provisioning/draft-save, or production readiness.
 
 
-### SiteConfiguration draft-save runtime — in progress (2026-12-20)
+### Runtime penyimpanan draf SiteConfiguration — sedang berjalan (2026-12-20)
 
 - Added `PUT /admin/cms/site-configuration/draft` with Owner permission `cms.site_configuration.manage`, SessionAuthGuard, CSRF, and no-store response.
 - Request accepts only editable fixed-schema fields (`header`, `footer`, nullable `headerCta`, `seo`, `contact`, `social`) plus zero or one approved `BRAND_LOGO` media association. Client-supplied navigation and FAQ snapshots are rejected.
@@ -326,25 +326,25 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 - Unit tests cover source capture/new revision and stale revision rejection. PostgreSQL integration and CI for this exact commit remain pending; this is not yet local-runtime or production evidence.
 
 
-### Frontend FAQ and policy pages — CMS integration in progress (2026-12-20)
+### Halaman FAQ dan kebijakan frontend — integrasi CMS sedang berjalan (2026-12-20)
 
 - Added a public content reader for the existing published CMS endpoints: `GET /public/pages/:slug` and `GET /public/site`.
 - Replaced the hard-coded public FAQ with the fixed FAQ Page metadata (`/public/pages/faq`) plus published SiteConfiguration `faqs[]` (`/public/site`). The frontend no longer carries the stale FAQ payment wording (DP 60%/70%) or duplicates FAQ source content in the Page.
 - FAQ entries whose question concerns refund/cancellation link to the dedicated `/refund` policy page.
 - Replaced hard-coded Privacy, Terms, and Refund page content with published CMS POLICY Page reads using slugs `privacy`, `terms`, and `refund`. The shared policy renderer now supports optional intro/date metadata and preserves line breaks in section bodies.
 - This is consumer integration only. It does not seed or publish the approved legal text, create starter FAQ source records, provision the three POLICY Pages, or provide a CMS editing UI. Until those Pages and SiteConfiguration are provisioned and published, the frontend correctly returns not-found rather than presenting stale hard-coded content.
-- Source commits: public reader `1e9f4b631810068499b973685451d312be77a51e`; FAQ `9b81c9997c96b825605a1d5d670435f2aa70050f` / typing correction `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; policy renderer `17a304f217a17c1881c75772af486fb2f0711afe`; Refund `bbb8f952598e4036d4160c1e7e6b1041fc0b012d`; Terms `ec54ebf9d4ed9900d87bb8c697c0e091089b6e33`; Privacy `3713768c2db9b159ac19bbd976bbade4a83b854e`.
+- Commit kode sumber: public reader `1e9f4b631810068499b973685451d312be77a51e`; FAQ `9b81c9997c96b825605a1d5d670435f2aa70050f` / typing correction `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; policy renderer `17a304f217a17c1881c75772af486fb2f0711afe`; Refund `bbb8f952598e4036d4160c1e7e6b1041fc0b012d`; Terms `ec54ebf9d4ed9900d87bb8c697c0e091089b6e33`; Privacy `3713768c2db9b159ac19bbd976bbade4a83b854e`.
 - CI run #50532866123 is pending for exact head `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; do not claim validation until it completes.
 - Next dependency: implement and test explicit, transactional, one-time CMS starter provisioning for the FAQ Page, three POLICY Pages, initial FAQ source records, Header/Footer navigation, and SiteConfiguration PRIMARY, without overwriting existing Owner content. Then add final approved FAQ/policy copy to the seed, reconcile placeholder publication date and official contact details, and verify through public endpoints.
 
 
-### CMS starter content provisioning and legal copy — 2026-12-20
+### Penyiapan konten awal CMS dan naskah hukum — 2026-12-20
 
 - Added Owner-authorized, CSRF-protected `POST /admin/cms/site-configuration/provision`, gated by `cms.site_configuration.manage`; it is an explicit operation and is not run during API startup.
 - Provisioning executes in one PostgreSQL transaction under installation advisory lock. It returns a no-op immediately when SiteConfiguration `PRIMARY` already exists; it does not inspect, repair, recreate, or overwrite any Owner-managed records after initialization.
 - First provisioning creates fixed FAQ Page `faq`, POLICY Pages `refund`, `terms`, `privacy`, eight FAQ source records, exactly one Header Menu and one Footer Menu with the approved initial entries, and SiteConfiguration PRIMARY with a DRAFT revision containing the initial public snapshot. It does not publish any page or site configuration.
 - If a starter page slug (case-insensitive), menu code, or any FAQ source record already exists while PRIMARY is absent, provisioning aborts with a conflict and rolls back; it does not merge or overwrite partial data.
-- FAQ seed follows the approved copy: DP 50% or FULL 100%; H-3 settlement; Midtrans payment without manual transfer proof; one concise refund/cancellation question linking to `/refund`; concise multiple-participant answer; and the other approved trip information questions. No internal V1 terminology or legacy DP 60%/70% wording is seeded.
+- data awal FAQ follows the approved copy: DP 50% or FULL 100%; H-3 settlement; Midtrans payment without manual transfer proof; one concise refund/cancellation question linking to `/refund`; concise multiple-participant answer; and the other approved trip information questions. No internal V1 terminology or legacy DP 60%/70% wording is seeded.
 - Refund POLICY seed contains the approved refund bands, calculation/process/review/payout sections, and the Owner's exact NUN-cancellation wording under the heading `Bagaimana jika NUN ADVENTURE membatalkan keberangkatan?`. Terms and Privacy use the text supplied by Owner.
 - POLICY Page schema now accepts optional `lastUpdated` metadata and frontend policy pages render it. Initial legal drafts intentionally retain `[Tanggal publikasi]`, `[Nomor resmi]`, and `[Email resmi]` placeholders; no content is auto-published. Replace those placeholders with confirmed publication/contact details before publishing.
 - Added unit coverage for provisioning no-op, atomic starter creation path, collision abort, and policy publication-date validation.
@@ -363,7 +363,7 @@ Remaining work is engineering reconciliation, not reopening these decisions: res
 | Dashboard routing | MERGED ON MAIN — CI VERIFIED | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 merged; post-merge CI #3649 SUCCESS pada main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`. Pengujian penerimaan browser dan deployment tetap belum dibuktikan. |
 
 
-### Full V1 docs/source reconciliation — 2026-12-20
+### Penyelarasan lengkap dokumen/kode sumber V1 — 2026-12-20
 
 Audit awal dilakukan terhadap main SHA 9d0e41ab3ba1a724f4871997515b41229d096983 dan source tree yang berisi 456 berkas terlacak serta 42 direktori migrasi.
 
@@ -383,7 +383,7 @@ Audit awal dilakukan terhadap main SHA 9d0e41ab3ba1a724f4871997515b41229d096983 
 
 **Prioritas penyelesaian setelah audit docs:** security fixes dan route coverage; Catalog/TravelProduct; Pricing schema + runtime; MeetingPoint/Itinerary; Departure/Capacity; Booking/Participant + immutable snapshot; PaymentAttempt/Midtrans; Refund/Finance UI; public/admin integration; environment acceptance/release. Status final tetap dicatat pada tracker §3 dengan exact evidence.
 
-### Deep audit Catalog & TravelProduct — 2026-12-20
+### Audit mendalam Catalog dan TravelProduct — 2026-12-20
 
 Audit dilakukan pada main `b51e574621fdcf4409fbfb18a69997c66658dd65` setelah PR #165 merge dan post-merge CI #50599696570 SUCCESS.
 
@@ -412,7 +412,7 @@ Audit dilakukan pada main `b51e574621fdcf4409fbfb18a69997c66658dd65` setelah PR 
 - `catalog-source.service.spec.ts` menguji validasi slug/text/pagination/status/search, parameterized list query, dan empty update. `catalog_source_role_permissions_behavior.sql` memverifikasi grant OWNER/ADMIN untuk empat permission Destination/ExperienceCategory dan memastikan grant tersebut tidak meluas ke Product media/Itinerary/Booking/Payment/Refund. `schema_catalog_assertions.sql` memeriksa katalog schema umum. Tidak ditemukan controller/HTTP test khusus seluruh route permission/CSRF, create idempotency replay/conflict, audit rollback, atau behavior TravelProduct lifecycle.
 - Catalog source Destination/ExperienceCategory dinilai IMPLEMENTED SOURCE dengan acceptance browser/deployment belum diverifikasi. TravelProduct lifecycle/public projection dinilai NOT READY. Pricing tetap NOT READY dan akan diaudit sebagai slice terpisah setelah kontrak Product siap.
 - Urutan implementasi yang direkomendasikan: (1) tetapkan kontrak TravelProduct draft/revision/publish/unpublish/archive dan public projection berdasarkan dokumen induk; (2) review schema/revision-media association dan permissions; (3) implementasikan satu slice backend Catalog Product beserta tests; (4) sambungkan UI Admin dan public projection; (5) baru lanjut Pricing/Meeting Point/Add-on. Jangan membangun ulang Destination/ExperienceCategory API dan jangan memulai Pricing calculator sebelum schema/eligibility disetujui.
-### Deep audit Pricing, Meeting Point & Add-on — 2026-12-20
+### Audit mendalam Pricing, Meeting Point, dan Add-on — 2026-12-20
 
 Audit source dilakukan pada main `d8bc88a312b393ea641e3636fdd3dde061f7c56b`; post-merge CI #50600657019 SUCCESS. Tidak ditemukan `PricingModule`, Pricing controller/service, MeetingPoint controller/service, quote endpoint, atau calculator runtime pada `apps/api/src/modules`.
 
@@ -445,7 +445,7 @@ Audit source dilakukan pada main `d8bc88a312b393ea641e3636fdd3dde061f7c56b`; pos
 - Pricing, MeetingPoint, dan Add-on runtime dinilai NOT READY. Persistence ada, tetapi schema compatibility belum cocok sepenuhnya dengan keputusan V1 dan tidak ada API/quote runtime.
 - Sebelum migration: tetapkan tier Private Trip; semantics NULL/0 MeetingPoint; mapping Departure/MeetingPoint/PricePackage; Add-on eligibility product/package/Departure; allowlist pricing_unit; dan bentuk snapshot Add-on yang immutable. Lakukan populated-data preflight dan backfill terkontrol; jangan mengubah nominal historis otomatis.
 - Setelah kontrak/schema disetujui: implementasikan Admin CRUD + in-memory quote calculation + compatibility/quantity validation + BookingPriceSnapshot persistence dalam transaksi, lalu tests untuk harga paket, biaya Meeting Point per peserta, zero fee, Add-on optionality/unit/quantity, dan immutable snapshot. Tidak perlu generic quote table, cost calculator, tax engine, worker, atau inventory subsystem.
-### Deep audit Departure, Itinerary & Capacity — 2026-12-20
+### Audit mendalam Departure, Itinerary, dan Capacity — 2026-12-20
 
 Audit dilakukan pada main `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged. PR #167 CI pada head persis #50601336383 SUCCESS; CI main setelah penggabungan #50601583236 masih IN_PROGRESS saat audit ini dicatat.
 
@@ -470,7 +470,7 @@ Audit dilakukan pada main `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR 
 - Departure, Itinerary, Capacity, dan cancellation/reschedule saat ini PERSISTENCE ONLY; tidak ada Scheduling runtime/API, frontend operator, public availability, atau overbooking/concurrency evidence.
 - Sebelum implementasi: finalkan package-specific Departure/MeetingPoint mapping untuk Open Trip + Private Trip katalog; source-of-truth dan snapshot itinerary; aturan kapasitas PARTICIPANT/GROUP; serta invariant counter/ledger dan single reschedule. Jangan menambah capacity counter table atau worker generik.
 - Implementasi berikutnya harus satu Scheduling slice sederhana dalam modular monolith: Admin Departure/Itinerary CRUD, public availability read, transactional capacity allocate/release/reschedule/cancel commands, counter+ledger atomicity, lock/conditional update, audit/history, dan tests concurrency/rollback/idempotency. Jangan membuat worker terpisah bila bounded transaction/command cukup.
-### Deep audit Booking dan Peserta — 2026-12-20
+### Audit mendalam Booking dan Peserta — 2026-12-20
 
 Audit dilakukan pada main `287b4649aa96b953be8fe8a4b8ac5c17fe4e9d82`; post-merge CI #50602461409 SUCCESS. Pemeriksaan mencakup API module registration, route tree, frontend booking pages/adapters, Prisma schema, dan migration SG-001/M1A/M1B/M1C/M2A/M2D/M3A.
 
@@ -500,7 +500,7 @@ Audit dilakukan pada main `287b4649aa96b953be8fe8a4b8ac5c17fe4e9d82`; post-merge
 - Booking/Participant dinilai NOT READY — persistence/security primitives partial; tidak ada Booking/Checkout runtime atau browser flow. PII field guard, participant lifecycle, snapshot immutability, dan public capability primitives bukan bukti workflow booking end-to-end.
 - Prasyarat sebelum runtime: Catalog/PricePackage dan MeetingPoint/Departure compatibility final; Scheduling capacity allocate/release transaction ready; additive schema for Private Trip catalog Booking + checkout context; PII encryption/key custody verified. Pertahankan M1A decision tanpa KTP photo.
 - Implementasi nanti sebagai satu Booking slice modular-monolith: public checkout context/slot, validated price inputs, Booker/participants, immutable BookingPriceSnapshot, PaymentObligation, capacity allocation, status history, capability grant, audit/idempotency dalam transaksi bounded. Tambahkan route tests, transaction rollback, concurrency/overbooking, participant privacy, grant scoping, dan browser E2E. Jangan membuat Booking worker terpisah atau mengulang schema guard yang sudah ada.
-### Deep audit Pembayaran dan Midtrans — 2026-12-20
+### Audit mendalam Pembayaran dan Midtrans — 2026-12-20
 
 Audit source dilakukan pada main `287b4649aa96b953be8fe8a4b8ac5c17fe4e9d82`; PR #169 yang kemudian merged hanya mengubah dokumentasi Booking/Participant. Payment source diperiksa melalui app module registration, API tree, package dependencies, Prisma models, migrations integrity/M1B/M3A/M3B, PaymentException service/controller/tests, dan kontrak API/Runtime.
 
@@ -526,7 +526,7 @@ Audit source dilakukan pada main `287b4649aa96b953be8fe8a4b8ac5c17fe4e9d82`; PR 
 - PaymentAttempt additive migration harus menjadi source of truth untuk setiap Snap attempt dan direferensikan oleh PaymentTransaction serta PaymentException. Migrasi harus mempertahankan PaymentInstruction historis dan manual extension; jangan memutasi instruksi legacy menjadi attempt. Tentukan provider_order_reference uniqueness, attempt sequence, status terminal/UNKNOWN, provider expiry, credential handling, and append-only identity fields.
 - PaymentException application workflow perlu diputuskan/diimplementasikan sesuai kontrak: hanya receipt tepercaya yang cocok dapat diaplikasikan atomik ke PaymentTransaction, total receipt tepat sama dengan transaksi, ceiling tidak terlampaui, dan idempotency/audit dijaga. Return-funds payout tetap exception disposition terpisah.
 - Urutan runtime: selesaikan Booking transaction yang membuat BookingPriceSnapshot + PaymentObligation dan mengikat CapacityAllocation; lalu PaymentAttempt + adapter Midtrans Snap/webhook/Get Status, pengakuan PaymentTransaction, exception ingress/application, provider sandbox, dan browser payment flow. Webhook V1 tetap synchronous, bounded, atomic; jangan menambah dedicated worker hanya untuk callback atau expiry.
-### Deep audit Refund, Pencairan Dana, dan Finance — 2026-12-20
+### Audit mendalam Refund, Pencairan Dana, dan Finance — 2026-12-20
 
 Audit source dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #170 yang kemudian merged hanya mengubah dokumentasi Payment/Midtrans. Pemeriksaan mencakup API module tree, RefundPayoutException/Finance controllers dan services, Prisma models, migration M1D/M3A/M3B2, SQL behavior tests, Finance import command, dan frontend dashboard/public refund routes.
 
@@ -550,7 +550,7 @@ Audit source dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR 
 - `participant_payment_allocation_behavior.sql` memeriksa M3A guard definitions, deferred triggers, refund formula rounding, dan calendar-day calculation; `refund_payout_exception_behavior.sql` menguji duplicate payout exception/payout attempt guard. FinanceAdjustment, FinanceReconciliationImport, dan ExpenseVoid memiliki test source. Tidak ditemukan Refund HTTP/service tests, normal payout API integration, Finance report/export tests, atau browser Finance E2E.
 - Refund/Payout dinilai PERSISTENCE + EXCEPTION SUBSYSTEM PARTIAL; normal refund and payout runtime absent. Finance dinilai PARTIAL: reconciliation/import/adjustment/void primitives ada, tetapi overview/report/export UI/API belum tersedia.
 - Urutan implementasi: setelah Booking + Payment facts stabil, bangun satu Refund application service yang menghitung snapshot policy/paid-share dari immutable participant ledger, menerima Admin approve exact calculated amount atau reject saja, membuat source reservation atomik, lalu normal payout attempt/canonical payout dengan idempotency, proof, and exception handling. Finance report/export mengikuti source facts yang telah stabil; jangan menambah accounting/tax engine di luar V1.
-### Deep audit Operations, Notifications, Observability & Recovery — 2026-12-20
+### Audit mendalam Operations, Notifikasi, Pemantauan, dan Pemulihan — 2026-12-20
 
 Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 yang kemudian merged hanya mengubah tracker Refund/Payout/Finance. Source yang diperiksa: CrewProfile/CrewRoster controllers/services/tests, M2E migration, IdentityEmailDeliveryWorker/envelope, media workers, HealthController, backup-runtime, docker-compose, dan API mode dashboard.
 
@@ -653,7 +653,7 @@ Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 ya
 
 **Follow-up hardening — 2026-12-21:** published package snapshot validation now checks the complete D5 V1 child structure rather than only asserting that inclusions, Meeting Points, Add-ons, and itineraries are arrays. It validates their allowlisted fields, UUID identities, plain text/length limits, decimal-string amounts, package currency consistency, quantity bounds, eligible Departure IDs, itinerary day sequence, and non-overlapping participant tiers. Added tests for malformed nested values, currency mismatch, invalid money, itinerary day mismatch, and tier overlap. Public list pagination now runs a separate count query so a page beyond the last result still reports the true total. Added tests for empty-page totals and propagation of media delivery infrastructure failures. These commits are on the remediation branch; the latest CI pada head persis run is queued and no success is claimed yet.
 
-**Remaining implementation:** TravelProduct Admin create/list/detail/draft/preview/publish/unpublish; pembangun snapshot transaksional from product-owned Catalog/Pricing/Itinerary source rows; revision media association management and publish-time validation/pinning; checkout binding to published revision; PostgreSQL lifecycle and HTTP authorization/idempotency/audit tests. Public read endpoints are implemented but Catalog lifecycle is not ready until these remaining gates and CI pass.
+**Remaining implementation:** TravelProduct Admin create/list/detail/draf/pratinjau/publikasi/pembatalan publikasi; pembangun snapshot transaksional from product-owned Catalog/Pricing/Itinerary source rows; revision media association management and publish-time validation/pinning; checkout binding to published revision; PostgreSQL lifecycle and HTTP authorization/idempotency/audit tests. Public read endpoints are implemented but Catalog lifecycle is not ready until these remaining gates and CI pass.
 
 
 ## 8. Rekonsiliasi temuan audit asli terhadap remediation — 2026-12-21
@@ -725,7 +725,7 @@ Bagian ini menjadi register status temuan dari dokumen audit/final audit pass ya
 | CMS-08 — Homepage editor belum menyimpan draft/publish | OPEN | Alur penyimpanan dan publication homepage belum dibuktikan tersedia. |
 | CMS-09 — Gallery public/Admin integration | PARTIAL | Source management tersedia; public Gallery endpoint dan UI integrasi belum lengkap. |
 | CMS-10 — Template halaman editor terbatas | OPEN | Cakupan editor belum sesuai semua fixed template yang tersedia/diizinkan. |
-| FIN-01 — FinanceAdjustment read/list | IMPLEMENTED — CI VERIFIED | `GET /admin/finance/adjustments` supports reference type/ID, currency, date range, pagination, permission guard, no-store response and audited reads; head PR persis CI passed. |
+| FIN-01 — FinanceAdjustment read/list | IMPLEMENTED — CI VERIFIED | `GET /admin/finance/adjustments` supports reference type/ID, currency, date range, pagination, permission guard, no-store response and audited reads; head PR yang tepat CI passed. |
 | FIN-02 — Expense list/create/attachment workflow | PARTIAL | Expense list + active category read, idempotent create, and existing void lifecycle are implemented. Attachment workflow and pengujian penerimaan melalui browser remain open. |
 | FIN-03 — Finance reconciliation/reporting | PARTIAL | Reconciliation list/create/reverse dan importer tersedia; Finance overview/report/export tetap belum tersedia. |
 | FIN-04 — Finance overview/report/export/download authorization | OPEN | Belum ada report/export job/API dan download authorization runtime. |
@@ -875,7 +875,7 @@ D8 SecuritySpecification was reviewed and left unchanged: existing authenticatio
 
 ### 8.19 Pemeriksaan ulang alur draft/publikasi TravelProduct (2026-12-21)
 
-- D1–D10 kanonis diperiksa ulang pada branch saat ini dengan membandingkannya terhadap baseline `main` yang tercatat dan implementasi terbaru. D3 menetapkan kepemilikan TravelProduct/`TravelProductRevision` immutable serta exclusions per paket dalam snapshot terbitan; D4 menetapkan pointer revision dan pemisahan data sumber/terbitan; D5 §4.2–4.4 menetapkan kontrak create/list/detail/draft/preview/publish/unpublish dan bentuk snapshot kanonis; D5 §5.2.1 menetapkan bahwa hanya exclusions aktif yang disertakan serta normalisasi `[]` untuk revision lama; D10 memuat kriteria penerimaan publikasi dan isolasi data publik. Tidak ditemukan keputusan Owner yang belum tercakup dalam kontrak tersebut, dan tidak ada dokumen induk kanonis yang diubah dalam pemeriksaan ini.
+- D1–D10 kanonis diperiksa ulang pada branch saat ini dengan membandingkannya terhadap baseline `main` yang tercatat dan implementasi terbaru. D3 menetapkan kepemilikan TravelProduct/`TravelProductRevision` immutable serta exclusions per paket dalam snapshot terbitan; D4 menetapkan pointer revision dan pemisahan data sumber/terbitan; D5 §4.2–4.4 menetapkan kontrak create/list/detail/draf/pratinjau/publikasi/pembatalan publikasi dan bentuk snapshot kanonis; D5 §5.2.1 menetapkan bahwa hanya exclusions aktif yang disertakan serta normalisasi `[]` untuk revision lama; D10 memuat kriteria penerimaan publikasi dan isolasi data publik. Tidak ditemukan keputusan Owner yang belum tercakup dalam kontrak tersebut, dan tidak ada dokumen induk kanonis yang diubah dalam pemeriksaan ini.
 - Kesenjangan implementasi diverifikasi pada SHA branch `0794efccfc96a30974d4b94e048a106c789a7147`: Catalog saat ini memiliki pengelolaan sumber Destination/ExperienceCategory, endpoint Pricing, serta endpoint daftar/detail TravelProduct publik. Belum tersedia Admin controller/service TravelProduct untuk pembuatan produk, penyimpanan draft revision, preview, publish, atau unpublish; route pengelolaan relasi produk sesuai D5 §4.3 juga belum tersedia; dan belum ada snapshot builder transaksional dari tabel sumber ke revision. Registry saat ini hanya memvalidasi kandidat snapshot terbitan dan menormalkan snapshot lama yang tidak memiliki exclusions; registry belum merakit snapshot dari tabel sumber atau membuat/menerbitkan revision.
 - Isolasi data publik sudah diterapkan pada read service yang ada: endpoint daftar/detail hanya melakukan join dari `TravelProduct.published_revision_id` ke revision milik produk yang sama dengan `publication_state='PUBLISHED'`. Media detail juga hanya diambil dari asosiasi media revision tersebut. Pengujian public read mencakup pembacaan melalui published pointer, tetapi belum ada lifecycle draft yang dapat digunakan untuk menguji kebocoran draft secara menyeluruh.
 - Penyimpanan sumber PackageExclusion serta Admin GET/PUT sudah diterapkan, tetapi pemetaan exclusion aktif ke revision baru yang diterbitkan belum diterapkan atau dibuktikan. Pengujian registry yang ada hanya membuktikan validasi bentuk data dan kompatibilitas revision lama; pengujian tersebut belum membuktikan alur publikasi dari database ke snapshot.
@@ -902,7 +902,7 @@ D8 SecuritySpecification was reviewed and left unchanged: existing authenticatio
 
 #### Temuan source dan kontrak yang sudah terverifikasi
 
-1. **Catalog/TravelProduct:** public read TravelProduct sudah ada di PR, tetapi lifecycle Admin create/draft/preview/publish/unpublish dan builder snapshot sumber-ke-revision belum ditemukan. Relasi produk pada D5 §4.3 belum memiliki endpoint runtime.
+1. **Catalog/TravelProduct:** public read TravelProduct sudah ada di PR, tetapi lifecycle Admin create/draf/pratinjau/publikasi/pembatalan publikasi dan builder snapshot sumber-ke-revision belum ditemukan. Relasi produk pada D5 §4.3 belum memiliki endpoint runtime.
 2. **Pricing:** endpoint PackageInclusion yang ditetapkan D5 §5.2 belum ada di controller/service. GET/POST PricePackage menggunakan route yang berbeda dari D5 §5.1. PackageExclusion GET/PUT tersedia, tetapi build terhalang TS2551 di atas. Validasi query `isActive` pada `listAddOns` melempar `Error` biasa dan perlu diubah menjadi error HTTP input yang sesuai.
 3. **Frontend katalog:** `ApiPackageRepository` masih mengembalikan array kosong meskipun public TravelProduct API tersedia. `ApiDestinationRepository` juga mengembalikan array kosong karena public Destination API belum tersedia. Komponen katalog menangkap kegagalan request lalu mengubahnya menjadi daftar kosong; status kosong dan kegagalan layanan belum dibedakan.
 4. **UX mobile dan Product Workspace:** Header pada `main` dan PR masih memakai tombol menu/panel navigasi mobile, bertentangan dengan D7 §13.5.1 yang melarang hamburger/drawer dan mewajibkan komposisi mobile tersendiri. Product Workspace dan tombol Review full-page preview belum ditemukan.
@@ -1457,7 +1457,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 
 ### 8.39 Validasi CI exact head dan pemeriksaan awal RBAC — 2026-12-21
 
-- GitHub Actions CI run #50772324598 berjalan pada head PR persis `286c6203b3a5a0c1aa886dbeba743e5699d1ed64` dan berstatus `success`.
+- GitHub Actions CI run #50772324598 berjalan pada head PR yang tepat `286c6203b3a5a0c1aa886dbeba743e5699d1ed64` dan berstatus `success`.
 - Seluruh job `Build, lint, typecheck and test` selesai sukses. Langkah yang terverifikasi mencakup validasi Prisma, migration PostgreSQL 18.7, schema catalog, preflight read-only, behavior assertions untuk CMS/Media/Catalog/Finance/Identity/Payment/Departure, lint, API/database build, web build, typecheck, dan Rush tests. Tidak ada langkah utama yang dilewati pada run ini.
 - PR #177 tetap OPEN/DRAFT, base `main`, head `remediation/audit-findings-2026-12-20`; `main` tidak diubah. GitHub saat pemeriksaan melaporkan `mergeable: true`, yang tidak mengubah gerbang rilis atau izin merge.
 - Pemeriksaan awal D8 terhadap kontrak keamanan dan migration terbaru mengonfirmasi grant OWNER/ADMIN untuk Catalog/Pricing, Scheduling Departure read, Finance Expense read, dan Finance Expense create. Guard tetap default-deny dan tidak memiliki Owner bypass.
@@ -1607,7 +1607,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 
 ### 8.50 Validasi CI dan rekonsiliasi lifecycle TravelProduct — 2026-12-21
 
-- CI #4002 (run ID `50780590390`) SUCCESS pada head PR persis `27530dad5fba2cfa57f23d5e74627c83a6a5f35d`. Seluruh 50 langkah job selesai sukses, termasuk Prisma validation/generation, migration PostgreSQL 18.7, schema catalog assertions, seluruh behavior assertions, Rush lint, build API/database, build web, runtime importer/backup checks, typecheck, dan seluruh Rush tests. Tidak ada step utama yang gagal atau dilewati.
+- CI #4002 (run ID `50780590390`) SUCCESS pada head PR yang tepat `27530dad5fba2cfa57f23d5e74627c83a6a5f35d`. Seluruh 50 langkah job selesai sukses, termasuk Prisma validation/generation, migration PostgreSQL 18.7, schema catalog assertions, seluruh behavior assertions, Rush lint, build API/database, build web, runtime importer/backup checks, typecheck, dan seluruh Rush tests. Tidak ada step utama yang gagal atau dilewati.
 - Pemeriksaan ulang D1–D10 pada branch PR dan source Catalog mengonfirmasi kontrak TravelProduct: snapshot publik harus dibangun dari relasi sumber dalam transaksi publish; media harus dipin ke TravelProductRevision; public read hanya memakai published revision; publish/unpublish atomik dan mempertahankan revision historis. Tidak ditemukan kebutuhan mengubah aturan bisnis V1 untuk bagian tersebut.
 - Ditemukan celah kontrak yang belum dapat diimplementasikan tanpa keputusan persistence: D7 mensyaratkan hanya revision terbaru yang telah di-Review boleh dipublikasikan; D5 baru mendefinisikan endpoint Preview dan Publish serta belum mendefinisikan command/payload untuk mencatat Review; D4 TravelProductRevision belum memiliki kolom atau entitas bukti Review. Membuka Preview saja tidak membuktikan pengguna telah menyelesaikan pemeriksaan halaman penuh. Jangan menambah schema atau melemahkan publish gate sebelum mekanisme bukti Review ditetapkan.
 - Source lifecycle Admin saat ini baru list/create/detail/update draft; Preview, snapshot builder, media association/pinning, publish, dan unpublish belum tersedia. Pekerjaan lanjutan pada bagian tersebut menunggu penyelarasan mekanisme Review di kontrak D4/D5/D7.
@@ -1695,7 +1695,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Log PostgreSQL menunjukkan `unterminated dollar-quoted string` pada fungsi `guard_travel_product_revision_review_insert()`. Pembuka fungsi sudah memakai `$review_guard$`, tetapi delimiter penutup aktual di file masih `$;`. Ini adalah kesalahan source migration; catatan §8.54 sebelumnya keliru menyatakan delimiter sudah diperbaiki sepenuhnya.
 - Migrasi diperbaiki dengan menutup fungsi menggunakan delimiter yang sama, yaitu `$review_guard$;`. Tidak ada perubahan aturan bisnis, skema, atau kontrak selain memperbaiki sintaks fungsi trigger yang sudah disetujui.
 - Commit perbaikan: `2f9f724f47ca681cd4c613e41b14aa0f7ec23555`.
-- CI #4030 tetap dicatat sebagai FAILURE dan tidak dihitung lulus. Validasi migrasi, seluruh assertion PostgreSQL, lint, build, typecheck, dan test harus diperiksa ulang pada head PR persis setelah perbaikan ini.
+- CI #4030 tetap dicatat sebagai FAILURE dan tidak dihitung lulus. Validasi migrasi, seluruh assertion PostgreSQL, lint, build, typecheck, dan test harus diperiksa ulang pada head PR yang tepat setelah perbaikan ini.
 
 
 ### 8.56 Penyelarasan optimistic concurrency PackageInclusion — 2026-12-21
