@@ -7,7 +7,7 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateTravelProductDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
+import { CreateTravelProductDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 
 @Controller('admin/catalog/travel-products')
@@ -64,6 +64,23 @@ export class TravelProductAdminController {
     @Req() request: ApiRequest,
   ) {
     const data = await this.products.get(productId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':productId/review')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.review')
+  async review(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: ReviewTravelProductRevisionDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.review(
+      productId, body.revisionId, user.userId, key ?? '', auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
