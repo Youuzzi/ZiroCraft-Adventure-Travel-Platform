@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
+import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import type {
   CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
   ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
@@ -59,7 +60,11 @@ type PackageMeetingPointPriceRow = {
 
 @Injectable()
 export class CatalogPricingService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly revisions?: TravelProductRevisionCoordinator,
+  ) {}
 
   async listMeetingPoints(filters: { isActive?: boolean; search?: string }) {
     const rows = await this.prisma.$queryRawUnsafe<MeetingPointRow[]>(
@@ -101,6 +106,7 @@ export class CatalogPricingService {
         );
         if (!rows[0]) throw new ConflictException({ code: 'MEETING_POINT_CREATE_FAILED' });
         const result = this.meetingPointProjection(rows[0]);
+        await this.refreshMeetingPointDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_MEETING_POINT_CREATED',
           entityType: 'MEETING_POINT', entityId: id, outcome: 'SUCCESS',
@@ -210,6 +216,7 @@ export class CatalogPricingService {
          ORDER BY mp.name, mp.id`,
         packageId,
       );
+      await this.refreshPackageDraft(tx as unknown as PricingExecutor, packageId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_MEETING_POINTS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
@@ -261,6 +268,7 @@ export class CatalogPricingService {
         );
         if (!rows[0]) throw new ConflictException({ code: 'ADD_ON_CREATE_FAILED' });
         const result = this.addOnProjection(rows[0]);
+        await this.refreshAddOnDrafts(tx as unknown as PricingExecutor, id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_ADD_ON_CREATED',
           entityType: 'ADD_ON', entityId: id, outcome: 'SUCCESS',
@@ -361,6 +369,7 @@ export class CatalogPricingService {
          WHERE pa.travel_product_id = $1::uuid ORDER BY a.name, a.id`,
         productId,
       );
+      await this.refreshProductDraft(tx as unknown as PricingExecutor, productId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_PRODUCT_ADD_ONS_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
@@ -437,6 +446,7 @@ export class CatalogPricingService {
         );
         if (!rows[0]) throw new ConflictException({ code: 'PRICE_PACKAGE_CREATE_FAILED' });
         const result = this.packageProjection(rows[0]);
+        await this.refreshProductDraft(executor, productId, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_CREATED',
           entityType: 'PRICE_PACKAGE', entityId: id, outcome: 'SUCCESS',
@@ -480,6 +490,7 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.packageProjection(rows[0]);
+        await this.refreshProductDraft(tx as unknown as PricingExecutor, result.travelProductId, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_UPDATED',
           entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
@@ -556,6 +567,7 @@ export class CatalogPricingService {
         packageId, updatedAt: parent[0].updated_at,
         items: persisted.map(row => this.packageInclusionProjection(row)),
       };
+      await this.refreshPackageDraft(executor, packageId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
@@ -629,6 +641,7 @@ export class CatalogPricingService {
       }
       persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
       const result = { packageId, updatedAt: parent[0].updated_at, items: persisted.map(row => this.packageExclusionProjection(row)) };
+      await this.refreshPackageDraft(executor, packageId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
         entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
@@ -668,6 +681,7 @@ export class CatalogPricingService {
         const row = rows[0];
         if (!row) throw new ConflictException({ code: 'PRICE_PACKAGE_TIER_CREATE_FAILED' });
         const result = this.tierProjection(row);
+        await this.refreshProductDraft(executor, pkg.travel_product_id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_CREATED',
           entityType: 'PRICE_PACKAGE_TIER', entityId: id, outcome: 'SUCCESS',
@@ -708,6 +722,7 @@ export class CatalogPricingService {
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.tierProjection(rows[0]);
+        await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_UPDATED',
           entityType: 'PRICE_PACKAGE_TIER', entityId: tierId, outcome: 'SUCCESS',
@@ -729,6 +744,7 @@ export class CatalogPricingService {
     }
     try {
       return await this.prisma.$transaction(async tx => {
+        const pkg = await this.requirePackage(tx as unknown as PricingExecutor, packageId, true);
         const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
           `DELETE FROM price_package_tiers
            WHERE id = $1::uuid AND price_package_id = $2::uuid AND updated_at = $3::timestamptz
@@ -743,6 +759,7 @@ export class CatalogPricingService {
           if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_TIER_NOT_FOUND' });
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
+        await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
         await this.audit.record(tx, {
           actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_DELETED',
           entityType: 'PRICE_PACKAGE_TIER', entityId: tierId, outcome: 'SUCCESS',
@@ -817,6 +834,7 @@ export class CatalogPricingService {
          ORDER BY p.code, d.starts_at, e.id`,
         productId, productAddOnId,
       );
+      await this.refreshProductDraft(tx as unknown as PricingExecutor, productId, actor, ctx);
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_PRODUCT_ADD_ON_ELIGIBILITY_REPLACED',
         entityType: 'PRODUCT_ADD_ON', entityId: productAddOnId, outcome: 'SUCCESS',
@@ -828,6 +846,42 @@ export class CatalogPricingService {
     } catch (error) {
       this.mapCatalogWriteError(error, 'ADD_ON');
     }
+  }
+
+  private async refreshProductDraft(tx: PricingExecutor, productId: string, actor: string, ctx: AuditRequestContext) {
+    await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx);
+  }
+
+  private async refreshPackageDraft(tx: PricingExecutor, packageId: string, actor: string, ctx: AuditRequestContext) {
+    const rows = await tx.$queryRawUnsafe<Array<{ travel_product_id: string }>>(
+      'SELECT travel_product_id FROM price_packages WHERE id = $1::uuid',
+      packageId,
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
+    await this.refreshProductDraft(tx, rows[0].travel_product_id, actor, ctx);
+  }
+
+  private async refreshMeetingPointDrafts(tx: PricingExecutor, meetingPointId: string, actor: string, ctx: AuditRequestContext) {
+    const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT DISTINCT p.travel_product_id AS id
+       FROM package_meeting_point_prices pmp
+       JOIN price_packages p ON p.id = pmp.price_package_id
+       WHERE pmp.meeting_point_id = $1::uuid
+       ORDER BY p.travel_product_id`,
+      meetingPointId,
+    );
+    await this.revisions?.refreshDrafts(tx as never, rows.map(row => row.id), actor, ctx);
+  }
+
+  private async refreshAddOnDrafts(tx: PricingExecutor, addOnId: string, actor: string, ctx: AuditRequestContext) {
+    const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT DISTINCT travel_product_id AS id
+       FROM product_add_ons
+       WHERE add_on_id = $1::uuid
+       ORDER BY travel_product_id`,
+      addOnId,
+    );
+    await this.revisions?.refreshDrafts(tx as never, rows.map(row => row.id), actor, ctx);
   }
 
   private normalizeMeetingPointInput(input: CreateMeetingPointDto | (UpdateMeetingPointDto & { code: string })) {
