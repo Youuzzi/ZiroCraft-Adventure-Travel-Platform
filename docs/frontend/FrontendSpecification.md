@@ -615,3 +615,7 @@ Penerimaan frontend dan skenario pengujian, peramban E2E scenarios, dan release 
 - [Operasional Runtime](../runtime/RuntimeOperations.md)
 - [Pengujian dan Rilis](../testing/TestingAndRelease.md)
 - [Progress Implementasi](../implementation/ImplementationProgress.md)
+
+## Siklus Preview, Review, dan Perubahan Data Produk
+
+Admin mengedit data sumber produk melalui Catalog/Pricing/Itinerary/Media workspace. Setiap penyimpanan perubahan yang memengaruhi halaman produk menghasilkan revision draft baru; UI harus memperbarui revision ID aktif dan menandai Preview/Review sebelumnya kedaluwarsa. Preview harus menampilkan satu revision tersimpan secara penuh dengan komponen dan susunan halaman detail publik yang sama, dalam viewport aktual, bersifat privat/read-only, dan tidak memublikasikan konten. Tombol Review hanya tersedia setelah Admin memeriksa Preview revision tersebut; setelah perubahan sumber berikutnya, Admin wajib Preview dan Review ulang. Publish hanya tersedia untuk revision draft terbaru yang sudah direview.
