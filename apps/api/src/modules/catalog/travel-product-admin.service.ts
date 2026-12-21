@@ -1,0 +1,358 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
+import { PrismaService } from '@zirocraft/database';
+import type { AuditRequestContext } from '../../common/request-context.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
+import type { CreateTravelProductDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
+import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+
+type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
+type ProductRow = {
+  id: string; slug: string; participation_type: string; status: string;
+  current_draft_revision_id: string | null; published_revision_id: string | null;
+  created_at: string; updated_at: string;
+};
+type RevisionRow = {
+  id: string; travel_product_id: string; revision_number: number; content_snapshot: unknown;
+  publication_state: string; edited_by_user_id: string | null; created_at: string; published_at: string | null;
+};
+
+@Injectable()
+export class TravelProductAdminService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly snapshots: TravelProductSnapshotRegistry,
+  ) {}
+
+  async list(query: { participationType?: string; status?: string; search?: string; page?: string; pageSize?: string }) {
+    const page = this.integer(query.page, 1, 1, 100000);
+    const pageSize = this.integer(query.pageSize, 20, 1, 100);
+    const participationType = query.participationType ?? null;
+    const status = query.status ?? null;
+    const search = query.search?.trim() || null;
+    if (participationType !== null && !['OPEN_TRIP', 'PRIVATE_TRIP'].includes(participationType)) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_PARTICIPATION_TYPE_INVALID' });
+    }
+    if (status !== null && !['DRAFT', 'PUBLISHED', 'UNPUBLISHED'].includes(status)) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_STATUS_INVALID' });
+    }
+    if (search !== null && (search.length > 180 || /[\u0000-\u001f\u007f]/.test(search))) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_SEARCH_INVALID' });
+    }
+    const where = `($1::text IS NULL OR p.participation_type = $1)
+      AND ($2::text IS NULL OR p.status = $2)
+      AND ($3::text IS NULL OR p.slug ILIKE '%' || $3 || '%'
+        OR rd.content_snapshot #>> '{content,title}' ILIKE '%' || $3 || '%'
+        OR rp.content_snapshot #>> '{content,title}' ILIKE '%' || $3 || '%')`;
+    const count = await this.prisma.$queryRawUnsafe<Array<{ total: string }>>(
+      `SELECT COUNT(*)::text AS total
+       FROM travel_products p
+       LEFT JOIN travel_product_revisions rd ON rd.id = p.current_draft_revision_id
+       LEFT JOIN travel_product_revisions rp ON rp.id = p.published_revision_id
+       WHERE ${where}`,
+      participationType, status, search,
+    );
+    const rows = await this.prisma.$queryRawUnsafe<Array<ProductRow & {
+      current_draft_revision_number: number | null; published_revision_number: number | null;
+    }>>(
+      `SELECT p.id, p.slug, p.participation_type, p.status, p.current_draft_revision_id,
+              p.published_revision_id,
+              rd.revision_number AS current_draft_revision_number,
+              rp.revision_number AS published_revision_number,
+              to_char(p.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(p.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM travel_products p
+       LEFT JOIN travel_product_revisions rd ON rd.id = p.current_draft_revision_id
+       LEFT JOIN travel_product_revisions rp ON rp.id = p.published_revision_id
+       WHERE ${where}
+       ORDER BY p.updated_at DESC, p.id
+       LIMIT $4 OFFSET $5`,
+      participationType, status, search, pageSize, (page - 1) * pageSize,
+    );
+    return { items: rows.map(row => this.summaryProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
+  }
+
+  async create(input: CreateTravelProductDto, actor: string, key: string, ctx: AuditRequestContext) {
+    const slug = this.normalizeSlug(input.slug);
+    if (!['OPEN_TRIP', 'PRIVATE_TRIP'].includes(input.participationType)) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_PARTICIPATION_TYPE_INVALID' });
+    }
+    const contentSnapshot = this.validateDraft(input.contentSnapshot);
+    this.assertKey(key);
+    const productId = randomUUID();
+    const revisionId = randomUUID();
+    const scope = `catalog.travel_product.create:${actor}`;
+    const requestHash = this.hash({ slug, participationType: input.participationType, contentSnapshot });
+    return this.prisma.$transaction(async tx => {
+      const executor = tx as unknown as CatalogExecutor;
+      if (await this.consumeIdempotency(executor, scope, key, requestHash, productId)) {
+        return this.loadSnapshot(executor, scope, key);
+      }
+      const products = await tx.$queryRawUnsafe<ProductRow[]>(
+        `INSERT INTO travel_products (id, slug, participation_type, status)
+         VALUES ($1::uuid, $2, $3, 'DRAFT')
+         ON CONFLICT DO NOTHING
+         RETURNING id, slug, participation_type, status, current_draft_revision_id, published_revision_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+        productId, slug, input.participationType,
+      );
+      if (!products[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_SLUG_CONFLICT' });
+      const revisions = await tx.$queryRawUnsafe<RevisionRow[]>(
+        `INSERT INTO travel_product_revisions
+           (id, travel_product_id, revision_number, content_snapshot, publication_state, edited_by_user_id)
+         VALUES ($1::uuid, $2::uuid, 1, $3::jsonb, 'DRAFT', $4::uuid)
+         RETURNING id, travel_product_id, revision_number, content_snapshot, publication_state,
+           edited_by_user_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           published_at`,
+        revisionId, productId, JSON.stringify(contentSnapshot), actor,
+      );
+      if (!revisions[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_CREATE_FAILED' });
+      const updated = await tx.$queryRawUnsafe<ProductRow[]>(
+        `UPDATE travel_products SET current_draft_revision_id = $2::uuid, updated_at = clock_timestamp()
+         WHERE id = $1::uuid
+         RETURNING id, slug, participation_type, status, current_draft_revision_id, published_revision_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+        productId, revisionId,
+      );
+      if (!updated[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_POINTER_UPDATE_FAILED' });
+      const result = {
+        ...this.productProjection(updated[0]),
+        currentDraftRevision: this.revisionProjection(revisions[0]),
+        publishedRevision: null,
+      };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_CREATED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { slug, participationType: input.participationType, revisionId },
+      });
+      return this.saveSnapshot(executor, scope, key, result);
+    });
+  }
+
+  async get(productId: string) {
+    const products = await this.prisma.$queryRawUnsafe<ProductRow[]>(
+      `SELECT id, slug, participation_type, status, current_draft_revision_id, published_revision_id,
+        to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+        to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM travel_products WHERE id = $1::uuid`,
+      productId,
+    );
+    const product = products[0];
+    if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+    const revisions = await this.prisma.$queryRawUnsafe<RevisionRow[]>(
+      `SELECT id, travel_product_id, revision_number, content_snapshot, publication_state, edited_by_user_id,
+        to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+        CASE WHEN published_at IS NULL THEN NULL
+          ELSE to_char(published_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS published_at
+       FROM travel_product_revisions
+       WHERE travel_product_id = $1::uuid
+       ORDER BY revision_number DESC`,
+      productId,
+    );
+    const [destinations, categories, packages] = await Promise.all([
+      this.prisma.$queryRawUnsafe<Array<{ destination_id: string }>>(
+        'SELECT destination_id FROM product_destinations WHERE travel_product_id = $1::uuid ORDER BY destination_id', productId),
+      this.prisma.$queryRawUnsafe<Array<{ experience_category_id: string }>>(
+        'SELECT experience_category_id FROM product_experiences WHERE travel_product_id = $1::uuid ORDER BY experience_category_id', productId),
+      this.prisma.$queryRawUnsafe<Array<{ id: string; code: string; name: string; is_active: boolean }>>(
+        'SELECT id, code, name, is_active FROM price_packages WHERE travel_product_id = $1::uuid ORDER BY code, id', productId),
+    ]);
+    const currentDraft = product.current_draft_revision_id
+      ? revisions.find(row => row.id === product.current_draft_revision_id) ?? null : null;
+    const published = product.published_revision_id
+      ? revisions.find(row => row.id === product.published_revision_id) ?? null : null;
+    return {
+      ...this.productProjection(product),
+      relations: {
+        destinationIds: destinations.map(row => row.destination_id),
+        experienceCategoryIds: categories.map(row => row.experience_category_id),
+        packages: packages.map(row => ({ id: row.id, code: row.code, name: row.name, isActive: row.is_active })),
+      },
+      currentDraftRevision: currentDraft ? this.revisionProjection(currentDraft) : null,
+      publishedRevision: published ? this.revisionProjection(published) : null,
+      revisions: revisions.map(row => this.revisionMetadataProjection(row)),
+    };
+  }
+
+  async updateDraft(productId: string, input: UpdateTravelProductDraftDto, actor: string, key: string, ctx: AuditRequestContext) {
+    const contentSnapshot = this.validateDraft(input.contentSnapshot);
+    this.assertKey(key);
+    const scope = `catalog.travel_product.draft.update:${productId}:${actor}`;
+    const requestHash = this.hash({ expectedRevisionId: input.expectedRevisionId, contentSnapshot });
+    const newRevisionId = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      const executor = tx as unknown as CatalogExecutor;
+      if (await this.consumeIdempotency(executor, scope, key, requestHash, newRevisionId)) {
+        return this.loadSnapshot(executor, scope, key);
+      }
+      const products = await tx.$queryRawUnsafe<ProductRow[]>(
+        `SELECT id, slug, participation_type, status, current_draft_revision_id, published_revision_id,
+          to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+          to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+         FROM travel_products WHERE id = $1::uuid FOR UPDATE`,
+        productId,
+      );
+      const product = products[0];
+      if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+      const expectedBase = product.current_draft_revision_id ?? product.published_revision_id;
+      if (!expectedBase || expectedBase !== input.expectedRevisionId) {
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      if (product.current_draft_revision_id) {
+        const discarded = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          `UPDATE travel_product_revisions SET publication_state = 'DISCARDED'
+           WHERE id = $1::uuid AND travel_product_id = $2::uuid AND publication_state = 'DRAFT'
+           RETURNING id`,
+          product.current_draft_revision_id, productId,
+        );
+        if (!discarded[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      const next = await tx.$queryRawUnsafe<Array<{ revision_number: number }>>(
+        'SELECT COALESCE(MAX(revision_number), 0) + 1 AS revision_number FROM travel_product_revisions WHERE travel_product_id = $1::uuid',
+        productId,
+      );
+      const revisionNumber = next[0]?.revision_number;
+      if (!revisionNumber) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_NUMBER_FAILED' });
+      const revisions = await tx.$queryRawUnsafe<RevisionRow[]>(
+        `INSERT INTO travel_product_revisions
+           (id, travel_product_id, revision_number, content_snapshot, publication_state, edited_by_user_id)
+         VALUES ($1::uuid, $2::uuid, $3, $4::jsonb, 'DRAFT', $5::uuid)
+         RETURNING id, travel_product_id, revision_number, content_snapshot, publication_state,
+           edited_by_user_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           published_at`,
+        newRevisionId, productId, revisionNumber, JSON.stringify(contentSnapshot), actor,
+      );
+      if (!revisions[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_CREATE_FAILED' });
+      const updated = await tx.$queryRawUnsafe<ProductRow[]>(
+        `UPDATE travel_products SET current_draft_revision_id = $2::uuid, updated_at = clock_timestamp()
+         WHERE id = $1::uuid
+         RETURNING id, slug, participation_type, status, current_draft_revision_id, published_revision_id,
+           to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
+        productId, newRevisionId,
+      );
+      if (!updated[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_DRAFT_POINTER_UPDATE_FAILED' });
+      const result = {
+        ...this.productProjection(updated[0]),
+        currentDraftRevision: this.revisionProjection(revisions[0]),
+      };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_DRAFT_UPDATED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        metadata: { expectedRevisionId: input.expectedRevisionId, revisionId: newRevisionId, revisionNumber },
+      });
+      return this.saveSnapshot(executor, scope, key, result);
+    });
+  }
+
+  private validateDraft(value: unknown) {
+    try {
+      return this.snapshots.validateDraft(value);
+    } catch (error) {
+      throw new BadRequestException({ code: error instanceof Error ? error.message : 'TRAVEL_PRODUCT_SNAPSHOT_INVALID' });
+    }
+  }
+
+  private normalizeSlug(value: string) {
+    const slug = value.trim().toLowerCase();
+    if (!slug || slug.length > 180 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_SLUG_INVALID' });
+    }
+    return slug;
+  }
+
+  private productProjection(row: ProductRow) {
+    return {
+      id: row.id, slug: row.slug, participationType: row.participation_type, status: row.status,
+      currentDraftRevisionId: row.current_draft_revision_id, publishedRevisionId: row.published_revision_id,
+      createdAt: row.created_at, updatedAt: row.updated_at,
+    };
+  }
+
+  private summaryProjection(row: ProductRow & {
+    current_draft_revision_number: number | null; published_revision_number: number | null;
+  }) {
+    return {
+      ...this.productProjection(row),
+      currentDraftRevisionNumber: row.current_draft_revision_number,
+      publishedRevisionNumber: row.published_revision_number,
+    };
+  }
+
+  private revisionProjection(row: RevisionRow) {
+    return {
+      id: row.id, revisionNumber: row.revision_number, publicationState: row.publication_state,
+      contentSnapshot: row.content_snapshot, editedByUserId: row.edited_by_user_id,
+      createdAt: row.created_at, publishedAt: row.published_at,
+    };
+  }
+
+  private revisionMetadataProjection(row: RevisionRow) {
+    return {
+      id: row.id, revisionNumber: row.revision_number, publicationState: row.publication_state,
+      editedByUserId: row.edited_by_user_id, createdAt: row.created_at, publishedAt: row.published_at,
+    };
+  }
+
+  private integer(raw: string | undefined, fallback: number, min: number, max: number) {
+    if (raw === undefined) return fallback;
+    if (!/^(0|[1-9][0-9]*)$/.test(raw)) throw new BadRequestException({ code: 'PAGINATION_INVALID' });
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < min || value > max) throw new BadRequestException({ code: 'PAGINATION_INVALID' });
+    return value;
+  }
+
+  private assertKey(rawKey: string) {
+    const key = rawKey?.trim() ?? '';
+    if (key !== rawKey || key.length < 8 || key.length > 200 || /[\u0000-\u001f\u007f]/.test(key)) {
+      throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    }
+  }
+
+  private hash(value: unknown) {
+    return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  }
+
+  private async consumeIdempotency(tx: CatalogExecutor, scope: string, key: string, hash: string, reference: string) {
+    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', scope + ':' + key);
+    const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      `INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference,expires_at)
+       VALUES($1,$2,$3,$4::uuid,clock_timestamp()+INTERVAL '24 hours')
+       ON CONFLICT(scope,idempotency_key) DO NOTHING RETURNING id`,
+      scope, key, hash, reference,
+    );
+    if (inserted[0]) return false;
+    const old = await tx.$queryRawUnsafe<Array<{ request_hash: string; expired: boolean }>>(
+      'SELECT request_hash, expires_at <= clock_timestamp() AS expired FROM idempotency_records WHERE scope=$1 AND idempotency_key=$2',
+      scope, key,
+    );
+    if (!old[0] || old[0].expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
+    if (old[0].request_hash !== hash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+    return true;
+  }
+
+  private async loadSnapshot<T>(tx: CatalogExecutor, scope: string, key: string): Promise<T> {
+    const rows = await tx.$queryRawUnsafe<Array<{ response_snapshot: unknown | null }>>(
+      'SELECT response_snapshot FROM idempotency_records WHERE scope=$1 AND idempotency_key=$2', scope, key,
+    );
+    if (!rows[0] || rows[0].response_snapshot === null) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+    return rows[0].response_snapshot as T;
+  }
+
+  private async saveSnapshot<T>(tx: CatalogExecutor, scope: string, key: string, value: T): Promise<T> {
+    const snapshot = JSON.parse(JSON.stringify(value)) as T;
+    const changed = await tx.$executeRawUnsafe(
+      'UPDATE idempotency_records SET response_snapshot=$1::jsonb WHERE scope=$2 AND idempotency_key=$3 AND response_snapshot IS NULL',
+      JSON.stringify(snapshot), scope, key,
+    );
+    if (changed !== 1) throw new ConflictException({ code: 'IDEMPOTENCY_RESULT_UNAVAILABLE' });
+    return snapshot;
+  }
+}
