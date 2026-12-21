@@ -388,10 +388,10 @@ Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordina
 
 
 
-#### 4.2.1 Identity dan PII checkout kepemilikan
+#### 4.2.1 Kepemilikan Identity dan PII checkout
 
 Field peserta checkout, enkripsi/masking NIK, larangan foto KTP, kebijakan usia/WNI, dan kontrol pembacaan data sensitif dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md) serta [Aturan Bisnis](../business/BusinessRules.md). Request/response dan validasi field dimiliki [Kontrak API](../api/APIContracts.md). Kontrak integrasi ini hanya menetapkan orkestrasi aplikasi Booking dan batas persistence peserta. Tidak ada identity service peserta, intake link, atau alur unggah bukti baru.
-#### 4.3 Private Trip Offer acceptance (legacy/deferred)
+#### 4.3 Penerimaan Private Trip Offer (warisan/ditunda)
 
 > Legacy/deferred; tidak diimplementasikan untuk NUN V1. Private Trip publik tidak membuat PrivateTripRequest/Offer dan tidak dikonversi dari Offer menjadi Booking. Seluruh urutan/orchestrator di bawah adalah referensi historis untuk persistence legacy saja; jangan dipakai sebagai V1 implementation path.
 
@@ -425,7 +425,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 5. Dana aktual yang valid tetapi tidak dapat diakui—misalnya underpayment, overpayment, tahap/referensi tidak cocok, atau pembayaran yang benar-benar terjadi setelah `validUntil`—dicatat sebagai PaymentException. Waktu penerimaan callback tidak boleh dianggap sebagai waktu pembayaran; gunakan timestamp transaksi provider yang terautentikasi untuk membedakan callback terlambat atas transaksi sebelum deadline dari pembayaran yang benar-benar terjadi setelah deadline. Jika Booking sudah EXPIRED/CANCELLED atau kapasitas telah RELEASED, callback tidak mengaktifkan Booking/mengambil kapasitas kembali secara otomatis; kasus masuk rekonsiliasi dan pemulihan Admin terpisah. Jangan membuat PaymentTransaction, mengonfirmasi Booking, mengubah obligation menjadi PAID, atau mengalokasikan dana sebelum penyelesaian yang sah.
 6. Pemanggilan API Midtrans, retry provider, dan pengiriman notifikasi tidak boleh dilakukan saat lock/transaksi PostgreSQL masih terbuka. Efek setelah commit dijalankan melalui adapter/Outbox sesuai kebutuhan.
 
-#### 4.4.1.1 Installation-bound callback and provider actor
+#### 4.4.1.1 Callback dan aktor penyedia yang terikat pada instalasi
 
 - Rute callback pembayaran, merchant ID/environment, Signature Secret Key, identitas adapter provider, inbox, dan namespace idempotency disediakan untuk setiap instalasi. Rute harus menentukan satu instalasi lokal sebelum membaca referensi resource bisnis; handler callback bersama tidak boleh mencari ke database klien lain.
 - Nilai `tenantId`, `installationId`, actor, Booking ID, PaymentObligation ID, amount, currency, status, atau destination yang dikirim callback bukan sumber kebenaran. Adapter terlebih dahulu memverifikasi signature provider menggunakan secret milik instalasi, lalu mencari `order_id` yang diterbitkan server di dalam instalasi tersebut dan membandingkan transaction ID, merchant/environment, stage, amount, currency, serta status provider dengan `PaymentInstruction` lokal.
@@ -532,7 +532,7 @@ Envelope minimum:
 
 Payload wajib minimal dan versioned. Jangan memasukkan password, session token, MFA/recovery secret, full NIK, evidence binary, payment proof, atau participant PII yang tidak dibutuhkan consumer. Consumer mengambil detail melalui owner query contract dengan workload authorization.
 
-### 7. Delivery, retry, dan kebijakan kegagalan
+### 7. Penyajian, percobaan ulang, dan kebijakan kegagalan
 
 | Kondisi | Perilaku |
 |---|---|
@@ -565,14 +565,14 @@ Semantik delivery adalah **at-least-once**, bukan exactly-once. NotificationDeli
 
 Korelasi lintas permintaan/event, structured logging, metrics, tracing, redaction, alerting, dan incident response dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Bagian ini tidak menetapkan standar observability kedua; antarmuka aplikasi hanya meneruskan correlation/permintaan context yang diwajibkan kontrak tersebut.
 
-### 10. Kepemilikan acceptance integrasi
+### 10. Kepemilikan penerimaan integrasi
 
 Pengujian rollback lintas modul, konteks transaksi, concurrency, Outbox delivery, provider failure, authorization-negative, dan event redaction dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Lampiran ini hanya menunjukkan batas interaksi yang harus diuji; tidak memelihara katalog test kedua.
 
-### 11. Kepemilikan dependency dan aktivasi
+### 11. Kepemilikan ketergantungan dan aktivasi
 
 Kepemilikan modul dan arah ketergantungan ditetapkan oleh [Arsitektur Sistem](./SystemArchitecture.md). Workflow bisnis dimiliki [Aturan Bisnis](../business/BusinessRules.md); capability/status API dimiliki [Kontrak API](../api/APIContracts.md); security gate dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md); aktivasi provider/worker/environment dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); acceptance dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md). Bagian ini hanya menetapkan application port dan perilaku orkestrasi, bukan daftar readiness atau tracker implementasi kedua.
-### 12. Kepemilikan lifecycle MediaAsset
+### 12. Kepemilikan siklus hidup MediaAsset
 
 Purpose MediaAsset, upload/claim, scan, delivery, cleanup, retention, Legal Hold, Finance archive, lock order, dan lifecycle worker/Outbox ditetapkan oleh [Operasional Runtime](../runtime/RuntimeOperations.md), sedangkan constraint purpose/association/DDL dimiliki [Database Schema](../database/DatabaseSchema.md). Bagian ini tidak menggandakan API atau tahapan worker Media; domain lintas modul menggunakan typed Media application port yang dijelaskan pada [Kontrak Integrasi Antar Modul](./SystemArchitecture.md#kontrak-integrasi-antar-modul).
 
@@ -779,7 +779,7 @@ Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainMo
 6. **Pembatalan oleh operator**: pembatalan oleh NUN berbeda dari pembatalan yang diminta pelanggan dan menawarkan refund 100% dari dana diterima atau reschedule tanpa biaya, sesuai keputusan yang telah disepakati.
 7. **Outbox**: pekerjaan email/provider eksternal diantrekan secara atomik bersama state sumber dan dijalankan hanya setelah commit.
 
-### 13. Otoritas keputusan dan acceptance
+### 13. Otoritas keputusan dan penerimaan
 
 Katalog ini memetakan capability, aktor, hasil, invariant, dan acceptance minimum; katalog ini bukan sumber keputusan bisnis, backlog, atau tracker progres. Pemilik normatif keputusan dan kontrak lintas domain ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md) §17.2 — Pemilik keputusan dan kontrak lintas domain. [Model Domain](../domain/DomainModel.md) dan [Kontrak API](../api/APIContracts.md) tetap memiliki keputusan/kontrak pada domain masing-masing; [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario pengujian, acceptance, release gate, dan residual risk; `ImplementationProgress.md` memiliki satu-satunya status progres dan evidence aktual.
 
