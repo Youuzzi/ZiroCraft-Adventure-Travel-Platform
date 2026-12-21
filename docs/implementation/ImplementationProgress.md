@@ -2099,3 +2099,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit koreksi test: `2e91ebed6f8135c7f3e1e4f54ef6cf3be5bf109f`.
 - **Status validasi:** menunggu CI ulang pada exact head yang memuat fixture test terbaru.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+
+### 8.75 — Perbaikan fixture Snapshot Builder setelah CI #4168
+
+- CI #4168 (run ID `50827126002`) gagal pada dua unit test `TravelProductAdminService`; validasi database, lint, build API/web, dan typecheck telah berhasil.
+- Akar masalah adalah urutan mock `$queryRawUnsafe` yang belum mengikuti query tambahan untuk memperbarui `content_snapshot`: fixture create memiliki satu hasil berlebih, sedangkan fixture updateDraft belum menyediakan hasil terpisah untuk pembaruan snapshot dan pointer produk.
+- Menyelaraskan urutan fixture dengan transaksi aktual: create (insert product, insert revision, update snapshot, update pointer) dan updateDraft (lock product, hitung revision, insert revision, update snapshot, update pointer). Tidak ada perubahan runtime.
+- Perbaikan test: `9748c207b802f92987ac6ec8eed6e4c98d15f0ba`.
+- **Status validasi:** menunggu CI pada exact head setelah tracker diperbarui. Snapshot Builder baru terhubung pada create/updateDraft; Revision Coordinator untuk seluruh mutation path masih belum selesai.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
