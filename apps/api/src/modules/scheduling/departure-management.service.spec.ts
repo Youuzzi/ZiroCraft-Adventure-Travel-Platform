@@ -12,6 +12,35 @@ describe('DepartureManagementService', () => {
     service = new DepartureManagementService(prisma as never, audit as never);
   });
 
+  it('returns safe Departure detail with MeetingPoint mappings and aggregate capacity only', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const detail = {
+      id, departureReference: 'DEP-001', travelProductId: '22222222-2222-4222-8222-222222222222',
+      productSlug: 'trip-a', productTitle: 'Trip A', pricePackageId: null, packageName: null,
+      startsAt: new Date('2027-01-10T00:00:00.000Z'), endsAt: new Date('2027-01-11T00:00:00.000Z'),
+      bookingOpensAt: new Date('2026-12-22T00:00:00.000Z'), bookingClosesAt: new Date('2027-01-09T00:00:00.000Z'),
+      status: 'DRAFT', capacityUnit: 'PARTICIPANT', capacityTotal: 12, capacityAllocated: 4,
+      capacityAvailable: 8, updatedAt: new Date('2026-12-22T00:00:00.000Z'),
+      meetingPoints: [{ meetingPointId: '33333333-3333-4333-8333-333333333333', code: 'MP-A',
+        name: 'Meeting Point A', address: null, pricePackageId: '44444444-4444-4444-8444-444444444444',
+        itineraryVariantId: null }],
+      capacitySummary: { activeAllocationCount: 2, allocatedUnits: 4 },
+    };
+    prisma.$queryRawUnsafe.mockResolvedValueOnce([detail]);
+    await expect(service.get(id)).resolves.toEqual({ data: detail });
+    const query = String(prisma.$queryRawUnsafe.mock.calls[0]?.[0]);
+    expect(query).toContain('capacity_allocations');
+    expect(query).toContain('departure_meeting_points');
+    expect(query).not.toContain('booking_participants');
+    expect(query).not.toContain('identity_reference_ciphertext');
+  });
+
+  it('rejects invalid Departure IDs and returns not found for unknown IDs', async () => {
+    await expect(service.get('not-a-uuid')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.get('11111111-1111-4111-8111-111111111111')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.$queryRawUnsafe).toHaveBeenCalledOnce();
+  });
+
   it('returns departure schedule and derived available capacity from the query projection', async () => {
     const row = { id: 'departure-1', departureReference: 'DEP-001', productSlug: 'trip-a',
       capacityTotal: 12, capacityAllocated: 4, capacityAvailable: 8 };

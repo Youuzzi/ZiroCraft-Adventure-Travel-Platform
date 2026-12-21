@@ -2639,3 +2639,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Test mismatch capacity unit sekarang memverifikasi urutan yang benar: idempotency lock/record → baca participation type TravelProduct → reject capacity unit yang tidak cocok → tidak melakukan package/departure write, audit, atau response snapshot.
 - Hasil ini memvalidasi source dan unit/SQL test yang tersedia pada SHA tersebut. Belum ada PostgreSQL integration test yang menjalankan POST Departure melalui service/controller terhadap DB nyata; karena itu endpoint create belum dinyatakan selesai secara acceptance.
 - Status Scheduling: fondasi permission dan POST create tersedia serta CI lulus; GET detail, PUT update/optimistic concurrency, publish/availability, Departure MeetingPoint/itinerary mapping, capacity allocation, cancellation/resolution, serta API PostgreSQL integration/E2E masih terbuka.
+
+
+### 9.36 — CI #4258 berhasil dan Admin Departure detail
+
+- CI #4258 (run ID `50901387899`) **SUCCESS** pada exact head `18ac53e2a5e96b5efc52b65a9e01835bed2c758f`. Ini memvalidasi pembaruan D8 dan tracker setelah CI #4257.
+- Menambahkan `GET /admin/scheduling/departures/{id}` dengan permission `scheduling.departure.read` dan `Cache-Control: no-store`. Projection detail mencakup jadwal/status/kapasitas, mapping MeetingPoint + package + itinerary variant, serta agregat jumlah allocation ACTIVE dan unit kapasitas.
+- Query detail tidak membaca BookingParticipant atau kolom PII. Test unit memeriksa mapping/summary dan memastikan query tidak memproyeksikan data peserta atau identitas.
+- Endpoint ini belum memiliki PostgreSQL integration test/API guard E2E; statusnya implemented + unit-tested, belum diterima sebagai complete.
+- Berikutnya: PUT Departure update dengan expectedUpdatedAt, status transition allowlist, capacity reduction guard, lock Departure, dan audit. Setelah itu mapping MeetingPoint/itinerary dan public availability.

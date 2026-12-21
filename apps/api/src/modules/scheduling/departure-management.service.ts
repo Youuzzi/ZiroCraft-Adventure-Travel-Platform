@@ -25,6 +25,21 @@ type DepartureSummary = {
   updatedAt: Date;
 };
 
+type DepartureDetail = DepartureSummary & {
+  meetingPoints: Array<{
+    meetingPointId: string;
+    code: string;
+    name: string;
+    address: string | null;
+    pricePackageId: string;
+    itineraryVariantId: string | null;
+  }>;
+  capacitySummary: {
+    activeAllocationCount: number;
+    allocatedUnits: number;
+  };
+};
+
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
@@ -239,4 +254,67 @@ export class DepartureManagementService {
     );
     return { data: rows };
   }
+
+  async get(id: string): Promise<{ data: DepartureDetail }> {
+    if (!uuidPattern.test(id)) throw new BadRequestException({ code: 'SCHEDULING_DEPARTURE_ID_INVALID' });
+    const rows = await this.prisma.$queryRawUnsafe<DepartureDetail[]>(
+      `SELECT departure.id,
+              departure.departure_reference AS "departureReference",
+              departure.travel_product_id AS "travelProductId",
+              product.slug AS "productSlug",
+              COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS "productTitle",
+              departure.price_package_id AS "pricePackageId",
+              price_package.name AS "packageName",
+              departure.starts_at AS "startsAt",
+              departure.ends_at AS "endsAt",
+              departure.booking_opens_at AS "bookingOpensAt",
+              departure.booking_closes_at AS "bookingClosesAt",
+              departure.status,
+              departure.capacity_unit AS "capacityUnit",
+              departure.capacity_total AS "capacityTotal",
+              departure.capacity_allocated AS "capacityAllocated",
+              departure.capacity_total - departure.capacity_allocated AS "capacityAvailable",
+              departure.updated_at AS "updatedAt",
+              (
+                SELECT COALESCE(
+                  jsonb_agg(
+                    jsonb_build_object(
+                      'meetingPointId', meeting_point.id,
+                      'code', meeting_point.code,
+                      'name', meeting_point.name,
+                      'address', meeting_point.address,
+                      'pricePackageId', departure_meeting_point.price_package_id,
+                      'itineraryVariantId', departure_meeting_point.itinerary_variant_id
+                    ) ORDER BY meeting_point.name, meeting_point.id
+                  ),
+                  '[]'::jsonb
+                )
+                FROM departure_meeting_points departure_meeting_point
+                INNER JOIN meeting_points meeting_point
+                  ON meeting_point.id = departure_meeting_point.meeting_point_id
+                WHERE departure_meeting_point.departure_id = departure.id
+              ) AS "meetingPoints",
+              (
+                SELECT jsonb_build_object(
+                  'activeAllocationCount', COUNT(*),
+                  'allocatedUnits', COALESCE(SUM(allocation.capacity_units), 0)
+                )
+                FROM capacity_allocations allocation
+                WHERE allocation.departure_id = departure.id
+                  AND allocation.status = 'ACTIVE'
+              ) AS "capacitySummary"
+       FROM departures departure
+       INNER JOIN travel_products product ON product.id = departure.travel_product_id
+       LEFT JOIN travel_product_revisions revision
+         ON revision.id = product.published_revision_id
+        AND revision.travel_product_id = product.id
+        AND revision.publication_state = 'PUBLISHED'
+       LEFT JOIN price_packages price_package ON price_package.id = departure.price_package_id
+       WHERE departure.id = $1::uuid`,
+      id,
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
+    return { data: rows[0] };
+  }
+
 }
