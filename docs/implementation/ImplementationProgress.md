@@ -1642,7 +1642,7 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 |---|---|---|
 | Baseline `main` dan PR #177 | Isolasi branch, main tidak diubah, PR tetap Draft | ☑ Selesai; PR tetap Draft |
 | CI TravelProduct dasar | List/create/detail/update draft dan audit event pada exact head sebelumnya | ☑ Selesai; CI #4002 SUCCESS pada `27530dad...` |
-| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi + DB guard masuk; menunggu CI exact head terbaru |
+| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi masuk; CI #4030 gagal pada delimiter penutup fungsi DB guard; diperbaiki pada `2f9f724...`, menunggu CI exact head baru |
 | Preview privat full-page | Endpoint preview aman dan proyeksi yang sama dengan halaman publik | ☐ Belum selesai |
 | Snapshot builder Catalog | Bentuk snapshot dari seluruh relasi Catalog/Pricing/itinerary dalam transaksi publish | ☐ Belum selesai |
 | Media revision pinning | Validasi asset CATALOG_CONTENT/CLEAN/PUBLIC, attach ke revision, urutan dan alt/caption | ☐ Belum selesai |
@@ -1687,3 +1687,12 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Delimiter fungsi diperbaiki menjadi `$review_guard$` pada commit `6e47bfdcd96e5a587214d82207eeabd0317d2ec6`.
 - Index Prisma `TravelProductRevisionReview` diselaraskan dengan migration: urutan `travel_product_revision_id, reviewed_at DESC, id` dan nama index fisik dipetakan eksplisit pada commit `796bd37f0ccebd70397e41b3022366229316689f`.
 - CI #4028 adalah FAILURE dan tidak dihitung lulus. Menunggu CI exact head terbaru setelah perbaikan delimiter/index.
+
+
+### 8.55 Diagnosis dan perbaikan kegagalan migrasi Review — 2026-12-21
+
+- CI #4030 (run ID `50785188369`) pada PR head `11f1e9e1e44230dff99ec7d8f11a0a76ee677f02` gagal pada langkah **Apply migrations to PostgreSQL 18.7**. Validasi Prisma dan generate client berhasil; seluruh langkah sesudah migrasi dilewati karena kegagalan ini.
+- Log PostgreSQL menunjukkan `unterminated dollar-quoted string` pada fungsi `guard_travel_product_revision_review_insert()`. Pembuka fungsi sudah memakai `$review_guard$`, tetapi delimiter penutup aktual di file masih `$;`. Ini adalah kesalahan source migration; catatan §8.54 sebelumnya keliru menyatakan delimiter sudah diperbaiki sepenuhnya.
+- Migration diperbaiki dengan menutup fungsi menggunakan delimiter yang sama, yaitu `$review_guard$;`. Tidak ada perubahan aturan bisnis, skema, atau kontrak selain memperbaiki sintaks fungsi trigger yang sudah disetujui.
+- Commit perbaikan: `2f9f724f47ca681cd4c613e41b14aa0f7ec23555`.
+- CI #4030 tetap dicatat sebagai FAILURE dan tidak dihitung lulus. Validasi migrasi, seluruh assertion PostgreSQL, lint, build, typecheck, dan test harus diperiksa ulang pada exact PR head setelah perbaikan ini.
