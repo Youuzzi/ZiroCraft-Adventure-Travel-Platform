@@ -2178,3 +2178,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Commit implementasi: `c0c1a81e3aba3956b9b59395fe9d5d58dfe88977`; commit test: `664dc762cc09317d02303f81057f088de81a102c`; koreksi fixture constructor: `dcea01dbb532d1264d38944128e2357e24100c63`.
 - **Status validasi:** CI #4182 berjalan pada head sebelumnya `e12a1dff1cbad6648b04beae5e3fc2c2a86971c8`, sebelum koreksi fixture constructor. Head terbaru setelah koreksi dan pembaruan tracker akan memerlukan CI tersendiri. Belum ada klaim bahwa jalur Pricing, Itinerary, Media, atau seluruh lifecycle revision sudah terintegrasi.
 - `main` tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.83 — Koreksi assertion integrasi Revision Coordinator setelah CI #4184
+
+- CI #4184 (run ID `50856216329`) gagal hanya pada unit test `CatalogSourceService input boundaries > refreshes every dependent product revision inside the catalog source transaction`. Seluruh validasi Prisma, migrasi PostgreSQL, assertion schema/perilaku database, lint, build API/database, build web, Finance importer, backup runtime, dan typecheck berhasil.
+- Akar masalah berada pada fixture test: hasil `invokePrivate(..., 'updateSource', ...)` sudah di-`await`, sehingga Promise telah menjadi object sebelum matcher Vitest `.resolves` dipanggil. Perbaikan menghapus `await` pada pemanggilan tersebut agar matcher memeriksa Promise yang sebenarnya; perilaku runtime tidak berubah.
+- Commit koreksi test: `f1bfb7bd364834ed47e58914a330e7af9a48240c`.
+- **Status validasi:** menunggu CI pada exact head setelah koreksi test dan pembaruan tracker ini. Belum ada klaim bahwa integrasi seluruh mutation path Pricing/Itinerary/Media atau lifecycle Preview/Review/Publish telah selesai.
+- `main` tetap tidak berubah; PR #177 tetap OPEN/DRAFT.
