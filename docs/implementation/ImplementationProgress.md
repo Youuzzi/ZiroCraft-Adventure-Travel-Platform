@@ -2731,3 +2731,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI #4272 (run ID `50907219237`) **SUCCESS** pada exact head `29bf5c632cb4b8a643089f2241390b48d1860a24`.
 - PostgreSQL migration/schema assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh test workspace lulus.
 - Perubahan berikutnya pada D10/tracker tetap memerlukan CI exact-head baru.
+
+
+### 9.47 — CI #4273 sukses setelah koreksi D10 Private Trip
+
+- CI #4273 (run ID `50907808790`) **SUCCESS** pada exact head `1b3941d11a12f4e34a2884d025f012a50454bec6`.
+- PostgreSQL migration/schema assertions, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh test workspace lulus.
+- D4/D5/D8/D10 kini konsisten bahwa Private Trip katalog V1 menggunakan PricePackage + Departure package-specific MeetingPoint/itinerary mapping; PrivateTripOffer tetap legacy/deferred.
+- CI ini membuktikan perubahan source dan dokumen pada head tersebut. Commit tracker ini sendiri masih memerlukan CI exact-head.
