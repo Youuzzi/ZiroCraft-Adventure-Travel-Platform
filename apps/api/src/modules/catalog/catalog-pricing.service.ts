@@ -511,24 +511,32 @@ export class CatalogPricingService {
   async replacePackageInclusions(
     packageId: string, input: ReplacePackageInclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
   ) {
+    if (!input.expectedUpdatedAt || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
+    }
     const items = this.normalizePackageInclusionItems(input.items);
     this.assertIdempotencyKey(key);
     const scope = `pricing.package.inclusions.replace:${packageId}:${actor}`;
-    const requestHash = this.hash({ items });
+    const requestHash = this.hash({ expectedUpdatedAt: input.expectedUpdatedAt, items });
     const reference = randomUUID();
     return this.prisma.$transaction(async tx => {
       const executor = tx as unknown as PricingExecutor;
       if (await this.consumeIdempotency(executor, scope, key, requestHash, reference)) {
         return this.loadSnapshot(executor, scope, key);
       }
-      const pkg = await this.requirePackage(executor, packageId, true);
       const parent = await tx.$queryRawUnsafe<Array<{ id: string; updated_at: string }>>(
         `UPDATE price_packages SET updated_at = clock_timestamp()
-         WHERE id = $1::uuid
+         WHERE id = $1::uuid AND updated_at = $2::timestamptz
          RETURNING id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-        pkg.id,
+        packageId, input.expectedUpdatedAt,
       );
-      if (!parent[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
+      if (!parent[0]) {
+        const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT id FROM price_packages WHERE id = $1::uuid', packageId,
+        );
+        if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
       await tx.$executeRawUnsafe('DELETE FROM package_inclusions WHERE price_package_id = $1::uuid', packageId);
       const persisted: PackageInclusionRow[] = [];
       for (const item of items) {
