@@ -2045,3 +2045,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - CI #4154 pada commit `f420a4e77710436309dd5959b4526c3ff13937a5` dibatalkan setelah head branch bergerak ke `15001f2ea6e146ef5d46ed359d31c7d4966cfc03`. Hasil tersebut tidak dapat dipakai sebagai validasi final.
 - Commit tracker ini menjadi pemicu CI berikutnya setelah batch perubahan dikonsolidasikan. Hasil hanya akan dinyatakan valid setelah run pada exact head ini selesai dan seluruh job wajib berhasil.
 - `main` tetap tidak berubah. Tidak ada perubahan aturan bisnis atau scope V1.
+
+### 8.69 — Perbaikan assertion unit test worker email Identity setelah CI #4156
+
+- CI #4156 (run ID `50822534868`) selesai dengan status **FAILURE** pada commit `6ee2ea1a0765bb841801d503e78c71ca9793d150`. Seluruh tahap persiapan PostgreSQL, validasi/generasi Prisma, migration, assertion database, lint, build web, backup runtime, dan typecheck berhasil.
+- Satu-satunya kegagalan adalah unit test `identity-email-delivery.worker.spec.ts`, pada skenario rollback ketika baris notification delivery bukan lagi `PROCESSING`. Test mengasumsikan nilai status retry tertanam sebagai literal SQL, padahal Prisma mengirimnya sebagai parameter tagged-template.
+- Memperbaiki test agar memeriksa fragmen query `UPDATE outbox_messages SET status =` dan nilai parameter terikat `RETRY_WAIT` secara terpisah. Tidak mengubah perilaku worker/runtime.
+- Commit perbaikan test: `3aae9e4d1907794dc5e47ab1337f9d6cedde8fdc`.
+- **Status validasi:** perbaikan assertion sudah masuk branch; menunggu CI baru pada exact head yang mencakup perubahan test dan tracker. Belum dinyatakan lulus sampai seluruh job selesai.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
