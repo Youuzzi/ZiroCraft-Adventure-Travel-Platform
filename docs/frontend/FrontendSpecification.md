@@ -182,7 +182,7 @@ Alur dan endpoint pada subbagian ini adalah kontrak integrasi Team Directory. Re
 - Media dipilih dari CMS Media Library yang scope-nya `CMS_CONTENT`; hanya aset berstatus CLEAN dapat dihubungkan. Asset PRIVATE dapat tetap pada draft, tetapi publish memerlukan PUBLIC. Tampilkan status dan validasi dari server; jangan menerima kunci penyimpanan/URL dari user.
 - `roleLabel`, statistik, kredensials, alt text, caption, dan urutan galeri adalah konten editorial yang ditinjau Admin; UI tidak menyatakan kredensials terverifikasi oleh platform.
 
-### 6.3 Consumer behavior dan transfer media
+### 6.3 Perilaku konsumen dan pemindahan media
 
 - Route, DTO, permission, response envelope, dan error mengikuti bagian CMS/Catalog pada [Kontrak API](../api/APIContracts.md); frontend tidak membuat endpoint atau menebak bentuk response.
 - Harga, paket, Meeting Point, Add-on, inclusion, dan itinerary pada rincian produk publik harus dirender dari snapshot TravelProductRevision yang telah diterbitkan. Perubahan source Admin tidak boleh muncul sebelum revision baru dipublikasikan; frontend tidak boleh menggabungkan published content dengan harga mutable dari endpoint Admin.
@@ -332,7 +332,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Tampilkan hasil hanya setelah server mengonfirmasi. Tangani 401, 403, 409, 422, dan 429 sesuai error envelope standar tanpa menampilkan stack trace/provider detail.
 - Setelah password change/reset atau revoke session, jangan menganggap session lama masih berlaku. Bersihkan state UI lokal dan minta login kembali bila response menyatakan session saat ini dicabut.
 
-### 11.3 Login, MFA, dan session
+### 11.3 Login, MFA, dan sesi
 
 #### 11.3.1 Login
 
@@ -359,9 +359,9 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 - Rotation dilakukan oleh current user melalui `POST /api/v1/auth/mfa/recovery/rotate`; UI meminta fresh TOTP step-up pada session yang sama, menampilkan set baru hanya sekali setelah server sukses, dan memperingatkan bahwa semua recovery code lama yang belum dipakai langsung tidak berlaku. Tidak ada target user ID atau aksi Admin untuk merotasi recovery code orang lain.
 - Aksi yang memerlukan fresh TOTP step-up meminta kode melalui `POST /api/v1/auth/mfa/step-up` pada session yang sama. Step-up tidak boleh disubstitusi oleh flag frontend atau autentikasi ulang yang tidak sesuai kontrak.
 
-### 11.4 Password recovery dan change
+### 11.4 Pemulihan dan perubahan kata sandi
 
-#### 11.4.1 Self-service reset
+#### 11.4.1 Pengaturan ulang mandiri
 
 1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/permintaan`.
 2. Selalu tampilkan pesan generik yang sama, terlepas dari apakah akun ditemukan, aktif, atau memenuhi syarat. Jangan mengungkap keberadaan akun.
@@ -373,7 +373,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 
 Token delivery dan handoff peramban harus memakai mekanisme secure delivery yang ditetapkan backend; jangan membuat pola URL/token alternatif di frontend.
 
-#### 11.4.2 Change own password — TARGET
+#### 11.4.2 Mengubah kata sandi sendiri — TARGET
 
 Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). UI hanya boleh mengaktifkan alur ini setelah endpoint, otorisasi, audit, dan kriteria penerimaan peramban terkait memenuhi kontraknya.
 
@@ -382,7 +382,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 - Bila MFA aktif, minta fresh TOTP step-up dari session yang sama.
 - Setelah berhasil, seluruh session user dicabut dan cookie saat ini dibersihkan; UI kembali ke halaman login.
 
-### 11.5 Staff directory dan invitation
+### 11.5 Direktori staf dan undangan
 
 #### 11.5.1 Staff directory
 
@@ -391,7 +391,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 - Jangan menampilkan password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau detail kredensial.
 - Status yang ditampilkan mengikuti enum siklus hidup: `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`.
 
-#### 11.5.2 Create, resend, dan revoke invitation
+#### 11.5.2 Membuat, mengirim ulang, dan mencabut undangan
 
 - Create: `POST /api/v1/admin/users/invitations` dengan `email`, optional `displayName`, `reason`, dan Idempotency-Key.
 - Resend: `POST /api/v1/admin/users/{userId}/invitations/resend` dengan `reason` dan Idempotency-Key.
@@ -401,7 +401,7 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 - Resend menggugurkan invitation outstanding sebelumnya. UI harus menampilkan hasil token/delivery secara aman tanpa pernah menampilkan token plaintext kepada Admin.
 - Invitation kriteria penerimaan: penerima mengirim token dan password ke `POST /api/v1/auth/invitations/accept`. Token single-use, expiry-bound, dan email-bound. Sukses mengaktifkan User setelah password setup dan verifikasi email dalam transaksi server.
 
-### 11.6 Staff siklus hidup dan session revocation
+### 11.6 Siklus hidup staf dan pencabutan sesi
 
 Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up dari session actor yang sama, permission, scope, dan konfirmasi UI yang jelas.
 
@@ -417,7 +417,7 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - Setelah mutasi sukses, refresh staff record dan permission-aware view dari server.
 - UI tidak boleh menjanjikan pemulihan session, cookie, MFA challenge, atau device lama setelah reactivation.
 
-### 11.7 RBAC grant/revoke
+### 11.7 Pemberian/pencabutan RBAC
 
 - Baca katalog melalui `GET /api/v1/admin/roles` dan grant aktif melalui `GET /api/v1/admin/users/{userId}/roles`.
 - Grant/revoke memakai endpoint `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` dan `/revoke`.
@@ -425,7 +425,7 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - UI tidak boleh menyediakan editor role catalog atau role-permission mapping. Keduanya deployment-managed.
 - Setelah revoke, refresh effective permission dan tampilkan perubahan berdasarkan respons server; backend wajib membuat revoke efektif pada permintaan berikutnya.
 
-### 11.8 Owner bootstrap dan recovery privileged terakhir
+### 11.8 Bootstrap Owner dan pemulihan akses istimewa terakhir
 
 - First Owner tidak dibuat dari UI publik, Admin Dashboard, atau generic invitation form. Bootstrap dilakukan melalui deployment command ZiroCraft tanpa HTTP endpoint.
 - Setelah invitation diterima, Owner hanya dapat mengakses enrollment/verifikasi MFA dan session/logout sampai TOTP terverifikasi; privileged access tetap ditolak sebelum MFA aktif.
@@ -484,7 +484,7 @@ Finance adalah modul peer di dalam Admin Dashboard, bukan submenu CMS dan bukan 
 
 Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
 
-### 13.2 Sitemap website publik
+### 13.2 Sitemap situs web publik
 
 | URL | Halaman | Sumber data |
 |---|---|---|
