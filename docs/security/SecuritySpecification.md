@@ -126,7 +126,7 @@ Kontrak `POST /auth/mfa/recovery/rotate` dibatasi pada sesi pengguna sendiri yan
 
 - Endpoint: POST /auth/mfa/step-up.
 - Request berisi TOTP code; response tidak mengembalikan secret.
-- Successful step-up menyimpan mfa_verified_at dan mfa_method pada session yang sedang digunakan.
+- Step-up yang berhasil menyimpan `mfa_verified_at` dan `mfa_method` pada sesi yang sedang digunakan.
 - RequireStepUp(maxAgeSeconds) + StepUpGuard melindungi operasi sensitif.
 - Default masa berlaku verifikasi: 300 detik; nilainya harus dibatasi dan tidak boleh dikirim bebas oleh klien.
 - Step-up masa berlaku verifikasi harus berasal dari sesi aktif yang sama; verifikasi MFA pada session lain tidak boleh memenuhi guard.
@@ -203,14 +203,14 @@ V1 recommendation: PostgreSQL-backed atomic rate-limit buckets (atau adapter dur
 - Limit per account dan per IP; jangan hanya per IP atau hanya per email.
 - Kegagalan pembatasan laju permintaan atau gangguan basis data harus ditangani dengan kebijakan penolakan yang jelas dan aman untuk setiap endpoint; endpoint autentikasi yang rawan disalahgunakan tidak boleh diam-diam berjalan tanpa batas.
 
-Required actions:
+Tindakan yang diwajibkan:
 - Login password.
 - TOTP challenge login.
 - Kode pemulihan login.
 - MFA enrollment verification.
 - Step-up.
 - Kode pemulihan rotation/reset.
-- Public Booking anti-abuse (melalui public abuse kebijakan yang terpisah); PrivateTripRequest API tidak aktif pada V1.
+- Perlindungan penyalahgunaan Booking publik (melalui kebijakan penyalahgunaan publik yang terpisah); API PrivateTripRequest tidak aktif pada V1.
 
 Threshold configurable melalui `RATE_LIMIT_WINDOW_SECONDS` (bawaan 300; batas 60–3600), `RATE_LIMIT_MAX_ATTEMPTS` (bawaan 5; batas 2–50), dan `RATE_LIMIT_BLOCK_SECONDS` (bawaan 300; batas 60–3600). Baseline menghitung semua request per action/account dan per IP, bukan hanya kegagalan; 5 request dalam 5 menit memicu block 5 menit. Tuning deployment harus mempertimbangkan risiko abuse dan legitimate repeated requests. Tidak ada permanent account lockout.
 
@@ -226,7 +226,7 @@ Implementasi encryption envelope yang merged ke main menggunakan -GCM:
 - `MFA_ENCRYPTION_KEY_V1` dan `MFA_ENCRYPTION_KEY_V2` berupa base64 yang masing-masing decode tepat 32 bytes.
 - `MFA_ENCRYPTION_ACTIVE_KEY_VERSION` menentukan versi writer; reader mendukung V1 dan V2 selama key terkait tersedia.
 
-Deployment contract:
+Kontrak pemasangan:
 1. Key dibuat dengan pembangkit acak yang aman secara kriptografis di pengelola secret/lingkungan pemasangan yang aman.
 2. Real key tidak boleh masuk Git, .env.example, image layer, log atau CI artifacts.
 3. API startup/readiness gagal untuk konfigurasi key yang invalid ketika MFA feature diaktifkan; tidak ada plaintext fallback.
@@ -271,7 +271,7 @@ Untuk RBAC, event grant/revoke harus mengidentifikasi target User sebagai subjec
 - `IdempotencyRecord.response_snapshot` hanya boleh menyimpan response DTO daftar izined yang dibutuhkan untuk replay; jangan menyimpan raw request, credential, token, PII sensitif, evidence, storage locator, atau data yang tidak dikirim pada response operasi.
 - Audit read memerlukan `audit.read`, filter daftar izin, pagination terbatas, dan response tersanitasi. AuditEvent tidak boleh dapat diubah melalui endpoint audit read.
 
-Security events minimum:
+Peristiwa keamanan minimum:
 - AUTH_LOGIN success/denied.
 - AUTH_LOGOUT.
 - MFA_ENROLLMENT_STARTED/CONFIRMED/REVOKED.
