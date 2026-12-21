@@ -1932,3 +1932,19 @@ Audit belum selesai. Tabel dan uraian yang masih bercampur bahasa di D4–D10 se
 - Tautan kedua diperbaiki menjadi Model Domain agar urutan rujukan mencakup sumber aturan bisnis, identitas, API, skema fisik, dan model domain tanpa duplikasi.
 - Perubahan hanya memperbaiki rujukan silang; tidak mengubah kontrak atau perilaku sistem.
 - CI #4132 berhasil pada head sebelum pembaruan catatan ini. CI untuk perubahan dokumentasi terbaru harus diperiksa pada exact head setelah commit tracker.
+
+### 8.60 — Kontrak konsistensi revision TravelProduct disetujui dan diselaraskan
+
+**Keputusan Owner (2026-12-21):** setiap mutasi data sumber yang memengaruhi halaman/penawaran publik TravelProduct wajib membuat TravelProductRevision DRAFT baru dalam transaksi database yang sama. Perubahan sumber bersama MeetingPoint/AddOn harus membuat revision untuk seluruh produk terdampak secara atomik. Revision lama tidak diedit; Review hanya berlaku untuk revision ID yang sama; Publish hanya menerima current draft terbaru yang telah direview. Status scan/delivery media dan availability Departure tetap menjadi gate terpisah, bukan pemicu revision konten otomatis.
+
+**Dokumentasi kanonis diperbarui pada branch PR #177:**
+- D1 ProductRequirements.md: cakupan data sumber dan pengecualian lifecycle asset operasional.
+- D2 BusinessRules.md: aturan transaksi atomik, dampak master bersama, rollback, invalidasi Review.
+- D3 DomainModel.md: batas konsistensi aggregate TravelProduct dan urutan lock multi-produk.
+- D4 DatabaseSchema.md: source tables tetap sebagai model editing; revision snapshot sebagai sumber publik; tanpa versioning per tabel.
+- D5 APIContracts.md: transaction boundary, response revision IDs untuk produk terdampak, Preview/Review/Publish.
+- D6 SystemArchitecture.md: coordinator/snapshot builder dimiliki Catalog dan public/draft read boundary.
+- D7 FrontendSpecification.md: UI memperbarui revision ID dan mengharuskan Preview/Review ulang.
+- D10 TestingAndRelease.md: atomicity, rollback, multi-product, concurrency, idempotency, invalidation, dan isolation acceptance.
+
+**Batas status:** perubahan ini baru menyelaraskan kontrak dan acceptance criteria. Runtime belum boleh dinyatakan selesai: audit implementasi berikutnya harus memetakan seluruh mutation path Catalog/Pricing/Itinerary/Media, membangun satu snapshot builder transaksional, menghubungkan seluruh mutation path ke coordinator, serta menambah pengujian PostgreSQL untuk rollback dan concurrency. Jangan menandai lifecycle siap publish sampai Preview/Publish/Unpublish, revision media pinning, dan seluruh mutation path lulus CI pada SHA persis.
