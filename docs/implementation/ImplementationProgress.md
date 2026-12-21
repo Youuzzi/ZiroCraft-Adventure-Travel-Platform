@@ -2454,3 +2454,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbaiki fixture dengan `code: 'A' as const`; tidak mengubah perilaku runtime maupun kontrak API.
 - Test workspace belum dijalankan pada CI #4226 karena typecheck gagal lebih dahulu. Validasi ulang exact head setelah koreksi masih menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.19 — Koreksi struktur PostgreSQL integration test setelah CI #4228
+
+- CI #4228 (run ID `50880842813`) berhasil pada seluruh tahap migrasi/assertion PostgreSQL, lint, build API/database, build web, Finance importer, encrypted backup runtime, dan typecheck seluruh workspace.
+- Test workspace gagal karena blok test concurrency pada `travel-product-revision.coordinator.postgres.integration.spec.ts` belum ditutup sebelum deklarasi test idempotency Pricing. Vitest kemudian mendeteksi deklarasi test bersarang dan menolak pengumpulan test.
+- Menutup test concurrency dengan `});` sebelum test idempotency Pricing; tidak ada perubahan runtime atau assertion bisnis.
+- Koreksi dikomit pada `c70d629df02c37d467d898a655e0e792333da26d`. Validasi CI pada exact head koreksi masih menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
