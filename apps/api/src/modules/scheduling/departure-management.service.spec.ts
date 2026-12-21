@@ -68,7 +68,18 @@ describe('DepartureManagementService', () => {
     expect(tx.$executeRawUnsafe).toHaveBeenCalledOnce();
   });
 
-  it('rejects an OPEN_TRIP Departure with GROUP capacity before opening a transaction', async () => {
+  it('rejects an OPEN_TRIP Departure with GROUP capacity after reading the authoritative product type', async () => {
+    const tx = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ acquired: 1 }])
+        .mockResolvedValueOnce([{ id: 'idem-1' }])
+        .mockResolvedValueOnce([{
+          id: '11111111-1111-4111-8111-111111111111',
+          participationType: 'OPEN_TRIP', slug: 'trip-a', productTitle: 'Trip A',
+        }]),
+      $executeRawUnsafe: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (work: (value: typeof tx) => unknown) => work(tx));
     await expect(service.create({
       travelProductId: '11111111-1111-4111-8111-111111111111',
       startsAt: '2027-01-10T00:00:00.000Z', endsAt: '2027-01-11T00:00:00.000Z',
@@ -77,7 +88,9 @@ describe('DepartureManagementService', () => {
     }, 'departure-create-2', '33333333-3333-4333-8333-333333333333', {
       requestId: 'request-2',
     })).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(3);
+    expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
   });
 
   it('rejects a package that does not belong to the selected TravelProduct', async () => {

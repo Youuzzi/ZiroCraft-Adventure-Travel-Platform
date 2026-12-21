@@ -2622,3 +2622,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Akar masalah adalah test CMS/Media yang belum diperbarui setelah migration Scheduling memberi grant granular kepada OWNER/ADMIN. Ini bukan kegagalan migrasi atau runtime Scheduling.
 - Assertion diperbaiki agar tetap menolak permission Scheduling yang belum disetujui, tetapi mengizinkan tepat lima permission yang tercatat pada D8: `read`, `create`, `update`, `meeting_point.manage`, dan `cancel`. D8 §3.1 diperbarui untuk merekam pengecualian eksplisit OWNER/ADMIN dan kontrol step-up pada pembatalan.
 - Tidak ada perubahan terhadap migration atau runtime pada koreksi ini. CI ulang wajib memvalidasi ulang assertion RBAC dan seluruh test pada exact head baru.
+
+
+### 9.34 — Koreksi unit test validasi capacity unit Departure
+
+- CI #4256 (run ID `50900181079`) berhasil melewati migrasi PostgreSQL 18.7, seluruh SQL assertions termasuk CMS/Media dan Scheduling role grants, lint, build API/database, build web, Finance reconciliation importer, encrypted backup runtime, serta typecheck.
+- Satu unit test gagal karena mengharapkan mismatch capacity unit ditolak sebelum transaksi dibuka. Implementasi harus membaca `participation_type` dari TravelProduct di dalam transaksi agar keputusan capacity unit memakai sumber data otoritatif dan konsisten terhadap perubahan bersamaan.
+- Test diperbaiki dengan mock transaksi yang mengembalikan OPEN_TRIP, lalu memverifikasi GROUP ditolak setelah pembacaan produk dan sebelum package/departure write, audit, atau snapshot idempotency. Runtime tidak diubah.
+- CI ulang pada exact head setelah koreksi masih wajib; belum boleh menyatakan batch create Departure lulus penuh.
