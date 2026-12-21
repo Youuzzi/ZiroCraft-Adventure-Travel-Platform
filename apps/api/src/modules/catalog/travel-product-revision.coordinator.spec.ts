@@ -8,7 +8,7 @@ const revisionA = '44444444-4444-4444-8444-444444444444';
 const ctx = { requestId: 'req-1', sourceIp: null, userAgent: null };
 
 function setup() {
-  const tx = { $queryRawUnsafe: vi.fn(), $executeRawUnsafe: vi.fn() };
+  const tx = { $queryRawUnsafe: vi.fn(), $executeRawUnsafe: vi.fn(), $executeRaw: vi.fn() };
   const builder = { build: vi.fn(async () => ({ schemaVersion: 1 })) };
   const registry = { validateDraft: vi.fn(value => value) };
   const audit = { record: vi.fn(async () => undefined) };
