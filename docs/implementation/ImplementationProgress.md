@@ -2517,3 +2517,13 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Akar kegagalan #4239 telah dikoreksi pada commit kode `e45c0de20d68a937d99988e377a28cedf7236428`; tidak ada perubahan constraint atau perilaku runtime untuk memperbaiki cleanup test.
 - CI ini memvalidasi exact head tersebut. Pembaruan tracker ini akan menghasilkan head baru dan memerlukan CI berikutnya untuk memvalidasi exact head terbaru.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Pematangan modul V1 berlanjut sesuai daftar pekerjaan yang masih terbuka.
+
+
+### 9.26 — Penguatan PostgreSQL integration gate media publik TravelProduct
+
+- Setelah CI #4241 sukses pada exact head sebelumnya, menambahkan PostgreSQL integration test end-to-end pada service Publish yang memakai database nyata, revision media association, dan Review evidence.
+- Test membuktikan Publish menolak media revision yang masih PENDING_SCAN, derivative yang tidak cocok dengan source object version, derivative yang belum lengkap, visibility PRIVATE, public-delivery latch aktif, serta storage deletion reservation aktif.
+- Setelah scan provenance lengkap, kedua safe variants terikat pada object version/checksum sumber yang tepat, visibility PUBLIC, latch kosong, dan deletion lifecycle kosong, Publish berhasil untuk revision yang sama.
+- Fixture menggunakan media asset dan variant khusus test; cleanup menghapus association, variants, dan asset sebelum menghapus revision. Tidak mengubah runtime service, constraint, atau keputusan Owner.
+- Commit test + tracker dilakukan sebagai satu commit atomik; CI #4242 pada head sebelumnya dapat dibatalkan oleh pembaruan ini. Validasi PostgreSQL integration, typecheck, dan seluruh `rush test` pada head baru menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

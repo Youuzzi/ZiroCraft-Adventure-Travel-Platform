@@ -18,6 +18,7 @@ const revisionIds = new Map<string, string>(productIds.map(id => [id, randomUUID
 const pricingKey = 'revision-integration-package-' + userId;
 const pricingScope = 'pricing.package.create:' + productA + ':' + userId;
 const lifecycleProductIds: string[] = [];
+const lifecycleMediaAssetIds: string[] = [];
 const context = () => ({
   requestId: randomUUID(),
   sourceIp: '127.0.0.1',
@@ -124,6 +125,16 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='TRAVEL_PRODUCT' AND entity_id = ANY(${lifecycleProductIds}::uuid[])`;
           await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='TRAVEL_PRODUCT_REVISION' AND entity_id IN (SELECT id FROM travel_product_revisions WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[]))`;
           await tx.$executeRaw`DELETE FROM travel_product_revision_reviews WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])`;
+          if (lifecycleMediaAssetIds.length) {
+            await tx.$executeRaw`DELETE FROM travel_product_revision_media
+              WHERE media_asset_id = ANY(${lifecycleMediaAssetIds}::uuid[])
+                 OR travel_product_revision_id IN (
+                   SELECT id FROM travel_product_revisions
+                   WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])
+                 )`;
+            await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id = ANY(${lifecycleMediaAssetIds}::uuid[])`;
+            await tx.$executeRaw`DELETE FROM media_assets WHERE id = ANY(${lifecycleMediaAssetIds}::uuid[])`;
+          }
           await tx.$executeRaw`DELETE FROM idempotency_records WHERE scope LIKE 'catalog.travel_product.%' AND scope LIKE ${'%' + userId + '%'}`;
           await tx.$executeRaw`UPDATE travel_products SET status='DRAFT',current_draft_revision_id=NULL,published_revision_id=NULL WHERE id = ANY(${lifecycleProductIds}::uuid[])`;
           await tx.$executeRaw`DELETE FROM travel_product_revisions WHERE travel_product_id = ANY(${lifecycleProductIds}::uuid[])`;
@@ -268,6 +279,120 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       status: 'PUBLISHED', current_draft_revision_id: null, published_revision_id: revisionId,
       publication_state: 'PUBLISHED', review_count: 1,
     }]);
+  });
+
+  it('blocks publication until revision-pinned catalog media is clean, public, unblocked and fully version-matched', async () => {
+    const registry = new TravelProductSnapshotRegistry();
+    const audit = new AuditService();
+    const admin = new TravelProductAdminService(db, audit, registry, new TravelProductSnapshotBuilder(registry));
+    const created = await admin.create({
+      slug: 'revision-media-gate-' + userId,
+      participationType: 'OPEN_TRIP',
+      contentSnapshot: editorial('Media publication gate'),
+    }, userId, 'media-gate-create-' + userId, context()) as {
+      id: string; currentDraftRevision: { id: string };
+    };
+    lifecycleProductIds.push(created.id);
+    const revisionId = created.currentDraftRevision.id;
+    const mediaAssetId = randomUUID();
+    lifecycleMediaAssetIds.push(mediaAssetId);
+    const sourceVersion = 'catalog-source-' + mediaAssetId;
+    const sourceChecksum = 'a'.repeat(64);
+
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        INSERT INTO media_assets (
+          id, storage_key, original_filename, mime_type, size_bytes, checksum,
+          purpose, visibility, scan_status, storage_object_version
+        ) VALUES (
+          ${mediaAssetId}::uuid, ${'private/quarantine/catalog_content/' + mediaAssetId},
+          'revision-media-gate.jpg', 'image/jpeg', 2048, ${sourceChecksum},
+          'CATALOG_CONTENT', 'PUBLIC', 'PENDING_SCAN', ${sourceVersion}
+        )
+      `;
+      await tx.$executeRaw`
+        INSERT INTO travel_product_revision_media (
+          travel_product_revision_id, media_asset_id, usage_role, sort_order
+        ) VALUES (${revisionId}::uuid, ${mediaAssetId}::uuid, 'COVER', 0)
+      `;
+    });
+
+    await admin.review(
+      created.id, revisionId, userId, 'media-gate-review-' + userId, context(),
+    );
+    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        UPDATE media_assets
+        SET scan_status='CLEAN', scanned_at=clock_timestamp(),
+            scan_engine='catalog-media-gate-test', scan_engine_version='1.0.0',
+            scan_result_code='NO_THREATS'
+        WHERE id=${mediaAssetId}::uuid
+      `;
+      await tx.$executeRaw`
+        INSERT INTO media_asset_variants (
+          media_asset_id, profile, source_object_version, source_checksum,
+          storage_key, storage_object_version, mime_type, size_bytes, checksum, width, height
+        ) VALUES
+          (${mediaAssetId}::uuid, 'PUBLIC_THUMBNAIL', ${sourceVersion}, ${sourceChecksum},
+           ${'private/derived/' + mediaAssetId + '/thumbnail'}, 'thumbnail-version',
+           'image/jpeg', 12000, ${'b'.repeat(64)}, 480, 320),
+          (${mediaAssetId}::uuid, 'PUBLIC_DISPLAY', ${'stale-' + sourceVersion}, ${sourceChecksum},
+           ${'private/derived/' + mediaAssetId + '/display'}, 'display-version',
+           'image/jpeg', 48000, ${'c'.repeat(64)}, 1200, 800)
+      `;
+    });
+    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        UPDATE media_asset_variants SET source_object_version=${sourceVersion}
+        WHERE media_asset_id=${mediaAssetId}::uuid AND profile='PUBLIC_DISPLAY'
+      `;
+    });
+    await db.$executeRaw`UPDATE media_assets SET visibility='PRIVATE' WHERE id=${mediaAssetId}::uuid`;
+    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        UPDATE media_assets SET visibility='PUBLIC',
+          public_delivery_blocked_at=clock_timestamp()
+        WHERE id=${mediaAssetId}::uuid
+      `;
+    });
+    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        UPDATE media_assets SET public_delivery_blocked_at=NULL,
+          storage_delete_reserved_at=clock_timestamp()
+        WHERE id=${mediaAssetId}::uuid
+      `;
+    });
+    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
+      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`
+        UPDATE media_assets SET storage_delete_reserved_at=NULL
+        WHERE id=${mediaAssetId}::uuid
+      `;
+    });
+    const published = await admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context());
+    expect(published).toMatchObject({
+      productId: created.id, revisionId, status: 'PUBLISHED', republished: false,
+    });
   });
 
   it('invalidates prior Review evidence when a new draft revision is saved', async () => {
