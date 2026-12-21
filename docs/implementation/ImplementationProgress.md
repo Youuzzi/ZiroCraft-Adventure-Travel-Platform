@@ -2462,3 +2462,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menutup test concurrency dengan `});` sebelum test idempotency Pricing; tidak ada perubahan runtime atau assertion bisnis.
 - Koreksi dikomit pada `c70d629df02c37d467d898a655e0e792333da26d`. Validasi CI pada exact head koreksi masih menunggu.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.20 — Koreksi penutup berlebih pada PostgreSQL integration test setelah CI #4230
+
+- CI #4229 (run ID `50882175164`) berstatus `cancelled` dan hanya menjalankan setup; tidak menghasilkan validasi test.
+- CI #4230 (run ID `50882197536`) menjalankan migrasi PostgreSQL dan seluruh assertion database hingga selesai, tetapi gagal pada `rush lint`.
+- ESLint melaporkan parsing error pada baris 257 file `travel-product-revision.coordinator.postgres.integration.spec.ts`: terdapat satu penutup `});` berlebih setelah test idempotency Pricing. Penutupan test concurrency yang ditambahkan sebelumnya sudah benar; penutup berlebih berada di akhir blok `describe`.
+- Menghapus hanya penutup berlebih tersebut. Perubahan dikomit pada `1a47259719a1b1437b84c49a5da21daf711450fe`; validasi CI exact head setelah koreksi masih menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
