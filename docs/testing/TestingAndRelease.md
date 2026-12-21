@@ -90,10 +90,10 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 
 ### 4.3 Kontak publik dan tautan sosial SiteConfiguration
 
-- publish konfigurasi valid; WhatsApp E.164, email normalized, Instagram/TikTok HTTPS URL pada host allowlist tampil hanya dari `/public/site` published snapshot.
+- publikasi konfigurasi valid; WhatsApp E.164, email ternormalisasi, dan URL HTTPS Instagram/TikTok pada host daftar izin hanya tampil dari snapshot `/public/site` yang telah diterbitkan.
 - URL sosial non-HTTPS, URL dengan credential, host tidak sesuai, URL malformed, atau format kontak tidak valid ditolak; revisi yang telah diterbitkan lama tetap aktif.
 - perubahan draft contact/social tanpa publish tidak mengubah `/public/site` atau Team CTA.
-- publish atau penghapusan kanal memperbarui respons publik atomik; pembacaan publik pada lingkungan lokal menggunakan published snapshot PostgreSQL + `no-store`, mode penyedia/cache membatalkan cache Team CTA; tidak ada fallback ke kontak pribadi/staf.
+- publikasi atau penghapusan kanal memperbarui respons publik secara atomik; pembacaan publik pada lingkungan lokal menggunakan snapshot PostgreSQL yang telah diterbitkan + `no-store`, sedangkan mode penyedia/cache membatalkan cache CTA Tim; tidak ada fallback ke kontak pribadi/staf.
 
 ### 4.4 Legal Hold dan retensi data
 
@@ -421,7 +421,7 @@ Endpoint publik harus diuji agar tidak memberikan akses ke draf/pratinjau, PII p
 - Product Workspace mengelompokkan informasi produk, paket, perjalanan, media, dan publikasi tanpa form tunggal yang terlalu panjang; navigasi bagian, progressive disclosure, draft/preview/publish, loading/error/conflict, dan perilaku Admin yang responsif diuji. UI tidak menyediakan page builder atau kontrol layout/warna/typography website.
 - Tombol `Review` membuka pratinjau halaman penuh yang dapat digulir dari revision draft produk tersimpan paling baru, menggunakan komponen/layout/presentasi detail produk publik yang sama; Owner/Admin dapat membaca seluruh konten, paket, media, itinerary, dan bagian lain sebelum publish. Review bukan checklist/laporan dan tidak mengubah atau memublikasikan draft.
 - Review tetap privat dan tidak dapat diakses melalui endpoint publik, URL publik, CDN, atau public/query cache; peserta hanya menerima revisi yang telah diterbitkan. Kembali dari Review ke Workspace tidak menghilangkan draft.
-- Review mengikuti viewport aktual tanpa toggle Desktop/Mobile. Browser acceptance mencakup desktop dan mobile; mobile memakai pola navigasi/header khusus mobile yang disepakati (native-app-like, flat, tanpa hamburger/drawer), bukan navbar desktop yang diperkecil.
+- Review mengikuti viewport aktual tanpa pemilih Desktop/Mobile. Pengujian penerimaan peramban mencakup desktop dan mobile; mobile memakai pola navigasi/Header khusus mobile yang disepakati (native-app-like, flat, tanpa hamburger/drawer), bukan navbar desktop yang diperkecil.
 - Perubahan draft setelah Review membatalkan review untuk revision sebelumnya. Publish hanya menerbitkan revision terbaru yang telah direview, dengan validasi server dan permission/step-up tetap dijalankan; unsaved changes tidak boleh dianggap sudah direview.
 
 ### Itinerary Katalog
@@ -704,8 +704,8 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - **no provider-event disclosure:** provider event/idempotency metadata yang dibaca Admin disanitasi; internal payload/signature/secret tidak pernah diekspos.
 - Cancellation request tidak otomatis cancel/release/refund.
 - Operator cancellation menyediakan pilihan 100% refund dana diterima atau no-cost reschedule.
-- Refund PAID hanya setelah satu RefundPayout sukses dengan amount tepat sama dengan approved_amount serta proof/reference terpenuhi; payout kedua untuk Refund yang sama ditolak.
-- Failed payout tidak dihitung sebagai uang keluar.
+- Refund berstatus PAID hanya setelah satu RefundPayout berhasil dengan nominal tepat sama dengan approved_amount serta bukti/referensi terpenuhi; pencairan kedua untuk Refund yang sama ditolak.
+- Pencairan yang gagal tidak dihitung sebagai uang keluar.
 - Nilai Refund yang disetujui boleh parsial terhadap paid-share peserta sesuai policy snapshot. Namun satu Refund wajib dibayar melalui tepat satu payout sukses dengan nominal sama dengan `approved_amount`; payout parsial terhadap `approved_amount` dan payout sukses kedua untuk Refund yang sama dilarang. Retry hanya membuat `RefundPayoutAttempt` baru; attempt gagal bukan fakta uang keluar. Target schema menegakkan UNIQUE (`refund_id`) pada `refund_payouts`.
 - Expiry/reschedule/worker retry idempotent; policy refund final H-14/H-7/H-0 wajib diuji terhadap snapshot Booking.
 
@@ -1196,7 +1196,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 
 ### Kriteria penerimaan CLI pencadangan runtime
 
-Acceptance CLI `backup:runtime create/verify` harus menjalankan pemeriksaan berikut; ini bukan restore drill atau bukti backup production lengkap.
+Pengujian penerimaan CLI `backup:runtime create/verify` harus menjalankan pemeriksaan berikut; ini bukan simulasi pemulihan atau bukti pencadangan produksi yang lengkap.
 - **maintenance confirmation:** `create` harus gagal bila `BACKUP_MAINTENANCE_CONFIRMED=true` tidak diset; tidak boleh memulai dump/copy tanpa operator memastikan ingress, API, worker, dan proses tulis dihentikan.
 - **safe filesystem preflight:** `create` harus menolak symlink yang menyamar sebagai temporary upload; jangan mengikuti path yang dapat keluar dari root yang diizinkan.
 - **encrypted recovery-set contents:** recovery set tidak menyimpan `database.dump` atau `media.tar.gz` plaintext dan harus berisi tepat tiga artifact sesuai manifest.
