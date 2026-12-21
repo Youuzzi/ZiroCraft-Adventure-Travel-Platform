@@ -1057,7 +1057,7 @@ Endpoint `complete` memverifikasi object/size/MIME/checksum dan mem-pin object v
 
 Attach ke draft hanya menerima asset CLEAN dengan purpose dan owner association yang cocok; PRIVATE boleh tetap pada draft. Publish memvalidasi ulang secara atomik bahwa asset PUBLIC, tidak memiliki deletion latch, purpose cocok, safe variant berasal dari exact pinned object version/checksum, dan revision/owner siap dipublikasikan. Permission dan private/restricted media boundary dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). bagian dokumen ini hanya menetapkan route dan gate API; jangan menyalin lifecycle worker [Operasional Runtime](../runtime/RuntimeOperations.md).
 
-#### 3.3 Endpoint Gallery
+#### 3.3 Endpoint galeri
 
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
