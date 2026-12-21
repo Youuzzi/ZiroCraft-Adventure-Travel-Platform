@@ -49,6 +49,9 @@ export class ReplacePackageInclusionItemDto {
 }
 
 export class ReplacePackageInclusionsDto {
+  @IsISO8601({ strict: true })
+  expectedUpdatedAt!: string;
+
   @IsArray()
   @ArrayMaxSize(100)
   @ValidateNested({ each: true })
