@@ -1059,3 +1059,31 @@ Pemeriksaan lanjutan mengambil bagian kontrak endpoint D5 untuk Catalog/Pricing/
 12. **Validasi input controller:** CatalogPricingController.listAddOns melempar generic Error untuk nilai isActive yang invalid. D5/API error contract mensyaratkan kesalahan input dipetakan menjadi response validation/domain error yang konsisten; ini berisiko menghasilkan HTTP 500 alih-alih 400 bila tidak ditangani secara khusus.
 
 **Klasifikasi sementara:** temuan di atas mencakup gap baseline yang masih ada pada PR, fitur backend yang baru ditambahkan namun belum memiliki UI, ketidaksesuaian D5 ↔ DTO/controller, dan acceptance D10 yang belum terbukti. Belum ada perubahan source pada tahap audit. D1–D10 tidak diubah dalam pencatatan ini; bila kontrak kanonis perlu dikoreksi, laporkan dahulu bagian dan dampaknya kepada Owner sebelum edit.
+
+
+### 8.28 Audit bahasa D1–D10 dan konsistensi dokumen — 2026-12-21
+
+Pemeriksaan ulang isi lengkap D1–D10 pada baseline dan branch mengonfirmasi bahwa narasi nonteknis berbahasa Inggris masih tersebar pada kedua jalur. Perubahan branch belum menyelesaikan standardisasi bahasa secara menyeluruh.
+
+| Dokumen | Temuan bahasa/konsistensi yang teridentifikasi |
+|---|---|
+| D1 ProductRequirements | Sebagian besar narasi Indonesia, tetapi beberapa istilah/kalimat campuran masih perlu disunting. Daftar pengecualian V1 belum menyebut secara eksplisit bahwa kolaborasi public figure/influencer tidak termasuk scope sama sekali. |
+| D2 BusinessRules | Narasi utama Indonesia, tetapi masih ada frasa campuran seperti rating/review, trip count, guide, workflow, dan beberapa paragraf teknis berbahasa Inggris. Identitas dan kontak Owner yang pernah dicatat tetap harus diperlakukan sebagai data konfigurasi, bukan konstanta. |
+| D3 DomainModel | Banyak istilah teknis dan tabel masih berbahasa Inggris, termasuk deskripsi ownership seperti “owns content/revision media associations”. Beberapa bagian acceptance/concurrency memakai kalimat Inggris penuh. Perlu dibedakan identifier/istilah baku dari prosa yang harus diterjemahkan. |
+| D4 DatabaseSchema | Bagian “Forward-only migration sequence” dan langkah preflight/migration masih berisi prosa Inggris penuh. Bagian audit historis dan preflight harus tetap dipertahankan sebagai catatan sejarah; terjemahkan prosa tanpa mengubah fakta historis atau status saat itu. |
+| D5 APIContracts | Sejumlah Notes, batas endpoint, dan keterangan implementasi masih berbahasa Inggris, termasuk catatan lama bahwa pricingMode/tier Private Trip belum dirancang walaupun schema/API tier sudah tersedia. Route dan DTO harus diaudit per endpoint, bukan hanya diterjemahkan. |
+| D6 SystemArchitecture | Tabel domain/ownership, nama application boundary, dan beberapa kalimat prinsip masih berbahasa Inggris. Istilah modular monolith, application port, dependency, dan persistence boundary boleh dipertahankan sebagai istilah teknis; prosa penjelasnya perlu Indonesia. |
+| D7 FrontendSpecification | Banyak prosa campuran/Inggris pada kontrak UI, route, accessibility, browser E2E, serta cross-reference. §13.5.1 sudah menetapkan mobile tanpa hamburger/drawer, tetapi source Header mobile masih memakai pola hamburger/drawer/panel. |
+| D8 SecuritySpecification | Sebagian besar isi teknis bercampur Inggris, terutama audit preflight/migration, media purpose, scanner/storage, acceptance, dan deployment. Permission/status/field/SQL identifiers tidak diterjemahkan; kalimat kebijakan dan instruksi harus menggunakan bahasa Indonesia. |
+| D9 RuntimeOperations | Tidak berubah pada PR dan masih memiliki banyak paragraf serta daftar kriteria berbahasa Inggris, terutama pada bagian readiness/go-live, privacy, security test, provider/storage, dan deployment. Karena D9 tidak berubah, audit wajib menentukan apakah kontrak runtime masih cocok dengan runtime branch; status implementasi tetap hanya di tracker. |
+| D10 TestingAndRelease | Banyak tabel acceptance dan uraian test masih menggunakan kalimat Inggris atau campuran, misalnya “Browser E2E wajib mencakup…”, “RBAC grant/revoke”, dan beberapa expected outcome. Terjemahan tidak boleh mengubah expected behavior atau identifier. |
+
+#### Temuan sinkronisasi kanonis
+
+1. D9 tidak berubah pada PR meskipun branch menambah controller Expense, Catalog/Pricing, Scheduling, PaymentAttempt persistence, serta beberapa migration dan test. D9 perlu pemeriksaan kontrak runtime lebih lanjut; jangan menambahkan status progres ke D9.
+2. D5 memiliki catatan yang sudah tertinggal mengenai desain tier/pricingMode Private Trip. Implementasi tier sudah mulai ada, tetapi kontrak endpoint dan runtime masih belum sepenuhnya cocok. Perlu pembaruan kontrak hanya setelah seluruh route/schema dipetakan dan keputusan harga tetap utuh.
+3. D7 menetapkan mobile tanpa hamburger/drawer dan pengalaman berbeda dari desktop; source belum sesuai. Ini adalah ketidaksesuaian implementasi terhadap keputusan yang sudah ada, bukan keputusan baru.
+4. D1–D10 belum memuat pengecualian eksplisit public figure/influencer collaboration. Keputusan Owner sebelumnya adalah fitur kolaborasi tersebut dikecualikan sepenuhnya dari V1. Rekomendasi lokasi pencatatan adalah D1 pada daftar scope/pengecualian, dengan aturan bisnis tambahan pada D2 hanya bila diperlukan untuk menjelaskan batas komersial; tidak perlu membuat domain atau endpoint baru.
+5. Bahasa dokumen harus Indonesia untuk prosa/penjelasan. Bahasa Inggris tetap dipakai untuk nama file, route, DTO, class/method, field, enum/status, permission code, SQL, dan istilah teknis standar yang lebih tepat dipertahankan.
+
+**Batas status:** belum ada terjemahan atau edit D1–D10 pada tahap audit ini. Setelah daftar final gap dua jalur lengkap, perubahan dokumen kanonis akan dipisahkan dari status tracker. Fakta historis pada D4/D8 tidak boleh ditulis ulang seolah-olah merupakan status saat ini.
