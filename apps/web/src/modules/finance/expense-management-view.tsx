@@ -51,7 +51,6 @@ export function ExpenseManagementView() {
   const idempotencyKeyRef = useRef<string | null>(null);
 
   function updateDraft(patch: Partial<ExpenseDraft>) {
-    idempotencyKeyRef.current = null;
     setDraft((current) => ({ ...current, ...patch }));
   }
 
@@ -102,7 +101,7 @@ export function ExpenseManagementView() {
           amount: draft.amount,
           currency: draft.currency,
           occurredAt: new Date(draft.occurredAt).toISOString(),
-          description: draft.description.trim(),
+          ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
         }),
       });
       setSuccess('Pengeluaran berhasil dicatat.');
@@ -110,6 +109,9 @@ export function ExpenseManagementView() {
       setDraft({ expenseCategoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '' });
       await loadExpenses();
     } catch (cause: unknown) {
+      if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 409) {
+        idempotencyKeyRef.current = null;
+      }
       setSubmitError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CREATE_FAILED');
     } finally {
       setSubmitting(false);
