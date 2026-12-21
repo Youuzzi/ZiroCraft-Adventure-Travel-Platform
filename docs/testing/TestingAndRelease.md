@@ -349,33 +349,33 @@ Skenario lifecycle penugasan kru planned/actual, penegakan overlap/buffer, katal
 - **Rate limit persisten:** enrollment, verify, recovery, dan step-up mengikuti batas persisten untuk akun/sesi/IP lintas instance; DB outage tidak membuat endpoint unlimited.
 
 Setiap endpoint Admin harus memiliki:
-- Anonymous → 401.
-- Invalid/expired/revoked session → 401.
-- User non-ACTIVE → deny dan perilaku pencabutan sesi.
-- Authenticated tanpa permission → 403.
-- Permission benar tetapi cakupan sumber daya salah → deny tanpa resource enumeration.
+- Pengguna tanpa autentikasi → 401.
+- Sesi tidak valid/kedaluwarsa/dicabut → 401.
+- User non-ACTIVE → tolak dan jalankan perilaku pencabutan sesi.
+- Pengguna terautentikasi tanpa permission → 403.
+- Permission benar tetapi cakupan sumber daya salah → tolak tanpa membocorkan keberadaan sumber daya.
 - Cross-module privilege denial (CMS → Finance, Finance → Payment write, Payment verify → refund payout).
-- Missing/stale step-up untuk operasi yang diwajibkan → deny.
+- Step-up tidak tersedia/kedaluwarsa untuk operasi yang diwajibkan → tolak.
 - CSRF/Origin matrix untuk cookie mutation, termasuk Origin absent, Referer absent, termasuk daftar izin, non-termasuk daftar izin, malformed, dan cross-site.
 - pembatasan laju permintaan yang persisten pada beberapa instance aplikasi untuk login/MFA/recovery/step-up dan perlindungan penyalahgunaan pada akses publik.
 - Session revocation setelah suspend/disable/password change; MFA credential replacement hanya boleh mencabut seluruh session melalui Admin-assisted recovery yang kelak disetujui policy gate , bukan melalui self-service recovery-code rotation.
 - MFA TOTP replay dan recovery sekali pakai.
-- Audit success/denial/failure sesuai event contract.
+- Audit keberhasilan/penolakan/kegagalan sesuai kontrak event.
 
 Endpoint publik harus diuji agar tidak memberikan akses ke draf/pratinjau, PII peserta, bukti privat, Finance Admin, AuditEvent, Restricted Evidence, atau Booking milik pihak lain.
 
 ## 7. Rangkaian pengujian perlindungan data dan audit
 
-- Password, session token, MFA secret, recovery code, provider secret, full NIK, evidence binary dan PII tidak muncul pada log, error response, AuditEvent metadata, Outbox payload atau test snapshots.
-- Field allowlist diuji dengan seeded sensitive values untuk mendeteksi kebocoran.
-- Default participant response masked/minimal; full identity membutuhkan explicit permission, purpose, step-up dan audit.
+- Kata sandi, token sesi, secret MFA, kode pemulihan, secret penyedia, NIK lengkap, berkas bukti, dan PII tidak boleh muncul pada log, respons kesalahan, metadata AuditEvent, payload Outbox, atau snapshot pengujian.
+- Daftar izin field diuji menggunakan nilai sensitif yang disiapkan dalam data uji untuk mendeteksi kebocoran.
+- Respons peserta secara bawaan harus tersamarkan dan minimal; identitas lengkap memerlukan permission, purpose, step-up, dan audit yang diberikan secara eksplisit.
 - Restricted Evidence dan bukti pembayaran/refund/lampiran keuangan hanya disimpan pada penyimpanan privat; tidak ada URL publik atau URL permanen tanpa tanda tangan. Upload bukti memakai authorization singkat yang terikat pada purpose dan resource. Tidak ada upload KTP atau otorisasi unggah identitas pada checkout NUN V1.
-- Scanner unavailable/error tidak fail-open; hanya CLEAN evidence yang dapat di-claim.
-- SQL rollback tidak meninggalkan BookingParticipant, Booking, PaymentObligation, CapacityAllocation, access grant, atau Outbox parsial. Checkout identitas tidak membuat upload intent atau evidence claim.
-- Cleanup menghapus expired unclaimed objects secara idempotent dan tidak pernah menghapus CLAIMED/Legal Hold evidence.
-- Jika instalasi mengaktifkan Restricted Evidence generik, search, metadata read, dan file read diuji sebagai permission terpisah; role tanpa grant ditolak. Capability ini tidak diaktifkan pada NUN V1.
+- Pemindai yang tidak tersedia/mengalami kesalahan tidak boleh membuat sistem meloloskan data; hanya bukti berstatus CLEAN yang dapat diklaim.
+- Rollback SQL tidak boleh meninggalkan BookingParticipant, Booking, PaymentObligation, CapacityAllocation, access grant, atau Outbox parsial. Checkout identitas tidak membuat upload intent atau evidence claim.
+- Proses pembersihan menghapus objek yang kedaluwarsa dan belum diklaim secara idempoten dan tidak pernah menghapus CLAIMED/Legal Hold evidence.
+- Jika instalasi mengaktifkan Restricted Evidence generik, pencarian, pembacaan metadata, dan pembacaan berkas diuji sebagai permission terpisah; role tanpa grant ditolak. Capability ini tidak diaktifkan pada NUN V1.
 - Pada instalasi yang mengaktifkannya, evidence search selalu subject-scoped; tidak ada daftar global, pencarian NIK, atau ekspor massal secara default.
-- File read Restricted Evidence yang diaktifkan memerlukan fresh step-up, purpose/reason, akses berumur pendek, dan AuditEvent; URL bertanda tangan/kunci penyimpanan tidak masuk log.
+- Pembacaan berkas Restricted Evidence yang diaktifkan memerlukan step-up terbaru, purpose/reason, akses berumur pendek, dan AuditEvent; URL bertanda tangan/kunci penyimpanan tidak masuk log.
 - CMS/MediaAsset list/attach/delivery tidak dapat membaca atau mengaitkan RestrictedEvidenceRecord generik. NUN V1 tidak membuat RestrictedEvidenceRecord KTP.
 - AuditEvent append-only: UPDATE/DELETE ditolak oleh DB trigger/runtime grants.
 - Sensitive read/disclosure audit terjadi sebelum/bersama disclosure; audit failure menolak tindakan jika pemeriksaan gagal.
