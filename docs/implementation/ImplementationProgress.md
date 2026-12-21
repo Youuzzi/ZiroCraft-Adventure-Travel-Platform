@@ -1611,3 +1611,54 @@ Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema 
 - Pemeriksaan ulang D1–D10 pada branch PR dan source Catalog mengonfirmasi kontrak TravelProduct: snapshot publik harus dibangun dari relasi sumber dalam transaksi publish; media harus dipin ke TravelProductRevision; public read hanya memakai published revision; publish/unpublish atomik dan mempertahankan revision historis. Tidak ditemukan kebutuhan mengubah aturan bisnis V1 untuk bagian tersebut.
 - Ditemukan celah kontrak yang belum dapat diimplementasikan tanpa keputusan persistence: D7 mensyaratkan hanya revision terbaru yang telah di-Review boleh dipublikasikan; D5 baru mendefinisikan endpoint Preview dan Publish serta belum mendefinisikan command/payload untuk mencatat Review; D4 TravelProductRevision belum memiliki kolom atau entitas bukti Review. Membuka Preview saja tidak membuktikan pengguna telah menyelesaikan pemeriksaan halaman penuh. Jangan menambah schema atau melemahkan publish gate sebelum mekanisme bukti Review ditetapkan.
 - Source lifecycle Admin saat ini baru list/create/detail/update draft; Preview, snapshot builder, media association/pinning, publish, dan unpublish belum tersedia. Pekerjaan lanjutan pada bagian tersebut menunggu penyelarasan mekanisme Review di kontrak D4/D5/D7.
+
+
+### 8.51 Mekanisme Review TravelProduct, sinkronisasi kontrak, dan matriks status — 2026-12-21
+
+**Keputusan Owner yang diterapkan**
+- Owner menyetujui penyimpanan bukti Review terpisah per revision. Review adalah konfirmasi eksplisit setelah Admin/Owner memeriksa Preview full-page; membuka Preview saja tidak mencatat Review.
+- Bukti Review disimpan append-only pada `travel_product_revision_reviews`, terikat dengan pasangan revision/product, reviewer, dan waktu. Bukti revision lama tetap historis dan tidak berlaku untuk revision draft baru.
+- Permission baru `catalog.product.review` diberikan secara eksplisit kepada OWNER dan ADMIN. Review menggunakan SessionAuth, PermissionsGuard, CSRF, Idempotency-Key, no-store, dan AuditEvent dalam transaksi yang sama.
+- Service mengunci TravelProduct dan menolak Review jika revision bukan `current_draft_revision_id` atau bukan berstatus DRAFT. GET detail menampilkan bukti Review yang terkait dengan current draft saja.
+- Publish contract sekarang mewajibkan bukti Review pada revision current yang persis sama. Runtime publish gate belum selesai karena endpoint Publish dan snapshot builder belum diimplementasikan; jangan menandai lifecycle selesai sebelum gate tersebut benar-benar dijalankan dan diuji.
+
+**Perubahan kode/schema/kontrak**
+- Migration baru: `20261221180000_travel_product_revision_reviews` — tabel append-only, composite FK ke revision/product, FK reviewer, index, trigger immutability, permission `catalog.product.review`, grant OWNER/ADMIN.
+- Prisma schema menambahkan `TravelProductRevisionReview` dan relasi User/TravelProductRevision.
+- API: DTO `ReviewTravelProductRevisionDto`, endpoint `POST /admin/catalog/travel-products/{productId}/review`, validasi current DRAFT, idempotency response snapshot, AuditEvent, serta pembacaan status Review current draft.
+- Unit tests menambahkan skenario Review berhasil dan stale revision ditolak. PostgreSQL schema catalog assertions memeriksa tabel, composite FK, trigger immutability, permission, serta grant OWNER/ADMIN.
+- Kontrak diselaraskan pada D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease. D1 ProductRequirements dan D2 BusinessRules tidak diubah karena tidak ada perubahan kebutuhan/aturan bisnis produk.
+- Commit implementasi utama: schema `c760d586a23fb9994cd16e17918d930b88201e1c`; migration `258df94376dd4df2fed8166cd70e0c517614cc5d`; service `d8607ef304335bed040dc7d2bd38b94c2829151e`; DTO/controller `0bda276308292a2319a88f0014b0b1abe5b13570` / `f00c0ffcefab959551b65fdf34ef2bbe7fc97a72d`; GET review status `f700f22d3d1ae360c172321c9caaa0fd7cd88050`; unit tests `8008a5b3021f35e9e52158503bb045e0bcc2a411`; PostgreSQL assertion `3fc2a504b9a69305995bfad7b8cb18468275599c`.
+- Commit kontrak: API `72385b8db383f408f2242a97f97bcdc3a53bc173`; D4 `980db822c71060e2f7ebe802e218b170ae38c60f`; D3 `b6e290566bf237c82e3139d132be1f3c3955d7b0`; D7 `e36c92a944a992522f5c9907677c221f62af75a2`; D8 `8b5b502fc9dc249c3ee3951892775d8d26087da4`; D10 `bcb8a630eb64665b40b52a4d461f4a42c2da049c`; D6 `4963cf16e3d7741f5064bc5364fddb332618c658`; D9 `be0213426b6a11fd612e0fe04e95ead859ffb7ca`.
+
+**Bahasa dokumentasi**
+- Belum dapat dinyatakan bahwa seluruh D1–D10 sudah 100% Bahasa Indonesia. Bahasa utama sebagian besar dokumen adalah Bahasa Indonesia, tetapi audit sampling menemukan paragraf/catatan tabel/acceptance criteria berbahasa Inggris yang masih perlu diterjemahkan. Istilah teknis, nama entity/field/API/permission/status, SQL, dan identifier dipertahankan dalam bentuk kanonis.
+- `ImplementationProgress.md` menggunakan Bahasa Indonesia untuk catatan pekerjaan dan keputusan, dengan istilah teknis yang diterima; tetapi entri historis masih memiliki sejumlah label/kalimat bahasa Inggris. Audit dan penyelarasan bahasa seluruh D1–D10 serta tracker belum selesai dan tidak boleh diklaim selesai.
+- Perubahan kontrak di atas ditulis dalam Bahasa Indonesia. Audit bahasa menyeluruh dicatat sebagai pekerjaan terpisah dan harus memperbarui tracker ini.
+
+**Matriks gap dan status modul (satu-satunya ringkasan status aktif)**
+
+| Area / modul | Gap atau ruang lingkup | Status |
+|---|---|---|
+| Baseline `main` dan PR #177 | Isolasi branch, main tidak diubah, PR tetap Draft | ☑ Selesai; PR tetap Draft |
+| CI TravelProduct dasar | List/create/detail/update draft dan audit event pada exact head sebelumnya | ☑ Selesai; CI #4002 SUCCESS pada `27530dad...` |
+| Review revision TravelProduct | Schema, migration, permission, endpoint, idempotency, AuditEvent, unit/schema assertions | ◐ Implementasi masuk; menunggu CI exact head terbaru |
+| Preview privat full-page | Endpoint preview aman dan proyeksi yang sama dengan halaman publik | ☐ Belum selesai |
+| Snapshot builder Catalog | Bentuk snapshot dari seluruh relasi Catalog/Pricing/itinerary dalam transaksi publish | ☐ Belum selesai |
+| Media revision pinning | Validasi asset CATALOG_CONTENT/CLEAN/PUBLIC, attach ke revision, urutan dan alt/caption | ☐ Belum selesai |
+| Publish / unpublish TravelProduct | Gate bukti Review revision terbaru, validasi relasi/media, pointer atomik, cache invalidation, audit | ☐ Belum selesai |
+| PackageInclusion API | `PUT /admin/pricing/packages/{packageId}/inclusions`, validasi, concurrency, idempotency, audit | ☐ Belum selesai |
+| Scheduling / Departure / Capacity | Mutasi Departure, kapasitas, hold/allocation/release/reschedule/cancellation | ☐ Belum selesai |
+| Booking / Participant / Checkout | Alur Booking atomik, peserta, immutable financial snapshot, capacity allocation dan access grant | ☐ Belum selesai |
+| Payment / Midtrans | Snap, PaymentAttempt, webhook signature, Get Status reconciliation dan ledger recognition | ☐ Belum selesai |
+| Refund / Payout | Kalkulasi, approval/rejection, satu payout, exception dan audit | ☐ Belum selesai |
+| Finance | Adjustment, reconciliation, expense void, laporan dan export Excel/PDF | ◐ Parsial; perlu audit permission/UI/workflow |
+| CMS / SiteConfiguration | Header/Footer, CTA, Homepage, FAQ, Gallery, Team Directory dan Admin editor terintegrasi | ◐ Backend parsial; UI/integrasi belum selesai |
+| Identity / RBAC | Lifecycle user/role, suspend/reactivate, session revocation, matriks permission seluruh controller | ◐ Parsial; audit cakupan masih berjalan |
+| Frontend publik dan Admin | Integrasi API, loading/empty/error state, mobile header native-app-like tanpa hamburger/drawer | ◐ Parsial; belum memenuhi seluruh D7 |
+| Browser E2E / accessibility | Alur lintas modul, viewport mobile/desktop, keyboard/focus/reduced motion | ☐ Belum selesai |
+| Runtime / release | Preflight DB client, rehearsal staging, provider onboarding, backup restore, monitoring, release acceptance | ☐ Belum selesai |
+| Bahasa D1–D10 | Audit per dokumen dan terjemahkan seluruh prosa non-teknis ke Bahasa Indonesia | ☐ Belum selesai |
+| Bahasa tracker implementasi | Audit dan rapikan entri historis; pertahankan identifier/istilah teknis | ☐ Belum selesai |
+
+**Aturan pembaruan matriks:** status hanya boleh menjadi ☑ setelah implementasi, dokumentasi, tes, dan CI pada exact head terkait tervalidasi. ◐ berarti parsial atau menunggu bukti; ☐ berarti belum selesai. Setiap batch lanjutan wajib memperbarui tabel ini dan catatan kronologis pada dokumen ini.
