@@ -1250,3 +1250,60 @@ D10 memiliki cakupan acceptance yang luas dan cukup rinci, termasuk Booking/chec
 7. Booking/Payment/Refund/Forfeiture runtime, generic workflow worker, dan sejumlah module boundaries D9 masih kontrak target; source inventory belum menunjukkan service/controller yang mengimplementasikan keseluruhan use case. Status ini sudah dipisahkan dari kesiapan media/backup.
 
 **Klasifikasi:** D7 memiliki mismatch implementasi yang nyata pada mobile navigation dan gap frontend workflow. D9 secara umum sudah membedakan kontrak target dari status aktual; gap utamanya adalah belum ada bukti deployment/operasional production dan belum tersedia runtime domain Booking/Payment/Refund yang menjadi dependency. D9 tidak perlu diubah hanya untuk mencatat status implementasi; status tetap berada di tracker.
+
+
+### 8.35 Rekap keterlacakan D1–D10 dan klasifikasi sementara dua jalur — 2026-12-21
+
+Audit source, schema, migration, controller/permission, frontend route/component, service, test, dan runtime telah menghasilkan klasifikasi sementara berikut. Klasifikasi ini memisahkan fakta pada baseline dari hasil PR; belum menjadi izin untuk melakukan remediation sebelum daftar final dan keputusan dokumentasi disetujui.
+
+#### A. Gap bawaan `main` yang masih terbuka pada PR
+
+- Booking checkout end-to-end, PaymentAttempt/Midtrans normal, Refund normal, serta integrasi transaksi lintas domain belum tersedia sebagai runtime controller/service pada baseline maupun PR.
+- Scheduling mutation, capacity allocation/reschedule/operator cancellation, TripExecution/checklist, dan Departure History lifecycle runtime belum lengkap; beberapa schema/SQL/integration artifacts sudah ada.
+- Finance report/export, Finance summary, dan Expense attachment belum tersedia sebagai workflow lengkap.
+- CMS/Product Workspace dan sejumlah UI Admin (Navigation, Media, Team Member, Product Workspace, Crew/Roster, Finance) belum lengkap; route halaman frontend tetap 26 pada kedua jalur.
+- Frontend browser E2E/component/accessibility suite belum tersedia pada kedua jalur.
+- Mobile header masih memakai hamburger/drawer meskipun D7 sudah menetapkan pengalaman mobile terpisah.
+- D1–D10 masih mengandung prosa nonteknis berbahasa Inggris/campuran; standardisasi bahasa Indonesia belum dilakukan.
+- D1/D2 belum menyebut eksplisit pengecualian kolaborasi public figure/influencer yang sebelumnya sudah disetujui sebagai di luar V1.
+
+#### B. Gap yang telah ditangani sebagian oleh PR, tetapi belum selesai
+
+- Catalog/Pricing source, Product public read, PricePackage/tier, Meeting Point/Add-on mapping, PackageExclusion, Expense read/create, Scheduling Departure read, dan PaymentAttempt persistence ditambahkan.
+- CMS Navigation/FAQ/Gallery dan SiteConfiguration backend tersedia/bertambah; CMS Page/Team Member/media lifecycle memiliki sejumlah test dan guard.
+- Permission/grant Catalog/Pricing, Scheduling read, Expense read/create, CMS, dan Identity role mulai diprovision secara eksplisit.
+- Test SQL dan service untuk schema, CMS, media, payment exception, refund payout exception, finance adjustment/reconciliation, crew, expense, dan PaymentAttempt bertambah.
+- Penambahan tersebut belum menyelesaikan UI, lifecycle runtime, route authorization, atau acceptance end-to-end pada semua domain.
+
+#### C. Ketidaksesuaian atau blocker khusus branch PR
+
+- CI source head terakhir yang diuji (`22ecea1`) gagal API build karena `parent.updatedAt` vs `PackageRow.updated_at`; head PR terkini memiliki run CI queued.
+- Permission row/grant tidak lengkap untuk Finance Expense void, Finance Adjustment/Reconciliation, Payment Exception, Refund Payout Exception, Crew/Roster, dan Identity Invitation. PermissionsGuard default-deny tanpa Owner bypass sehingga route terkait akan 403 untuk Owner maupun Admin.
+- D4 tidak selaras dengan Prisma/migration pada PaymentAttempt/PaymentTransaction provider naming, payment_stage composite binding, dan PaymentException.payment_attempt_id.
+- D5 Expense DTO/query berbeda dengan kontrak `expenseCategoryId`/optional description; `listAddOns` memakai generic Error untuk invalid `isActive`.
+- D5 PackageInclusion dijanjikan tetapi belum memiliki controller/service; D5 TravelProduct lifecycle jauh lebih lengkap daripada runtime public-read yang tersedia.
+- `/booking` masih placeholder kontak dan `/booking/[reference]` belum menggunakan reference untuk mengambil Booking.
+- D7 mobile nav bertentangan dengan source; Product Workspace Review UX belum tersedia.
+
+#### D. Dokumen kanonis yang perlu rekonsiliasi setelah audit
+
+- **D1:** tambahkan pengecualian public figure/influencer ke daftar scope/bukan sasaran V1; jangan membuat domain atau fitur baru.
+- **D2:** tambahkan batas bisnis yang konsisten bila dibutuhkan untuk mencegah penawaran/kolaborasi tersebut dianggap bagian dari layanan V1.
+- **D4:** rekonsiliasi nama field/FK PaymentAttempt/PaymentTransaction/PaymentException dengan Prisma dan migration aktual; pisahkan fakta historis baseline dari target/kontrak saat ini.
+- **D5:** sinkronkan kontrak endpoint Pricing/PackageInclusion/TravelProduct/Expense dengan route/DTO aktual dan keputusan harga yang sudah disetujui.
+- **D7:** kontrak mobile sudah benar, source perlu mengikuti; tambah/melengkapi Product Workspace Review dan Admin workflows tanpa mengubah keputusan mobile.
+- **D8:** permission catalog dan Owner/Admin grant matrix harus direkonsiliasi dengan seluruh controller dan role grant migration; pertahankan prinsip explicit granular permissions tanpa Owner bypass.
+- **D9:** kontrak runtime umumnya membedakan target dari bukti implementasi. Belum ada bukti deployment production, off-site backup, schedule, restore drill, provider onboarding, atau seluruh workflow Booking/Payment.
+- **D10:** acceptance target sudah luas, tetapi banyak skenario belum memiliki source/runtime/test; tambahkan traceability bukti per acceptance, jangan menghapus acceptance hanya karena implementasi belum ada.
+- **D3/D6:** domain/use-case boundaries sudah menjelaskan ownership dan lifecycle; implementasi runtime belum lengkap. Tidak perlu menambah prosa status implementasi ke dokumen ini.
+
+#### E. Batas audit dan keputusan
+
+- Source code, Prisma schema, dan migration belum diubah pada tahap audit ini. Semua perubahan sejak baseline yang tercatat di branch PR adalah hasil pekerjaan sebelumnya dan pencatatan tracker audit.
+- D1–D10 belum diedit dalam tahap audit ini. Semua discrepancy yang dapat mengubah kontrak atau nama schema dikumpulkan untuk review Owner.
+- `main` tetap tidak disentuh. PR #177 tetap OPEN/DRAFT.
+- Audit ini sudah mencakup inventory dua jalur, controller/permission/grant, seluruh 49 migration inventory branch, D1–D10, service/lifecycle, frontend routes/components, test inventory, serta runtime/backup/health. Sebelum menutup audit final, masih perlu satu pemeriksaan silang akhir atas semua temuan dan status exact-head CI.
+
+#### Status CI terkini
+
+PR #177 head `68d8a051df53bb50206dda861d36ddd35b20fd52`, base `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, OPEN/DRAFT. CI run #50761624169 untuk exact head terbaru berstatus **QUEUED**; belum ada conclusion. Tidak boleh mengklaim lulus/gagal untuk head ini sebelum workflow selesai.
