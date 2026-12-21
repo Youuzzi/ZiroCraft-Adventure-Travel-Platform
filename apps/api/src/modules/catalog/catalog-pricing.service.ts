@@ -537,7 +537,7 @@ export class CatalogPricingService {
       if (await this.consumeIdempotency(executor, scope, key, requestHash, reference)) {
         return this.loadSnapshot(executor, scope, key);
       }
-      const parent = await tx.$queryRawUnsafe<Array<{ id: string; updated_at: string }>>(
+      const parent = await tx.$queryRawUnsafe<Array<{ id: string; travel_product_id: string; updated_at: string }>>(
         `UPDATE price_packages SET updated_at = clock_timestamp()
          WHERE id = $1::uuid AND updated_at = $2::timestamptz
          RETURNING id, travel_product_id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
