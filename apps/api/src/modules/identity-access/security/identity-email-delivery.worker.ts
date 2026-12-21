@@ -131,7 +131,15 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
                 AND lease_owner = ${this.workerId} AND lease_until > NOW()
             )
         `;
-        if (deliveryClaimed !== 1) continue;
+        if (deliveryClaimed !== 1) {
+          await this.prisma.$executeRaw`
+            UPDATE outbox_messages SET status = 'CANCELLED',
+              lease_owner = NULL, lease_until = NULL
+            WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+              AND lease_owner = ${this.workerId} AND lease_until > NOW()
+          `;
+          continue;
+        }
         await this.deliver(message, configuration.url, configuration.apiKey);
       }
     } finally {
