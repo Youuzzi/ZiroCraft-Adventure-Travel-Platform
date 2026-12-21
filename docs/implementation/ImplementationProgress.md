@@ -1316,3 +1316,132 @@ PR #177 head `68d8a051df53bb50206dda861d36ddd35b20fd52`, base `b4b26ac023c11c96d
 - PR #177 tetap OPEN/DRAFT, base SHA `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`, 241 commits ahead, 78 changed files. `main` tidak berubah.
 - Audit source tidak membuat perubahan source code, Prisma schema, migration, controller, frontend, atau test. Aktivitas audit hanya memperbarui tracker di branch PR.
 - Temuan utama D1–D10 sudah dipetakan pada §8.26–§8.35. Status audit: pemeriksaan keterlacakan utama selesai pada tingkat inventaris dan traceability, daftar final gap dua jalur dapat disusun. Sebelum remediation, Owner perlu meninjau ketidaksesuaian kontrak D4 Payment provider/FK dan D5 Expense DTO/PackageInclusion/TravelProduct, serta menyetujui penempatan catatan pengecualian public figure/influencer pada D1/D2. Tidak ada keputusan baru yang diasumsikan.
+
+
+### 8.37 Daftar final remediasi dua jalur dan urutan pengerjaan — 2026-12-21
+
+#### A. Gap baseline main yang wajib ditutup untuk NUN ADVENTURE V1
+
+Daftar ini mengacu pada baseline main SHA b4b26ac023c11c96de0d6565685a3d6bc07a19b8 dan hasil perbandingan sampai head PR yang tercatat saat audit. Ini adalah gap baseline, bukan seluruhnya regresi PR.
+
+1. **Catalog dan Product Workspace:** lifecycle Admin TravelProduct belum utuh, termasuk create/manage product, draft revision, Review privat, publish/unpublish, dan pembentukan immutable snapshot dari sumber Catalog/Pricing/itinerary/media. Belum ada Product Workspace dan Review yang memakai komponen halaman publik yang sama, mengikuti viewport aktual, serta mengisolasi draft dari public API/cache. PackageInclusion belum memiliki API runtime; PackageExclusion perlu dituntaskan sampai masuk revision yang dipublikasikan.
+2. **Booking dan peserta:** belum ada checkout runtime yang membuat Booking, Participant, immutable financial snapshot, PaymentObligation, CapacityAllocation, status/history, audit, dan Outbox secara atomik. Halaman checkout/success/status belum terhubung ke record nyata; halaman placeholder bukan bukti workflow.
+3. **Payment dan Refund normal:** belum ada lifecycle PaymentAttempt runtime, Midtrans Snap, signature-verified webhook, Get Status reconciliation, dan pengakuan PaymentTransaction idempotent. Refund normal—kalkulasi, approval/rejection, payout, dan rekonsiliasi—belum tersedia. Payment/Refund Exception tidak menggantikan alur normal.
+4. **Scheduling dan Operations:** mutasi Departure, availability, capacity hold/allocation/release, reschedule, pembatalan operator, history, TripExecution, checklist, dan lifecycle operasional lapangan belum lengkap.
+5. **Finance:** Expense attachment, ringkasan/laporan Finance, ekspor, dan workflow bukti belum utuh. Finance Adjustment/Reconciliation tetap memerlukan otorisasi dan UI operasional yang dapat digunakan.
+6. **CMS dan Admin:** backend CMS lebih maju daripada Admin Workspace; Navigation, Media, kebijakan, Homepage, Gallery, dan pengelolaan konten belum seluruhnya tersedia sebagai workflow UI. Identity/staff lifecycle belum lengkap untuk suspend/reactivate/disable dan pencabutan session.
+7. **Frontend quality:** Header mobile belum mengikuti komposisi tersendiri tanpa hamburger/drawer. Belum ditemukan browser E2E, component test, atau automation accessibility yang membuktikan alur utama.
+8. **Operasional dan rilis:** populated-client preflight/rehearsal, staging, provider onboarding, restore drill, monitoring, dan release evidence tetap menjadi gate terpisah. CI dengan ephemeral database tidak membuktikan kesiapan production.
+
+#### B. Perubahan PR #177 yang perlu dipertahankan
+
+Perubahan berikut merupakan fondasi bernilai dan tidak boleh dihapus hanya karena workflow belum lengkap. Setiap item tetap harus lulus build/test dan pemeriksaan integrasi sebelum dinyatakan selesai.
+
+- Catalog source/Pricing: PricePackage, tier, Meeting Point, Add-on, mapping eligibility, validasi ownership, decimal-string money, optimistic concurrency, idempotency, dan audit transaksi.
+- TravelProduct public read dan snapshot registry sebagai fondasi validasi/proyeksi publik; ini belum menggantikan lifecycle Admin dan snapshot builder.
+- PackageExclusion persistence serta GET/PUT management API, setelah build, route-level authorization, concurrency, replay, audit, dan publication projection tervalidasi.
+- CMS Navigation/FAQ/Gallery/SiteConfiguration backend, CMS Page revision/publish, Team Directory, serta media lifecycle dengan permission/step-up/audit.
+- Expense read/create/void, Finance Adjustment/Reconciliation, CrewProfile/CrewRoster, Departure read, serta PaymentAttempt persistence.
+- Migration dan PostgreSQL behavior tests yang menegakkan constraint, immutability, isolation, dan concurrency.
+- Perbaikan CI workflow dan dokumentasi monorepo selama tidak mengurangi kontrol atau acceptance.
+
+#### C. Pekerjaan PR yang masih parsial
+
+- Catalog/Pricing: PackageInclusion API, TravelProduct Admin lifecycle, snapshot builder, quote, preview/publish, serta UI belum lengkap.
+- Scheduling: Departure read tersedia, tetapi mutation, capacity, availability, reschedule, dan pembatalan belum lengkap.
+- Booking/Payment/Refund: PaymentAttempt baru persistence; checkout, Midtrans normal, Refund normal, dan payout normal belum tersedia.
+- CMS: backend memiliki banyak kemampuan, tetapi Admin UI dan integrasi semua field Owner-editable belum lengkap.
+- Finance: sebagian operasi Expense/Adjustment/Reconciliation tersedia, tetapi report/export, attachment, dan UI belum lengkap.
+- Identity/RBAC: sebagian lifecycle tersedia; invitation/staff lifecycle dan grant route belum lengkap.
+- Crew/Roster: backend tersedia tetapi grant dan UI/E2E belum lengkap.
+- Media: backend cukup kuat, tetapi UI dan browser acceptance belum lengkap.
+- Frontend: public API integration dan error/empty-state handling belum selesai; jumlah route yang sama tidak menunjukkan workflow sudah terhubung.
+- Test: unit/SQL/PostgreSQL tests bertambah, tetapi belum membuktikan seluruh HTTP guard/permission/CSRF, browser workflow, responsive, dan accessibility.
+
+#### D. Ketidaksesuaian atau regresi khusus branch PR
+
+1. **CI blocker pada exact head f32b1051c1ffbf26ed7e2f4d713f96e475d14405.** Run #50761774255 berstatus FAILURE. PostgreSQL migration, schema assertions, preflight/behavior checks, dan Rush lint berhasil; Build API and database dependency graph gagal. Web build, trusted Finance importer/backup runtime, typecheck, dan Rush tests dilewati. Root cause harus diambil dari log build, diperbaiki, lalu seluruh langkah lanjutan dijalankan ulang pada SHA baru.
+2. **RBAC provisioning:** permission row/grant belum lengkap untuk Finance Adjustment/Reconciliation/Expense void, Payment Exception, Refund Payout Exception, Crew/Roster, serta Identity Invitation. PermissionsGuard default-deny dan tidak ada Owner bypass; setiap controller harus dipetakan ke permission row, Owner/Admin grant, dan positive/negative HTTP tests. Jangan memakai wildcard atau bypass.
+3. **D4 Payment schema:** rekonsiliasi target D4 dengan Prisma/migration untuk nama provider field, payment_stage composite binding, dan payment_exceptions.payment_attempt_id. Pertahankan fakta historis; jangan mengubah schema berdasarkan tebakan. Periksa seluruh FK, constraint, migration, generated client, dan test sebelum menetapkan bentuk final.
+4. **D5/API mismatch:** selaraskan Package/PackageInclusion route, Expense categoryId vs expenseCategoryId, optionality description, TravelProduct lifecycle, dan error mapping listAddOns. Kontrak menjadi sumber keputusan; bila kontraknya salah, ajukan perubahan eksplisit sebelum source diubah.
+5. **D7/frontend mismatch:** ganti mobile hamburger/drawer dengan komposisi Header mobile terpisah sesuai kontrak; implementasikan Product Workspace Review dan workflow Admin yang dijanjikan. Review bukan checklist dan bukan preview CMS.
+6. **Media policy:** verifikasi seluruh purpose dan alur bukti berdasarkan D8. Temuan historis REFUND_PROOF JPEG/PNG-only harus diperiksa terhadap kontrak media terbaru dan seluruh jalur DTO/service/storage/scanner; jangan memperluas atau mempersempit MIME secara parsial.
+7. **Frontend data/error states:** repository yang selalu mengembalikan array kosong dan catch-error yang menyamarkan kegagalan harus diganti dengan integrasi API yang membedakan empty state sah, loading, dan service error.
+8. **Idempotency Expense:** kunci retry harus stabil untuk satu logical operation sampai hasil diketahui; jangan membuat key baru untuk retry operasi yang sama.
+9. **D7 dokumentasi:** sisa narasi/campuran bahasa dan rujukan placeholder perlu dirapikan tanpa mengubah pemilik kontrak atau isi teknis.
+10. **D4 dokumentasi:** bagian audit schema masih memiliki prosa bahasa Inggris dan angka/status historis yang perlu diberi label sebagai catatan historis atau diperbarui berdasarkan fakta terkini. Jangan menghapus audit historis yang masih berguna.
+11. **Kesalahan input:** generic Error pada invalid query isActive harus menjadi domain/HTTP validation error yang sesuai dan diuji sebagai 4xx, bukan 500.
+12. **Atomicity:** mutasi bisnis harus mempertahankan atomicity dengan AuditEvent/Outbox sesuai kontrak; uji rollback bila salah satu langkah gagal.
+
+#### E. Rekonsiliasi dokumen induk dan keputusan Owner
+
+Tidak ada perubahan D1–D10 dalam pencatatan daftar ini. Sebelum source/schema yang kontraknya berbeda diubah, lakukan rekonsiliasi berikut:
+
+- **D1/D2:** tambahkan keputusan eksplisit bahwa kolaborasi/fitur public figure atau influencer bukan bagian dari NUN ADVENTURE V1. Ini pencatatan keputusan yang sudah disepakati, bukan pengajuan fitur baru.
+- **D4:** tetapkan satu model final PaymentAttempt/PaymentTransaction/PaymentException berdasarkan keputusan V1 dan kebutuhan provider; cocokkan D4, Prisma, migration, FK, serta SQL tests.
+- **D5:** tetapkan kontrak final PackageInclusion dan route Package, TravelProduct lifecycle (draft/Review/publish/unpublish), serta Expense field/optionality. Perbedaan harus diselesaikan sebagai keputusan kontrak, bukan disembunyikan dengan adapter ambigu.
+- **D7:** pertahankan keputusan mobile terpisah tanpa hamburger/drawer dan Review full-page berbasis komponen publik; perbaiki source agar sesuai. Rapikan narasi bahasa campuran dan placeholder/typo referensi.
+- **D8:** lengkapi permission catalog dan role grant matrix per controller/action, termasuk Owner/Admin, invitation, Finance, Payment exception, Refund exception, dan Crew/Roster. Tidak ada Owner bypass.
+- **D9:** tidak perlu mengubah kontrak hanya untuk menyatakan runtime belum siap. Perbarui hanya jika audit membuktikan prosedur/kontrak operasionalnya sendiri tidak sesuai; status evidence tetap di tracker.
+- **D10:** pertahankan acceptance yang belum terpenuhi; tambahkan test yang membuktikan perilaku aktual. Jangan menghapus acceptance karena source belum tersedia.
+- **Seluruh D1–D10:** narasi, penjelasan, persyaratan, dan acceptance menggunakan bahasa Indonesia. Pertahankan identifier, nama endpoint, class, field, permission, enum/status, SQL, dan istilah teknis baku dalam bahasa Inggris. Jangan melakukan terjemahan massal yang mengubah makna atau menghapus catatan historis.
+- **D3/D6:** tidak perlu menyalin status implementasi ke dokumen domain/arsitektur; status aktual tetap hanya di tracker.
+
+#### F. Urutan remediasi dan acceptance gate
+
+**Tahap 0 — Baseline dan CI**
+- Kunci baseline main dan head PR; pastikan branch tetap fast-forward dari main dan tidak ada perubahan langsung ke main.
+- Ambil log lengkap kegagalan CI exact-head, perbaiki blocker build, jalankan lint/build/typecheck/test seluruh Rush, migration PostgreSQL, schema assertions, SQL behavior, dan integration tests.
+- Acceptance: CI hijau pada exact SHA; tidak ada langkah penting yang dilewati; hasil dan SHA dicatat.
+
+**Tahap 1 — Kontrak, bahasa, dan schema reconciliation**
+- Audit ulang D1–D10 terhadap keputusan Owner; perbaiki bahasa Indonesia dan ketidaksesuaian D4/D5/D8 setelah keputusan teknis yang diperlukan jelas.
+- Cocokkan Prisma, seluruh migration, FK/unique/check/trigger, DTO, controller route, permission, dan test.
+- Jalankan populated-data preflight read-only sebelum perubahan migration berisiko; jangan mengarang backfill.
+- Acceptance: satu kontrak konsisten per capability; migration additive/forward-only; schema assertions dan PostgreSQL behavior tests lulus; keputusan tidak saling bertentangan.
+
+**Tahap 2 — Security/RBAC dan fondasi bersama**
+- Lengkapi permission rows/grants granular dan role matrix; uji OWNER, ADMIN, role tanpa izin, resource lintas scope, CSRF, MFA step-up, audit actor provenance, serta idempotency.
+- Perbaiki error mapping dan transaction/audit atomicity.
+- Acceptance: seluruh controller terpetakan ke permission; positive dan negative HTTP tests membuktikan akses; tidak ada wildcard/Owner bypass; kegagalan transaksi tidak meninggalkan mutasi parsial.
+
+**Tahap 3 — Catalog/Pricing/Product Workspace**
+- Lengkapi PackageInclusion/Exclusion API; TravelProduct Admin lifecycle; snapshot builder dari sumber resmi Catalog/Pricing/itinerary/media; quote sesuai aturan harga V1; draft/Review/publish/unpublish.
+- Review harus privat, full-page, memakai komponen publik yang sama, mengikuti viewport aktual, meninjau revision tersimpan terbaru, dan invalid bila draft berubah. Publish hanya revision yang telah direview dan lolos validasi; draft tidak boleh masuk public endpoint/cache.
+- Acceptance: inclusion/exclusion aktif terurut masuk snapshot baru; item nonaktif tidak ditampilkan; revision immutable; revision lama tanpa exclusions dibaca sebagai array kosong; public hanya membaca published pointer; Booking lama tetap memakai snapshot historis.
+
+**Tahap 4 — Scheduling, capacity, dan Operations**
+- Lengkapi Departure mutation, availability, capacity hold/allocation/release, reschedule/cancellation, roster, TripExecution, checklist, dan history sesuai batas V1.
+- Acceptance: concurrent allocation tidak melebihi kuota; hold expiry/release dan rollback konsisten; reschedule/cancellation menghasilkan history/audit; tidak ada attendance/check-in.
+
+**Tahap 5 — Booking/Participant/Payment**
+- Implementasikan checkout guest, validasi peserta, immutable financial snapshot, PaymentObligation, capacity allocation, public access grant, dan Outbox dalam transaksi atomik.
+- Implementasikan PaymentAttempt lifecycle, Midtrans Snap, webhook signature verification, Get Status reconciliation, late/duplicate/out-of-order callback handling, dan PaymentTransaction.
+- Acceptance: DP tepat 50% atau FULL 100%; hanya pilihan harga yang dipilih dijumlahkan; tidak ada operational cost/tax/profit engine; duplicate request/callback tidak menggandakan transaksi; kapasitas dan Booking tidak terpisah; historical snapshots immutable.
+
+**Tahap 6 — Refund/Finance**
+- Implementasikan Refund normal, kalkulasi sesuai rentang kebijakan, Admin approval/rejection, payout, ledger/reconciliation, Expense attachment, report/export.
+- Acceptance: nilai refund sesuai aturan; satu payout per refund; exception flow terpisah; ceiling/reconciliation invariant tidak dapat dilampaui; attachment mengikuti purpose/visibility/scan/retention; export memiliki audit dan tidak membocorkan PII.
+
+**Tahap 7 — CMS/Identity/Crew/Admin UI**
+- Lengkapi UI Navigation, Media, SiteConfiguration, Homepage, Gallery, policy links, Team Directory, Identity/staff lifecycle, Crew/Roster, Finance, dan Admin workspace sesuai permission.
+- Acceptance: Owner mengelola konten melalui field terstruktur; Admin menyelesaikan operasi rutin tanpa approval Owner yang tidak diperlukan; draft privat; publik hanya versi published; suspend/reactivate/disable/session revocation teruji.
+
+**Tahap 8 — Frontend, browser E2E, accessibility**
+- Hubungkan public catalog dan Admin UI ke API nyata; bedakan empty/loading/error; implementasikan mobile Header terpisah tanpa hamburger/drawer; checkout dan booking status nyata.
+- Tambahkan browser E2E, component tests, accessibility automation, responsive tests, dan visual regression terpilih.
+- Acceptance: alur utama desktop dan mobile lulus pada browser; Review tidak bocor; 404/fallback/cache sesuai kontrak; keyboard/screen-reader/accessibility checks lulus.
+
+**Tahap 9 — Operasional dan release readiness**
+- Jalankan populated-client rehearsal, backup verification dan controlled restore drill, staging, provider onboarding, secret rotation, monitoring/alerting, trusted worker/proxy checks, serta isolation tests per instalasi.
+- Acceptance: seluruh evidence environment-spesifik disimpan; tidak ada klaim production-ready dari CI ephemeral; release hanya setelah Owner menerima hasil akhir.
+
+#### G. Aturan pelaksanaan
+
+- Remediasi dilakukan terpusat pada branch remediation/audit-findings-2026-12-20; main tidak disentuh langsung dan PR #177 tetap DRAFT.
+- Setiap batch wajib memperbarui tracker ini, menjalankan test relevan, dan mencatat exact SHA serta hasil CI.
+- Perubahan D1–D10 hanya dilakukan pada dokumen pemilik kontrak setelah discrepancy dan dampaknya dijelaskan; jangan menyalin status implementasi ke semua dokumen.
+- Tidak ada perubahan scope V1, schema, business rule, atau data migration berdasarkan asumsi.
+- Daftar ini menjadi peta remediasi tunggal. Temuan baru ditambahkan ke bagian terkait di tracker, bukan dibuat sebagai dokumen progres paralel.
+
+**Status daftar final:** disusun berdasarkan audit dua jalur; belum berarti seluruh remediasi telah dikerjakan. Source code dan D1–D10 tidak diubah dalam batch penyusunan daftar ini.
