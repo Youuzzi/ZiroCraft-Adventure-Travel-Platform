@@ -2020,3 +2020,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Berkas pengujian baru: `de56478095fed50f30f0ea130ad02a9ad72b5aab`.
 - **Status validasi:** CI #50821696044 telah terdaftar pada exact head saat pengujian ditambahkan dan masih berstatus antre. Hasilnya belum diketahui; jangan menyatakan lulus sebelum seluruh pekerjaan CI selesai.
 - `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
+
+### 8.66 — Penyelarasan kontrak endpoint Pricing
+
+- Memperbaiki D5 §5.1 yang sebelumnya masih mendokumentasikan `GET/POST /admin/pricing/packages` dan route deactivate yang tidak tersedia pada runtime.
+- Kontrak kini menggunakan `GET/POST /admin/catalog/travel-products/{productId}/packages` dan `PUT /admin/pricing/packages/{packageId}`, sesuai route `CatalogPricingController` dan perilaku service saat ini.
+- Detail CRUD tier tetap berada pada §5.3; tidak ada perubahan kode runtime atau aturan bisnis.
+- Perubahan D5: `32ec491e8ff62e0815bb7ee5ac3ff94df8f9d575`.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
