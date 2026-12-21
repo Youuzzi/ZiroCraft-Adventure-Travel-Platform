@@ -2797,3 +2797,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Menambahkan HTTP integration tests untuk `GET /public/departures` dan `GET /public/departures/{id}` melalui Nest application nyata dengan service/Prisma dependency yang terisolasi.
 - Membuktikan route publik tidak membutuhkan session, kedua route mengirim `Cache-Control: no-store`, filter diteruskan sebagai parameter bertipe, filter UUID malformed ditolak sebelum query PostgreSQL, dan Departure yang tidak bookable tidak dienumerasi (404).
 - Ini melengkapi PostgreSQL query integration pada §9.53; belum menguji browser, checkout, atau atomic capacity reservation. Exact-head CI wajib dijalankan.
+
+
+### 9.55 — Koreksi assertion HTTP public Departure
+
+- CI #50912804256 gagal hanya pada satu assertion di `departure-public.routes.http.integration.spec.ts`; seluruh tahapan sebelumnya dan tiga HTTP test lainnya lulus.
+- Akar masalah: test mengharapkan payload Nest generik `{ statusCode: 404 }`, sedangkan exception contract API yang benar mengembalikan `{ code: 'DEPARTURE_NOT_FOUND' }`. Status HTTP tetap 404 dan `Cache-Control: no-store` juga sudah benar.
+- Assertion diperbaiki agar memverifikasi payload error domain yang aktual. Tidak ada perubahan runtime, query, schema, atau kontrak API.
+- Exact-head CI setelah koreksi wajib lulus sebelum scope dilanjutkan.

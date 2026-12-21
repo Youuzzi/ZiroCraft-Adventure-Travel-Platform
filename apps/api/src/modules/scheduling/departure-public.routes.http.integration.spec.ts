@@ -60,6 +60,6 @@ describe('Public Departure HTTP routes', () => {
     const response = await fetch(`${baseUrl}/public/departures/${id}`);
     expect(response.status).toBe(404);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toMatchObject({ statusCode: 404 });
+    expect(await response.json()).toEqual({ code: 'DEPARTURE_NOT_FOUND' });
   });
 });
