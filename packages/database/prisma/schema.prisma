@@ -281,7 +281,7 @@ model TravelProductRevisionReview {
 
   rel_travel_product_revision_id TravelProductRevision @relation("R_travel_product_revision_reviews_travel_product_revision_id", fields: [travel_product_revision_id, travel_product_id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
   rel_reviewed_by_user_id User @relation("R_travel_product_revision_reviews_reviewed_by_user_id", fields: [reviewed_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  @@index([travel_product_revision_id, reviewed_at])
+  @@index([travel_product_revision_id, reviewed_at(sort: Desc), id], map: "travel_product_revision_reviews_revision_reviewed_at_idx")
   @@map("travel_product_revision_reviews")
 }
 
