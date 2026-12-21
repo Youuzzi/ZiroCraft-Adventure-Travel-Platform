@@ -1120,7 +1120,10 @@ export class CatalogPricingService {
   private hash(value: unknown) { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
 
   private async consumeIdempotency(tx: PricingExecutor, scope: string, key: string, hash: string, reference: string) {
-    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', scope + ':' + key);
+    await tx.$queryRawUnsafe<Array<{ acquired: number }>>(
+      'WITH lock_result AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))) SELECT 1 AS acquired FROM lock_result',
+      scope + ':' + key,
+    );
     const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
       'INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference,expires_at) VALUES($1,$2,$3,$4::uuid,clock_timestamp()+INTERVAL \'24 hours\') ON CONFLICT(scope,idempotency_key) DO NOTHING RETURNING id',
       scope, key, hash, reference,
