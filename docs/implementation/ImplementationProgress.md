@@ -2301,3 +2301,12 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Service kini memakai ID dari row RETURNING sebagai ID aggregate untuk child rows, audit, dan response; test memverifikasi satu identitas konsisten. Ini juga membuat kontrak audit eksplisit mengikuti record yang benar-benar tersimpan.
 - Menyelaraskan error package/Departure reference dengan error domain D5 (`ITINERARY_INCOMPATIBLE`, `RESOURCE_ALREADY_REFERENCED`) dan menjadikan deactivation ulang pada variant yang sudah inactive sebagai operasi idempotent tanpa revision tambahan.
 - Menunggu CI exact head setelah koreksi.
+
+
+### 8.98 — CI #4207 berhasil memvalidasi itinerary dan ProductMedia
+
+- CI #4207 (run ID `50865483309`) **SUCCESS** pada exact head `35456b0f79ff224f636d9d72aac23a19abdb1c20`.
+- Seluruh job berhasil: instalasi Rush, validasi/generate Prisma, PostgreSQL migration, assertion schema/perilaku database, lint seluruh workspace, build API/database dan web, Finance reconciliation importer, encrypted backup runtime, typecheck, dan test seluruh workspace.
+- CI memvalidasi endpoint itinerary dan PUT asosiasi media TravelProduct, termasuk test unit pembuatan itinerary, proteksi deactivation variant yang masih direferensikan, dan replacement asosiasi media dalam transaksi.
+- Bukti ini belum mencakup PostgreSQL integration test khusus rollback/concurrency lintas aggregate. Product source relations lain, Departure MeetingPoint mapping, serta Preview/Publish/Unpublish masih perlu diaudit/dituntaskan.
+- `main` tidak diubah; PR #177 tetap OPEN/DRAFT.
