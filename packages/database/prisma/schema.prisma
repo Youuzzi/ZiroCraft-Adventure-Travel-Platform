@@ -33,6 +33,7 @@ model User {
   rel_media_assets_uploaded_by_user_id MediaAsset[] @relation("R_media_assets_uploaded_by_user_id")
   rel_media_asset_upload_intents_created_by_user_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_created_by_user_id")
   rel_travel_product_revisions_edited_by_user_id TravelProductRevision[] @relation("R_travel_product_revisions_edited_by_user_id")
+  rel_travel_product_revision_reviews_reviewed_by_user_id TravelProductRevisionReview[] @relation("R_travel_product_revision_reviews_reviewed_by_user_id")
   rel_site_configuration_revisions_edited_by_user_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_edited_by_user_id")
   rel_departure_cancellation_events_cancelled_by_user_id DepartureCancellationEvent[] @relation("R_departure_cancellation_events_cancelled_by_user_id")
   rel_departure_cancellation_resolutions_resolved_by_user_id DepartureCancellationResolution[] @relation("R_departure_cancellation_resolutions_resolved_by_user_id")
@@ -269,6 +270,19 @@ model TravelProductRevisionMedia {
   rel_media_asset_id MediaAsset @relation("R_travel_product_revision_media_media_asset_id", fields: [media_asset_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@unique([travel_product_revision_id, media_asset_id, usage_role])
   @@map("travel_product_revision_media")
+}
+
+model TravelProductRevisionReview {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  travel_product_revision_id String @db.Uuid
+  travel_product_id String @db.Uuid
+  reviewed_by_user_id String @db.Uuid
+  reviewed_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_travel_product_revision_id TravelProductRevision @relation("R_travel_product_revision_reviews_travel_product_revision_id", fields: [travel_product_revision_id, travel_product_id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_reviewed_by_user_id User @relation("R_travel_product_revision_reviews_reviewed_by_user_id", fields: [reviewed_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([travel_product_revision_id, reviewed_at])
+  @@map("travel_product_revision_reviews")
 }
 
 model SiteConfigurationRevisionMedia {
@@ -596,6 +610,7 @@ model TravelProductRevision {
   rel_travel_products_current_draft_revision_id TravelProduct[] @relation("R_travel_products_current_draft_revision_id")
   rel_travel_products_published_revision_id TravelProduct[] @relation("R_travel_products_published_revision_id")
   rel_travel_product_revision_media_travel_product_revision_id TravelProductRevisionMedia[] @relation("R_travel_product_revision_media_travel_product_revision_id")
+  rel_travel_product_revision_reviews_travel_product_revision_id TravelProductRevisionReview[] @relation("R_travel_product_revision_reviews_travel_product_revision_id")
   @@unique([travel_product_id, revision_number])
   @@unique([id, travel_product_id])
   @@map("travel_product_revisions")
