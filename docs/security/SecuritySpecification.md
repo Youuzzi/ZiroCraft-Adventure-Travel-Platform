@@ -470,6 +470,10 @@ Jangan menyatakan kesiapan produksi selesai sebelum provisioning secret, topolog
 ### 14.2 Perlindungan NIK
 
 - NIK diperlakukan sebagai data identitas sensitif: simpan sebagai string, validasi 16 digit sesuai kebijakan NUN WNI-only, enkripsi saat tersimpan, masking pada tampilan, dan batasi pembacaan berdasarkan permission serta scope.
+- Field `identity_reference_ciphertext`, `registered_address_ciphertext`, dan `health_notes_ciphertext` dienkripsi pada application layer menggunakan AES-256-GCM. Envelope menyimpan key version, IV acak 96-bit, authentication tag 128-bit, dan ciphertext dalam format `version.iv.tag.ciphertext` berbasis Base64URL.
+- Additional Authenticated Data mengikat ciphertext pada `BookingParticipant.id` dan nama field, sehingga ciphertext tidak dapat dipindahkan antar peserta atau antar field tanpa kegagalan autentikasi.
+- Penulisan menggunakan `PARTICIPANT_PII_ACTIVE_KEY_VERSION`; pembacaan menerima versi `v1` dan `v2`. Key masing-masing merupakan Base64 canonical 32-byte yang dikelola melalui secret manager, bukan repository, `.env.example`, audit, atau log. Key versi lama harus dipertahankan untuk dekripsi sampai migrasi rotasi terkontrol dan backup terverifikasi selesai.
+- Rotasi mengalihkan penulisan ke versi aktif baru tanpa menghapus key lama. Tidak ada bulk re-encryption data historis sebagai bagian cleanup KTP; perubahan historis memerlukan migration terpisah yang disetujui dan diuji.
 - Jangan gunakan NIK sebagai primary key, business identifier publik, URL, DOM ID, analitik property, atau idempotency key.
 - Jangan mencatat NIK lengkap pada application log, audit event biasa, tracing, telemetry, atau laporan error.
 - Akses baca NIK harus memiliki alasan dan jejak audit sesuai kebijakan akses PII. Ekspor massal NIK tidak tersedia pada V1.

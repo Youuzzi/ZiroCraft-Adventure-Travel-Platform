@@ -2871,3 +2871,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Pemeriksaan tree setelah commit §9.63 menemukan blob spec test dan blob tracker tertukar pada path masing-masing. Perbaikan ini hanya mengoreksi pemetaan path/blob; source service cookie tetap sama.
 - Spec `public-access-grant.service.spec.ts` dipetakan ke blob test yang benar dan `ImplementationProgress.md` ke tracker yang benar. CI #4291 pada tree perantara dibatalkan oleh update ref; exact-head CI berikutnya menjadi bukti valid.
+
+
+### 9.65 — Enkripsi PII peserta versi awal
+
+- CI #4292 SUCCESS pada exact SHA 0c25f9ae67c8512d313e75ac9b00c01122ccf0f3; 52 langkah lulus. Cookie grant Booking sekarang memakai prefix `__Secure-`, host-only (tanpa Domain), dan path `/api/v1/public/bookings/{reference}`; test set/clear cookie memakai path yang sama.
+- Menambahkan `PiiEncryptionService` pada IdentityAccessModule untuk field NIK, alamat terdaftar, dan catatan kesehatan peserta: AES-256-GCM, IV acak, tag autentikasi, envelope key version v1/v2, serta AAD yang mengikat participant id dan nama field. Production gagal startup bila active key tidak tersedia.
+- D8 §14.2 dan D9 §3.1 diselaraskan dengan format envelope, rotasi key, dan secret-manager provisioning. Tidak ada key material atau data historis yang dimasukkan ke repository; tidak ada migration re-encryption historis.
+- Unit test mencakup round-trip, rotasi versi, field/participant binding, tampering, malformed envelope, missing/invalid key, dan production fail-closed.
+- Booking runtime masih partial. Berikutnya implementasi orchestrator POST /public/bookings beserta CapacityAllocation, PaymentObligation, Outbox, snapshots, context completion, dan acceptance concurrency PostgreSQL.
