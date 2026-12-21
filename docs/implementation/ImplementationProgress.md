@@ -1823,3 +1823,12 @@ D10 belum selesai. Bagian berikutnya berisi banyak tabel skenario, gerbang rilis
 Pemeriksaan awal dan perapian sebagian telah dilakukan pada seluruh berkas sasaran: D1–D10 serta tracker ini. D1 dan D2 pada dasarnya sudah menggunakan Bahasa Indonesia, tetapi masih memerlukan pemeriksaan istilah dan konsistensi akhir. D3–D10 telah menerima perapian pada bagian awal/terpilih, tetapi belum seluruh bagian, tabel, catatan historis, dan contoh integrasinya diterjemahkan atau disunting. Tracker juga baru dirapikan pada bagian awal dan beberapa istilah umum; catatan historis yang panjang masih memerlukan penerjemahan bertahap.
 
 **Status resmi:** audit bahasa D1–D10 dan tracker adalah **parsial/berjalan**, bukan selesai. Pengembangan fitur tetap ditunda sampai seluruh dokumen selesai diaudit, seluruh uraian non-teknis mudah dipahami dalam Bahasa Indonesia, istilah konsisten, dan identifier/kode/kontrak telah diperiksa agar tidak berubah. Tidak ada keputusan produk, aturan bisnis, kontrak API, skema basis data, atau perilaku sistem yang diubah oleh pekerjaan bahasa ini.
+
+
+## Catatan audit bahasa dokumentasi — tahap 12 (21 Desember 2026)
+
+Audit bahasa tracker dilanjutkan pada catatan historis keputusan Owner, kontrak Header/Footer CMS, RBAC V1, audit idempotensi CMS, urutan implementasi CMS, audit integrasi frontend, dan keputusan SiteConfiguration/FAQ. Judul serta uraian penjelas yang sebelumnya berbahasa Inggris telah diterjemahkan atau disederhanakan, termasuk penyiapan awal satu kali, publikasi atomik, pengelolaan role, grant tingkat kolom, pemutaran ulang idempoten, proyeksi publik, dan alur kerja penyiapan konten awal.
+
+Perubahan tracker: `38256700b87555d75f21333f60db8c39ccea52a9`.
+
+Pemeriksaan historis tracker masih berlanjut setelah bagian ini. Catatan teknis, hasil CI, dan keputusan lama harus tetap lengkap; hanya uraian penjelas yang diterjemahkan. Status bahasa D1–D10 dan tracker tetap parsial.
