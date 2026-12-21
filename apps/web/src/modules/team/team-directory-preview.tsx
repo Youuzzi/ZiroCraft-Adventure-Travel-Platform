@@ -32,7 +32,7 @@ export function TeamDirectoryPreview({
 
       return matchesCategory && matchesQuery;
     });
-  }, [activeCategory, query]);
+  }, [activeCategory, demoTeamProfiles, query]);
 
   return (
     <section aria-labelledby="team-directory-heading" className="bg-surface-muted">
@@ -123,6 +123,19 @@ export function TeamDirectoryPreview({
                   {profile.name}
                 </h3>
                 <p className="mt-3 text-xs leading-5 text-ink-secondary">{profile.description}</p>
+                {(profile.experienceStartYear !== undefined || profile.experienceLabel || profile.tripCount !== undefined || profile.ratingValue !== undefined) && (
+                  <ul className="mt-3 space-y-1 border-t border-slate-200 pt-3 text-xs text-ink-secondary">
+                    {profile.experienceStartYear !== undefined && <li>Berpengalaman sejak {profile.experienceStartYear}</li>}
+                    {profile.experienceStartYear === undefined && profile.experienceLabel && <li>{profile.experienceLabel}</li>}
+                    {profile.tripCount !== undefined && <li>{profile.tripCount} perjalanan</li>}
+                    {profile.ratingValue !== undefined && (
+                      <li>
+                        {profile.ratingValue.toFixed(1)} / 5
+                        {profile.reviewCount !== undefined ? ` · ${profile.reviewCount} ulasan` : ''}
+                      </li>
+                    )}
+                  </ul>
+                )}
                 <Link
                   href={`/team/${profile.slug}`}
                   className="mt-4 inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-ink underline decoration-border underline-offset-4 hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
