@@ -435,14 +435,14 @@ Endpoint publik harus diuji agar tidak memberikan akses ke draf/pratinjau, PII p
 - **Isolasi snapshot:** Open Trip Booking membekukan itinerary dari Departure + Meeting Point yang dipilih; edit/deactivate master variant setelah commit tidak mengubah snapshot Booking. Itinerary khusus Private Trip tetap berasal dari immutable Offer snapshot dan tidak dipaksa menjadi ItineraryVariant katalog publik.
 
 - Price calculation decimal/currency dan tamper resistance.
-- Template registry rejects unknown template/field/schema versions; templateVersion remains compatible with revisi yang telah diterbitkans.
-- Page draft optimistic concurrency and partial unique one-draft invariant are enforced.
+- Registry template menolak versi template/field/skema yang tidak dikenal; `templateVersion` tetap kompatibel dengan revisi yang telah diterbitkan.
+- Pengendalian perubahan bersamaan pada draf Page dan partial unique invariant satu draf ditegakkan.
 - Publikasi memvalidasi revision yang diharapkan, asosiasi media CLEAN/PUBLIC, dan pointer owner; pada publikasi bersamaan hanya satu request yang boleh berhasil.
-- Audit/outbox failure rolls back publication; consumer failure retries without reverting committed publication.
-- Navigation/FAQ source edits do not alter public output until SiteConfiguration snapshot publish.
-- Media upload uses private quarantine, di sisi server object verification, authenticated scan; client cannot set CLEAN.
-- Gallery source records do not expose standalone endpoint publik; only revisi yang telah diterbitkan associations render.
-- CMS static Page and Catalog TravelProduct ownership are tested; CMS cannot write Catalog-owned tables.
+- Kegagalan audit/outbox membatalkan publikasi; kegagalan consumer memicu percobaan ulang tanpa membatalkan publikasi yang sudah tersimpan.
+- Perubahan sumber Navigation/FAQ tidak mengubah tampilan publik sampai snapshot SiteConfiguration diterbitkan.
+- Unggahan media menggunakan karantina privat, verifikasi objek di sisi server, dan pemindaian terautentikasi; client tidak dapat menetapkan status CLEAN.
+- Catatan sumber Gallery tidak menyediakan endpoint publik tersendiri; hanya asosiasi pada revisi yang telah diterbitkan yang ditampilkan.
+- Kepemilikan CMS atas Page statis dan Catalog atas TravelProduct diuji; CMS tidak dapat menulis tabel yang dimiliki Catalog.
 
 ### Katalog Publik
 - **Filter publikasi daftar destinasi:** `GET /public/destinations` hanya mengembalikan destination yang dipublikasikan; draft/inactive/unpublished tidak bocor.
@@ -923,11 +923,11 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 
 ## 12. Gerbang kualitas CI
 
-Gerbang CI backend wajib mencakup Rush install, Prisma validation/client generation, migration deployment, PostgreSQL schema/catalog assertions, Media Runtime/Team Directory/retention assignment behavior tests, – SQL behavior/concurrency tests, Finance importer fixture, backup runtime checks, lint, build, typecheck, dan test. Formatting hanya menjadi gate bila workflow secara eksplisit menjalankannya. Exact workflow/run evidence dicatat pada Progress Implementasi.
+Gerbang CI backend wajib mencakup pemasangan Rush, validasi/pembuatan client Prisma, penerapan migration, assertion skema/katalog PostgreSQL, pengujian perilaku Media Runtime/Team Directory/retention assignment, pengujian perilaku/konkurensi SQL, fixture Finance importer, pemeriksaan runtime pencadangan, lint, build, typecheck, dan test. Formatting hanya menjadi gerbang bila alur kerja secara eksplisit menjalankannya. Bukti workflow/run yang tepat dicatat pada ImplementationProgress.md.
 
 Setiap PR yang mengubah schema wajib menjalankan clean migration dan catalog assertions. Setiap PR use case wajib menjalankan unit/integration tests relevan dan negative authorization. Test yang memerlukan provider eksternal menggunakan deterministic fake/sandbox, bukan live production credential.
 
-Release gate minimum:
+Gerbang rilis minimum:
 1. CI seluruh job hijau.
 2. Migration clean deploy/upgrade dan catalog assertions hijau.
 3. Critical concurrency suite hijau.
@@ -950,9 +950,9 @@ Dependensi pengujian tingkat schema untuk checkout publik sampai isolasi tujuan 
 
 ## 14. Rangkaian pengujian keamanan Identity pada PostgreSQL
 
-PostgreSQL identity integration tests harus memakai dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite wajib berjalan dengan `DATABASE_URL` dan PostgreSQL yang sesuai; test yang dilewati tidak dihitung sebagai bukti lulus. Acceptance juga mencakup recovery-code sekali pakai/rotation rollback, Origin middleware, full NestJS/browser route E2E, session revocation lifecycle, serta encryption restore drill sesuai scope.
+PostgreSQL identity integration tests harus memakai dua koneksi Prisma independen untuk membuktikan satu matched TOTP counter hanya dapat dikonsumsi satu session secara concurrent, challenge MFA_PENDING yang expired ditolak, dan rate limit account/IP dibagi lintas instance. Suite wajib berjalan dengan `DATABASE_URL` dan PostgreSQL yang sesuai; test yang dilewati tidak dihitung sebagai bukti lulus. Pengujian penerimaan juga mencakup kode pemulihan sekali pakai/rollback rotasi, middleware Origin, E2E route NestJS/peramban menyeluruh, siklus pencabutan sesi, serta simulasi pemulihan enkripsi sesuai cakupan.
 
-Acceptance security harus menjalankan mutasi melalui setiap route CrewProfile/CrewRoster dan membuktikan synchronizer-token coverage; Origin policy global bukan pengganti CSRF route guard. Booking checkout, Midtrans webhook, refund policy calculator, dan alokasi pembayaran end-to-end memerlukan runtime test path tersendiri. SQL behavior probe harus memeriksa constraint DP tepat 50%; migrasi alokasi peserta SQL probes memeriksa constraint/trigger, invariant alokasi agregat, adjustment/refund reservation, dan snapshot. Uji numerik pembulatan/hari bukan eksekusi algoritme stable largest-remainder, API checkout, atau kalkulator refund. Acceptance route-level juga wajib untuk CMS Page/Team Directory, CMS Media, Catalog Media, Finance Reconciliation, RefundPayoutException, dan seluruh kelompok mutasi Admin.
+Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route CrewProfile/CrewRoster dan membuktikan cakupan synchronizer-token; kebijakan Origin global bukan pengganti CSRF route guard. Booking checkout, Midtrans webhook, refund policy calculator, dan alokasi pembayaran end-to-end memerlukan runtime test path tersendiri. SQL behavior probe harus memeriksa constraint DP tepat 50%; migrasi alokasi peserta SQL probes memeriksa constraint/trigger, invariant alokasi agregat, adjustment/refund reservation, dan snapshot. Uji numerik pembulatan/hari bukan eksekusi algoritme stable largest-remainder, API checkout, atau kalkulator refund. Acceptance route-level juga wajib untuk CMS Page/Team Directory, CMS Media, Catalog Media, Finance Reconciliation, RefundPayoutException, dan seluruh kelompok mutasi Admin.
 
 ## 15. Kriteria penerimaan keputusan bisnis lintas domain
 
