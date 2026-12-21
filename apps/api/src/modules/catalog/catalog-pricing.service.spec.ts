@@ -163,6 +163,7 @@ describe('CatalogPricingService', () => {
         id: exclusionId, pricePackageId: packageId, title: 'Transportasi asal',
         description: null, sortOrder: 0, isActive: true, createdAt: now, updatedAt: now,
       }],
+      revisionUpdates: [],
     });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
     expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('UPDATE price_packages');

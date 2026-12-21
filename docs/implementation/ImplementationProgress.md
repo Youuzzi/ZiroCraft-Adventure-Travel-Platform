@@ -2410,3 +2410,9 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Memperbaiki helper `refreshAddOnDrafts` agar mengembalikan hasil coordinator, bukan membuangnya; update AddOn kini benar-benar menyertakan seluruh `revisionUpdates` yang dibuat.
 - Test master MeetingPoint/AddOn diperketat untuk memastikan response mengandung metadata revision yang dikembalikan coordinator.
 - CI exact head menunggu.
+
+
+### 9.13 — Koreksi assertion exclusions Pricing
+
+- CI #4221 hanya menyisakan satu assertion lama pada response penggantian PackageExclusions; assertion kini mencakup `revisionUpdates: []` untuk fixture tanpa coordinator.
+- Lint, build API/web, dan typecheck pada CI #4221 telah lulus; test workspace akan diulang pada exact head baru.
