@@ -6,6 +6,9 @@ export type TravelProductDraftSnapshot = {
     shortDescription?: string | null;
     description: string;
     highlights?: Array<{ title: string; description?: string | null }>;
+    facilities?: Array<{ name: string; description?: string | null; isIncluded: boolean }>;
+    requirements?: Array<{ title: string; description?: string | null; isMandatory: boolean }>;
+    safetyNotices?: Array<{ title: string; content: string; severity: 'INFO' | 'WARNING' | 'CRITICAL' }>;
   };
   seo?: { title?: string | null; description?: string | null; canonicalPath?: string | null };
 };

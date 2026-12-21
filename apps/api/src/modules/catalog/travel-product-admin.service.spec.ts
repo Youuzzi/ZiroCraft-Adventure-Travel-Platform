@@ -7,6 +7,10 @@ const revisionId = '22222222-2222-4222-8222-222222222222';
 const actorId = '33333333-3333-4333-8333-333333333333';
 const now = '2026-12-21T10:00:00.000000Z';
 const requestContext = { requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test' };
+function createSnapshotBuilder() {
+  return { build: vi.fn(async (_tx: unknown, _productId: string, _revisionId: string, snapshot: unknown) => snapshot) };
+}
+
 const draft = {
   schemaVersion: 1,
   templateVersion: 1,
@@ -30,12 +34,13 @@ describe('TravelProductAdminService', () => {
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
         .mockResolvedValueOnce([productRow])
         .mockResolvedValueOnce([revisionRow])
+        .mockResolvedValueOnce([revisionRow])
         .mockResolvedValueOnce([updatedProduct]),
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
     const audit = { record: vi.fn(async () => undefined) };
-    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry());
+    const service = new TravelProductAdminService(prisma as never, audit as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never);
 
     await expect(service.create({
       slug: ' Camping-Ranu-Kumbolo ', participationType: 'OPEN_TRIP', contentSnapshot: draft,
@@ -45,10 +50,11 @@ describe('TravelProductAdminService', () => {
       currentDraftRevision: { id: revisionId, revisionNumber: 1, publicationState: 'DRAFT', contentSnapshot: draft },
       publishedRevision: null,
     });
-    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(5);
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(6);
     expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('INSERT INTO travel_products');
     expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('INSERT INTO travel_product_revisions');
-    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('UPDATE travel_products');
+    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('UPDATE travel_product_revisions');
+    expect(tx.$queryRawUnsafe.mock.calls[5]?.[0]).toContain('UPDATE travel_products');
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'TRAVEL_PRODUCT_CREATED', entityType: 'TRAVEL_PRODUCT', entityId: productId,
     }));
@@ -89,13 +95,14 @@ describe('TravelProductAdminService', () => {
     expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('FOR UPDATE');
     expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('MAX(revision_number)');
     expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('INSERT INTO travel_product_revisions');
+    expect(tx.$queryRawUnsafe.mock.calls[5]?.[0]).toContain('UPDATE travel_product_revisions');
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'TRAVEL_PRODUCT_DRAFT_UPDATED', entityId: productId,
     }));
   });
 
   it('rejects stale revision pointers and malformed editorial snapshots', async () => {
-    const service = new TravelProductAdminService({} as never, {} as never, new TravelProductSnapshotRegistry());
+    const service = new TravelProductAdminService({} as never, {} as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never);
     expect(() => Reflect.get(service, 'normalizeSlug')!.call(service, 'bad slug')).toThrow();
     expect(() => Reflect.get(service, 'validateDraft')!.call(service, {
       schemaVersion: 1, templateVersion: 1, content: { title: '<script>bad</script>', description: 'x' },
@@ -139,7 +146,7 @@ describe('TravelProductAdminService', () => {
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
     const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
-    const service = new TravelProductAdminService(prisma as never, {} as never, new TravelProductSnapshotRegistry());
+    const service = new TravelProductAdminService(prisma as never, {} as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never);
 
     await expect(service.review(productId, revisionId, actorId, 'travel-product-review-02', requestContext))
       .rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_REVIEW_REVISION_NOT_CURRENT' } });
