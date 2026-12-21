@@ -2446,3 +2446,11 @@ Pemeriksaan controller dan service pada branch PR #177 mengidentifikasi jalur mu
 - Menambahkan integration test end-to-end `CatalogPricingService.createPackage` dengan PostgreSQL, SnapshotBuilder, RevisionCoordinator, dan AuditService nyata.
 - Dua request bersamaan memakai idempotency key yang sama; test memastikan response snapshot dan `revisionUpdates` identik, satu package tersimpan, hanya satu revision baru dibuat, dan satu audit event tercatat.
 - Cleanup integration fixture mencakup audit package, idempotency record, dan package fixture. CI exact head menunggu.
+
+### 9.18 — Koreksi typecheck fixture PostgreSQL idempotency Pricing
+
+- CI #4226 (run ID `50880012725`) gagal hanya pada tahap typecheck seluruh workspace; migrasi PostgreSQL, seluruh assertion database, lint, build API/database, build web, Finance importer, dan encrypted backup runtime sebelumnya lulus.
+- Dua diagnostic pada `travel-product-revision.coordinator.postgres.integration.spec.ts` berasal dari widening literal `code: 'A'` menjadi `string`, sehingga fixture tidak kompatibel dengan `CreatePricePackageDto.code` yang dibatasi ke `"A" | "B" | "C"`.
+- Memperbaiki fixture dengan `code: 'A' as const`; tidak mengubah perilaku runtime maupun kontrak API.
+- Test workspace belum dijalankan pada CI #4226 karena typecheck gagal lebih dahulu. Validasi ulang exact head setelah koreksi masih menunggu.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
