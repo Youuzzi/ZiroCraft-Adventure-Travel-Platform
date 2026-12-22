@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { chmod, lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 
 export interface RuntimeMaintenanceMarker {
@@ -120,10 +120,25 @@ export class RuntimeMaintenanceService implements OnModuleInit {
       version: 1, jobId, mode, phase: 'MAINTENANCE_ENTERING', startedAt: now, updatedAt: now,
     };
     await this.ensureRoot();
-    const temporary = this.markerPath() + '.' + randomUUID() + '.tmp';
-    await writeFile(temporary, JSON.stringify(marker), { flag: 'wx', mode: 0o600 });
-    await chmod(temporary, 0o600);
-    await rename(temporary, this.markerPath());
+    let markerCreated = false;
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
+    try {
+      // The marker itself is the cross-request/process mutex. A temp-file + rename
+      // would allow two concurrent restores to overwrite each other's marker.
+      handle = await open(this.markerPath(), 'wx', 0o600);
+      markerCreated = true;
+      await handle.writeFile(JSON.stringify(marker), 'utf8');
+      await handle.sync();
+      await handle.close();
+      handle = undefined;
+    } catch (error) {
+      await handle?.close().catch(() => undefined);
+      if (markerCreated) await rm(this.markerPath(), { force: true }).catch(() => undefined);
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
+        throw new Error('SYSTEM_BACKUP_RESTORE_IN_PROGRESS');
+      }
+      throw error;
+    }
     this.marker = marker;
     this.active = true;
     const deadline = Date.now() + 120_000;
