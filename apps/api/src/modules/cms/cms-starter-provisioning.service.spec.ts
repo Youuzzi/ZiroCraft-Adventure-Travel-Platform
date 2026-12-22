@@ -59,7 +59,7 @@ describe('CmsStarterProvisioningService', () => {
 
     expect(result).toMatchObject({
       provisioned: true,
-      pageSlugs: ['faq', 'refund', 'terms', 'privacy'],
+      pageSlugs: ['home', 'about', 'contact', 'faq', 'refund', 'terms', 'privacy'],
       faqCount: 8,
     });
     expect(tx.$executeRaw).toHaveBeenCalledTimes(34);

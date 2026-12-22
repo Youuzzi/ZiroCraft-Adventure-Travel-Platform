@@ -3265,3 +3265,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Artinya, lifecycle publikasi Trip sudah ada, tetapi pembuatan/edit Trip secara lengkap dari konten hingga paket, harga, itinerary, media, meeting point, add-on, dan Departure belum terbukti end-to-end.
 
 **Urutan remediation:** perluas Trip editor dan integrasi API per domain; hubungkan public catalog ke TravelProduct published snapshot; lengkapi HOME/ABOUT/CONTACT CMS, Navigation, Gallery, Media Library, dan starter website release gate. Finance report view/export tetap menunggu sumber income/payment ledger yang lengkap agar angka laporan berasal dari transaksi kanonis, bukan estimasi. Tidak ada perubahan runtime pada audit ini.
+
+
+### 9.119 — CMS starter website siap tampil pada provisioning pertama
+
+- Menutup gap go-live: provisioning awal kini menyiapkan tujuh halaman HOME, ABOUT, CONTACT, FAQ, REFUND, TERMS, dan PRIVACY; bukan hanya empat halaman FAQ/kebijakan.
+- Header navigation yang sejak awal menunjuk `home`, `about`, dan `contact` kini memiliki halaman nyata.
+- Starter pages dan SiteConfiguration pertama diterbitkan sebagai baseline publik dalam transaksi provisioning yang sama. Ini hanya bootstrap pertama saat belum ada PRIMARY; mekanisme idempotensi tetap no-op jika konfigurasi sudah ada dan tidak menimpa perubahan Owner.
+- Setelah bootstrap, pengeditan tetap mengikuti Draft → Preview/Review → Publish; menyimpan revisi tidak otomatis mengubah versi publik.
+- Konten awal HOME/ABOUT/CONTACT berupa copy editorial dasar yang dapat diedit. Placeholder tanggal, nomor WhatsApp, dan email resmi dihapus; kanal kontak diarahkan ke kanal sosial yang telah disediakan pada SiteConfiguration. Tidak ada klaim pengalaman/sertifikasi/rekam jejak yang belum terverifikasi.
+- Test provisioning diperbarui untuk memverifikasi tujuh slug. CI exact-head wajib memvalidasi deferred publication integrity triggers.
