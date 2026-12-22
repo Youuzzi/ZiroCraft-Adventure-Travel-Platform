@@ -275,7 +275,7 @@ export function SystemBackupView() {
         method: 'POST', body: JSON.stringify(checklist),
       });
       setRecoveryJob(result.data);
-      window.sessionStorage.removeItem('nun-restore-job-id');
+      window.localStorage.removeItem('nun-restore-job-id');
       setActiveRecoveryId(null);
       setNotice('Pemulihan disetujui dan sistem dibuka kembali.');
       setChecklist(emptyChecklist);
@@ -293,7 +293,7 @@ export function SystemBackupView() {
         method: 'POST', body: JSON.stringify({ reason: rollbackReason.trim(), confirmationText: rollbackText.trim() }),
       });
       setRecoveryJob(result.data);
-      window.sessionStorage.removeItem('nun-restore-job-id');
+      window.localStorage.removeItem('nun-restore-job-id');
       setActiveRecoveryId(null);
       setNotice('Restore dihentikan. Kondisi database dan media sebelumnya dipertahankan atau dipulihkan.');
       setRollbackReason(''); setRollbackText('');

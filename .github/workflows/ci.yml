@@ -172,7 +172,16 @@ jobs:
         run: rush build --to @zirocraft/travel-api --verbose
 
       - name: Build web application
+        env:
+          NEXT_PUBLIC_DATA_MODE: api
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4180/api/v1
         run: rush build --to @zirocraft/travel-web --verbose
+
+      - name: Install Chromium for Owner CMS browser E2E
+        run: npx --yes playwright@1.58.2 install --with-deps chromium
+
+      - name: Exercise Owner CMS backup and restore browser flow
+        run: npx --yes --package=playwright@1.58.2 -c 'PLAYWRIGHT_CLI_PATH="$(command -v playwright)" node .github/scripts/test-system-backup-browser.mjs'
 
       - name: Prepare trusted Finance reconciliation importer fixture
         run: |
