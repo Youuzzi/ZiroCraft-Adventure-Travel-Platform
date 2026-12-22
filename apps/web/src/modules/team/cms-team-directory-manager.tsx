@@ -20,7 +20,7 @@ type TeamMediaAssociation = {
 type ProfileSummary = {
   teamMemberProfileId: string; slug: string; categoryCode: CategoryCode; status: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
   sortOrder: number; version: number; currentDraftRevisionId: string | null; publishedRevisionId: string | null;
-  draft: TeamContent | null; published: TeamContent | null;
+  draft: { content: TeamContent } | null; published: { content: TeamContent } | null;
 };
 type TeamRevision = { revisionId: string; revisionNumber: number; status: string; content: TeamContent; mediaAssociations: TeamMediaAssociation[]; publishedAt: string | null };
 type ProfileDetail = Omit<ProfileSummary, 'draft' | 'published'> & { revisions: TeamRevision[] };
@@ -478,7 +478,7 @@ export function CmsTeamDirectoryManager() {
             <div className="max-h-[640px] divide-y divide-slate-100 overflow-y-auto">
               {profiles.map(profile => <div key={profile.teamMemberProfileId} className="flex items-center gap-2 px-3 py-3">
                 <button type="button" onClick={() => setSelectedProfileId(profile.teamMemberProfileId)} className={`min-w-0 flex-1 text-left ${selectedProfileId === profile.teamMemberProfileId ? 'text-forest' : 'text-slate-800'}`}>
-                  <span className="block truncate text-sm font-semibold">{profile.draft?.displayName ?? profile.published?.displayName ?? profile.slug}</span>
+                  <span className="block truncate text-sm font-semibold">{profile.draft?.content.displayName ?? profile.published?.content.displayName ?? profile.slug}</span>
                   <span className="mt-1 block text-[11px] text-slate-500">{profile.categoryCode} · {profile.status}</span>
                 </button>
                 {profile.status !== 'ARCHIVED' ? <div className="flex shrink-0 gap-1">

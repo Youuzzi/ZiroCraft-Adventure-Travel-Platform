@@ -115,3 +115,10 @@
 - Test `CmsStarterProvisioningService` diperbarui untuk mengunci keberadaan slug `team` bertemplate `TEAM_DIRECTORY` pada provisioning instalasi baru; jumlah insert transaction bertambah satu sesuai page starter baru.
 - Perilaku instalasi yang sudah memiliki PRIMARY tetap no-op dan tidak melakukan repair/overwrite; pembuatan halaman untuk instalasi lama dilakukan eksplisit melalui CMS Page editor.
 - Exact-head CI setelah penambahan assertion provisioning masih wajib.
+
+
+### 9.145 — Koreksi projection list TeamMemberProfile Admin
+
+- `listAdmin` controller memproyeksikan `draft` dan `published` sebagai ContentSnapshot lengkap, sedangkan `getAdmin` memproyeksikan `revision.content` sebagai konten langsung. Tipe list Admin dan label profil kini membaca `draft.content.displayName` / `published.content.displayName`.
+- Ini mencegah UI mengasumsikan bentuk payload detail pada endpoint list.
+- Exact-head CI masih wajib.
