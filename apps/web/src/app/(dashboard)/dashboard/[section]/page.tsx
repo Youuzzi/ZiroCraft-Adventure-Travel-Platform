@@ -16,6 +16,7 @@ import { TripAvailabilityView } from '@/modules/catalog/trip-availability-view';
 import { CmsGalleryManager } from '@/modules/website-content/cms-gallery-manager';
 import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-manager';
 import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manager';
+import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-management-view';
 
 const sections = {
   bookings: {
@@ -138,14 +139,15 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'access') return <AdminAccessView />;
   if (apiMode && sectionKey === 'trips') return <TripManagementView />;
   if (apiMode && sectionKey === 'trip-availability') return <TripAvailabilityView />;
+  if (apiMode && sectionKey === 'packages') return <CatalogPricingManagementView />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
-  if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
+  if (apiMode && sectionKey === 'destinations') {
     return (
       <DashboardPreviewTable
         section={{
-          title: sectionKey === 'packages' ? 'Paket perjalanan' : 'Destinasi',
-          description: 'API katalog untuk domain ini belum tersedia. Tidak ada fixture yang ditampilkan atau dapat diubah.',
+          title: 'Destinasi',
+          description: 'Kelola sumber destinasi dan kategori pengalaman dari backend.',
           emptyMessage: 'Belum ada data dari backend.',
         }}
         rows={[]}

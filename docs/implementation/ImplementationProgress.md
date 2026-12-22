@@ -212,3 +212,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Pemeriksaan statis setelah commit `58c3b9d13edb4482876e26e8cc4bc4464c46cf4d` menemukan satu penutup wrapper JSX berlebih pada form workspace Trip; dikoreksi sebelum menganggap hasil CI commit tersebut sebagai bukti. Key daftar media juga dibuat unik per asset dan usage role.
 - Tidak ada perubahan perilaku bisnis atau kontrak API. CI exact-head untuk koreksi ini menjadi bukti validasi yang dipakai.
+
+
+### 9.156 — Integrasi frontend Pricing untuk paket dan tier
+
+- CI #4375 (run ID 51094412615) pada exact commit dfa7a0b8ba2c2ec65c7eac14c9444f345c596475 SUCCESS; PostgreSQL 18.7 assertions, lint, build API/database/web, typecheck, dan test workspace lulus.
+- Audit D4/D2 dan implementasi menemukan gap: endpoint create PricePackage menerima tier awal (min/max peserta, nominal, mata uang), tetapi service hanya membuat price_packages dan tidak membuat price_package_tiers. Snapshot builder hanya membaca tabel tier dan mewajibkan minimal satu tier; akibatnya paket baru tidak dapat dipublikasikan sebelum tier dibuat terpisah. Service kini membuat tier awal dalam transaksi yang sama dan test memastikan insert tier terjadi atomik.
+- Halaman /dashboard/packages pada mode API akan diarahkan ke workspace backend untuk memilih Trip, membuat/memperbarui paket A/B/C, dan mengelola tier harga per peserta. Perubahan menggunakan revision source backend; harga publik baru berubah setelah TravelProduct revision diterbitkan.
+- Ruang lingkup UI ini tidak menambahkan kalkulasi harga di browser. Backend tetap pemilik validasi rentang, mata uang, overlap, snapshot revision, dan audit. Inclusions/exclusions, Meeting Point, Add-on, dan editor Itinerary tetap menjadi gap tahap berikutnya.
+- Exact-head CI setelah perubahan ini wajib diperiksa. PR #177 tetap OPEN/DRAFT; main tidak diubah.

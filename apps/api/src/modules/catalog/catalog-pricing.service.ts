@@ -434,6 +434,12 @@ export class CatalogPricingService {
           id, productId, data.code, data.name, data.description, data.terms, data.minParticipants,
           data.maxParticipants, data.baseAmount, data.currency, data.isPublic, data.validFrom, data.validUntil,
         );
+        await tx.$executeRawUnsafe(
+          `INSERT INTO price_package_tiers
+             (id, price_package_id, min_participants, max_participants, base_amount, currency)
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5::numeric, $6)`,
+          randomUUID(), id, data.minParticipants, data.maxParticipants, data.baseAmount, data.currency,
+        );
         const rows = await tx.$queryRawUnsafe<PackageSummaryRow[]>(
           `SELECT id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
                   min_participants, max_participants, base_amount::text AS base_amount,
