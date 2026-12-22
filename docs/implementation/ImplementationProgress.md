@@ -3196,9 +3196,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Behavior test PostgreSQL secara langsung mencoba UPDATE dan DELETE AuditEvent dan memverifikasi baris tetap utuh; workflow CI menjalankan test tersebut.
 - UI Audit Log belum dibuat; audit coverage before/after untuk setiap command penting masih perlu ditinjau per domain. CI exact-head untuk tranche ini belum tersedia.
 
-### 9.103 — UI Audit Log dan permission-aware navigation
+### 9.102 — Perbaikan privilege snapshot nama aktor AuditEvent
 
-- Frontend menambahkan Audit Log workspace dengan filter action/outcome/rentang waktu, daftar aktor/timestamp/target/keterangan, detail before/after/metadata, pagination, dan read-only controls.
-- Dashboard mendapatkan AuthSession context dan menyaring menu berdasarkan effective permissions; menu demo disembunyikan pada API mode. Menu Audit Log hanya tampil untuk sesi yang memiliki audit.read.
-- Route Audit Log memanggil GET API yang dibatasi backend oleh audit.read; UI tidak menyediakan edit/delete.
-- Owner permission-management UI belum tersedia. Build/typecheck/browser E2E exact-head masih harus diverifikasi.
+- CI run #51030581414 pada commit e706ced gagal saat Finance reconciliation importer menulis AuditEvent: query snapshot actor display name di AuditService membutuhkan SELECT langsung ke tabel users, yang memang tidak diberikan kepada workload importer.
+- Hak database importer tidak dilonggarkan. Pengisian actor_display_name dipindahkan ke trigger BEFORE INSERT SECURITY DEFINER dengan search_path tetap dan akses fungsi PUBLIC dicabut; trigger hanya membaca display_name untuk actor_user_id pada event yang sedang ditulis.
+- AuditReadService tidak lagi JOIN ke users; nama aktor berasal dari snapshot immutable atau actor_reference untuk system actor.
+- PostgreSQL behavior test diperluas untuk membuktikan snapshot nama akun dan penolakan UPDATE/DELETE. Exact-head CI berikutnya harus membuktikan Finance importer tetap bekerja dan seluruh test Audit lolos.
