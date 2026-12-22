@@ -92,11 +92,12 @@ export class SystemBackupRestoreController {
   async confirm(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SystemBackupRestoreConfirmDto,
+    @Headers('idempotency-key') key: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await this.restores.confirm(id, body.reason, body.confirmationText, user.userId, auditRequestContext(request));
+    const result = await this.restores.confirm(id, body.reason, body.confirmationText, key, user.userId, auditRequestContext(request));
     response.cookie('__Host-nun-restore', result.recoveryToken, {
       httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 4 * 60 * 60 * 1000,
     });

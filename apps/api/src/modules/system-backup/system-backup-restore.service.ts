@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
@@ -46,6 +46,8 @@ interface RestoreJob {
   failureCode?: string;
   recoveryTokenHash?: string;
   recoveryTokenExpiresAt?: string;
+  confirmIdempotencyKeyHash?: string;
+  confirmRequestHash?: string;
   safetyBackupPath?: string;
   previousDatabase?: string;
   previousMedia?: string;
@@ -172,6 +174,13 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
   }
 
+  private deriveRecoveryToken(jobId: string, keyHash: string, requestHash: string): string {
+    const encoded = process.env.BACKUP_ENCRYPTION_KEY ?? '';
+    const key = Buffer.from(encoded, 'base64');
+    if (key.length !== 32) throw new Error('BACKUP_ENCRYPTION_KEY_INVALID');
+    return createHmac('sha256', key).update('NUN_RESTORE_RECOVERY:' + jobId + ':' + keyHash + ':' + requestHash).digest('base64url');
+  }
+
   private verifyToken(job: RestoreJob, token: string | undefined): void {
     if (!token || !job.recoveryTokenHash || !job.recoveryTokenExpiresAt
       || Date.parse(job.recoveryTokenExpiresAt) <= Date.now()) {
@@ -268,14 +277,25 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
   }
 
-  async confirm(id: string, reasonRaw: string, confirmationText: string, actorUserId: string, context: AuditRequestContext) {
+  async confirm(id: string, reasonRaw: string, confirmationText: string, key: string | undefined, actorUserId: string, context: AuditRequestContext) {
     const reason = reasonRaw.trim();
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
+    if (!key || key.length < 16 || key.length > 128) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     const job = await this.readJob(id);
+    if (!job.backupId || confirmationText !== 'RESTORE ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
+    const keyHash = createHash('sha256').update(actorUserId + ':restore-confirm:' + key).digest('hex');
+    const requestHash = createHash('sha256').update(JSON.stringify({ reason, confirmationText, actorUserId })).digest('hex');
+    if (job.confirmIdempotencyKeyHash || job.confirmRequestHash) {
+      if (job.confirmIdempotencyKeyHash !== keyHash || job.confirmRequestHash !== requestHash
+        || job.status === 'RELEASED' || job.status === 'ROLLED_BACK' || job.status === 'FAILED') {
+        throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+      }
+      const recoveryToken = this.deriveRecoveryToken(job.id, keyHash, requestHash);
+      return { data: this.publicJob(job), recoveryToken };
+    }
     if (job.status !== 'VERIFIED' || !job.restoreCompatible || !job.restoreAvailable || !job.uploadPath) {
       throw new ConflictException({ code: job.restoreUnavailableReason ?? 'SYSTEM_BACKUP_RESTORE_NOT_AVAILABLE' });
     }
-    if (!job.backupId || confirmationText !== 'RESTORE ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
     if (this.maintenance.isActive) throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_IN_PROGRESS' });
     try {
       const preflight = await preflightRestore(job.uploadPath);
@@ -283,18 +303,19 @@ export class SystemBackupRestoreService implements OnModuleInit {
     } catch (error) {
       throw new ConflictException({ code: safeCode(error) });
     }
-    const token = randomBytes(32).toString('base64url');
+    const recoveryToken = this.deriveRecoveryToken(job.id, keyHash, requestHash);
     const updated: RestoreJob = {
       ...job, status: 'QUEUED', actorUserId, requestId: context.requestId, reason,
       sourceIp: context.sourceIp, userAgent: context.userAgent,
-      recoveryTokenHash: createHash('sha256').update(token).digest('hex'),
+      recoveryTokenHash: createHash('sha256').update(recoveryToken).digest('hex'),
       recoveryTokenExpiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
+      confirmIdempotencyKeyHash: keyHash, confirmRequestHash: requestHash,
       updatedAt: new Date().toISOString(),
     };
     await this.recordAudit(updated, 'SYSTEM_BACKUP_RESTORE_REQUESTED', 'SUCCESS');
     await this.writeJob(updated);
     void this.runRestore(updated).catch(() => undefined);
-    return { data: this.publicJob(updated), recoveryToken: token };
+    return { data: this.publicJob(updated), recoveryToken };
   }
 
   private async runRestore(job: RestoreJob): Promise<void> {
