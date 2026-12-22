@@ -76,6 +76,7 @@ describe('TravelProductAdminService', () => {
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'idempotency-record' }])
         .mockResolvedValueOnce([publishedProduct])
+        .mockResolvedValueOnce([{ content_snapshot: draft }])
         .mockResolvedValueOnce([{ revision_number: 2 }])
         .mockResolvedValueOnce([revisionRow])
         .mockResolvedValueOnce([revisionRow])
@@ -94,9 +95,10 @@ describe('TravelProductAdminService', () => {
       currentDraftRevision: { id: newRevisionId, revisionNumber: 2, publicationState: 'DRAFT' },
     });
     expect(tx.$queryRawUnsafe.mock.calls[2]?.[0]).toContain('FOR UPDATE');
-    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('MAX(revision_number)');
-    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('INSERT INTO travel_product_revisions');
-    expect(tx.$queryRawUnsafe.mock.calls[5]?.[0]).toContain('UPDATE travel_product_revisions');
+    expect(tx.$queryRawUnsafe.mock.calls[3]?.[0]).toContain('SELECT content_snapshot');
+    expect(tx.$queryRawUnsafe.mock.calls[4]?.[0]).toContain('MAX(revision_number)');
+    expect(tx.$queryRawUnsafe.mock.calls[5]?.[0]).toContain('INSERT INTO travel_product_revisions');
+    expect(tx.$queryRawUnsafe.mock.calls[6]?.[0]).toContain('UPDATE travel_product_revisions');
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'TRAVEL_PRODUCT_DRAFT_UPDATED', entityId: productId,
     }));
