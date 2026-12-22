@@ -21,10 +21,10 @@ interface BackupJob {
   reason: string;
   createdAt: string;
   updatedAt: string;
-  backupId?: string;
-  bundlePath?: string;
-  bundleBytes?: number;
-  bundleSha256?: string;
+  backupId?: string | undefined;
+  bundlePath?: string | undefined;
+  bundleBytes?: number | undefined;
+  bundleSha256?: string | undefined;
   failureCode?: string | undefined;
 }
 interface IdempotencyRecord { requestHash: string; jobId: string; }

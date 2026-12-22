@@ -37,25 +37,25 @@ interface RestoreJob {
   uploadPath: string;
   uploadSha256: string;
   bundleBytes: number;
-  backupId?: string;
-  applicationVersion?: string | null;
-  schemaVersion?: string | null;
+  backupId?: string | undefined;
+  applicationVersion?: string | null | undefined;
+  schemaVersion?: string | null | undefined;
   restoreCompatible: boolean;
   restoreAvailable: boolean;
-  restoreUnavailableReason?: string;
-  failureCode?: string;
-  recoveryTokenHash?: string;
-  recoveryTokenExpiresAt?: string;
-  confirmIdempotencyKeyHash?: string;
-  confirmRequestHash?: string;
-  safetyBackupPath?: string;
-  previousDatabase?: string;
-  previousMedia?: string;
-  quarantinedOutboxCount?: number;
+  restoreUnavailableReason?: string | undefined;
+  failureCode?: string | undefined;
+  recoveryTokenHash?: string | undefined;
+  recoveryTokenExpiresAt?: string | undefined;
+  confirmIdempotencyKeyHash?: string | undefined;
+  confirmRequestHash?: string | undefined;
+  safetyBackupPath?: string | undefined;
+  previousDatabase?: string | undefined;
+  previousMedia?: string | undefined;
+  quarantinedOutboxCount?: number | undefined;
   sourceIp?: string | undefined;
   userAgent?: string | undefined;
-  checklist?: RestoreSignoffChecklist;
-  signedOffAt?: string;
+  checklist?: RestoreSignoffChecklist | undefined;
+  signedOffAt?: string | undefined;
 }
 interface IdempotencyRecord { requestHash: string; jobId: string; }
 
