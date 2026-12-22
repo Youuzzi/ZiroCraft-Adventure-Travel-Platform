@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Save } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { ProductAddOnEligibilityManagementView } from '@/modules/catalog/product-add-on-eligibility-management-view';
 
 type AddOn = {
   id: string; code: string; name: string; description: string | null;
@@ -28,8 +29,8 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Terjadi kendala saat menghubungi backend.';
 }
 
-export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
-  productId: string; canRead: boolean; canManage: boolean;
+export function ProductAddOnsManagementView({ productId, canRead, canManageMaster, canManageProduct, canManageEligibility }: {
+  productId: string; canRead: boolean; canManageMaster: boolean; canManageProduct: boolean; canManageEligibility: boolean;
 }) {
   const [catalog, setCatalog] = useState<AddOn[]>([]);
   const [mappings, setMappings] = useState<ProductAddOn[]>([]);
@@ -116,12 +117,12 @@ export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
         <div><h2 className="font-semibold text-ink">Add-on Trip</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Master Add-on dan ketersediaannya untuk Trip ini. Harga mengikuti unit pricing master; pilihan pelanggan dan jumlahnya divalidasi backend.</p></div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void load()} disabled={loading || saving} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs"><RefreshCw size={13}/>Muat ulang</button>
-          {canManage ? <button type="button" onClick={() => { setCreating(true); setEditingId(''); setForm(blank()); }} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs font-semibold text-forest"><Plus size={13}/>Add-on baru</button> : null}
+          {canManageMaster ? <button type="button" onClick={() => { setCreating(true); setEditingId(''); setForm(blank()); }} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs font-semibold text-forest"><Plus size={13}/>Add-on baru</button> : null}
         </div>
       </header>
       {error ? <p role="alert" className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p> : null}
       {loading ? <p role="status" className="text-sm text-ink-muted">Memuat Add-on…</p> : null}
-      {(creating || editingId) && canManage ? <form onSubmit={saveMaster} className="space-y-3 border border-slate-200 p-3">
+      {(creating || editingId) && canManageMaster ? <form onSubmit={saveMaster} className="space-y-3 border border-slate-200 p-3">
         <h3 className="text-sm font-semibold text-ink">{editingId ? 'Ubah master Add-on' : 'Add-on baru'}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {!editingId ? <label className={labelClass}>Kode<input className={inputClass} required pattern="[A-Z0-9][A-Z0-9_-]{1,39}" maxLength={40} value={form.code} onChange={e => setForm(v => ({...v,code:e.target.value.toUpperCase()}))}/></label> : null}
@@ -137,21 +138,22 @@ export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
       {!loading ? <div className="divide-y divide-slate-200 border-y border-slate-200">
         {catalog.map(item => {
           const mapping=mappings.find(m=>m.addOnId===item.id);
-          return <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          return <div key={item.id} className="space-y-3 border-b border-slate-100 py-3">
             <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">{item.baseAmount} {item.currency} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
             <div className="flex items-center gap-3">
-              {canManage ? <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label>
-                <label className="grid gap-1 text-[11px] text-ink-muted">Min. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !mapping?.isAvailable} value={mapping?.minQuantity ?? 0} onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,minQuantity:Number(e.target.value)}:m))}/></label>
-                <label className="grid gap-1 text-[11px] text-ink-muted">Max. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !mapping?.isAvailable} value={mapping?.maxQuantity ?? ''} placeholder="∞" onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,maxQuantity:e.target.value===''?null:Number(e.target.value)}:m))}/></label>
+              {canManageMaster ? <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !canManageProduct || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label>
+                <label className="grid gap-1 text-[11px] text-ink-muted">Min. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !canManageProduct || !mapping?.isAvailable} value={mapping?.minQuantity ?? 0} onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,minQuantity:Number(e.target.value)}:m))}/></label>
+                <label className="grid gap-1 text-[11px] text-ink-muted">Max. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !canManageProduct || !mapping?.isAvailable} value={mapping?.maxQuantity ?? ''} placeholder="∞" onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,maxQuantity:e.target.value===''?null:Number(e.target.value)}:m))}/></label>
               </div> : <span className="text-xs">{mapping?.isAvailable?'Tersedia':'Tidak tersedia'}</span>}
-              {canManage ? <button type="button" onClick={()=>edit(item)} className="text-xs font-semibold text-forest underline">Ubah master</button> : null}
+              {canManageMaster ? <button type="button" onClick={()=>edit(item)} className="text-xs font-semibold text-forest underline">Ubah master</button> : null}
             </div>
+            {mapping?.id && mapping.isAvailable && item.isActive ? <ProductAddOnEligibilityManagementView productId={productId} productAddOnId={mapping.id} addOnName={item.name} canManage={canManageEligibility} /> : null}
           </div>;
         })}
         {catalog.length===0 ? <p className="py-4 text-sm text-ink-muted">Belum ada master Add-on.</p> : null}
       </div> : null}
-      {canManage ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Minimum dan maksimum quantity mengikuti konfigurasi Trip; nilai 0 berarti opsional.</p><button type="button" disabled={saving || loading} onClick={()=>void saveMappings()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Add-on Trip</button></div> : null}
+      {canManageMaster ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Minimum dan maksimum quantity mengikuti konfigurasi Trip; nilai 0 berarti opsional. Eligibility menentukan kombinasi Paket × Departure yang dapat dipilih.</p><button type="button" disabled={saving || loading || !canManageProduct} onClick={()=>void saveMappings()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Add-on Trip</button></div> : null}
     </section>
   );
 }

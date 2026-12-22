@@ -454,3 +454,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - UI Meeting Point sekarang memperlakukan fee kosong sebagai penghapusan mapping, bukan mengirim string kosong yang ditolak validator nominal backend. Fee `0` tetap valid untuk lokasi tanpa biaya tambahan; lokasi nonaktif juga dikecualikan dari payload mapping baru.
 - Konfigurasi Add-on per Trip kini mengedit minimum dan maksimum quantity serta status master aktif/nonaktif. Eligibility per kombinasi PricePackage/Departure masih merupakan sub-tahap terpisah dan belum diklaim selesai.
+
+
+### 9.185 — Admin UI eligibility Add-on per PricePackage × Departure
+
+- Menghubungkan editor eligibility ke endpoint GET/PUT yang sudah tersedia: setiap Add-on pada mapping Trip dapat dibuka untuk mengatur kombinasi PricePackage dan Departure.
+- Daftar kombinasi dibangun dari paket aktif milik TravelProduct dan Departure milik produk yang sama. Departure yang terikat pada satu paket hanya ditampilkan untuk paket tersebut; Departure tanpa paket dapat dipasangkan dengan seluruh paket aktif.
+- Nilai tersimpan dimuat dari backend; kombinasi yang belum memiliki row dianggap tidak tersedia. Save mengirim matriks lengkap agar replacement tidak meninggalkan state lama secara tidak sengaja.
+- Batas DTO 100 item ditegakkan di UI: bila jumlah kombinasi melampaui batas, save dinonaktifkan dan UI menjelaskan penyebabnya; tidak ada penyimpanan parsial.
+- Memisahkan permission Add-on master, mapping Add-on ke Trip, dan eligibility: masing-masing mengikuti pricing.add_on.manage, catalog.product.update, dan pricing.add_on.manage tanpa mensyaratkan permission yang tidak relevan.
+- Memisahkan permission Meeting Point master dari mapping Meeting Point ke PricePackage (pricing.meeting_point.manage vs pricing.package.manage).
+- Perubahan masih perlu pemeriksaan lint/build/typecheck/test dan exact-head CI. PR #177 tetap OPEN/DRAFT; main tidak diubah.

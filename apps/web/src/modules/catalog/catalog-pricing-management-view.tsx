@@ -64,9 +64,11 @@ export function CatalogPricingManagementView() {
   const canRead = session.permissions.includes('catalog.product.read') && session.permissions.includes('pricing.package.read');
   const canManage = session.permissions.includes('pricing.package.manage');
   const canReadAddOns = session.permissions.includes('pricing.add_on.read');
-  const canManageAddOns = session.permissions.includes('pricing.add_on.manage') && session.permissions.includes('catalog.product.update');
+  const canManageAddOnMaster = session.permissions.includes('pricing.add_on.manage');
+  const canManageProductAddOns = session.permissions.includes('catalog.product.update');
   const canReadMeetingPoints = session.permissions.includes('pricing.meeting_point.read');
-  const canManageMeetingPoints = session.permissions.includes('pricing.package.manage') && session.permissions.includes('pricing.meeting_point.manage');
+  const canManageMeetingPointMaster = session.permissions.includes('pricing.meeting_point.manage');
+  const canManagePackageMeetingPoints = session.permissions.includes('pricing.package.manage');
   const [products, setProducts] = useState<Product[]>([]);
   const [productId, setProductId] = useState('');
   const [packages, setPackages] = useState<PricePackage[]>([]);
@@ -308,7 +310,7 @@ export function CatalogPricingManagementView() {
       {loading ? <p role="status" className="text-sm text-ink-secondary">Memuat data Pricing…</p> : null}
       {!loading && products.length === 0 ? <p className="border border-slate-200 bg-white p-5 text-sm text-ink-secondary">Belum ada Trip. Buat Trip Draft terlebih dahulu di Kelola Trip.</p> : null}
 
-      {productId ? <ProductAddOnsManagementView productId={productId} canRead={canReadAddOns} canManage={canManageAddOns} /> : null}
+      {productId ? <ProductAddOnsManagementView productId={productId} canRead={canReadAddOns} canManageMaster={canManageAddOnMaster} canManageProduct={canManageProductAddOns} canManageEligibility={canManageAddOnMaster} /> : null}
       {productId ? (
         <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
           <aside className="border-y border-slate-200">
@@ -387,7 +389,7 @@ export function CatalogPricingManagementView() {
                     <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : editingTierId ? 'Simpan perubahan tier' : 'Tambah tier'}</button>{editingTierId ? <button type="button" disabled={saving} onClick={resetTierForm} className="min-h-10 border border-slate-300 px-4 text-sm">Batal ubah</button> : null}</div>
                   </form> : null}
                 </section>
-                <PackageMeetingPointsManagementView packageId={selectedPackage.id} currency={selectedPackage.currency} canRead={canReadMeetingPoints} canManage={canManageMeetingPoints} />
+                <PackageMeetingPointsManagementView packageId={selectedPackage.id} currency={selectedPackage.currency} canRead={canReadMeetingPoints} canManageMaster={canManageMeetingPointMaster} canManagePackage={canManagePackageMeetingPoints} />
                 <PackageInclusionsExclusionsManagementView
                   packageId={selectedPackage.id}
                   initialUpdatedAt={selectedPackage.updatedAt}
