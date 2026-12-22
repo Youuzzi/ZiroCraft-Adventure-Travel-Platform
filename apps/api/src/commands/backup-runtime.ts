@@ -497,6 +497,7 @@ async function restoreConfiguration(config: RuntimeConfig, manifest: BackupManif
     throw new Error('SYSTEM_BACKUP_NOT_RESTORE_COMPATIBLE');
   }
   const targetDatabase = decodeURIComponent(config.database.pathname.slice(1));
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/.test(targetDatabase)) throw new Error('BACKUP_DATABASE_IDENTIFIER_INVALID');
   const sql = [
     "SELECT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user)::text",
     "(SELECT rolcreatedb FROM pg_roles WHERE rolname = current_user)::text",
