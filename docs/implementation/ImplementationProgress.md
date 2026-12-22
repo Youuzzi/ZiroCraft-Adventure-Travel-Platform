@@ -3034,3 +3034,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Preflight lint review menemukan literal SQL fixture BookingPriceSnapshot masih menggunakan escape apostrof ganda dari generator teks. Diperbaiki menjadi escape TypeScript satu backslash sebelum CI validasi.
 - Tidak ada perubahan runtime atau perilaku snapshot; exact-head CI berikutnya menjalankan ulang seluruh pemeriksaan.
+
+
+### 9.88 — Validasi persistensi BookingPriceSnapshot
+
+- CI #4315 SUCCESS pada exact SHA f7716a31aad362733cf4f9467bc1972eaffbfc78; seluruh 52 langkah lulus, termasuk PostgreSQL 18.7, lint, API/database dan web build, typecheck, serta `rush test`.
+- `BookingPriceSnapshotService` dan test-nya tervalidasi: header snapshot, line peserta, line shared AddOn, dan BookingAddOn terpilih tersimpan pada transaksi pemanggil. Unit tests menolak participant scope/total/duplicate AddOn yang tidak konsisten.
+- Kapasitas kini memiliki acceptance concurrency/release/rollback PostgreSQL; PaymentObligation dan Outbox memiliki acceptance DP/FULL, deduplication, dan rollback atomik.
+- Booking POST orchestrator masih belum diaktifkan: proteksi PII peserta (NIK, alamat terdaftar, catatan kesehatan), key custody/rotation/restore, masking dan akses dekripsi harus memiliki keputusan Owner dan bukti readiness sebelum data peserta dapat dipersist.
