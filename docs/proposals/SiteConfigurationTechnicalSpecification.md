@@ -339,3 +339,9 @@ The draft-save endpoint now follows the source-capture boundary described in §5
 - The expected revision is the current DRAFT pointer, or the last published revision when no draft exists. This permits a new draft after publish/unpublish while retaining optimistic concurrency.
 - A prior draft is marked `SUPERSEDED`; the published pointer and aggregate publication status are unchanged. Media associations are copied forward when omitted, or replaced by the supplied zero-or-one `BRAND_LOGO` association list.
 - Initial provisioning remains separate and is required to create PRIMARY and the two source menus. It is not invoked by this endpoint or API startup.
+
+
+## Owner decision supersession — 2026-12-22
+
+This proposal's earlier Owner-only SiteConfiguration permission baseline and any role-wide identical ADMIN permission assumptions are superseded by the approved per-Admin permission model. Owner may grant CMS permissions to individual Admin accounts. All relevant actions remain audited; AuditEvent is immutable. See canonical D1–D10 documents and ImplementationProgress.md §9.95 for the approved cross-domain contract.
+
