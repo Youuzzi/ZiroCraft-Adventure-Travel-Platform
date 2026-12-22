@@ -238,7 +238,7 @@ async function getAppliedSchemaVersion(database: URL): Promise<string> {
   return value;
 }
 
-async function createBackup(): Promise<void> {
+export async function createBackup(): Promise<{ backupId: string; status: 'CREATED'; directory: string; bundlePath: string; bundleBytes: number; bundleSha256: string }> {
   if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') {
     throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
   }
@@ -292,13 +292,13 @@ async function createBackup(): Promise<void> {
     await run('tar', ['-czf', bundlePath, '-C', setDirectory, 'manifest.json', 'database.dump.enc', 'media.tar.gz.enc'], process.env);
     await chmod(bundlePath, 0o600);
     const bundle = await sha256(bundlePath);
-    process.stdout.write(JSON.stringify({ backupId, status: 'CREATED', directory: setDirectory, bundlePath, bundleBytes: bundle.bytes, bundleSha256: bundle.digest }) + '\n');
+    return { backupId, status: 'CREATED', directory: setDirectory, bundlePath, bundleBytes: bundle.bytes, bundleSha256: bundle.digest };
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }
 }
 
-async function verifyBackupDirectory(directoryArgument: string, config: RuntimeConfig): Promise<void> {
+async function verifyBackupDirectory(directoryArgument: string, config: RuntimeConfig): Promise<{ backupId: string; status: 'ARTIFACT_VERIFIED'; installation: string; format: string; applicationVersion: string | null; schemaVersion: string | null; restoreCompatible: boolean }> {
   const directory = await assertDirectory(directoryArgument);
   const entries = await readdir(directory);
   const expectedEntries = ['database.dump.enc', 'manifest.json', 'media.tar.gz.enc'];
@@ -329,13 +329,13 @@ async function verifyBackupDirectory(directoryArgument: string, config: RuntimeC
     await run('pg_restore', ['--list', databaseDump], process.env);
     await run('tar', ['-tzf', mediaArchive], process.env);
     const restoreCompatible = manifest.format === 'zirocraft-backup-v2' && manifest.applicationVersion === await getApplicationVersion() && manifest.schemaVersion === await getLatestSchemaVersion();
-    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation, format: manifest.format, applicationVersion: manifest.applicationVersion ?? null, schemaVersion: manifest.schemaVersion ?? null, restoreCompatible }) + '\n');
+    return { backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation, format: manifest.format, applicationVersion: manifest.applicationVersion ?? null, schemaVersion: manifest.schemaVersion ?? null, restoreCompatible };
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }
 }
 
-async function verifyBackup(argument: string): Promise<void> {
+export async function verifyBackup(argument: string): Promise<{ backupId: string; status: 'ARTIFACT_VERIFIED'; installation: string; format: string; applicationVersion: string | null; schemaVersion: string | null; restoreCompatible: boolean }> {
   const config = configuration();
   if (!isAbsolute(argument)) throw new Error('BACKUP_SET_PATH_MUST_BE_ABSOLUTE');
   const info = await lstat(argument);
@@ -345,7 +345,7 @@ async function verifyBackup(argument: string): Promise<void> {
   await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
   const workDirectory = await mkdtemp(join(config.backupRoot, '.verify-bundle-')); await chmod(workDirectory, 0o700);
   const extracted = join(workDirectory, 'recovery-set');
-  try { await extractPortableBundle(argument, extracted); await verifyBackupDirectory(extracted, config); }
+  try { await extractPortableBundle(argument, extracted); return await verifyBackupDirectory(extracted, config); }
   finally { await rm(workDirectory, { recursive: true, force: true }); }
 }
 
@@ -512,7 +512,34 @@ async function restoreConfiguration(config: RuntimeConfig, manifest: BackupManif
   return adminUrl;
 }
 
-async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
+export async function preflightRestore(bundlePath: string): Promise<{ status: 'RESTORE_PREFLIGHT_READY'; backupId: string; restoreCompatible: true; targetDatabase: string; databaseOwner: string }> {
+  if (!isAbsolute(bundlePath)) throw new Error('BACKUP_SET_PATH_MUST_BE_ABSOLUTE');
+  const config = configuration();
+  const mediaRoot = await assertDirectory(config.mediaRoot);
+  const backupRoot = await assertDirectory(config.backupRoot);
+  if (backupRoot === mediaRoot || backupRoot.startsWith(mediaRoot + sep) || mediaRoot.startsWith(backupRoot + sep)) {
+    throw new Error('BACKUP_AND_MEDIA_ROOT_MUST_BE_SEPARATE');
+  }
+  const workDirectory = await mkdtemp(join(config.backupRoot, '.restore-preflight-'));
+  await chmod(workDirectory, 0o700);
+  try {
+    const extracted = join(workDirectory, 'recovery-set');
+    await extractPortableBundle(bundlePath, extracted);
+    const verified = await verifyBackupDirectory(extracted, config);
+    if (!verified.restoreCompatible) throw new Error('SYSTEM_BACKUP_NOT_RESTORE_COMPATIBLE');
+    const manifest = JSON.parse(await readFile(join(extracted, 'manifest.json'), 'utf8')) as BackupManifest;
+    await restoreConfiguration(config, manifest);
+    return {
+      status: 'RESTORE_PREFLIGHT_READY', backupId: manifest.backupId, restoreCompatible: true,
+      targetDatabase: manifest.database.databaseName, databaseOwner: manifest.database.databaseOwner!,
+    };
+  } finally {
+    await rm(workDirectory, { recursive: true, force: true });
+  }
+}
+
+export async function restoreBackup(bundlePath: string, jobId: string): Promise<{ status: 'RESTORED_AWAITING_OWNER_SIGNOFF'; jobId: string; backupId: string; safetyBackupPath: string; previousDatabase: string; previousMedia: string; quarantinedOutboxCount: number }> {
+  if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
   if (!isAbsolute(bundlePath) || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
   const config = configuration();
   await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
@@ -566,13 +593,10 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
     const previousMedia = mediaRoot + '.pre-restore-' + restoreSuffix;
     if (await pathExists(previousMedia)) throw new Error('SYSTEM_BACKUP_RESTORE_MEDIA_COLLISION');
 
-    const installationDirectory = join(config.backupRoot, config.installation);
-    const previousSafetyFiles = new Set((await readdir(installationDirectory)).filter(name => name.endsWith('.zcbak')));
-    await createBackup();
-    const newSafetyFiles = (await readdir(installationDirectory)).filter(name => name.endsWith('.zcbak') && !previousSafetyFiles.has(name));
-    if (newSafetyFiles.length !== 1) throw new Error('SYSTEM_BACKUP_SAFETY_BACKUP_FAILED');
-    const safetyBackupPath = join(installationDirectory, newSafetyFiles[0]!);
-    await verifyBackup(safetyBackupPath);
+    const safetyBackup = await createBackup();
+    const safetyBackupPath = safetyBackup.bundlePath;
+    const safetyVerification = await verifyBackup(safetyBackupPath);
+    if (safetyVerification.restoreCompatible !== true) throw new Error('SYSTEM_BACKUP_SAFETY_BACKUP_FAILED');
 
     journal = {
       version: 1, jobId, backupId: manifest.backupId, targetDatabase, stagingDatabase, previousDatabase,
@@ -609,10 +633,10 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
     journal.phase = 'SWAP_COMPLETE';
     journal.quarantinedOutboxCount = quarantinedOutboxCount;
     await writeRestoreJournal(config, journal);
-    process.stdout.write(JSON.stringify({
+    return {
       status: 'RESTORED_AWAITING_OWNER_SIGNOFF', jobId, backupId: manifest.backupId,
       safetyBackupPath, previousDatabase, previousMedia, quarantinedOutboxCount,
-    }) + '\n');
+    };
   } catch (error) {
     if (journal && adminUrl) {
       try {
@@ -638,7 +662,8 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
   }
 }
 
-async function recoverRestore(jobId: string): Promise<void> {
+export async function recoverRestore(jobId: string): Promise<{ status: 'ROLLED_BACK'; jobId: string; backupId: string }> {
+  if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
   if (!/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
   const config = configuration();
   const adminUrl = new URL(required('BACKUP_DATABASE_URL'));
@@ -648,34 +673,38 @@ async function recoverRestore(jobId: string): Promise<void> {
     || decodeURIComponent(adminUrl.pathname.slice(1)) === journal.targetDatabase) throw new Error('BACKUP_DATABASE_URL_INVALID');
   if (journal.jobId !== jobId || journal.phase === 'ROLLED_BACK' || journal.phase === 'RELEASED') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
   await rollbackRestore(config, adminUrl, journal);
-  process.stdout.write(JSON.stringify({ status: 'ROLLED_BACK', jobId, backupId: journal.backupId }) + '\n');
+  return { status: 'ROLLED_BACK', jobId, backupId: journal.backupId };
 }
 
 
-async function finalizeRestore(jobId: string): Promise<void> {
+export async function finalizeRestore(jobId: string): Promise<{ status: 'RELEASED'; jobId: string; backupId: string }> {
   if (!/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
   const config = configuration();
   const journal = await readRestoreJournal(config);
   if (journal.jobId !== jobId || journal.phase !== 'SWAP_COMPLETE') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
   journal.phase = 'RELEASED';
   await writeRestoreJournal(config, journal);
-  process.stdout.write(JSON.stringify({ status: 'RELEASED', jobId, backupId: journal.backupId }) + '\n');
+  return { status: 'RELEASED', jobId, backupId: journal.backupId };
 }
 
 async function main(): Promise<void> {
   const [command, argument, ...extra] = process.argv.slice(2);
-  if (extra.length) throw new Error('BACKUP_COMMAND_ARGUMENTS_INVALID');
-  if (command === 'create' && !argument) return createBackup();
-  if (command === 'verify' && argument) return verifyBackup(argument);
-  if (command === 'restore' && argument && extra.length === 1) return restoreBackup(argument, extra[0]!);
-  if (command === 'recover' && argument && !extra.length) return recoverRestore(argument);
-  if (command === 'finalize' && argument && !extra.length) return finalizeRestore(argument);
-  throw new Error('USAGE: backup-runtime create | verify <absolute-backup-set-directory-or-.zcbak-file> | restore <absolute-.zcbak-file> <restore-id> | recover <restore-id> | finalize <restore-id>');
+  let result: unknown;
+  if (command === 'create' && !argument && extra.length === 0) result = await createBackup();
+  else if (command === 'verify' && argument && extra.length === 0) result = await verifyBackup(argument);
+  else if (command === 'preflight' && argument && extra.length === 0) result = await preflightRestore(argument);
+  else if (command === 'restore' && argument && extra.length === 1) result = await restoreBackup(argument, extra[0]!);
+  else if (command === 'recover' && argument && extra.length === 0) result = await recoverRestore(argument);
+  else if (command === 'finalize' && argument && extra.length === 0) result = await finalizeRestore(argument);
+  else throw new Error('USAGE: backup-runtime create | verify <absolute-backup-set-directory-or-.zcbak-file> | preflight <absolute-.zcbak-file> | restore <absolute-.zcbak-file> <restore-id> | recover <restore-id> | finalize <restore-id>');
+  process.stdout.write(JSON.stringify(result) + '\n');
 }
 
-void main().catch(error => {
-  const message = error instanceof Error && /^[A-Z0-9_:-]{1,160}$/.test(error.message)
-    ? error.message : 'BACKUP_RUNTIME_FAILED';
-  process.stderr.write(message + '\n');
-  process.exitCode = 1;
-});
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  void main().catch(error => {
+    const message = error instanceof Error && /^[A-Z0-9_:-]{1,160}$/.test(error.message)
+      ? error.message : 'BACKUP_RUNTIME_FAILED';
+    process.stderr.write(message + '\n');
+    process.exitCode = 1;
+  });
+}
