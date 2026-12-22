@@ -411,3 +411,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Hasil ini memverifikasi perbaikan fixture media variant, revision pointer, availability reason, teardown, dan simulasi scan state pada Destination PostgreSQL integration test bersama seluruh pipeline CI yang tercakup dalam job.
 - Tidak ada perubahan D1–D10 atau production schema/runtime pada koreksi fixture terakhir. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 - Tahap validasi exact-head saat ini ditutup. Berikutnya lanjutkan audit dan pematangan Catalog + Pricing + Itinerary berdasarkan D1/D3/D4/D5/D7/D10, dengan frontend dan backend diuji bersama.
+
+
+### 9.180 — Lengkapi pengelolaan inclusion/exclusion pada Pricing workspace
+
+- Audit frontend/backend Pricing menemukan bahwa kontrak replacement inclusion tersedia tetapi belum ada endpoint GET inclusion, sehingga Admin tidak dapat memuat daftar tersimpan untuk diedit secara aman. Workspace Pricing juga belum menyediakan editor inclusion/exclusion meskipun kebutuhan ini dinyatakan pada D1/D7 dan API contract.
+- Menambahkan `GET /admin/pricing/packages/{packageId}/inclusions` dengan permission `pricing.package.read`, no-store, urutan deterministik, dan timestamp parent PricePackage. Service memeriksa kepemilikan package dan memproyeksikan item aktif maupun nonaktif.
+- Menambahkan unit test untuk pembacaan inclusion dan memperbarui APIContracts agar route GET tercatat bersama PUT yang sudah ada.
+- Menambahkan komponen frontend PackageInclusionsExclusionsManagementView ke Pricing workspace. Admin dapat memuat, menambah, mengubah, mengurutkan, menonaktifkan, menghapus, dan menyimpan inclusion/exclusion per paket. Mutasi menggunakan expectedUpdatedAt parent dan Idempotency-Key; timestamp parent disinkronkan kembali ke daftar paket agar penyimpanan berikutnya tidak memakai nilai stale.
+- UI menjelaskan bahwa inclusion sudah termasuk harga, exclusion bukan Add-on, dan perubahan publik menunggu publish revision TravelProduct. Harga tetap authoritative dari backend.
+- Exact-head CI untuk perubahan ini masih wajib. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
