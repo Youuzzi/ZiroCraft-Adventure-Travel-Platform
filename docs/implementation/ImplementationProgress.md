@@ -71,10 +71,9 @@
 - Exact-head CI setelah preview visual Page masih wajib.
 
 
-### 9.137 — Workspace Admin Team Directory
+### 9.138 — Validasi Team Directory Admin workspace
 
-- D1/D3/D5/D7/D8/D10 pada `main` diverifikasi kembali: TeamMemberProfile merupakan aggregate CMS terpisah dari CrewProfile/roster operasional; kategori tetap GUIDE/ASSISTANT/PORTER/DOCUMENTER/ADMIN; media hanya CMS_CONTENT; preview harus privat/no-store; publish/unpublish/archive memerlukan MFA step-up; reorder memakai expectedVersions + Idempotency-Key.
-- Ditambahkan workspace `/dashboard/team` untuk daftar, create draft, edit revision, media PORTRAIT/GALLERY_IMAGE, reorder, preview privat, publish, unpublish, reaktivasi dari published pointer yang sama, dan archive terminal dengan alasan. UI memakai endpoint dan permission yang telah tersedia; tidak menambah endpoint domain.
-- Preview binary memakai authorized Admin `preview-media` route, cookie session, no-store, object URL sementara, dan revoke object URL saat preview diganti/unmount. Hanya safe variant JPEG/PNG yang dikembalikan backend yang ditampilkan; tidak ada public URL/storage key.
-- Konten editorial mencakup displayName, roleLabel, biography, experience, statistik manual, specialties, credentials, alt text/caption, dan urutan media. UI menjelaskan bahwa kredensial/statistik bukan verifikasi atau agregasi transaksi.
-- Exact-head CI untuk workspace Team Directory masih wajib.
+- CI #4359 (run ID `51067720301`) pada exact commit `3cf6e00ee9c3bdf48c1348fcebfb21fe70d8bc8e` SUCCESS; seluruh lint, build, typecheck, PostgreSQL 18.7 schema/behavior assertions, dan test workspace berhasil.
+- Workspace Team Directory menggunakan permission serta lifecycle endpoint yang sudah tersedia. Nilai specialties/credentials dan angka editorial divalidasi lebih awal di UI, tetapi backend tetap menjadi otoritas final.
+- Reorder memuat seluruh profil hingga batas 200 dan memakai expectedVersions; setelah reorder, detail/version profil terpilih dimuat ulang agar archive tidak memakai version stale.
+- Exact-head CI setelah workspace Team Directory tetap wajib.
