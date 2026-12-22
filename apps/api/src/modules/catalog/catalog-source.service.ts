@@ -25,7 +25,7 @@ export class CatalogSourceService {
     const status = this.statusFilter(query.status);
     const search = this.searchFilter(query.search);
     const where = "($1::text IS NULL OR d.status=$1) AND ($2::text IS NULL OR d.slug ILIKE '%' || $2 || '%' OR d.name ILIKE '%' || $2 || '%' OR COALESCE(d.region,'') ILIKE '%' || $2 || '%')";
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT d.id,d.slug,d.name,d.description,d.region,d.status,(SELECT dm.media_asset_id::text FROM destination_media dm WHERE dm.destination_id=d.id AND dm.usage_role='COVER') AS cover_media_asset_id,to_char(d.created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(d.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations d WHERE ${where} ORDER BY d.name,d.id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
     const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations d WHERE ${where}`, status, search);
     return { items: rows.map(row => this.destinationProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
   }
