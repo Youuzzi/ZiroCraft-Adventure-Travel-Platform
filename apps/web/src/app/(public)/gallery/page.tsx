@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowRight, Camera } from 'lucide-react';
 import { EditorialPhoto } from '@/components/editorial-photo';
 import { buttonStyles } from '@/components/ui/button';
 import { visualAssets } from '@/lib/visual-assets';
+import { ApiError } from '@/lib/api/client';
 import { getPublishedContentPage, getPublishedPageMediaList } from '@/modules/website-content/public-page-content';
 
 const gallery = [
@@ -81,8 +82,9 @@ export default async function GalleryPage() {
     const page = await getPublishedContentPage('home');
     publishedHomeResolved = true;
     if (page.templateKey === 'HOME') cmsGallery = getPublishedPageMediaList(page, 'GALLERY_IMAGE');
-  } catch {
-    // Keep the editorial fallback only when the published CMS source cannot be reached.
+  } catch (error) {
+    // A missing published HOME page is not replaced with bundled gallery content.
+    if (error instanceof ApiError && error.status === 404) publishedHomeResolved = true;
   }
   const displayGallery = cmsGallery.length
     ? cmsGallery.map((item, index) => {
