@@ -4,3 +4,13 @@
 - Penyebab terukur: varian props CMS pada ABOUT hanya menyediakan `src`, `alt`, dan `caption`, sedangkan `EditorialPhotoProps` masih mewajibkan metadata atribusi foto bawaan (`photographer`, `photoHref`, `source`, `sourceHref`). Komponen tidak menggunakan metadata tersebut untuk render.
 - Metadata atribusi yang tidak digunakan pada komponen dijadikan opsional. Ini mempertahankan pemanggil lama yang memasok atribusi dan memungkinkan media CMS memakai metadata caption/alt dari backend tanpa mengarang atribusi.
 - Exact-head CI setelah koreksi tetap wajib; belum ada klaim build/typecheck/test lulus.
+
+
+### 9.128 — Pengelolaan dan publikasi Galeri CMS
+
+- CI #4351 (run ID `51054813057`) pada exact commit `f5a06d4ff361e76aea174bb722a27ac853494304` SUCCESS.
+- Kontrak backend yang tersedia mendukung asosiasi banyak media `GALLERY_IMAGE` pada revisi Page, menyimpan `sortOrder`, `altText`, dan `caption`, serta memproyeksikan hanya media publik yang lolos pemeriksaan delivery pada endpoint published page. Tidak diperlukan endpoint atau template baru.
+- Workspace CMS halaman HOME kini dapat memilih beberapa aset CLEAN untuk Gallery, mengatur urutan dan metadata alt/caption, menghapus pilihan, lalu menyimpan semuanya sebagai asosiasi revisi draft. Asosiasi role lain tetap dipertahankan; validasi/publikasi tetap melalui lifecycle CMS dan backend.
+- Halaman publik `/gallery` membaca daftar `GALLERY_IMAGE` dari revisi HOME yang telah diterbitkan. Hanya URL yang dikembalikan endpoint publik digunakan; media privat/revoked yang tidak lolos delivery tidak ditampilkan. Galeri editorial bawaan tetap menjadi fallback bila belum ada foto CMS yang tersedia.
+- Perubahan ini tidak menambah template CMS, tidak mengubah D1–D10, dan tidak mengubah lifecycle Draft → validasi → Publish.
+- Exact-head CI untuk commit implementasi ini masih wajib.

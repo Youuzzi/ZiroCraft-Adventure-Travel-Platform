@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowRight, Camera } from 'lucide-react';
 import { EditorialPhoto } from '@/components/editorial-photo';
 import { buttonStyles } from '@/components/ui/button';
 import { visualAssets } from '@/lib/visual-assets';
+import { getPublishedContentPage, getPublishedPageMediaList } from '@/modules/website-content/public-page-content';
 
 const gallery = [
   {
@@ -61,7 +62,42 @@ const gallery = [
   },
 ];
 
-export default function GalleryPage() {
+const galleryLayouts = [
+  ['md:col-span-7', 'aspect-[5/4] sm:aspect-[1.48/1]'],
+  ['md:col-span-5 md:pt-20', 'aspect-[4/3] sm:aspect-[1.13/1]'],
+  ['md:col-span-5', 'aspect-[4/3] sm:aspect-[1.1/1]'],
+  ['md:col-span-7 md:pt-24', 'aspect-[5/4] sm:aspect-[1.48/1]'],
+  ['md:col-span-4', 'aspect-[4/3]'],
+  ['md:col-span-4 md:pt-12', 'aspect-[4/3]'],
+  ['md:col-span-4 md:pt-24', 'aspect-[4/3]'],
+  ['md:col-span-6', 'aspect-[5/4] sm:aspect-[1.4/1]'],
+  ['md:col-span-6 md:pt-20', 'aspect-[5/4] sm:aspect-[1.4/1]'],
+] as const;
+
+export default async function GalleryPage() {
+  let cmsGallery: Awaited<ReturnType<typeof getPublishedPageMediaList>> = [];
+  try {
+    const page = await getPublishedContentPage('home');
+    if (page.templateKey === 'HOME') cmsGallery = getPublishedPageMediaList(page, 'GALLERY_IMAGE');
+  } catch {
+    // Keep the editorial fallback if no published HOME page or public media is available.
+  }
+  const displayGallery = cmsGallery.length
+    ? cmsGallery.map((item, index) => {
+        const layout = galleryLayouts[index % galleryLayouts.length];
+        const caption = item.caption?.trim() || item.altText?.trim() || 'Dokumentasi perjalanan NUN ADVENTURE';
+        return {
+          src: item.url,
+          alt: item.altText?.trim() || caption,
+          caption,
+          title: caption,
+          className: layout[0],
+          frameClassName: layout[1],
+          unoptimized: true,
+        };
+      })
+    : gallery;
+
   return (
     <main id="main-content">
       <section className="mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:items-end lg:gap-16 lg:py-24">
@@ -103,13 +139,14 @@ export default function GalleryPage() {
           </div>
 
           <div className="grid gap-x-6 gap-y-10 md:grid-cols-12 md:gap-y-14">
-            {gallery.map((photo, index) => (
+            {displayGallery.map((photo, index) => (
               <article key={photo.src} className={photo.className}>
                 <EditorialPhoto
                   {...photo}
                   className="h-full"
                   frameClassName={photo.frameClassName}
                   sizes="(min-width: 768px) 50vw, 100vw"
+                  unoptimized={'unoptimized' in photo ? photo.unoptimized : false}
                 />
                 <div className="mt-3 flex items-center justify-between gap-4">
                   <h3 className="font-editorial text-xl text-ink">{photo.title}</h3>

@@ -97,6 +97,37 @@ export function CmsLandingPageEditor() {
   useEffect(() => { void loadMedia(); }, [loadMedia]);
   useEffect(() => { if (pages.length && slug) void loadPage(slug); }, [pages, slug, loadPage]);
 
+  const galleryAssociations = mediaAssociations
+    .filter(item => item.usageRole === 'GALLERY_IMAGE')
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  function toggleGalleryAsset(assetId: string, checked: boolean) {
+    const nextGallery = checked
+      ? [...galleryAssociations, { mediaAssetId: assetId, usageRole: 'GALLERY_IMAGE' as const, sortOrder: galleryAssociations.length * 10, altText: null, caption: null }]
+      : galleryAssociations.filter(item => item.mediaAssetId !== assetId);
+    const normalizedGallery = nextGallery.map((item, index) => ({ ...item, sortOrder: index * 10 }));
+    setMediaAssociations(current => [
+      ...current.filter(item => item.usageRole !== 'GALLERY_IMAGE'),
+      ...normalizedGallery,
+    ]);
+    setMediaSlots(current => {
+      const next = { ...current };
+      if (normalizedGallery.length) next.gallery = 'GALLERY_IMAGE';
+      else delete next.gallery;
+      return next;
+    });
+    setPreviewedRevisionId(null);
+  }
+
+  function updateGalleryAsset(mediaAssetId: string, patch: Partial<Pick<MediaAssociation, 'sortOrder' | 'altText' | 'caption'>>) {
+    setMediaAssociations(current => current.map(item =>
+      item.usageRole === 'GALLERY_IMAGE' && item.mediaAssetId === mediaAssetId
+        ? { ...item, ...patch }
+        : item,
+    ));
+    setPreviewedRevisionId(null);
+  }
+
   function selectMedia(slot: keyof typeof slotRoles, assetId: string) {
     const role = slotRoles[slot];
     setMediaSlots(current => {
@@ -225,6 +256,45 @@ export function CmsLandingPageEditor() {
               </fieldset> : null}
             </>}
             {page.templateKey === 'CONTACT' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4"><legend className="px-1 text-sm font-semibold text-slate-900">Media halaman</legend>{mediaSlotField('sectionImage', 'Gambar halaman kontak')}</fieldset> : null}
+            {page.templateKey === 'HOME' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
+              <legend className="px-1 text-sm font-semibold text-slate-900">Galeri publik</legend>
+              <p className="text-xs leading-5 text-slate-500">Pilih beberapa aset CLEAN untuk galeri. Urutan, alt text, dan caption tersimpan pada revisi halaman HOME. Aset privat tetap tidak tampil publik; publikasi mengikuti pemeriksaan backend dan persetujuan public delivery.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {mediaItems.map(item => {
+                  const selected = galleryAssociations.some(association => association.mediaAssetId === item.mediaAssetId);
+                  return <label key={item.mediaAssetId} className="flex items-start gap-3 border border-slate-200 p-3 text-sm">
+                    <input type="checkbox" checked={selected} onChange={event => toggleGalleryAsset(item.mediaAssetId, event.target.checked)} className="mt-1 size-4 accent-forest" />
+                    <span className="min-w-0">
+                      <span className="block break-words font-medium text-slate-900">{item.originalFilename}</span>
+                      <span className="block text-xs text-slate-500">{item.visibility === 'PUBLIC' && !item.publicDeliveryBlocked ? 'Publik' : 'Privat'} · CLEAN</span>
+                    </span>
+                  </label>;
+                })}
+              </div>
+              {galleryAssociations.length ? <div className="grid gap-4 border-t border-slate-200 pt-4">
+                <p className="text-sm font-semibold text-slate-900">Urutan dan metadata foto</p>
+                {galleryAssociations.map((association, index) => {
+                  const media = mediaItems.find(item => item.mediaAssetId === association.mediaAssetId);
+                  return <div key={association.mediaAssetId} className="grid gap-3 border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_120px]">
+                    <div className="min-w-0">
+                      <p className="break-all text-xs font-medium text-slate-800">{media?.originalFilename ?? association.mediaAssetId}</p>
+                      <label className={label + ' mt-3'}>Alt text
+                        <input className={field} maxLength={500} value={association.altText ?? ''} onChange={event => updateGalleryAsset(association.mediaAssetId, { altText: event.target.value || null })} />
+                      </label>
+                      <label className={label + ' mt-3'}>Caption
+                        <input className={field} maxLength={500} value={association.caption ?? ''} onChange={event => updateGalleryAsset(association.mediaAssetId, { caption: event.target.value || null })} />
+                      </label>
+                    </div>
+                    <div className="grid content-start gap-3">
+                      <label className={label}>Urutan
+                        <input className={field} type="number" min={0} step={1} value={association.sortOrder} onChange={event => updateGalleryAsset(association.mediaAssetId, { sortOrder: Math.max(0, Number(event.target.value) || 0) })} />
+                      </label>
+                      <Button type="button" variant="secondary" onClick={() => toggleGalleryAsset(association.mediaAssetId, false)}>Hapus dari galeri</Button>
+                    </div>
+                  </div>;
+                })}
+              </div> : <p className="text-xs text-slate-500">Belum ada foto galeri yang dipilih.</p>}
+            </fieldset> : null}
             <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">Media sosial dan SEO</legend>
               {mediaSlotField('ogImage', 'Gambar Open Graph')}
