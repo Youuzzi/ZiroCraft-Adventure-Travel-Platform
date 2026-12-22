@@ -635,3 +635,6 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - IdentityLifecycleService kini mengecualikan seluruh `system.backup.*` dari permission catalog dan assignment list Admin serta menolak grant/revoke per-user untuk kode tersebut. Ini menegakkan keputusan D8 bahwa capability backup/restore hanya berasal dari role OWNER, bukan sekadar disembunyikan pada UI.
 - Migration berikutnya menambahkan empat permission backup/read/create/download/restore ke role OWNER system saja; tidak ada row Admin dan tidak ada perubahan role manusia.
+### 9.207 — API download backup memakai POST
+
+- Download recovery bundle menggunakan POST dengan reason pada body, CSRF, dan fresh MFA step-up; tidak memakai GET query reason agar keterangan operasional tidak masuk access log/URL. File dikirim sebagai private no-store stream, bukan URL permanen.
