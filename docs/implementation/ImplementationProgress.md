@@ -47,10 +47,8 @@
 - Exact-head CI untuk koreksi ini masih wajib.
 
 
-### 9.133 — Workspace Navigation Header/Footer
+### 9.134 — Validasi integrasi published Gallery
 
-- Ditambahkan workspace `/dashboard/navigation` untuk dua source menu terpisah `HEADER_PRIMARY` dan `FOOTER_PRIMARY`.
-- UI mendukung label, target PAGE/URL/SYSTEM_ROUTE, urutan unik, aktif/nonaktif, tambah, hapus, dan replacement atomik melalui `PUT /admin/cms/navigation-menus/{menuId}/items` dengan Idempotency-Key. Tidak ada parentId, submenu, atau menu bertingkat.
-- Target Page harus sudah published; URL harus absolut HTTP/HTTPS; SYSTEM_ROUTE hanya `TRIP_CATALOG`. Backend tetap menjadi otoritas validasi dan audit.
-- Source Navigation tidak tampil publik sebelum disalin ke snapshot SiteConfiguration melalui simpan draft, preview, dan publish. Workspace memberi instruksi eksplisit untuk langkah tersebut.
-- CI exact-head untuk workspace Navigation masih wajib.
+- CI #4356 (run ID `51065270854`) pada exact commit `9ebe691d2b58bd8bc7cb91d25c4800ed3039a944` SUCCESS; lint, build, typecheck, migrasi/assertion PostgreSQL 18.7, dan test seluruh workspace berhasil.
+- Koreksi 404 Gallery serta penghubung album sumber ke Page draft tervalidasi pada exact head tersebut.
+- Implementasi Navigation pada §9.133 menunggu exact-head CI tersendiri.
