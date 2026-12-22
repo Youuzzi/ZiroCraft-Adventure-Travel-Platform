@@ -325,5 +325,6 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Catalog Source Management kini memuat coverMediaAssetId pada daftar Destination dan menyediakan upload Catalog Media melalui upload intent/checksum/complete, pemilihan media CLEAN, set/remove cover, serta MFA step-up + reason untuk public delivery.
 - Public approval mengakui typed DestinationMedia association sebagai owner untuk purpose CATALOG_CONTENT. Cover boleh diasosiasikan ketika CLEAN dan belum PUBLIC; public delivery baru dibuka setelah asosiasi tersimpan dan MFA approval berhasil. Asset dengan delivery block atau deletion latch ditolak.
+- MediaCleanupWorker dan unit test diperbarui agar DestinationMedia dihitung sebagai live source association; cover tidak dapat dibersihkan sebagai orphan.
 - Beranda memindahkan PackagePathways tepat setelah FeaturedDestinationList dan mengganti foto cerita statis dengan Momen Petualangan dari media GALLERY_IMAGE pada HOME CMS published revision; section tidak muncul bila belum ada media publik.
 - CI run 51124934904 pada commit c54452d3f9dd6369ad3bcf40d3bdb713beadc2c4 gagal di lint frontend karena literal escaped newline pada deklarasi tipe; penyebab telah diperbaiki pada commit 33cac4b01049d3f9a32c43baf65365998ca11003. CI exact-head terbaru masih menunggu hasil.

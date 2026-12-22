@@ -1893,3 +1893,5 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 - Hanya produk PUBLISHED dengan published revision valid dan availability ON muncul pada detail Destination.
 - Penggantian/penghapusan cover menggunakan expectedUpdatedAt; stale update ditolak, audit tercatat, MediaAsset/storage object tidak dihapus.
 - Public list/detail tervalidasi, pagination/filter tervalidasi, 404 untuk slug yang tidak memenuhi syarat, dan error delivery non-404 tidak disamarkan sebagai data kosong.
+
+- Media cleanup: asset yang masih direferensikan DestinationMedia tidak boleh dianggap orphan atau dihapus; unit test memverifikasi SQL dependency check mencakup destination_media.

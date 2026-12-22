@@ -2019,4 +2019,5 @@ Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya me
 
 - Destination cover memakai purpose CATALOG_CONTENT dan typed association DestinationMedia; bukan PageRevisionMedia atau TravelProductRevisionMedia.
 - Public delivery hanya diizinkan untuk Destination ACTIVE dengan minimal satu TravelProduct PUBLISHED + ON dan published revision valid. Media harus PUBLIC+CLEAN, varian cocok dengan checksum/object version, dan seluruh deletion latch kosong.
-- Penggantian/penghapusan cover mengunci Destination sebelum MediaAsset, memvalidasi ulang purpose/visibility/scan/variants/latches, dan tidak menghapus binary asset. Public media object resolution mengulang pemeriksaan relasi aktif.
+- Penggantian/penghapusan cover mengunci Destination sebelum MediaAsset, memvalidasi ulang purpose/scan/variants/latches, dan tidak menghapus binary asset. Cover boleh diasosiasikan saat PRIVATE+CLEAN; public delivery baru dibuka setelah DestinationMedia tersimpan dan persetujuan MFA berhasil. MediaVisibilityService mengenali DestinationMedia sebagai typed owner.
+- MediaCleanupWorker harus menganggap DestinationMedia sebagai source association dan tidak menghapus objek storage yang masih menjadi cover; pemeriksaan orphan mencakup relasi ini sebelum delete reservation.
