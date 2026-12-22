@@ -653,3 +653,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Frontend menambahkan menu `/dashboard/system-backup` yang hanya muncul bila session memiliki `system.backup.read`, halaman status/riwayat, permintaan backup dengan reason + fresh MFA step-up, polling status, dan POST download private binary stream dengan reason + fresh MFA. API client menambahkan helper binary POST yang tetap membawa CSRF token dan no-store.
 - Halaman ini belum menampilkan upload/restore sampai restore preflight, upload verification, controlled restore CLI, and recovery sign-off APIs selesai; tidak ada tombol restore palsu atau yang belum didukung backend.
+### 9.212 — Post-restore session and side-effect quarantine
+
+- Restore CLI kini mencabut seluruh active staff sessions, PublicBookingAccessGrant, dan PublicPrivateTripRequestAccessGrant pada database hasil restore sebelum API reconnect. Owner menggunakan recovery-only capability cookie yang akan ditambahkan pada API layer; sesi normal harus login ulang setelah release.
+- Seluruh OutboxMessage berstatus PENDING di snapshot hasil restore dipindahkan ke DEAD_LETTER dengan `RESTORE_RECONCILIATION_REQUIRED`, lease dibersihkan, dan jumlahnya dicatat pada restore journal/output. Worker tidak mengirim ulang side effects secara otomatis; Owner/Admin melakukan rekonsiliasi lalu replay secara eksplisit sesuai D5.
+- `BACKUP_RESTORE_TOPOLOGY_CONFIRMED=true` menjadi konfirmasi deployment tambahan di samping `BACKUP_RESTORE_ENABLED=true`; kedua flag harus false by default dan hanya aktif setelah single-instance/persistent local storage preflight.

@@ -363,6 +363,7 @@ interface RestoreJournal {
   previousMedia: string;
   safetyBackupPath: string;
   phase: string;
+  quarantinedOutboxCount?: number;
   updatedAt: string;
 }
 
@@ -593,13 +594,24 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
     await rename(stagingMedia, mediaRoot);
     journal.phase = 'MEDIA_NEW_RENAMED';
     await writeRestoreJournal(config, journal);
+    const postRestoreSql = [
+      "UPDATE sessions SET revoked_at = COALESCE(revoked_at, NOW()) WHERE revoked_at IS NULL",
+      "UPDATE public_booking_access_grants SET revoked_at = COALESCE(revoked_at, NOW()) WHERE revoked_at IS NULL",
+      "UPDATE public_private_trip_request_access_grants SET revoked_at = COALESCE(revoked_at, NOW()) WHERE revoked_at IS NULL",
+    ];
+    for (const statement of postRestoreSql) await runPsql(restoreDatabaseUrl(adminUrl, targetDatabase), statement);
+    const quarantinedOutboxCount = Number((await capture('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c',
+      "WITH quarantined AS (UPDATE outbox_messages SET status = 'DEAD_LETTER', dead_lettered_at = COALESCE(dead_lettered_at, NOW()), last_error = 'RESTORE_RECONCILIATION_REQUIRED', lease_owner = NULL, lease_until = NULL WHERE status = 'PENDING' RETURNING 1) SELECT count(*) FROM quarantined"],
+      databaseEnvironment(restoreDatabaseUrl(adminUrl, targetDatabase)))).trim());
+    if (!Number.isSafeInteger(quarantinedOutboxCount) || quarantinedOutboxCount < 0) throw new Error('SYSTEM_BACKUP_OUTBOX_QUARANTINE_FAILED');
     if (await getAppliedSchemaVersion(config.database) !== manifest.schemaVersion) throw new Error('SYSTEM_BACKUP_RESTORE_ACTIVE_VALIDATION_FAILED');
     await assertMediaTree(mediaRoot);
     journal.phase = 'SWAP_COMPLETE';
+    journal.quarantinedOutboxCount = quarantinedOutboxCount;
     await writeRestoreJournal(config, journal);
     process.stdout.write(JSON.stringify({
       status: 'RESTORED_AWAITING_OWNER_SIGNOFF', jobId, backupId: manifest.backupId,
-      safetyBackupPath, previousDatabase, previousMedia,
+      safetyBackupPath, previousDatabase, previousMedia, quarantinedOutboxCount,
     }) + '\n');
   } catch (error) {
     if (journal && adminUrl) {
