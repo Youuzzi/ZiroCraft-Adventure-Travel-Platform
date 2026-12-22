@@ -3275,3 +3275,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Setelah bootstrap, pengeditan tetap mengikuti Draft → Preview/Review → Publish; menyimpan revisi tidak otomatis mengubah versi publik.
 - Konten awal HOME/ABOUT/CONTACT berupa copy editorial dasar yang dapat diedit. Placeholder tanggal, nomor WhatsApp, dan email resmi dihapus; kanal kontak diarahkan ke kanal sosial yang telah disediakan pada SiteConfiguration. Tidak ada klaim pengalaman/sertifikasi/rekam jejak yang belum terverifikasi.
 - Test provisioning diperbarui untuk memverifikasi tujuh slug. CI exact-head wajib memvalidasi deferred publication integrity triggers.
+
+
+### 9.120 — CI starter website first-go-live
+
+- CI #4343 (run ID `51045306618`) SUCCESS pada exact commit `dd8eb4145b062ffe0afa49ef638eac265c36b166`; 55/55 langkah selesai, tanpa failure.
+- Lint, API/database build, web build, typecheck, seluruh Rush tests, PostgreSQL 18.7, schema/migration catalog, serta behavior assertions termasuk AuditEvent append-only, per-user Admin permission, dan Trip ON/OFF lulus.
+- Starter provisioning baseline tujuh halaman dan SiteConfiguration published berhasil melewati lint/typecheck/build/unit tests. CI ini belum membuktikan browser public smoke test terhadap halaman CMS.
+- **Batas klaim:** frontend HOME masih merender beberapa section editorial statis; ABOUT dan CONTACT juga masih berupa halaman statis. CMS HOME/ABOUT/CONTACT belum menjadi sumber render penuh pada public website. Starter Pages kini tersedia dan published di API, tetapi pekerjaan integrasi frontend public renderer/editor tetap GAP terbuka.
+- Berikutnya: hubungkan renderer publik HOME/ABOUT/CONTACT ke published CMS Page snapshot dan buat editor yang mengelola konten sesuai template; lanjutkan Navigation/Gallery/Media Library UI. Tambahkan browser E2E untuk membuktikan public pages, menu, Footer, dan preview/publish.
