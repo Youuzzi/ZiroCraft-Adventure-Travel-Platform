@@ -16,7 +16,7 @@ const labelClass='grid gap-1.5 text-xs font-medium text-ink-secondary';
 const blank=():Form=>({code:'',name:'',description:'',address:'',latitude:'',longitude:'',mapUrl:'',meetingInstructions:'',isActive:true});
 function errorText(error:unknown){if(error instanceof ApiError&&error.code==='REVISION_CONFLICT')return 'Meeting Point berubah di tempat lain. Muat ulang sebelum menyimpan.';if(error instanceof ApiError)return 'Permintaan gagal ('+error.code+').';return error instanceof Error?error.message:'Terjadi kendala saat menghubungi backend.';}
 
-export function PackageMeetingPointsManagementView({packageId,currency,canRead,canManage}:{packageId:string;currency:string;canRead:boolean;canManage:boolean}){
+export function PackageMeetingPointsManagementView({packageId,currency,canRead,canManageMaster,canManagePackage}:{packageId:string;currency:string;canRead:boolean;canManageMaster:boolean;canManagePackage:boolean}){
  const [master,setMaster]=useState<MeetingPoint[]>([]);
  const [assigned,setAssigned]=useState<PackagePoint[]>([]);
  const [fees,setFees]=useState<Record<string,string>>({});
@@ -51,7 +51,7 @@ export function PackageMeetingPointsManagementView({packageId,currency,canRead,c
  if(!canRead)return <section className="border border-slate-200 bg-white p-4 text-sm text-ink-muted">Pengelolaan Meeting Point memerlukan izin pricing.meeting_point.read.</section>;
  return <section className="space-y-4 border border-slate-200 bg-white p-4 sm:p-5">
   <header className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold text-ink">Meeting Point paket</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Master lokasi penjemputan dan biaya tambahan per peserta untuk paket ini. Meeting Point yang dinonaktifkan tidak dapat dipilih pada Departure baru.</p></div>
-   <div className="flex gap-2"><button type="button" disabled={loading||saving} onClick={()=>void load()} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs"><RefreshCw size={13}/>Muat ulang</button>{canManage?<button type="button" onClick={()=>{setCreating(true);setEditingId('');setForm(blank());}} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs font-semibold text-forest"><Plus size={13}/>Lokasi baru</button>:null}</div>
+   <div className="flex gap-2"><button type="button" disabled={loading||saving} onClick={()=>void load()} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs"><RefreshCw size={13}/>Muat ulang</button>{canManageMaster?<button type="button" onClick={()=>{setCreating(true);setEditingId('');setForm(blank());}} className="inline-flex min-h-9 items-center gap-1 border border-slate-300 px-3 text-xs font-semibold text-forest"><Plus size={13}/>Lokasi baru</button>:null}</div>
   </header>
   {error?<p role="alert" className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p>:null}
   {loading?<p role="status" className="text-sm text-ink-muted">Memuat Meeting Point…</p>:null}
@@ -70,9 +70,9 @@ export function PackageMeetingPointsManagementView({packageId,currency,canRead,c
   </form>:null}
   {!loading?<div className="divide-y divide-slate-200 border-y border-slate-200"><p className="pb-2 text-xs text-ink-muted">{assigned.length} lokasi saat ini tertaut ke paket.</p>{master.map(point=><div key={point.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-center">
    <div><p className="text-sm font-semibold text-ink">{point.name} <span className="text-xs font-normal text-ink-muted">({point.code})</span></p><p className="mt-1 text-xs text-ink-muted">{point.address} · {point.isActive?'Aktif':'Nonaktif'}</p></div>
-   <label className={labelClass}>Biaya tambahan / peserta ({currency})<input className={inputClass} inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" disabled={!canManage||!point.isActive} value={fees[point.id]??''} placeholder="0" onChange={e=>setFees(current=>({...current,[point.id]:e.target.value}))}/></label>
-   {canManage?<button type="button" onClick={()=>edit(point)} className="justify-self-start text-xs font-semibold text-forest underline">Ubah lokasi</button>:null}
+   <label className={labelClass}>Biaya tambahan / peserta ({currency})<input className={inputClass} inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" disabled={!canManagePackage||!point.isActive} value={fees[point.id]??''} placeholder="0" onChange={e=>setFees(current=>({...current,[point.id]:e.target.value}))}/></label>
+   {canManageMaster?<button type="button" onClick={()=>edit(point)} className="justify-self-start text-xs font-semibold text-forest underline">Ubah lokasi</button>:null}
   </div>)}{master.length===0?<p className="py-4 text-sm text-ink-muted">Belum ada Meeting Point.</p>:null}</div>:null}
-  {canManage?<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Hanya lokasi dengan biaya terisi yang akan ditautkan ke paket. Gunakan 0 jika tanpa biaya tambahan.</p><button type="button" disabled={saving||loading} onClick={()=>void saveAssignments()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Meeting Point paket</button></div>:null}
+  {canManageMaster?<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Hanya lokasi dengan biaya terisi yang akan ditautkan ke paket. Gunakan 0 jika tanpa biaya tambahan.</p><button type="button" disabled={saving||loading} onClick={()=>void saveAssignments()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Meeting Point paket</button></div>:null}
  </section>;
 }

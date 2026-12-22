@@ -465,3 +465,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Memisahkan permission Add-on master, mapping Add-on ke Trip, dan eligibility: masing-masing mengikuti pricing.add_on.manage, catalog.product.update, dan pricing.add_on.manage tanpa mensyaratkan permission yang tidak relevan.
 - Memisahkan permission Meeting Point master dari mapping Meeting Point ke PricePackage (pricing.meeting_point.manage vs pricing.package.manage).
 - Perubahan masih perlu pemeriksaan lint/build/typecheck/test dan exact-head CI. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.186 — Integrasi Meeting Point pada workspace Departure
+
+- Workspace Scheduling kini membuka detail Departure dan membaca daftar PricePackage aktif serta pilihan Meeting Point yang sudah dikonfigurasi per paket.
+- Admin dapat memilih kombinasi Meeting Point × PricePackage untuk Departure, lalu menyimpannya melalui PUT /admin/scheduling/departures/{id}/meeting-points dengan expectedUpdatedAt dan Idempotency-Key.
+- Departure dengan PricePackage spesifik hanya menawarkan paket tersebut; Departure tanpa package dapat dikonfigurasi terhadap beberapa paket aktif produk. UI hanya menampilkan Meeting Point aktif yang sudah dipetakan pada PricePackage.
+- Penyimpanan dibatasi ke status Departure DRAFT/PUBLISHED sesuai service backend; UI tidak mengizinkan perubahan pada status lain. Backend tetap menjadi otoritas validasi eligibility, ownership, itinerary, optimistic concurrency, dan audit.
+- Permission Meeting Point master dan mapping paket dipisahkan dari permission assignment ke Departure. Pembacaan opsi paket mengikuti pricing.package.read; perubahan Departure mengikuti scheduling.departure.meeting_point.manage.
+- UI ini tidak mengubah Booking atau snapshot historis. Pemilihan itinerary variant tetap opsional/null karena belum ada selector variant pada workspace ini.
+- Exact-head CI dan pemeriksaan integrasi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
