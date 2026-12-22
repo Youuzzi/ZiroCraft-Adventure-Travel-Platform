@@ -84,11 +84,19 @@ export class SystemBackupRestoreService implements OnModuleInit {
   private idempotencyDirectory(): string { return join(this.root(), '.system-backup', 'idempotency'); }
   private jobPath(id: string): string { return join(this.jobsDirectory(), id + '.json'); }
 
+  private async ensurePrivateDirectory(directory: string): Promise<void> {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const info = await lstat(directory);
+    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('SYSTEM_BACKUP_STORAGE_DIRECTORY_INVALID');
+    await chmod(directory, 0o700);
+  }
+
   private async ensureDirectories(): Promise<void> {
-    for (const directory of [this.jobsDirectory(), this.uploadsDirectory(), this.idempotencyDirectory()]) {
-      await mkdir(directory, { recursive: true, mode: 0o700 });
-      await chmod(directory, 0o700);
-    }
+    await this.ensurePrivateDirectory(this.root());
+    await this.ensurePrivateDirectory(join(this.root(), '.system-backup'));
+    await this.ensurePrivateDirectory(this.jobsDirectory());
+    await this.ensurePrivateDirectory(this.uploadsDirectory());
+    await this.ensurePrivateDirectory(this.idempotencyDirectory());
   }
 
   private async writeJob(job: RestoreJob): Promise<void> {

@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 
 export interface RuntimeMaintenanceMarker {
@@ -29,9 +29,20 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     return join(this.root(), '.runtime-maintenance.json');
   }
 
+  private async ensureRoot(): Promise<void> {
+    const root = this.root();
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    const info = await lstat(root);
+    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('RUNTIME_MAINTENANCE_ROOT_INVALID');
+    await chmod(root, 0o700);
+  }
+
   async onModuleInit(): Promise<void> {
     if (!process.env.BACKUP_STORAGE_ROOT?.trim()) return;
     try {
+      await this.ensureRoot();
+      const markerInfo = await lstat(this.markerPath());
+      if (markerInfo.isSymbolicLink() || !markerInfo.isFile()) throw new Error('RUNTIME_MAINTENANCE_MARKER_INVALID');
       const raw = await readFile(this.markerPath(), 'utf8');
       const marker = JSON.parse(raw) as RuntimeMaintenanceMarker;
       if (marker.version !== 1 || !marker.jobId || !['BACKUP', 'RESTORE'].includes(marker.mode)) {
@@ -104,7 +115,7 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     const marker: RuntimeMaintenanceMarker = {
       version: 1, jobId, mode, phase: 'MAINTENANCE_ENTERING', startedAt: now, updatedAt: now,
     };
-    await mkdir(this.root(), { recursive: true, mode: 0o700 });
+    await this.ensureRoot();
     const temporary = this.markerPath() + '.' + randomUUID() + '.tmp';
     await writeFile(temporary, JSON.stringify(marker), { flag: 'wx', mode: 0o600 });
     await chmod(temporary, 0o600);

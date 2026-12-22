@@ -6,7 +6,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { chmod, lstat, mkdir } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -35,9 +35,17 @@ const restoreUpload = FileInterceptor('file', {
         callback(new Error('BACKUP_STORAGE_ROOT_REQUIRED'), '');
         return;
       }
-      const directory = join(resolve(root), '.system-backup', 'uploads');
-      void mkdir(directory, { recursive: true, mode: 0o700 })
-        .then(() => callback(null, directory))
+      const rootPath = resolve(root);
+      const controlDirectory = join(rootPath, '.system-backup');
+      const directory = join(controlDirectory, 'uploads');
+      void (async () => {
+        for (const target of [rootPath, controlDirectory, directory]) {
+          await mkdir(target, { recursive: true, mode: 0o700 });
+          const info = await lstat(target);
+          if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_INVALID');
+          await chmod(target, 0o700);
+        }
+      })().then(() => callback(null, directory))
         .catch(() => callback(new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_UNAVAILABLE'), ''));
     },
     filename: (_request, _file, callback) => callback(null, randomUUID() + '.upload'),
