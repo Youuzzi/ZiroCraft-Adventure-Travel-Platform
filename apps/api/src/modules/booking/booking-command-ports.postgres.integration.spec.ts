@@ -31,14 +31,14 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) ' +
-        'VALUES ($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \\'2 days\\', clock_timestamp() + INTERVAL \\'3 days\\', clock_timestamp() - INTERVAL \\'1 day\\', clock_timestamp() + INTERVAL \\'1 day\\', \\'PUBLISHED\\', \\'PARTICIPANT\\', 10, 0)',
+        'VALUES ($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \'2 days\', clock_timestamp() + INTERVAL \'3 days\', clock_timestamp() - INTERVAL \'1 day\', clock_timestamp() + INTERVAL \'1 day\', \'PUBLISHED\', \'PARTICIPANT\', 10, 0)',
         departureId, 'PORTS-' + productId.slice(0, 20), productId,
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total) VALUES ' +
-        '($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 2, \\'IDR\\', 1000000), ' +
-        '($8::uuid, $9, $10::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 2, \\'IDR\\', 1000000), ' +
-        '($11::uuid, $12, $13::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 2, \\'IDR\\', 1000000)',
+        '($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 2, \'IDR\', 1000000), ' +
+        '($8::uuid, $9, $10::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 2, \'IDR\', 1000000), ' +
+        '($11::uuid, $12, $13::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 2, \'IDR\', 1000000)',
         dpBookingId, 'BKG-DP-' + productId.slice(0, 8), randomUUID(),
         productId, departureId, packageId, meetingPointId,
         fullBookingId, 'BKG-FULL-' + productId.slice(0, 8), randomUUID(),

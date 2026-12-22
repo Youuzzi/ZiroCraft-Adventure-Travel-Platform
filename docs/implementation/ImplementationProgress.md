@@ -3007,3 +3007,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Menambahkan PostgreSQL integration lintas command ports: DP 50% menyimpan satu PaymentObligation UNPAID dan event Outbox PENDING dalam transaksi yang sama; FULL menyimpan deposit/balance deadline NULL; unique Booking obligation dan Outbox deduplication key ditegakkan; kegagalan transaksi membatalkan kedua insert.
 - Test tidak mengaktifkan provider, worker, atau Booking endpoint. Command ports tetap menerima transaction executor dan tidak membuka transaksi sendiri.
 - Exact-head CI berikutnya memvalidasi integration test pada PostgreSQL 18.7.
+
+
+### 9.84 — Koreksi escape SQL command-port integration
+
+- Preflight review menemukan literal SQL pada integration test PaymentObligation/Outbox masih memiliki escape apostrof ganda dari pembentukan file. Escape dikoreksi menjadi satu backslash sebelum CI lint berjalan.
+- Tidak ada perubahan service/runtime; exact-head CI memvalidasi syntax, DB integration, dan seluruh suite.
