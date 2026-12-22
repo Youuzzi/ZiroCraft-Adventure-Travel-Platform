@@ -27,7 +27,7 @@ type ProfileDetail = Omit<ProfileSummary, 'draft' | 'published'> & { revisions: 
 type PreviewMedia = TeamMediaAssociation & { safeVariantReady: boolean };
 type TeamPreview = { teamMemberProfileId: string; revisionId: string; slug: string; content: TeamContent; media: PreviewMedia[]; previewOnly: true };
 type MediaItem = { mediaAssetId: string; originalFilename: string; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean };
-type ProfileListResponse = { data: ProfileSummary[]; meta: { page: number; pageSize: number; totalItems: number; totalPages: number } };
+type ProfilePage = { page: number; pageSize: number; total: number; items: ProfileSummary[] };
 
 const emptyContent = (displayName = ''): TeamContent => ({
   displayName, roleLabel: null, biography: null, experienceLabel: null,
@@ -46,10 +46,10 @@ const categories: { code: CategoryCode; label: string }[] = [
 
 function errorText(error: unknown) {
   if (error instanceof ApiError) {
+    if (error.code === 'MFA_STEP_UP_REQUIRED') return 'Verifikasi MFA diperlukan. Masukkan kode authenticator.';
     if (error.status === 403) return 'Akun tidak memiliki permission untuk tindakan Team Directory ini.';
     if (error.status === 404) return 'Profil atau media preview tidak ditemukan atau tidak lagi tersedia.';
     if (error.status === 409) return 'Data berubah di sesi lain. Muat ulang profil sebelum mencoba kembali.';
-    if (error.code === 'MFA_STEP_UP_REQUIRED') return 'Verifikasi MFA diperlukan. Masukkan kode authenticator.';
     return 'Permintaan Team Directory gagal: ' + error.code;
   }
   return error instanceof Error ? error.message : 'Terjadi kesalahan. Silakan coba lagi.';
@@ -89,14 +89,15 @@ export function CmsTeamDirectoryManager() {
   const [canReorder, setCanReorder] = useState(true);
 
   const loadProfiles = useCallback(async () => {
-    const first = await apiRequest<ProfileListResponse>('/admin/team-members?page=1&pageSize=100');
-    const items = [...first.data];
-    if (first.meta.totalPages > 1) {
-      const second = await apiRequest<ProfileListResponse>('/admin/team-members?page=2&pageSize=100');
-      items.push(...second.data);
+    const first = await apiRequest<Envelope<ProfilePage>>('/admin/team-members?page=1&pageSize=100');
+    const items = [...first.data.items];
+    const totalPages = Math.ceil(first.data.total / first.data.pageSize);
+    if (totalPages > 1) {
+      const second = await apiRequest<Envelope<ProfilePage>>('/admin/team-members?page=2&pageSize=100');
+      items.push(...second.data.items);
     }
     setProfiles(items);
-    setCanReorder(first.meta.totalItems <= 200);
+    setCanReorder(first.data.total <= 200);
     setSelectedProfileId(current => current && items.some(item => item.teamMemberProfileId === current)
       ? current : items[0]?.teamMemberProfileId ?? '');
   }, []);

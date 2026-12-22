@@ -84,3 +84,11 @@
 - CI #4361 (run ID `51069892628`) pada exact commit `e7c452fba17d5ce174b3b2def3b8088b0b7e6978` gagal hanya pada TypeScript build web: field statistik TeamMemberContent opsional, sehingga pemeriksaan `!== null` belum mempersempit tipe `undefined` sebelum `toFixed`.
 - Render preview kini memakai pemeriksaan `typeof === 'number'` untuk experienceStartYear, tripCount, ratingValue, dan reviewCount. Ini menjaga field yang tidak diisi tetap tersembunyi dan menghindari asumsi nilai.
 - Exact-head CI setelah koreksi masih wajib.
+
+
+### 9.140 — Koreksi envelope pagination Team Directory
+
+- Kontrak controller Admin mengembalikan `data: { page, pageSize, total, items }`, bukan `data[] + meta.totalItems`. Workspace kini membaca envelope yang sesuai, memuat maksimal dua halaman (200 profil), dan hanya mengaktifkan reorder ketika total tidak melebihi batas backend 200.
+- Repository publik Team Directory memuat seluruh halaman sesuai `meta.totalPages`, agar pagination/filter frontend tidak kehilangan profil setelah 100 item.
+- Kode error MFA ditangani sebelum status 403 generik agar pesan step-up akurat.
+- Exact-head CI setelah koreksi envelope masih wajib.
