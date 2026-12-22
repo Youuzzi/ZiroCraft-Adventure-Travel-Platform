@@ -22,7 +22,7 @@ export function PackageInclusionsExclusionsManagementView({
   packageId, initialUpdatedAt, canRead, canManage, onUpdatedAtChange,
 }: {
   packageId: string; initialUpdatedAt: string; canRead: boolean; canManage: boolean;
-  onUpdatedAtChange: (updatedAt: string) => void;
+  onUpdatedAtChange: (packageId: string, updatedAt: string) => void;
 }) {
   const [inclusions, setInclusions] = useState<Item[]>([]);
   const [exclusions, setExclusions] = useState<Item[]>([]);
@@ -48,7 +48,7 @@ export function PackageInclusionsExclusionsManagementView({
       setInclusions(included.data.items.map(({ title, description, isActive }) => ({ title, description: description ?? '', isActive })));
       setExclusions(excluded.data.items.map(({ title, description, isActive }) => ({ title, description: description ?? '', isActive })));
       setUpdatedAt(current);
-      onUpdatedAtChange(current);
+      onUpdatedAtChange(packageId, current);
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -93,7 +93,7 @@ export function PackageInclusionsExclusionsManagementView({
         body: JSON.stringify({ expectedUpdatedAt: updatedAt, items }),
       });
       setUpdatedAt(result.data.updatedAt);
-      onUpdatedAtChange(result.data.updatedAt);
+      onUpdatedAtChange(packageId, result.data.updatedAt);
     } catch (cause) {
       setError(message(cause));
     } finally {

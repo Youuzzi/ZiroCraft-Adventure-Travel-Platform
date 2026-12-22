@@ -82,6 +82,10 @@ export function CatalogPricingManagementView() {
 
   const selectedPackage = useMemo(() => packages.find(item => item.id === selectedPackageId) ?? null, [packages, selectedPackageId]);
 
+  const updatePackageUpdatedAt = useCallback((id: string, updatedAt: string) => {
+    setPackages(current => current.map(item => item.id === id ? { ...item, updatedAt } : item));
+  }, []);
+
   const loadProductData = useCallback(async (id: string) => {
     const result = await apiRequest<{ data: PricePackage[] }>('/admin/catalog/travel-products/' + id + '/packages');
     setPackages(result.data);
@@ -381,7 +385,7 @@ export function CatalogPricingManagementView() {
                   initialUpdatedAt={selectedPackage.updatedAt}
                   canRead={canRead}
                   canManage={canManage}
-                  onUpdatedAtChange={updatedAt => setPackages(current => current.map(item => item.id === selectedPackage.id ? { ...item, updatedAt } : item))}
+                  onUpdatedAtChange={updatePackageUpdatedAt}
                 />
                 <CatalogItineraryManagementView productId={productId} packageId={selectedPackage.id} packageCode={selectedPackage.code} />
               </>
