@@ -674,3 +674,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Backup yang terputus ketika maintenance aktif kini dapat dipulihkan dari CMS oleh Owner melalui `POST /admin/system-backups/{backupId}/recover`, dengan reason + fresh MFA. Backend memverifikasi bundle yang terbentuk (jika ada), menulis AuditEvent, baru mengubah marker ke RESUMING, menjalankan worker, dan melepas maintenance.
 - UI menampilkan tindakan `Pulihkan maintenance` untuk job QUARANTINED; tidak memerlukan terminal. Jika verifikasi/audit/worker resume gagal, marker tetap QUARANTINED.
 - `SystemBackupView` kini menampilkan Owner recovery untuk backup QUARANTINED, dan restore upload/verification/confirm/status/sign-off/rollback. UI menyimpan hanya restore job ID (bukan capability) agar halaman dapat dilanjutkan; recovery capability tetap pada HttpOnly cookie. CI pada exact head terbaru masih menunggu dan tidak ada restore staging/rollback test yang boleh diklaim lulus sebelum dijalankan.
+
+### 9.216 — Exclusive maintenance lock dan UX progres upload recovery bundle
+
+- Review restore concurrency menemukan bahwa penulisan marker memakai temporary file + rename dapat memungkinkan dua request restore/backup bersamaan menimpa marker satu sama lain. `RuntimeMaintenanceService.enter()` kini membuat marker persistent menggunakan exclusive file creation (`wx`), sehingga hanya satu job yang dapat memperoleh maintenance lock; marker existing tidak dapat ditimpa oleh instance yang belum memuat state.
+- Menambahkan Vitest untuk dua pemanggilan maintenance enter yang bersamaan dan untuk memastikan marker karantina yang sudah ada tidak tergantikan.
+- CMS restore upload kini menggunakan XHR helper yang tetap membawa cookie credentials, CSRF token, dan `Idempotency-Key`; UI menampilkan persentase upload dan memisahkan status transfer dari pemeriksaan keamanan setelah transfer selesai.
+- Exact-head CI sebelumnya pada `d3cbdd0a61bdefe3b8a5635bee21cd01f1ed30f4` SUCCESS, termasuk test restore PostgreSQL staging, rollback, finalization, lint, build, typecheck, dan seluruh test suite. Perubahan upload-progress pada commit setelahnya masih menunggu exact-head CI.
+- Audit lanjutan masih perlu menutup pemulihan job restore yang tertinggal pada state QUEUED/RUNNING setelah crash sebelum marker berhasil dibuat; jangan mengklaim recovery-crash lifecycle selesai sebelum jalur tersebut memiliki perilaku aman dan test.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
