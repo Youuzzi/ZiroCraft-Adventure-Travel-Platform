@@ -3313,3 +3313,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Navigasi hanya ditampilkan kepada akun yang memiliki permission cms.media.read; endpoint upload tetap memeriksa cms.media.upload di backend. Persetujuan public delivery tetap melalui asosiasi revision + CLEAN variants + permission/MFA backend, dan belum disediakan di UI tranche ini.
 - Batas: preview privat, asosiasi mediaSlots ke revisi HOME/ABOUT/CONTACT, approval UI, rescan UI, serta browser E2E belum termasuk.
 - Validasi: menunggu CI exact-head.
+
+
+### 9.124 — Persetujuan public delivery dari Media Library
+
+- Media Library menyediakan tindakan persetujuan untuk aset CMS berstatus CLEAN dan PRIVATE.
+- Alur meminta alasan (minimal 10 karakter) dan MFA step-up, lalu memanggil endpoint make-public dengan expectedUpdatedAt dan Idempotency-Key.
+- Backend tetap memvalidasi asosiasi ke konten CMS, safe variants, status deletion, versi aset, permission, MFA, dan audit. UI tidak mengasumsikan persetujuan berhasil sebelum respons backend diterima.
+- Batas: asosiasi mediaSlots pada editor halaman dan preview visual masih belum tersedia; approval hanya dapat berhasil setelah aset terhubung ke owner CMS.
+- Validasi: menunggu CI exact-head.
