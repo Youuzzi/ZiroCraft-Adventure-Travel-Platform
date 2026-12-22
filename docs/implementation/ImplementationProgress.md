@@ -317,6 +317,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan public Destination list/detail. Hanya Destination ACTIVE dengan cover valid dan minimal satu TravelProduct PUBLISHED + ON dengan published revision valid yang diekspos. Produk terkait berasal dari ProductDestination dan published snapshot.
 - Menambahkan public media resolution untuk Destination dan allowlist public object resolver; resolver memvalidasi relasi Destination ACTIVE dan keberadaan produk publik yang tersedia, tanpa mengekspos storage key.
 - Menghubungkan frontend public repository, katalog, kartu, dan detail Destination ke API. Detail menampilkan tempat, cover, dan produk terkait; harga/paket rinci tetap diarahkan ke halaman TravelProduct.
-- Frontend Admin Destination belum memiliki pemilih/upload cover terintegrasi; endpoint Admin cover tersedia, tetapi UI media selection/upload masih harus dilengkapi sebelum acceptance Admin end-to-end.
+- Frontend Admin Catalog Source terhubung ke alur cover: upload JPEG/PNG dengan checksum dan upload intent, completion, scan status, pemilihan media CLEAN, asosiasi cover, serta persetujuan public delivery dengan MFA + reason. Media private harus diasosiasikan terlebih dahulu sebelum persetujuan publik agar MediaVisibilityService dapat memverifikasi typed owner association.
 - D3/D4/D5/D7/D9/D10 diperbarui; D1 telah menetapkan alur UX dan D8 permission catalog.destination.manage sudah ada. D2/D6/D8 tidak perlu perubahan tambahan.
 - CI exact-head dan test runtime belum diverifikasi pada commit ini. PR #177 tetap OPEN/DRAFT; main tidak berubah.
+
+### 9.168 — Admin cover media workflow dan homepage editorial gallery
+
+- Catalog Source Management kini memuat coverMediaAssetId pada daftar Destination dan menyediakan upload Catalog Media melalui upload intent/checksum/complete, pemilihan media CLEAN, set/remove cover, serta MFA step-up + reason untuk public delivery.
+- Public approval mengakui typed DestinationMedia association sebagai owner untuk purpose CATALOG_CONTENT. Cover boleh diasosiasikan ketika CLEAN dan belum PUBLIC; public delivery baru dibuka setelah asosiasi tersimpan dan MFA approval berhasil. Asset dengan delivery block atau deletion latch ditolak.
+- Beranda memindahkan PackagePathways tepat setelah FeaturedDestinationList dan mengganti foto cerita statis dengan Momen Petualangan dari media GALLERY_IMAGE pada HOME CMS published revision; section tidak muncul bila belum ada media publik.
+- CI run 51124934904 pada commit c54452d3f9dd6369ad3bcf40d3bdb713beadc2c4 gagal di lint frontend karena literal escaped newline pada deklarasi tipe; penyebab telah diperbaiki pada commit 33cac4b01049d3f9a32c43baf65365998ca11003. CI exact-head terbaru masih menunggu hasil.
