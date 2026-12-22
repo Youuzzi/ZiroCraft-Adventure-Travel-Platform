@@ -469,7 +469,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
       const retryableSignoff = journal?.jobId === id && journal.phase === 'RELEASED';
       const quarantined: RestoreJob = {
         ...job, status: retryableSignoff ? 'AWAITING_OWNER_SIGNOFF' : 'QUARANTINED',
-        checklist, failureCode: safeCode(error), updatedAt: new Date().toISOString(),
+        checklist, failureCode: retryableSignoff ? 'SYSTEM_BACKUP_RELEASE_RETRY_REQUIRED' : safeCode(error), updatedAt: new Date().toISOString(),
       };
       await this.writeJob(quarantined);
       throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_QUARANTINED' });
