@@ -27,24 +27,24 @@ describe.skipIf(!enabled)('BookingPriceSnapshotService PostgreSQL integration', 
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) ' +
-        'VALUES ($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \\'2 days\\', clock_timestamp() + INTERVAL \\'3 days\\', clock_timestamp() - INTERVAL \\'1 day\\', clock_timestamp() + INTERVAL \\'1 day\\', \\'PUBLISHED\\', \\'PARTICIPANT\\', 10, 0)',
+        'VALUES ($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \'2 days\', clock_timestamp() + INTERVAL \'3 days\', clock_timestamp() - INTERVAL \'1 day\', clock_timestamp() + INTERVAL \'1 day\', \'PUBLISHED\', \'PARTICIPANT\', 10, 0)',
         departureId, 'SNAP-' + productId.slice(0, 20), productId,
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total) ' +
-        'VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 2, \\'IDR\\', 280000)',
+        'VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 2, \'IDR\', 280000)',
         bookingId, 'BKG-SNAP-' + productId.slice(0, 12), randomUUID(),
         productId, departureId, packageId, meetingPointId,
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status, intake_schema_version) VALUES ' +
-        '($1::uuid, $2, $3::uuid, \\'Peserta Satu\\', \\'ACTIVE\\', 0), ' +
-        '($4::uuid, $5, $3::uuid, \\'Peserta Dua\\', \\'ACTIVE\\', 0)',
+        '($1::uuid, $2, $3::uuid, \'Peserta Satu\', \'ACTIVE\', 0), ' +
+        '($4::uuid, $5, $3::uuid, \'Peserta Dua\', \'ACTIVE\', 0)',
         participantIds[0], 'P-' + participantIds[0]!.slice(0, 12), bookingId,
         participantIds[1], 'P-' + participantIds[1]!.slice(0, 12),
       );
       await tx.$executeRawUnsafe(
-        'INSERT INTO add_ons (id, code, name, pricing_unit, base_amount, currency, is_active) VALUES ($1::uuid, $2, $3, $4, 50000, \\'IDR\\', TRUE)',
+        'INSERT INTO add_ons (id, code, name, pricing_unit, base_amount, currency, is_active) VALUES ($1::uuid, $2, $3, $4, 50000, \'IDR\', TRUE)',
         addOnId, 'ADDON-' + productId.slice(0, 12), 'Dokumentasi', 'PER_BOOKING',
       );
     });

@@ -3028,3 +3028,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Menambahkan `BookingPriceSnapshotService` sebagai command port yang menerima transaction executor: menyimpan header immutable beserta JSON snapshot, setiap line dengan participant/shared scope, dan hanya AddOn terpilih pada `BookingAddOn`.
 - Validasi memastikan UUID/scope peserta, line totals, grand total, currency, dan AddOn snapshot konsisten sebelum persistence. Service tidak membuka transaksi sendiri.
 - Unit dan PostgreSQL integration tests ditambahkan untuk participant lines, shared AddOn, snapshot header, dan persistensi hanya pada AddOn terpilih. Exact-head CI berikutnya menjadi bukti validasi.
+
+
+### 9.87 — Koreksi escape SQL snapshot integration
+
+- Preflight lint review menemukan literal SQL fixture BookingPriceSnapshot masih menggunakan escape apostrof ganda dari generator teks. Diperbaiki menjadi escape TypeScript satu backslash sebelum CI validasi.
+- Tidak ada perubahan runtime atau perilaku snapshot; exact-head CI berikutnya menjalankan ulang seluruh pemeriksaan.
