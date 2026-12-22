@@ -171,6 +171,36 @@ async function assertMediaTree(path: string): Promise<void> {
   }
 }
 
+async function capture(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<string> {
+  return new Promise<string>((resolvePromise, reject) => {
+    const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'ignore'] });
+    let output = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => { output += chunk; if (output.length > 32_768) child.kill('SIGKILL'); });
+    child.once('error', () => reject(new Error('BACKUP_COMMAND_START_FAILED:' + command)));
+    child.once('close', code => code === 0 ? resolvePromise(output) : reject(new Error('BACKUP_COMMAND_FAILED:' + command + ':exit=' + String(code))));
+  });
+}
+
+async function extractArchiveEntry(archive: string, entry: string, destination: string): Promise<void> {
+  const child = spawn('tar', ['-xOzf', archive, entry], { env: process.env, stdio: ['ignore', 'pipe', 'ignore'] });
+  const closed = new Promise<number>((resolvePromise, reject) => { child.once('error', () => reject(new Error('BACKUP_COMMAND_START_FAILED:tar'))); child.once('close', code => resolvePromise(code ?? 1)); });
+  try {
+    await pipeline(child.stdout, createWriteStream(destination, { flags: 'wx', mode: 0o600 }));
+    const code = await closed;
+    if (code !== 0) throw new Error('BACKUP_COMMAND_FAILED:tar:exit=' + String(code));
+  } catch { child.kill('SIGKILL'); await rm(destination, { force: true }); throw new Error('BACKUP_ARCHIVE_EXTRACTION_FAILED'); }
+}
+
+async function extractPortableBundle(archive: string, destination: string): Promise<void> {
+  const expected = ['database.dump.enc', 'manifest.json', 'media.tar.gz.enc'];
+  const listing = (await capture('tar', ['-tzf', archive], process.env)).trim().split('\n').filter(Boolean);
+  const verbose = (await capture('tar', ['-tvzf', archive], process.env)).trim().split('\n').filter(Boolean);
+  if (listing.length !== expected.length || verbose.length !== expected.length || listing.some(name => !expected.includes(name)) || new Set(listing).size !== expected.length || verbose.some(line => line[0] !== '-' || !expected.includes(line.trim().split(/\s+/).at(-1) ?? ''))) throw new Error('BACKUP_PORTABLE_BUNDLE_INVALID');
+  await mkdir(destination, { recursive: false, mode: 0o700 }); await chmod(destination, 0o700);
+  for (const entry of expected) await extractArchiveEntry(archive, entry, join(destination, entry));
+}
+
 async function createBackup(): Promise<void> {
   if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') {
     throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
@@ -216,15 +246,17 @@ async function createBackup(): Promise<void> {
       throw new Error('BACKUP_RECOVERY_SET_INCOMPLETE');
     }
     await rename(workDirectory, setDirectory);
-    process.stdout.write(JSON.stringify({ backupId, status: 'CREATED', directory: setDirectory }) + '\n');
+    const bundlePath = join(installationDirectory, backupId + '.zcbak');
+    await run('tar', ['-czf', bundlePath, '-C', setDirectory, 'manifest.json', 'database.dump.enc', 'media.tar.gz.enc'], process.env);
+    await chmod(bundlePath, 0o600);
+    const bundle = await sha256(bundlePath);
+    process.stdout.write(JSON.stringify({ backupId, status: 'CREATED', directory: setDirectory, bundlePath, bundleBytes: bundle.bytes, bundleSha256: bundle.digest }) + '\n');
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }
 }
 
-async function verifyBackup(directoryArgument: string): Promise<void> {
-  const config = configuration();
-  if (!isAbsolute(directoryArgument)) throw new Error('BACKUP_SET_PATH_MUST_BE_ABSOLUTE');
+async function verifyBackupDirectory(directoryArgument: string, config: RuntimeConfig): Promise<void> {
   const directory = await assertDirectory(directoryArgument);
   const entries = await readdir(directory);
   const expectedEntries = ['database.dump.enc', 'manifest.json', 'media.tar.gz.enc'];
@@ -259,12 +291,26 @@ async function verifyBackup(directoryArgument: string): Promise<void> {
   }
 }
 
+async function verifyBackup(argument: string): Promise<void> {
+  const config = configuration();
+  if (!isAbsolute(argument)) throw new Error('BACKUP_SET_PATH_MUST_BE_ABSOLUTE');
+  const info = await lstat(argument);
+  if (info.isSymbolicLink()) throw new Error('BACKUP_RECOVERY_SET_INVALID');
+  if (info.isDirectory()) return verifyBackupDirectory(argument, config);
+  if (!info.isFile()) throw new Error('BACKUP_RECOVERY_SET_INVALID');
+  await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
+  const workDirectory = await mkdtemp(join(config.backupRoot, '.verify-bundle-')); await chmod(workDirectory, 0o700);
+  const extracted = join(workDirectory, 'recovery-set');
+  try { await extractPortableBundle(argument, extracted); await verifyBackupDirectory(extracted, config); }
+  finally { await rm(workDirectory, { recursive: true, force: true }); }
+}
+
 async function main(): Promise<void> {
   const [command, argument, ...extra] = process.argv.slice(2);
   if (extra.length) throw new Error('BACKUP_COMMAND_ARGUMENTS_INVALID');
   if (command === 'create' && !argument) return createBackup();
   if (command === 'verify' && argument) return verifyBackup(argument);
-  throw new Error('USAGE: backup-runtime create | backup-runtime verify <absolute-backup-set-directory>');
+  throw new Error('USAGE: backup-runtime create | backup-runtime verify <absolute-backup-set-directory-or-.zcbak-file>');
 }
 
 void main().catch(error => {

@@ -224,6 +224,11 @@ jobs:
           BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
           echo "$BACKUP_OUTPUT"
           BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
+          BACKUP_BUNDLE="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).bundlePath)' "$BACKUP_OUTPUT")"
+          if [ ! -s "$BACKUP_BUNDLE" ]; then echo "Portable encrypted recovery bundle must be created." >&2; exit 1; fi
+          node dist/commands/backup-runtime.js verify "$BACKUP_BUNDLE"
+          cp "$BACKUP_BUNDLE" "$RUNNER_TEMP/portable-recovery-copy.zcbak"
+          node dist/commands/backup-runtime.js verify "$RUNNER_TEMP/portable-recovery-copy.zcbak"
           if [ -e "$BACKUP_SET/database.dump" ] || [ -e "$BACKUP_SET/media.tar.gz" ]; then
             echo "Backup recovery set must not retain plaintext database or media artifacts." >&2
             exit 1
