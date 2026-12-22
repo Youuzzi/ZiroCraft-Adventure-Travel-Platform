@@ -853,3 +853,8 @@ Catalog/Pricing/Itinerary/Media memakai satu pola aplikasi untuk mutasi yang mem
 - TravelProduct availability gate diterapkan konsisten pada public catalog, detail, search, recommendations, sitemap, dan Booking orchestration. Cache invalidation/TTL memastikan OFF tidak tetap terlihat atau dapat dipesan setelah command sukses.
 - CMS Product Workspace dan Trip Availability workspace berbagi lifecycle revision. Trip OFF dapat dibuka langsung ke editor; draft/preview/publish tetap privat sampai ON dan Published.
 - Starter content provisioning dan first-publication adalah deployment/go-live release gate. Provisioning idempotent hanya saat belum ada konfigurasi; retry tidak menimpa Owner edits.
+
+### Trip availability gate
+
+Public eligibility harus selalu menggunakan dua kondisi independen: TravelProduct publication status PUBLISHED dan availability_status ON. Gate diterapkan pada list/search/detail TravelProduct dan public Departure query; checkout context memakai Departure public eligibility yang sama. OFF tidak mengubah revision pointer. Draft edit/Preview/Review/Publish tetap berjalan saat OFF, tetapi public response tetap tersembunyi sampai availability diubah ON secara eksplisit.
+

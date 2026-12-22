@@ -36,6 +36,7 @@ model User {
   rel_media_assets_uploaded_by_user_id MediaAsset[] @relation("R_media_assets_uploaded_by_user_id")
   rel_media_asset_upload_intents_created_by_user_id MediaAssetUploadIntent[] @relation("R_media_asset_upload_intents_created_by_user_id")
   rel_travel_product_revisions_edited_by_user_id TravelProductRevision[] @relation("R_travel_product_revisions_edited_by_user_id")
+  rel_travel_products_availability_changed_by_user_id TravelProduct[] @relation("R_travel_products_availability_changed_by_user_id")
   rel_travel_product_revision_reviews_reviewed_by_user_id TravelProductRevisionReview[] @relation("R_travel_product_revision_reviews_reviewed_by_user_id")
   rel_site_configuration_revisions_edited_by_user_id SiteConfigurationRevision[] @relation("R_site_configuration_revisions_edited_by_user_id")
   rel_departure_cancellation_events_cancelled_by_user_id DepartureCancellationEvent[] @relation("R_departure_cancellation_events_cancelled_by_user_id")
@@ -594,9 +595,14 @@ model TravelProduct {
   slug String @db.VarChar(180)
   participation_type String @db.VarChar(24)
   status String @db.VarChar(24)
+  availability_status String @default("ON") @db.VarChar(3)
+  availability_reason String? @db.VarChar(240)
+  availability_changed_at DateTime? @db.Timestamptz(6)
+  availability_changed_by_user_id String? @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
+  rel_availability_changed_by_user_id User? @relation("R_travel_products_availability_changed_by_user_id", fields: [availability_changed_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_current_draft_revision_id TravelProductRevision? @relation("R_travel_products_current_draft_revision_id", fields: [current_draft_revision_id, id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
   rel_published_revision_id TravelProductRevision? @relation("R_travel_products_published_revision_id", fields: [published_revision_id, id], references: [id, travel_product_id], onDelete: Restrict, onUpdate: Restrict)
   rel_travel_product_revisions_travel_product_id TravelProductRevision[] @relation("R_travel_product_revisions_travel_product_id")

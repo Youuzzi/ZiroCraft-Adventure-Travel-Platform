@@ -217,7 +217,7 @@ export class DeparturePublicService {
            AND mapping.price_package_id = package.id
        ) options ON jsonb_array_length(options.meeting_points) > 0
        WHERE departure.status = 'PUBLISHED'
-         AND product.status = 'PUBLISHED'
+         AND product.status = 'PUBLISHED' AND product.availability_status = 'ON'
          AND departure.booking_opens_at <= statement_timestamp()
          AND departure.booking_closes_at > statement_timestamp()
          AND departure.starts_at > statement_timestamp()

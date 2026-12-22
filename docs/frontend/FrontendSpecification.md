@@ -640,3 +640,13 @@ Admin mengedit data sumber produk melalui Catalog/Pricing/Itinerary/Media worksp
 - Audit workspace hanya menyediakan pencarian/filter/detail baca bagi aktor berizin; tidak ada kontrol edit/delete.
 - Finance workspace hanya menyediakan tampilan laporan dan export. Tidak ada inline edit, delete, atau manipulasi angka laporan. Koreksi dilakukan pada workflow sumber yang berwenang dan diaudit.
 - First public go-live wajib menggunakan starter pages/konten yang telah lengkap dan disetujui; tidak boleh menampilkan placeholder atau halaman kosong yang termasuk starter content.
+
+### CMS Trip Management dan Trip Availability workspace
+
+- Owner/Admin dengan permission yang sesuai menggunakan satu Trip Management workspace untuk Create Trip, Edit Draft, Preview, Review, Publish, dan Save Draft. Save tidak pernah otomatis Publish.
+- Trip baru selalu dibuat sebagai DRAFT. Setelah Preview/Review, Owner/Admin memilih Publish atau tetap menyimpan Draft.
+- Trip yang sudah Published dapat dibuka dari Trip Availability workspace melalui aksi Edit. Saat OFF, editor tetap dapat membuat revision baru; Preview/Review/Publish tidak mengubah availability OFF.
+- Trip Availability workspace menampilkan publication state dan availability state secara terpisah, alasan OFF, aktor, dan timestamp. OFF/ON memerlukan reason, permission, dan step-up.
+- Public website tidak menampilkan badge/status ON/OFF atau tindakan CMS. OFF berarti tidak ada kartu, hasil pencarian, rekomendasi, halaman detail, Departure, maupun checkout publik.
+- Menu Trip/Trip Availability/Audit/Finance/Access disaring berdasarkan effective permission per akun. Backend tetap memvalidasi semua tindakan.
+

@@ -3210,3 +3210,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Grant/revoke memakai CSRF otomatis dari API client dan Idempotency-Key acak; backend tetap memvalidasi Owner, target ADMIN, permission catalog, dan audit atomik.
 - Navigasi dashboard menampilkan Hak akses Admin hanya untuk effective permission identity.permission.manage.
 - Build/typecheck/browser E2E untuk perubahan ini menunggu exact-head CI.
+
+### 9.111 — Trip Management dan Availability UI baseline
+
+- Frontend menambahkan Trip Management workspace: create Draft, edit editorial content, Preview, Review, Publish, serta direct Edit dari Trip Availability workspace.
+- Frontend menambahkan Trip Availability workspace dengan filter ON/OFF, publication state, alasan, aktor/waktu, Edit shortcut, dan konfirmasi ON/OFF dengan MFA step-up, reason, serta Idempotency-Key.
+- OFF state tetap CMS-only; editor menampilkan internal warning dan tidak otomatis mengaktifkan Trip setelah Publish.
+- Batas cakupan tranche ini: editor baru mengelola slug, participation type, title, short/long description, dan SEO. Relasi destination/category, package/tier pricing, Meeting Point, Add-on, itinerary, media, Departure, dan starter content belum terhubung end-to-end di UI; jangan klaim CMS Trip V1 selesai.
+- Exact-head CI dan browser E2E untuk workspace ini masih harus dijalankan.

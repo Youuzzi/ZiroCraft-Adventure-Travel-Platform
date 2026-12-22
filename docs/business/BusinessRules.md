@@ -333,3 +333,10 @@ Keputusan bisnis yang tercantum dalam dokumen ini merupakan baseline yang telah 
 6. Saat OFF, Owner/Admin berizin boleh mengedit dan Preview/Review draft serta Publish revision baru tanpa mengubah status OFF. Setelah ON secara eksplisit, public read menggunakan published revision terbaru. Draft yang belum dipublish tidak pernah menjadi publik akibat ON.
 7. OFF memerlukan alasan dan menghasilkan AuditEvent. ON/OFF tidak membatalkan atau mengubah Booking, pembayaran, atau keputusan keberangkatan yang sudah ada.
 8. UI publik tidak menampilkan label ON/OFF atau istilah/status internal CMS. Notifikasi CMS bersifat kontekstual dan ringan; tidak ada auto-ON atau keputusan pembatalan otomatis.
+
+## Trip operational availability ON/OFF
+
+Status operasional Trip terpisah dari status publikasi revision. ON berarti Trip boleh ditampilkan kepada publik apabila revision berstatus PUBLISHED; tidak ada label ON/OFF yang ditampilkan pada website publik. OFF menyembunyikan Trip dari katalog, filter, pencarian, rekomendasi, halaman detail publik/URL lama, dan seluruh entry point Departure/checkout untuk Booking baru. OFF tidak mengubah status publikasi, published revision, draft revision, konten, media, Departure, maupun Booking yang sudah ada.
+
+Owner/Admin dengan permission per akun dapat mengubah availability melalui workspace CMS. Alasan wajib diisi (8–240 karakter), tindakan memerlukan permission catalog.product.availability.manage dan fresh step-up, serta dicatat di Audit Log. Mengaktifkan kembali hanya mengubah availability menjadi ON; tidak memublikasikan draft atau mengubah revision. Draft yang belum dipublish tetap tidak terlihat meskipun availability ON. OFF tidak membatalkan Booking atau pembayaran yang sudah ada dan tidak membuat keputusan keberangkatan otomatis.
+

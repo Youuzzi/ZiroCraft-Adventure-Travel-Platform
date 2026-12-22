@@ -7,11 +7,13 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
+import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
+import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import {
   CreateTravelProductDto, PreviewTravelProductRevisionDto, PublishTravelProductRevisionDto, UnpublishTravelProductDto,
   ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto,
   ReplaceProductFacilitiesDto, ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto,
-  ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto,
+  ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto, SetTravelProductAvailabilityDto,
 } from './dto/travel-product-admin.dto.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 
@@ -45,6 +47,31 @@ export class TravelProductAdminController {
         totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId,
       },
     };
+  }
+
+  @Get('availability')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.read')
+  async listAvailability(@Req() request: ApiRequest) {
+    const data = await this.products.listAvailability();
+    return { data: data.items, meta: { requestId: request.requestId } };
+  }
+
+  @Post(':productId/availability')
+  @HttpCode(200)
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.availability.manage')
+  @RequireStepUp(300)
+  async setAvailability(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: SetTravelProductAvailabilityDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.setAvailability(productId, body, user.userId, key ?? '', auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
   }
 
   @Post()

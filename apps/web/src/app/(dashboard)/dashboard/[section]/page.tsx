@@ -10,6 +10,8 @@ import { DepartureManagementView } from '@/modules/scheduling/departure-manageme
 import { ExpenseManagementView } from '@/modules/finance/expense-management-view';
 import { AuditLogView } from '@/modules/audit/audit-log-view';
 import { AdminAccessView } from '@/modules/identity/admin-access-view';
+import { TripManagementView } from '@/modules/catalog/trip-management-view';
+import { TripAvailabilityView } from '@/modules/catalog/trip-availability-view';
 
 const sections = {
   bookings: {
@@ -49,6 +51,16 @@ const sections = {
     title: 'Operasional perjalanan',
     description: 'Crew assignments and trip readiness are not simulated as real operations.',
     emptyMessage: 'Belum ada operasi perjalanan.',
+  },
+  trips: {
+    title: 'Kelola Trip',
+    description: 'Buat, edit, preview, review, dan publish konten Trip.',
+    emptyMessage: 'Belum ada Trip.',
+  },
+  'trip-availability': {
+    title: 'Trip Availability',
+    description: 'Kelola status operasional Trip ON/OFF.',
+    emptyMessage: 'Belum ada Trip.',
   },
   access: {
     title: 'Hak akses Admin',
@@ -106,6 +118,8 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;
   if (apiMode && sectionKey === 'audit') return <AuditLogView />;
   if (apiMode && sectionKey === 'access') return <AdminAccessView />;
+  if (apiMode && sectionKey === 'trips') return <TripManagementView />;
+  if (apiMode && sectionKey === 'trip-availability') return <TripAvailabilityView />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
   if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {

@@ -2006,3 +2006,11 @@ Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya me
 - Semua public read path dan checkout harus fail closed jika availability OFF atau status tidak dapat dipastikan. Sitemap dan cache harus menghilangkan Trip OFF.
 - Deployment pertama wajib melewati pemeriksaan starter pages, konten, navigation, footer, kebijakan, kontak resmi, media wajib, dan status publikasi. Tidak boleh go-live dengan halaman starter kosong atau placeholder yang belum disetujui.
 - Provisioning pertama idempotent dan hanya membuat starter content bila belum ada konfigurasi. Setelah ada konfigurasi, retry no-op dan tidak mengembalikan nilai default atau menimpa perubahan CMS.
+
+### Runtime Trip Availability
+
+- availability_status ON/OFF disimpan pada TravelProduct dan dibaca server-side pada setiap public TravelProduct/Departure query; OFF harus menghasilkan not-found untuk detail publik dan menutup checkout context.
+- availability_reason, availability_changed_at, availability_changed_by_user_id menyimpan kondisi terakhir; AuditEvent immutable menyimpan setiap transisi lengkap sehingga histori tidak hilang saat status diubah kembali.
+- Perubahan availability tidak boleh menunggu cache CDN atau client-side filter. Public API memakai no-store atau invalidasi cache sinkron sebelum respons sukses; draft/published revision dan Booking existing tidak disentuh.
+- ON tidak pernah otomatis mem-publish draft; tidak ada scheduler otomatis yang mengubah OFF menjadi ON.
+

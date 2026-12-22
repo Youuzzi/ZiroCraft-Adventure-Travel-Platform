@@ -1636,3 +1636,8 @@ Preview membaca hanya current draft revision tersimpan yang diminta dan mengemba
 | GET /api/v1/admin/audit-events/{id} | Sesi penuh + audit.read | UUID event ID | Detail event termasuk before/after data yang telah disanitasi; private no-store |
 
 Audit Log hanya read. Tidak ada endpoint create/update/delete untuk AuditEvent. Semua write terjadi dari transaction boundary use case yang diaudit.
+
+### Partial update TravelProduct Draft
+
+PUT /api/v1/admin/catalog/travel-products/{productId}/draft menerima contentSnapshot sebagai patch. Field content dan seo di-merge satu tingkat terhadap current draft revision (atau published revision jika belum ada draft); field yang tidak dikirim dipertahankan. Array yang dikirim menggantikan array tersebut secara utuh. Patch tetap divalidasi terhadap schema/template version. Update selalu membuat revision baru dan menginvalidasi Review untuk revision sebelumnya; tidak pernah mengubah published revision secara langsung.
+

@@ -60,6 +60,25 @@ export class TravelProductSnapshotRegistry {
     return value as unknown as TravelProductDraftSnapshot;
   }
 
+  mergeDraft(base: unknown, patch: unknown): TravelProductDraftSnapshot {
+    const baseDraft = this.validateDraft(base);
+    if (!this.record(patch)) throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
+    this.onlyKeys(patch, ['schemaVersion', 'templateVersion', 'content', 'seo']);
+    const patchContent = patch.content === undefined ? {} : patch.content;
+    if (!this.record(patchContent)) throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
+    const patchSeo = patch.seo;
+    if (patchSeo !== undefined && !this.record(patchSeo)) throw new Error('TRAVEL_PRODUCT_SEO_INVALID');
+    const merged: RecordValue = {
+      schemaVersion: patch.schemaVersion === undefined ? baseDraft.schemaVersion : patch.schemaVersion,
+      templateVersion: patch.templateVersion === undefined ? baseDraft.templateVersion : patch.templateVersion,
+      content: { ...baseDraft.content, ...patchContent },
+    };
+    if (baseDraft.seo !== undefined || patchSeo !== undefined) {
+      merged.seo = { ...(baseDraft.seo ?? {}), ...(patchSeo ?? {}) };
+    }
+    return this.validateDraft(merged);
+  }
+
   validatePublished(value: unknown): RecordValue {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_PUBLISHED_SNAPSHOT_INVALID');
     this.onlyKeys(value, ['schemaVersion', 'templateVersion', 'content', 'seo', 'destinations', 'experienceCategories', 'packages']);

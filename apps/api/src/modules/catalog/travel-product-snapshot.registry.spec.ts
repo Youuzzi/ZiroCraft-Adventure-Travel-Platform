@@ -22,6 +22,22 @@ describe('TravelProductSnapshotRegistry', () => {
     expect(registry.validateDraft(validDraft)).toEqual(validDraft);
   });
 
+  it('merges partial editorial changes and preserves every omitted field', () => {
+    const result = registry.mergeDraft(validDraft, {
+      content: { description: 'Akses dan kondisi jalur terbaru.' },
+      seo: { title: 'Informasi terkini Gunung A' },
+    });
+    expect(result.content.title).toBe(validDraft.content.title);
+    expect(result.content.shortDescription).toBe(validDraft.content.shortDescription);
+    expect(result.content.highlights).toEqual(validDraft.content.highlights);
+    expect(result.content.description).toBe('Akses dan kondisi jalur terbaru.');
+    expect(result.seo).toEqual({
+      title: 'Informasi terkini Gunung A',
+      description: validDraft.seo.description,
+      canonicalPath: validDraft.seo.canonicalPath,
+    });
+  });
+
   it('rejects unknown versions, fields, and markup', () => {
     expect(() => registry.validateDraft({ ...validDraft, schemaVersion: 2 })).toThrow('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
     expect(() => registry.validateDraft({ ...validDraft, extra: true })).toThrow('TRAVEL_PRODUCT_SNAPSHOT_FIELD_INVALID');

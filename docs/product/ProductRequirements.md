@@ -223,3 +223,8 @@ Setiap perubahan data sumber yang memengaruhi konten atau penawaran TravelProduc
 - OFF wajib disertai alasan; histori mencatat aktor, timestamp, alasan, target Trip, dan hasil. Notifikasi internal cukup ringan dan kontekstual; tidak ada notifikasi eksternal berisik atau auto-ON.
 - Website pertama kali go-live harus sudah memiliki seluruh starter pages dan konten awal yang disepakati, lengkap, valid, dan siap publik. Release gate memeriksa kelengkapan serta publikasi konten awal; tidak boleh ada placeholder legal/kontak yang belum dikonfirmasi. Setelah provisioning awal, CMS menjadi sumber kebenaran dan provisioning ulang no-op tanpa menimpa perubahan.
 - Tampilan publik tidak pernah menampilkan label ON/OFF, status Draft/Published internal, revision ID, atau tindakan CMS. Pengunjung hanya melihat pengalaman website normal dan konten publik yang tersedia.
+
+## Operational availability Trip
+
+Setiap TravelProduct memiliki status operasional ON/OFF yang terpisah dari status publikasi revision. Trip OFF tidak boleh terlihat atau dapat dimasuki melalui website publik maupun jalur Booking baru. CMS tetap mempertahankan konten dan revision; Owner/Admin berizin dapat mengedit, Preview, Review, dan Publish revision baru saat Trip OFF. ON mengaktifkan visibilitas published revision terbaru tanpa auto-publish draft. Website publik tidak menampilkan label status CMS.
+

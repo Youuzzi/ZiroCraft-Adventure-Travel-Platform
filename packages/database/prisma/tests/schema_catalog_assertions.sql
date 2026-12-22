@@ -709,3 +709,16 @@ $dp_boundary$;
 
 DROP TABLE sg001_deposit_constraint_probe;
 
+
+
+DO $trip_availability_catalog$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='travel_products' AND column_name='availability_status')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='travel_products' AND column_name='availability_reason')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='travel_products_availability_status_ck')
+     OR NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='travel_products_public_availability_idx')
+     OR NOT EXISTS (SELECT 1 FROM permissions WHERE code='catalog.product.availability.manage') THEN
+    RAISE EXCEPTION 'Trip operational availability schema, index, or permission is missing';
+  END IF;
+END;
+$trip_availability_catalog$;

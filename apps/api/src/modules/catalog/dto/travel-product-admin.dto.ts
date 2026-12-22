@@ -16,6 +16,16 @@ export class CreateTravelProductDto {
   contentSnapshot!: Record<string, unknown>;
 }
 
+export class SetTravelProductAvailabilityDto {
+  @IsIn(['ON', 'OFF'])
+  status!: 'ON' | 'OFF';
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(240)
+  reason!: string;
+}
+
 export class UpdateTravelProductDraftDto {
   @IsUUID()
   expectedRevisionId!: string;

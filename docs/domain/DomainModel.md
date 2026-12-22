@@ -1358,3 +1358,8 @@ TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Seti
 - Finance report adalah read model dari fakta Booking/Payment/Expense/Adjustment/Reconciliation. Pengguna berizin hanya dapat view/export; tidak ada mutasi report atau ledger melalui report UI/API. Koreksi sumber menggunakan domain command terpisah yang tervalidasi dan diaudit.
 - TravelProduct memiliki dua sumbu independen: revision publication state dan operational availability ON/OFF. OFF menutup seluruh public discovery/detail/booking baru tanpa menghapus revision. Perubahan saat OFF tetap melalui Draft → Preview/Review → Publish; ON menampilkan published revision terbaru saja.
 - Trip baru dan perubahan Trip lama menggunakan satu revision lifecycle. Save tidak publish; publish eksplisit; revision yang tidak berubah dipertahankan; published revision immutable.
+
+### TravelProduct operational availability
+
+TravelProduct memiliki publication state (DRAFT/PUBLISHED/UNPUBLISHED) dan availability state (ON/OFF) yang independen. OFF wajib menyimpan reason, changed_at, changed_by; OFF tidak mengubah published_revision_id/current_draft_revision_id. Public eligibility memerlukan publication PUBLISHED dan availability ON. Revision baru dapat dibuat, di-review, dan dipublish saat OFF tanpa mengubah availability.
+

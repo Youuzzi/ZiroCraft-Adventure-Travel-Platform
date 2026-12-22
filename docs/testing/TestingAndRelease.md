@@ -1873,3 +1873,14 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 9. Existing Booking/payment tidak berubah akibat OFF/ON. OFF tidak otomatis membatalkan Booking atau Departure.
 10. Workspace Trip Availability menampilkan status/alasan/aktor/waktu, menyediakan direct edit, dan notifikasi ringan tanpa spam atau auto-ON.
 11. Go-live ditolak jika starter page/konten yang disepakati belum lengkap, placeholder belum diselesaikan, atau public browser smoke test gagal. Provisioning retry tidak menimpa perubahan CMS.
+
+### Acceptance tambahan — Trip availability dan revision merge
+
+- **New Trip lifecycle:** Create selalu menghasilkan DRAFT; Save Draft tidak memublikasikan; Preview tidak membuat Review; Review harus menunjuk exact current revision; Publish hanya exact revision yang sudah direview; Save Draft dan Publish adalah tindakan eksplisit.
+- **Partial revision merge:** perubahan hanya pada content.description/SEO title mempertahankan title, shortDescription, highlights, SEO description, canonicalPath, dan seluruh field/array lain yang tidak dikirim. Array yang dikirim mengganti array secara utuh. Perubahan setelah Review membuat bukti Review lama tidak berlaku untuk revision baru.
+- **OFF public suppression:** OFF menghilangkan Trip dari public catalog, count/pagination, filter/search, rekomendasi, direct slug detail (not-found), public Departure, checkout context, dan setiap jalur Booking baru.
+- **OFF retention:** OFF tidak mengubah status publikasi, published_revision_id/content snapshot, draft revision, media, Departure, Booking lama, Payment, atau Refund. AuditEvent mencatat actor, reason, from/to, target, timestamp.
+- **ON restoration:** ON mengembalikan hanya published revision terakhir; draft yang belum dipublish tidak tampil. Tidak ada auto-publish/auto-ON.
+- **No public CMS badge:** tidak ada teks/badge ON/OFF, status CMS, alasan internal, atau histori internal pada website peserta.
+- **Permission and step-up:** Admin tanpa catalog.product.availability.manage ditolak; Admin dengan grant dapat mengubah status; reason wajib; CSRF, step-up 300 detik, Idempotency-Key, dan AuditEvent atomik diuji.
+

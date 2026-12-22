@@ -3,14 +3,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import type { CreateTravelProductDto, UpdateTravelProductDraftDto } from './dto/travel-product-admin.dto.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import type {
-  ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto, ReplaceProductFacilitiesDto,
-  ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto, ReplaceTravelProductMediaDto,
-  PreviewTravelProductRevisionDto, PublishTravelProductRevisionDto, UnpublishTravelProductDto,
+  CreateTravelProductDto, UpdateTravelProductDraftDto, ReplaceProductDestinationsDto,
+  ReplaceProductExperienceCategoriesDto, ReplaceProductFacilitiesDto, ReplaceProductRequirementsDto,
+  ReplaceProductSafetyNoticesDto, ReplaceTravelProductMediaDto, PreviewTravelProductRevisionDto,
+  PublishTravelProductRevisionDto, UnpublishTravelProductDto, SetTravelProductAvailabilityDto,
 } from './dto/travel-product-admin.dto.js';
 
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
@@ -80,6 +80,94 @@ export class TravelProductAdminService {
       participationType, status, search, pageSize, (page - 1) * pageSize,
     );
     return { items: rows.map(row => this.summaryProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
+  }
+
+  async listAvailability() {
+    const rows = await this.prisma.$queryRawUnsafe<Array<{
+      id: string; slug: string; title: string; participation_type: string; publication_status: string;
+      availability_status: string; availability_reason: string | null; availability_changed_at: Date | null;
+      availability_changed_by_user_id: string | null; changed_by_name: string | null;
+      current_draft_revision_id: string | null; published_revision_id: string | null;
+    }>>(
+      "SELECT p.id, p.slug, COALESCE(revision.content_snapshot #>> '{content,title}', p.slug) AS title, " +
+      "p.participation_type, p.status AS publication_status, p.availability_status, p.availability_reason, " +
+      "p.availability_changed_at, p.availability_changed_by_user_id, actor.display_name AS changed_by_name, " +
+      "p.current_draft_revision_id, p.published_revision_id " +
+      "FROM travel_products p " +
+      "LEFT JOIN travel_product_revisions revision ON revision.id = COALESCE(p.current_draft_revision_id, p.published_revision_id) " +
+      "LEFT JOIN users actor ON actor.id = p.availability_changed_by_user_id " +
+      "WHERE p.status <> 'ARCHIVED' " +
+      "ORDER BY CASE p.availability_status WHEN 'OFF' THEN 0 ELSE 1 END, title ASC, p.id"
+    );
+    return { items: rows.map(row => ({
+      id: row.id, slug: row.slug, title: row.title, participationType: row.participation_type,
+      publicationStatus: row.publication_status, availabilityStatus: row.availability_status,
+      availabilityReason: row.availability_reason, availabilityChangedAt: row.availability_changed_at,
+      availabilityChangedByUserId: row.availability_changed_by_user_id,
+      availabilityChangedByName: row.changed_by_name,
+      currentDraftRevisionId: row.current_draft_revision_id, publishedRevisionId: row.published_revision_id,
+    })) };
+  }
+
+  async setAvailability(productId: string, input: SetTravelProductAvailabilityDto, actor: string, key: string, ctx: AuditRequestContext) {
+    const status = input.status;
+    const reason = input.reason.trim();
+    if (!['ON', 'OFF'].includes(status) || reason.length < 8 || reason.length > 240) {
+      throw new BadRequestException({ code: 'TRAVEL_PRODUCT_AVAILABILITY_INVALID' });
+    }
+    this.assertKey(key);
+    const scope = 'catalog.travel_product.availability:' + productId + ':' + actor;
+    const requestHash = this.hash({ status, reason });
+    const operationId = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      const executor = tx as unknown as CatalogExecutor;
+      if (await this.consumeIdempotency(executor, scope, key, requestHash, operationId)) {
+        return this.loadSnapshot(executor, scope, key);
+      }
+      const products = await tx.$queryRawUnsafe<Array<{
+        id: string; status: string; availability_status: string; availability_reason: string | null;
+        published_revision_id: string | null;
+      }>>(
+        'SELECT id, status, availability_status, availability_reason, published_revision_id FROM travel_products WHERE id = $1::uuid FOR UPDATE',
+        productId,
+      );
+      const product = products[0];
+      if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+      if (product.status === 'ARCHIVED') throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
+      if (product.availability_status === status) {
+        return this.saveSnapshot(executor, scope, key, {
+          productId, publicationStatus: product.status, availabilityStatus: status,
+          reason: product.availability_reason, alreadySet: true,
+        });
+      }
+      const updated = await tx.$queryRawUnsafe<Array<{
+        availability_status: string; availability_reason: string | null;
+        availability_changed_at: Date; availability_changed_by_user_id: string;
+      }>>(
+        'UPDATE travel_products SET availability_status = $2, availability_reason = $3, availability_changed_at = clock_timestamp(), availability_changed_by_user_id = $4::uuid, updated_at = clock_timestamp() WHERE id = $1::uuid RETURNING availability_status, availability_reason, availability_changed_at, availability_changed_by_user_id',
+        productId, status, reason, actor,
+      );
+      if (!updated[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_AVAILABILITY_UPDATE_FAILED' });
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_AVAILABILITY_CHANGED',
+        entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason, beforeData: {
+          publicationStatus: product.status, availabilityStatus: product.availability_status,
+          publishedRevisionId: product.published_revision_id,
+        },
+        afterData: {
+          publicationStatus: product.status, availabilityStatus: updated[0].availability_status,
+          publishedRevisionId: product.published_revision_id,
+        },
+        metadata: { fromStatus: product.availability_status, toStatus: status },
+      });
+      return this.saveSnapshot(executor, scope, key, {
+        productId, publicationStatus: product.status, availabilityStatus: updated[0].availability_status,
+        reason: updated[0].availability_reason, changedAt: updated[0].availability_changed_at,
+        changedByUserId: updated[0].availability_changed_by_user_id,
+      });
+    });
   }
 
   async create(input: CreateTravelProductDto, actor: string, key: string, ctx: AuditRequestContext) {
@@ -260,10 +348,9 @@ export class TravelProductAdminService {
   }
 
   async updateDraft(productId: string, input: UpdateTravelProductDraftDto, actor: string, key: string, ctx: AuditRequestContext) {
-    const contentSnapshot = this.validateDraft(input.contentSnapshot);
     this.assertKey(key);
     const scope = `catalog.travel_product.draft.update:${productId}:${actor}`;
-    const requestHash = this.hash({ expectedRevisionId: input.expectedRevisionId, contentSnapshot });
+    const requestHash = this.hash({ expectedRevisionId: input.expectedRevisionId, contentSnapshot: input.contentSnapshot });
     const newRevisionId = randomUUID();
     return this.prisma.$transaction(async tx => {
       const executor = tx as unknown as CatalogExecutor;
@@ -283,6 +370,13 @@ export class TravelProductAdminService {
       if (!expectedBase || expectedBase !== input.expectedRevisionId) {
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
+      const baseRevisions = await tx.$queryRawUnsafe<Array<{ content_snapshot: unknown }>>(
+        'SELECT content_snapshot FROM travel_product_revisions WHERE id = $1::uuid AND travel_product_id = $2::uuid FOR UPDATE',
+        expectedBase, productId,
+      );
+      if (!baseRevisions[0]) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      const baseDraft = this.extractDraftSnapshot(baseRevisions[0].content_snapshot);
+      const contentSnapshot = this.mergeDraftSnapshot(baseDraft, input.contentSnapshot);
       if (product.current_draft_revision_id) {
         const discarded = await tx.$queryRawUnsafe<Array<{ id: string }>>(
           `UPDATE travel_product_revisions SET publication_state = 'DISCARDED'
@@ -337,6 +431,8 @@ export class TravelProductAdminService {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_DRAFT_UPDATED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        beforeData: baseDraft,
+        afterData: contentSnapshot,
         metadata: { expectedRevisionId: input.expectedRevisionId, revisionId: newRevisionId, revisionNumber },
       });
       return this.saveSnapshot(executor, scope, key, result);
@@ -812,6 +908,14 @@ export class TravelProductAdminService {
         altText: altText || null, caption: caption || null,
       };
     });
+  }
+
+  private mergeDraftSnapshot(base: unknown, patch: unknown) {
+    try {
+      return this.snapshots.mergeDraft(base, patch);
+    } catch (error) {
+      throw new BadRequestException({ code: error instanceof Error ? error.message : 'TRAVEL_PRODUCT_SNAPSHOT_INVALID' });
+    }
   }
 
   private validateDraft(value: unknown) {
