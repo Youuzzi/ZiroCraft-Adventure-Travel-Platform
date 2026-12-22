@@ -342,3 +342,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI exact-head aec5cc12005292e1abe0b9465df7d1174f5a8221 lulus lint, build API/web, dan typecheck; gagal pada dua test: CatalogSourceService projection mock belum menyertakan coverMediaAssetId dan urutan mock count/list terbalik; media local runtime integration mendapat permission denied saat media_cleanup_worker membaca destination_media.
 - Memperbaiki mock projection/urutan query dan menambahkan SELECT terbatas pada destination_media untuk media_delivery_manager, media_public_delivery, dan media_cleanup_worker di migration Destination cover. Perubahan ini menjaga least privilege; tidak memberi akses ke role lain.
 - CI exact-head setelah commit 1ad61f7210a09da8fb3f1d7549f96651454adb6b masih menunggu hasil. PR #177 tetap OPEN/DRAFT; main tidak berubah.
+
+### 9.171 — Destination source test mock order correction
+
+- CI run 51129702789 exact-head 15834afb2fab4c10207e745c5dc82c7c2b6d1994 passed Prisma validation, migration, schema assertions, lint, API build, web build, and typecheck. Media cleanup restricted-role test passed after adding destination_media SELECT grants.
+- One CatalogSourceService unit test still failed because the service's established query order is destination rows first, count second; its mock had been reversed while adding coverMediaAssetId. Corrected mock order in commit 0ac0dafda6829a1175331ab916f5f3beed467dad and retained the new coverMediaAssetId:null expectation.
+- CI exact-head after commit 0ac0dafda6829a1175331ab916f5f3beed467dad is pending. PR #177 remains OPEN/DRAFT; main unchanged.
