@@ -2,7 +2,7 @@ import { PackageCatalogInteractive } from '@/features/packages/package-catalog-i
 import { getPackageRepository } from '@/features/packages/package-provider';
 
 export async function PackageCatalog() {
-  let products = [];
+  let products: import('@/modules/packages/public-travel-product-model').PublicTravelProductSummary[] = [];
   let initialLoadError = false;
   try {
     products = await getPackageRepository().getAll();
