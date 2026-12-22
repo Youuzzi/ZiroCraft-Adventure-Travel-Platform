@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RUN_ID="${GITHUB_RUN_ID:-$}_${GITHUB_RUN_ATTEMPT:-1}"
-ROLE="nun_restore_owner_${RUN_ID}"
+: "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
+RUN_ID="${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT:-1}"
 DB_NAME="nun_restore_db_${RUN_ID}"
 PASSWORD="$(openssl rand -hex 24)"
 ADMIN_URL="postgresql://ci:ci@localhost:5432/postgres"
@@ -18,7 +18,7 @@ cleanup() {
     psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()" >/dev/null 2>&1
     dropdb --if-exists --maintenance-db="$ADMIN_URL" "$db" >/dev/null 2>&1
   done
-  psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "DROP ROLE IF EXISTS \"$ROLE\"" >/dev/null 2>&1
+  psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "REVOKE pg_signal_backend FROM \"$ROLE\"; DROP ROLE IF EXISTS \"$ROLE\"" >/dev/null 2>&1
   rm -rf "$BACKUP_ROOT" "$MEDIA_ROOT"
 }
 trap cleanup EXIT

@@ -307,6 +307,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
     if (!key || key.length < 16 || key.length > 128) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     let job = await this.readJob(id);
+    if (!job.backupId || confirmationText !== 'RESTORE ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
     if (job.status === 'FAILED' && job.failureCode === 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP') {
       job = {
         ...job, status: 'VERIFIED', failureCode: undefined,
@@ -316,7 +317,6 @@ export class SystemBackupRestoreService implements OnModuleInit {
       };
       await this.writeJob(job);
     }
-    if (!job.backupId || confirmationText !== 'RESTORE ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
     const keyHash = createHash('sha256').update(actorUserId + ':restore-confirm:' + key).digest('hex');
     const requestHash = createHash('sha256').update(JSON.stringify({ reason, confirmationText, actorUserId })).digest('hex');
     if (job.confirmIdempotencyKeyHash || job.confirmRequestHash) {
@@ -601,11 +601,13 @@ export class SystemBackupRestoreService implements OnModuleInit {
     for (const name of names) {
       const job = await this.readJob(name.slice(0, -5));
       if (job.status !== 'QUEUED' && job.status !== 'RUNNING') continue;
-      const journal = await this.readJournal(job.id);
-      if (journal) {
-        if (journal.jobId !== job.id || (journal.phase !== 'RELEASED' && journal.phase !== 'ROLLED_BACK')) {
-          throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
-        }
+      const journal = await this.readJournal();
+      const terminalJournal = journal?.phase === 'RELEASED' || journal?.phase === 'ROLLED_BACK';
+      if (journal && journal.jobId !== job.id && !terminalJournal) {
+        throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
+      }
+      if (journal?.jobId === job.id) {
+        if (!terminalJournal) throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
         const terminal: RestoreJob = {
           ...job, status: journal.phase === 'RELEASED' ? 'RELEASED' : 'ROLLED_BACK',
           recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
