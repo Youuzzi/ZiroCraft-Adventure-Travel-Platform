@@ -495,3 +495,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Lint failure sebelumnya pada HEAD f14323ed78ecaf2a4d557b0f4f95f75455e2cd03 hanya disebabkan konstanta inputClass yang tidak digunakan; telah dihapus. Edge case assignment Departure stale dan preservasi itineraryVariantId juga termasuk pada HEAD yang lulus.
 - CI ini memverifikasi implementasi Add-on eligibility Paket × Departure dan integrasi Admin Meeting Point ke Departure pada SHA tersebut. Browser E2E dengan data Published nyata dan acceptance visual tetap belum dijalankan.
 - PR #177 tetap OPEN/DRAFT dan main tidak diubah.
+
+
+### 9.189 — Departure Meeting Point mengikat itinerary variant aktif
+
+- Review kontrak D5 §6/§7 dan D1 §6 menemukan aturan eksplisit: ItineraryVariant opsional pada konfigurasi API, tetapi Booking baru hanya boleh menggunakan DepartureMeetingPoint yang memiliki itinerary aktif. Public Departure juga hanya memproyeksikan mapping dengan itinerary aktif yang masuk ke published TravelProductRevision.
+- Menambahkan pemuatan ItineraryVariant aktif per PricePackage melalui GET /admin/catalog/travel-products/{productId}/itineraries?packageId=...&isActive=true pada workspace Departure, mengikuti permission catalog.itinerary.read.
+- Setiap Meeting Point yang dipilih kini memiliki selector ItineraryVariant aktif. UI mempertahankan variant aktif existing, meminta penggantian bila variant lama sudah nonaktif, dan menolak save selama salah satu assignment yang dipilih belum memiliki variant. Ini mencegah konfigurasi Admin yang tersimpan tetapi tidak dapat dipakai Booking.
+- UI mengingatkan Admin bahwa variant aktif harus ikut diterbitkan pada TravelProductRevision agar mapping tampil di katalog publik. Tidak ada perubahan kontrak D1–D10; implementasi mengikuti keputusan D1/D5 yang sudah disahkan.
+- Validasi build/lint/typecheck/test exact-head wajib dijalankan setelah perubahan ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.

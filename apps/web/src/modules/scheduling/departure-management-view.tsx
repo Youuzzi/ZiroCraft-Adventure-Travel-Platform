@@ -22,6 +22,7 @@ type Departure = {
   updatedAt: string;
 };
 type PricePackage = { id: string; code: string; name: string; isActive: boolean };
+type ItineraryVariant = { id: string; packageId: string; title: string; isActive: boolean };
 type EligibleMeetingPoint = {
   id: string; meetingPointId: string; code: string; name: string; address: string;
   additionalFeePerParticipant: string; currency: string; isActive: boolean;
@@ -53,10 +54,13 @@ export function DepartureManagementView() {
   const session = useAuthSession();
   const canManageMeetingPoints = session.permissions.includes('scheduling.departure.meeting_point.manage');
   const canReadPackageMeetingPoints = session.permissions.includes('pricing.package.read');
+  const canReadItineraries = session.permissions.includes('catalog.itinerary.read');
   const [items, setItems] = useState<Departure[]>([]);
   const [detail, setDetail] = useState<DepartureDetail | null>(null);
   const [packages, setPackages] = useState<PricePackage[]>([]);
   const [eligibleByPackage, setEligibleByPackage] = useState<Record<string, EligibleMeetingPoint[]>>({});
+  const [variantsByPackage, setVariantsByPackage] = useState<Record<string, ItineraryVariant[]>>({});
+  const [variantSelections, setVariantSelections] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -74,7 +78,7 @@ export function DepartureManagementView() {
   }, []);
 
   async function openDeparture(item: Departure) {
-    setDetailLoading(true); setError(''); setNotice(''); setPackages([]); setEligibleByPackage({});
+    setDetailLoading(true); setError(''); setNotice(''); setPackages([]); setEligibleByPackage({}); setVariantsByPackage({}); setVariantSelections({});
     try {
       const result = await apiRequest<{ data: DepartureDetail }>('/admin/scheduling/departures/' + item.id);
       const current = result.data;
@@ -89,10 +93,24 @@ export function DepartureManagementView() {
         && (!current.pricePackageId || current.pricePackageId === pricePackage.id));
       const mappings = await Promise.all(availablePackages.map(async pricePackage => {
         const points = await apiRequest<{ data: EligibleMeetingPoint[] }>('/admin/pricing/packages/' + pricePackage.id + '/meeting-points');
-        return [pricePackage.id, points.data.filter(point => point.isActive)] as const;
+        const variants = canReadItineraries
+          ? await apiRequest<{ data: ItineraryVariant[] }>('/admin/catalog/travel-products/' + current.travelProductId + '/itineraries?packageId=' + encodeURIComponent(pricePackage.id) + '&isActive=true')
+          : { data: [] as ItineraryVariant[] };
+        return [pricePackage.id, points.data.filter(point => point.isActive), variants.data.filter(variant => variant.isActive)] as const;
       }));
+      const nextEligible = Object.fromEntries(mappings.map(([packageId, points]) => [packageId, points]));
+      const nextVariants = Object.fromEntries(mappings.map(([packageId, , variants]) => [packageId, variants]));
       setPackages(availablePackages);
-      setEligibleByPackage(Object.fromEntries(mappings));
+      setEligibleByPackage(nextEligible);
+      setVariantsByPackage(nextVariants);
+      setVariantSelections(Object.fromEntries(current.meetingPoints.map(point => {
+        const key = point.pricePackageId + ':' + point.meetingPointId;
+        const activeVariants = nextVariants[point.pricePackageId] ?? [];
+        const activeVariantId = canReadItineraries
+          ? (activeVariants.some(variant => variant.id === point.itineraryVariantId) ? point.itineraryVariantId ?? '' : '')
+          : point.itineraryVariantId ?? '';
+        return [key, activeVariantId];
+      })));
     } catch (cause) { setError(errorText(cause)); }
     finally { setDetailLoading(false); }
   }
@@ -108,6 +126,7 @@ export function DepartureManagementView() {
   const selectedOrphanedMeetingPoints = orphanedMeetingPoints.filter(point =>
     selected.includes(point.pricePackageId + ':' + point.meetingPointId),
   );
+  const selectedMissingVariants = selected.filter(key => !variantSelections[key]);
 
   async function saveMeetingPoints() {
     if (!detail) return;
@@ -115,7 +134,7 @@ export function DepartureManagementView() {
     const assignments: Assignment[] = selected.map(key => {
       const [pricePackageId, meetingPointId] = key.split(':');
       const current = detail.meetingPoints.find(point => point.pricePackageId === pricePackageId && point.meetingPointId === meetingPointId);
-      return { pricePackageId, meetingPointId, itineraryVariantId: current?.itineraryVariantId ?? null };
+      return { pricePackageId, meetingPointId, itineraryVariantId: variantSelections[key] || null };
     });
     try {
       const result = await apiRequest<{ data: { departureId: string; updatedAt: string; items: DepartureDetail['meetingPoints'] } }>(
@@ -127,6 +146,7 @@ export function DepartureManagementView() {
       setDetail(nextDetail);
       setItems(current => current.map(item => item.id === detail.id ? { ...item, updatedAt: result.data.updatedAt } : item));
       setSelected(result.data.items.map(point => point.pricePackageId + ':' + point.meetingPointId));
+      setVariantSelections(Object.fromEntries(result.data.items.map(point => [point.pricePackageId + ':' + point.meetingPointId, point.itineraryVariantId ?? ''])));
       setNotice('Meeting Point Departure berhasil disimpan.');
     } catch (cause) { setError(errorText(cause)); }
     finally { setSaving(false); }
@@ -170,18 +190,36 @@ export function DepartureManagementView() {
         </header>
         {detailLoading ? <p role="status" className="text-sm text-ink-muted">Memuat konfigurasi…</p> : null}
         {!canReadPackageMeetingPoints ? <p className="text-sm text-amber-800">Pembacaan pilihan Meeting Point per paket memerlukan izin pricing.package.read.</p> : null}
+        <p className="text-xs leading-5 text-ink-muted">Setiap Meeting Point yang akan dipakai Booking harus dipasangkan dengan itinerary variant aktif untuk paketnya. Variant juga harus termasuk TravelProduct revision yang sudah diterbitkan agar pilihan tampil pada katalog publik.</p>
         {canReadPackageMeetingPoints && packages.length === 0 && !detailLoading ? <p className="text-sm text-ink-muted">Tidak ada PricePackage aktif yang dapat dipasangkan ke Departure ini.</p> : null}
         {packages.map(pricePackage => {
           const options = eligibleByPackage[pricePackage.id] ?? [];
           return <section key={pricePackage.id} className="border border-slate-200 p-3">
             <h3 className="text-sm font-semibold text-ink">Paket {pricePackage.code} · {pricePackage.name}</h3>
             {options.length ? <div className="mt-2 divide-y divide-slate-100">
-              {options.map(point => <label key={point.meetingPointId} className="flex items-start gap-2 py-2 text-sm">
-                <input type="checkbox" className="mt-1" disabled={!canManageMeetingPoints || saving || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED')}
-                  checked={selected.includes(pricePackage.id + ':' + point.meetingPointId)}
-                  onChange={event => toggle(pricePackage.id, point.meetingPointId, event.target.checked)}/>
-                <span><span className="font-medium text-ink">{point.name} ({point.code})</span><span className="block text-xs text-ink-muted">{point.address} · tambahan {point.additionalFeePerParticipant} {point.currency} / peserta</span></span>
-              </label>)}
+              {options.map(point => {
+                const key = pricePackage.id + ':' + point.meetingPointId;
+                const isSelected = selected.includes(key);
+                const variants = variantsByPackage[pricePackage.id] ?? [];
+                return <div key={point.meetingPointId} className="border-b border-slate-100 py-2 last:border-0">
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1" disabled={!canManageMeetingPoints || saving || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED')}
+                      checked={isSelected} onChange={event => toggle(pricePackage.id, point.meetingPointId, event.target.checked)}/>
+                    <span><span className="font-medium text-ink">{point.name} ({point.code})</span><span className="block text-xs text-ink-muted">{point.address} · tambahan {point.additionalFeePerParticipant} {point.currency} / peserta</span></span>
+                  </label>
+                  {isSelected ? <div className="ml-6 mt-2 max-w-xl">
+                    {canReadItineraries ? <label className="grid gap-1 text-xs text-ink-secondary">
+                      <span>Itinerary variant aktif (wajib untuk Booking)</span>
+                      <select className="min-h-9 border border-slate-300 bg-white px-2 text-xs text-ink" disabled={!canManageMeetingPoints || saving}
+                        value={variantSelections[key] ?? ''} onChange={event => setVariantSelections(current => ({ ...current, [key]: event.target.value }))}>
+                        <option value="">Pilih itinerary variant</option>
+                        {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title}</option>)}
+                      </select>
+                      {!variants.length ? <span className="text-amber-800">Belum ada itinerary variant aktif untuk paket ini. Buat melalui Catalog → Itinerary.</span> : null}
+                    </label> : <p className="text-xs text-amber-800">Memerlukan izin catalog.itinerary.read untuk memilih itinerary variant. Variant existing akan dipertahankan bila masih tersimpan.</p>}
+                  </div> : null}
+                </div>;
+              })}
             </div> : <p className="mt-2 text-xs text-ink-muted">Belum ada Meeting Point aktif yang ditautkan ke paket ini. Atur terlebih dahulu pada Catalog → Pricing.</p>}
           </section>;
         })}
@@ -198,9 +236,10 @@ export function DepartureManagementView() {
             })}
           </div>
         </section> : null}
+        {selectedMissingVariants.length > 0 ? <p role="alert" className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs text-amber-950">{selectedMissingVariants.length} Meeting Point yang dipilih belum memiliki itinerary variant aktif. Pilih variant untuk setiap lokasi atau lepas pilihan tersebut; konfigurasi tanpa variant tidak dapat dipakai untuk Booking.</p> : null}
         {canManageMeetingPoints ? <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
           <p className="text-xs text-ink-muted">Penyimpanan hanya tersedia untuk Departure Draft atau Published. Riwayat Booking yang sudah ada tidak diubah oleh perubahan konfigurasi ini.</p>
-          <button type="button" disabled={saving || detailLoading || Boolean(error) || selectedOrphanedMeetingPoints.length > 0 || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED') || !canReadPackageMeetingPoints}
+          <button type="button" disabled={saving || detailLoading || Boolean(error) || selectedOrphanedMeetingPoints.length > 0 || selectedMissingVariants.length > 0 || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED') || !canReadPackageMeetingPoints}
             onClick={() => void saveMeetingPoints()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan Meeting Point Departure'}</button>
         </div> : <p className="text-xs text-ink-muted">Akses baca saja. Penyimpanan memerlukan izin scheduling.departure.meeting_point.manage.</p>}
         {notice ? <p role="status" className="text-sm text-forest">{notice}</p> : null}
