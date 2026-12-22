@@ -715,3 +715,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI membangun web dengan API mode, memasang Chromium melalui Playwright versi pinned tanpa menambah runtime/dependency aplikasi, lalu menjalankan browser E2E sebelum restore integration test. Tidak ada live production restore; API browser test disimulasikan, sementara PostgreSQL restore/rollback tetap dibuktikan oleh integration script terpisah.
 - D9/D10 tidak diubah: kontrak Owner CMS dan acceptance browser E2E sudah ada. Staging/VPS drill tetap wajib untuk membuktikan file recovery nyata, database/media deployment, key custody, provider reconciliation, dan sign-off pada instalasi NUN.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Perubahan ini menunggu exact-head CI.
+
+### 9.221 — Pin browser E2E CI runner to supported Ubuntu
+
+- First browser E2E CI attempt (#51193933297) built the API/web and passed earlier quality checks but stopped at Playwright browser dependency installation: the moving `ubuntu-latest` runner had advanced to Ubuntu 26.04, which Playwright 1.58.2 did not yet support for `install --with-deps`. This was an environment compatibility failure before the browser test executed, not an application/test assertion failure.
+- CI runner is now pinned to `ubuntu-24.04`, a supported and deterministic Playwright host. Chromium installation remains pinned to Playwright 1.58.2. Exact-head rerun is required.
+- PR #177 remains OPEN/DRAFT; `main` unchanged.
