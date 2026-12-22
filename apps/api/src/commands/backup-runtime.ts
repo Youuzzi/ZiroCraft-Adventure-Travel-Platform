@@ -474,7 +474,6 @@ async function assertSafeMediaArchive(archive: string): Promise<void> {
 }
 
 async function restoreConfiguration(config: RuntimeConfig, manifest: BackupManifest): Promise<URL> {
-  if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
   if (process.env.BACKUP_RESTORE_ENABLED !== 'true' || process.env.BACKUP_RESTORE_TOPOLOGY_CONFIRMED !== 'true') {
     throw new Error('SYSTEM_BACKUP_RESTORE_UNAVAILABLE');
   }
@@ -515,6 +514,7 @@ async function restoreConfiguration(config: RuntimeConfig, manifest: BackupManif
 export async function preflightRestore(bundlePath: string): Promise<{ status: 'RESTORE_PREFLIGHT_READY'; backupId: string; restoreCompatible: true; targetDatabase: string; databaseOwner: string }> {
   if (!isAbsolute(bundlePath)) throw new Error('BACKUP_SET_PATH_MUST_BE_ABSOLUTE');
   const config = configuration();
+  await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
   const mediaRoot = await assertDirectory(config.mediaRoot);
   const backupRoot = await assertDirectory(config.backupRoot);
   if (backupRoot === mediaRoot || backupRoot.startsWith(mediaRoot + sep) || mediaRoot.startsWith(backupRoot + sep)) {
