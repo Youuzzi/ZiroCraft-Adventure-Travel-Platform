@@ -40,7 +40,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Provisioning menggunakan kata sandi acak unik atau tautan/token aktivasi sekali pakai dengan masa berlaku.
 - Owner wajib menyelesaikan aktivasi atau mengganti kata sandi sebelum menggunakan akun secara normal.
 - Role aplikasi manusia aktif V1 hanya `OWNER` dan `ADMIN`. Owner mengelola akun staf dan menetapkan role `ADMIN` bagi staf yang membutuhkan akses aplikasi; akun `OWNER` hanya dibuat melalui bootstrap deployment satu kali.
-- Finance, Content Editor, dan Operations adalah area tanggung jawab/aktor fungsional, bukan role keamanan yang aktif atau dapat dipilih pada V1. Staf pada area tersebut menggunakan role `ADMIN` dan menerima mapping permission `ADMIN` yang sama. Pemisahan menjadi role spesialis hanya dapat dilakukan pada pengembangan masa depan melalui keputusan dan migration versioned.
+- Finance, Content Editor, dan Operations adalah area tanggung jawab/aktor fungsional, bukan role keamanan. Role manusia V1 tetap OWNER dan ADMIN; setiap akun ADMIN memperoleh permission granular secara individual dari Owner. Tidak ada mapping ADMIN seragam yang otomatis memberi semua Admin hak yang sama.
 - Akun, kredensial, sesi, dan data bisnis setiap instalasi harus terisolasi.
 
 ### 3.2 Tanggung jawab konten dan pengalaman pengguna
@@ -212,3 +212,14 @@ Setiap perubahan data sumber yang memengaruhi konten atau penawaran TravelProduc
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Keputusan Owner — lifecycle Trip, visibilitas operasional, dan starter content (2026-12-22)
+
+- Setiap Trip baru dimulai sebagai Draft. Create/Save tidak otomatis Publish. Owner atau Admin dengan permission terkait dapat membuat, mengedit, Preview/Review, lalu memilih menyimpan sebagai Draft atau melakukan Publish secara eksplisit.
+- Lifecycle yang sama berlaku untuk Trip yang sudah Published: perubahan membuat revision Draft baru; Preview/Review mengikat satu revision; Publish hanya untuk revision yang telah direview. Revisi lama tetap immutable dan menjadi histori.
+- Field yang tidak diubah harus dipertahankan pada revision berikutnya. Perubahan parsial tidak boleh mengosongkan atau mengganti konten lain secara tidak sengaja.
+- Publication state/revision terpisah dari operational availability ON/OFF. OFF berarti Trip sama sekali tidak terlihat pada website publik: katalog, filter, pencarian, rekomendasi, sitemap, halaman detail termasuk URL lama, dan entry point Booking/checkout. Backend wajib menolak Booking baru untuk Trip OFF. Tidak ada badge/status ON/OFF atau metadata CMS pada UI peserta.
+- OFF tidak menghapus Trip, Draft, published revision, media, histori, atau Booking lama. CMS menyediakan Trip Availability workspace dan akses langsung ke editor Trip OFF. Admin/Owner berizin dapat mengedit, Preview/Review, dan Publish revision baru ketika Trip tetap OFF. Publish tidak otomatis mengubah OFF menjadi ON.
+- ON menampilkan published revision terbaru saja. Draft yang belum dipublish tidak pernah menjadi publik hanya karena Trip diaktifkan. Pengaktifan kembali adalah tindakan operasional eksplisit dan diaudit.
+- OFF wajib disertai alasan; histori mencatat aktor, timestamp, alasan, target Trip, dan hasil. Notifikasi internal cukup ringan dan kontekstual; tidak ada notifikasi eksternal berisik atau auto-ON.
+- Website pertama kali go-live harus sudah memiliki seluruh starter pages dan konten awal yang disepakati, lengkap, valid, dan siap publik. Release gate memeriksa kelengkapan serta publikasi konten awal; tidak boleh ada placeholder legal/kontak yang belum dikonfirmasi. Setelah provisioning awal, CMS menjadi sumber kebenaran dan provisioning ulang no-op tanpa menimpa perubahan.
+- Tampilan publik tidak pernah menampilkan label ON/OFF, status Draft/Published internal, revision ID, atau tindakan CMS. Pengunjung hanya melihat pengalaman website normal dan konten publik yang tersedia.

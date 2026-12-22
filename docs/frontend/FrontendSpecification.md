@@ -631,3 +631,12 @@ Admin mengedit data sumber produk melalui Catalog/Pricing/Itinerary/Media worksp
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Spesifikasi frontend Owner — Trip workspace, clean public UI, permission dan read-only
+
+- CMS Product Workspace untuk Trip baru maupun lama menyediakan Create, Save Draft, Edit, Preview/Review, dan Publish eksplisit. Save tidak otomatis publish. Preview menampilkan revision yang tepat dan perubahan setelah preview memerlukan review ulang.
+- Trip Availability workspace menyediakan filter ON/OFF, pencarian, alasan OFF, waktu/aktor perubahan, tombol ON/OFF sesuai permission, dan tautan langsung ke editor. Saat Trip OFF, editor tetap dapat digunakan untuk revisi dan preview; publish revisi tidak otomatis mengaktifkan Trip.
+- OFF wajib menghilangkan Trip dari seluruh tampilan publik; ON tidak menampilkan badge ON. Website publik tidak pernah memperlihatkan status CMS, revision, draft, atau audit metadata. Trip ON tampil normal tanpa label status.
+- UI Admin menampilkan fitur berdasarkan effective permission per akun, tetapi backend tetap otoritatif. Owner memiliki workspace untuk memberi/mencabut permission per Admin.
+- Audit workspace hanya menyediakan pencarian/filter/detail baca bagi aktor berizin; tidak ada kontrol edit/delete.
+- Finance workspace hanya menyediakan tampilan laporan dan export. Tidak ada inline edit, delete, atau manipulasi angka laporan. Koreksi dilakukan pada workflow sumber yang berwenang dan diaudit.
+- First public go-live wajib menggunakan starter pages/konten yang telah lengkap dan disetujui; tidak boleh menampilkan placeholder atau halaman kosong yang termasuk starter content.

@@ -845,3 +845,11 @@ Catalog/Pricing/Itinerary/Media memakai satu pola aplikasi untuk mutasi yang mem
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Keputusan arsitektur Owner — lifecycle dan read-only surfaces (2026-12-22)
+
+- Identity menjadi sumber effective permission per akun ADMIN dengan default-deny dan grant oleh Owner. Modul peer (CMS, Catalog, Scheduling, Finance, Audit) memeriksa permission individual melalui backend policy boundary.
+- Audit write berada pada transaction boundary tindakan penting; kegagalan pencatatan audit menggagalkan mutasi yang diwajibkan diaudit. Audit read merupakan use case terpisah dengan permission khusus; storage tetap append-only.
+- Finance report merupakan query/projection/export read-only. Koreksi angka tidak dilakukan pada hasil laporan; domain sumber menyediakan adjustment/reversal yang immutable dan diaudit.
+- TravelProduct availability gate diterapkan konsisten pada public catalog, detail, search, recommendations, sitemap, dan Booking orchestration. Cache invalidation/TTL memastikan OFF tidak tetap terlihat atau dapat dipesan setelah command sukses.
+- CMS Product Workspace dan Trip Availability workspace berbagi lifecycle revision. Trip OFF dapat dibuka langsung ke editor; draft/preview/publish tetap privat sampai ON dan Published.
+- Starter content provisioning dan first-publication adalah deployment/go-live release gate. Provisioning idempotent hanya saat belum ada konfigurasi; retry tidak menimpa Owner edits.

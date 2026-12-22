@@ -1350,3 +1350,11 @@ TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Seti
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Keputusan domain Owner — permission per akun, audit, Finance, dan Trip lifecycle (2026-12-22)
+
+- Role manusia V1 tetap OWNER dan ADMIN. Permission ADMIN adalah grant granular per User, bukan mapping global yang identik. Default untuk Admin adalah deny sampai Owner memberi grant; Owner dapat memberi/mencabut permission individual tanpa membuat role baru.
+- Identity harus memodelkan assignment/grant permission ke akun User dan provenance perubahan grant. Effective permission dihitung dari grant akun tersebut.
+- AuditEvent adalah fakta append-only/immutable untuk semua aktor termasuk Owner. Domain Audit menyediakan read model terotorisasi; event mencakup actor/account, server timestamp, action, target, outcome, reason, correlation/request context, dan before/after field diff yang aman.
+- Finance report adalah read model dari fakta Booking/Payment/Expense/Adjustment/Reconciliation. Pengguna berizin hanya dapat view/export; tidak ada mutasi report atau ledger melalui report UI/API. Koreksi sumber menggunakan domain command terpisah yang tervalidasi dan diaudit.
+- TravelProduct memiliki dua sumbu independen: revision publication state dan operational availability ON/OFF. OFF menutup seluruh public discovery/detail/booking baru tanpa menghapus revision. Perubahan saat OFF tetap melalui Draft → Preview/Review → Publish; ON menampilkan published revision terbaru saja.
+- Trip baru dan perubahan Trip lama menggunakan satu revision lifecycle. Save tidak publish; publish eksplisit; revision yang tidak berubah dipertahankan; published revision immutable.

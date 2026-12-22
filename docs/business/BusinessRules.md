@@ -323,3 +323,13 @@ Keputusan bisnis yang tercantum dalam dokumen ini merupakan baseline yang telah 
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## 12.2.14 Lifecycle Trip, revisi, dan ketersediaan operasional
+
+1. Trip baru dibuat sebagai Draft. Save hanya menyimpan Draft; Publish merupakan tindakan eksplisit Owner/Admin yang memiliki permission.
+2. Owner/Admin dapat mengedit, Preview/Review, dan memilih tetap menyimpan Draft atau Publish. Publish hanya untuk revision tersimpan yang sudah direview; perubahan setelah review membatalkan review revision sebelumnya.
+3. Perubahan menghasilkan TravelProductRevision baru. Revision sebelumnya immutable. Field/relasi yang tidak diubah dipertahankan; perubahan satu bagian tidak boleh menghapus konten bagian lain.
+4. Status publikasi (Draft/Published) berbeda dari ketersediaan operasional (ON/OFF). Trip OFF tidak ditampilkan pada katalog, filter, pencarian, rekomendasi, sitemap, halaman detail publik, maupun akses URL langsung. Semua jalur backend Booking/checkout menolak Booking baru untuk Trip OFF.
+5. Trip OFF tetap tersimpan di CMS beserta published revision, draft, media, dan riwayat. Workspace Trip Availability menyediakan pencarian/filter status, alasan, aktor/waktu perubahan terakhir, dan tautan langsung ke editor.
+6. Saat OFF, Owner/Admin berizin boleh mengedit dan Preview/Review draft serta Publish revision baru tanpa mengubah status OFF. Setelah ON secara eksplisit, public read menggunakan published revision terbaru. Draft yang belum dipublish tidak pernah menjadi publik akibat ON.
+7. OFF memerlukan alasan dan menghasilkan AuditEvent. ON/OFF tidak membatalkan atau mengubah Booking, pembayaran, atau keputusan keberangkatan yang sudah ada.
+8. UI publik tidak menampilkan label ON/OFF atau istilah/status internal CMS. Notifikasi CMS bersifat kontekstual dan ringan; tidak ada auto-ON atau keputusan pembatalan otomatis.

@@ -3142,3 +3142,16 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 **Gap terverifikasi yang harus ditutup:** model RBAC masih role-wide dan belum memiliki assignment permission per User; belum ada Owner UI/API grant/revoke per Admin. Audit append-only trigger tersedia, tetapi Audit read API/UI/permission khusus belum ditemukan dan perlu PostgreSQL UPDATE/DELETE rejection test. Finance report/export API/UI belum tersedia. TravelProduct belum memiliki operational ON/OFF terpisah dari publication lifecycle. Release gate harus membuktikan starter content lengkap/published dan public browser smoke test. Belum ada perubahan runtime/schema pada commit dokumentasi ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
+### 9.96 — Penegasan Owner: Trip revision lifecycle, availability OFF, clean public UI, dan starter content go-live (2026-12-22)
+
+**Keputusan yang dikonsolidasikan ke D1–D10:**
+- Trip baru dan Trip yang sudah ada menggunakan lifecycle tunggal: Create/Save Draft → Edit → Preview/Review → pilihan eksplisit Save Draft atau Publish oleh Owner/Admin berizin. Save tidak pernah otomatis Publish. Publish hanya untuk revision tersimpan yang sudah direview; perubahan setelah review membatalkan review revision sebelumnya.
+- Setiap perubahan membuat TravelProductRevision baru; revision lama immutable. Partial update mempertahankan seluruh field/relasi yang tidak diubah. Trip OFF tetap bisa dibuka langsung ke editor, diedit, Preview/Review, dan Publish revision baru tanpa mengubah OFF.
+- Availability ON/OFF terpisah dari publication state. OFF menghilangkan Trip dari katalog, filter, pencarian, rekomendasi, sitemap, detail termasuk URL langsung, serta memblokir checkout/Booking baru. Public UI tidak menampilkan badge/status ON/OFF atau metadata CMS. ON menampilkan published revision terbaru saja; draft tidak menjadi publik karena ON.
+- OFF memerlukan alasan dan audit; workspace Trip Availability menampilkan status, alasan, aktor/waktu, dan tautan edit. Notifikasi internal ringan/kontekstual. OFF/ON tidak mengubah Booking/payment yang sudah ada atau memutuskan pembatalan keberangkatan.
+- First go-live harus memiliki starter pages/konten awal yang lengkap, valid, disetujui, dan siap publik; provisioning awal hanya ketika belum ada konfigurasi dan retry tidak menimpa CMS edits.
+- Penegasan RBAC/Audit/Finance dari §9.95 tetap berlaku: grant per Admin, default-deny, AuditEvent immutable dan read permission khusus, Finance report view/export only.
+
+**Audit dokumen:** D1–D10 dan proposal SiteConfiguration diperbarui dengan kontrak di atas; ketentuan stale role-wide ADMIN dan Owner-only SiteConfiguration pada proposal ditandai superseded. Perubahan ini hanya dokumentasi; runtime/schema/UI belum diubah dan tidak diklaim selesai.
+
+**Langkah remediasi berikutnya:** audit ulang Prisma/schema/migrations dan semua route/service/frontend/test terhadap kontrak baru; implementasi RBAC per User dan audit/finance safeguards; lalu Trip availability + revision lifecycle/UI, starter content readiness, serta PostgreSQL/browser E2E. PR #177 tetap OPEN/DRAFT; main tidak diubah.

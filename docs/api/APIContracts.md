@@ -1612,3 +1612,12 @@ Preview membaca hanya current draft revision tersimpan yang diminta dan mengemba
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Kontrak API Owner — permission akun, audit, laporan, Trip lifecycle (2026-12-22)
+
+- Identity Admin workspace menyediakan daftar akun ADMIN dan operasi grant/revoke permission per akun. Hanya Owner yang boleh mengubah grant; setiap mutasi memerlukan session/CSRF, concurrency/idempotency contract sesuai command, serta AuditEvent atomik.
+- Semua route membaca effective permission per User. Permission role-wide ADMIN yang memberi hak identik tidak boleh menjadi satu-satunya sumber otorisasi.
+- Audit read API hanya mengembalikan event sesuai audit.read; filter waktu/aktor/action/target/paginasi harus stabil. Tidak ada UPDATE/DELETE endpoint untuk AuditEvent.
+- Finance report API hanya menyediakan read dan export bagi permission laporan khusus. Response no-store untuk data sensitif. Tidak ada create/update/delete report endpoint; export tidak memutasi sumber.
+- Trip Availability API membaca status ON/OFF dan histori ringkas, serta menyediakan command OFF (reason wajib) dan ON. Mutasi memerlukan permission granular, concurrency guard, dan audit atomik.
+- Public Catalog/detail/search/sitemap/checkout API harus menerapkan filter availability ON pada server. Akses langsung ke Trip OFF tidak boleh mengungkap detail; gunakan not-found/unavailable contract konsisten.
+- Draft save, preview/review, dan publish mengikat revisionId/expected version yang tepat. Publish revision baru ketika Trip OFF tidak mengubah availability. ON hanya mengubah availability dan tidak memublikasikan Draft.

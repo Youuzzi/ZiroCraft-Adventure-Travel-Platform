@@ -1998,3 +1998,11 @@ Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya me
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Operasional Owner — Trip ON/OFF dan first go-live (2026-12-22)
+
+- Command OFF menyimpan reason dan actor, mematikan visibilitas publik secara konsisten, memblokir Booking baru, dan membatalkan/invalidate cache publik yang relevan. ON memulihkan visibilitas hanya untuk published revision terbaru.
+- OFF tidak membatalkan Booking, tidak mengubah pembayaran, tidak menandai Departure ABORTED, dan tidak mengambil keputusan keberangkatan.
+- Trip OFF dapat diedit melalui tautan workspace ke editor. Draft, preview/review, dan publish revision baru dapat dilakukan saat OFF. Trip tetap OFF sampai command ON eksplisit.
+- Semua public read path dan checkout harus fail closed jika availability OFF atau status tidak dapat dipastikan. Sitemap dan cache harus menghilangkan Trip OFF.
+- Deployment pertama wajib melewati pemeriksaan starter pages, konten, navigation, footer, kebijakan, kontak resmi, media wajib, dan status publikasi. Tidak boleh go-live dengan halaman starter kosong atau placeholder yang belum disetujui.
+- Provisioning pertama idempotent dan hanya membuat starter content bila belum ada konfigurasi. Setelah ada konfigurasi, retry no-op dan tidak mengembalikan nilai default atau menimpa perubahan CMS.

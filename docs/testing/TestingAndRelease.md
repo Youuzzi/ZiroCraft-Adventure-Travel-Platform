@@ -1859,3 +1859,16 @@ Penerimaan UI Identity melengkapi, bukan menggantikan, pengujian backend untuk a
 
 Acceptance tests must prove different permission sets for two Admin accounts, Owner-only grant/revoke, audit provenance and append-only rejection of UPDATE/DELETE, Finance read/export-only access, Trip ON/OFF without loss of publication history, and first-go-live public content completeness.
 
+## Acceptance tambahan Owner — RBAC, Audit, Finance, CMS lifecycle dan Trip availability (2026-12-22)
+
+1. Admin A dan Admin B dengan grant berbeda menghasilkan effective permissions berbeda; Admin tanpa grant ditolak (default-deny). Owner dapat grant/revoke; non-Owner tidak dapat mengubah grant; setiap perubahan tercatat.
+2. AuditEvent menolak UPDATE dan DELETE langsung pada PostgreSQL, termasuk percobaan oleh Owner-level application principal. Tidak ada route/UI edit/delete. Audit read tanpa permission ditolak; dengan permission dapat filter dan melihat timestamp, actor, action, target, outcome, reason, dan correlation context.
+3. Semua tindakan penting Owner/Admin menghasilkan audit atomik; kegagalan audit me-roll back mutasi yang diwajibkan diaudit. Metadata tidak mengandung secret/PII yang tidak diperlukan.
+4. Finance report tanpa permission ditolak; view dan export dapat dilakukan; create/update/delete report dan perubahan angka dari report surface tidak tersedia. Koreksi sumber hanya lewat adjustment/reversal sah dan diaudit. Export mencatat actor, waktu, scope, format, outcome.
+5. Trip baru tersimpan sebagai Draft; Save tidak membuatnya publik. Preview/review hanya menampilkan revision terpilih; perubahan setelah review membatalkan review lama; Publish memerlukan review revision terbaru.
+6. Trip yang sudah Published dapat OFF tanpa menghapus published revision. OFF menghilangkan Trip dari katalog, filter, search, rekomendasi, sitemap, detail URL langsung, dan checkout; tidak ada badge ON/OFF di website publik.
+7. Trip OFF tetap dapat diedit, preview/review, dan publish revision baru oleh akun berizin. Publish ketika OFF tidak membuatnya publik. ON hanya menampilkan latest published revision; draft belum dipublish tetap privat.
+8. Partial update mempertahankan semua field/relasi yang tidak berubah; regression test membuktikan deskripsi/itinerary/media yang tidak disentuh tidak hilang.
+9. Existing Booking/payment tidak berubah akibat OFF/ON. OFF tidak otomatis membatalkan Booking atau Departure.
+10. Workspace Trip Availability menampilkan status/alasan/aktor/waktu, menyediakan direct edit, dan notifikasi ringan tanpa spam atau auto-ON.
+11. Go-live ditolak jika starter page/konten yang disepakati belum lengkap, placeholder belum diselesaikan, atau public browser smoke test gagal. Provisioning retry tidak menimpa perubahan CMS.

@@ -345,3 +345,6 @@ The draft-save endpoint now follows the source-capture boundary described in §5
 
 This proposal's earlier Owner-only SiteConfiguration permission baseline and any role-wide identical ADMIN permission assumptions are superseded by the approved per-Admin permission model. Owner may grant CMS permissions to individual Admin accounts. All relevant actions remain audited; AuditEvent is immutable. See canonical D1–D10 documents and ImplementationProgress.md §9.95 for the approved cross-domain contract.
 
+## Supersession Owner — kontrak lintas domain (2026-12-22)
+
+Ketentuan teknis SiteConfiguration yang lebih lama pada dokumen ini yang menyatakan Owner-only permission, mapping ADMIN identik, atau tidak ada grant per akun telah digantikan oleh kontrak kanonis D1–D10: Owner mengelola permission granular per User ADMIN; AuditEvent immutable untuk semua pihak dengan read permission khusus; Finance report hanya view/export; Trip lifecycle dan availability ON/OFF terpisah dari publication revision. Dokumen ini tidak boleh digunakan sebagai sumber aturan paralel. SiteConfiguration mengikuti grant per Admin sesuai permission CMS yang diberikan Owner.

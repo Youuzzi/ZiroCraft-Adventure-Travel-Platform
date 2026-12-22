@@ -1528,3 +1528,12 @@ Bukti `REFUND_PROOF` dan `EXPENSE_ATTACHMENT` berstatus CLAIMED tidak termasuk k
 
 Security acceptance: no application route or database application principal may update/delete AuditEvent; Finance report surfaces expose only read/export; Admins cannot self-grant or delegate permissions. Database-level append-only enforcement and negative authorization tests are mandatory.
 
+## Keputusan keamanan Owner — per-user RBAC, Audit Log immutable, Finance read/export (2026-12-22)
+
+- Role manusia hanya OWNER dan ADMIN. Admin default-deny; Owner memberikan permission granular per akun. Grant/revoke hanya Owner dan wajib diaudit. Admin A dan Admin B dapat memiliki effective permission berbeda.
+- AuditEvent append-only/immutable untuk semua pihak termasuk Owner. Tidak ada route, UI, job, atau administrative bypass untuk UPDATE/DELETE. Database trigger/privilege menjadi kontrol utama; behavior test wajib mencoba UPDATE dan DELETE.
+- Audit read hanya untuk Owner atau Admin dengan permission audit.read. Event memiliki server timestamp, actor/account identity dan display snapshot, action, target, outcome, reason/keterangan, request/correlation context, serta safe before/after diff. Secret dan PII yang tidak relevan wajib diredaksi.
+- Finance report hanya dapat dibaca/diekspor Owner dan Admin yang diberi permission khusus. Permission laporan hanya view/export; tidak mencakup mutasi angka, penghapusan, perubahan sumber, atau ledger write.
+- Koreksi fakta keuangan dilakukan sebagai adjustment/reversal melalui workflow sumber yang sah, dengan actor/reason/reference/audit; bukan dengan mengubah hasil laporan.
+- Hak export tidak memberi hak mengubah sumber atau laporan. Export mencatat actor, waktu, filter/scope, format, dan outcome.
+- Semua mutasi Owner/Admin yang berdampak pada data penting wajib audit atomik. Audit failure menggagalkan mutasi yang mensyaratkan audit.

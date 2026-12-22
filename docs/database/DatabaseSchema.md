@@ -1015,3 +1015,13 @@ Tabel sumber katalog/pricing tetap menjadi model editing terstruktur; TravelProd
 - Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
 - Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
 
+## Persyaratan skema Owner — Identity grants, Audit read, Finance read/export, Trip availability (2026-12-22)
+
+Persyaratan konseptual berikut harus diwujudkan dalam Prisma schema dan migration yang versioned; nama model/kolom final mengikuti konvensi repository saat implementasi:
+
+1. Per-user permission grant: relasi User ke Permission dengan unique constraint per pasangan User/Permission, actor Owner pemberi grant, createdAt, dan revokedAt atau representasi revocation setara. Role ADMIN tetap satu; tidak dibuat role per staf. Default-deny untuk ADMIN yang belum diberi grant. Grant/revoke transaksional dan diaudit.
+2. Audit: AuditEvent immutable append-only, actor reference plus safe actor display snapshot, server timestamp, action code, target type/id, outcome, reason, request/correlation identifier, dan safe structured metadata/before-after diff. Tidak menyimpan password, token, secret, NIK plaintext, atau PII yang tidak diperlukan. Database trigger/privilege menolak UPDATE/DELETE untuk semua aktor.
+3. Finance report: report projection/export tidak menjadi tabel angka editable. Data sumber transaksi/ledger tetap memiliki constraint append-only atau koreksi melalui adjustment/reversal baru. Tidak ada endpoint mutasi laporan.
+4. Trip availability: TravelProduct memiliki operational availability ON/OFF dan reason/changedAt/changedBy yang terpisah dari revision publication pointers. OFF tidak menghapus revision, media, atau histori. Semua perubahan status diaudit.
+5. Revision lifecycle: setiap save membuat Draft revision baru dengan immutable prior revisions, optimistic concurrency, preview/review marker terikat pada exact revision, dan publish hanya revision reviewed. Partial update mempertahankan field/association yang tidak dikirim sebagai perubahan.
+6. Perubahan schema wajib disertai migration, Prisma parity, catalog assertions, PostgreSQL behavior tests, dan update tracker. Persyaratan ini bukan klaim bahwa schema/runtime telah tersedia.
