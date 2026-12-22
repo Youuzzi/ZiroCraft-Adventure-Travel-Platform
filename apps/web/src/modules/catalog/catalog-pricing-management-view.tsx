@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/features/identity/auth-gate';
 import { CatalogItineraryManagementView } from '@/modules/catalog/catalog-itinerary-management-view';
 import { PackageInclusionsExclusionsManagementView } from '@/modules/catalog/package-inclusions-exclusions-management-view';
+import { ProductAddOnsManagementView } from '@/modules/catalog/product-add-ons-management-view';
 
 type Product = { id: string; slug: string; participationType: 'OPEN_TRIP' | 'PRIVATE_TRIP'; status: string };
 type PricePackage = {
@@ -61,6 +62,8 @@ export function CatalogPricingManagementView() {
   const session = useAuthSession();
   const canRead = session.permissions.includes('catalog.product.read') && session.permissions.includes('pricing.package.read');
   const canManage = session.permissions.includes('pricing.package.manage');
+  const canReadAddOns = session.permissions.includes('pricing.add_on.read');
+  const canManageAddOns = session.permissions.includes('pricing.add_on.manage') && session.permissions.includes('catalog.product.update');
   const [products, setProducts] = useState<Product[]>([]);
   const [productId, setProductId] = useState('');
   const [packages, setPackages] = useState<PricePackage[]>([]);
@@ -302,6 +305,7 @@ export function CatalogPricingManagementView() {
       {loading ? <p role="status" className="text-sm text-ink-secondary">Memuat data Pricing…</p> : null}
       {!loading && products.length === 0 ? <p className="border border-slate-200 bg-white p-5 text-sm text-ink-secondary">Belum ada Trip. Buat Trip Draft terlebih dahulu di Kelola Trip.</p> : null}
 
+      {productId ? <ProductAddOnsManagementView productId={productId} canRead={canReadAddOns} canManage={canManageAddOns} /> : null}
       {productId ? (
         <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
           <aside className="border-y border-slate-200">

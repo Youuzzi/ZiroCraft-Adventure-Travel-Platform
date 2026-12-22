@@ -104,7 +104,7 @@ export class CatalogPricingController {
     @Req() request: ApiRequest,
   ) {
     if (isActive !== undefined && isActive !== 'true' && isActive !== 'false') {
-      throw new Error('isActive must be true or false');
+      throw new BadRequestException({ code: 'QUERY_PARAMETER_INVALID', field: 'isActive' });
     }
     const filters: { isActive?: boolean; search?: string } = {};
     if (isActive !== undefined) filters.isActive = isActive === 'true';
