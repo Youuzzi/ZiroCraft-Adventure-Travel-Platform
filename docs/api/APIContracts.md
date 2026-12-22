@@ -1626,3 +1626,12 @@ Preview membaca hanya current draft revision tersimpan yang diminta dan mengemba
 - Trip Availability API membaca status ON/OFF dan histori ringkas, serta menyediakan command OFF (reason wajib) dan ON. Mutasi memerlukan permission granular, concurrency guard, dan audit atomik.
 - Public Catalog/detail/search/sitemap/checkout API harus menerapkan filter availability ON pada server. Akses langsung ke Trip OFF tidak boleh mengungkap detail; gunakan not-found/unavailable contract konsisten.
 - Draft save, preview/review, dan publish mengikat revisionId/expected version yang tepat. Publish revision baru ketika Trip OFF tidak mengubah availability. ON hanya mengubah availability dan tidak memublikasikan Draft.
+
+### Audit Log read API
+
+| Metode & path | Otorisasi | Permintaan | Respons/perilaku |
+|---|---|---|---|
+| GET /api/v1/admin/audit-events | Sesi penuh + audit.read | Filter from/to, actorUserId, action, entityType, entityId, outcome, limit, offset | Daftar immutable dengan actor display-name snapshot, timestamp, tindakan, target, hasil, alasan, metadata aman, dan paginasi; private no-store |
+| GET /api/v1/admin/audit-events/{id} | Sesi penuh + audit.read | UUID event ID | Detail event termasuk before/after data yang telah disanitasi; private no-store |
+
+Audit Log hanya read. Tidak ada endpoint create/update/delete untuk AuditEvent. Semua write terjadi dari transaction boundary use case yang diaudit.

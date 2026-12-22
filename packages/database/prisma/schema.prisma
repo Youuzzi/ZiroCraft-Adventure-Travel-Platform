@@ -2227,6 +2227,7 @@ model AuditEvent {
   actor_type String? @db.VarChar(24)
   actor_user_id String? @db.Uuid
   actor_reference String? @db.VarChar(160)
+  actor_display_name String? @db.VarChar(160)
   action String @db.VarChar(120)
   entity_type String @db.VarChar(80)
   entity_id String @db.Uuid

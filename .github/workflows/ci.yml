@@ -110,6 +110,9 @@ jobs:
       - name: Assert M2G AuditEvent actor provenance behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/audit_actor_provenance_behavior.sql
 
+      - name: Assert AuditEvent append-only UPDATE and DELETE rejection
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/audit_events_append_only_behavior.sql
+
       - name: Assert M2A public access grant behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/public_access_grants_behavior.sql
 

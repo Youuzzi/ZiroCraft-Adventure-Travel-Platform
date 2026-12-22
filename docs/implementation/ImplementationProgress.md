@@ -3187,3 +3187,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI run #51028813060 pada commit f1c332c melewati schema catalog assertion, migrasi, CMS/Media permission behavior, dan Catalog source permission behavior; gagal pada scheduling_departure_role_permissions_behavior.sql karena nama variabel PL/pgSQL permission_id ambigu dengan kolom permission_id.
 - Test Crew dan Scheduling diperbaiki menggunakan nama variabel terpisah serta alias tabel eksplisit agar query tidak ambigu.
 - Belum ada klaim CI lulus; exact-head run setelah koreksi diperlukan untuk memverifikasi seluruh behavior test termasuk grant/revoke Admin per akun.
+
+### 9.101 — Audit Log read dan actor provenance
+
+- AuditEvent tetap append-only/immutable; migration 20261222130000_audit_read_and_actor_snapshot menambah actor_display_name snapshot dan permission audit.read untuk baseline OWNER.
+- AuditService menyimpan nama akun aktor saat event dibuat, serta menerima beforeData/afterData teredaksi untuk perubahan yang memerlukannya.
+- AuditReadService/Controller menyediakan list dan detail GET dengan filter waktu, actor, action, target, outcome, paginasi, permission audit.read, dan Cache-Control private/no-store. Tidak ada route mutasi.
+- Behavior test PostgreSQL secara langsung mencoba UPDATE dan DELETE AuditEvent dan memverifikasi baris tetap utuh; workflow CI menjalankan test tersebut.
+- UI Audit Log belum dibuat; audit coverage before/after untuk setiap command penting masih perlu ditinjau per domain. CI exact-head untuk tranche ini belum tersedia.
