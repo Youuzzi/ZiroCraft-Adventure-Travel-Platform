@@ -46,7 +46,10 @@ export class SystemBackupService implements OnModuleInit {
   private root(): string {
     const raw = process.env.BACKUP_STORAGE_ROOT?.trim();
     if (!raw || !isAbsolute(raw)) throw new Error('BACKUP_STORAGE_ROOT_REQUIRED');
-    return resolve(raw);
+    const root = resolve(raw);
+    const applicationRoot = resolve(process.cwd());
+    if (root === applicationRoot || root.startsWith(applicationRoot + sep)) throw new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE');
+    return root;
   }
 
   private installation(): string {

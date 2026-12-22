@@ -76,7 +76,10 @@ export class SystemBackupRestoreService implements OnModuleInit {
   private root(): string {
     const value = process.env.BACKUP_STORAGE_ROOT?.trim();
     if (!value || !isAbsolute(value)) throw new Error('BACKUP_STORAGE_ROOT_REQUIRED');
-    return resolve(value);
+    const root = resolve(value);
+    const applicationRoot = resolve(process.cwd());
+    if (root === applicationRoot || root.startsWith(applicationRoot + sep)) throw new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE');
+    return root;
   }
 
   private jobsDirectory(): string { return join(this.root(), '.system-backup', 'restores'); }

@@ -7,7 +7,7 @@ import { diskStorage } from 'multer';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { chmod, lstat, mkdir } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, resolve, sep } from 'node:path';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -36,6 +36,11 @@ const restoreUpload = FileInterceptor('file', {
         return;
       }
       const rootPath = resolve(root);
+      const applicationRoot = resolve(process.cwd());
+      if (rootPath === applicationRoot || rootPath.startsWith(applicationRoot + sep)) {
+        callback(new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE'), '');
+        return;
+      }
       const controlDirectory = join(rootPath, '.system-backup');
       const directory = join(controlDirectory, 'uploads');
       void (async () => {
