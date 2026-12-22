@@ -122,3 +122,40 @@
 - `listAdmin` controller memproyeksikan `draft` dan `published` sebagai ContentSnapshot lengkap, sedangkan `getAdmin` memproyeksikan `revision.content` sebagai konten langsung. Tipe list Admin dan label profil kini membaca `draft.content.displayName` / `published.content.displayName`.
 - Ini mencegah UI mengasumsikan bentuk payload detail pada endpoint list.
 - Exact-head CI masih wajib.
+
+
+### 9.146 — Peta modul V1 dan urutan penyelesaian lintas domain
+
+Status ini adalah inventaris pekerjaan pada branch PR #177, bukan pernyataan bahwa modul sudah selesai/siap produksi. Label sudah dikerjakan berarti implementasi/fondasi telah disentuh dan tetap memerlukan verifikasi acceptance sesuai D10.
+
+| Domain/modul D1–D10 | Status pekerjaan saat ini | Pekerjaan tersisa / gerbang penyelesaian |
+|---|---|---|
+| Identity, Login, Session, MFA, Staff Directory, RBAC per akun | Fondasi Identity dan kontrol akses telah ada; keputusan Owner tentang grant per-user dan delegasi Admin telah dimasukkan ke kontrak | Audit matriks izin per route/action, bootstrap Owner, invitation/lifecycle staf, revoke session, step-up, denial tests PostgreSQL, dan acceptance end-to-end |
+| Audit Log | Fondasi AuditEvent dan pencatatan lintas modul telah ada; kontrak immutable, redaction, serta akses baca dibakukan | Pastikan seluruh aksi sensitif menghasilkan event, permission read sesuai grant, filter/detail UI, integrity/append-only tests, dan audit coverage |
+| CMS Page, SiteConfiguration, Header/Footer Navigation, FAQ, Gallery, SEO, Media | Sudah dikerjakan: editor Page HOME/ABOUT/CONTACT, asosiasi media, public rendering, Media Library, approval delivery, Gallery source-to-Page, Navigation flat, SiteConfiguration logo/policy, dan snapshot preview | Lengkapi template/field V1 yang tersisa, SEO metadata/OG image, FAQ UI/public acceptance, media revoke/cache invalidation, browser E2E, serta review Owner/Admin |
+| Team Directory dan profil kru publik | Workspace Admin, lifecycle revision, media privat preview, halaman publik /team, detail, pagination, serta starter Page TEAM_DIRECTORY sudah dikerjakan | Exact-head CI, browser E2E seluruh lifecycle, authorization matrix, cache invalidation, dan uji kebocoran data/media |
+| Catalog / Destination / TravelProduct | Fondasi Admin source, create/edit draft, revision coordinator, snapshot registry/builder, public projection, dan media revision telah dikerjakan | Audit kelengkapan field terhadap D1/D5, validasi publish/unpublish/ON-OFF, public listing/detail/filter, optimistic concurrency, media pinning, serta acceptance katalog |
+| Pricing, Packages, inclusions/exclusions, Add-on, Meeting Point | API dan workspace Pricing/Trip telah disentuh; kontrak paket, unit harga Add-on, dan Meeting Point tersedia di dokumen induk | Buktikan seluruh komponen harga dari snapshot, aturan unit/quantity Add-on, eligibility Meeting Point, inclusions/exclusions sesuai keputusan kanonis, serta kalkulasi konsisten tanpa frontend-authoritative price |
+| Itinerary | API/editor itinerary dan test service telah disentuh | Validasi urutan hari/item, revision binding, preview/publish, konsumsi public detail, serta acceptance perubahan itinerary tanpa mengubah Booking yang sudah terjadi |
+| Scheduling, Departure, Capacity, Trip availability | API Admin/Public, workspace Departure, capacity allocation, meeting-point assignment, dan integration tests telah disentuh | Audit state transition, kapasitas/locking/concurrency, Trip ON/OFF terpisah dari publish, public availability, cancellation/reschedule interactions, dan browser E2E |
+| Booking / Checkout Open Trip | Checkout context, DTO, controller/service, serta test telah disentuh | Selesaikan alur Booker/peserta/NIK, eligibility dan harga snapshot server-side, hold/expiry kapasitas, idempotency, race/concurrency, status booking, dan acceptance checkout publik |
+| Payment / Midtrans | PaymentObligation/PaymentAttempt, layanan kewajiban, dan test telah disentuh | Buktikan DP 50% atau FULL 100%, order reference unik, Snap initiation, signature/status/amount webhook verification, idempotent callback, balance, expiry H-3, dan rekonsiliasi |
+| Cancellation, Refund, Payment/Refund Exceptions | Refund/payout exception dan payment exception services/media proof telah disentuh | Acceptance refund policy H-14+/H-13..H-7/H-6..H-0, partial group cancellation, payout attempts, proof access, immutable snapshots, race handling, dan reconciliation |
+| Operations: Manifest, TripExecution/checklist, CrewProfile/Roster, Departure History | Fondasi crew, roster, manifest/history/checklist sudah ada di branch/kontrak | Lengkapi alur operasional PRE_TRIP/ON_TRIP/POST_TRIP, assignment kru, checklist, manifest, immutable history, restricted evidence, dan acceptance lintas Booking/Departure |
+| Finance: Expense, FinanceAdjustment, Reconciliation, reports | Expense read/create dan FinanceAdjustment/reconciliation foundations telah disentuh; workspace Finance mulai tersedia | Lengkapi siklus Expense (create/void/attachment), adjustment dengan reason/approval sesuai kontrak, reconciliation sumber dana, ringkasan/laporan/export yang memang masuk V1, audit/RBAC, dan acceptance |
+| Outbox, Notifications, Audit delivery | Fondasi Outbox/notification delivery dan retry telah ada | Uji transactional outbox, template/channel, retry/backoff, deduplication, operational visibility sesuai kontrak, serta skenario Booking/Payment/Refund |
+| Runtime, deployment, backup/restore, observability | Kontrak D9 tersedia dan sebagian runtime controls sudah ada | Validasi konfigurasi pemasangan per klien, secrets/provider readiness, backup terpisah, restore drill, health/monitoring, scanner/media workers, security headers/proxy, dan go-live checklist |
+| Cross-domain acceptance dan release | CI workspace berjalan pada setiap exact head; PostgreSQL 18.7 dan workspace lint/build/typecheck/test digunakan | Lengkapi browser E2E kritis, test concurrency lintas domain, test RBAC denial, data seeding, operational runbook, UAT Owner, serta seluruh acceptance D10 sebelum PR ready/merge |
+
+#### Urutan tahap berikutnya
+
+1. **Gerbang validasi branch saat ini:** selesaikan CI exact head dan perbaiki hanya temuan yang terbukti. Saat catatan ini ditulis, CI #4367 (run ID 51072958274) masih berjalan pada Build web application; jangan klaim lulus sebelum selesai.
+2. **Catalog + Pricing + Itinerary:** tutup gap snapshot/registry, media revision, publish lifecycle, paket, Add-on, Meeting Point, inclusions/exclusions, dan public projection.
+3. **Scheduling + Departure + Capacity:** selesaikan availability dan locking/concurrency, kemudian pastikan public availability konsisten dengan Trip operational ON/OFF.
+4. **Booking + Payment:** selesaikan Open Trip checkout dan immutable financial snapshot, lalu Midtrans DP/FULL, webhook, expiry H-3, dan rekonsiliasi pembayaran.
+5. **Cancellation + Refund + Finance:** tutup cancellation/reschedule, refund/payout exception, Expense, FinanceAdjustment, reconciliation, serta laporan V1.
+6. **Operations:** integrasikan manifest, TripExecution/checklist, CrewProfile/Roster, dan Departure History dengan Booking/Departure.
+7. **Identity/RBAC + Audit + CMS hardening:** audit permission per akun, audit coverage, cache invalidation, media security, dan seluruh alur Owner/Admin.
+8. **Release acceptance:** browser E2E, concurrency/security PostgreSQL tests, backup/restore drill, UAT Owner, dan checklist go-live D10.
+
+Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datanya sudah tersedia. Booking/Payment/Refund tidak boleh dianggap selesai secara terpisah dari Scheduling, immutable snapshot, dan Finance. PR #177 tetap OPEN/DRAFT; main tidak diubah. Setiap pekerjaan berikutnya wajib menambahkan bukti/temuan dan status ke dokumen tracker ini.
