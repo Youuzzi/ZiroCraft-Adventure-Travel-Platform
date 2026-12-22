@@ -79,6 +79,8 @@ export default async function HomePage() {
 
       <FeaturedDestinationList />
 
+      <PackagePathways />
+
       <section id="about" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
         <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
           <div>
@@ -114,8 +116,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      <PackagePathways />
 
       {journeyMoments.length > 0 && (
         <section aria-labelledby="journey-moments-heading" className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
