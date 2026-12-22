@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Plus, RefreshCw, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { verifyStepUp } from '@/modules/identity/auth';
 
 type SourceKind = 'destinations' | 'experience-categories';
 type SourceStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
@@ -24,7 +25,7 @@ type ListResponse = {
   meta: { page: number; pageSize: number; totalItems: number; totalPages: number; requestId: string };
 };
 
-type CatalogMedia = { mediaAssetId: string; originalFilename: string; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean };\ntype CatalogMediaPage = { items: CatalogMedia[]; page: number; pageSize: number; total: number };\n\ntype FormState = {
+type CatalogMedia = { mediaAssetId: string; originalFilename: string; mimeType: string; sizeBytes: number; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean; updatedAt: string };\ntype CatalogMediaPage = { items: CatalogMedia[]; page: number; pageSize: number; total: number };\ntype CatalogUploadIntent = { mediaAssetId: string; uploadTarget: { method: 'PUT' | 'POST'; url: string; headers: Record<string,string> } };\n\ntype FormState = {
   id?: string;
   slug: string;
   name: string;
@@ -74,7 +75,7 @@ export function CatalogSourceManagementView() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [requestError, setRequestError] = useState('');
-  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);\n  const [coverTarget, setCoverTarget] = useState<CatalogSource | null>(null);\n  const [coverMedia, setCoverMedia] = useState<CatalogMedia[]>([]);\n  const [selectedCoverId, setSelectedCoverId] = useState('');\n  const [coverLoading, setCoverLoading] = useState(false);
+  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);\n  const [coverTarget, setCoverTarget] = useState<CatalogSource | null>(null);\n  const [coverMedia, setCoverMedia] = useState<CatalogMedia[]>([]);\n  const [selectedCoverId, setSelectedCoverId] = useState('');\n  const [coverLoading, setCoverLoading] = useState(false);\n  const [coverFile, setCoverFile] = useState<File | null>(null);\n  const [mediaUploading, setMediaUploading] = useState(false);\n  const [approvalReason, setApprovalReason] = useState('');\n  const [mfaCode, setMfaCode] = useState('');
 
   const resourceLabel = kind === 'destinations' ? 'destinasi' : 'kategori pengalaman';
 
@@ -180,12 +181,42 @@ export function CatalogSourceManagementView() {
     setSelectedCoverId(record.coverMediaAssetId ?? '');
     setCoverLoading(true);
     try {
-      const result = await apiRequest<CatalogMediaPage>('/admin/catalog/media?page=1&pageSize=100&scanStatus=CLEAN&visibility=PUBLIC');
-      setCoverMedia(result.items.filter(item => !item.deleted && !item.publicDeliveryBlocked && item.scanStatus === 'CLEAN' && item.visibility === 'PUBLIC'));
+      const result = await apiRequest<CatalogMediaPage>('/admin/catalog/media?page=1&pageSize=100&scanStatus=CLEAN');
+      setCoverMedia(result.items.filter(item => !item.deleted && item.scanStatus === 'CLEAN'));
     } catch (error) {
       setNotice(errorMessage(error));
       setCoverMedia([]);
     } finally { setCoverLoading(false); }
+  }
+
+  async function uploadCoverMedia() {
+    if (!coverFile) return;
+    if (!['image/jpeg','image/png'].includes(coverFile.type) || coverFile.size < 1 || coverFile.size > 10 * 1024 * 1024) { setNotice('Pilih gambar JPEG/PNG maksimal 10 MiB.'); return; }
+    setMediaUploading(true); setNotice('Mengunggah media katalog…');
+    try {
+      const digest=await crypto.subtle.digest('SHA-256',await coverFile.arrayBuffer());
+      const checksumSha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      const intent=(await apiRequest<{data:CatalogUploadIntent}>('/admin/catalog/media/upload-intents',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({originalFilename:coverFile.name,mimeType:coverFile.type,sizeBytes:coverFile.size,checksumSha256})})).data;
+      const response=await fetch(intent.uploadTarget.url,{method:intent.uploadTarget.method,headers:intent.uploadTarget.headers,body:coverFile,credentials:'omit',cache:'no-store',redirect:'error'});
+      if(!response.ok)throw new Error('Penyimpanan menolak unggahan (HTTP '+response.status+').');
+      await apiRequest('/admin/catalog/media/'+encodeURIComponent(intent.mediaAssetId)+'/complete',{method:'POST'});
+      setCoverFile(null);setNotice('Unggahan selesai. Tunggu hasil pemindaian CLEAN, lalu setujui media sebagai publik.');
+      const page=await apiRequest<CatalogMediaPage>('/admin/catalog/media?page=1&pageSize=100&scanStatus=CLEAN');
+      setCoverMedia(page.items.filter(item=>!item.deleted&&item.scanStatus==='CLEAN'));
+    } catch(error){setNotice(errorMessage(error));} finally{setMediaUploading(false);}
+  }
+
+  async function approveCoverMedia(asset: CatalogMedia) {
+    if(approvalReason.trim().length<10||!mfaCode.trim()){setNotice('Isi alasan minimal 10 karakter dan kode MFA.');return;}
+    setMediaUploading(true);setNotice('');
+    try {
+      await verifyStepUp(mfaCode.trim());
+      await apiRequest('/admin/catalog/media/'+encodeURIComponent(asset.mediaAssetId)+'/make-public',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({reason:approvalReason.trim(),expectedUpdatedAt:asset.updatedAt})});
+      setApprovalReason('');setMfaCode('');
+      const page=await apiRequest<CatalogMediaPage>('/admin/catalog/media?page=1&pageSize=100&scanStatus=CLEAN');
+      setCoverMedia(page.items.filter(item=>!item.deleted&&item.scanStatus==='CLEAN'));
+      setNotice('Media disetujui sebagai publik. Pilih media tersebut untuk cover Destination.');
+    } catch(error){setNotice(errorMessage(error));} finally{setMediaUploading(false);}
   }
 
   async function saveCover() {
@@ -359,15 +390,26 @@ export function CatalogSourceManagementView() {
                 {kind === 'destinations' && coverTarget?.id === record.id ? (
                   <div className="mt-3 grid gap-3 border-t border-slate-200 pt-3 sm:col-span-2">
                     <p className="text-sm font-semibold text-ink">Cover Destination: {record.name}</p>
-                    {coverLoading ? <p className="text-sm text-slate-500">Memuat media publik…</p> : coverMedia.length === 0 ? (
-                      <p className="text-sm text-slate-600">Belum ada media katalog PUBLIC+CLEAN yang siap digunakan. Unggah dan setujui gambar melalui alur Media Catalog terlebih dahulu.</p>
-                    ) : (
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <select className={fieldClass} value={selectedCoverId} onChange={event => setSelectedCoverId(event.target.value)}>
-                          <option value="">Pilih media cover…</option>
-                          {coverMedia.map(item => <option key={item.mediaAssetId} value={item.mediaAssetId}>{item.originalFilename}</option>)}
-                        </select>
-                        <Button type="button" size="sm" disabled={!selectedCoverId || saving} onClick={() => void saveCover()}>Simpan cover</Button>
+                    {coverLoading ? <p className="text-sm text-slate-500">Memuat media katalog…</p> : (
+                      <div className="grid gap-3">
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input type="file" accept="image/jpeg,image/png" className={fieldClass} onChange={(event:ChangeEvent<HTMLInputElement>)=>setCoverFile(event.target.files?.[0]??null)}/>
+                          <Button type="button" size="sm" disabled={!coverFile||mediaUploading} onClick={()=>void uploadCoverMedia()}>{mediaUploading?'Mengunggah…':'Unggah foto'}</Button>
+                        </div>
+                        <p className="text-xs text-slate-500">JPEG/PNG maksimal 10 MiB. Media baru harus CLEAN dan disetujui publik dengan MFA sebelum dipasang.</p>
+                        {coverMedia.length===0?<p className="text-sm text-slate-600">Belum ada media katalog CLEAN.</p>:<div className="flex flex-col gap-2 sm:flex-row">
+                          <select className={fieldClass} value={selectedCoverId} onChange={event=>setSelectedCoverId(event.target.value)}>
+                            <option value="">Pilih media cover…</option>
+                            {coverMedia.map(item=><option key={item.mediaAssetId} value={item.mediaAssetId}>{item.originalFilename} · {item.visibility}{item.publicDeliveryBlocked?' · diblokir':''}</option>)}
+                          </select>
+                          <Button type="button" size="sm" disabled={!selectedCoverId||saving||coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.visibility!=='PUBLIC'||coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.publicDeliveryBlocked} onClick={()=>void saveCover()}>Simpan cover</Button>
+                        </div>}
+                        {selectedCoverId&&coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.visibility!=='PUBLIC'?<div className="grid gap-2 border border-amber-200 bg-amber-50 p-3">
+                          <p className="text-sm font-medium text-amber-950">Media masih privat. Setujui public delivery terlebih dahulu.</p>
+                          <label className={labelClass}>Alasan publikasi<input className={fieldClass} value={approvalReason} onChange={e=>setApprovalReason(e.target.value)} minLength={10}/></label>
+                          <label className={labelClass}>Kode authenticator<input className={fieldClass} value={mfaCode} onChange={e=>setMfaCode(e.target.value)} autoComplete="one-time-code"/></label>
+                          <Button type="button" size="sm" disabled={mediaUploading} onClick={()=>{const asset=coverMedia.find(m=>m.mediaAssetId===selectedCoverId);if(asset)void approveCoverMedia(asset);}}>Setujui sebagai publik</Button>
+                        </div>:null}
                       </div>
                     )}
                     {record.coverMediaAssetId ? <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => void removeCover()}>Lepas cover</Button> : null}
