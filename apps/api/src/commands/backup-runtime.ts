@@ -1,7 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, isAbsolute, join, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
 
@@ -17,6 +18,8 @@ interface ArtifactRecord {
 interface BackupManifest {
   format: 'zirocraft-backup-v1' | 'zirocraft-backup-v2';
   installation: string;
+  applicationVersion?: string;
+  schemaVersion?: string;
   backupId: string;
   createdAt: string;
   database: { artifact: ArtifactRecord; databaseName: string };
@@ -201,6 +204,33 @@ async function extractPortableBundle(archive: string, destination: string): Prom
   for (const entry of expected) await extractArchiveEntry(archive, entry, join(destination, entry));
 }
 
+async function getApplicationVersion(): Promise<string> {
+  const configured = process.env.BACKUP_APPLICATION_VERSION?.trim();
+  if (configured && /^[0-9A-Za-z.+_-]{1,80}$/.test(configured)) return configured;
+  const packagePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../package.json');
+  const packageJson = JSON.parse(await readFile(packagePath, 'utf8')) as { version?: unknown };
+  if (typeof packageJson.version !== 'string' || !/^[0-9A-Za-z.+_-]{1,80}$/.test(packageJson.version)) throw new Error('BACKUP_APPLICATION_VERSION_INVALID');
+  return packageJson.version;
+}
+
+async function getLatestSchemaVersion(): Promise<string> {
+  const configured = process.env.BACKUP_SCHEMA_VERSION?.trim();
+  if (configured) { if (!/^[0-9]{14}_[a-z0-9_]{1,100}$/.test(configured)) throw new Error('BACKUP_SCHEMA_VERSION_INVALID'); return configured; }
+  const directory = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..', 'packages/database/prisma/migrations');
+  let entries: string[];
+  try { entries = await readdir(directory); } catch { throw new Error('BACKUP_SCHEMA_VERSION_REQUIRED'); }
+  const latest = entries.filter(name => /^[0-9]{14}_[a-z0-9_]{1,100}$/.test(name)).sort().at(-1);
+  if (!latest) throw new Error('BACKUP_SCHEMA_VERSION_REQUIRED');
+  return latest;
+}
+
+async function getAppliedSchemaVersion(database: URL): Promise<string> {
+  const query = 'SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY started_at DESC LIMIT 1';
+  const value = (await capture('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', query], databaseEnvironment(database))).trim();
+  if (!value || !/^[0-9]{14}_[a-z0-9_]{1,100}$/.test(value)) throw new Error('BACKUP_SCHEMA_VERSION_UNAVAILABLE');
+  return value;
+}
+
 async function createBackup(): Promise<void> {
   if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') {
     throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
@@ -232,8 +262,12 @@ async function createBackup(): Promise<void> {
     const mediaArtifact = await encryptFile(mediaArchive, join(workDirectory, 'media.tar.gz.enc'), config.encryptionKey);
     await rm(databaseDump);
     await rm(mediaArchive);
+    const applicationVersion = await getApplicationVersion();
+    const schemaVersion = await getLatestSchemaVersion();
+    if (await getAppliedSchemaVersion(config.database) !== schemaVersion) throw new Error('BACKUP_SCHEMA_VERSION_MISMATCH');
     const unsigned: Omit<BackupManifest, 'manifestHmac'> = {
       format: 'zirocraft-backup-v2', installation: config.installation, backupId,
+      applicationVersion, schemaVersion,
       createdAt: new Date().toISOString(),
       database: { artifact: databaseArtifact, databaseName: decodeURIComponent(config.database.pathname.slice(1)) },
       media: { artifact: mediaArtifact, rootLabel: 'MEDIA_STORAGE_ROOT' },
@@ -276,6 +310,7 @@ async function verifyBackupDirectory(directoryArgument: string, config: RuntimeC
     throw new Error('BACKUP_MANIFEST_INVALID');
   }
   verifyManifestSignature(manifest, config.encryptionKey);
+  if (manifest.format === 'zirocraft-backup-v2' && (typeof manifest.applicationVersion !== 'string' || !/^[0-9A-Za-z.+_-]{1,80}$/.test(manifest.applicationVersion) || typeof manifest.schemaVersion !== 'string' || !/^[0-9]{14}_[a-z0-9_]{1,100}$/.test(manifest.schemaVersion))) throw new Error('BACKUP_MANIFEST_VERSION_METADATA_INVALID');
   const workDirectory = await mkdtemp(join(directory, '.verify-'));
   await chmod(workDirectory, 0o700);
   try {
@@ -285,7 +320,8 @@ async function verifyBackupDirectory(directoryArgument: string, config: RuntimeC
     await decryptFile(join(directory, manifest.media.artifact.file), mediaArchive, config.encryptionKey, manifest.media.artifact);
     await run('pg_restore', ['--list', databaseDump], process.env);
     await run('tar', ['-tzf', mediaArchive], process.env);
-    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation, format: manifest.format, restoreCompatible: manifest.format === 'zirocraft-backup-v2' }) + '\n');
+    const restoreCompatible = manifest.format === 'zirocraft-backup-v2' && manifest.applicationVersion === await getApplicationVersion() && manifest.schemaVersion === await getLatestSchemaVersion();
+    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation, format: manifest.format, applicationVersion: manifest.applicationVersion ?? null, schemaVersion: manifest.schemaVersion ?? null, restoreCompatible }) + '\n');
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }
