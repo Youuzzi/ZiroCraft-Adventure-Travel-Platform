@@ -5,10 +5,10 @@ type EditorialPhotoProps = {
   src: string;
   alt: string;
   caption: string;
-  photographer: string;
-  photoHref: string;
-  source: string;
-  sourceHref: string;
+  photographer?: string;
+  photoHref?: string;
+  source?: string;
+  sourceHref?: string;
   className?: string;
   frameClassName: string;
   imageClassName?: string;
