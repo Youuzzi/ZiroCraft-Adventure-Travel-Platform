@@ -157,13 +157,14 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
   }
 
-  private async readJournal(): Promise<{ jobId: string; phase: string; quarantinedOutboxCount?: number } | null> {
+  private async readJournal(expectedJobId?: string): Promise<{ jobId: string; phase: string; quarantinedOutboxCount?: number } | null> {
     const path = join(this.root(), '.system-backup', 'restore-journal.json');
     try {
       const info = await lstat(path);
       if (info.isSymbolicLink() || !info.isFile()) throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_INVALID');
       const journal = JSON.parse(await readFile(path, 'utf8')) as { jobId?: unknown; phase?: unknown; quarantinedOutboxCount?: unknown };
       if (typeof journal.jobId !== 'string' || typeof journal.phase !== 'string') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_INVALID');
+      if (expectedJobId && journal.jobId !== expectedJobId) return null;
       return {
         jobId: journal.jobId, phase: journal.phase,
         quarantinedOutboxCount: typeof journal.quarantinedOutboxCount === 'number' ? journal.quarantinedOutboxCount : undefined,
@@ -367,7 +368,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
       await this.maintenance.updatePhase('AWAITING_OWNER_SIGNOFF');
       return;
     } catch (error) {
-      const journal = await this.readJournal().catch(() => null);
+      const journal = await this.readJournal(job.id).catch(() => null);
       if (journal?.jobId === job.id && journal.phase === 'SWAP_COMPLETE') {
         try {
           if (databaseDisconnected) await this.workloads.reconnectDatabase();
@@ -482,7 +483,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     const reason = reasonRaw.trim();
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
     if (!job.backupId || confirmationText !== 'ROLLBACK ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
-    const journalBeforeRollback = await this.readJournal();
+    const journalBeforeRollback = await this.readJournal(id);
     if (journalBeforeRollback?.jobId === id && journalBeforeRollback.phase === 'RELEASED') {
       throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_ALREADY_SIGNED_OFF' });
     }
@@ -578,7 +579,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     if (marker.mode !== 'RESTORE') return;
     try {
       const job = await this.readJob(marker.jobId);
-      const journal = await this.readJournal();
+      const journal = await this.readJournal(marker.jobId);
       if (journal?.jobId === marker.jobId && journal.phase === 'SWAP_COMPLETE') {
         await this.workloads.reconnectDatabase();
         const awaiting: RestoreJob = { ...job, status: 'AWAITING_OWNER_SIGNOFF', quarantinedOutboxCount: journal.quarantinedOutboxCount ?? 0, updatedAt: new Date().toISOString() };
@@ -615,7 +616,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
       try { await this.workloads.pauseWorkers(); } catch { /* Keep workers paused when recovery is incomplete. */ }
       try {
         const job = await this.readJob(marker.jobId);
-        const journal = await this.readJournal();
+        const journal = await this.readJournal(marker.jobId);
         const retryableRelease = journal?.jobId === marker.jobId && journal.phase === 'RELEASED';
         await this.writeJob({
           ...job,
