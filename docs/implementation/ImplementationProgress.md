@@ -3181,3 +3181,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - D10 mengganti role parity dan fixed role grants dengan acceptance per-user grant/revoke serta retensi histori.
 - Status CI untuk commit f1c332cf1f8c6bebded9361d150869d3a14ff16c belum tersedia saat pencatatan ini; CI sebelumnya pada 7ed5ae1 gagal di assertion lama dan koreksinya sudah di-commit.
 - Perubahan dokumentasi ini tidak mengubah keputusan lain; PR #177 tetap OPEN/DRAFT dan main tidak disentuh.
+
+### 9.100 — Koreksi ambiguitas SQL pada behavior test RBAC
+
+- CI run #51028813060 pada commit f1c332c melewati schema catalog assertion, migrasi, CMS/Media permission behavior, dan Catalog source permission behavior; gagal pada scheduling_departure_role_permissions_behavior.sql karena nama variabel PL/pgSQL permission_id ambigu dengan kolom permission_id.
+- Test Crew dan Scheduling diperbaiki menggunakan nama variabel terpisah serta alias tabel eksplisit agar query tidak ambigu.
+- Belum ada klaim CI lulus; exact-head run setelah koreksi diperlukan untuk memverifikasi seluruh behavior test termasuk grant/revoke Admin per akun.
