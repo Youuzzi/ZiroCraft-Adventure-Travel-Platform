@@ -649,3 +649,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Prisma startup kini hanya melewatkan koneksi saat marker mode RESTORE aktif (fase selain RESUMING). Pada mode BACKUP, database tidak dipulihkan dan tetap aman untuk autentikasi Owner serta pemeriksaan status job; worker tetap paused dan maintenance middleware tetap menolak traffic normal.
 - Ini memungkinkan Owner melihat backup job yang tertinggal setelah restart tanpa membuka traffic bisnis. Restore quarantine tetap tidak membuat koneksi Prisma sampai coordinator menyatakan target database siap.
+### 9.211 — Owner CMS backup workspace (backup API)
+
+- Frontend menambahkan menu `/dashboard/system-backup` yang hanya muncul bila session memiliki `system.backup.read`, halaman status/riwayat, permintaan backup dengan reason + fresh MFA step-up, polling status, dan POST download private binary stream dengan reason + fresh MFA. API client menambahkan helper binary POST yang tetap membawa CSRF token dan no-store.
+- Halaman ini belum menampilkan upload/restore sampai restore preflight, upload verification, controlled restore CLI, and recovery sign-off APIs selesai; tidak ada tombol restore palsu atau yang belum didukung backend.

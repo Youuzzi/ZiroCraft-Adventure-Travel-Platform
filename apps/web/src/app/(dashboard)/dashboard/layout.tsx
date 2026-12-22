@@ -11,6 +11,7 @@ import {
   CircleHelp,
   Compass,
   FileText,
+  HardDrive,
   Image,
   LayoutDashboard,
   LogOut,
@@ -47,6 +48,7 @@ const navigation: NavigationItem[] = [
   { label: 'Galeri', href: '/dashboard/gallery', icon: Image, permission: 'cms.gallery.read' },
   { label: 'Navigasi website', href: '/dashboard/navigation', icon: FileText, permission: 'cms.navigation.read' },
   { label: 'Audit Log', href: '/dashboard/audit', icon: FileText, permission: 'audit.read' },
+  { label: 'Backup & Pemulihan', href: '/dashboard/system-backup', icon: HardDrive, permission: 'system.backup.read' },
   { label: 'Hak akses Admin', href: '/dashboard/access', icon: Users, permission: 'identity.permission.manage' },
 ];
 

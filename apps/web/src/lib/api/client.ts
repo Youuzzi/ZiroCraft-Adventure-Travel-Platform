@@ -95,3 +95,26 @@ export async function apiBlobRequest(path: string): Promise<Blob> {
   }
   return response.blob();
 }
+
+export async function apiFileRequest(path: string, body: unknown): Promise<Blob> {
+  if (!API_BASE_URL) throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
+  const headers = new Headers({ Accept: 'application/octet-stream', 'Content-Type': 'application/json' });
+  if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
+  const response = await fetch(`${API_BASE_URL.replace(/\/$/, '')}${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
+    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
+    throw new ApiError(response.status, code);
+  }
+  if (!(response.headers.get('content-type') ?? '').toLowerCase().startsWith('application/octet-stream')) {
+    throw new ApiError(415, 'UNSUPPORTED_DOWNLOAD_MEDIA_TYPE');
+  }
+  return response.blob();
+}

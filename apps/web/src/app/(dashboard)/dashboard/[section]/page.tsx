@@ -17,6 +17,7 @@ import { CmsGalleryManager } from '@/modules/website-content/cms-gallery-manager
 import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-manager';
 import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manager';
 import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-management-view';
+import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
 
 const sections = {
   bookings: {
@@ -103,6 +104,11 @@ const sections = {
     description: 'Pengelolaan FAQ dan halaman kebijakan.',
     emptyMessage: 'Konten CMS belum tersedia.',
   },
+  'system-backup': {
+    title: 'Backup & Pemulihan',
+    description: 'Buat dan unduh recovery bundle terenkripsi untuk database dan media.',
+    emptyMessage: 'Belum ada backup.',
+  },
   settings: {
     title: 'Pengaturan',
     description:
@@ -136,6 +142,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
   if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;
   if (apiMode && sectionKey === 'audit') return <AuditLogView />;
+  if (apiMode && sectionKey === 'system-backup') return <SystemBackupView />;
   if (apiMode && sectionKey === 'access') return <AdminAccessView />;
   if (apiMode && sectionKey === 'trips') return <TripManagementView />;
   if (apiMode && sectionKey === 'trip-availability') return <TripAvailabilityView />;
