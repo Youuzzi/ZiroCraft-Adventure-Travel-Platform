@@ -700,3 +700,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Unit test orphan journal kini mencakup kondisi tanpa job record, agar fail-closed tidak bergantung pada adanya restore job file.
 - CI run pada commit `de79a8ad2ca61fa93ae13801bc22488a330b3ab6` gagal pada langkah awal restore fixture (`ROLE: unbound variable`), bukan pada build atau runtime restore. Perbaikan pada commit ini masih menunggu exact-head CI.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.219 — Exact-head CI dan sinkronisasi runbook crash recovery
+
+- D9 §Backup & Pemulihan kini mendefinisikan konsistensi maintenance marker + restore journal pada startup: journal non-terminal tanpa marker fail-closed; job pre-swap tanpa marker/journal menjadi FAILED yang diaudit dan dapat dikonfirmasi ulang oleh Owner; journal terminal dari restore sebelumnya tidak menghalangi job baru.
+- CI #51191337328 pada exact commit `379ef72d5b499461dd6a19245456319aa1c8d294` SUCCESS: Prisma validation/migrations, seluruh PostgreSQL assertions, lint, API/web build, backup encrypted bundle verification, isolated PostgreSQL restore + rollback + finalization, typecheck, dan seluruh Rush tests termasuk interrupted restore startup recovery.
+- CI fixture cleanup telah diperbaiki: role restore test dideklarasikan eksplisit, `pg_signal_backend` membership dicabut sebelum role dihapus, dan test berhasil menyelesaikan cleanup.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Staging/VPS browser restore drill dan production deployment preflight tetap merupakan release gate yang belum dibuktikan oleh synthetic CI.
