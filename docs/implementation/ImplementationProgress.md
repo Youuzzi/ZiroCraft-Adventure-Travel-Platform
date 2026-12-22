@@ -514,3 +514,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI run 51161016399 SUCCESS pada exact HEAD 32db632a2a979105d93d152e504c6d9adf5852fa; lint, API/web build, typecheck, runtime checks, PostgreSQL assertions, dan seluruh Rush tests lulus. Perubahan tracker dan state-loading fix ini tetap perlu exact-head CI.
 - Audit lanjutan menegaskan PublicBooking runtime belum tersedia: BookingModule hanya mendaftarkan CheckoutContextController/service, calculator, dan snapshot service; POST /public/bookings serta customer checkout UI masih belum diimplementasikan sebagaimana D5 §2.1 dan §2.3. Ini menjadi tahap berikutnya setelah exact-head verification.
 - PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.191 — Konsistensi Add-on quantity tanpa batas maksimum
+
+- CI run 51161573429 SUCCESS pada exact HEAD 6590fc5417a58f7964dc3e05b6f46365ddc748c6; selector ItineraryVariant pada Departure, build web, lint, typecheck, runtime checks, PostgreSQL assertions, dan seluruh Rush tests lulus.
+- Audit BookingPriceCalculator menemukan ketidaksesuaian terhadap aturan Add-on yang disetujui: PER_UNIT dan PER_GUIDE menolak maxQuantity=null, padahal null berarti tidak ada batas maksimum. UI Admin sudah mengizinkan nilai null sebagai unbounded.
+- Memperbaiki validasi calculator: minQuantity tetap wajib integer non-negatif; maxQuantity boleh null, atau integer >= minQuantity; quantity harus >= min dan hanya dibatasi upper bound bila maxQuantity terisi.
+- Menambahkan unit test yang menghitung PER_UNIT dan PER_GUIDE dengan maxQuantity=null serta memastikan total tetap memakai integer minor units. Exact-head CI setelah perbaikan wajib dijalankan.
+- PublicBooking runtime (POST /public/bookings dan customer checkout UI) masih menjadi gap terpisah sesuai D5 §2.1/§2.3. PR #177 tetap OPEN/DRAFT; main tidak diubah.

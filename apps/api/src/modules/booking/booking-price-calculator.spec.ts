@@ -148,6 +148,41 @@ describe('BookingPriceCalculator', () => {
     expect(result.grandTotal).toBe('0.60');
   });
 
+  it('allows unbounded PER_UNIT and PER_GUIDE quantities when maxQuantity is null', () => {
+    const result = new BookingPriceCalculator().calculate({
+      participants: PARTICIPANTS,
+      packageTier: PACKAGE_TIER,
+      meetingPoint: MEETING_POINT,
+      addOns: [
+        {
+          addOnId: '55555555-5555-4555-8555-555555555555',
+          productAddOnId: '66666666-6666-4666-8666-666666666666',
+          name: 'Merchandise tanpa batas atas',
+          pricingUnit: 'PER_UNIT',
+          quantity: 4,
+          unitAmount: '10000.00',
+          currency: 'IDR',
+          minQuantity: 1,
+          maxQuantity: null,
+        },
+        {
+          addOnId: '77777777-7777-4777-8777-777777777777',
+          productAddOnId: '88888888-8888-4888-8888-888888888888',
+          name: 'Porter tambahan tanpa batas atas',
+          pricingUnit: 'PER_GUIDE',
+          quantity: 3,
+          unitAmount: '5000.00',
+          currency: 'IDR',
+          minQuantity: 1,
+          maxQuantity: null,
+        },
+      ],
+    });
+
+    expect(result.grandTotal).toBe('285000.00');
+    expect(result.addOns).toHaveLength(2);
+  });
+
   it('rejects quantity rules, duplicate AddOns and currency mismatches', () => {
     const calculator = new BookingPriceCalculator();
     const addOn = {

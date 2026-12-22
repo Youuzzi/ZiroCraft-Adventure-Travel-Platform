@@ -220,11 +220,12 @@ export class BookingPriceCalculator {
       if (
         !Number.isSafeInteger(addOn.minQuantity) ||
         addOn.minQuantity < 0 ||
-        !Number.isSafeInteger(addOn.maxQuantity) ||
-        addOn.maxQuantity === null ||
-        addOn.maxQuantity < addOn.minQuantity ||
+        (addOn.maxQuantity !== null && (
+          !Number.isSafeInteger(addOn.maxQuantity) ||
+          addOn.maxQuantity < addOn.minQuantity
+        )) ||
         addOn.quantity < addOn.minQuantity ||
-        addOn.quantity > addOn.maxQuantity
+        (addOn.maxQuantity !== null && addOn.quantity > addOn.maxQuantity)
       ) {
         throw new BadRequestException({ code: 'BOOKING_ADD_ON_QUANTITY_INVALID' });
       }
