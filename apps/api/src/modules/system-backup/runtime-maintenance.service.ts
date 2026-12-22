@@ -59,6 +59,7 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     const controlRead = request.method === 'GET' && (
       path === '/api/v1/admin/system-backups' ||
       /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+$/.test(path) ||
+      path === '/api/v1/admin/system-backup-restores' ||
       /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path)
     );
     const backupRecovery = request.method === 'POST'
