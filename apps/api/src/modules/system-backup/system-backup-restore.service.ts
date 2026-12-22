@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
-import { createBackup, finalizeRestore, preflightRestore, recoverRestore, restoreBackup, verifyBackup } from '../../commands/backup-runtime.js';
+import { finalizeRestore, preflightRestore, recoverRestore, restoreBackup, verifyBackup } from '../../commands/backup-runtime.js';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
@@ -188,7 +188,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     await this.ensureDirectories();
     const limit = Math.min(100, Math.max(1, Number.isSafeInteger(Number(limitRaw)) ? Number(limitRaw) : 25));
     const offset = Math.max(0, Number.isSafeInteger(Number(offsetRaw)) ? Number(offsetRaw) : 0);
-    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\\.json$/.test(name));
+    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\.json$/.test(name));
     const jobs = await Promise.all(names.map(name => this.readJob(name.slice(0, -5))));
     jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return { items: jobs.slice(offset, offset + limit).map(job => this.publicJob(job)), meta: { limit, offset, total: jobs.length } };
@@ -277,8 +277,12 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
     if (!job.backupId || confirmationText !== 'RESTORE ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
     if (this.maintenance.isActive) throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_IN_PROGRESS' });
-    const preflight = await preflightRestore(job.uploadPath);
-    if (preflight.status !== 'RESTORE_PREFLIGHT_READY') throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_PREFLIGHT_FAILED' });
+    try {
+      const preflight = await preflightRestore(job.uploadPath);
+      if (preflight.status !== 'RESTORE_PREFLIGHT_READY') throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_PREFLIGHT_FAILED' });
+    } catch (error) {
+      throw new ConflictException({ code: safeCode(error) });
+    }
     const token = randomBytes(32).toString('base64url');
     const updated: RestoreJob = {
       ...job, status: 'QUEUED', actorUserId, requestId: context.requestId, reason,
@@ -404,15 +408,16 @@ export class SystemBackupRestoreService implements OnModuleInit {
     await this.recordAudit({ ...job, checklist }, 'SYSTEM_BACKUP_RESTORE_OWNER_SIGNED_OFF', 'SUCCESS');
     await this.writeJob({ ...job, status: 'RUNNING', checklist, updatedAt: new Date().toISOString() });
     try {
+      await this.writeJob({ ...job, status: 'RUNNING', checklist, updatedAt: new Date().toISOString() });
       await this.maintenance.updatePhase('RESUMING');
       await this.workloads.resumeWorkers();
       await this.runRuntime(() => finalizeRestore(id));
-      await this.maintenance.leave();
       const released: RestoreJob = {
         ...job, status: 'RELEASED', checklist, signedOffAt: new Date().toISOString(),
         recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined, updatedAt: new Date().toISOString(),
       };
       await this.writeJob(released);
+      await this.maintenance.leave();
       return { data: this.publicJob(released) };
     } catch (error) {
       try { await this.workloads.pauseWorkers(); } catch { /* Keep quarantine closed. */ }
@@ -489,6 +494,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
         await this.maintenance.updatePhase('QUARANTINED');
       }
     } catch {
+      try { await this.workloads.pauseWorkers(); } catch { /* Keep workers paused when recovery is incomplete. */ }
       await this.maintenance.updatePhase('QUARANTINED').catch(() => undefined);
     }
   }
