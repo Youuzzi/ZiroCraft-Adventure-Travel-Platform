@@ -29,9 +29,9 @@ export class DestinationPublicService {
           CROSS JOIN LATERAL jsonb_array_elements(
             CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
               THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
-          ) AS published_destination
+          ) AS published_destination(value)
           WHERE p.status='PUBLISHED' AND p.availability_status='ON'
-            AND published_destination->>'id'=d.id::text
+            AND published_destination.value->>'id'=d.id::text
         )
         AND EXISTS (SELECT 1 FROM destination_media dm
           JOIN media_assets a ON a.id=dm.media_asset_id AND a.purpose='CATALOG_CONTENT'
@@ -66,9 +66,9 @@ export class DestinationPublicService {
           CROSS JOIN LATERAL jsonb_array_elements(
             CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
               THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
-          ) AS published_destination
+          ) AS published_destination(value)
           WHERE p.status='PUBLISHED' AND p.availability_status='ON'
-            AND published_destination->>'id'=d.id::text
+            AND published_destination.value->>'id'=d.id::text
         )
       ORDER BY d.name,d.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
     `;
@@ -99,9 +99,9 @@ export class DestinationPublicService {
           CROSS JOIN LATERAL jsonb_array_elements(
             CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
               THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
-          ) AS published_destination
+          ) AS published_destination(value)
           WHERE p.status='PUBLISHED' AND p.availability_status='ON'
-            AND published_destination->>'id'=d.id::text
+            AND published_destination.value->>'id'=d.id::text
         )
       LIMIT 1
     `;
@@ -130,7 +130,7 @@ export class DestinationPublicService {
         AND EXISTS (SELECT 1 FROM jsonb_array_elements(
           CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
             THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
-        ) AS published_destination WHERE published_destination->>'id'=${row.id}::text)
+        ) AS published_destination(value) WHERE published_destination.value->>'id'=${row.id}::text)
       ORDER BY p.slug,p.id
     `;
     const relatedProducts = products.map(product => {

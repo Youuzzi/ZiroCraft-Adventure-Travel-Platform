@@ -195,9 +195,9 @@ export class MediaDeliveryService implements OnModuleDestroy {
           CROSS JOIN LATERAL jsonb_array_elements(
             CASE WHEN jsonb_typeof(revision.content_snapshot->'destinations')='array'
               THEN revision.content_snapshot->'destinations' ELSE '[]'::jsonb END
-          ) AS published_destination
+          ) AS published_destination(value)
           WHERE product.status='PUBLISHED' AND product.availability_status='ON'
-            AND published_destination->>'id'=owner.id::text
+            AND published_destination.value->>'id'=owner.id::text
         )
       LIMIT 1
     `;
@@ -326,9 +326,9 @@ export class MediaDeliveryService implements OnModuleDestroy {
                   CROSS JOIN LATERAL jsonb_array_elements(
                     CASE WHEN jsonb_typeof(revision.content_snapshot->'destinations')='array'
                       THEN revision.content_snapshot->'destinations' ELSE '[]'::jsonb END
-                  ) AS published_destination
+                  ) AS published_destination(value)
                   WHERE product.status = 'PUBLISHED' AND product.availability_status = 'ON'
-                    AND published_destination->>'id' = owner.id::text
+                    AND published_destination.value->>'id' = owner.id::text
                 )
             )
           ))
