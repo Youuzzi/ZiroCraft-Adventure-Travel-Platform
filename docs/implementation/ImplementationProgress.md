@@ -422,3 +422,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - UI menjelaskan bahwa inclusion sudah termasuk harga, exclusion bukan Add-on, dan perubahan publik menunggu publish revision TravelProduct. Harga tetap authoritative dari backend.
 - Exact-head CI untuk perubahan ini masih wajib. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
+
+
+### 9.181 — Stabilkan sinkronisasi revision parent pada editor fasilitas paket
+
+- Setelah menambahkan editor inclusion/exclusion, review effect dependency menemukan callback parent inline yang dapat mengubah identitas callback setiap render dan memicu reload berulang. Callback kini distabilkan dengan `useCallback` dan menerima package ID secara eksplisit.
+- Sinkronisasi `PricePackage.updatedAt` tetap mengalir dari child editor ke state daftar paket tanpa menimbulkan refetch berulang; ini menjaga optimistic concurrency untuk penyimpanan metadata/tier berikutnya.
+- Exact-head CI untuk keseluruhan perubahan Pricing UI masih wajib.
+
