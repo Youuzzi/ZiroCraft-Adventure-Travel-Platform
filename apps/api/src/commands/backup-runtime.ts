@@ -15,7 +15,7 @@ interface ArtifactRecord {
   authTag: string;
 }
 interface BackupManifest {
-  format: 'zirocraft-backup-v1';
+  format: 'zirocraft-backup-v1' | 'zirocraft-backup-v2';
   installation: string;
   backupId: string;
   createdAt: string;
@@ -226,14 +226,14 @@ async function createBackup(): Promise<void> {
     const databaseDump = join(workDirectory, 'database.dump');
     const mediaArchive = join(workDirectory, 'media.tar.gz');
     const dbEnv = databaseEnvironment(config.database);
-    await run('pg_dump', ['--format=custom', '--no-owner', '--no-acl', '--file', databaseDump], dbEnv);
+    await run('pg_dump', ['--format=custom', '--no-owner', '--file', databaseDump], dbEnv);
     await run('tar', ['--exclude=.upload-*.tmp', '--exclude=.derived-*.tmp', '-czf', mediaArchive, '-C', mediaRoot, '.'], process.env);
     const databaseArtifact = await encryptFile(databaseDump, join(workDirectory, 'database.dump.enc'), config.encryptionKey);
     const mediaArtifact = await encryptFile(mediaArchive, join(workDirectory, 'media.tar.gz.enc'), config.encryptionKey);
     await rm(databaseDump);
     await rm(mediaArchive);
     const unsigned: Omit<BackupManifest, 'manifestHmac'> = {
-      format: 'zirocraft-backup-v1', installation: config.installation, backupId,
+      format: 'zirocraft-backup-v2', installation: config.installation, backupId,
       createdAt: new Date().toISOString(),
       database: { artifact: databaseArtifact, databaseName: decodeURIComponent(config.database.pathname.slice(1)) },
       media: { artifact: mediaArtifact, rootLabel: 'MEDIA_STORAGE_ROOT' },
@@ -269,7 +269,7 @@ async function verifyBackupDirectory(directoryArgument: string, config: RuntimeC
   }
   const manifestPath = join(directory, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as BackupManifest;
-  if (manifest.format !== 'zirocraft-backup-v1' || manifest.installation !== config.installation
+  if (!['zirocraft-backup-v1', 'zirocraft-backup-v2'].includes(manifest.format) || manifest.installation !== config.installation
     || !/^[0-9T:.-]+Z-[a-f0-9]{32}$/.test(manifest.backupId)
     || manifest.database.artifact.file !== 'database.dump.enc'
     || manifest.media.artifact.file !== 'media.tar.gz.enc') {
@@ -285,7 +285,7 @@ async function verifyBackupDirectory(directoryArgument: string, config: RuntimeC
     await decryptFile(join(directory, manifest.media.artifact.file), mediaArchive, config.encryptionKey, manifest.media.artifact);
     await run('pg_restore', ['--list', databaseDump], process.env);
     await run('tar', ['-tzf', mediaArchive], process.env);
-    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation }) + '\n');
+    process.stdout.write(JSON.stringify({ backupId: manifest.backupId, status: 'ARTIFACT_VERIFIED', installation: manifest.installation, format: manifest.format, restoreCompatible: manifest.format === 'zirocraft-backup-v2' }) + '\n');
   } finally {
     await rm(workDirectory, { recursive: true, force: true });
   }

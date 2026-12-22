@@ -621,3 +621,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Semua lima worker memeriksa persistent maintenance marker sebelum membuka koneksi/menjalankan batch pada startup. Bila marker BACKUP/RESTORE tertinggal setelah restart, worker tetap paused; tidak ada email/provider side effect atau media job yang dijalankan sebelum recovery coordinator menghapus marker dan memanggil resume.
 - PrismaService juga melewatkan koneksi awal selama marker aktif. Ini menjaga startup tetap berada pada jalur recovery-only ketika database mungkin sedang dipulihkan. Koneksi normal hanya dibangun ulang secara eksplisit oleh coordinator setelah target tervalidasi.
 - Belum ada restore journal recovery otomatis, controller recovery-only, atau CMS job flow. CI exact-head masih diperlukan.
+### 9.203 — Backup manifest v2 mempertahankan PostgreSQL ACL
+
+- Review sebelum implementasi restore menemukan CLI v1 memakai `pg_dump --no-owner --no-acl`. Restore v1 akan kehilangan grants PostgreSQL sehingga runtime role yang least-privilege dapat kehilangan akses atau dipaksa menerima privilege berlebihan. Karena itu backup baru beralih ke manifest `zirocraft-backup-v2` dan tetap menyertakan ACL/grant, tanpa menyimpan ownership asli.
+- Verifikasi tetap menerima manifest v1 sebagai arsip yang integrity-nya dapat diperiksa, tetapi menandai `restoreCompatible=false`; hanya v2 yang dapat diterima oleh restore. CI/acceptance harus membuktikan ACL roles tetap ada dan restore target mempertahankan grant runtime yang tepat.
+- Perubahan ini mencegah direct DB restore dengan privilege yang salah. Belum ada restore CLI staging/swap.
