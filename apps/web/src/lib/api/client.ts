@@ -63,3 +63,35 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
   return payload as T;
 }
+
+export async function apiBlobRequest(path: string): Promise<Blob> {
+  if (!API_BASE_URL) {
+    throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
+  }
+
+  const response = await fetch(`${API_BASE_URL.replace(/\/$/, '')}${path}`, {
+    method: 'GET',
+    headers: { Accept: 'image/jpeg,image/png' },
+    credentials: 'include',
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    const error =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? payload.error
+        : undefined;
+    const code =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'REQUEST_FAILED';
+    throw new ApiError(response.status, code);
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!['image/jpeg', 'image/png'].some(type => contentType.toLowerCase().startsWith(type))) {
+    throw new ApiError(415, 'UNSUPPORTED_PREVIEW_MEDIA_TYPE');
+  }
+  return response.blob();
+}

@@ -15,6 +15,7 @@ import { TripManagementView } from '@/modules/catalog/trip-management-view';
 import { TripAvailabilityView } from '@/modules/catalog/trip-availability-view';
 import { CmsGalleryManager } from '@/modules/website-content/cms-gallery-manager';
 import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-manager';
+import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manager';
 
 const sections = {
   bookings: {
@@ -128,6 +129,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
   if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;
+  if (apiMode && sectionKey === 'team') return <CmsTeamDirectoryManager />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;

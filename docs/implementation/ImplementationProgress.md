@@ -69,3 +69,12 @@
 - Tidak ada URL/binary media privat yang dibuat atau diambil oleh frontend. Preview menjelaskan bahwa gambar direpresentasikan sebagai metadata karena endpoint backend belum menyediakan private preview URL. Publikasi tetap hanya aktif untuk revision ID yang sama dengan hasil preview.
 - Perubahan ini memperbaiki review konten sebelum publish tanpa menambah endpoint media atau memperluas akses file privat.
 - Exact-head CI setelah preview visual Page masih wajib.
+
+
+### 9.137 — Workspace Admin Team Directory
+
+- D1/D3/D5/D7/D8/D10 pada `main` diverifikasi kembali: TeamMemberProfile merupakan aggregate CMS terpisah dari CrewProfile/roster operasional; kategori tetap GUIDE/ASSISTANT/PORTER/DOCUMENTER/ADMIN; media hanya CMS_CONTENT; preview harus privat/no-store; publish/unpublish/archive memerlukan MFA step-up; reorder memakai expectedVersions + Idempotency-Key.
+- Ditambahkan workspace `/dashboard/team` untuk daftar, create draft, edit revision, media PORTRAIT/GALLERY_IMAGE, reorder, preview privat, publish, unpublish, reaktivasi dari published pointer yang sama, dan archive terminal dengan alasan. UI memakai endpoint dan permission yang telah tersedia; tidak menambah endpoint domain.
+- Preview binary memakai authorized Admin `preview-media` route, cookie session, no-store, object URL sementara, dan revoke object URL saat preview diganti/unmount. Hanya safe variant JPEG/PNG yang dikembalikan backend yang ditampilkan; tidak ada public URL/storage key.
+- Konten editorial mencakup displayName, roleLabel, biography, experience, statistik manual, specialties, credentials, alt text/caption, dan urutan media. UI menjelaskan bahwa kredensial/statistik bukan verifikasi atau agregasi transaksi.
+- Exact-head CI untuk workspace Team Directory masih wajib.
