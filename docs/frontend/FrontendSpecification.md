@@ -553,6 +553,7 @@ Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terika
 | /finance/reconciliation | Finance | Rekonsiliasi transaksi dan kas/bank |
 | /team/users | Pengguna | Akun pengguna |
 | /team/roles | Akses | Peran dan izin |
+| /system/backup | Sistem | Backup & Pemulihan; Owner-only |
 | /settings | Pengaturan | Konfigurasi instalasi |
 | /security | Keamanan | MFA dan sesi |
 | /audit-log | Audit | Jejak aktivitas |
@@ -615,6 +616,20 @@ Path yang tercantum dalam kontrak API merupakan rancangan; keberadaan dokumen ti
 ## 14. Kriteria Penerimaan dan Kepemilikan
 
 Penerimaan frontend dan skenario pengujian, peramban E2E scenarios, dan release gate dimiliki [Pengujian dan Rilis](../testing/TestingAndRelease.md) [Testing Strategy](../testing/TestingAndRelease.md). dokumen ini hanya menetapkan UI behavior, consumer integration, accessibility, privacy, dan navigation requirements. Hasil eksekusi dicatat pada T.
+
+## 14. Backup & Pemulihan CMS — Owner workspace
+
+Workspace `/system/backup` hanya tampil untuk Owner dengan effective permissions yang sesuai. Admin tidak melihat menu, route, data, atau tindakan backup/restore; backend tetap menolak akses meskipun route dipanggil langsung.
+
+- **Backup:** Owner dapat meminta backup manual, melihat progres/verifikasi, dan mengunduh satu file recovery set terenkripsi. UI menampilkan cakupan database + media, waktu, ukuran, installation label, dan hasil verifikasi. Download memerlukan fresh MFA; file ditandai sensitif dan tidak disimpan di Media Library.
+- **Restore upload:** Owner memilih satu file recovery set dari perangkat. Upload menampilkan progres; file disimpan privat oleh backend, bukan melalui CMS Media upload. UI menampilkan pemeriksaan format, instalasi, versi/schema compatibility, integrity/authentication, database/media completeness, dan alasan penolakan yang aman.
+- **Review sebelum restore:** Tampilkan tanggal snapshot, installation label, cakupan/ukuran, serta peringatan jelas bahwa perubahan setelah waktu backup dapat hilang. Owner harus memasukkan alasan dan mengetik konfirmasi yang memuat backup ID. Tombol konfirmasi memerlukan fresh MFA; memilih file atau berhasil verifikasi tidak pernah otomatis menjalankan restore.
+- **Progress dan quarantine:** Setelah konfirmasi, tampilkan fase maintenance, safety backup, staging restore, validation, swap, reconnect, quarantine, dan post-restore review. Jika proses gagal atau hasil tidak pasti, tampilkan status QUARANTINED dan jangan menampilkan tindakan untuk membuka website/worker secara paksa.
+- **Post-restore review:** Recovery workspace terbatas meminta Owner memeriksa identitas Owner/RBAC/MFA, invalidasi session, AuditEvent/Outbox dan side effect provider, media references/scan/publication, Legal Hold/retention/erasure, dan konfigurasi/key. Owner hanya dapat menandatangani pembukaan kembali setelah seluruh pemeriksaan wajib selesai. Jika bukti tidak cukup, layanan tetap quarantine dan UI memberi instruksi eskalasi; tidak ada bypass MFA atau pembuatan akun default.
+- **Riwayat:** tampilkan aktor, waktu, jenis operasi, backup ID, status, fase terakhir, dan safe failure code. Jangan menampilkan connection string, credential, encryption key, raw manifest, storage path/key, temporary recovery token, atau internal command output.
+- **Availability gate:** bila backend melaporkan deployment tidak mendukung restore CMS (multi-instance/worker boundary tidak terkoordinasi, media bukan local persistent storage, shared control root tidak tersedia, atau PostgreSQL staging/swap tidak diizinkan), UI menampilkan fitur unavailable beserta alasan operasional yang aman. Jangan menyembunyikan kegagalan preflight atau menawarkan restore langsung.
+
+Backup/restore tidak boleh diperlakukan sebagai CMS Page/MediaAsset content. Recovery capability token hanya dipakai di background oleh browser untuk melanjutkan satu restore yang dimulai Owner; token tidak disimpan dalam localStorage, tidak ditampilkan, tidak dapat mengakses data bisnis, dan kedaluwarsa/terpakai setelah sign-off.
 
 ## 15. Dokumen induk terkait:
 

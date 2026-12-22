@@ -1446,7 +1446,9 @@ Target System Backup pada Admin CMS menyediakan permintaan export database bagi 
 - Download tidak boleh membuat permanent public URL. Link/token bersifat short-lived, single-purpose, dan tidak dicatat pada log.
 - File export mengandung data sensitif; akses, penyimpanan lokal, dan penghapusan salinannya menjadi tanggung jawab Owner sesuai kebijakan.
 - Manual export adalah pelengkap, bukan pengganti automatic backup atau off-site copy.
-- V1 tidak menyediakan upload file backup dan tombol restore bebas dari CMS.
+- V1 menyediakan alur **Backup & Pemulihan CMS yang terkendali untuk Owner**: backup manual, download recovery set, upload recovery set, verifikasi/preflight, review metadata, konfirmasi eksplisit, status proses, dan post-restore sign-off. Ini bukan tombol restore bebas: restore hanya dapat dijalankan setelah seluruh runtime preflight dan kontrol maintenance/quarantine lulus. Admin tidak memperoleh akses ini.
+- CMS tidak mengakses database credential, encryption key, filesystem path, storage key, atau raw manifest sensitif. File backup bukan MediaAsset dan tidak masuk Media Library/scanner/purpose CMS_CONTENT.
+- Bila instalasi tidak memenuhi prasyarat restore (single API process, local persistent media/backup roots yang sama untuk seluruh workload, kemampuan PostgreSQL staging/swap, dan seluruh worker dapat dihentikan/dikoordinasikan), CMS tetap dapat menampilkan status/menolak restore secara fail-closed; jangan menawarkan tombol yang tidak aman.
 
 ### 6. Admin CMS — Pencadangan Sistem
 
@@ -1478,15 +1480,21 @@ CMS tidak menampilkan database connection string, storage locator, encryption ke
 
 ### 7. Pemulihan terkendali
 
-Restore adalah prosedur operasional oleh operator deployment yang berwenang, bukan tindakan mandiri melalui tombol CMS.
+Restore dijalankan dari CMS oleh Owner, sedangkan backend mengorkestrasi pekerjaan teknis. CMS hanya memulai proses; ia tidak menjalankan SQL, command, atau operasi filesystem di browser.
 
-1. Nyatakan insiden dan identifikasi installation reference.
-2. Hentikan API ingress, autentikasi, public session establishment, dan seluruh worker yang dapat mengubah data atau mengirim side effect.
-3. Pilih recovery set database dan media yang telah diverifikasi; catat titik waktu, versi schema/aplikasi, dan perkiraan kehilangan data.
-4. Pulihkan database dan media ke lingkungan/volume terisolasi. Jangan menimpa satu-satunya salinan data yang masih sehat.
-5. Jalankan migration compatibility dan pemeriksaan schema sebelum API dibuka.
-6. Jalankan Post-Restore Verification pada bagian 8.
-7. Operator mencatat bukti, keputusan, pengecualian, dan persetujuan membuka kembali layanan.
+1. Owner mengunggah satu file recovery set portabel melalui endpoint terautentikasi. Backend menulis secara streaming ke private persistent backup root dengan batas ukuran, nama file server-side, dan no-store; upload tidak melewati MediaAsset.
+2. Backend memeriksa archive entry allowlist, path traversal, symbolic/hard link, special file, ukuran/rasio ekstraksi, format manifest, installation ID, backup ID, schema/application compatibility, HMAC, AES-256-GCM authentication tag, dan checksum database/media. File yang tidak cocok ditolak sebelum ada perubahan layanan.
+3. CMS menampilkan metadata aman (instalasi, waktu backup, versi/cakupan, ukuran, hasil verifikasi, dan peringatan kehilangan perubahan setelah titik backup). Tidak menampilkan secret, connection string, storage locator, key, atau raw manifest.
+4. Sebelum konfirmasi, backend memastikan deployment memenuhi restore capability preflight, hanya ada satu restore aktif, tidak ada operasi maintenance lain, dan dapat membuat encrypted safety backup dari state aktif. Jika salah satu gagal, restore ditolak dan data aktif tidak disentuh.
+5. Owner membaca ringkasan, mengisi reason, melakukan fresh MFA step-up, dan mengetik konfirmasi yang memuat backup ID. Upload/verifikasi saja tidak mengubah data aktif; hanya endpoint confirm yang memulai restore.
+6. Backend memperoleh exclusive filesystem lock, menulis maintenance/quarantine marker yang persisten di luar database target, menolak seluruh request publik/mutasi, menunggu mutasi aktif selesai, menghentikan seluruh worker dan external side effect, serta menunggu batch/lease aktif selesai. Semua proses harus memakai marker/lock yang sama; multi-instance atau worker terpisah tanpa koordinasi membuat fitur restore tidak tersedia.
+7. Backend membuat safety recovery set terenkripsi dari database dan media aktif, lalu memulihkan database dan media yang diunggah ke target staging terisolasi. Tidak ada overwrite pada database/media aktif selama tahap ini. Target database harus cocok dengan installation, role, schema, dan migration compatibility.
+8. Setelah verifikasi staging berhasil, backend melakukan controlled swap database dan media dengan journal/status filesystem yang durable. Database/media lama dipertahankan sebagai rollback set. Jika salah satu swap, reconnect, atau pemeriksaan gagal, backend mencoba rollback ke state lama; jika rollback tidak dapat dibuktikan berhasil, instalasi tetap quarantine/non-public.
+9. Semua Prisma/worker database pool harus diputus dan dibangun ulang terhadap database yang telah dipulihkan sebelum worker/request diaktifkan. Session hasil restore dianggap tidak tepercaya dan invalidasi dilakukan sebelum akses normal.
+10. Setelah pemulihan, CMS hanya membuka recovery workspace terbatas untuk Owner yang memulai restore (one-time recovery capability, terikat restore ID/aktor, short-lived, tidak memberi akses ke data bisnis). Owner meninjau checklist post-restore dan menandatangani pembukaan kembali hanya setelah pemeriksaan bagian 8 lengkap. Jika Owner identity/RBAC/MFA tidak dapat diverifikasi dari data yang dipulihkan dan sumber tepercaya, layanan tetap quarantine dan memerlukan prosedur pemulihan deployment; jangan melewati MFA atau membuat default account.
+11. Setelah Owner sign-off, backend menghapus maintenance marker, mengaktifkan kembali API/worker/public traffic secara bertahap, dan mempertahankan safety backup serta bukti proses sesuai retention policy. Semua tahap dicatat pada local recovery journal yang private; AuditEvent ditulis sebelum restore dan kembali dicatat pada database hasil restore bila aman, tetapi tidak diklaim sebagai jurnal independen pasca-backup.
+
+Jika sumber data tepercaya untuk merekonsiliasi perubahan setelah backup tidak tersedia, layanan tetap dikarantina sampai Owner memutuskan pemulihan alternatif yang dapat dipertanggungjawabkan. Snapshot lama tidak memuat perubahan setelah snapshot dan V1 tidak menjanjikan zero data loss.
 
 Jika sumber data tepercaya untuk merekonsiliasi perubahan setelah backup tidak tersedia, layanan tetap dikarantina sampai Owner/operator memutuskan pemulihan alternatif yang dapat dipertanggungjawabkan. Tidak boleh mengklaim bahwa snapshot lama memuat perubahan setelah snapshot.
 
@@ -1526,8 +1534,8 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 | Backup verification | Menjalankan | Menampilkan hasil |
 | Manual database export | Membuat dan mengamankan artifact | Meminta dan mengunduh |
 | Backup history | Menyediakan metadata | Menampilkan |
-| Controlled restore | Operator menjalankan panduan operasional | Tidak ada tombol restore bebas |
-| Post-Restore Verification | Menjalankan pemeriksaan + operator sign-off | Menampilkan status bila tersedia |
+| Controlled restore | Backend mengorkestrasi staging/swap/rollback; Owner memulai dan mengonfirmasi dari CMS | Upload, review, explicit confirm + fresh MFA/reason; tidak ada restore Admin |
+| Post-Restore Verification | Backend menjalankan pemeriksaan dan quarantine; Owner melakukan sign-off terbatas di CMS | Checklist, status, dan keputusan sign-off; tidak membuka akses bisnis sebelum lulus |
 
 ### 11. Runtime lokal tahap pertama
 
@@ -1537,12 +1545,14 @@ Dari root repository, jalankan command package-specific melalui Rush dengan berp
 - Kedua artifact dienkripsi menggunakan -GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`; manifest memuat installation ID, backup ID, waktu, ukuran,  plaintext/ciphertext, nonce, authentication tag, dan HMAC manifest.
 - Direktori backup wajib persisten, terpisah dari application release dan media root. Temporary plaintext berada pada direktori kerja mode 0700 dan dibersihkan setelah command selesai.
 - `verify` memeriksa HMAC manifest, checksum artifact, autentikasi AES-GCM, kemampuan membaca PostgreSQL dump melalui `pg_restore --list`, dan struktur arsip media melalui `tar -tzf`; outputnya `ARTIFACT_VERIFIED`. Command tidak menjalankan restore ke database production dan bukan bukti restore drill.
-- Konfigurasi wajib: `DATABASE_URL`, `MEDIA_STORAGE_ROOT`, `BACKUP_STORAGE_ROOT`, `BACKUP_INSTALLATION_ID`, dan `BACKUP_ENCRYPTION_KEY` (base64 dari tepat 32 byte acak). Perintah `create` juga menolak berjalan kecuali `BACKUP_MAINTENANCE_CONFIRMED=true`; operator wajib lebih dahulu menghentikan ingress/API dan seluruh worker yang dapat mengubah database, media, atau mengirim side effect, lalu memastikan tidak ada proses tulis lain selama backup. `verify` tidak memerlukan maintenance flag. `pg_dump`, `pg_restore`, dan `tar` harus tersedia pada host.
+- Konfigurasi CLI lokal tetap memerlukan `DATABASE_URL`, `MEDIA_STORAGE_ROOT`, `BACKUP_STORAGE_ROOT`, `BACKUP_INSTALLATION_ID`, dan `BACKUP_ENCRYPTION_KEY` (Base64 dari tepat 32 byte acak). CMS-managed backup/restore juga memerlukan private persistent control/recovery state pada backup root, PostgreSQL restore connection terpisah dengan privilege minimum untuk membuat/menukar database staging milik instalasi, serta tool `pg_dump`, `pg_restore`, dan `tar` pada host. Runtime role `DATABASE_URL` tetap least-privilege dan tidak diberi CREATEDB/superuser. Credential restore hanya berada di secret manager dan tidak pernah dikirim ke CMS/browser. `create` dan restore dijalankan setelah backend memperoleh maintenance fence. Fitur CMS restore hanya diaktifkan pada deployment satu API process dengan seluruh worker in-process, local Media Storage, dan satu persistent backup/control root yang sama. Jika ada replica API/worker terpisah, media provider eksternal, filesystem tidak persisten/shared, atau PostgreSQL tidak mengizinkan staging/swap/reconnect dengan aman, preflight menonaktifkan restore CMS. `pg_dump`, `pg_restore`, dan `tar` harus tersedia pada host.
 - Credential database tidak dimasukkan ke argumen command atau output; koneksi memakai environment libpq. Jangan mengaktifkan command sebelum secret dan direktori persistent disiapkan.
 
 Batas kontrak tahap pertama: command backup lokal dijalankan secara manual. Scheduler, off-site replication, backup history terpusat untuk CMS, alerting, restore orchestrator, dan restore drill merupakan kemampuan terpisah yang memerlukan desain, implementasi, serta acceptance sendiri. Backup database dan media tidak membentuk snapshot atomik lintas PostgreSQL/filesystem; manifest mencatat satu recovery set tetapi tidak menjanjikan titik waktu identik. Karena itu command ini bukan pengganti prosedur restore/quarantine atau bukti backup production lengkap.
 
 ### 12. Parameter pencadangan yang ditetapkan per pemasangan
+
+Untuk CMS-managed restore, deployment wajib membuktikan seluruh API/worker berada dalam satu maintenance boundary dan menggunakan backup/control root yang sama; PostgreSQL menyediakan hak terbatas untuk membuat serta menukar database staging milik instalasi; Media Storage menggunakan local persistent filesystem; dan supervisor/runtime dapat menjaga API tetap terkontrol selama maintenance serta membangun ulang pool setelah swap. Tidak ada asumsi bahwa managed PostgreSQL/provider mengizinkan operasi tersebut. Kegagalan satu preflight membuat restore CMS unavailable, bukan fallback ke restore langsung pada database aktif.
 
 Nilai berikut ditetapkan oleh Owner/deployment operator untuk setiap instalasi sebelum production launch. Kontrak CLI lokal pada §11 tidak mengubah parameter ini menjadi bukti backup production, off-site copy, atau restore drill:
 

@@ -1591,7 +1591,24 @@ Route di bawah mendefinisikan target API setelah [Skema Basis Data](../database/
 
 Policy dan Legal Hold hanya dapat diubah oleh Admin dengan permission serta step-up yang sesuai. Tidak ada endpoint untuk mengirim due date/assignment action dari client, menjalankan worker, memaksa completion, atau menghapus data secara langsung. Legal Hold yang aktif/ambigu menghentikan tindakan destruktif; detail lock order, claim/lease, worker, Outbox, retry, dan propagation dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Field target, typed FK, duration unit, dan migration dependency dimiliki [Skema Basis Data](../database/DatabaseSchema.md). Kebijakan durasi/legal basis dimiliki [Aturan Bisnis](../business/BusinessRules.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md); tidak ada default universal retention duration dan engineering tidak boleh mengarang legal basis/durasi. Generic Booking/Participant retention serta Finance archive tetap future target, bukan release gate NUN V1.
 
-### 9. Permission dan otorisasi
+### 9. System Backup dan Pemulihan melalui CMS
+
+Seluruh endpoint berikut Owner-only. Permission dan role mapping ditetapkan pada [Spesifikasi Keamanan](../security/SecuritySpecification.md). Semua response memakai `Cache-Control: no-store`; file backup adalah private system artifact, bukan MediaAsset, bukan public URL, dan tidak boleh masuk CMS Media Library.
+
+| Metode & path | Permission | Permintaan | Respons | Invariant |
+|---|---|---|---|---|
+| GET `/admin/system-backups` | `system.backup.read` | Pagination/status/date filter allowlist | Riwayat metadata backup/restore yang disanitasi | Tidak menampilkan raw manifest, path, key, credential, atau secret |
+| POST `/admin/system-backups` | `system.backup.create` + fresh MFA step-up | `reason`, `Idempotency-Key` | Backup job `QUEUED`/`RUNNING` + ID | Backend mengaktifkan maintenance fence, membuat PostgreSQL + Media Storage recovery set terenkripsi, verifikasi, lalu menyediakan satu file portabel |
+| GET `/admin/system-backups/{backupId}` | `system.backup.read` | Backup ID | Status, waktu, ukuran, scope, verification status, safe failure code | Resource terikat instalasi; tidak ada detail internal |
+| GET `/admin/system-backups/{backupId}/download` | `system.backup.download` + fresh MFA step-up | Backup ID + reason | Private binary stream (`application/octet-stream`) | Owner/request scope, SUCCEEDED + verified + unexpired; `no-store`; tidak membuat permanent/public URL |
+| POST `/admin/system-backup-restores/uploads` | `system.backup.restore` + fresh MFA step-up | Multipart satu file recovery set + `reason` + `Idempotency-Key` | Restore preflight record `UPLOADED`/`VERIFYING`/`VERIFIED`/`REJECTED` + restore ID | Stream to private persistent root; bounded size; archive/path/link/entry allowlist; no MediaAsset; no active data mutation |
+| GET `/admin/system-backup-restores/{restoreId}` | `system.backup.read` | Restore ID | Safe manifest summary, compatibility/preflight, progress, quarantine and sign-off status | No raw manifest/secret/path; owner-only |
+| POST `/admin/system-backup-restores/{restoreId}/confirm` | `system.backup.restore` + fresh MFA step-up | `reason`, `confirmationText` exact backup ID phrase, `Idempotency-Key` | Restore accepted with durable job ID | Explicit Owner confirmation; exclusive lock; safety backup; staging restore; controlled swap/rollback; quarantine; no direct restore into active DB |
+| POST `/admin/system-backup-restores/{restoreId}/sign-off` | Recovery-only one-time capability bound to initiating Owner + restore ID | Checklist results and explicit reopen confirmation | `AWAITING_OWNER_SIGNOFF` → `RELEASED` or remains `QUARANTINED` | Capability is short-lived, single-purpose, no business data access; required post-restore checks cannot be bypassed |
+
+Upload/verification alone never restores data. The confirm endpoint is idempotent for the same actor/key/payload and cannot create a second active restore. Conflicting payloads return deterministic conflict. If deployment preflight fails, no restore job may transition to execution. Restore failure/rollback uncertainty leaves the installation quarantined. Post-restore Owner/RBAC/MFA/session, AuditEvent/Outbox, media, Legal Hold/retention, and provider side effects must be reviewed under [Operasional Runtime](../runtime/RuntimeOperations.md). This API is not available to ADMIN even if other CMS permissions are granted.
+
+### 10. Kesalahan domain
 
 Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Tabel route pada dokumen ini hanya memetakan capability ke endpoint; tabel ini tidak membuat katalog permission kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Skema Basis Data](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
 
@@ -1611,6 +1628,12 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 | `HISTORY_REVISION_IMMUTABLE` | 409 | Percobaan mengubah/menghapus revision historis; koreksi harus membuat revision baru melalui endpoint finalize |
 | `FINANCE_SOURCE_CEILING_EXCEEDED` | 409 | Cumulative reconciliation melampaui nominal canonical source: PaymentTransaction, RefundPayout sukses, VERIFIED RefundPayoutException, atau PaymentExceptionResolution RETURN_FUNDS yang finalized |
 | `OUTBOX_NOT_REPLAYABLE` | 409 | Outbox status bukan DEAD_LETTER |
+| `SYSTEM_BACKUP_NOT_VERIFIED` | 409 | Recovery set belum lolos seluruh pemeriksaan integritas/kompatibilitas |
+| `SYSTEM_BACKUP_INSTALLATION_MISMATCH` | 422 | Backup dibuat untuk installation ID berbeda |
+| `SYSTEM_BACKUP_RESTORE_UNAVAILABLE` | 409 | Deployment tidak memenuhi restore capability preflight |
+| `SYSTEM_BACKUP_RESTORE_IN_PROGRESS` | 409 | Restore lain atau maintenance fence sedang aktif |
+| `SYSTEM_BACKUP_CONFIRMATION_INVALID` | 422 | Konfirmasi backup ID tidak cocok |
+| `SYSTEM_BACKUP_QUARANTINED` | 423 | Instalasi tetap dalam quarantine setelah restore/rollback tidak dapat dibuktikan aman |
 | `LEGAL_HOLD_ACTIVE` | 409 | Record masih berada dalam Legal Hold aktif |
 | `RETENTION_POLICY_NOT_APPROVED` | 409 | Policy belum berstatus ACTIVE/disetujui |
 

@@ -706,6 +706,10 @@ Default deny berlaku pada seluruh boundary di atas.
 | `finance.report.export` | Create/read own scoped export job status | Step-up/approval per kebijakan; export idempotency; actor/filter/format/jumlah baris metadata; audit creation; PII minimized |
 | `finance.report.download` | Download successful export | Fresh step-up per kebijakan; requester/cakupan sumber daya; SUCCEEDED + not expired; short-lived private URL; audit download |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
+| `system.backup.read` | Membaca status dan riwayat backup/restore | Owner-only; metadata disanitasi; tidak ada raw manifest, path, key, credential, atau binary download |
+| `system.backup.create` | Meminta backup manual dan mengunduh recovery set terverifikasi | Owner-only; fresh MFA step-up, reason, Idempotency-Key; private/no-store download; database + local media terenkripsi |
+| `system.backup.download` | Download satu recovery set terverifikasi | Owner-only; fresh MFA step-up, reason, requester/resource scope, short-lived authenticated stream, AuditEvent; no permanent URL |
+| `system.backup.restore` | Upload, verifikasi, dan explicit confirmation restore | Owner-only dan non-delegable; fresh MFA step-up + reason + exact backup ID confirmation + Idempotency-Key; maintenance fence, safety backup, isolated staging, rollback, quarantine, post-restore sign-off; tidak memberi akses filesystem/database langsung |
 | `outbox.read` | Memantau Outbox metadata | Payload/error redacted; no secrets/PII |
 | `outbox.replay` | Replay DEAD_LETTER Outbox | Fresh step-up, reason, Idempotency-Key, immutable event identity/payload/deduplication key, audit; only DEAD_LETTER may transition to RETRY_WAIT |
 | `notification.delivery.read` | Membaca delivery metadata | Recipient masked/normalized; no provider secrets |
@@ -736,6 +740,7 @@ Role manusia V1 hanya OWNER dan ADMIN. OWNER menjadi baseline otoritas instalasi
 | role_permissions | Katalog deployment-managed; baseline permission operasional hanya pada OWNER. ADMIN tidak memiliki role-wide permission rows. |
 | user_permission_grants | Grant/revoke per akun oleh OWNER, reason wajib, step-up, CSRF, Idempotency-Key, AuditEvent; revoke mempertahankan histori dan menghilangkan hak pada request berikutnya. |
 | identity.permission.manage | OWNER-only; Admin tidak dapat memberi/mencabut permission untuk diri sendiri atau Admin lain. |
+| System Backup | `system.backup.read/create/download/restore` hanya pada role OWNER. Tidak dapat diberikan kepada ADMIN melalui `user_permission_grants`, tidak dapat didelegasikan, dan tidak dapat dipakai worker/API publik. |
 | identity.role.manage | OWNER-only; hanya mengelola penetapan role ADMIN yang sudah ada, bukan membuat role atau permission. |
 
 - Owner dapat memberikan permission CMS Page, SiteConfiguration, Navigation, FAQ, Gallery, Media, Team Directory, Catalog Product, Product Media, Destination, Experience Category, Itinerary, Pricing, Scheduling, Crew, Trip Availability (catalog.product.availability.manage), Finance, dan Audit sesuai kebutuhan akun. Permission satu domain tidak otomatis membuka domain lain.
@@ -746,6 +751,7 @@ Role manusia V1 hanya OWNER dan ADMIN. OWNER menjadi baseline otoritas instalasi
 - audit.read hanya diberikan kepada Owner atau Admin yang ditunjuk Owner. AuditEvent immutable/append-only untuk semua pihak termasuk Owner; tidak ada UPDATE/DELETE route, UI, job, atau bypass.
 - finance.report.read dan finance.report.export adalah permission terpisah. Owner memiliki akses laporan; Admin hanya bila Owner memberi grant. Keduanya read/export-only, tidak mencakup perubahan laporan, angka, ledger, transaksi, Booking, atau Refund.
 - Permission identity.* yang mengelola akun/role/grant tetap Owner-only kecuali keputusan Owner baru secara eksplisit mengubahnya. Grant tidak boleh mencakup identity.permission.manage atau identity.role.manage.
+- Permission `system.backup.*` hanya role OWNER dan non-delegable; grant per-user ke ADMIN tidak dapat menambahkan capability backup/restore. Katalog permission dan role mapping tetap deployment-managed.
 - Permission katalog, role, dan domain disimpan sebagai kode stabil dan diuji exact. UI menyembunyikan tindakan tanpa permission efektif, tetapi backend adalah otoritas final.
 - Semua mutasi Owner/Admin yang berdampak pada data penting mencatat actor, timestamp server, action, target, outcome, reason, dan konteks aman. Audit failure menggagalkan mutasi yang diwajibkan diaudit.
 #### 3.2 Kontrak delegation dan role siklus hidup
@@ -806,6 +812,8 @@ Step-up masa berlaku verifikasi window dan faktor yang diterima harus ditetapkan
 | Create reconciliation (`finance.reconciliation.create`) | Fresh MFA step-up + non-empty reason/evidence reference + source/settlement-account scope + idempotency + AuditEvent |
 | Export Finance report (`finance.report.export`) | Step-up atau approval sesuai klasifikasi; persist actor/filter/format and audit siklus hidup |
 | Download Finance report (`finance.report.download`) | Separate permission + step-up MFA terbaru; requester/cakupan sumber daya; SUCCEEDED and unexpired job; short-lived private URL; audit download |
+| Create/download system backup (`system.backup.create` / `system.backup.download`) | OWNER-only; fresh MFA step-up + reason + Idempotency-Key; encrypted DB+media recovery set; private/no-store download; AuditEvent |
+| Upload/confirm system restore (`system.backup.restore`) | OWNER-only, non-delegable; fresh MFA step-up + reason + exact backup ID confirmation; exclusive maintenance fence, verified safety backup, isolated staging, controlled swap/rollback, durable quarantine journal, post-restore Owner sign-off; no direct active DB overwrite |
 | Read full participant identity | Fresh step-up + purpose/reason + audit |
 | Search reketated evidence metadata | Explicit search permission + Booking/participant/Departure scope + audit metadata |
 | Read reketated evidence metadata | Explicit metadata permission + subject scope + audit |

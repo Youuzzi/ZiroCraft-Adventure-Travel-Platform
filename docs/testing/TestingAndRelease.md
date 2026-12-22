@@ -1702,7 +1702,7 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 | Finance dan Outbox | Typed source reconciliation, append-only adjustment/reversal, expense lifecycle, payment/refund exception, private MediaAsset evidence access, durable Outbox/idempotency, reporting/export acceptance, permission/step-up/audit. |
 | Frontend publik dan Admin | Konten dari CMS, route/sitemap/SEO, responsive/accessibility, session/MFA/CSRF terlindungi, UI sesuai permission, state loading/empty/error/recovery, alur checkout publik/Admin, serta browser E2E pada browser yang didukung. |
 | Pengujian dan kualitas | Pengujian unit/domain, integrasi PostgreSQL, schema/catalog/preflight, konkurensi, API/otorisasi, keamanan negatif, frontend browser E2E, regresi, dan bukti release candidate yang dipetakan ke kebutuhan pemiliknya. |
-| Deployment, backup, recovery, production operations | Per-client isolation, persistent storage, proxy/no-store, secret/key recovery, provider credentials, monitoring/alerting, off-site backup, PITR/controlled restore plan, successful restore drill, incident/on-call ownership, production smoke test. |
+| Deployment, backup, recovery, production operations | Per-client isolation, persistent storage, proxy/no-store, secret/key recovery, provider credentials, monitoring/alerting, off-site backup, CMS Owner backup/export/upload/verify/confirm, safe staging/swap/rollback, quarantine/sign-off, successful restore drill, incident/on-call ownership, production smoke test. |
 
 ### 18.3 Gerbang rilis keamanan dan privasi
 
@@ -1715,11 +1715,26 @@ Satu lapisan tidak menggantikan lapisan berikutnya. Prisma model tidak membuktik
 - Retention/Legal Hold menerapkan prinsip menolak tindakan jika pemeriksaan gagal. Retensi generik destruktif atau arsip Finance tidak boleh diaktifkan tanpa policy yang disetujui, durasi/dasar hukum eksplisit, assignment/provenance, pemeriksaan hold, dan pemulihan yang telah diuji.
 - Trusted proxy, Host/Origin kanonis, daftar izin CORS, domain cookie, session secret, encryption key, dan kredensial penyedia wajib dikonfigurasi serta diuji pada setiap pemasangan klien.
 
-### 18.4 Ketergantungan dan urutan implementasi
+### 18.4 Acceptance System Backup & Pemulihan CMS
+
+- Anonymous dan ADMIN tidak dapat membaca riwayat, meminta backup, mengunduh, mengunggah, atau mengonfirmasi restore; Owner tanpa permission/step-up/CSRF yang tepat juga ditolak. `system.backup.*` tidak dapat diberikan melalui per-user grant kepada ADMIN.
+- Backup create memerlukan reason, Idempotency-Key, fresh MFA, maintenance fence, dan no concurrent writer; duplicate key/payload idempoten dan payload berbeda conflict. Safety backup dan hasil verifikasi wajib tersedia sebelum restore dapat dijalankan.
+- Recovery bundle hanya menerima satu format/version dan exact entry allowlist. Uji malformed archive, path traversal, absolute path, symlink/hardlink, special file, duplicate/extra/missing entry, oversized artifact, decompression bomb, checksum/HMAC/AES-GCM tampering, wrong key, wrong installation, incompatible schema/application version, truncated upload, and retry/collision.
+- Upload/verify tidak boleh mengubah database/media aktif. Restore confirm wajib memuat backup ID exact, reason, fresh MFA, Idempotency-Key, dan hanya satu restore aktif. No direct pg_restore terhadap database aktif.
+- Preflight menolak multi API replica, worker terpisah/tidak terkoordinasi, external media adapter, missing shared persistent backup/control root, missing PostgreSQL staging/swap privilege, unavailable `pg_dump`/`pg_restore`/`tar`, or inability to drain in-flight writes. Feature unavailable harus fail closed.
+- Maintenance fence memblokir semua HTTP writes dan public session creation, menghentikan semua worker/external side effect, menunggu active mutation/batch/lease selesai, serta tetap bertahan melewati crash/restart. Status restore dapat dibaca hanya melalui Owner-scoped recovery channel.
+- Restore database dan media ke staging terisolasi; validasi schema/migration, installation, DB ownership, media archive, checksum, and references before swap. Current DB/media and safety backup remain intact until staging validation succeeds.
+- Uji kegagalan sebelum swap, di antara DB/media swap, setelah swap sebelum pool reconnect, selama worker reconnect, dan saat proses restart. Recovery journal harus menentukan safe resume/rollback; ambiguity leaves quarantine and never reopens public traffic.
+- Uji Prisma dan seluruh worker DB pools disconnect/reconnect terhadap restored database; stale connections, active leases, duplicate external side effects, and worker resume races must fail safely.
+- Session hasil restore dianggap tidak tepercaya. Recovery-only capability harus single-purpose, actor/restore-bound, short-lived, HttpOnly cookie or equivalent protected channel, non-readable by JS, no business-data access, and revoked after sign-off/expiry. Owner sign-off tidak boleh bypass verifikasi Owner/RBAC/MFA, Legal Hold/retention, AuditEvent/Outbox, media, or provider reconciliation.
+- UI browser E2E mencakup backup request/progress/download, upload/progress/verification, warning snapshot age/data loss, exact backup-ID confirmation, step-up/reason, restore progress, quarantine checklist, failure/retry states, Owner sign-off, and Admin/anonymous denial. Semua status hanya ditampilkan setelah backend mengonfirmasi.
+- Staging/VPS restore drill wajib membuktikan satu recovery bundle yang diunggah dari browser benar-benar memulihkan database dan media, mempertahankan rollback set, merekonsiliasi external providers/Legal Hold, dan hanya membuka traffic setelah sign-off. CI synthetic tidak menggantikan drill ini.
+
+### 18.5 Ketergantungan dan urutan implementasi
 
 Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [ImplementationProgress.md](../implementation/ImplementationProgress.md). Batas modul dan dependency arsitektural tetap mengikuti [Arsitektur Sistem](../architecture/SystemArchitecture.md).
 
-### 18.5 Daftar risiko dan kriteria penutupan
+### 18.6 Daftar risiko dan kriteria penutupan
 
 | Risiko | Exit criteria |
 |---|---|
@@ -1739,7 +1754,7 @@ Urutan dependency, jalur kritis, dan paralelisme aman hanya dicatat pada [Implem
 | Public checkout privacy/abuse | Server-side validation, encryption, rate limit, log redaction, idempotency, abuse tests, browser E2E. |
 
 
-### 18.6 Batas cakupan pengujian V1
+### 18.7 Batas cakupan pengujian V1
 
 Pengujian hanya mencakup fitur dan non-goals yang disetujui dalam [Persyaratan Produk](../product/ProductRequirements.md) dan [Aturan Bisnis](../business/BusinessRules.md). Fitur yang secara eksplisit dikecualikan dari V1 bukan release gate dan tidak boleh dimasukkan sebagai pekerjaan tersembunyi.
 
