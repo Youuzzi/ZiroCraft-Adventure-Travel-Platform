@@ -378,3 +378,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Akar masalah terkonfirmasi dari migration `20261213100000_safe_media_variants`: checksum source dan variant wajib SHA-256 hex 64 karakter; MIME variant hanya `image/jpeg` atau `image/png`. Fixture memakai string checksum pendek dan `image/webp`, sehingga melanggar `media_asset_variants_checksum_ck` (serta MIME constraint setelah checksum diperbaiki).
 - Fixture diperbaiki memakai checksum source SHA-256 berbentuk 64 karakter, checksum turunan 64 karakter yang berbeda per profile, dan MIME `image/jpeg`. Tidak mengubah kontrak media, schema, ataupun runtime behavior.
 - Exact-head CI setelah koreksi wajib dijalankan; PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
+
+
+### 9.176 — Satisfy TravelProduct revision pointer invariant in PostgreSQL fixture
+
+- CI run 51135833368 pada exact HEAD `b8c6ef7e9858769ce9eb8c40e02df41545661791` melewati migration/schema assertions, lint, build, dan typecheck; gagal saat Destination PostgreSQL integration fixture membuat `travel_products` tanpa revision pointer yang diwajibkan oleh `travel_products_revision_pointer_ck`.
+- Fixture kini mengisi `current_draft_revision_id` atau `published_revision_id` sejak INSERT, berdasarkan state revision, lalu membuat revision yang dirujuk dalam transaksi fixture. `session_replication_role = replica` yang sudah digunakan fixture menonaktifkan FK trigger selama seed/cleanup, sedangkan CHECK constraint tetap aktif; ini mempertahankan invariant data tanpa melemahkan schema.
+- Pengisian pointer terpisah setelah revision INSERT dihapus karena row TravelProduct harus valid sejak INSERT. Tidak ada perubahan runtime service atau database schema.
+- Menunggu verifikasi exact-head CI baru.

@@ -117,10 +117,14 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
       ];
       for (const fixture of fixtures) {
         await tx.$executeRaw`
-          INSERT INTO travel_products (id, slug, participation_type, status, availability_status)
-          VALUES (
+          INSERT INTO travel_products (
+            id, slug, participation_type, status, availability_status,
+            current_draft_revision_id, published_revision_id
+          ) VALUES (
             ${fixture.id}::uuid, ${fixture.slug}, 'OPEN_TRIP',
-            ${fixture.status}, ${fixture.availability}
+            ${fixture.status}, ${fixture.availability},
+            CASE WHEN ${fixture.publication} = 'DRAFT' THEN ${fixture.revisionId}::uuid ELSE NULL END,
+            CASE WHEN ${fixture.publication} = 'PUBLISHED' THEN ${fixture.revisionId}::uuid ELSE NULL END
           )
         `;
         await tx.$executeRaw`
@@ -132,17 +136,6 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
             ${fixture.publication}, CASE WHEN ${fixture.publication} = 'PUBLISHED' THEN clock_timestamp() ELSE NULL END
           )
         `;
-        if (fixture.status === 'PUBLISHED') {
-          await tx.$executeRaw`
-            UPDATE travel_products SET published_revision_id = ${fixture.revisionId}::uuid
-            WHERE id = ${fixture.id}::uuid
-          `;
-        } else {
-          await tx.$executeRaw`
-            UPDATE travel_products SET current_draft_revision_id = ${fixture.revisionId}::uuid
-            WHERE id = ${fixture.id}::uuid
-          `;
-        }
       }
     });
   });
