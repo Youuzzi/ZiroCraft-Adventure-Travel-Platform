@@ -80,7 +80,15 @@ export function CatalogSourceManagementView() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [requestError, setRequestError] = useState('');
-  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);\n  const [coverTarget, setCoverTarget] = useState<CatalogSource | null>(null);\n  const [coverMedia, setCoverMedia] = useState<CatalogMedia[]>([]);\n  const [selectedCoverId, setSelectedCoverId] = useState('');\n  const [coverLoading, setCoverLoading] = useState(false);\n  const [coverFile, setCoverFile] = useState<File | null>(null);\n  const [mediaUploading, setMediaUploading] = useState(false);\n  const [approvalReason, setApprovalReason] = useState('');\n  const [mfaCode, setMfaCode] = useState('');
+  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);
+  const [coverTarget, setCoverTarget] = useState<CatalogSource | null>(null);
+  const [coverMedia, setCoverMedia] = useState<CatalogMedia[]>([]);
+  const [selectedCoverId, setSelectedCoverId] = useState('');
+  const [coverLoading, setCoverLoading] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [approvalReason, setApprovalReason] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
 
   const resourceLabel = kind === 'destinations' ? 'destinasi' : 'kategori pengalaman';
 
