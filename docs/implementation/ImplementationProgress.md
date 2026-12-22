@@ -14,3 +14,10 @@
 - Halaman publik `/gallery` membaca daftar `GALLERY_IMAGE` dari revisi HOME yang telah diterbitkan. Hanya URL yang dikembalikan endpoint publik digunakan; media privat/revoked yang tidak lolos delivery tidak ditampilkan. Galeri editorial bawaan tetap menjadi fallback bila belum ada foto CMS yang tersedia.
 - Perubahan ini tidak menambah template CMS, tidak mengubah D1–D10, dan tidak mengubah lifecycle Draft → validasi → Publish.
 - Exact-head CI untuk commit implementasi ini masih wajib.
+
+
+### 9.129 — Koreksi lint integrasi Gallery
+
+- CI #4352 (run ID `51063404247`) pada exact commit `820e56a524cf300bd175841bda89beaa35b7a537` gagal pada `Lint all Rush projects`; ESLint melaporkan variabel `index` tidak digunakan pada daftar metadata asosiasi Gallery di `cms-landing-page-editor.tsx`.
+- Variabel tidak terpakai dihapus. Input `sortOrder` juga dinormalisasi menjadi integer non-negatif di browser agar sesuai dengan DTO backend (`IsInt`, `Min(0)`); validasi backend tetap otoritatif.
+- Perbaikan dan exact-head CI berikutnya masih wajib.

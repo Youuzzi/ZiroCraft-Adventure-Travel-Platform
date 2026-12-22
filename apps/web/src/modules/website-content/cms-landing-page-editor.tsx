@@ -273,7 +273,7 @@ export function CmsLandingPageEditor() {
               </div>
               {galleryAssociations.length ? <div className="grid gap-4 border-t border-slate-200 pt-4">
                 <p className="text-sm font-semibold text-slate-900">Urutan dan metadata foto</p>
-                {galleryAssociations.map((association, index) => {
+                {galleryAssociations.map(association => {
                   const media = mediaItems.find(item => item.mediaAssetId === association.mediaAssetId);
                   return <div key={association.mediaAssetId} className="grid gap-3 border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_120px]">
                     <div className="min-w-0">
@@ -287,7 +287,7 @@ export function CmsLandingPageEditor() {
                     </div>
                     <div className="grid content-start gap-3">
                       <label className={label}>Urutan
-                        <input className={field} type="number" min={0} step={1} value={association.sortOrder} onChange={event => updateGalleryAsset(association.mediaAssetId, { sortOrder: Math.max(0, Number(event.target.value) || 0) })} />
+                        <input className={field} type="number" min={0} step={1} value={association.sortOrder} onChange={event => updateGalleryAsset(association.mediaAssetId, { sortOrder: Math.max(0, Math.trunc(Number(event.target.value) || 0)) })} />
                       </label>
                       <Button type="button" variant="secondary" onClick={() => toggleGalleryAsset(association.mediaAssetId, false)}>Hapus dari galeri</Button>
                     </div>
