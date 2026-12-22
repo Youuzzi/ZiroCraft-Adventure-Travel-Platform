@@ -515,6 +515,11 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
   if (!isAbsolute(bundlePath) || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
   const config = configuration();
   await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
+  const journalPath = join(config.backupRoot, '.system-backup', 'restore-journal.json');
+  if (await pathExists(journalPath)) {
+    const previousJournal = await readRestoreJournal(config);
+    if (previousJournal.phase !== 'ROLLED_BACK' && previousJournal.phase !== 'RELEASED') throw new Error('SYSTEM_BACKUP_RESTORE_IN_PROGRESS');
+  }
   const bundleInfo = await lstat(bundlePath);
   if (bundleInfo.isSymbolicLink() || !bundleInfo.isFile()) throw new Error('BACKUP_RECOVERY_SET_INVALID');
   const workDirectory = await mkdtemp(join(config.backupRoot, '.restore-work-'));
@@ -629,11 +634,21 @@ async function recoverRestore(jobId: string): Promise<void> {
   if (adminUrl.hostname !== config.database.hostname || (adminUrl.port || '5432') !== (config.database.port || '5432')
     || decodeURIComponent(adminUrl.username) !== journal.databaseOwner
     || decodeURIComponent(adminUrl.pathname.slice(1)) === journal.targetDatabase) throw new Error('BACKUP_DATABASE_URL_INVALID');
-  if (journal.jobId !== jobId || journal.phase === 'ROLLED_BACK') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
+  if (journal.jobId !== jobId || journal.phase === 'ROLLED_BACK' || journal.phase === 'RELEASED') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
   await rollbackRestore(config, adminUrl, journal);
   process.stdout.write(JSON.stringify({ status: 'ROLLED_BACK', jobId, backupId: journal.backupId }) + '\n');
 }
 
+
+async function finalizeRestore(jobId: string): Promise<void> {
+  if (!/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
+  const config = configuration();
+  const journal = await readRestoreJournal(config);
+  if (journal.jobId !== jobId || journal.phase !== 'SWAP_COMPLETE') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
+  journal.phase = 'RELEASED';
+  await writeRestoreJournal(config, journal);
+  process.stdout.write(JSON.stringify({ status: 'RELEASED', jobId, backupId: journal.backupId }) + '\n');
+}
 
 async function main(): Promise<void> {
   const [command, argument, ...extra] = process.argv.slice(2);
@@ -642,7 +657,8 @@ async function main(): Promise<void> {
   if (command === 'verify' && argument) return verifyBackup(argument);
   if (command === 'restore' && argument && extra.length === 1) return restoreBackup(argument, extra[0]!);
   if (command === 'recover' && argument && !extra.length) return recoverRestore(argument);
-  throw new Error('USAGE: backup-runtime create | verify <absolute-backup-set-directory-or-.zcbak-file> | restore <absolute-.zcbak-file> <restore-id> | recover <restore-id>');
+  if (command === 'finalize' && argument && !extra.length) return finalizeRestore(argument);
+  throw new Error('USAGE: backup-runtime create | verify <absolute-backup-set-directory-or-.zcbak-file> | restore <absolute-.zcbak-file> <restore-id> | recover <restore-id> | finalize <restore-id>');
 }
 
 void main().catch(error => {
