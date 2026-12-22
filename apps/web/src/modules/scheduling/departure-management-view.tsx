@@ -32,7 +32,7 @@ type DepartureDetail = Departure & {
     pricePackageId: string; itineraryVariantId: string | null;
   }>;
 };
-type Assignment = { pricePackageId: string; meetingPointId: string; itineraryVariantId: null };
+type Assignment = { pricePackageId: string; meetingPointId: string; itineraryVariantId: string | null };
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -102,12 +102,20 @@ export function DepartureManagementView() {
     setSelected(current => checked ? (current.includes(key) ? current : [...current, key]) : current.filter(item => item !== key));
   }
 
+  const orphanedMeetingPoints = detail ? detail.meetingPoints.filter(point =>
+    !(eligibleByPackage[point.pricePackageId] ?? []).some(option => option.meetingPointId === point.meetingPointId),
+  ) : [];
+  const selectedOrphanedMeetingPoints = orphanedMeetingPoints.filter(point =>
+    selected.includes(point.pricePackageId + ':' + point.meetingPointId),
+  );
+
   async function saveMeetingPoints() {
     if (!detail) return;
     setSaving(true); setError(''); setNotice('');
     const assignments: Assignment[] = selected.map(key => {
       const [pricePackageId, meetingPointId] = key.split(':');
-      return { pricePackageId, meetingPointId, itineraryVariantId: null };
+      const current = detail.meetingPoints.find(point => point.pricePackageId === pricePackageId && point.meetingPointId === meetingPointId);
+      return { pricePackageId, meetingPointId, itineraryVariantId: current?.itineraryVariantId ?? null };
     });
     try {
       const result = await apiRequest<{ data: { departureId: string; updatedAt: string; items: DepartureDetail['meetingPoints'] } }>(
@@ -177,9 +185,22 @@ export function DepartureManagementView() {
             </div> : <p className="mt-2 text-xs text-ink-muted">Belum ada Meeting Point aktif yang ditautkan ke paket ini. Atur terlebih dahulu pada Catalog → Pricing.</p>}
           </section>;
         })}
+        {orphanedMeetingPoints.length ? <section className="border border-amber-300 bg-amber-50 p-3">
+          <h3 className="text-sm font-semibold text-amber-950">Assignment lama tidak lagi eligible</h3>
+          <p className="mt-1 text-xs leading-5 text-amber-900">Meeting Point ini sudah dinonaktifkan atau tidak lagi ditautkan ke paket. Lepas centangnya untuk menghapus assignment lama sebelum menyimpan. Backend tidak mengizinkan assignment yang tidak eligible.</p>
+          <div className="mt-2 divide-y divide-amber-200">
+            {orphanedMeetingPoints.map(point => {
+              const key = point.pricePackageId + ':' + point.meetingPointId;
+              return <label key={key} className="flex items-start gap-2 py-2 text-xs text-amber-950">
+                <input type="checkbox" className="mt-0.5" disabled={!canManageMeetingPoints || saving || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED')} checked={selected.includes(key)} onChange={event => toggle(point.pricePackageId, point.meetingPointId, event.target.checked)}/>
+                <span>{point.name} ({point.code}) · {packages.find(item => item.id === point.pricePackageId)?.name ?? 'Paket tidak aktif atau tidak tersedia'}</span>
+              </label>;
+            })}
+          </div>
+        </section> : null}
         {canManageMeetingPoints ? <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
           <p className="text-xs text-ink-muted">Penyimpanan hanya tersedia untuk Departure Draft atau Published. Riwayat Booking yang sudah ada tidak diubah oleh perubahan konfigurasi ini.</p>
-          <button type="button" disabled={saving || detailLoading || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED') || !canReadPackageMeetingPoints}
+          <button type="button" disabled={saving || detailLoading || Boolean(error) || selectedOrphanedMeetingPoints.length > 0 || (detail.status !== 'DRAFT' && detail.status !== 'PUBLISHED') || !canReadPackageMeetingPoints}
             onClick={() => void saveMeetingPoints()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan Meeting Point Departure'}</button>
         </div> : <p className="text-xs text-ink-muted">Akses baca saja. Penyimpanan memerlukan izin scheduling.departure.meeting_point.manage.</p>}
         {notice ? <p role="status" className="text-sm text-forest">{notice}</p> : null}

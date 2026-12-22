@@ -8,7 +8,6 @@ type PricePackage = { id: string; code: string; name: string; isActive: boolean 
 type Departure = { id: string; departureReference: string; pricePackageId: string | null; packageName: string | null; startsAt: string; status: string };
 type Eligibility = { id: string; pricePackageId: string; departureId: string; isAvailable: boolean; packageCode: string; departureReference: string };
 type Pair = { pricePackageId: string; departureId: string; isAvailable: boolean };
-const inputClass = 'min-h-9 border border-slate-300 bg-white px-2 py-1 text-xs text-ink';
 
 export function ProductAddOnEligibilityManagementView({ productId, productAddOnId, addOnName, canManage }: {
   productId: string; productAddOnId: string; addOnName: string; canManage: boolean;

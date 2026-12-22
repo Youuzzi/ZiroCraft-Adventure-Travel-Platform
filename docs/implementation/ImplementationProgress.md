@@ -477,3 +477,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - UI ini tidak mengubah Booking atau snapshot historis. Pemilihan itinerary variant tetap opsional/null karena belum ada selector variant pada workspace ini.
 - Review state UI memastikan pilihan dan data eligible dari Departure sebelumnya dibersihkan sebelum detail Departure berikutnya dimuat, sehingga kegagalan request tidak menampilkan pilihan stale.
 - Review awal menemukan permission gating master dan mapping masih tercampur pada beberapa kontrol UI; diperbaiki dengan memisahkan canManageMaster/canManagePackage dan canManageMaster/canManageProduct sesuai route backend. Exact-head CI dan pemeriksaan integrasi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.187 — Lint correction dan preservasi assignment Meeting Point lama
+
+- CI run 51159384388 pada exact HEAD f14323ed78ecaf2a4d557b0f4f95f75455e2cd03 melewati semua PostgreSQL schema/behavior assertions, lalu gagal hanya pada ESLint web karena satu konstanta style tidak digunakan di komponen eligibility. API lint dan database lint berhasil.
+- Menghapus konstanta yang tidak digunakan; tidak ada perubahan runtime.
+- Review integrasi Departure menemukan dua edge case yang perlu dijaga: assignment Meeting Point lama yang sudah tidak eligible harus dapat dilepas tanpa membuat backend menolak keseluruhan replacement, dan itineraryVariantId existing harus dipertahankan saat assignment lain disimpan.
+- UI kini menampilkan assignment lama yang tidak lagi eligible sebagai daftar khusus yang hanya dapat dilepas; penyimpanan diblokir selama assignment stale masih dipilih. Assignment valid mempertahankan itineraryVariantId existing; pilihan baru menggunakan null.
+- Exact-head CI setelah koreksi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
