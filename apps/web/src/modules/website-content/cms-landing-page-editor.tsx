@@ -310,7 +310,7 @@ export function CmsLandingPageEditor() {
               </fieldset> : null}
             </>}
             {page.templateKey === 'CONTACT' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4"><legend className="px-1 text-sm font-semibold text-slate-900">Media halaman</legend>{mediaSlotField('sectionImage', 'Gambar halaman kontak')}</fieldset> : null}
-            {page.templateKey === 'HOME' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
+            {page.templateKey === 'HOME' && slug === 'gallery' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">Galeri publik</legend>
               <p className="text-xs leading-5 text-slate-500">Pilih beberapa aset CLEAN atau salin item dari album sumber. Urutan, alt text, dan caption tersimpan pada revisi halaman HOME. Aset privat tetap tidak tampil publik; publikasi mengikuti pemeriksaan backend dan persetujuan public delivery.</p>
               {galleryAlbums.length ? <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

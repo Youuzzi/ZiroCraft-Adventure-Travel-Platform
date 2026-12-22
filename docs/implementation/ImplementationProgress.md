@@ -185,8 +185,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Exact-head CI untuk panel preview SiteConfiguration masih wajib.
 
 
-### 9.151 — Gallery source/editor ownership clarity
+### 9.152 — Scope Gallery editor to canonical Page
 
-- Galeri publik hanya dikelola pada Page `/gallery`; fieldset GALLERY_IMAGE dan impor GalleryAlbum kini hanya muncul ketika Landing Page editor sedang mengedit slug `gallery`. Asosiasi lama pada HOME tetap dipertahankan oleh revision update, tetapi tidak lagi disajikan sebagai sumber untuk route /gallery.
-- Petunjuk Gallery source mengarahkan Admin ke Page /gallery yang tepat; album tetap source record nonpublik.
+- Kondisi render Gallery editor dipersempit secara eksplisit ke template HOME dengan slug `gallery`; halaman HOME utama tidak lagi menawarkan album yang tidak diproyeksikan ke route /gallery.
 - Exact-head CI masih wajib.
