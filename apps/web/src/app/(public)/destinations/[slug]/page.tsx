@@ -53,18 +53,25 @@ export default function DestinationDetailPage({ params }: DestinationDetailPageP
         ]);
         if (active && record) {
           const relatedPackages = packages
-            .filter((tripPackage) => tripPackage.destination.slug === record.slug)
-            .map((tripPackage) => ({
-              id: tripPackage.id,
-              name: tripPackage.name,
-              tripType: tripPackage.tripType,
-              experience: tripPackage.experience,
-              // Package A base price is not available in this mock package model yet.
-              // Do not derive the advertised starting price from a Meeting Point fee.
-              priceFrom: null,
-              description: tripPackage.description,
-              includes: tripPackage.inclusions,
-            }));
+            .filter((product) => product.destinations.some(destination => destination.slug === record.slug))
+            .map((product) => {
+              const experience = product.experienceCategories.find(category =>
+                category.slug === 'camping' || category.slug === 'one-day-trip',
+              );
+              if (!experience) return null;
+              return {
+                id: product.id,
+                name: product.title,
+                tripType: product.participationType === 'OPEN_TRIP' ? 'OPEN' as const : 'PRIVATE' as const,
+                experience: experience.slug === 'one-day-trip' ? 'ONE_DAY_TRIP' as const : 'CAMPING' as const,
+                priceFrom: product.currency === 'IDR' && product.startingPrice !== null
+                  ? Number(product.startingPrice)
+                  : null,
+                description: product.shortDescription ?? '',
+                includes: [],
+              };
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null);
           setDestination({ ...record, packages: relatedPackages });
         } else if (active) {
           setDestination(null);
