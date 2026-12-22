@@ -22,10 +22,17 @@ export class DestinationPublicService {
       WHERE d.status='ACTIVE'
         AND (${search}::text IS NULL OR d.slug ILIKE '%' || ${search} || '%'
           OR d.name ILIKE '%' || ${search} || '%' OR COALESCE(d.region,'') ILIKE '%' || ${search} || '%')
-        AND EXISTS (SELECT 1 FROM product_destinations pd
-          JOIN travel_products p ON p.id=pd.travel_product_id
-          JOIN travel_product_revisions r ON r.id=p.published_revision_id AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
-          WHERE pd.destination_id=d.id AND p.status='PUBLISHED' AND p.availability_status='ON')
+        AND EXISTS (
+          SELECT 1 FROM travel_products p
+          JOIN travel_product_revisions r ON r.id=p.published_revision_id
+            AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
+          CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
+              THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
+          ) AS published_destination
+          WHERE p.status='PUBLISHED' AND p.availability_status='ON'
+            AND published_destination->>'id'=d.id::text
+        )
         AND EXISTS (SELECT 1 FROM destination_media dm
           JOIN media_assets a ON a.id=dm.media_asset_id AND a.purpose='CATALOG_CONTENT'
           WHERE dm.destination_id=d.id AND dm.usage_role='COVER'
@@ -52,10 +59,17 @@ export class DestinationPublicService {
           AND v.source_object_version=a.storage_object_version AND v.source_checksum=a.checksum)
         AND EXISTS (SELECT 1 FROM media_asset_variants v WHERE v.media_asset_id=a.id AND v.profile='PUBLIC_DISPLAY'
           AND v.source_object_version=a.storage_object_version AND v.source_checksum=a.checksum)
-        AND EXISTS (SELECT 1 FROM product_destinations pd
-          JOIN travel_products p ON p.id=pd.travel_product_id
-          JOIN travel_product_revisions r ON r.id=p.published_revision_id AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
-          WHERE pd.destination_id=d.id AND p.status='PUBLISHED' AND p.availability_status='ON')
+        AND EXISTS (
+          SELECT 1 FROM travel_products p
+          JOIN travel_product_revisions r ON r.id=p.published_revision_id
+            AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
+          CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
+              THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
+          ) AS published_destination
+          WHERE p.status='PUBLISHED' AND p.availability_status='ON'
+            AND published_destination->>'id'=d.id::text
+        )
       ORDER BY d.name,d.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
     `;
     const items = await Promise.all(rows.map(row => this.project(row)));
@@ -78,9 +92,17 @@ export class DestinationPublicService {
           AND v.source_object_version=a.storage_object_version AND v.source_checksum=a.checksum)
         AND EXISTS (SELECT 1 FROM media_asset_variants v WHERE v.media_asset_id=a.id AND v.profile='PUBLIC_DISPLAY'
           AND v.source_object_version=a.storage_object_version AND v.source_checksum=a.checksum)
-        AND EXISTS (SELECT 1 FROM product_destinations pd JOIN travel_products p ON p.id=pd.travel_product_id
-          JOIN travel_product_revisions r ON r.id=p.published_revision_id AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
-          WHERE pd.destination_id=d.id AND p.status='PUBLISHED' AND p.availability_status='ON')
+        AND EXISTS (
+          SELECT 1 FROM travel_products p
+          JOIN travel_product_revisions r ON r.id=p.published_revision_id
+            AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
+          CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
+              THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
+          ) AS published_destination
+          WHERE p.status='PUBLISHED' AND p.availability_status='ON'
+            AND published_destination->>'id'=d.id::text
+        )
       LIMIT 1
     `;
     if (!rows[0]) throw new NotFoundException({ code: 'DESTINATION_NOT_FOUND' });
@@ -101,11 +123,14 @@ export class DestinationPublicService {
     }
     const products = await this.prisma.$queryRaw<ProductRow[]>`
       SELECT p.id,p.slug,p.participation_type,r.id AS revision_id,r.revision_number,r.content_snapshot
-      FROM product_destinations pd
-      JOIN travel_products p ON p.id=pd.travel_product_id
+      FROM travel_products p
       JOIN travel_product_revisions r ON r.id=p.published_revision_id
         AND r.travel_product_id=p.id AND r.publication_state='PUBLISHED'
-      WHERE pd.destination_id=${row.id}::uuid AND p.status='PUBLISHED' AND p.availability_status='ON'
+      WHERE p.status='PUBLISHED' AND p.availability_status='ON'
+        AND EXISTS (SELECT 1 FROM jsonb_array_elements(
+          CASE WHEN jsonb_typeof(r.content_snapshot->'destinations')='array'
+            THEN r.content_snapshot->'destinations' ELSE '[]'::jsonb END
+        ) AS published_destination WHERE published_destination->>'id'=${row.id}::text)
       ORDER BY p.slug,p.id
     `;
     const relatedProducts = products.map(product => {

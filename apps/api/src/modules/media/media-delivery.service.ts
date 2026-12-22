@@ -189,11 +189,15 @@ export class MediaDeliveryService implements OnModuleDestroy {
           AND display.profile='PUBLIC_DISPLAY' AND display.source_object_version=asset.storage_object_version
           AND display.source_checksum=asset.checksum)
         AND EXISTS (
-          SELECT 1 FROM product_destinations pd
-          JOIN travel_products product ON product.id=pd.travel_product_id
+          SELECT 1 FROM travel_products product
           JOIN travel_product_revisions revision ON revision.id=product.published_revision_id
             AND revision.travel_product_id=product.id AND revision.publication_state='PUBLISHED'
-          WHERE pd.destination_id=owner.id AND product.status='PUBLISHED' AND product.availability_status='ON'
+          CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(revision.content_snapshot->'destinations')='array'
+              THEN revision.content_snapshot->'destinations' ELSE '[]'::jsonb END
+          ) AS published_destination
+          WHERE product.status='PUBLISHED' AND product.availability_status='ON'
+            AND published_destination->>'id'=owner.id::text
         )
       LIMIT 1
     `;
@@ -316,12 +320,15 @@ export class MediaDeliveryService implements OnModuleDestroy {
               JOIN destinations owner ON owner.id = association.destination_id AND owner.status = 'ACTIVE'
               WHERE association.media_asset_id = asset.id AND association.media_purpose = 'CATALOG_CONTENT'
                 AND EXISTS (
-                  SELECT 1 FROM product_destinations pd
-                  JOIN travel_products product ON product.id = pd.travel_product_id
+                  SELECT 1 FROM travel_products product
                   JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
                     AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
-                  WHERE pd.destination_id = owner.id AND product.status = 'PUBLISHED'
-                    AND product.availability_status = 'ON'
+                  CROSS JOIN LATERAL jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(revision.content_snapshot->'destinations')='array'
+                      THEN revision.content_snapshot->'destinations' ELSE '[]'::jsonb END
+                  ) AS published_destination
+                  WHERE product.status = 'PUBLISHED' AND product.availability_status = 'ON'
+                    AND published_destination->>'id' = owner.id::text
                 )
             )
           ))
