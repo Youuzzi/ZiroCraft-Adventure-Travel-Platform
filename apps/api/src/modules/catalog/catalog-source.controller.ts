@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -8,7 +8,7 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CatalogSourceService } from './catalog-source.service.js';
-import { CreateDestinationDto, CreateExperienceCategoryDto, UpdateDestinationDto, UpdateExperienceCategoryDto } from './dto/catalog-source.dto.js';
+import { CreateDestinationDto, CreateExperienceCategoryDto, SetDestinationCoverDto, UpdateDestinationDto, UpdateExperienceCategoryDto } from './dto/catalog-source.dto.js';
 
 @Controller('admin/catalog')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
@@ -43,6 +43,27 @@ export class CatalogSourceController {
   @RequirePermissions('catalog.destination.manage')
   async updateDestination(@Param('destinationId', ParseUUIDPipe) id: string, @Body() body: UpdateDestinationDto, @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
     const data = await this.catalog.updateDestination(id, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+
+  @Put('destinations/:destinationId/cover')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.destination.manage')
+  async setDestinationCover(@Param('destinationId', ParseUUIDPipe) id: string, @Body() body: SetDestinationCoverDto,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.catalog.setDestinationCover(id, body, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Delete('destinations/:destinationId/cover')
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.destination.manage')
+  async removeDestinationCover(@Param('destinationId', ParseUUIDPipe) id: string, @Query('expectedUpdatedAt') expectedUpdatedAt: string,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.catalog.removeDestinationCover(id, expectedUpdatedAt, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
