@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Plus, RefreshCw, Save, X } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/features/identity/auth-gate';
+import { CatalogItineraryManagementView } from '@/modules/catalog/catalog-itinerary-management-view';
 
 type Product = { id: string; slug: string; participationType: 'OPEN_TRIP' | 'PRIVATE_TRIP'; status: string };
 type PricePackage = {
@@ -374,6 +375,7 @@ export function CatalogPricingManagementView() {
                     <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : editingTierId ? 'Simpan perubahan tier' : 'Tambah tier'}</button>{editingTierId ? <button type="button" disabled={saving} onClick={resetTierForm} className="min-h-10 border border-slate-300 px-4 text-sm">Batal ubah</button> : null}</div>
                   </form> : null}
                 </section>
+                <CatalogItineraryManagementView productId={productId} packageId={selectedPackage.id} packageCode={selectedPackage.code} />
               </>
             ) : <p className="border border-slate-200 bg-white p-5 text-sm text-ink-secondary">Pilih paket untuk mengelola harga.</p>}
           </section>

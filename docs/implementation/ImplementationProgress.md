@@ -245,3 +245,18 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Penelusuran migration 20261220120000_catalog_tier_checkout_eligibility membuktikan trigger AFTER INSERT price_packages_create_default_tier sudah membuat tier awal dalam transaksi database yang sama. Insert manual service adalah duplikasi dan telah dihapus; unit test dikembalikan ke jumlah operasi asli. Tidak ada perubahan schema/migration.
 - Form frontend membuat tier awal melalui field paket yang diteruskan ke backend; default batas atas dikosongkan (tanpa batas) dan pilihan kode A/B/C dibatasi maksimal tiga paket per Trip.
 - Exact-head CI setelah koreksi wajib diperiksa. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.160 — CI Pricing workspace dan koreksi trigger tier awal
+
+- CI #4379 (run ID 51098748439) pada exact commit e8369a2de6de637968fb1a1da12e8653e3fcb17a SUCCESS; seluruh pipeline termasuk PostgreSQL 18.7, lint, build, typecheck, dan test lulus.
+- Trigger database price_packages_create_default_tier pada migration 20261220120000 menjadi satu-satunya pembuat tier awal. Service tidak menambahkan tier manual. Form frontend menggunakan batas peserta atas kosong sebagai default (tanpa batas) dan membatasi paket ke kode A/B/C.
+- Workspace Admin Pricing telah tersedia pada mode API untuk create/update paket dan tier peserta. Tahap selanjutnya menyatukan pengelolaan Itinerary per paket pada workspace yang sama.
+
+
+### 9.161 — Editor Itinerary Admin per PricePackage
+
+- Ditambahkan editor Itinerary pada workspace Paket & Harga untuk package yang dipilih. Admin dengan izin catalog.itinerary.read/manage dapat membuat dan memperbarui variant itinerary, mengatur durasi, judul/uraian setiap hari, serta waktu, aktivitas, dan keterangan tiap item. Jumlah hari dan urutan dayNumber diselaraskan dengan durasi; backend tetap memvalidasi sequence, ownership product/package, optimistic concurrency, audit, dan refresh Draft revision.
+- Itinerary dapat dinonaktifkan dengan alasan; backend menolak deactivation bila variant sudah direferensikan Departure. UI hanya menampilkan variant aktif untuk operasional.
+- Tidak ada kalkulasi harga atau penyimpanan lokal. Perubahan hanya mengubah Draft revision dan tidak otomatis publish.
+- Exact-head CI setelah perubahan ini wajib diperiksa.
