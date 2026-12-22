@@ -488,6 +488,7 @@ model MediaAsset {
 
   rel_uploaded_by_user_id User? @relation("R_media_assets_uploaded_by_user_id", fields: [uploaded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
   rel_gallery_items_media_asset_id GalleryItem[] @relation("R_gallery_items_media_asset_id")
+  rel_destination_media_media_asset_id DestinationMedia[] @relation("R_destination_media_media_asset_id")
   rel_product_media_media_asset_id ProductMedia[] @relation("R_product_media_media_asset_id")
   rel_page_revision_media_media_asset_id PageRevisionMedia[] @relation("R_page_revision_media_media_asset_id")
   rel_team_member_profile_revision_media_media_asset_id TeamMemberProfileRevisionMedia[] @relation("R_team_member_profile_revision_media_media_asset_id")
@@ -572,6 +573,7 @@ model Destination {
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   rel_product_destinations_destination_id ProductDestination[] @relation("R_product_destinations_destination_id")
+  rel_destination_media_destination_id DestinationMedia[] @relation("R_destination_media_destination_id")
   @@map("destinations")
 }
 
@@ -2494,4 +2496,24 @@ model PasswordResetToken {
   @@index([user_id, created_at])
   @@index([expires_at])
   @@map("password_reset_tokens")
+}
+
+
+model DestinationMedia {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  destination_id String @db.Uuid
+  media_asset_id String @db.Uuid
+  media_purpose String @default("CATALOG_CONTENT") @db.VarChar(32)
+  usage_role String @default("COVER") @db.VarChar(24)
+  alt_text String? @db.VarChar(500)
+  caption String? @db.VarChar(500)
+  sort_order Int @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_destination_id Destination @relation("R_destination_media_destination_id", fields: [destination_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_media_asset_id MediaAsset @relation("R_destination_media_media_asset_id", fields: [media_asset_id, media_purpose], references: [id, purpose], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([destination_id, usage_role])
+  @@unique([destination_id, media_asset_id, usage_role])
+  @@index([media_asset_id])
+  @@map("destination_media")
 }
