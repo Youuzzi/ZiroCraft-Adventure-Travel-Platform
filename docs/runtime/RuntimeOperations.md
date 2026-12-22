@@ -2014,3 +2014,9 @@ Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya me
 - Perubahan availability tidak boleh menunggu cache CDN atau client-side filter. Public API memakai no-store atau invalidasi cache sinkron sebelum respons sukses; draft/published revision dan Booking existing tidak disentuh.
 - ON tidak pernah otomatis mem-publish draft; tidak ada scheduler otomatis yang mengubah OFF menjadi ON.
 
+
+### Destination cover media
+
+- Destination cover memakai purpose CATALOG_CONTENT dan typed association DestinationMedia; bukan PageRevisionMedia atau TravelProductRevisionMedia.
+- Public delivery hanya diizinkan untuk Destination ACTIVE dengan minimal satu TravelProduct PUBLISHED + ON dan published revision valid. Media harus PUBLIC+CLEAN, varian cocok dengan checksum/object version, dan seluruh deletion latch kosong.
+- Penggantian/penghapusan cover mengunci Destination sebelum MediaAsset, memvalidasi ulang purpose/visibility/scan/variants/latches, dan tidak menghapus binary asset. Public media object resolution mengulang pemeriksaan relasi aktif.

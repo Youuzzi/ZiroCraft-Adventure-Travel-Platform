@@ -309,3 +309,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - D5 §4.4 memperjelas aturan visibilitas dan proyeksi Destination publik tanpa menambah field database/DTO yang belum diverifikasi. Detail field-level DTO/media masih harus dicocokkan dengan runtime saat implementasi.
 - Tidak ada perubahan D2/D3/D4/D6/D8/D9/D10 karena audit belum menemukan kebutuhan perubahan kontrak domain/schema/arsitektur/keamanan/runtime/testing. D3 tetap cukup untuk pemisahan domain Destination dan TravelProduct.
 - Perubahan ini hanya memperbarui kontrak produk, API, dan frontend; belum mengimplementasikan UI/endpoint Destination publik. PR #177 tetap OPEN/DRAFT dan `main` tidak berubah. Implementasi berikutnya wajib mengaudit Destination runtime/media/DTO, lalu menghubungkan backend dan frontend serta menguji visibility, filter, not-found, dan error handling.
+
+### 9.167 — Destination cover media dan integrasi public catalog
+
+- Menambahkan model DestinationMedia dan migration 20261223100000_destination_cover_media: tepat satu COVER per Destination, composite FK ke MediaAsset purpose CATALOG_CONTENT, tanpa cascade/delete binary.
+- Menambahkan Admin API set/remove cover dengan catalog.destination.manage, CSRF, optimistic concurrency, validasi asset PUBLIC+CLEAN + dua public variants + deletion latches, row locking Destination → MediaAsset, serta AuditEvent.
+- Menambahkan public Destination list/detail. Hanya Destination ACTIVE dengan cover valid dan minimal satu TravelProduct PUBLISHED + ON dengan published revision valid yang diekspos. Produk terkait berasal dari ProductDestination dan published snapshot.
+- Menambahkan public media resolution untuk Destination dan allowlist public object resolver; resolver memvalidasi relasi Destination ACTIVE dan keberadaan produk publik yang tersedia, tanpa mengekspos storage key.
+- Menghubungkan frontend public repository, katalog, kartu, dan detail Destination ke API. Detail menampilkan tempat, cover, dan produk terkait; harga/paket rinci tetap diarahkan ke halaman TravelProduct.
+- Frontend Admin Destination belum memiliki pemilih/upload cover terintegrasi; endpoint Admin cover tersedia, tetapi UI media selection/upload masih harus dilengkapi sebelum acceptance Admin end-to-end.
+- D3/D4/D5/D7/D9/D10 diperbarui; D1 telah menetapkan alur UX dan D8 permission catalog.destination.manage sudah ada. D2/D6/D8 tidak perlu perubahan tambahan.
+- CI exact-head dan test runtime belum diverifikasi pada commit ini. PR #177 tetap OPEN/DRAFT; main tidak berubah.

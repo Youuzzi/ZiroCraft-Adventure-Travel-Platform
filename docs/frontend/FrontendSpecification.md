@@ -490,7 +490,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 |---|---|---|
 | / | Beranda | Published HOME CMS, Destination publik, shortcut kategori/pengalaman, dan media Momen Petualangan |
 | /destinations | Daftar destinasi | Katalog destinasi |
-| /destination/:slug | Detail destinasi | Destinasi dan perjalanan terkait |
+| /destinations/:slug | Detail destinasi | Destination aktif, cover media publik, dan TravelProduct published + ON terkait |
 | /trips | Katalog perjalanan | Produk, kategori, jadwal, filter |
 | /trip/:slug | Detail perjalanan | Produk, paket, harga, jadwal, fasilitas |
 | /trip/open-trip | Eksplorasi Open Trip | Katalog yang difilter berdasarkan participationType=OPEN_TRIP; menampilkan Destination dan TravelProduct terkait |
@@ -517,11 +517,11 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 
 Beranda menampilkan section dalam urutan: Hero, Destinasi Pilihan, Pilih Petualanganmu, Momen Petualangan, alasan memilih NUN ADVENTURE, lalu CTA/Footer. Tidak ada section Trip Pilihan/produk unggulan yang mengulang fungsi Destinasi dan shortcut kategori.
 
-- **Destinasi Pilihan:** beberapa kartu Destination berisi foto/media publik dan deskripsi ringkas; tautan Lihat Semua membuka `/destinations`. Klik kartu membuka `/destination/:slug`, bukan langsung ke halaman filter produk. Detail Destination menjelaskan tempat dan menampilkan TravelProduct terkait yang publik.
+- **Destinasi Pilihan:** beberapa kartu Destination berisi foto/media publik dan deskripsi ringkas; tautan Lihat Semua membuka `/destinations`. Klik kartu membuka `/destinations/:slug`, bukan langsung ke halaman filter produk. Detail Destination menjelaskan tempat dan menampilkan TravelProduct terkait yang publik.
 - **Pilih Petualanganmu:** shortcut non-wajib untuk Open Trip, Private Trip, Camping, dan One Day Trip (serta kategori yang benar-benar aktif). Open Trip/Private Trip memfilter berdasarkan `participationType`; Camping/One Day Trip memfilter berdasarkan `experienceCategories`. Shortcut membuka halaman eksplorasi yang menampilkan Destination dan TravelProduct yang sesuai, bukan menggabungkan dua dimensi tersebut menjadi satu enum.
 - **Momen Petualangan:** satu section editorial berisi foto/dokumentasi perjalanan dan peserta. Sumber media adalah asosiasi Gallery/Page CMS yang telah dipublikasikan; tidak ada sumber media baru atau endpoint Gallery publik mandiri.
 - Destination adalah halaman pengenalan tempat; TravelProduct adalah penawaran perjalanan. Detail harga, paket A/B/C, tier, fasilitas, itinerary, Meeting Point, Add-ons, persyaratan, dan keselamatan ditampilkan pada detail TravelProduct dari published revision.
-- Destination yang ditampilkan publik harus aktif dan memiliki minimal satu TravelProduct published + ON. Produk OFF/draft/unpublished tidak boleh muncul pada kartu, hasil filter, detail Destination, atau tautan publik.
+- Destination yang ditampilkan publik harus aktif, memiliki cover CATALOG_CONTENT PUBLIC+CLEAN dan minimal satu TravelProduct published + ON. Produk OFF/draft/unpublished tidak boleh muncul pada kartu, hasil filter, detail Destination, atau tautan publik. Cover dikelola melalui DestinationMedia dan Media Library; bukan dari foto TravelProduct.
 - Kerangka ini mengunci struktur informasi dan perilaku navigasi, bukan styling final. Grid, jumlah kartu, rasio foto, ukuran, spacing, typography, animasi, dan breakpoint ditentukan frontend mengikuti arah Premium Adventure Editorial dan aksesibilitas.
 - Referensi Tiga Dewa digunakan untuk mempelajari kesederhanaan, hierarki informasi, dan pola eksplorasi. Jangan menyalin ekspresi desain secara identik, logo, merek, copywriting, foto, ilustrasi, aset, atau elemen khas milik referensi; NUN memakai konten dan identitas visual sendiri.
 

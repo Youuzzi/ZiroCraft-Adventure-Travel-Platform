@@ -1884,3 +1884,12 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 - **No public CMS badge:** tidak ada teks/badge ON/OFF, status CMS, alasan internal, atau histori internal pada website peserta.
 - **Permission and step-up:** Admin tanpa catalog.product.availability.manage ditolak; Admin dengan grant dapat mengubah status; reason wajib; CSRF, step-up 300 detik, Idempotency-Key, dan AuditEvent atomik diuji.
 
+
+### Destination public projection acceptance
+
+- Destination INACTIVE tidak muncul pada list/detail publik.
+- Destination ACTIVE tanpa produk publik (tidak ada produk, hanya DRAFT/unpublished, atau hanya OFF) tidak muncul.
+- Destination tanpa cover, cover non-CATALOG_CONTENT, non-PUBLIC, scan non-CLEAN, public-delivery-blocked, deletion-reserved/started/deleted, atau variant tidak cocok tidak muncul dan media object tidak dapat di-resolve.
+- Hanya produk PUBLISHED dengan published revision valid dan availability ON muncul pada detail Destination.
+- Penggantian/penghapusan cover menggunakan expectedUpdatedAt; stale update ditolak, audit tercatat, MediaAsset/storage object tidak dihapus.
+- Public list/detail tervalidasi, pagination/filter tervalidasi, 404 untuk slug yang tidak memenuhi syarat, dan error delivery non-404 tidak disamarkan sebagai data kosong.
