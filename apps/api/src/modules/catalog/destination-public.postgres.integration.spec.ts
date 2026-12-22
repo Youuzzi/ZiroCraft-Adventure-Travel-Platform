@@ -118,11 +118,12 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
       for (const fixture of fixtures) {
         await tx.$executeRaw`
           INSERT INTO travel_products (
-            id, slug, participation_type, status, availability_status,
+            id, slug, participation_type, status, availability_status, availability_reason,
             current_draft_revision_id, published_revision_id
           ) VALUES (
             ${fixture.id}::uuid, ${fixture.slug}, 'OPEN_TRIP',
             ${fixture.status}, ${fixture.availability},
+            CASE WHEN ${fixture.availability} = 'OFF' THEN 'Temporarily unavailable for integration coverage' ELSE NULL END,
             CASE WHEN ${fixture.publication} = 'DRAFT' THEN ${fixture.revisionId}::uuid ELSE NULL END,
             CASE WHEN ${fixture.publication} = 'PUBLISHED' THEN ${fixture.revisionId}::uuid ELSE NULL END
           )

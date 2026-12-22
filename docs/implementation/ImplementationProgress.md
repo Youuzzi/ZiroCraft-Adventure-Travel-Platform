@@ -386,3 +386,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Fixture kini mengisi `current_draft_revision_id` atau `published_revision_id` sejak INSERT, berdasarkan state revision, lalu membuat revision yang dirujuk dalam transaksi fixture. `session_replication_role = replica` yang sudah digunakan fixture menonaktifkan FK trigger selama seed/cleanup, sedangkan CHECK constraint tetap aktif; ini mempertahankan invariant data tanpa melemahkan schema.
 - Pengisian pointer terpisah setelah revision INSERT dihapus karena row TravelProduct harus valid sejak INSERT. Tidak ada perubahan runtime service atau database schema.
 - Menunggu verifikasi exact-head CI baru.
+
+
+### 9.177 — Penuhi alasan wajib pada fixture TravelProduct OFF
+
+- CI run 51146667141 pada PR merge HEAD yang memuat exact branch HEAD `40691e283cabe8a2df4a51027ee65d0c37dceeb0` berhasil melewati Prisma validation/migration, seluruh PostgreSQL schema/behavior assertions, lint, API/web build, runtime checks, dan typecheck; gagal pada PostgreSQL integration test Destination.
+- Penyebab terkonfirmasi dari migration `20261222140000_trip_availability`: constraint `travel_products_availability_reason_ck` mewajibkan `availability_reason` tidak NULL dan minimal 8 karakter saat `availability_status = 'OFF'`. Fixture produk OFF sebelumnya hanya mengisi status ON/OFF tanpa alasan.
+- Fixture kini memasok alasan nonkosong yang memenuhi batas hanya untuk produk OFF; produk ON tetap menyimpan NULL. Tidak ada perubahan schema, aturan runtime, atau perilaku produk.
+- Perlu exact-head CI berikutnya untuk memastikan integration test dan seluruh suite lulus. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
