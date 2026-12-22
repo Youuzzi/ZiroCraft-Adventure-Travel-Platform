@@ -23,6 +23,7 @@ type PageRevision = {
     intro?: string;
     lastUpdated?: string;
     sections?: PolicySection[];
+    teamSummary?: { totalMembers?: number; totalTrips?: number; averageRating?: number };
   };
   mediaSlots: Record<string, string>;
   seo?: Record<string, unknown>;
@@ -37,6 +38,7 @@ type CmsPage = {
   draft: PageRevision | null;
   published: PageRevision | null;
 };
+type PagePreviewData = { revisionId: string; slug: string; templateKey: string; content: Record<string, unknown> };
 type PageSummary = {
   id: string;
   slug: string;
@@ -109,6 +111,7 @@ const pageNames: Record<string, string> = {
   refund: 'Kebijakan Refund',
   terms: 'Syarat & Ketentuan',
   privacy: 'Kebijakan Privasi',
+  team: 'Direktori Tim',
 };
 
 const fieldClass = 'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-forest focus-visible:ring-2 focus-visible:ring-forest/20 disabled:bg-slate-100';
@@ -144,6 +147,9 @@ export function CmsContentEditor() {
   const [intro, setIntro] = useState('');
   const [lastUpdated, setLastUpdated] = useState('');
   const [sections, setSections] = useState<PolicySection[]>([]);
+  const [teamSummary, setTeamSummary] = useState({ totalMembers: '', totalTrips: '', averageRating: '' });
+  const [pagePreview, setPagePreview] = useState<PagePreviewData | null>(null);
+  const [pagePreviewRevisionId, setPagePreviewRevisionId] = useState<string | null>(null);
   const [tab, setTab] = useState<'pages' | 'faq' | 'site'>('pages');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -207,7 +213,7 @@ export function CmsContentEditor() {
 
   const loadPage = useCallback(async (slug: string) => {
     const summary = pages.find((item) => item.slug === slug);
-    if (!summary) return;
+    if (!summary) { setPage(null); return; }
     try {
       const result = await apiRequest<Envelope<CmsPage>>(`/admin/cms/pages/${summary.id}`);
       const current = result.data;
@@ -217,6 +223,14 @@ export function CmsContentEditor() {
       setIntro(revision?.content.intro ?? '');
       setLastUpdated(revision?.content.lastUpdated ?? '');
       setSections(revision?.content.sections ?? []);
+      const summary = revision?.content.teamSummary;
+      setTeamSummary({
+        totalMembers: typeof summary?.totalMembers === 'number' ? String(summary.totalMembers) : '',
+        totalTrips: typeof summary?.totalTrips === 'number' ? String(summary.totalTrips) : '',
+        averageRating: typeof summary?.averageRating === 'number' ? String(summary.averageRating) : '',
+      });
+      setPagePreview(null);
+      setPagePreviewRevisionId(null);
     } catch (error) {
       setMessage(errorMessage(error));
     }
@@ -253,6 +267,41 @@ export function CmsContentEditor() {
     }
   }
 
+  async function createTeamDirectoryPage() {
+    if (pages.some(item => item.slug === 'team')) {
+      setSelectedSlug('team');
+      return;
+    }
+    setSaving(true);
+    setMessage('');
+    try {
+      await apiRequest<Envelope<{ pageId: string }>>('/admin/cms/pages', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({
+          slug: 'team',
+          templateKey: 'TEAM_DIRECTORY',
+          contentSnapshot: {
+            schemaVersion: 1,
+            templateVersion: 1,
+            mediaSlots: {},
+            content: {
+              title: 'Kenali tim NUN ADVENTURE',
+              intro: 'Kenali para pemandu dan anggota tim yang mendampingi perjalanan bersama NUN ADVENTURE.',
+            },
+          },
+        }),
+      });
+      setSelectedSlug('team');
+      await loadAll();
+      setMessage('Halaman Direktori Tim dibuat sebagai draft. Lengkapi konten, preview, lalu publikasikan secara eksplisit.');
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function updateSection(index: number, field: keyof PolicySection, value: string) {
     setSections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item));
   }
@@ -265,15 +314,40 @@ export function CmsContentEditor() {
     setSaving(true);
     setMessage('');
     try {
+      let pageContent: Record<string, unknown>;
+      if (page.templateKey === 'POLICY') {
+        pageContent = {
+          title: title.trim(), intro: intro.trim(), lastUpdated: lastUpdated.trim(),
+          sections: sections.map((item) => ({ heading: item.heading.trim(), body: item.body.trim() })),
+        };
+      } else if (page.templateKey === 'TEAM_DIRECTORY') {
+        const totalMembers = teamSummary.totalMembers.trim() ? Number(teamSummary.totalMembers) : undefined;
+        const totalTrips = teamSummary.totalTrips.trim() ? Number(teamSummary.totalTrips) : undefined;
+        const averageRating = teamSummary.averageRating.trim() ? Number(teamSummary.averageRating) : undefined;
+        if (totalMembers !== undefined && (!Number.isSafeInteger(totalMembers) || totalMembers < 0)
+          || totalTrips !== undefined && (!Number.isSafeInteger(totalTrips) || totalTrips < 0)
+          || averageRating !== undefined && (!Number.isFinite(averageRating) || averageRating < 0 || averageRating > 5)) {
+          setMessage('Ringkasan tim harus berupa jumlah bilangan bulat non-negatif dan rating 0–5.');
+          return;
+        }
+        const summary = {
+          ...(totalMembers !== undefined ? { totalMembers } : {}),
+          ...(totalTrips !== undefined ? { totalTrips } : {}),
+          ...(averageRating !== undefined ? { averageRating } : {}),
+        };
+        pageContent = { title: title.trim(), intro: intro.trim(), ...(Object.keys(summary).length ? { teamSummary: summary } : {}) };
+      } else {
+        pageContent = { title: title.trim(), intro: intro.trim() };
+      }
       const contentSnapshot = {
         schemaVersion: source.schemaVersion,
         templateVersion: source.templateVersion,
-        mediaSlots: source.mediaSlots,
+        mediaSlots: page.templateKey === 'TEAM_DIRECTORY' ? {} : source.mediaSlots,
         ...(source.seo ? { seo: source.seo } : {}),
-        content: page.templateKey === 'POLICY'
-          ? { title: title.trim(), intro: intro.trim(), lastUpdated: lastUpdated.trim(), sections: sections.map((item) => ({ heading: item.heading.trim(), body: item.body.trim() })) }
-          : { title: title.trim(), intro: intro.trim() },
+        content: pageContent,
       };
+      setPagePreview(null);
+      setPagePreviewRevisionId(null);
       const result = await apiRequest<Envelope<{ revisionId: string; revisionNumber: number }>>(`/admin/cms/pages/${page.pageId}/draft`, {
         method: 'PUT',
         body: JSON.stringify({ expectedRevisionId: page.currentDraftRevisionId ?? page.publishedRevisionId, contentSnapshot }),
@@ -288,6 +362,30 @@ export function CmsContentEditor() {
     }
   }
 
+  async function previewPage() {
+    if (!page?.draft || !page.currentDraftRevisionId) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const result = await apiRequest<Envelope<PagePreviewData>>('/admin/cms/pages/' + page.pageId + '/preview', {
+        method: 'POST',
+        body: JSON.stringify({ revisionId: page.currentDraftRevisionId }),
+      });
+      if (result.data.revisionId !== page.currentDraftRevisionId) {
+        throw new Error('Revision preview tidak cocok dengan draft aktif. Muat ulang halaman.');
+      }
+      setPagePreview(result.data);
+      setPagePreviewRevisionId(result.data.revisionId);
+      setMessage('Preview halaman berhasil dimuat dari snapshot backend.');
+    } catch (error) {
+      setPagePreview(null);
+      setPagePreviewRevisionId(null);
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function requireStepUp() {
     if (!mfaCode.trim()) throw new Error('Masukkan kode authenticator untuk melanjutkan tindakan ini.');
     await verifyStepUp(mfaCode.trim());
@@ -295,7 +393,7 @@ export function CmsContentEditor() {
   }
 
   async function publishPage() {
-    if (!page?.draft || !page.currentDraftRevisionId) return;
+    if (!page?.draft || !page.currentDraftRevisionId || pagePreviewRevisionId !== page.currentDraftRevisionId) return;
     setSaving(true);
     setMessage('');
     try {
@@ -489,7 +587,7 @@ export function CmsContentEditor() {
       </header>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
-        <button type="button" onClick={() => setTab('pages')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'pages' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>Halaman kebijakan</button>
+        <button type="button" onClick={() => setTab('pages')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'pages' ? 'border-forest text-forest' : 'border-transparent text-slate-500'}`}>Halaman CMS</button>
         <button type="button" disabled={!siteConfigurationReady} onClick={() => setTab('faq')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'faq' ? 'border-forest text-forest' : 'border-transparent text-slate-500'} disabled:cursor-not-allowed disabled:opacity-40`}>FAQ</button>
         <button type="button" disabled={!siteConfigurationReady} onClick={() => setTab('site')} className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === 'site' ? 'border-forest text-forest' : 'border-transparent text-slate-500'} disabled:cursor-not-allowed disabled:opacity-40`}>Identitas & SEO</button>
       </div>
@@ -554,10 +652,13 @@ export function CmsContentEditor() {
         </form>
       ) : tab === 'pages' || !siteConfigurationReady ? (
         <div className="space-y-5">
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(pageNames).map(([slug, name]) => (
-              <button key={slug} type="button" onClick={() => setSelectedSlug(slug)} className={`border px-3 py-2 text-sm ${selectedSlug === slug ? 'border-forest bg-forest text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{name}</button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(pageNames).filter(([slug]) => pages.some(item => item.slug === slug)).map(([slug, name]) => (
+                <button key={slug} type="button" onClick={() => setSelectedSlug(slug)} className={`border px-3 py-2 text-sm ${selectedSlug === slug ? 'border-forest bg-forest text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{name}</button>
+              ))}
+            </div>
+            {!pages.some(item => item.slug === 'team') ? <Button type="button" variant="secondary" disabled={saving} onClick={() => void createTeamDirectoryPage()}>Buat halaman Direktori Tim</Button> : null}
           </div>
           {page ? (
             <>
@@ -565,9 +666,16 @@ export function CmsContentEditor() {
                 <div><h2 className="font-editorial text-2xl text-ink">{pageNames[page.slug] ?? page.slug}</h2><p className="mt-1 text-xs text-slate-500">/{page.slug} · Status: {page.status}</p></div>
                 <span className="text-xs text-slate-500">{page.draft ? 'Draft tersedia' : page.published ? 'Menggunakan revisi publikasi' : 'Belum ada revisi'}</span>
               </div>
-              <form onSubmit={savePage} className="space-y-5">
+              <form onSubmit={savePage} onChange={() => { setPagePreview(null); setPagePreviewRevisionId(null); }} className="space-y-5">
                 <label className={labelClass}>Judul halaman<input className={fieldClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-                <label className={labelClass}>Pengantar<textarea className={fieldClass} rows={3} maxLength={5000} value={intro} onChange={(event) => setIntro(event.target.value)} /></label>
+                <label className={labelClass}>Pengantar<textarea className={fieldClass} rows={3} maxLength={page.templateKey === 'TEAM_DIRECTORY' ? 10000 : 5000} value={intro} onChange={(event) => setIntro(event.target.value)} /></label>
+                {page.templateKey === 'TEAM_DIRECTORY' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-3">
+                  <legend className="px-1 text-sm font-semibold text-slate-900">Ringkasan tim (opsional, data editorial)</legend>
+                  <label className={labelClass}>Total anggota<input className={fieldClass} type="number" min={0} step={1} value={teamSummary.totalMembers} onChange={event => setTeamSummary(current => ({ ...current, totalMembers: event.target.value }))} /></label>
+                  <label className={labelClass}>Total perjalanan<input className={fieldClass} type="number" min={0} step={1} value={teamSummary.totalTrips} onChange={event => setTeamSummary(current => ({ ...current, totalTrips: event.target.value }))} /></label>
+                  <label className={labelClass}>Rating rata-rata (0–5)<input className={fieldClass} type="number" min={0} max={5} step={0.01} value={teamSummary.averageRating} onChange={event => setTeamSummary(current => ({ ...current, averageRating: event.target.value }))} /></label>
+                  <p className="text-xs leading-5 text-slate-500 sm:col-span-3">Ringkasan tidak dihitung otomatis dari transaksi; Owner/Admin mengisi angka editorial yang sudah ditinjau.</p>
+                </fieldset> : null}
                 {page.templateKey === 'POLICY' ? (
                   <>
                     <label className={labelClass}>Tanggal pembaruan<input className={fieldClass} required maxLength={80} value={lastUpdated} onChange={(event) => setLastUpdated(event.target.value)} /></label>
@@ -585,11 +693,19 @@ export function CmsContentEditor() {
                 ) : null}
                 <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
                   <Button type="submit" disabled={saving || !page.currentDraftRevisionId && !page.publishedRevisionId}>{saving ? 'Menyimpan…' : 'Simpan draft'}</Button>
-                  {page.draft ? <Button type="button" disabled={saving || hasUnresolvedPlaceholders} onClick={() => void publishPage()}>Publikasikan</Button> : null}
+                  {page.draft ? <Button type="button" variant="secondary" disabled={saving} onClick={() => void previewPage()}>Preview & validasi</Button> : null}
+                  {page.draft ? <Button type="button" disabled={saving || hasUnresolvedPlaceholders || pagePreviewRevisionId !== page.currentDraftRevisionId} onClick={() => void publishPage()}>Publikasikan</Button> : null}
                   {page.publishedRevisionId ? <Button type="button" variant="secondary" disabled={saving} onClick={() => void unpublishPage()}>Tarik publikasi</Button> : null}
                 </div>
-                {page.draft ? <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan verifikasi MFA terbaru. {hasUnresolvedPlaceholders ? 'Ganti placeholder tanggal atau kontak sebelum menerbitkan kebijakan.' : ''}</p> : null}
+                {page.draft ? <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan preview revision terbaru dan verifikasi MFA. {hasUnresolvedPlaceholders ? 'Ganti placeholder tanggal atau kontak sebelum menerbitkan kebijakan.' : ''}</p> : null}
               </form>
+              {pagePreview && pagePreviewRevisionId === pagePreview.revisionId ? <section className="space-y-4 border border-slate-300 bg-white p-5" aria-label="Preview halaman CMS">
+                <div className="border-b border-slate-200 pb-4"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">Preview draft · belum publik</p><h3 className="mt-2 font-editorial text-3xl text-ink">{String(pagePreview.content.title ?? '')}</h3><p className="mt-2 text-xs text-slate-500">/{pagePreview.slug} · {pagePreview.templateKey}</p></div>
+                {pagePreview.content.intro ? <p className="max-w-3xl whitespace-pre-wrap text-sm leading-7 text-ink-secondary">{String(pagePreview.content.intro)}</p> : null}
+                {pagePreview.templateKey === 'POLICY' && Array.isArray(pagePreview.content.sections) ? <div className="space-y-5">{(pagePreview.content.sections as PolicySection[]).map((item, index) => <article key={index} className="max-w-3xl"><h4 className="font-semibold text-ink">{item.heading}</h4><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-ink-secondary">{item.body}</p></article>)}</div> : null}
+                {pagePreview.templateKey === 'TEAM_DIRECTORY' && pagePreview.content.teamSummary ? <div className="grid gap-3 sm:grid-cols-3">{Object.entries(pagePreview.content.teamSummary as Record<string, number>).map(([key, value]) => <div key={key} className="border border-slate-200 p-3"><p className="text-[10px] uppercase tracking-wide text-forest">{key}</p><p className="mt-1 text-xl font-semibold text-ink">{value}</p></div>)}</div> : null}
+                <p className="border-t border-slate-200 pt-3 text-xs text-slate-500">Snapshot yang dikembalikan backend. Preview tidak memublikasikan perubahan.</p>
+              </section> : null}
             </>
           ) : <p className="text-sm text-slate-600">Halaman belum diprovisikan. Jalankan provisioning CMS terlebih dahulu.</p>}
         </div>

@@ -99,3 +99,12 @@
 - Re-inspeksi controller `TeamMemberProfileAdminController.list` menunjukkan endpoint membungkus `result.items` sebagai `data[]` dan metadata `meta.totalItems/totalPages`. Workspace Admin memakai kontrak controller tersebut; service internal `{page,pageSize,total,items}` tidak diekspos langsung.
 - Koreksi envelope internal yang tidak sesuai dibatalkan. Public Team repository tetap memakai kontrak publik `data[] + meta` yang sama dan mengambil seluruh halaman.
 - Exact-head CI untuk Team Directory masih wajib.
+
+
+### 9.142 — CI Team Directory Admin dan Page TEAM_DIRECTORY
+
+- CI #4364 (run ID `51071078351`) pada exact commit `f85d5a7f16b506b7c8f9ce63b48e970995026251` SUCCESS; lint, build, typecheck, dan seluruh test workspace berhasil.
+- Provisioning starter untuk instalasi baru menambahkan Page `team` dengan template `TEAM_DIRECTORY`. Instalasi yang sudah diprovisikan dapat membuat Page tersebut secara eksplisit dari CMS Website; provisioning tidak dijalankan ulang dan tidak menimpa konfigurasi Owner.
+- CMS Page editor mengelola `title`, `intro`, dan ringkasan editorial opsional `teamSummary` (totalMembers, totalTrips, averageRating). Preview revision terbaru menjadi prasyarat tombol Publish, bersama MFA.
+- Workspace Admin Team Directory menggunakan private preview media dan lifecycle yang sudah tersedia.
+- Exact-head CI untuk Page TEAM_DIRECTORY dan perubahan publik berikutnya masih wajib.

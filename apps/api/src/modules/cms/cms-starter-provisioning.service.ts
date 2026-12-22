@@ -8,7 +8,7 @@ import { SiteConfigurationRegistry } from './site-configuration.registry.js';
 
 type StarterPage = {
   slug: string;
-  templateKey: 'HOME' | 'ABOUT' | 'CONTACT' | 'FAQ' | 'POLICY';
+  templateKey: 'HOME' | 'ABOUT' | 'CONTACT' | 'FAQ' | 'POLICY' | 'TEAM_DIRECTORY';
   content: Record<string, unknown>;
 };
 
@@ -102,6 +102,14 @@ const starterPages: StarterPage[] = [
     content: {
       title: 'Hubungi NUN ADVENTURE',
       intro: 'Untuk pertanyaan mengenai pilihan trip, jadwal, pemesanan, atau informasi perjalanan, hubungi NUN ADVENTURE melalui kanal sosial resmi yang tercantum pada website ini. Pastikan informasi keberangkatan dan kondisi lokasi telah dikonfirmasi sebelum melakukan perjalanan.',
+    },
+  },
+  {
+    slug: 'team',
+    templateKey: 'TEAM_DIRECTORY',
+    content: {
+      title: 'Kenali tim NUN ADVENTURE',
+      intro: 'Kenali para pemandu dan anggota tim yang mendampingi perjalanan bersama NUN ADVENTURE.',
     },
   },
   {
