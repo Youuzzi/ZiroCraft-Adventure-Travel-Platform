@@ -7,7 +7,7 @@ type Envelope<T> = { data: T };
 type GalleryItem = { mediaAssetId: string; sortOrder: number; caption: string | null };
 type GalleryAlbum = {
   id: string; slug: string; title: string; description: string | null; status: string;
-  createdAt: string; updatedAt: string; items: GalleryItem[];
+  createdAt: string; updatedAt: string; items?: GalleryItem[];
 };
 type MediaItem = {
   mediaAssetId: string; originalFilename: string; mimeType: string; sizeBytes: number;
@@ -69,7 +69,8 @@ export function CmsGalleryManager() {
   const selectedAlbum = albums.find(album => album.id === selectedAlbumId) ?? null;
 
   useEffect(() => {
-    setDraftItems(selectedAlbum?.items?.map(item => ({ ...item })) ?? []);
+    const album = albums.find(item => item.id === selectedAlbumId);
+    setDraftItems(album?.items?.map(item => ({ ...item })) ?? []);
   }, [selectedAlbumId, albums]);
 
   function toggleMedia(mediaAssetId: string, checked: boolean) {
