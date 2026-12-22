@@ -448,3 +448,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Review lanjutan menemukan mapping fee lama dapat tetap berada di state UI setelah Master Meeting Point dinonaktifkan. Karena backend memang menolak lokasi nonaktif pada mapping baru, payload save kini hanya mengirim lokasi aktif; mapping untuk lokasi nonaktif akan terhapus dari konfigurasi paket saat disimpan dan tetap tidak dapat dipilih untuk Departure baru.
 - Data historis Departure tidak diubah oleh operasi mapping paket ini.
+
+
+### 9.184 — Fee Meeting Point kosong dapat dihapus dari mapping
+
+- UI Meeting Point sekarang memperlakukan fee kosong sebagai penghapusan mapping, bukan mengirim string kosong yang ditolak validator nominal backend. Fee `0` tetap valid untuk lokasi tanpa biaya tambahan; lokasi nonaktif juga dikecualikan dari payload mapping baru.
+- Konfigurasi Add-on per Trip kini mengedit minimum dan maksimum quantity serta status master aktif/nonaktif. Eligibility per kombinasi PricePackage/Departure masih merupakan sub-tahap terpisah dan belum diklaim selesai.
