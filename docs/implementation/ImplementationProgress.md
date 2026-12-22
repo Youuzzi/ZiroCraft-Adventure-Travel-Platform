@@ -729,3 +729,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Browser E2E Owner CMS tetap dipertahankan. Runner tetap `ubuntu-24.04`; jika runner ternyata kekurangan library sistem, kegagalan akan terlihat eksplisit saat browser diluncurkan dan dependensi yang benar-benar dibutuhkan dapat ditambahkan secara terarah, bukan menjalankan instalasi dependensi OS yang tidak terbatas.
 - Exact-head CI setelah perubahan ini wajib memverifikasi cache miss pertama, instalasi Chromium, Browser E2E, restore integration, typecheck, dan seluruh Rush tests. Cache hanya mempercepat run berikutnya dan tidak menggantikan pengujian.
 - Tidak ada perubahan D1–D10 atau kode runtime aplikasi. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.223 — Gunakan Google Chrome bawaan runner untuk Browser E2E
+
+- CI #4545 pada commit `ea360334cfe4e5709d54073bc275e33a67cd4de7` dan rerun optimasi cache pada commit `fd0980ef2b8c59b1956a4706ae7c08f772ec921a` sama-sama tertahan pada langkah instalasi browser Playwright; log unduhan tidak tersedia dari GitHub Actions (endpoint log mengembalikan `BlobNotFound`), sehingga penyebab jaringan/CDN spesifik tidak dapat dipastikan.
+- Pemeriksaan image manifest resmi GitHub-hosted runner `ubuntu-24.04` menunjukkan Google Chrome, ChromeDriver, dan Chromium telah disediakan oleh runner. Mengunduh browser Playwright lagi tidak diperlukan.
+- Browser E2E sekarang meluncurkan Google Chrome bawaan melalui Playwright `channel: 'chrome'`. Workflow menghapus instalasi Chromium dan cache browser Playwright, lalu melakukan preflight `command -v google-chrome` dan mencetak versi browser sebelum test. Playwright tetap dipin ke 1.58.2 dan skenario Owner CMS tetap berjalan di browser sungguhan.
+- Pendekatan ini menghilangkan download browser tambahan dan menghindari cache yang tidak pernah dapat terisi ketika langkah instalasi pertama macet. Jika versi Chrome bawaan ternyata tidak kompatibel atau binary tidak tersedia, preflight/launch akan gagal secara eksplisit sehingga dapat diperbaiki berdasarkan error nyata.
+- Exact-head CI wajib membuktikan preflight Chrome, Browser E2E, restore integration, typecheck, dan seluruh Rush tests. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

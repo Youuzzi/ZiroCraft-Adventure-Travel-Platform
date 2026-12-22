@@ -205,7 +205,7 @@ try {
   }
   if (!ready) throw new Error('NEXT_SERVER_START_TIMEOUT');
 
-  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
   page.on('pageerror', error => { throw error; });

@@ -177,16 +177,10 @@ jobs:
           NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4180/api/v1
         run: rush build --to @zirocraft/travel-web --verbose
 
-      - name: Cache Playwright Chromium
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-1.58.2
-          restore-keys: |
-            ${{ runner.os }}-playwright-chromium-
-
-      - name: Install Chromium for Owner CMS browser E2E
-        run: timeout --signal=TERM --kill-after=30s 8m npx --yes playwright@1.58.2 install chromium
+      - name: Verify preinstalled Google Chrome for Owner CMS browser E2E
+        run: |
+          command -v google-chrome
+          google-chrome --version
 
       - name: Exercise Owner CMS backup and restore browser flow
         run: npx --yes --package=playwright@1.58.2 -c 'PLAYWRIGHT_CLI_PATH="$(command -v playwright)" node .github/scripts/test-system-backup-browser.mjs'
