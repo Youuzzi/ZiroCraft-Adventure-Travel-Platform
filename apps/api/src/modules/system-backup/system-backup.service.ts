@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -35,7 +35,7 @@ function codeOf(error: unknown): string {
 }
 
 @Injectable()
-export class SystemBackupService {
+export class SystemBackupService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -250,6 +250,67 @@ export class SystemBackupService {
         current = { ...current, status: 'QUARANTINED', failureCode: 'SYSTEM_BACKUP_RECOVERY_REQUIRED', updatedAt: new Date().toISOString() };
         try { await this.writeJob(current); } catch { /* Durable maintenance marker remains the safety control. */ }
       }
+    }
+  }
+
+  async recover(id: string, reasonRaw: string, actorUserId: string, context: AuditRequestContext) {
+    const job = await this.readJob(id);
+    const reason = reasonRaw.trim();
+    if (reason.length < 8 || reason.length > 240) throw new ConflictException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
+    if (!this.maintenance.isActive || this.maintenance.currentMarker?.mode !== 'BACKUP'
+      || this.maintenance.currentMarker?.jobId !== id || job.status !== 'QUARANTINED') {
+      throw new ConflictException({ code: 'SYSTEM_BACKUP_NOT_RECOVERABLE' });
+    }
+    let verified = false;
+    if (job.bundlePath && job.bundleSha256) {
+      try {
+        const path = resolve(job.bundlePath);
+        const expectedRoot = resolve(this.root(), this.installation()) + sep;
+        const info = await lstat(path);
+        if (path.startsWith(expectedRoot) && info.isFile() && !info.isSymbolicLink()
+          && info.size === job.bundleBytes && await this.hashFile(path) === job.bundleSha256) {
+          const result = await verifyBackup(path);
+          verified = result.status === 'ARTIFACT_VERIFIED' && result.restoreCompatible === true;
+        }
+      } catch { verified = false; }
+    }
+    try {
+      await this.workloads.pauseWorkers();
+      await this.prisma.$transaction(tx => this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId, action: 'SYSTEM_BACKUP_MAINTENANCE_RECOVERED',
+        entityType: 'SYSTEM_BACKUP', entityId: job.id, outcome: 'SUCCESS',
+        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        reason, metadata: { previousFailureCode: job.failureCode ?? null, backupVerified: verified },
+      }));
+      await this.maintenance.updatePhase('RESUMING');
+      await this.workloads.resumeWorkers();
+      await this.maintenance.leave();
+      const recovered: BackupJob = {
+        ...job, status: verified ? 'SUCCEEDED' : 'FAILED', reason,
+        failureCode: verified ? undefined : (job.failureCode ?? 'SYSTEM_BACKUP_RECOVERY_INCOMPLETE'),
+        updatedAt: new Date().toISOString(),
+      };
+      await this.writeJob(recovered);
+      return { data: this.publicJob(recovered) };
+    } catch {
+      try { await this.workloads.pauseWorkers(); } catch { /* Keep quarantine closed. */ }
+      try { await this.maintenance.updatePhase('QUARANTINED'); } catch { /* Persistent marker remains. */ }
+      throw new ConflictException({ code: 'SYSTEM_BACKUP_RECOVERY_REQUIRED' });
+    }
+  }
+
+  async onModuleInit(): Promise<void> {
+    const marker = this.maintenance.currentMarker;
+    if (!marker || !this.maintenance.isActive || marker.mode !== 'BACKUP') return;
+    try {
+      const job = await this.readJob(marker.jobId);
+      if (job.status === 'RUNNING' || job.status === 'QUEUED' || job.status === 'SUCCEEDED') {
+        await this.workloads.pauseWorkers();
+        await this.writeJob({ ...job, status: 'QUARANTINED', failureCode: 'SYSTEM_BACKUP_INTERRUPTED', updatedAt: new Date().toISOString() });
+      }
+      await this.maintenance.updatePhase('QUARANTINED');
+    } catch {
+      await this.maintenance.updatePhase('QUARANTINED').catch(() => undefined);
     }
   }
 

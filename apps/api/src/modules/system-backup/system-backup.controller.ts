@@ -43,6 +43,22 @@ export class SystemBackupController {
     return { data: await this.backups.create(body.reason, key, user.userId, auditRequestContext(request)) };
   }
 
+
+  @Post(':id/recover')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequirePermissions('system.backup.create')
+  @RequireStepUp(300)
+  async recover(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SystemBackupReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.backups.recover(id, body.reason, user.userId, auditRequestContext(request));
+  }
+
   @Get(':id')
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('system.backup.read')
