@@ -360,6 +360,6 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan PostgreSQL-backed integration test untuk service Destination publik dengan fixture Destination, DestinationMedia, MediaAsset/variants, dan TravelProductRevision nyata.
 - Test membuktikan hanya Destination ACTIVE dengan cover media PUBLIC+CLEAN dan sedikitnya satu produk PUBLISHED + ON yang tampil; produk Draft dan OFF tidak masuk ringkasan, Destination tanpa produk yang memenuhi syarat serta Destination inactive menghasilkan not-found.
 - Test juga mengubah visibility/scan status media untuk memastikan list/detail tidak mengekspos cover private atau pending scan. Fixture memakai snapshot revision immutable; tidak memakai ProductDestination mutable sebagai sumber relasi.
-- Pengujian memakai harness Vitest + PostgreSQL yang sudah digunakan integration test lain; tidak menambah framework atau dependency. Exact-head CI PostgreSQL 18.7 dan seluruh test suite masih harus dijalankan sebelum menyatakan lulus.
+- Pengujian memakai harness Vitest + PostgreSQL yang sudah digunakan integration test lain; tidak menambah framework atau dependency. Fixture membentuk asset dan public variants sebelum asosiasi DestinationMedia agar urutan dependensi tetap eksplisit. Exact-head CI PostgreSQL 18.7 dan seluruh test suite masih harus dijalankan sebelum menyatakan lulus.
 - D5 §4.4.1 telah memuat route, DTO, ownership, media policy, dan visibility contract; tidak ada perubahan keputusan atau kontrak sehingga D1–D10 tidak diubah.
 - PR #177 tetap OPEN/DRAFT; main tidak diubah.

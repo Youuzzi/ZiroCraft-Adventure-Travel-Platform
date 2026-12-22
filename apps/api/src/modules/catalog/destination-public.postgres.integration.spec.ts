@@ -67,11 +67,6 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
             'West Java', ${index === 2 ? 'INACTIVE' : 'ACTIVE'}
           )
         `;
-        await tx.$executeRaw`
-          INSERT INTO destination_media (destination_id, media_asset_id, media_purpose, usage_role, alt_text, caption)
-          VALUES (${destinationIds[index]}::uuid, ${mediaAssetId}::uuid, 'CATALOG_CONTENT', 'COVER',
-            'Destination cover', 'Destination cover caption')
-        `;
       }
 
       await tx.$executeRaw`
@@ -83,6 +78,13 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
           ${checksum}, 'CATALOG_CONTENT', 'PUBLIC', 'CLEAN', ${objectVersion}
         )
       `;
+      for (let index = 0; index < destinationIds.length; index += 1) {
+        await tx.$executeRaw`
+          INSERT INTO destination_media (destination_id, media_asset_id, media_purpose, usage_role, alt_text, caption)
+          VALUES (${destinationIds[index]}::uuid, ${mediaAssetId}::uuid, 'CATALOG_CONTENT', 'COVER',
+            'Destination cover', 'Destination cover caption')
+        `;
+      }
       for (const profile of ['PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY']) {
         await tx.$executeRaw`
           INSERT INTO media_asset_variants (
