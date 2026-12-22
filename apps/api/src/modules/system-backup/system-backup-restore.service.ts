@@ -257,7 +257,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
       }
     }
     const now = new Date().toISOString();
-    let job: RestoreJob = {
+    const job: RestoreJob = {
       id: jobId, kind: 'RESTORE', status: 'VERIFYING', actorUserId, requestId: context.requestId,
       reason, createdAt: now, updatedAt: now, uploadPath: path, uploadSha256, bundleBytes: info.size,
       restoreCompatible: false, restoreAvailable: false, sourceIp: context.sourceIp, userAgent: context.userAgent,
