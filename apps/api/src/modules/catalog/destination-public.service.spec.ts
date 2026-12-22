@@ -25,6 +25,16 @@ describe('DestinationPublicService public input and projection boundaries', () =
     expect(() => invoke(service, 'integer', '1.5', 20, 1, 100)).toThrow(BadRequestException);
   });
 
+
+  it('uses immutable published revision destination snapshots rather than mutable draft associations', async () => {
+    const query = vi.fn().mockResolvedValueOnce([{ total: 0n }]).mockResolvedValueOnce([]);
+    const repository = new DestinationPublicService({ $queryRaw: query } as never, {} as never, {} as never);
+    await repository.list({});
+    const sql = String(query.mock.calls[0]?.[0]);
+    expect(sql).toContain("content_snapshot->'destinations'");
+    expect(sql).not.toContain('product_destinations');
+  });
+
   it('calculates the minimum package tier price using decimal minor units', () => {
     expect(invoke(service, 'minimumAmount', ['1750000.00', '400000.50', '1050000.00'])).toBe('400000.50');
     expect(invoke(service, 'minimumAmount', ['invalid', null, 123])).toBeNull();

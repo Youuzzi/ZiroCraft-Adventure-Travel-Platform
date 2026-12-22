@@ -1895,3 +1895,4 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 - Public list/detail tervalidasi, pagination/filter tervalidasi, 404 untuk slug yang tidak memenuhi syarat, dan error delivery non-404 tidak disamarkan sebagai data kosong.
 
 - Media cleanup: asset yang masih direferensikan DestinationMedia tidak boleh dianggap orphan atau dihapus; unit test memverifikasi SQL dependency check mencakup destination_media.
+- Perubahan Destination dan relasi produk pada draft TravelProduct tidak boleh mengubah Destination publik sampai revision produk dipublikasikan; public projection dan media resolver harus menggunakan published snapshot, bukan ProductDestination mutable.
