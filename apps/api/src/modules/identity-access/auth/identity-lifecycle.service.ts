@@ -195,7 +195,7 @@ export class IdentityLifecycleService {
 
   async getPermissionCatalog() {
     return this.prisma.$queryRawUnsafe<Array<{ code: string; description: string | null }>>(
-      "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' ORDER BY code"
+      "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' AND code NOT LIKE 'system.backup.%' ORDER BY code"
     );
   }
 
@@ -209,7 +209,7 @@ export class IdentityLifecycleService {
       code: string; description: string | null; grant_id: string | null;
       granted_at: Date | null; granted_by_user_id: string | null;
     }>>(
-      "SELECT p.code, p.description, g.id AS grant_id, g.created_at AS granted_at, g.granted_by_user_id FROM permissions p LEFT JOIN user_permission_grants g ON g.permission_id = p.id AND g.user_id = $1::uuid AND g.revoked_at IS NULL WHERE p.code NOT LIKE 'identity.%' ORDER BY p.code",
+      "SELECT p.code, p.description, g.id AS grant_id, g.created_at AS granted_at, g.granted_by_user_id FROM permissions p LEFT JOIN user_permission_grants g ON g.permission_id = p.id AND g.user_id = $1::uuid AND g.revoked_at IS NULL WHERE p.code NOT LIKE 'identity.%' AND p.code NOT LIKE 'system.backup.%' ORDER BY p.code",
       userId
     );
     return {
@@ -225,7 +225,7 @@ export class IdentityLifecycleService {
   async grantUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
     const code = permissionCode.trim();
     const normalizedReason = reason.trim();
-    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.') || code.startsWith('system.backup.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
     if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
     if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);
@@ -278,7 +278,7 @@ export class IdentityLifecycleService {
   async revokeUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
     const code = permissionCode.trim();
     const normalizedReason = reason.trim();
-    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.') || code.startsWith('system.backup.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
     if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
     if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);
