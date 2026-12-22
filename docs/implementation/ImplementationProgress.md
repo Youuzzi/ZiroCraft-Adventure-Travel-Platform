@@ -683,3 +683,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Exact-head CI sebelumnya pada `d3cbdd0a61bdefe3b8a5635bee21cd01f1ed30f4` SUCCESS, termasuk test restore PostgreSQL staging, rollback, finalization, lint, build, typecheck, dan seluruh test suite. Perubahan upload-progress pada commit setelahnya masih menunggu exact-head CI.
 - Audit lanjutan masih perlu menutup pemulihan job restore yang tertinggal pada state QUEUED/RUNNING setelah crash sebelum marker berhasil dibuat; jangan mengklaim recovery-crash lifecycle selesai sebelum jalur tersebut memiliki perilaku aman dan test.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.217 — Recovery untuk restore yang terhenti sebelum swap
+
+- Startup recovery kini memeriksa job restore `QUEUED`/`RUNNING` ketika tidak ada maintenance marker. Jika tidak ada journal untuk job tersebut, backend menandainya `FAILED` dengan safe code `SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP`, mencatat AuditEvent, dan mempertahankan file bundle agar Owner dapat meninjau serta mengonfirmasi ulang dengan fresh MFA, reason, exact phrase, dan Idempotency-Key baru.
+- Retry hanya tersedia untuk kegagalan yang terbukti terjadi sebelum journal/swap. State `QUARANTINED` atau journal non-terminal tanpa maintenance marker membuat startup fail-closed. Journal terminal dari restore sebelumnya tidak salah dianggap milik job restore baru.
+- Menambahkan unit tests untuk queued job tanpa marker/journal, terminal journal milik restore sebelumnya, dan orphan non-terminal journal. CI restore script juga membersihkan membership `pg_signal_backend` dan memakai run identity eksplisit agar fixture tidak meninggalkan role.
+- D5/D7/D10 diselaraskan untuk retry pre-swap yang terbatas; tidak ada retry/bypass pada kondisi swap/rollback yang tidak pasti.
+- Exact-head CI pada `c7fe19d011cfcb5bc91569d4497b7f8197330b02` SUCCESS. Perubahan recovery pre-swap dan test baru pada commit setelahnya masih menunggu exact-head CI.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

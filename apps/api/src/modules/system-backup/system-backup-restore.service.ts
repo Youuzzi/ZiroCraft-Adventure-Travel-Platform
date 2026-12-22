@@ -597,7 +597,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
 
   private async recoverInterruptedRestoreJobs(): Promise<void> {
     await this.ensureDirectories();
-    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\\.json$/.test(name));
+    const names = (await readdir(this.jobsDirectory())).filter(name => name.endsWith('.json') && /^[0-9a-f-]{36}$/.test(name.slice(0, -5)));
     for (const name of names) {
       const job = await this.readJob(name.slice(0, -5));
       if (job.status !== 'QUEUED' && job.status !== 'RUNNING') continue;
