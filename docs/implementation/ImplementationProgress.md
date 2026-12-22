@@ -610,3 +610,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - RuntimeWorkloadCoordinator mengoordinasikan lima worker in-process dan PrismaService: pause worker, drain batch, disconnect/reconnect main DB pool, lalu resume worker secara eksplisit. Worker export sebelumnya menjadi dependency module coordinator.
 - Ini masih fondasi: worker startup quarantine check, actual backup job orchestration, CMS controllers, recovery capability, restore CLI staging/swap, and sign-off belum tersedia. Marker yang tertinggal setelah crash harus tetap fail-closed; belum ada automatic recovery/resume.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.201 — Maintenance startup fail-closed
+
+- RuntimeMaintenanceService tidak menggagalkan startup development/test ketika BACKUP_STORAGE_ROOT belum diprovisioning; jika root tersedia, marker malformed atau unreadable tetap fail-fast. Selama restore marker aktif, middleware hanya melewatkan health dan recovery-status/sign-off; backup history polling hanya tersedia saat mode BACKUP.
+- Database package mengekspor `isRuntimeMaintenanceActive`; PrismaService tidak membuka pool database saat startup bila persistent maintenance marker aktif. Ini mencegah API startup/recovery process membuka koneksi ke database yang mungkin sedang berada di fase swap. Recovery coordinator harus melakukan explicit reconnect setelah staging/swap selesai.
+- Ini belum menyelesaikan startup quarantine untuk seluruh worker; worker marker check menjadi langkah berikutnya. Belum ada controller atau restore CLI.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

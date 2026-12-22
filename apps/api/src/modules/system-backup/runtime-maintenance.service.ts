@@ -30,6 +30,7 @@ export class RuntimeMaintenanceService implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
+    if (!process.env.BACKUP_STORAGE_ROOT?.trim()) return;
     try {
       const raw = await readFile(this.markerPath(), 'utf8');
       const marker = JSON.parse(raw) as RuntimeMaintenanceMarker;
@@ -65,7 +66,11 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     const controlRoute = path.startsWith('/api/v1/admin/system-backups')
       || path.startsWith('/api/v1/admin/system-backup-restores');
 
-    if (this.active && !health && !controlRead && !recoverySignoff) {
+    const restoreMode = this.marker?.mode === 'RESTORE';
+    const allowedDuringMaintenance = health || (restoreMode
+      ? (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path) || recoverySignoff)
+      : controlRead);
+    if (this.active && !allowedDuringMaintenance) {
       response.setHeader('Cache-Control', 'no-store');
       response.setHeader('Retry-After', '30');
       response.status(503).json({ code: 'SYSTEM_MAINTENANCE', message: 'System maintenance or recovery is in progress.' });
