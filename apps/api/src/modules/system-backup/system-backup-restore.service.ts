@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
@@ -291,7 +291,9 @@ export class SystemBackupRestoreService implements OnModuleInit {
         throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
       }
       const recoveryToken = this.deriveRecoveryToken(job.id, keyHash, requestHash);
-      return { data: this.publicJob(job), recoveryToken };
+      const refreshed = { ...job, recoveryTokenExpiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(), updatedAt: new Date().toISOString() };
+      await this.writeJob(refreshed);
+      return { data: this.publicJob(refreshed), recoveryToken };
     }
     if (job.status !== 'VERIFIED' || !job.restoreCompatible || !job.restoreAvailable || !job.uploadPath) {
       throw new ConflictException({ code: job.restoreUnavailableReason ?? 'SYSTEM_BACKUP_RESTORE_NOT_AVAILABLE' });
@@ -443,7 +445,12 @@ export class SystemBackupRestoreService implements OnModuleInit {
     } catch (error) {
       try { await this.workloads.pauseWorkers(); } catch { /* Keep quarantine closed. */ }
       try { await this.maintenance.updatePhase('QUARANTINED'); } catch { /* Existing marker blocks traffic. */ }
-      const quarantined: RestoreJob = { ...job, status: 'QUARANTINED', checklist, failureCode: safeCode(error), updatedAt: new Date().toISOString() };
+      const journal = await this.readJournal().catch(() => null);
+      const retryableSignoff = journal?.jobId === id && journal.phase === 'RELEASED';
+      const quarantined: RestoreJob = {
+        ...job, status: retryableSignoff ? 'AWAITING_OWNER_SIGNOFF' : 'QUARANTINED',
+        checklist, failureCode: safeCode(error), updatedAt: new Date().toISOString(),
+      };
       await this.writeJob(quarantined);
       throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_QUARANTINED' });
     }
@@ -455,6 +462,10 @@ export class SystemBackupRestoreService implements OnModuleInit {
     const reason = reasonRaw.trim();
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
     if (!job.backupId || confirmationText !== 'ROLLBACK ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
+    const journalBeforeRollback = await this.readJournal();
+    if (journalBeforeRollback?.jobId === id && journalBeforeRollback.phase === 'RELEASED') {
+      throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_ALREADY_SIGNED_OFF' });
+    }
     if (!this.maintenance.isActive || this.maintenance.currentMarker?.jobId !== id
       || this.maintenance.currentMarker?.mode !== 'RESTORE') throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_NOT_IN_QUARANTINE' });
     try {
@@ -486,6 +497,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
       if (journal?.jobId === marker.jobId && journal.phase === 'SWAP_COMPLETE') {
         await this.workloads.reconnectDatabase();
         const awaiting: RestoreJob = { ...job, status: 'AWAITING_OWNER_SIGNOFF', quarantinedOutboxCount: journal.quarantinedOutboxCount ?? 0, updatedAt: new Date().toISOString() };
+        await this.recordAudit(awaiting, 'SYSTEM_BACKUP_RESTORED_AWAITING_SIGNOFF', 'SUCCESS');
         await this.writeJob(awaiting);
         await this.maintenance.updatePhase('AWAITING_OWNER_SIGNOFF');
       } else if (journal?.jobId === marker.jobId && journal.phase === 'RELEASED') {
