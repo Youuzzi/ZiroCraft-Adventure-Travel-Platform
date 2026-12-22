@@ -228,9 +228,19 @@ export class SystemBackupRestoreService implements OnModuleInit {
     } catch (error) {
       if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error;
       const record = JSON.parse(await readFile(idempotencyPath, 'utf8')) as IdempotencyRecord;
-      if (record.requestHash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
-      await rm(path, { force: true });
-      return this.publicJob(await this.readJob(record.jobId));
+      if (record.requestHash !== requestHash) {
+        await rm(path, { force: true });
+        throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+      }
+      jobId = record.jobId;
+      try {
+        const existing = await this.readJob(jobId);
+        await rm(path, { force: true });
+        return this.publicJob(existing);
+      } catch (readError) {
+        if (!(readError instanceof NotFoundException)) throw readError;
+        // Recover the same idempotent request if the process stopped after reserving the key but before persisting its job.
+      }
     }
     const now = new Date().toISOString();
     let job: RestoreJob = {
