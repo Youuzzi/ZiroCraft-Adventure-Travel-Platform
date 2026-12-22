@@ -363,3 +363,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Pengujian memakai harness Vitest + PostgreSQL yang sudah digunakan integration test lain; tidak menambah framework atau dependency. Fixture membentuk asset dan public variants sebelum asosiasi DestinationMedia agar urutan dependensi tetap eksplisit. Exact-head CI PostgreSQL 18.7 dan seluruh test suite masih harus dijalankan sebelum menyatakan lulus.
 - D5 §4.4.1 telah memuat route, DTO, ownership, media policy, dan visibility contract; tidak ada perubahan keputusan atau kontrak sehingga D1–D10 tidak diubah.
 - PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+### 9.174 — Fix Destination PostgreSQL integration test typecheck
+
+- CI run 51132417935 failed only at Rush typecheck: `destinationIds.indexOf(id)` inferred a UUID template-literal parameter, while the immutable snapshot helper intentionally accepts a generic `string[]`.
+- Replaced `indexOf` with equality-based `findIndex`, preserving the lookup semantics without narrowing the helper's accepted ID type. Prisma validation/migrations, all DB assertions, lint, API/database build, web build, finance importer and encrypted backup runtime checks all passed in this run; Rush tests were skipped because typecheck failed first.
+- Re-run exact-head CI is required to validate the fix and execute the full test suite, including the new PostgreSQL Destination integration coverage.
+- PR #177 remains OPEN/DRAFT; main remains unchanged.

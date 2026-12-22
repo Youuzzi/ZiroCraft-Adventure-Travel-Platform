@@ -26,7 +26,7 @@ const snapshotFor = (ids: string[]) => ({
     description: 'Published product description.',
   },
   destinations: ids.map(id => {
-    const index = destinationIds.indexOf(id);
+    const index = destinationIds.findIndex(destinationId => destinationId === id);
     return {
       id,
       slug: destinationSlugs[index]!,
