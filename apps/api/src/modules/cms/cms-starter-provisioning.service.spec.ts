@@ -62,7 +62,7 @@ describe('CmsStarterProvisioningService', () => {
       pageSlugs: ['home', 'about', 'contact', 'faq', 'refund', 'terms', 'privacy'],
       faqCount: 8,
     });
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(34);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(43);
     expect(audit.record).toHaveBeenCalledOnce();
     expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
