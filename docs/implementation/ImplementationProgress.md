@@ -101,10 +101,10 @@
 - Exact-head CI untuk Team Directory masih wajib.
 
 
-### 9.142 — CI Team Directory Admin dan Page TEAM_DIRECTORY
+### 9.143 — Halaman publik Team Directory memakai Page terbit
 
-- CI #4364 (run ID `51071078351`) pada exact commit `f85d5a7f16b506b7c8f9ce63b48e970995026251` SUCCESS; lint, build, typecheck, dan seluruh test workspace berhasil.
-- Provisioning starter untuk instalasi baru menambahkan Page `team` dengan template `TEAM_DIRECTORY`. Instalasi yang sudah diprovisikan dapat membuat Page tersebut secara eksplisit dari CMS Website; provisioning tidak dijalankan ulang dan tidak menimpa konfigurasi Owner.
-- CMS Page editor mengelola `title`, `intro`, dan ringkasan editorial opsional `teamSummary` (totalMembers, totalTrips, averageRating). Preview revision terbaru menjadi prasyarat tombol Publish, bersama MFA.
-- Workspace Admin Team Directory menggunakan private preview media dan lifecycle yang sudah tersedia.
-- Exact-head CI untuk Page TEAM_DIRECTORY dan perubahan publik berikutnya masih wajib.
+- Route `/team` kini mewajibkan published Page `team` bertemplate `TEAM_DIRECTORY` saat API mode; jika halaman belum diterbitkan atau template tidak sesuai, route mengembalikan 404, bukan fallback konten statis.
+- Hero/title/intro dan teamSummary dibaca dari published Page. Daftar profil hanya mengambil TeamMemberProfile ACTIVE melalui repository publik.
+- Filter kategori hanya menampilkan kategori dengan profil aktif; direktori memiliki pagination 12 item per halaman dan repository memuat semua halaman API.
+- Konten statis di route `/team` yang menduplikasi judul CMS dan daftar role telah dihapus. Detail profil tidak lagi menyebut bahasa atau kredensial sebagai “terverifikasi” ketika sistem hanya menyimpan klaim editorial.
+- Exact-head CI setelah perubahan publik Team Directory masih wajib.
