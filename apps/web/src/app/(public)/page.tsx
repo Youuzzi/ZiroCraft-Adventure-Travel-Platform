@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ArrowRight,
   CalendarDays,
@@ -13,7 +14,7 @@ import { FeaturedDestinationList } from '@/features/destinations/featured-destin
 import { PackagePathways } from '@/features/packages/package-pathways';
 import { HomepageHeroCopy } from '@/features/website-content/homepage-hero-copy';
 import { visualAssets } from '@/lib/visual-assets';
-import { getPublishedContentPage, getPublishedPageMedia } from '@/modules/website-content/public-page-content';
+import { getPublishedContentPage, getPublishedPageMedia, getPublishedPageMediaList } from '@/modules/website-content/public-page-content';
 
 const highlights = [
   {
@@ -51,6 +52,7 @@ export default async function HomePage() {
     // Keep the bundled homepage experience available when CMS delivery is unavailable.
   }
   const heroMedia = getPublishedPageMedia(cmsPage, 'HERO');
+  const journeyMoments = getPublishedPageMediaList(cmsPage, 'GALLERY_IMAGE').slice(0, 6);
   const cmsHero = cmsPage?.content.hero;
   return (
     <main id="main-content">
@@ -115,38 +117,31 @@ export default async function HomePage() {
 
       <PackagePathways />
 
-      <section
-        aria-labelledby="journey-story-heading"
-        className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16"
-      >
-        <EditorialPhoto
-          {...visualAssets.documentation}
-          frameClassName="aspect-[4/3] sm:aspect-[5/4]"
-          imageClassName="object-[center_54%]"
-          sizes="(min-width: 1024px) 46vw, 100vw"
-        />
-        <div className="max-w-xl lg:justify-self-end">
-          <p className="text-sm font-medium text-forest">Catatan dari jalur</p>
-          <h2
-            id="journey-story-heading"
-            className="mt-3 font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl lg:text-5xl"
-          >
-            Pemandangan hanyalah awal dari cerita perjalanan.
-          </h2>
-          <p className="mt-5 text-base leading-7 text-ink-secondary">
-            Ada langkah yang ditempuh, jeda untuk memperhatikan sekitar, dan pengalaman yang dibawa
-            pulang. Setiap destinasi punya ritme sendiri—kenali karakternya sebelum menentukan
-            perjalanan.
-          </p>
-          <Link
-            href="/destinations"
-            className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink underline decoration-border underline-offset-4 transition-colors duration-fast ease-travel hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            Temukan inspirasi destinasi
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+      {journeyMoments.length > 0 && (
+        <section aria-labelledby="journey-moments-heading" className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-sm font-medium text-forest">Momen Petualangan</p>
+                <h2 id="journey-moments-heading" className="mt-3 max-w-2xl font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl">
+                  Cerita dan pengalaman dari perjalanan bersama NUN.
+                </h2>
+              </div>
+              <Link href="/gallery" className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-forest">
+                Lihat semua dokumentasi <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {journeyMoments.map((photo, index) => (
+                <div key={photo.url + index} className={`relative overflow-hidden bg-surface-muted ${index === 0 ? 'col-span-2 aspect-[4/3] lg:col-span-2 lg:row-span-2 lg:aspect-auto' : 'aspect-square'}`}>
+                  <Image src={photo.url} alt={photo.altText ?? 'Momen perjalanan NUN ADVENTURE'} fill unoptimized
+                    sizes="(min-width:1024px) 20vw, (min-width:640px) 32vw, 50vw" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
