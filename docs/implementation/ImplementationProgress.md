@@ -354,3 +354,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI run 51130403912 completed SUCCESS on exact PR head 57c1e0a01d1a07d86015d3e0f4a1c63bbce92c76. Validated Prisma schema, generated client, applied all migrations to PostgreSQL 18.7, schema catalog and existing DB behavior assertions, lint, API/database build, web build, full Rush typecheck, and full Rush test suite.
 - The previous failures are closed: CatalogSourceService test now matches established rows-then-count query order and includes coverMediaAssetId; media cleanup restricted role has the required SELECT grant on destination_media. The earlier media local runtime integration deletion test now passes.
 - PR #177 remains OPEN/DRAFT and based on main. Main was not modified. No browser E2E with real published Destination/TravelProduct content has been executed yet; visual acceptance and deployed media delivery still remain release verification tasks.
+
+### 9.173 — Destination public catalog PostgreSQL integration coverage
+
+- Menambahkan PostgreSQL-backed integration test untuk service Destination publik dengan fixture Destination, DestinationMedia, MediaAsset/variants, dan TravelProductRevision nyata.
+- Test membuktikan hanya Destination ACTIVE dengan cover media PUBLIC+CLEAN dan sedikitnya satu produk PUBLISHED + ON yang tampil; produk Draft dan OFF tidak masuk ringkasan, Destination tanpa produk yang memenuhi syarat serta Destination inactive menghasilkan not-found.
+- Test juga mengubah visibility/scan status media untuk memastikan list/detail tidak mengekspos cover private atau pending scan. Fixture memakai snapshot revision immutable; tidak memakai ProductDestination mutable sebagai sumber relasi.
+- Pengujian memakai harness Vitest + PostgreSQL yang sudah digunakan integration test lain; tidak menambah framework atau dependency. Exact-head CI PostgreSQL 18.7 dan seluruh test suite masih harus dijalankan sebelum menyatakan lulus.
+- D5 §4.4.1 telah memuat route, DTO, ownership, media policy, dan visibility contract; tidak ada perubahan keputusan atau kontrak sehingga D1–D10 tidak diubah.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
