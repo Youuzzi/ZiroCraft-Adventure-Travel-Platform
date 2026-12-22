@@ -2977,3 +2977,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - CI #4306 gagal pada TypeScript TS2304 karena test finalisasi CheckoutContext mereferensikan `fixtures` yang tidak didefinisikan pada suite ini. Test sudah memiliki fixture PostgreSQL tunggal (`departureId`) dan menggunakan OPEN_TRIP_BOOKING dengan tiga slot; test kini memakai fixture lokal eksplisit tersebut.
 - Tidak ada perubahan runtime. Perbaikan hanya menyelaraskan test dengan data yang benar-benar dibuat oleh `beforeAll`; exact-head CI harus membuktikan typecheck dan PostgreSQL integration.
+
+
+### 9.80 — Validasi fixture CheckoutContext PostgreSQL
+
+- CI #4307 SUCCESS pada exact SHA bb2e45fe7c36c1ed1b4ddb2dd7c07f7dcf79dd60; seluruh 52 langkah lulus, termasuk PostgreSQL migrations/schema assertions, lint, API/database dan web build, typecheck, serta `rush test`.
+- Perbaikan §9.79 terbukti: fixture lokal OPEN_TRIP_BOOKING dengan tiga participant slot menyelesaikan TS2304 pada test `lockForBooking`. Tidak ada perubahan runtime atau schema.
+- Command ports CapacityAllocation, PaymentObligation, dan Outbox tetap terdaftar pada modul pemiliknya; test unit tersedia. Berikutnya tambahkan bukti PostgreSQL untuk capacity race/rollback dan audit konsistensi counter-ledger sebelum Booking orchestrator.
