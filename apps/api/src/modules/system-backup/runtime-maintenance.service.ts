@@ -61,6 +61,8 @@ export class RuntimeMaintenanceService implements OnModuleInit {
       /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+$/.test(path) ||
       /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path)
     );
+    const backupRecovery = request.method === 'POST'
+      && /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+\/recover$/.test(path);
     const recoverySignoff = request.method === 'POST'
       && (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/sign-off$/.test(path)
         || /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-rollback$/.test(path));
@@ -70,7 +72,7 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     const restoreMode = this.marker?.mode === 'RESTORE';
     const allowedDuringMaintenance = health || (restoreMode
       ? (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path) || recoverySignoff)
-      : controlRead);
+      : (controlRead || backupRecovery));
     if (this.active && !allowedDuringMaintenance) {
       response.setHeader('Cache-Control', 'no-store');
       response.setHeader('Retry-After', '30');
