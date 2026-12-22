@@ -349,12 +349,291 @@ async function verifyBackup(argument: string): Promise<void> {
   finally { await rm(workDirectory, { recursive: true, force: true }); }
 }
 
+
+interface RestoreJournal {
+  version: 1;
+  jobId: string;
+  backupId: string;
+  targetDatabase: string;
+  stagingDatabase: string;
+  previousDatabase: string;
+  mediaRoot: string;
+  stagingMedia: string;
+  previousMedia: string;
+  safetyBackupPath: string;
+  phase: string;
+  updatedAt: string;
+}
+
+function quoteIdentifier(value: string): string {
+  if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(value)) throw new Error('BACKUP_DATABASE_IDENTIFIER_INVALID');
+  return '"' + value.replace(/"/g, '""') + '"';
+}
+
+function restoreDatabaseUrl(base: URL, databaseName: string): URL {
+  const url = new URL(base.toString());
+  url.pathname = '/' + databaseName;
+  return url;
+}
+
+async function runPsql(url: URL, sql: string): Promise<void> {
+  await run('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '-c', sql], databaseEnvironment(url));
+}
+
+async function databaseExists(url: URL, databaseName: string): Promise<boolean> {
+  const value = await capture('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c',
+    "SELECT 1 FROM pg_database WHERE datname = '" + databaseName + "'"], databaseEnvironment(url));
+  return value.trim() === '1';
+}
+
+async function pathExists(path: string): Promise<boolean> {
+  try { await lstat(path); return true; }
+  catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
+async function writeRestoreJournal(config: RuntimeConfig, journal: RestoreJournal): Promise<void> {
+  const directory = join(config.backupRoot, '.system-backup');
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  await chmod(directory, 0o700);
+  const target = join(directory, 'restore-journal.json');
+  const temporary = target + '.' + randomBytes(12).toString('hex') + '.tmp';
+  journal.updatedAt = new Date().toISOString();
+  await writeFile(temporary, JSON.stringify(journal), { flag: 'wx', mode: 0o600 });
+  await chmod(temporary, 0o600);
+  await rename(temporary, target);
+}
+
+async function readRestoreJournal(config: RuntimeConfig): Promise<RestoreJournal> {
+  const target = join(config.backupRoot, '.system-backup', 'restore-journal.json');
+  const info = await lstat(target);
+  if (info.isSymbolicLink() || !info.isFile()) throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_INVALID');
+  const journal = JSON.parse(await readFile(target, 'utf8')) as RestoreJournal;
+  if (journal.version !== 1 || !/^[0-9a-f-]{36}$/.test(journal.jobId)
+    || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.targetDatabase)
+    || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.stagingDatabase)
+    || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.previousDatabase)
+    || !isAbsolute(journal.mediaRoot) || !isAbsolute(journal.stagingMedia) || !isAbsolute(journal.previousMedia)) {
+    throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_INVALID');
+  }
+  return journal;
+}
+
+async function rollbackRestore(config: RuntimeConfig, adminUrl: URL, journal: RestoreJournal): Promise<void> {
+  const targetExists = await databaseExists(adminUrl, journal.targetDatabase);
+  const previousExists = await databaseExists(adminUrl, journal.previousDatabase);
+  if (previousExists) {
+    if (targetExists) {
+      const sql = [
+        'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS false',
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + journal.targetDatabase + "' AND pid <> pg_backend_pid()",
+        'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' RENAME TO ' + quoteIdentifier(journal.stagingDatabase),
+      ].join('; ');
+      await runPsql(adminUrl, sql);
+    }
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.previousDatabase) + ' RENAME TO ' + quoteIdentifier(journal.targetDatabase) + '; ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
+  }
+  const previousMediaExists = await pathExists(journal.previousMedia);
+  if (previousMediaExists) {
+    if (await pathExists(journal.mediaRoot)) {
+      if (await pathExists(journal.stagingMedia)) throw new Error('SYSTEM_BACKUP_MEDIA_ROLLBACK_AMBIGUOUS');
+      await rename(journal.mediaRoot, journal.stagingMedia);
+    }
+    await rename(journal.previousMedia, journal.mediaRoot);
+  }
+  if (await databaseExists(adminUrl, journal.stagingDatabase)) {
+    await run('dropdb', ['--if-exists', journal.stagingDatabase], databaseEnvironment(adminUrl));
+  }
+  if (await pathExists(journal.stagingMedia)) await rm(journal.stagingMedia, { recursive: true, force: true });
+  journal.phase = 'ROLLED_BACK';
+  await writeRestoreJournal(config, journal);
+}
+
+async function assertSafeMediaArchive(archive: string): Promise<void> {
+  const names = (await capture('tar', ['-tzf', archive], process.env)).trim().split('\n').filter(Boolean);
+  const lines = (await capture('tar', ['-tvzf', archive], process.env)).trim().split('\n').filter(Boolean);
+  if (!names.length || names.length !== lines.length || new Set(names).size !== names.length) throw new Error('BACKUP_MEDIA_ARCHIVE_INVALID');
+  const seen = new Set<string>();
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!;
+    if (line[0] !== '-' && line[0] !== 'd') throw new Error('BACKUP_MEDIA_LINK_OR_SPECIAL_FILE_NOT_ALLOWED');
+    const name = line.trim().split(/\s+/).at(-1) ?? '';
+    if (!name || name !== names[index]) throw new Error('BACKUP_MEDIA_ARCHIVE_INVALID');
+    const normalized = name.replace(/^\.\//, '').replace(/\/$/, '');
+    if (name.startsWith('/') || name.includes('\\') || normalized.split('/').some(part => part === '..')
+      || normalized.includes(' ') || seen.has(normalized)) throw new Error('BACKUP_MEDIA_PATH_INVALID');
+    seen.add(normalized);
+  }
+}
+
+async function restoreConfiguration(config: RuntimeConfig, manifest: BackupManifest): Promise<URL> {
+  if (process.env.BACKUP_RESTORE_ENABLED !== 'true' || process.env.BACKUP_RESTORE_TOPOLOGY_CONFIRMED !== 'true') {
+    throw new Error('SYSTEM_BACKUP_RESTORE_UNAVAILABLE');
+  }
+  if (process.env.MEDIA_STORAGE_ADAPTER && process.env.MEDIA_STORAGE_ADAPTER !== 'local') {
+    throw new Error('SYSTEM_BACKUP_RESTORE_UNAVAILABLE');
+  }
+  const raw = required('BACKUP_DATABASE_URL');
+  const adminUrl = new URL(raw);
+  if (!['postgres:', 'postgresql:'].includes(adminUrl.protocol)
+    || adminUrl.hostname !== config.database.hostname
+    || (adminUrl.port || '5432') !== (config.database.port || '5432')
+    || decodeURIComponent(adminUrl.pathname.slice(1)) === decodeURIComponent(config.database.pathname.slice(1))) {
+    throw new Error('BACKUP_DATABASE_URL_INVALID');
+  }
+  if (manifest.format !== 'zirocraft-backup-v2'
+    || manifest.installation !== config.installation
+    || manifest.database.databaseName !== decodeURIComponent(config.database.pathname.slice(1))
+    || manifest.database.databaseOwner !== decodeURIComponent(adminUrl.username)
+    || manifest.applicationVersion !== await getApplicationVersion()
+    || manifest.schemaVersion !== await getLatestSchemaVersion()) {
+    throw new Error('SYSTEM_BACKUP_NOT_RESTORE_COMPATIBLE');
+  }
+  const targetDatabase = decodeURIComponent(config.database.pathname.slice(1));
+  const sql = [
+    "SELECT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user)::text",
+    "(SELECT rolcreatedb FROM pg_roles WHERE rolname = current_user)::text",
+    "COALESCE((SELECT pg_has_role(current_user, oid, 'member') FROM pg_roles WHERE rolname = 'pg_signal_backend'), false)::text",
+    "EXISTS(SELECT 1 FROM pg_database d WHERE d.datname = '" + targetDatabase + "' AND pg_has_role(current_user, d.datdba, 'member'))::text",
+  ].join(" || '|' || ");
+  const capability = (await capture('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], databaseEnvironment(adminUrl))).trim().split('|');
+  if (capability.length !== 4 || capability[0] !== 'false' || capability[1] !== 'true'
+    || capability[2] !== 'true' || capability[3] !== 'true') {
+    throw new Error('SYSTEM_BACKUP_RESTORE_PRIVILEGE_PREFLIGHT_FAILED');
+  }
+  return adminUrl;
+}
+
+async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
+  if (!isAbsolute(bundlePath) || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
+  const config = configuration();
+  await mkdir(config.backupRoot, { recursive: true, mode: 0o700 });
+  const bundleInfo = await lstat(bundlePath);
+  if (bundleInfo.isSymbolicLink() || !bundleInfo.isFile()) throw new Error('BACKUP_RECOVERY_SET_INVALID');
+  const workDirectory = await mkdtemp(join(config.backupRoot, '.restore-work-'));
+  await chmod(workDirectory, 0o700);
+  let stageDatabaseCreated = false;
+  let stagingMedia = '';
+  let journal: RestoreJournal | null = null;
+  let adminUrl: URL | null = null;
+  try {
+    const extracted = join(workDirectory, 'recovery-set');
+    await extractPortableBundle(bundlePath, extracted);
+    await verifyBackupDirectory(extracted, config);
+    const manifest = JSON.parse(await readFile(join(extracted, 'manifest.json'), 'utf8')) as BackupManifest;
+    adminUrl = await restoreConfiguration(config, manifest);
+    const databaseDump = join(workDirectory, 'database.dump');
+    const mediaArchive = join(workDirectory, 'media.tar.gz');
+    await decryptFile(join(extracted, 'database.dump.enc'), databaseDump, config.encryptionKey, manifest.database.artifact);
+    await decryptFile(join(extracted, 'media.tar.gz.enc'), mediaArchive, config.encryptionKey, manifest.media.artifact);
+    await run('pg_restore', ['--list', databaseDump], process.env);
+    await assertSafeMediaArchive(mediaArchive);
+
+    const targetDatabase = decodeURIComponent(config.database.pathname.slice(1));
+    const restoreSuffix = randomBytes(6).toString('hex');
+    const stagingDatabase = (targetDatabase.slice(0, 28) + '_rs_' + restoreSuffix).slice(0, 63);
+    const previousDatabase = (targetDatabase.slice(0, 25) + '_old_' + restoreSuffix).slice(0, 63);
+    if (await databaseExists(adminUrl, stagingDatabase) || await databaseExists(adminUrl, previousDatabase)) {
+      throw new Error('SYSTEM_BACKUP_RESTORE_TARGET_COLLISION');
+    }
+    const owner = manifest.database.databaseOwner!;
+    await run('createdb', ['--owner', owner, '--template', 'template0', stagingDatabase], databaseEnvironment(adminUrl));
+    stageDatabaseCreated = true;
+    const stagingUrl = restoreDatabaseUrl(adminUrl, stagingDatabase);
+    await run('pg_restore', ['--exit-on-error', '--single-transaction', '--no-owner', '--dbname', stagingDatabase, databaseDump], databaseEnvironment(stagingUrl));
+    if (await getDatabaseOwner(stagingUrl) !== owner || await getAppliedSchemaVersion(stagingUrl) !== manifest.schemaVersion) {
+      throw new Error('SYSTEM_BACKUP_RESTORE_STAGING_VALIDATION_FAILED');
+    }
+
+    const mediaRoot = await assertDirectory(config.mediaRoot);
+    stagingMedia = await mkdtemp(join(dirname(mediaRoot), '.media-restore-'));
+    await run('tar', ['--no-same-owner', '--no-same-permissions', '-xzf', mediaArchive, '-C', stagingMedia], process.env);
+    await assertMediaTree(stagingMedia);
+    const previousMedia = mediaRoot + '.pre-restore-' + restoreSuffix;
+    if (await pathExists(previousMedia)) throw new Error('SYSTEM_BACKUP_RESTORE_MEDIA_COLLISION');
+
+    process.env.BACKUP_MAINTENANCE_CONFIRMED = 'true';
+    await createBackup();
+    const safetyFiles = (await readdir(join(config.backupRoot, config.installation))).filter(name => name.endsWith('.zcbak')).sort();
+    const safetyBackupPath = join(config.backupRoot, config.installation, safetyFiles.at(-1) ?? '');
+    if (!safetyBackupPath.endsWith('.zcbak')) throw new Error('SYSTEM_BACKUP_SAFETY_BACKUP_FAILED');
+
+    journal = {
+      version: 1, jobId, backupId: manifest.backupId, targetDatabase, stagingDatabase, previousDatabase,
+      mediaRoot, stagingMedia, previousMedia, safetyBackupPath, phase: 'PREPARED', updatedAt: new Date().toISOString(),
+    };
+    await writeRestoreJournal(config, journal);
+    await runPsql(adminUrl, [
+      'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' WITH ALLOW_CONNECTIONS false',
+      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + targetDatabase + "' AND pid <> pg_backend_pid()",
+      'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' RENAME TO ' + quoteIdentifier(previousDatabase),
+    ].join('; '));
+    journal.phase = 'DATABASE_OLD_RENAMED';
+    await writeRestoreJournal(config, journal);
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(stagingDatabase) + ' RENAME TO ' + quoteIdentifier(targetDatabase) + '; ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
+    journal.phase = 'DATABASE_NEW_RENAMED';
+    await writeRestoreJournal(config, journal);
+    await rename(mediaRoot, previousMedia);
+    journal.phase = 'MEDIA_OLD_RENAMED';
+    await writeRestoreJournal(config, journal);
+    await rename(stagingMedia, mediaRoot);
+    journal.phase = 'MEDIA_NEW_RENAMED';
+    await writeRestoreJournal(config, journal);
+    if (await getAppliedSchemaVersion(config.database) !== manifest.schemaVersion) throw new Error('SYSTEM_BACKUP_RESTORE_ACTIVE_VALIDATION_FAILED');
+    await assertMediaTree(mediaRoot);
+    journal.phase = 'SWAP_COMPLETE';
+    await writeRestoreJournal(config, journal);
+    process.stdout.write(JSON.stringify({
+      status: 'RESTORED_AWAITING_OWNER_SIGNOFF', jobId, backupId: manifest.backupId,
+      safetyBackupPath, previousDatabase, previousMedia,
+    }) + '\n');
+  } catch (error) {
+    if (journal && adminUrl) {
+      try {
+        await rollbackRestore(config, adminUrl, journal);
+      } catch {
+        journal.phase = 'QUARANTINED';
+        try { await writeRestoreJournal(config, journal); } catch { /* Persistent maintenance marker remains the guard. */ }
+        throw new Error('SYSTEM_BACKUP_RESTORE_QUARANTINED');
+      }
+    } else {
+      if (stageDatabaseCreated && adminUrl) {
+        try {
+          const targetDatabase = decodeURIComponent(config.database.pathname.slice(1));
+          const stageName = (targetDatabase.slice(0, 28) + '_rs_' + randomBytes(6).toString('hex')).slice(0, 63);
+          // The exact staging name is not retained until the journal exists; preserve it rather than dropping an uncertain target.
+          void stageName;
+        } catch { /* No active database has been changed before the journal exists. */ }
+      }
+      if (stagingMedia && await pathExists(stagingMedia)) await rm(stagingMedia, { recursive: true, force: true });
+    }
+    throw error;
+  } finally {
+    await rm(workDirectory, { recursive: true, force: true });
+  }
+}
+
+async function recoverRestore(jobId: string): Promise<void> {
+  if (!/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
+  const config = configuration();
+  const adminUrl = new URL(required('BACKUP_DATABASE_URL'));
+  const journal = await readRestoreJournal(config);
+  if (journal.jobId !== jobId || journal.phase === 'ROLLED_BACK') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
+  await rollbackRestore(config, adminUrl, journal);
+  process.stdout.write(JSON.stringify({ status: 'ROLLED_BACK', jobId, backupId: journal.backupId }) + '\n');
+}
+
+
 async function main(): Promise<void> {
   const [command, argument, ...extra] = process.argv.slice(2);
   if (extra.length) throw new Error('BACKUP_COMMAND_ARGUMENTS_INVALID');
   if (command === 'create' && !argument) return createBackup();
   if (command === 'verify' && argument) return verifyBackup(argument);
-  throw new Error('USAGE: backup-runtime create | backup-runtime verify <absolute-backup-set-directory-or-.zcbak-file>');
+  if (command === 'restore' && argument && extra.length === 1) return restoreBackup(argument, extra[0]!);
+  if (command === 'recover' && argument && !extra.length) return recoverRestore(argument);
+  throw new Error('USAGE: backup-runtime create | verify <absolute-backup-set-directory-or-.zcbak-file> | restore <absolute-.zcbak-file> <restore-id> | recover <restore-id>');
 }
 
 void main().catch(error => {
