@@ -230,6 +230,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     const refs = await tx.$queryRaw<Array<{ referenced: boolean }>>      `SELECT (
         EXISTS (SELECT 1 FROM gallery_items WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM product_media WHERE media_asset_id = ${assetId}::uuid)
+        OR EXISTS (SELECT 1 FROM destination_media WHERE media_asset_id = ${assetId}::uuid AND media_purpose = 'CATALOG_CONTENT')
         OR EXISTS (SELECT 1 FROM page_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM site_configuration_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM travel_product_revision_media WHERE media_asset_id = ${assetId}::uuid)
