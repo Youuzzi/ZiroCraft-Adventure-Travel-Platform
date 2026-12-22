@@ -45,3 +45,12 @@
 - Penanganan HTTP 404 dari `GET /public/pages/home` dibedakan dari kegagalan koneksi/API. Jika HOME belum memiliki published revision, `/gallery` menampilkan empty state dan tidak mengganti konten yang belum diterbitkan dengan gambar statis.
 - Fallback editorial bawaan hanya dipakai saat sumber CMS tidak dapat dijangkau karena kegagalan non-404, sebagai fallback runtime yang sudah ada.
 - Exact-head CI untuk koreksi ini masih wajib.
+
+
+### 9.133 — Workspace Navigation Header/Footer
+
+- Ditambahkan workspace `/dashboard/navigation` untuk dua source menu terpisah `HEADER_PRIMARY` dan `FOOTER_PRIMARY`.
+- UI mendukung label, target PAGE/URL/SYSTEM_ROUTE, urutan unik, aktif/nonaktif, tambah, hapus, dan replacement atomik melalui `PUT /admin/cms/navigation-menus/{menuId}/items` dengan Idempotency-Key. Tidak ada parentId, submenu, atau menu bertingkat.
+- Target Page harus sudah published; URL harus absolut HTTP/HTTPS; SYSTEM_ROUTE hanya `TRIP_CATALOG`. Backend tetap menjadi otoritas validasi dan audit.
+- Source Navigation tidak tampil publik sebelum disalin ke snapshot SiteConfiguration melalui simpan draft, preview, dan publish. Workspace memberi instruksi eksplisit untuk langkah tersebut.
+- CI exact-head untuk workspace Navigation masih wajib.

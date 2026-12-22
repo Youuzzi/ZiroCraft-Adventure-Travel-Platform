@@ -45,6 +45,7 @@ const navigation: NavigationItem[] = [
   { label: 'CMS Website', href: '/dashboard/cms', icon: FileText, permission: 'cms.page.read' },
   { label: 'Media Library', href: '/dashboard/media', icon: Image, permission: 'cms.media.read' },
   { label: 'Galeri', href: '/dashboard/gallery', icon: Image, permission: 'cms.gallery.read' },
+  { label: 'Navigasi website', href: '/dashboard/navigation', icon: FileText, permission: 'cms.navigation.read' },
   { label: 'Audit Log', href: '/dashboard/audit', icon: FileText, permission: 'audit.read' },
   { label: 'Hak akses Admin', href: '/dashboard/access', icon: Users, permission: 'identity.permission.manage' },
 ];

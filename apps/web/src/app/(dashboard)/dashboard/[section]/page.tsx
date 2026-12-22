@@ -14,6 +14,7 @@ import { AdminAccessView } from '@/modules/identity/admin-access-view';
 import { TripManagementView } from '@/modules/catalog/trip-management-view';
 import { TripAvailabilityView } from '@/modules/catalog/trip-availability-view';
 import { CmsGalleryManager } from '@/modules/website-content/cms-gallery-manager';
+import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-manager';
 
 const sections = {
   bookings: {
@@ -75,6 +76,11 @@ const sections = {
       'No sample payment or finance totals are shown. Values must come from backend records.',
     emptyMessage: 'Data finance belum terhubung.',
   },
+  navigation: {
+    title: 'Navigasi website',
+    description: 'Kelola daftar Header dan Footer yang datar.',
+    emptyMessage: 'Menu navigasi belum tersedia.',
+  },
   gallery: {
     title: 'Gallery',
     description: 'Kelola album dan foto sumber CMS untuk publikasi melalui revisi Page.',
@@ -121,6 +127,7 @@ export default async function DashboardSectionPage({
   if (sectionKey === 'content') return <CmsLandingPageEditor />;
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
+  if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
