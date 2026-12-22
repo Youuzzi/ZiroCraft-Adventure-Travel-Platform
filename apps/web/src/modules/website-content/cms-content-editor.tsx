@@ -45,13 +45,24 @@ type PageSummary = {
   currentDraftRevisionId: string | null;
   publishedRevisionId: string | null;
 };
+type SiteLogoAssociation = { mediaAssetId: string; usageRole: 'BRAND_LOGO'; altText: string | null };
 type SiteRevision = {
   id: string;
   content_snapshot: Record<string, unknown>;
+  mediaAssociations?: SiteLogoAssociation[];
 };
 type SiteConfiguration = {
   currentDraft: SiteRevision | null;
   published: SiteRevision | null;
+  revisions?: SiteRevision[];
+};
+type CmsMediaItem = {
+  mediaAssetId: string;
+  originalFilename: string;
+  visibility: 'PRIVATE' | 'PUBLIC';
+  scanStatus: string;
+  publicDeliveryBlocked: boolean;
+  deleted: boolean;
 };
 type SiteConfigurationEditable = {
   header: { brandName: string };
@@ -122,6 +133,9 @@ export function CmsContentEditor() {
   const [siteConfigurationReady, setSiteConfigurationReady] = useState(false);
   const [siteConfiguration, setSiteConfiguration] = useState<SiteConfiguration | null>(null);
   const [siteEditable, setSiteEditable] = useState<SiteConfigurationEditable>(defaultSiteEditable);
+  const [siteLogoMediaId, setSiteLogoMediaId] = useState('');
+  const [siteLogoAltText, setSiteLogoAltText] = useState('');
+  const [mediaItems, setMediaItems] = useState<CmsMediaItem[]>([]);
   const [sitePreviewWarnings, setSitePreviewWarnings] = useState<Array<{ code: string; target?: string }>>([]);
   const [sitePreviewRevisionId, setSitePreviewRevisionId] = useState<string | null>(null);
   const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
@@ -136,6 +150,16 @@ export function CmsContentEditor() {
   const [message, setMessage] = useState('');
   const [mfaCode, setMfaCode] = useState('');
 
+  const loadMedia = useCallback(async () => {
+    try {
+      const result = await apiRequest<Envelope<{ items: CmsMediaItem[] }>>('/admin/cms/media?page=1&pageSize=100&scanStatus=CLEAN');
+      setMediaItems(result.data.items.filter(item => !item.deleted && item.scanStatus === 'CLEAN'));
+    } catch {
+      // SiteConfiguration can still be read without media-list permission; preserve the current association.
+      setMediaItems([]);
+    }
+  }, []);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
@@ -148,12 +172,24 @@ export function CmsContentEditor() {
         const configurationResult = await apiRequest<Envelope<SiteConfiguration>>('/admin/cms/site-configuration');
         setSiteConfiguration(configurationResult.data);
         const configurationSource = configurationResult.data.currentDraft ?? configurationResult.data.published;
-        if (configurationSource) setSiteEditable(editableSiteSnapshot(configurationSource.content_snapshot));
+        if (configurationSource) {
+          setSiteEditable(editableSiteSnapshot(configurationSource.content_snapshot));
+          const sourceWithMedia = configurationResult.data.revisions?.find(revision => revision.id === configurationSource.id) ?? configurationSource;
+          const logo = sourceWithMedia.mediaAssociations?.find(item => item.usageRole === 'BRAND_LOGO');
+          setSiteLogoMediaId(logo?.mediaAssetId ?? '');
+          setSiteLogoAltText(logo?.altText ?? '');
+        } else {
+          setSiteEditable(defaultSiteEditable);
+          setSiteLogoMediaId('');
+          setSiteLogoAltText('');
+        }
       } catch (error) {
         if (error instanceof ApiError && error.code === 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED') {
           configurationReady = false;
           setSiteConfiguration(null);
           setSiteEditable(defaultSiteEditable);
+          setSiteLogoMediaId('');
+          setSiteLogoAltText('');
         } else {
           throw error;
         }
@@ -189,6 +225,10 @@ export function CmsContentEditor() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    void loadMedia();
+  }, [loadMedia]);
 
   useEffect(() => {
     if (pages.length) void loadPage(selectedSlug);
@@ -338,12 +378,24 @@ export function CmsContentEditor() {
       setMessage('SiteConfiguration belum memiliki revisi sumber. Jalankan provisioning CMS terlebih dahulu.');
       return;
     }
+    if (siteLogoMediaId && !siteLogoAltText.trim()) {
+      setMessage('Isi alt text logo sebelum menyimpan asosiasi media.');
+      return;
+    }
     setSaving(true);
     setMessage('');
     try {
       const result = await apiRequest<Envelope<{ revisionId: string; revisionNumber: number }>>('/admin/cms/site-configuration/draft', {
         method: 'PUT',
-        body: JSON.stringify({ expectedRevisionId: source.id, contentSnapshot: siteEditable }),
+        body: JSON.stringify({
+          expectedRevisionId: source.id,
+          contentSnapshot: siteEditable,
+          mediaAssociations: siteLogoMediaId ? [{
+            mediaAssetId: siteLogoMediaId,
+            usageRole: 'BRAND_LOGO',
+            altText: siteLogoAltText.trim(),
+          }] : [],
+        }),
       });
       setSitePreviewWarnings([]);
       setSitePreviewRevisionId(null);
@@ -454,8 +506,30 @@ export function CmsContentEditor() {
           <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2"><legend className="px-1 text-sm font-semibold text-slate-900">Identitas brand</legend>
             <label className={labelClass}>Nama brand Header<input className={fieldClass} required maxLength={120} value={siteEditable.header.brandName} onChange={event => setSiteEditable(s => ({ ...s, header: { brandName: event.target.value } }))} /></label>
             <label className={labelClass}>Nama brand Footer<input className={fieldClass} required maxLength={120} value={siteEditable.footer.brandName} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, brandName: event.target.value } }))} /></label>
+            <label className={`${labelClass} sm:col-span-2`}>Logo Header & Footer
+              <select className={fieldClass} value={siteLogoMediaId} onChange={event => setSiteLogoMediaId(event.target.value)}>
+                <option value="">Gunakan logo bawaan</option>
+                {siteLogoMediaId && !mediaItems.some(item => item.mediaAssetId === siteLogoMediaId)
+                  ? <option value={siteLogoMediaId}>Logo tersimpan · status perlu diperiksa</option> : null}
+                {mediaItems.map(item => <option key={item.mediaAssetId} value={item.mediaAssetId}>
+                  {item.originalFilename} · {item.visibility === 'PUBLIC' && !item.publicDeliveryBlocked ? 'Publik' : 'Privat'}
+                </option>)}
+              </select>
+            </label>
+            {siteLogoMediaId ? <label className={`${labelClass} sm:col-span-2`}>Alt text logo
+              <input className={fieldClass} required maxLength={500} value={siteLogoAltText} onChange={event => setSiteLogoAltText(event.target.value)} />
+            </label> : null}
+            <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Pilih aset CMS berstatus CLEAN. Publikasi memerlukan persetujuan PUBLIC dan safe variants; status serta kesiapan akhir tetap divalidasi backend.</p>
             <label className={`${labelClass} sm:col-span-2`}>Deskripsi Footer<textarea className={fieldClass} required rows={3} maxLength={1000} value={siteEditable.footer.description} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, description: event.target.value } }))} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Alamat fisik<input className={fieldClass} maxLength={500} value={siteEditable.footer.physicalAddress ?? ''} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, physicalAddress: event.target.value || null } }))} /></label>
+          </fieldset>
+          <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2"><legend className="px-1 text-sm font-semibold text-slate-900">Tautan kebijakan Footer</legend>
+            <label className={labelClass}>Label Kebijakan Privasi<input className={fieldClass} required maxLength={80} value={siteEditable.footer.policyLinks.privacy.label} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, policyLinks: { ...s.footer.policyLinks, privacy: { ...s.footer.policyLinks.privacy, label: event.target.value } } } }))} /></label>
+            <label className={labelClass}>Slug halaman Privasi<input className={fieldClass} required maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={siteEditable.footer.policyLinks.privacy.pageSlug} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, policyLinks: { ...s.footer.policyLinks, privacy: { ...s.footer.policyLinks.privacy, pageSlug: event.target.value } } } }))} /></label>
+            <label className={labelClass}>Label Syarat & Ketentuan<input className={fieldClass} required maxLength={80} value={siteEditable.footer.policyLinks.terms.label} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, policyLinks: { ...s.footer.policyLinks, terms: { ...s.footer.policyLinks.terms, label: event.target.value } } } }))} /></label>
+            <label className={labelClass}>Slug halaman Syarat & Ketentuan<input className={fieldClass} required maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={siteEditable.footer.policyLinks.terms.pageSlug} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, policyLinks: { ...s.footer.policyLinks, terms: { ...s.footer.policyLinks.terms, pageSlug: event.target.value } } } }))} /></label>
+            <label className={labelClass}>Label Kebijakan Refund<input className={fieldClass} required maxLength={80} value={siteEditable.footer.policyLinks.refund.label} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, policyLinks: { ...s.footer.policyLinks, refund: { ...s.footer.policyLinks.refund, label: event.target.value } } } }))} /></label>
+            <label className={labelClass}>Slug halaman Refund<input className={fieldClass} required maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={siteEditable.footer.policyLinks.refund.pageSlug} onChange={event => setSiteEditable(s => ({ ...s, footer: { ...s.footer, policyLinks: { ...s.footer.policyLinks, refund: { ...s.footer.policyLinks.refund, pageSlug: event.target.value } } } }))} /></label>
           </fieldset>
           <fieldset className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2"><legend className="px-1 text-sm font-semibold text-slate-900">CTA Header</legend>
             <label className={labelClass}>Label CTA<input className={fieldClass} maxLength={120} value={siteEditable.headerCta?.label ?? ''} onChange={event => setSiteEditable(s => ({ ...s, headerCta: event.target.value ? { label: event.target.value, targetType: s.headerCta?.targetType ?? 'PAGE', target: s.headerCta?.target ?? 'contact' } : null }))} /></label>

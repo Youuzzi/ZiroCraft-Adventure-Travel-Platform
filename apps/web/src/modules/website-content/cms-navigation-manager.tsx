@@ -43,16 +43,15 @@ export function CmsNavigationManager() {
     try {
       const response = await apiRequest<Envelope<NavigationMenu[]>>('/admin/cms/navigation-menus');
       setMenus(response.data);
-      if (!response.data.some(menu => menu.code === selectedCode)) {
-        setSelectedCode(response.data.find(menu => menu.code === 'HEADER_PRIMARY')?.code ?? response.data[0]?.code ?? '');
-      }
+      setSelectedCode(current => current && response.data.some(menu => menu.code === current)
+        ? current : response.data.find(menu => menu.code === 'HEADER_PRIMARY')?.code ?? response.data[0]?.code ?? '');
       setMessage('');
     } catch (error) {
       setMessage(errorMessage(error));
     } finally {
       setLoading(false);
     }
-  }, [selectedCode]);
+  }, []);
 
   useEffect(() => { void load(); }, [load]);
 
