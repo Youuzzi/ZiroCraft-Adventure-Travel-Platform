@@ -26,7 +26,11 @@ type ListResponse = {
   meta: { page: number; pageSize: number; totalItems: number; totalPages: number; requestId: string };
 };
 
-type CatalogMedia = { mediaAssetId: string; originalFilename: string; mimeType: string; sizeBytes: number; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean; updatedAt: string };\ntype CatalogMediaPage = { items: CatalogMedia[]; page: number; pageSize: number; total: number };\ntype CatalogUploadIntent = { mediaAssetId: string; uploadTarget: { method: 'PUT' | 'POST'; url: string; headers: Record<string,string> } };\n\ntype FormState = {
+type CatalogMedia = { mediaAssetId: string; originalFilename: string; mimeType: string; sizeBytes: number; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean; updatedAt: string };
+type CatalogMediaPage = { items: CatalogMedia[]; page: number; pageSize: number; total: number };
+type CatalogUploadIntent = { mediaAssetId: string; uploadTarget: { method: 'PUT' | 'POST'; url: string; headers: Record<string,string> } };
+
+type FormState = {
   id?: string;
   slug: string;
   name: string;
