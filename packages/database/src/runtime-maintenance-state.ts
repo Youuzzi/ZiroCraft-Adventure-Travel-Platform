@@ -20,7 +20,7 @@ export async function isRuntimeMaintenanceActive(): Promise<boolean> {
       || typeof marker.phase !== 'string') {
       throw new Error('RUNTIME_MAINTENANCE_MARKER_INVALID');
     }
-    return true;
+    return marker.phase !== 'RESUMING';
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return false;
     throw error;

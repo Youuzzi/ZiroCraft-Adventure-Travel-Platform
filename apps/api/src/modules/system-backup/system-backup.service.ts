@@ -219,6 +219,7 @@ export class SystemBackupService {
       };
       await this.writeJob(current);
       await this.recordAudit(current, 'SYSTEM_BACKUP_CREATED', 'SUCCESS');
+      await this.maintenance.updatePhase('RESUMING');
       await this.workloads.resumeWorkers();
       workersPaused = false;
       await this.maintenance.leave();
@@ -227,13 +228,19 @@ export class SystemBackupService {
       current = { ...current, status: 'FAILED', failureCode: codeOf(error), updatedAt: new Date().toISOString() };
       try { await this.writeJob(current); } catch { quarantine = true; }
       try { await this.recordAudit(current, 'SYSTEM_BACKUP_FAILED', 'FAILED'); } catch { quarantine = true; }
-      if (workersPaused) {
-        try { await this.workloads.resumeWorkers(); workersPaused = false; }
-        catch { quarantine = true; }
+      if (workersPaused && !quarantine) {
+        try {
+          await this.maintenance.updatePhase('RESUMING');
+          await this.workloads.resumeWorkers();
+          workersPaused = false;
+        } catch { quarantine = true; }
       }
       if (maintenanceEntered && !quarantine) {
         try { await this.maintenance.leave(); maintenanceEntered = false; }
         catch { quarantine = true; }
+      }
+      if (quarantine && maintenanceEntered) {
+        try { await this.maintenance.updatePhase('QUARANTINED'); } catch { /* Existing marker still blocks traffic. */ }
       }
       if (quarantine) {
         current = { ...current, status: 'QUARANTINED', failureCode: 'SYSTEM_BACKUP_RECOVERY_REQUIRED', updatedAt: new Date().toISOString() };

@@ -638,3 +638,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 ### 9.207 — API download backup memakai POST
 
 - Download recovery bundle menggunakan POST dengan reason pada body, CSRF, dan fresh MFA step-up; tidak memakai GET query reason agar keterangan operasional tidak masuk access log/URL. File dikirim sebagai private no-store stream, bukan URL permanen.
+### 9.208 — Worker resume phase pada maintenance release
+
+- Maintenance marker kini memakai phase `RESUMING`: HTTP fence tetap aktif, tetapi helper startup worker mengizinkan workload coordinator membuka kembali worker setelah operasi dan audit selesai. Setelah seluruh worker berhasil resume, coordinator menghapus marker dan membuka traffic.
+- Bila audit, resume, atau pelepasan marker gagal, phase dikembalikan ke `QUARANTINED`; marker tetap di luar database dan menahan HTTP traffic/worker startup. Ini mencegah worker tetap paused setelah marker dihapus atau berjalan sebelum restore/backup dinyatakan siap.
