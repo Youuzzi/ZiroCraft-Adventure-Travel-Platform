@@ -430,3 +430,15 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Sinkronisasi `PricePackage.updatedAt` tetap mengalir dari child editor ke state daftar paket tanpa menimbulkan refetch berulang; ini menjaga optimistic concurrency untuk penyimpanan metadata/tier berikutnya.
 - Exact-head CI untuk keseluruhan perubahan Pricing UI masih wajib.
 
+
+
+### 9.182 — Admin UI master Add-on dan Meeting Point terhubung ke Pricing API
+
+- Menambahkan panel Master Add-on pada Pricing workspace. Admin berizin dapat membuat dan memperbarui master Add-on (kode, nama, deskripsi, unit pricing PER_PARTICIPANT/PER_BOOKING/PER_UNIT/PER_GUIDE, harga dasar, mata uang, status aktif), serta menetapkan ketersediaan Add-on per TravelProduct berikut minimum/maksimum quantity.
+- Mutasi master memakai Idempotency-Key untuk create dan expectedUpdatedAt untuk update; mapping produk dikirim ke endpoint backend yang sudah ada. Harga tetap dibaca dari master backend dan tidak dihitung ulang di browser.
+- Menambahkan panel Meeting Point per PricePackage. Panel mengelola master lokasi (kode, nama, alamat, koordinat, URL peta, instruksi, status aktif) serta fee tambahan per peserta per paket. Master update memakai expectedUpdatedAt; create memakai Idempotency-Key; mapping paket menggunakan API existing.
+- Mengintegrasikan kedua panel ke Pricing workspace dengan permission gating terpisah, sehingga pengguna tanpa permission Add-on/Meeting Point tidak kehilangan akses terhadap bagian Pricing lain.
+- Memperbaiki validasi query `isActive` pada GET master Add-on agar input invalid menghasilkan HTTP 400 terstruktur, bukan generic Error/HTTP 500.
+- Quantity Add-on tetap optional sesuai konfigurasi (minimum default 0, maksimum null/unbounded); biaya Meeting Point dinyatakan per peserta dan mengikuti currency PricePackage.
+- Perubahan ini masih menunggu exact-head CI dan review penuh; belum menganggap seluruh alur Add-on eligibility per PricePackage/Departure selesai. PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
+
