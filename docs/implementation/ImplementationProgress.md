@@ -645,3 +645,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 ### 9.209 — Penanganan partial worker pause/resume
 
 - RuntimeWorkloadCoordinator tidak lagi mencoba resume worker di tengah maintenance bila salah satu pause gagal. SystemBackupService menandai worker lifecycle sebagai perlu dipulihkan sebelum memulai pause, lalu hanya membuka fase RESUMING setelah seluruh operasi/audit selesai. Partial resume memicu pause ulang seluruh worker dan quarantine; kegagalan melepas marker juga mengembalikan worker ke paused state.
+### 9.210 — Prisma tetap tersedia untuk inspeksi backup quarantine
+
+- Prisma startup kini hanya melewatkan koneksi saat marker mode RESTORE aktif (fase selain RESUMING). Pada mode BACKUP, database tidak dipulihkan dan tetap aman untuk autentikasi Owner serta pemeriksaan status job; worker tetap paused dan maintenance middleware tetap menolak traffic normal.
+- Ini memungkinkan Owner melihat backup job yang tertinggal setelah restart tanpa membuka traffic bisnis. Restore quarantine tetap tidak membuat koneksi Prisma sampai coordinator menyatakan target database siap.
