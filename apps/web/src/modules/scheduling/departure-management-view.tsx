@@ -133,7 +133,6 @@ export function DepartureManagementView() {
     setSaving(true); setError(''); setNotice('');
     const assignments: Assignment[] = selected.map(key => {
       const [pricePackageId, meetingPointId] = key.split(':');
-      const current = detail.meetingPoints.find(point => point.pricePackageId === pricePackageId && point.meetingPointId === meetingPointId);
       return { pricePackageId, meetingPointId, itineraryVariantId: variantSelections[key] || null };
     });
     try {
