@@ -129,7 +129,7 @@ export class CatalogSourceService {
       `;
       const destination = destinations[0];
       if (!destination) throw new NotFoundException({ code: 'CATALOG_DESTINATION_NOT_FOUND' });
-      if (destination.updated_at.toISOString() !== new Date(input.expectedUpdatedAt).toISOString()) {
+      if (destination.updated_at.getTime() !== new Date(input.expectedUpdatedAt).getTime()) {
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
       const eligible = await tx.$queryRaw<Array<{ id: string }>>`
