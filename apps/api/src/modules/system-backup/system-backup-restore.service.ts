@@ -329,7 +329,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     await this.writeJob(updated);
     try {
       await this.recordAudit(updated, 'SYSTEM_BACKUP_RESTORE_REQUESTED', 'SUCCESS');
-    } catch (error) {
+    } catch {
       const failed: RestoreJob = { ...updated, status: 'FAILED', failureCode: 'SYSTEM_BACKUP_AUDIT_UNAVAILABLE', recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined, updatedAt: new Date().toISOString() };
       await this.writeJob(failed);
       throw new ConflictException({ code: 'SYSTEM_BACKUP_AUDIT_UNAVAILABLE' });
