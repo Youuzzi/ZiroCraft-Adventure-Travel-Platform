@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Compass, Footprints, ShieldCheck } from 'lucide-react';
 import { EditorialPhoto } from '@/components/editorial-photo';
 import { buttonStyles } from '@/components/ui/button';
-import { getPublishedContentPage } from '@/modules/website-content/public-page-content';
+import { getPublishedContentPage, getPublishedPageMedia, type PublicCmsContentPage } from '@/modules/website-content/public-page-content';
 import { visualAssets } from '@/lib/visual-assets';
 
 const principles = [
@@ -21,14 +21,18 @@ const fallback = {
 
 export default async function AboutPage() {
   let content = fallback;
+  let cmsPage: PublicCmsContentPage | null = null;
   try {
     const page = await getPublishedContentPage('about');
+    if (page.templateKey === 'ABOUT') cmsPage = page;
     if (page.templateKey === 'ABOUT' && page.content.hero && page.content.story) {
       content = { title: page.content.hero.title, subtitle: page.content.hero.subtitle ?? fallback.subtitle, body: page.content.hero.body ?? fallback.body, storyHeading: page.content.story.heading, storyBody: page.content.story.body };
     }
   } catch {
     // Keep bundled public copy available if the CMS API cannot be reached.
   }
+  const heroMedia = getPublishedPageMedia(cmsPage, 'HERO');
+  const sectionMedia = getPublishedPageMedia(cmsPage, 'SECTION_IMAGE');
   return (
     <main id="main-content">
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-20">
@@ -39,12 +43,12 @@ export default async function AboutPage() {
           <p className="mt-6 text-base leading-7 text-ink-secondary sm:text-lg sm:leading-8">{content.body}</p>
           <Link href="/destinations" className={buttonStyles({ className: 'mt-7' })}>Jelajahi destinasi <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
-        <EditorialPhoto {...visualAssets.homeHero} frameClassName="aspect-[4/3]" sizes="(min-width: 1024px) 55vw, 100vw" />
+        <EditorialPhoto {...(heroMedia ? { src: heroMedia.url, alt: heroMedia.altText ?? content.title, caption: heroMedia.caption ?? content.title } : visualAssets.homeHero)} unoptimized={Boolean(heroMedia)} frameClassName="aspect-[4/3]" sizes="(min-width: 1024px) 55vw, 100vw" />
       </section>
       <section className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
           <div><p className="text-sm font-medium text-forest">Cara kami memandang perjalanan</p><h2 className="mt-3 font-editorial text-3xl leading-tight text-ink sm:text-4xl">{content.storyHeading}</h2></div>
-          <p className="whitespace-pre-line text-base leading-7 text-ink-secondary">{content.storyBody}</p>
+          <div className="space-y-6">{sectionMedia ? <EditorialPhoto src={sectionMedia.url} alt={sectionMedia.altText ?? content.storyHeading} caption={sectionMedia.caption ?? content.storyHeading} unoptimized frameClassName="aspect-[16/9]" sizes="(min-width: 1024px) 60vw, 100vw" /> : null}<p className="whitespace-pre-line text-base leading-7 text-ink-secondary">{content.storyBody}</p></div>
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">

@@ -3332,3 +3332,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Tombol preview diperjelas menjadi validasi draft karena endpoint `/preview` hanya memvalidasi revisi dan tidak menghasilkan visual/browser preview. Perubahan konten maupun media membatalkan status validasi lokal.
 - Batas: daftar pemilih saat ini menampilkan maksimal 100 aset CLEAN terbaru; tidak ada preview gambar privat, multi-item Gallery editor, atau browser E2E. Renderer publik HOME/ABOUT/CONTACT belum sepenuhnya mengonsumsi seluruh slot media.
 - Validasi: implementasi menunggu lint, build, typecheck, seluruh Rush tests, dan CI PostgreSQL 18.7 pada exact commit; belum dinyatakan lulus.
+
+
+### 9.126 — Renderer media publik HOME/ABOUT/CONTACT
+
+- Kontrak frontend `PublicCmsContentPage` kini memuat proyeksi `media` dari endpoint publik CMS: URL delivery, usage role, alt text, caption, dan urutan.
+- Helper memilih media berdasarkan role tetap. Renderer HOME memakai media HERO untuk latar hero dan konten hero CMS untuk copy; ABOUT memakai HERO serta SECTION_IMAGE; CONTACT memakai SECTION_IMAGE. Gambar CMS memakai URL publik hasil resolusi backend dan `next/image` mode unoptimized agar tidak memerlukan allowlist host dinamis.
+- Fallback visual bawaan tetap digunakan jika halaman belum dipublikasikan, media tidak tersedia/dicabut, atau API gagal. Frontend tidak menyusun URL media dan tidak meminta aset PRIVATE; backend hanya mengembalikan media dari revisi terpublikasi yang lolos CLEAN/PUBLIC/safe variants/delivery checks.
+- Batas: `ogImage` belum diterapkan ke metadata dinamis; gallery multi-item belum dirender; HOME highlights/story dan ABOUT/CONTACT seluruh field masih belum sepenuhnya dikelola CMS; preview visual draft belum tersedia. Preview draft yang aman memerlukan mekanisme preview terotorisasi khusus, bukan endpoint publik.
+- Validasi: menunggu CI exact-head termasuk web lint/build/typecheck dan seluruh backend tests.

@@ -16,6 +16,7 @@ type EditorialPhotoProps = {
   captionOnDark?: boolean;
   priority?: boolean;
   sizes: string;
+  unoptimized?: boolean;
 };
 
 export function EditorialPhoto({
@@ -29,6 +30,7 @@ export function EditorialPhoto({
   captionOnDark = false,
   priority = false,
   sizes,
+  unoptimized = false,
 }: EditorialPhotoProps) {
   return (
     <figure className={cn('min-w-0', className)}>
@@ -39,6 +41,7 @@ export function EditorialPhoto({
           fill
           priority={priority}
           sizes={sizes}
+          unoptimized={unoptimized}
           className={cn('object-cover', imageClassName)}
         />
       </div>

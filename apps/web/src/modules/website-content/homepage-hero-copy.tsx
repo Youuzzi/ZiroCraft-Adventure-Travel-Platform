@@ -9,10 +9,17 @@ import { defaultHomepageHeroContent } from '@/features/website-content/website-c
 import { getWebsiteContentChangeEvent } from '@/features/website-content/mock-website-content-repository';
 import type { HomepageHeroContent } from '@/features/website-content/website-content-model';
 
-export function HomepageHeroCopy() {
-  const [content, setContent] = useState<HomepageHeroContent>(defaultHomepageHeroContent);
+type CmsHeroCopy = { title: string; subtitle?: string; body?: string };
+
+export function HomepageHeroCopy({ cmsHero }: { cmsHero?: CmsHeroCopy }) {
+  const [content, setContent] = useState<HomepageHeroContent>(() => cmsHero ? {
+    ...defaultHomepageHeroContent,
+    heading: cmsHero.title,
+    description: cmsHero.body || cmsHero.subtitle || defaultHomepageHeroContent.description,
+  } : defaultHomepageHeroContent);
 
   useEffect(() => {
+    if (cmsHero) return;
     let active = true;
     const repository = getDataRepositories().websiteContent;
 
@@ -35,7 +42,7 @@ export function HomepageHeroCopy() {
       window.removeEventListener(getWebsiteContentChangeEvent(), refreshOnMockSave);
       window.removeEventListener('storage', refreshOnMockSave);
     };
-  }, []);
+  }, [cmsHero]);
 
   return (
     <div className="max-w-[44rem]">

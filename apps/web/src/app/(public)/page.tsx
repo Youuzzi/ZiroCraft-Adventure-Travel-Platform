@@ -13,6 +13,7 @@ import { FeaturedDestinationList } from '@/features/destinations/featured-destin
 import { PackagePathways } from '@/features/packages/package-pathways';
 import { HomepageHeroCopy } from '@/features/website-content/homepage-hero-copy';
 import { visualAssets } from '@/lib/visual-assets';
+import { getPublishedContentPage, getPublishedPageMedia } from '@/modules/website-content/public-page-content';
 
 const highlights = [
   {
@@ -41,7 +42,16 @@ const supportingPages = [
   { title: 'Hubungi kami', href: '/contact', icon: ContactRound },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let cmsPage = null;
+  try {
+    const published = await getPublishedContentPage('home');
+    if (published.templateKey === 'HOME') cmsPage = published;
+  } catch {
+    // Keep the bundled homepage experience available when CMS delivery is unavailable.
+  }
+  const heroMedia = getPublishedPageMedia(cmsPage, 'HERO');
+  const cmsHero = cmsPage?.content.hero;
   return (
     <main id="main-content">
       <section
@@ -49,7 +59,8 @@ export default function HomePage() {
         className="relative isolate min-h-[calc(100svh-4.5rem)] overflow-hidden bg-black sm:min-h-[720px] lg:min-h-[min(780px,calc(100svh-4.5rem))]"
       >
         <EditorialPhoto
-          {...visualAssets.homeHero}
+          {...(heroMedia ? { src: heroMedia.url, alt: heroMedia.altText ?? cmsHero?.title ?? 'Gambar utama NUN ADVENTURE', caption: heroMedia.caption ?? 'NUN ADVENTURE' } : visualAssets.homeHero)}
+          unoptimized={Boolean(heroMedia)}
           className="absolute inset-0 z-0 h-full"
           frameClassName="absolute inset-0"
           imageClassName="object-[center_47%]"
@@ -60,7 +71,7 @@ export default function HomePage() {
         />
         <div aria-hidden="true" className="home-hero-scrim absolute inset-0 z-[1]" />
         <div className="relative z-10 mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-7xl items-center px-5 pb-20 pt-12 sm:min-h-[720px] sm:px-8 sm:pb-28 sm:pt-16 lg:min-h-[min(780px,calc(100svh-4.5rem))]">
-          <HomepageHeroCopy />
+          <HomepageHeroCopy cmsHero={cmsHero} />
         </div>
       </section>
 

@@ -4,6 +4,7 @@ export type PublicCmsContentPage = {
   slug: string;
   templateKey: 'HOME' | 'ABOUT' | 'CONTACT';
   revisionId: string;
+  media: { url: string; usageRole: 'HERO' | 'SECTION_IMAGE' | 'GALLERY_IMAGE' | 'OG_IMAGE'; altText: string | null; caption: string | null; sortOrder: number }[];
   content: {
     title?: string;
     intro?: string;
@@ -19,4 +20,8 @@ type PublicPageResponse = { data: PublicCmsContentPage };
 export async function getPublishedContentPage(slug: 'home' | 'about' | 'contact'): Promise<PublicCmsContentPage> {
   const response = await apiRequest<PublicPageResponse>('/public/pages/' + slug);
   return response.data;
+}
+/** Returns a published media reference for a fixed CMS usage role. */
+export function getPublishedPageMedia(page: PublicCmsContentPage | null, usageRole: 'HERO' | 'SECTION_IMAGE' | 'GALLERY_IMAGE' | 'OG_IMAGE') {
+  return page?.media.find(item => item.usageRole === usageRole) ?? null;
 }
