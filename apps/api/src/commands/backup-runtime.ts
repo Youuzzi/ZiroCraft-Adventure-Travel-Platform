@@ -681,9 +681,11 @@ export async function finalizeRestore(jobId: string): Promise<{ status: 'RELEASE
   if (!/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('SYSTEM_BACKUP_RESTORE_ARGUMENT_INVALID');
   const config = configuration();
   const journal = await readRestoreJournal(config);
-  if (journal.jobId !== jobId || journal.phase !== 'SWAP_COMPLETE') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
-  journal.phase = 'RELEASED';
-  await writeRestoreJournal(config, journal);
+  if (journal.jobId !== jobId || (journal.phase !== 'SWAP_COMPLETE' && journal.phase !== 'RELEASED')) throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
+  if (journal.phase !== 'RELEASED') {
+    journal.phase = 'RELEASED';
+    await writeRestoreJournal(config, journal);
+  }
   return { status: 'RELEASED', jobId, backupId: journal.backupId };
 }
 
