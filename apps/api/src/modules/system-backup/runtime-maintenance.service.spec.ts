@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
@@ -31,7 +31,7 @@ describe('RuntimeMaintenanceService exclusive maintenance fence', () => {
       expect(rejected.reason).toMatchObject({ message: 'SYSTEM_BACKUP_RESTORE_IN_PROGRESS' });
     }
 
-    const marker = JSON.parse(await readFile(join(temporaryRoot, '.system-backup', 'maintenance.json'), 'utf8')) as {
+    const marker = JSON.parse(await readFile(join(temporaryRoot, '.runtime-maintenance.json'), 'utf8')) as {
       jobId: string; mode: string; phase: string;
     };
     expect(['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']).toContain(marker.jobId);
@@ -43,15 +43,13 @@ describe('RuntimeMaintenanceService exclusive maintenance fence', () => {
   it('does not replace an existing marker even when the service instance has not loaded it', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'nun-maintenance-existing-'));
     process.env.BACKUP_STORAGE_ROOT = temporaryRoot;
-    const directory = join(temporaryRoot, '.system-backup');
-    const { mkdir, writeFile } = await import('node:fs/promises');
-    await mkdir(directory, { recursive: true });
+    const directory = temporaryRoot;
     const existing = {
       version: 1, jobId: '33333333-3333-4333-8333-333333333333',
       mode: 'RESTORE', phase: 'QUARANTINED',
       startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     };
-    await writeFile(join(directory, 'maintenance.json'), JSON.stringify(existing), { mode: 0o600 });
+    await writeFile(join(directory, '.runtime-maintenance.json'), JSON.stringify(existing), { mode: 0o600 });
     const maintenance = new RuntimeMaintenanceService();
 
     await expect(maintenance.enter('44444444-4444-4444-8444-444444444444', 'RESTORE'))
