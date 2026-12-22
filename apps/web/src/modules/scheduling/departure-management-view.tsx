@@ -78,7 +78,7 @@ export function DepartureManagementView() {
   }, []);
 
   async function openDeparture(item: Departure) {
-    setDetailLoading(true); setError(''); setNotice(''); setPackages([]); setEligibleByPackage({}); setVariantsByPackage({}); setVariantSelections({});
+    setDetailLoading(true); setError(''); setNotice(''); setDetail(null); setSelected([]); setPackages([]); setEligibleByPackage({}); setVariantsByPackage({}); setVariantSelections({});
     try {
       const result = await apiRequest<{ data: DepartureDetail }>('/admin/scheduling/departures/' + item.id);
       const current = result.data;
@@ -182,6 +182,7 @@ export function DepartureManagementView() {
             </tbody>
           </table>
         </div>}
+      {detailLoading && !detail ? <p role="status" className="border border-slate-200 bg-white p-4 text-sm text-ink-muted">Memuat detail Departure dan pilihan Meeting Point…</p> : null}
       {detail ? <section className="space-y-4 border border-slate-300 bg-white p-4 sm:p-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-xs font-semibold text-forest">KONFIGURASI DEPARTURE</p><h2 className="mt-1 font-editorial text-2xl text-ink">{detail.departureReference}</h2><p className="mt-1 text-xs text-ink-muted">{detail.productTitle} · {formatDate(detail.startsAt)} · {detail.status}</p></div>

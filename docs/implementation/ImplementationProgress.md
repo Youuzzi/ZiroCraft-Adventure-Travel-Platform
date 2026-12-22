@@ -504,3 +504,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Setiap Meeting Point yang dipilih kini memiliki selector ItineraryVariant aktif. UI mempertahankan variant aktif existing, meminta penggantian bila variant lama sudah nonaktif, dan menolak save selama salah satu assignment yang dipilih belum memiliki variant. Ini mencegah konfigurasi Admin yang tersimpan tetapi tidak dapat dipakai Booking.
 - UI mengingatkan Admin bahwa variant aktif harus ikut diterbitkan pada TravelProductRevision agar mapping tampil di katalog publik. Tidak ada perubahan kontrak D1–D10; implementasi mengikuti keputusan D1/D5 yang sudah disahkan.
 - Validasi build/lint/typecheck/test exact-head wajib dijalankan setelah perubahan ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.190 — Itinerary variant Departure dan hasil CI
+
+- UI Departure sekarang memuat daftar ItineraryVariant aktif per PricePackage menggunakan permission catalog.itinerary.read. Setiap Meeting Point yang dipilih wajib memiliki itinerary variant aktif sebelum disimpan; variant existing dipertahankan bila masih aktif dan harus diganti bila sudah nonaktif.
+- Public Departure query telah diverifikasi mengikuti kontrak D5: hanya mapping yang mengikat package/MeetingPoint/itinerary aktif dan itinerary yang termasuk published TravelProductRevision yang diproyeksikan. UI memberi peringatan agar Admin menerbitkan revision produk setelah perubahan itinerary.
+- Detail Departure sebelumnya dibersihkan sebelum membuka Departure berikutnya; kegagalan load tidak meninggalkan tampilan detail lama seolah-olah milik Departure baru.
+- CI run 51161016399 SUCCESS pada exact HEAD 32db632a2a979105d93d152e504c6d9adf5852fa; lint, API/web build, typecheck, runtime checks, PostgreSQL assertions, dan seluruh Rush tests lulus. Perubahan tracker dan state-loading fix ini tetap perlu exact-head CI.
+- Audit lanjutan menegaskan PublicBooking runtime belum tersedia: BookingModule hanya mendaftarkan CheckoutContextController/service, calculator, dan snapshot service; POST /public/bookings serta customer checkout UI masih belum diimplementasikan sebagaimana D5 §2.1 dan §2.3. Ini menjadi tahap berikutnya setelah exact-head verification.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
