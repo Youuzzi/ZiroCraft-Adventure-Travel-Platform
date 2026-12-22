@@ -7,6 +7,7 @@ import { useAuthSession } from '@/features/identity/auth-gate';
 import { CatalogItineraryManagementView } from '@/modules/catalog/catalog-itinerary-management-view';
 import { PackageInclusionsExclusionsManagementView } from '@/modules/catalog/package-inclusions-exclusions-management-view';
 import { ProductAddOnsManagementView } from '@/modules/catalog/product-add-ons-management-view';
+import { PackageMeetingPointsManagementView } from '@/modules/catalog/package-meeting-points-management-view';
 
 type Product = { id: string; slug: string; participationType: 'OPEN_TRIP' | 'PRIVATE_TRIP'; status: string };
 type PricePackage = {
@@ -64,6 +65,8 @@ export function CatalogPricingManagementView() {
   const canManage = session.permissions.includes('pricing.package.manage');
   const canReadAddOns = session.permissions.includes('pricing.add_on.read');
   const canManageAddOns = session.permissions.includes('pricing.add_on.manage') && session.permissions.includes('catalog.product.update');
+  const canReadMeetingPoints = session.permissions.includes('pricing.meeting_point.read');
+  const canManageMeetingPoints = session.permissions.includes('pricing.package.manage') && session.permissions.includes('pricing.meeting_point.manage');
   const [products, setProducts] = useState<Product[]>([]);
   const [productId, setProductId] = useState('');
   const [packages, setPackages] = useState<PricePackage[]>([]);
@@ -384,6 +387,7 @@ export function CatalogPricingManagementView() {
                     <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : editingTierId ? 'Simpan perubahan tier' : 'Tambah tier'}</button>{editingTierId ? <button type="button" disabled={saving} onClick={resetTierForm} className="min-h-10 border border-slate-300 px-4 text-sm">Batal ubah</button> : null}</div>
                   </form> : null}
                 </section>
+                <PackageMeetingPointsManagementView packageId={selectedPackage.id} currency={selectedPackage.currency} canRead={canReadMeetingPoints} canManage={canManageMeetingPoints} />
                 <PackageInclusionsExclusionsManagementView
                   packageId={selectedPackage.id}
                   initialUpdatedAt={selectedPackage.updatedAt}
