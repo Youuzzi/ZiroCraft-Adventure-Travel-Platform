@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { createDecipheriv, createHash, randomUUID } from 'node:crypto';
-import { PrismaService } from '@zirocraft/database';
+import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import type { IdentityDeliveryEnvelope } from './identity-delivery-envelope.js';
 
 interface ClaimedDelivery {
@@ -81,8 +81,8 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
 
   constructor(private readonly prisma: PrismaService) {}
 
-  onModuleInit(): void {
-    if (this.paused) return;
+  async onModuleInit(): Promise<void> {
+    if (this.paused || await isRuntimeMaintenanceActive()) { this.paused = true; return; }
     if (!deliveryConfiguration()) {
       this.logger.warn('Identity email delivery is paused; configure the provider-neutral HTTPS delivery endpoint and credentials');
       return;

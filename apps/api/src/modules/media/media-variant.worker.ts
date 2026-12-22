@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import type { SafeImageVariant } from './media-image-processing.gateway.js';
@@ -91,6 +92,7 @@ export class MediaVariantWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
     const databaseUrl = process.env.MEDIA_VARIANT_DATABASE_URL?.trim();
     const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
     if (!databaseUrl && !localStorage) {

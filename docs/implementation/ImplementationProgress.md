@@ -616,3 +616,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Database package mengekspor `isRuntimeMaintenanceActive`; PrismaService tidak membuka pool database saat startup bila persistent maintenance marker aktif. Ini mencegah API startup/recovery process membuka koneksi ke database yang mungkin sedang berada di fase swap. Recovery coordinator harus melakukan explicit reconnect setelah staging/swap selesai.
 - Ini belum menyelesaikan startup quarantine untuk seluruh worker; worker marker check menjadi langkah berikutnya. Belum ada controller atau restore CLI.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.202 — Worker startup mengikuti maintenance marker
+
+- Semua lima worker memeriksa persistent maintenance marker sebelum membuka koneksi/menjalankan batch pada startup. Bila marker BACKUP/RESTORE tertinggal setelah restart, worker tetap paused; tidak ada email/provider side effect atau media job yang dijalankan sebelum recovery coordinator menghapus marker dan memanggil resume.
+- PrismaService juga melewatkan koneksi awal selama marker aktif. Ini menjaga startup tetap berada pada jalur recovery-only ketika database mungkin sedang dipulihkan. Koneksi normal hanya dibangun ulang secara eksplisit oleh coordinator setelah target tervalidasi.
+- Belum ada restore journal recovery otomatis, controller recovery-only, atau CMS job flow. CI exact-head masih diperlukan.

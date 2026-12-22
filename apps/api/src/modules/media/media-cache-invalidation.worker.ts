@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaCacheInvalidationDatabase } from './media-cache-invalidation.database.js';
 import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
@@ -58,6 +59,7 @@ export class MediaCacheInvalidationWorker implements OnModuleInit, OnModuleDestr
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
     const databaseUrl = process.env.MEDIA_CACHE_INVALIDATION_DATABASE_URL?.trim();
     const gatewayUrl = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_URL?.trim();
     const gatewayKey = process.env.MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY?.trim();

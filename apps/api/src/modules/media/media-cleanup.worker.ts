@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaCleanupDatabase } from './media-cleanup.database.js';
 import type { MediaCleanupPrismaClient } from './media-cleanup.database.js';
@@ -51,6 +52,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
     const db = process.env.MEDIA_CLEANUP_DATABASE_URL?.trim();
     const storageUrl = process.env.MEDIA_STORAGE_GATEWAY_URL?.trim();
     const storageKey = process.env.MEDIA_STORAGE_GATEWAY_API_KEY?.trim();

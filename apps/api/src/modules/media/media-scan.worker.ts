@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaScannerDatabase } from './media-scanner.database.js';
 import { MediaScannerGateway, mediaScannerIsConfigured } from './media-scanner.gateway.js';
@@ -72,6 +73,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
     const configured = mediaScannerIsConfigured();
     const databaseUrl = process.env.MEDIA_SCANNER_DATABASE_URL?.trim();
     if (!configured && !databaseUrl) {
