@@ -8,7 +8,7 @@ import { SiteConfigurationRegistry } from './site-configuration.registry.js';
 
 type StarterPage = {
   slug: string;
-  templateKey: 'FAQ' | 'POLICY';
+  templateKey: 'HOME' | 'ABOUT' | 'CONTACT' | 'FAQ' | 'POLICY';
   content: Record<string, unknown>;
 };
 
