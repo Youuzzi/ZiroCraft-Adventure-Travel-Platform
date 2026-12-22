@@ -525,12 +525,13 @@ BEGIN
        INNER JOIN roles role ON role.id = rp.role_id AND role.code = 'OWNER' AND role.is_system = true
        INNER JOIN permissions permission ON permission.id = rp.permission_id AND permission.code = 'catalog.product.review'
      )
-     OR NOT EXISTS (
+     OR EXISTS (
        SELECT 1 FROM role_permissions rp
        INNER JOIN roles role ON role.id = rp.role_id AND role.code = 'ADMIN' AND role.is_system = true
        INNER JOIN permissions permission ON permission.id = rp.permission_id AND permission.code = 'catalog.product.review'
-     ) THEN
-    RAISE EXCEPTION 'TravelProduct revision Review evidence schema, immutability, or OWNER/ADMIN permission grants are missing';
+     )
+     OR to_regclass('public.user_permission_grants') IS NULL THEN
+    RAISE EXCEPTION 'TravelProduct revision Review evidence schema, immutability, or per-user Admin permission grants are missing';
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_identity_immutable' AND NOT tgisinternal)

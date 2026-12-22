@@ -3166,3 +3166,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Behavior test baru memeriksa Admin A dan Admin B menerima grant berbeda, pencabutan menyimpan histori, serta ADMIN tidak memiliki role-wide permission. Role permission behavior tests Catalog/CMS/Crew/Scheduling disesuaikan dengan model per-user. Schema catalog assertion memeriksa tabel/trigger baru.
 
 **Batas verifikasi:** perubahan ini belum dinyatakan lulus sebelum CI exact-head. UI Owner untuk mengelola grant per akun belum dibuat; Audit Log read API/UI, Finance report view/export, Trip availability ON/OFF, CMS Trip workspace, dan browser E2E masih terbuka. Tidak ada perubahan pada main; PR #177 tetap OPEN/DRAFT.
+
+### 9.98 — Koreksi CI setelah migrasi RBAC per akun
+
+- CI run #51028344166 pada commit 7ed5ae1 berhasil memvalidasi Prisma dan menerapkan seluruh migration, tetapi berhenti pada schema catalog assertion lama yang masih mengharuskan ADMIN memiliki role-wide catalog.product.review.
+- Assertion diperbarui agar memastikan OWNER mempertahankan review permission, ADMIN tidak menerima permission melalui role_permissions, dan tabel user_permission_grants tersedia.
+- Workflow CI ditambah langkah eksplisit untuk menjalankan user_permission_grants_behavior.sql sehingga perbedaan grant Admin A/Admin B, revoke, dan retensi histori diuji di PostgreSQL 18.7.
+- Hasil koreksi belum dianggap lulus sampai workflow pada exact commit berikutnya selesai.
