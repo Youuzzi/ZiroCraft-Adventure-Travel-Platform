@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ApiError, apiFileRequest, apiRequest } from '@/lib/api/client';
+import { ApiError, apiFileRequest, apiRequest, apiUploadRequest } from '@/lib/api/client';
 import { verifyStepUp } from '@/features/identity/auth';
 
 type BackupJob = {
@@ -75,6 +75,7 @@ export function SystemBackupView() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [createReason, setCreateReason] = useState('');
   const [createMfa, setCreateMfa] = useState('');
@@ -224,14 +225,15 @@ export function SystemBackupView() {
   async function uploadRestore(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!restoreFile) return;
-    setUploading(true); setError(null); setNotice(null);
+    setUploading(true); setUploadProgress(0); setError(null); setNotice(null);
     try {
       await verifyStepUp(uploadMfa.trim());
       const form = new FormData();
       form.append('file', restoreFile);
       form.append('reason', uploadReason.trim());
-      const result = await apiRequest<{ data: RestoreJob }>('/admin/system-backup-restores/uploads', {
-        method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() }, body: form,
+      const result = await apiUploadRequest<{ data: RestoreJob }>('/admin/system-backup-restores/uploads', form, {
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        onProgress: percentage => setUploadProgress(percentage),
       });
       setRestoreItems(current => [result.data, ...current.filter(item => item.id !== result.data.id)]);
       setRestoreFile(null); setUploadReason(''); setUploadMfa('');
@@ -240,7 +242,7 @@ export function SystemBackupView() {
         : 'File diperiksa. Restore belum tersedia pada konfigurasi deployment ini: ' + (result.data.restoreUnavailableReason ?? 'tidak diketahui') + '.');
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.code : 'SYSTEM_BACKUP_UPLOAD_FAILED');
-    } finally { setUploading(false); }
+    } finally { setUploading(false); setUploadProgress(null); }
   }
 
   async function confirmRestore(event: FormEvent<HTMLFormElement>) {
@@ -424,8 +426,20 @@ export function SystemBackupView() {
               <div className="md:col-span-2">
                 <button type="submit" disabled={uploading || !restoreFile || uploadReason.trim().length < 8 || !uploadMfa.trim()}
                   className="min-h-10 border border-slate-300 px-4 text-sm font-semibold text-ink disabled:opacity-50">
-                  {uploading ? 'Mengunggah dan memeriksa…' : 'Upload dan verifikasi file'}
+                  {uploading ? (uploadProgress === null ? 'Mengunggah…' : `Mengunggah ${uploadProgress}%…`) : 'Upload dan verifikasi file'}
                 </button>
+                {uploading ? (
+                  <div className="md:col-span-2 space-y-1" aria-live="polite">
+                    <div className="h-2 w-full overflow-hidden bg-slate-100" role="progressbar"
+                      aria-label="Progres upload file backup" aria-valuemin={0} aria-valuemax={100}
+                      aria-valuenow={uploadProgress ?? undefined}>
+                      <div className="h-full bg-brand-700 transition-[width]" style={{ width: uploadProgress === null ? '100%' : `${uploadProgress}%` }} />
+                    </div>
+                    <p className="text-xs text-ink-secondary">
+                      {uploadProgress === null ? 'Mengirim file backup…' : `File terkirim ${uploadProgress}% · Pemeriksaan keamanan berjalan setelah upload selesai.`}
+                    </p>
+                  </div>
+                ) : null}
               </div>
             </form>
           </section>

@@ -65,6 +65,50 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   return payload as T;
 }
 
+export function apiUploadRequest<T>(
+  path: string,
+  body: FormData,
+  options: { headers?: HeadersInit; onProgress?: (percentage: number | null) => void } = {},
+): Promise<T> {
+  if (!API_BASE_URL) throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
+
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', `${API_BASE_URL.replace(/\/$/, '')}${path}`);
+    request.withCredentials = true;
+    request.responseType = 'json';
+    request.setRequestHeader('Accept', 'application/json');
+
+    const headers = new Headers(options.headers);
+    if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
+    headers.forEach((value, name) => request.setRequestHeader(name, value));
+
+    request.upload.addEventListener('progress', event => {
+      options.onProgress?.(event.lengthComputable && event.total > 0
+        ? Math.min(100, Math.round((event.loaded / event.total) * 100))
+        : null);
+    });
+    request.addEventListener('load', () => {
+      const payload: unknown = request.response;
+      if (payload && typeof payload === 'object' && 'csrfToken' in payload) {
+        const token = payload.csrfToken;
+        if (typeof token === 'string' && token.length > 0) csrfToken = token;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
+        const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+          ? error.code : 'REQUEST_FAILED';
+        reject(new ApiError(request.status, code));
+        return;
+      }
+      resolve(payload as T);
+    });
+    request.addEventListener('error', () => reject(new ApiError(0, 'NETWORK_ERROR')));
+    request.addEventListener('abort', () => reject(new ApiError(0, 'REQUEST_ABORTED')));
+    request.send(body);
+  });
+}
+
 export async function apiBlobRequest(path: string): Promise<Blob> {
   if (!API_BASE_URL) {
     throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
