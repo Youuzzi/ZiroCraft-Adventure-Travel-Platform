@@ -45,7 +45,7 @@ export function PackageMeetingPointsManagementView({packageId,currency,canRead,c
   setEditingId('');setCreating(false);setForm(blank());
  }catch(cause){setError(errorText(cause));}finally{setSaving(false);}}
  async function saveAssignments(){setSaving(true);setError('');try{
-  const result=await apiRequest<{data:{items:PackagePoint[]}}>('/admin/pricing/packages/'+packageId+'/meeting-points',{method:'PUT',body:JSON.stringify({items:master.filter(p=>p.isActive && fees[p.id]!==undefined).map(p=>({meetingPointId:p.id,additionalFeePerParticipant:fees[p.id].trim(),currency}))})});
+  const result=await apiRequest<{data:{items:PackagePoint[]}}>('/admin/pricing/packages/'+packageId+'/meeting-points',{method:'PUT',body:JSON.stringify({items:master.filter(p=>p.isActive && fees[p.id]!==undefined && fees[p.id].trim()!=='').map(p=>({meetingPointId:p.id,additionalFeePerParticipant:fees[p.id].trim(),currency}))})});
   setAssigned(result.data.items);setFees(Object.fromEntries(result.data.items.map(p=>[p.meetingPointId,p.additionalFeePerParticipant])));
  }catch(cause){setError(errorText(cause));}finally{setSaving(false);}}
  if(!canRead)return <section className="border border-slate-200 bg-white p-4 text-sm text-ink-muted">Pengelolaan Meeting Point memerlukan izin pricing.meeting_point.read.</section>;
