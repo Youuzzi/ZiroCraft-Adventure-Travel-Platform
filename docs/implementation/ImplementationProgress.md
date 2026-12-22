@@ -737,3 +737,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Browser E2E sekarang meluncurkan Google Chrome bawaan melalui Playwright `channel: 'chrome'`. Workflow menghapus instalasi Chromium dan cache browser Playwright, lalu melakukan preflight `command -v google-chrome` dan mencetak versi browser sebelum test. Playwright tetap dipin ke 1.58.2 dan skenario Owner CMS tetap berjalan di browser sungguhan.
 - Pendekatan ini menghilangkan download browser tambahan dan menghindari cache yang tidak pernah dapat terisi ketika langkah instalasi pertama macet. Jika versi Chrome bawaan ternyata tidak kompatibel atau binary tidak tersedia, preflight/launch akan gagal secara eksplisit sehingga dapat diperbaiki berdasarkan error nyata.
 - Exact-head CI wajib membuktikan preflight Chrome, Browser E2E, restore integration, typecheck, dan seluruh Rush tests. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.224 — Perbaikan working directory browser E2E Backup & Restore
+
+- CI #4547 (run ID `51201915908`) pada exact head `f2e4352346a56a6552b5eef09b6e383b9bd9b69f` gagal pada browser E2E setelah lint, PostgreSQL assertions, build API/web, dan verifikasi Google Chrome berhasil.
+- `rush build` menjalankan project `@zirocraft/travel-web` dari `apps/web`, sehingga output Next.js berada di `apps/web/.next`. Script E2E sebelumnya menjalankan `next start` dari root repository; Next.js lalu mencari `.next` di lokasi yang salah dan gagal dengan `Could not find a production build` serta `NEXT_SERVER_EXITED_BEFORE_READY`.
+- Script kini memakai path absolut CLI Next.js dan `cwd: apps/web`, sesuai direktori project/build. Cakupan browser test dan assertion tetap dipertahankan.
+- Log PostgreSQL `Reconciliation exceeds net canonical source amount` berasal dari skenario negatif yang diuji; step assertion terkait sukses dan bukan penyebab job gagal.
+- Exact-head CI setelah koreksi wajib diperiksa. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

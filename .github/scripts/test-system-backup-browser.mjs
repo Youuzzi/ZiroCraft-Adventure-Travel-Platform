@@ -181,10 +181,13 @@ try {
   });
   serverStarted = true;
 
+  // Start Next.js from the same project root where Rush writes .next.
+  const webRoot = resolve(process.cwd(), 'apps/web');
+  const nextCliPath = resolve(webRoot, 'node_modules/next/dist/bin/next');
   webProcess = spawn(process.execPath, [
-    resolve('apps/web/node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(WEB_PORT),
+    nextCliPath, 'start', '-H', '127.0.0.1', '-p', String(WEB_PORT),
   ], {
-    cwd: process.cwd(),
+    cwd: webRoot,
     env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
