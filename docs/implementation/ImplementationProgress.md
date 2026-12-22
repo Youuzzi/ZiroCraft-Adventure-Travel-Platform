@@ -3013,3 +3013,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - Preflight review menemukan literal SQL pada integration test PaymentObligation/Outbox masih memiliki escape apostrof ganda dari pembentukan file. Escape dikoreksi menjadi satu backslash sebelum CI lint berjalan.
 - Tidak ada perubahan service/runtime; exact-head CI memvalidasi syntax, DB integration, dan seluruh suite.
+
+
+### 9.85 — Perbaikan import PaymentObligation pada integration test
+
+- CI #4312 lulus lint dan build aplikasi, tetapi typecheck gagal karena test lintas modul Booking mengimpor `PaymentObligationService` dari direktori Booking. Implementasi service berada di `modules/payment`.
+- Import diperbaiki menjadi `../payment/payment-obligation.service.js`. Error tipe `created` yang muncul sebagai dampak import tidak ditemukan diharapkan ikut hilang setelah symbol ter-resolve.
+- Tidak ada perubahan runtime; exact-head CI berikutnya memvalidasi typecheck dan acceptance PostgreSQL.
