@@ -159,3 +159,11 @@ Status ini adalah inventaris pekerjaan pada branch PR #177, bukan pernyataan bah
 8. **Release acceptance:** browser E2E, concurrency/security PostgreSQL tests, backup/restore drill, UAT Owner, dan checklist go-live D10.
 
 Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datanya sudah tersedia. Booking/Payment/Refund tidak boleh dianggap selesai secara terpisah dari Scheduling, immutable snapshot, dan Finance. PR #177 tetap OPEN/DRAFT; main tidak diubah. Setiap pekerjaan berikutnya wajib menambahkan bukti/temuan dan status ke dokumen tracker ini.
+
+
+### 9.146 — Perbaikan compile Page editor setelah penambahan Team Directory
+
+- CI #4367 (run ID `51072958274`) pada exact commit `6817560e1ebb2f6a85fc2b6480a263d34609d707` gagal pada TypeScript web build. Variabel `summary` dipakai ulang untuk page summary dan teamSummary di closure `loadPage`, memicu inferensi circular pada variabel hasil `apiRequest`.
+- Variabel kini dibedakan menjadi `pageSummary`, `pageResult`, dan `teamSummarySnapshot`, dengan anotasi eksplisit envelope API.
+- Tombol tambah/hapus bagian kebijakan juga menginvalidasi preview revision agar perubahan konten melalui tombol tidak mempertahankan gate Publish yang sudah stale.
+- Exact-head CI setelah koreksi masih wajib.

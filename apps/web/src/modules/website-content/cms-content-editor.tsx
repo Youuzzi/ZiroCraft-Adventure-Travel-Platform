@@ -212,22 +212,22 @@ export function CmsContentEditor() {
   }, []);
 
   const loadPage = useCallback(async (slug: string) => {
-    const summary = pages.find((item) => item.slug === slug);
-    if (!summary) { setPage(null); return; }
+    const pageSummary = pages.find((item) => item.slug === slug);
+    if (!pageSummary) { setPage(null); return; }
     try {
-      const result = await apiRequest<Envelope<CmsPage>>(`/admin/cms/pages/${summary.id}`);
-      const current = result.data;
+      const pageResult: Envelope<CmsPage> = await apiRequest<Envelope<CmsPage>>(`/admin/cms/pages/${pageSummary.id}`);
+      const current = pageResult.data;
       const revision = current.draft ?? current.published;
       setPage(current);
       setTitle(revision?.content.title ?? '');
       setIntro(revision?.content.intro ?? '');
       setLastUpdated(revision?.content.lastUpdated ?? '');
       setSections(revision?.content.sections ?? []);
-      const summary = revision?.content.teamSummary;
+      const teamSummarySnapshot = revision?.content.teamSummary;
       setTeamSummary({
-        totalMembers: typeof summary?.totalMembers === 'number' ? String(summary.totalMembers) : '',
-        totalTrips: typeof summary?.totalTrips === 'number' ? String(summary.totalTrips) : '',
-        averageRating: typeof summary?.averageRating === 'number' ? String(summary.averageRating) : '',
+        totalMembers: typeof teamSummarySnapshot?.totalMembers === 'number' ? String(teamSummarySnapshot.totalMembers) : '',
+        totalTrips: typeof teamSummarySnapshot?.totalTrips === 'number' ? String(teamSummarySnapshot.totalTrips) : '',
+        averageRating: typeof teamSummarySnapshot?.averageRating === 'number' ? String(teamSummarySnapshot.averageRating) : '',
       });
       setPagePreview(null);
       setPagePreviewRevisionId(null);
@@ -680,10 +680,10 @@ export function CmsContentEditor() {
                   <>
                     <label className={labelClass}>Tanggal pembaruan<input className={fieldClass} required maxLength={80} value={lastUpdated} onChange={(event) => setLastUpdated(event.target.value)} /></label>
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-900">Isi kebijakan</h3><Button type="button" variant="secondary" onClick={() => setSections((items) => [...items, { heading: '', body: '' }])}>Tambah bagian</Button></div>
+                      <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-slate-900">Isi kebijakan</h3><Button type="button" variant="secondary" onClick={() => { setSections((items) => [...items, { heading: '', body: '' }]); setPagePreview(null); setPagePreviewRevisionId(null); }}>Tambah bagian</Button></div>
                       {sections.map((item, index) => (
                         <fieldset key={index} className="space-y-3 border border-slate-200 bg-white p-4">
-                          <div className="flex items-center justify-between"><legend className="text-xs font-semibold text-slate-500">Bagian {index + 1}</legend><button type="button" onClick={() => setSections((items) => items.filter((_, itemIndex) => itemIndex !== index))} className="text-xs text-red-700 underline">Hapus bagian</button></div>
+                          <div className="flex items-center justify-between"><legend className="text-xs font-semibold text-slate-500">Bagian {index + 1}</legend><button type="button" onClick={() => { setSections((items) => items.filter((_, itemIndex) => itemIndex !== index)); setPagePreview(null); setPagePreviewRevisionId(null); }} className="text-xs text-red-700 underline">Hapus bagian</button></div>
                           <label className={labelClass}>Subjudul<input className={fieldClass} required maxLength={180} value={item.heading} onChange={(event) => updateSection(index, 'heading', event.target.value)} /></label>
                           <label className={labelClass}>Isi<textarea className={fieldClass} required rows={7} maxLength={10000} value={item.body} onChange={(event) => updateSection(index, 'body', event.target.value)} /></label>
                         </fieldset>
