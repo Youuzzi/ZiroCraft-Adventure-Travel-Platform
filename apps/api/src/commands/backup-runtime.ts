@@ -529,6 +529,9 @@ export async function preflightRestore(bundlePath: string): Promise<{ status: 'R
     if (!verified.restoreCompatible) throw new Error('SYSTEM_BACKUP_NOT_RESTORE_COMPATIBLE');
     const manifest = JSON.parse(await readFile(join(extracted, 'manifest.json'), 'utf8')) as BackupManifest;
     await restoreConfiguration(config, manifest);
+    const mediaArchive = join(workDirectory, 'media-preflight.tar.gz');
+    await decryptFile(join(extracted, 'media.tar.gz.enc'), mediaArchive, config.encryptionKey, manifest.media.artifact);
+    await assertSafeMediaArchive(mediaArchive);
     return {
       status: 'RESTORE_PREFLIGHT_READY', backupId: manifest.backupId, restoreCompatible: true,
       targetDatabase: manifest.database.databaseName, databaseOwner: manifest.database.databaseOwner!,
