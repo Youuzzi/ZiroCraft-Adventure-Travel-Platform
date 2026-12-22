@@ -493,9 +493,9 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | /destination/:slug | Detail destinasi | Destinasi dan perjalanan terkait |
 | /trips | Katalog perjalanan | Produk, kategori, jadwal, filter |
 | /trip/:slug | Detail perjalanan | Produk, paket, harga, jadwal, fasilitas |
-| /trip/open-trip | Penjelasan Open Trip | CMS dan katalog |
-| /trip/private-trip | Penjelasan Private Trip | CMS dan katalog |
-| /experience/:slug | Kategori pengalaman seperti Camping/One Day Trip | Taksonomi pengalaman |
+| /trip/open-trip | Eksplorasi Open Trip | Katalog yang difilter berdasarkan participationType=OPEN_TRIP; menampilkan Destination dan TravelProduct terkait |
+| /trip/private-trip | Eksplorasi Private Trip | Katalog yang difilter berdasarkan participationType=PRIVATE_TRIP; menampilkan Destination dan TravelProduct terkait |
+| /experience/:slug | Eksplorasi kategori pengalaman | Katalog yang difilter berdasarkan ExperienceCategory; menampilkan Destination dan TravelProduct terkait |
 | /about | Tentang perusahaan | CMS |
 | /team | Direktori Tim dan Pemandu | TeamMemberProfile published; filter kategori dan urutan CMS |
 | /team/:slug | Detail profil anggota tim/pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
@@ -524,6 +524,7 @@ Beranda menampilkan section dalam urutan: Hero, Destinasi Pilihan, Pilih Petuala
 - Destination yang ditampilkan publik harus aktif dan memiliki minimal satu TravelProduct published + ON. Produk OFF/draft/unpublished tidak boleh muncul pada kartu, hasil filter, detail Destination, atau tautan publik.
 - Kerangka ini mengunci struktur informasi dan perilaku navigasi, bukan styling final. Grid, jumlah kartu, rasio foto, ukuran, spacing, typography, animasi, dan breakpoint ditentukan frontend mengikuti arah Premium Adventure Editorial dan aksesibilitas.
 - Referensi Tiga Dewa digunakan untuk mempelajari kesederhanaan, hierarki informasi, dan pola eksplorasi. Jangan menyalin ekspresi desain secara identik, logo, merek, copywriting, foto, ilustrasi, aset, atau elemen khas milik referensi; NUN memakai konten dan identitas visual sendiri.
+
 Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya penunjuk dan bukan kredensial. Halaman pemeriksaan status menampilkan Booking siklus hidup dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Route Private Trip Request/Offer lama tidak termasuk alur pelanggan V1; konsultasi perjalanan khusus ditangani melalui kanal resmi NUN di luar sistem.
 
 ### 13.3 Sitemap portal internal

@@ -299,6 +299,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.166 — Kerangka UX publik NUN ADVENTURE: Destinasi, shortcut kategori, dan Momen Petualangan
 
+- Koreksi sitemap: `/trip/open-trip` dan `/trip/private-trip` didefinisikan sebagai halaman eksplorasi terfilter, bukan halaman penjelasan statis; `/experience/:slug` menjadi eksplorasi berdasarkan ExperienceCategory. Ini menjaga shortcut Beranda konsisten dengan dua dimensi katalog yang sudah ditetapkan domain.
+
 - Audit D1/D3/D5/D7 pada main dan branch PR #177 dilakukan sebelum perubahan. D1 sudah menetapkan arah Premium Adventure Editorial dan larangan menyalin aset/konten referensi; D3 sudah memisahkan Destination, TravelProduct, ProductDestination, dan ProductExperience; D5 sudah mencantumkan route publik Destination dan TravelProduct tetapi aturan visibilitas Destination sebelumnya terlalu umum; D7 sudah memiliki sitemap Destinasi/Trip dan Gallery namun Beranda masih menyebut perjalanan unggulan dan kategori hanya sebagai filter katalog.
 - D1 §3.3.1 kini menetapkan kerangka Beranda: Hero → Destinasi Pilihan → Pilih Petualanganmu → Momen Petualangan → alasan memilih NUN → CTA/Footer. Section Trip Pilihan dihapus agar tidak mengulang katalog setelah Destinasi.
 - D1/D7 menegaskan dua jalur eksplorasi: klik Destination menuju detail tempat dan produk terkait; shortcut Open Trip/Private Trip menggunakan `participationType`, sedangkan Camping/One Day Trip menggunakan `experienceCategories`, lalu membuka eksplorasi Destination dan TravelProduct yang relevan. Shortcut bukan langkah wajib.
