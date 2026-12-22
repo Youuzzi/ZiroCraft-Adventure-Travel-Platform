@@ -2984,3 +2984,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI #4307 SUCCESS pada exact SHA bb2e45fe7c36c1ed1b4ddb2dd7c07f7dcf79dd60; seluruh 52 langkah lulus, termasuk PostgreSQL migrations/schema assertions, lint, API/database dan web build, typecheck, serta `rush test`.
 - Perbaikan §9.79 terbukti: fixture lokal OPEN_TRIP_BOOKING dengan tiga participant slot menyelesaikan TS2304 pada test `lockForBooking`. Tidak ada perubahan runtime atau schema.
 - Command ports CapacityAllocation, PaymentObligation, dan Outbox tetap terdaftar pada modul pemiliknya; test unit tersedia. Berikutnya tambahkan bukti PostgreSQL untuk capacity race/rollback dan audit konsistensi counter-ledger sebelum Booking orchestrator.
+
+
+### 9.81 — Acceptance PostgreSQL CapacityAllocation
+
+- CI #4308 SUCCESS pada exact SHA f6d050b0ab7140314255c2803ed7e416621a0d04; 52 langkah lulus setelah tracker §9.80.
+- Menambahkan integration test PostgreSQL untuk dua transaksi yang berebut slot terakhir (tepat satu sukses, tidak over-capacity), release idempoten dengan counter sama dengan ledger ACTIVE, dan rollback counter ketika insert allocation gagal pada unique sequence.
+- Test memakai PostgreSQL CI nyata dan foreign key Booking/Departure pada command path; fixture hanya melewati constraint sumber yang tidak terkait dengan capacity command. Tidak ada perubahan runtime/schema.
+- Exact-head CI berikutnya wajib membuktikan ketiga skenario berjalan pada database integration, bukan sekadar unit mock.
