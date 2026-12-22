@@ -428,14 +428,12 @@ async function rollbackRestore(config: RuntimeConfig, adminUrl: URL, journal: Re
   const previousExists = await databaseExists(adminUrl, journal.previousDatabase);
   if (previousExists) {
     if (targetExists) {
-      const sql = [
-        'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS false',
-        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + journal.targetDatabase + "' AND pid <> pg_backend_pid()",
-        'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' RENAME TO ' + quoteIdentifier(journal.stagingDatabase),
-      ].join('; ');
-      await runPsql(adminUrl, sql);
+      await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS false');
+      await runPsql(adminUrl, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + journal.targetDatabase + "' AND pid <> pg_backend_pid()");
+      await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' RENAME TO ' + quoteIdentifier(journal.stagingDatabase));
     }
-    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.previousDatabase) + ' RENAME TO ' + quoteIdentifier(journal.targetDatabase) + '; ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.previousDatabase) + ' RENAME TO ' + quoteIdentifier(journal.targetDatabase));
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
   } else if (targetExists) {
     await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
   } else {
@@ -575,14 +573,13 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
       databaseOwner: owner, mediaRoot, stagingMedia, previousMedia, safetyBackupPath, phase: 'PREPARED', updatedAt: new Date().toISOString(),
     };
     await writeRestoreJournal(config, journal);
-    await runPsql(adminUrl, [
-      'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' WITH ALLOW_CONNECTIONS false',
-      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + targetDatabase + "' AND pid <> pg_backend_pid()",
-      'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' RENAME TO ' + quoteIdentifier(previousDatabase),
-    ].join('; '));
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' WITH ALLOW_CONNECTIONS false');
+    await runPsql(adminUrl, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" + targetDatabase + "' AND pid <> pg_backend_pid()");
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' RENAME TO ' + quoteIdentifier(previousDatabase));
     journal.phase = 'DATABASE_OLD_RENAMED';
     await writeRestoreJournal(config, journal);
-    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(stagingDatabase) + ' RENAME TO ' + quoteIdentifier(targetDatabase) + '; ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(stagingDatabase) + ' RENAME TO ' + quoteIdentifier(targetDatabase));
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
     journal.phase = 'DATABASE_NEW_RENAMED';
     await writeRestoreJournal(config, journal);
     await rename(mediaRoot, previousMedia);
