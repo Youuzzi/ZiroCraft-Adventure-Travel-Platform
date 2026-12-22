@@ -19,3 +19,6 @@ CREATE TABLE destination_media (
   CONSTRAINT destination_media_destination_asset_role_uq UNIQUE (destination_id, media_asset_id, usage_role)
 );
 CREATE INDEX destination_media_asset_idx ON destination_media(media_asset_id);
+
+-- Least-privilege media workers must resolve and retain DestinationMedia associations.
+GRANT SELECT ON destination_media TO media_delivery_manager, media_public_delivery, media_cleanup_worker;
