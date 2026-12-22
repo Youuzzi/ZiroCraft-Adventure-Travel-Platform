@@ -203,7 +203,7 @@ describe('CatalogPricingService', () => {
     });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(3);
     expect(tx.$executeRawUnsafe.mock.calls[1]?.[0]).toContain('INSERT INTO price_package_tiers');
-    expect(tx.$executeRawUnsafe.mock.calls[1]?.slice(2)).toEqual([1, 4, '250000.00', 'IDR']);
+    expect(tx.$executeRawUnsafe.mock.calls[1]?.slice(3)).toEqual([1, 4, '250000.00', 'IDR']);
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(4);
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'PRICING_PACKAGE_CREATED', entityType: 'PRICE_PACKAGE', entityId: expect.any(String),

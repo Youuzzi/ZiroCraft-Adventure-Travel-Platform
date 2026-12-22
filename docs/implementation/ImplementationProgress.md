@@ -221,3 +221,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Halaman /dashboard/packages pada mode API akan diarahkan ke workspace backend untuk memilih Trip, membuat/memperbarui paket A/B/C, dan mengelola tier harga per peserta. Perubahan menggunakan revision source backend; harga publik baru berubah setelah TravelProduct revision diterbitkan.
 - Ruang lingkup UI ini tidak menambahkan kalkulasi harga di browser. Backend tetap pemilik validasi rentang, mata uang, overlap, snapshot revision, dan audit. Inclusions/exclusions, Meeting Point, Add-on, dan editor Itinerary tetap menjadi gap tahap berikutnya.
 - Exact-head CI setelah perubahan ini wajib diperiksa. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.157 — Workspace Admin Paket & Harga (frontend)
+
+- Mode API pada /dashboard/packages diarahkan ke CatalogPricingManagementView, bukan tabel kosong. UI membaca Trip dan PricePackage dari API; membuat paket A/B/C dengan tier awal, memperbarui metadata/masa berlaku/status penawaran, serta menambah/mengubah/menghapus tier peserta melalui endpoint yang telah tersedia.
+- Workspace memerlukan izin catalog.product.read dan pricing.package.read untuk membaca, serta pricing.package.manage untuk mutasi. Tidak ada localStorage/mock write path. UI tidak menghitung harga dan menjelaskan bahwa perubahan hanya menjadi publik setelah revision Trip diterbitkan.
+- Inclusions/exclusions, Meeting Point, Add-on, dan Itinerary tidak disamarkan sebagai selesai; tetap tahap berikutnya.
+- Koreksi test service createPackage: parameter tier insert diuji mulai argumen ke-3 setelah SQL, ID tier, dan ID paket.
+- Exact-head CI wajib diperiksa.
