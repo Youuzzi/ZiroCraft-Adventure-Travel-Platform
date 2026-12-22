@@ -206,3 +206,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Workspace Trip kini mensyaratkan draft tersimpan sebelum Preview/Review/Publish; perubahan form membatalkan preview lokal. Aksi `Review & Periksa` memuat preview untuk revision draft aktif, menampilkan seluruh bagian snapshot yang tersedia (destinasi, kategori, paket/tier, inclusions/exclusions, Meeting Point, Add-on, itinerary, fasilitas, persyaratan, keselamatan, dan asosiasi media), lalu meminta konfirmasi eksplisit sebelum memanggil endpoint Review. Konfirmasi terikat pada revision ID yang sedang ditampilkan. Publish dinonaktifkan bila draft belum disimpan atau belum direview. Idempotency-Key Review dipertahankan untuk retry pada revision yang sama setelah kegagalan jaringan.
 - Batasan yang masih terbuka dan tidak boleh dianggap selesai: gambar media draft belum dirender dalam Review karena endpoint preview saat ini hanya mengembalikan metadata association, bukan private preview delivery; komposisi ini juga belum menggunakan shared renderer yang identik dengan halaman detail publik. D7 mensyaratkan parity komponen/layout/media; pekerjaan tersebut tetap menjadi gap frontend/media berikutnya. Tidak ada asset privat yang diekspos melalui URL publik.
 - Tidak ada perubahan D1–D10; implementasi mengikuti kontrak yang telah ada. PR #177 tetap OPEN/DRAFT; main tidak diubah. Exact-head CI setelah perubahan ini wajib diperiksa.
+
+
+### 9.155 — Pemeriksaan struktur JSX sebelum CI Review Trip
+
+- Pemeriksaan statis setelah commit `58c3b9d13edb4482876e26e8cc4bc4464c46cf4d` menemukan satu penutup wrapper JSX berlebih pada form workspace Trip; dikoreksi sebelum menganggap hasil CI commit tersebut sebagai bukti. Key daftar media juga dibuat unik per asset dan usage role.
+- Tidak ada perubahan perilaku bisnis atau kontrak API. CI exact-head untuk koreksi ini menjadi bukti validasi yang dipakai.

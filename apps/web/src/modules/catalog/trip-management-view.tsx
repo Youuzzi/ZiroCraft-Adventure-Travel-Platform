@@ -317,7 +317,6 @@ export function TripManagementView() {
                 {!creating && detail?.currentDraftRevision && canPublish ? <button type="button" disabled={saving || !reviewed || isDraftDirty} onClick={publishDraft} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Publish</button> : null}
               </div>
               {isDraftDirty ? <p role="status" className="text-xs text-amber-800">Ada perubahan yang belum disimpan. Simpan Draft sebelum Preview, Review, atau Publish.</p> : null}
-              </div>
             </form>
           ) : <p className="py-8 text-sm text-ink-secondary">Pilih Trip atau buat Trip baru.</p>}
 
@@ -376,7 +375,7 @@ export function TripManagementView() {
 
                 <section className="border-t border-slate-200 pt-5">
                   <h2 className="font-editorial text-2xl text-ink">Media produk</h2>
-                  {previewMedia.length ? <ul className="mt-3 space-y-2">{previewMedia.map(item => <li key={item.mediaAssetId} className="border-b border-slate-200 pb-2 text-sm"><span className="font-medium text-ink">{item.usageRole}</span><span className="text-ink-secondary"> · {item.altText || item.caption || item.mediaAssetId} · {item.scanStatus} / {item.visibility}</span></li>)}</ul> : <p className="mt-2 text-sm text-ink-secondary">Belum ada media yang terhubung.</p>}
+                  {previewMedia.length ? <ul className="mt-3 space-y-2">{previewMedia.map(item => <li key={item.mediaAssetId + ':' + item.usageRole} className="border-b border-slate-200 pb-2 text-sm"><span className="font-medium text-ink">{item.usageRole}</span><span className="text-ink-secondary"> · {item.altText || item.caption || item.mediaAssetId} · {item.scanStatus} / {item.visibility}</span></li>)}</ul> : <p className="mt-2 text-sm text-ink-secondary">Belum ada media yang terhubung.</p>}
                   <p className="mt-3 text-xs leading-5 text-ink-muted">Pratinjau ini menampilkan metadata asosiasi media. Tampilan gambar draft belum tersedia pada workspace ini; asset privat tetap tidak dibuka melalui URL publik.</p>
                 </section>
               </article>
