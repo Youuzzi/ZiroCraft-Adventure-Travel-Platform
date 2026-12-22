@@ -2992,3 +2992,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Menambahkan integration test PostgreSQL untuk dua transaksi yang berebut slot terakhir (tepat satu sukses, tidak over-capacity), release idempoten dengan counter sama dengan ledger ACTIVE, dan rollback counter ketika insert allocation gagal pada unique sequence.
 - Test memakai PostgreSQL CI nyata dan foreign key Booking/Departure pada command path; fixture hanya melewati constraint sumber yang tidak terkait dengan capacity command. Tidak ada perubahan runtime/schema.
 - Exact-head CI berikutnya wajib membuktikan ketiga skenario berjalan pada database integration, bukan sekadar unit mock.
+
+
+### 9.82 — Koreksi literal SQL pada acceptance CapacityAllocation
+
+- CI #4309 gagal di lint karena literal SQL pada integration test menggunakan escape apostrof ganda (`\\'`) di dalam string TypeScript, sehingga parser menganggap string berakhir sebelum waktunya.
+- Escape diperbaiki menjadi satu backslash (`\'`) pada literal SQL fixture dan query assertion. Ini hanya koreksi sintaks test; service/runtime tidak berubah.
+- Exact-head CI berikutnya wajib menjalankan ulang lint, typecheck, dan PostgreSQL concurrency/rollback acceptance.

@@ -31,19 +31,19 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) VALUES ' +
-        '($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \\'2 days\\', clock_timestamp() + INTERVAL \\'3 days\\', clock_timestamp() - INTERVAL \\'1 day\\', clock_timestamp() + INTERVAL \\'1 day\\', \\'PUBLISHED\\', \\'PARTICIPANT\\', 1, 0), ' +
-        '($4::uuid, $5, $3::uuid, NULL, clock_timestamp() + INTERVAL \\'2 days\\', clock_timestamp() + INTERVAL \\'3 days\\', clock_timestamp() - INTERVAL \\'1 day\\', clock_timestamp() + INTERVAL \\'1 day\\', \\'PUBLISHED\\', \\'PARTICIPANT\\', 4, 0), ' +
-        '($6::uuid, $7, $3::uuid, NULL, clock_timestamp() + INTERVAL \\'2 days\\', clock_timestamp() + INTERVAL \\'3 days\\', clock_timestamp() - INTERVAL \\'1 day\\', clock_timestamp() + INTERVAL \\'1 day\\', \\'PUBLISHED\\', \\'PARTICIPANT\\', 3, 0)',
+        '($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \'2 days\', clock_timestamp() + INTERVAL \'3 days\', clock_timestamp() - INTERVAL \'1 day\', clock_timestamp() + INTERVAL \'1 day\', \'PUBLISHED\', \'PARTICIPANT\', 1, 0), ' +
+        '($4::uuid, $5, $3::uuid, NULL, clock_timestamp() + INTERVAL \'2 days\', clock_timestamp() + INTERVAL \'3 days\', clock_timestamp() - INTERVAL \'1 day\', clock_timestamp() + INTERVAL \'1 day\', \'PUBLISHED\', \'PARTICIPANT\', 4, 0), ' +
+        '($6::uuid, $7, $3::uuid, NULL, clock_timestamp() + INTERVAL \'2 days\', clock_timestamp() + INTERVAL \'3 days\', clock_timestamp() - INTERVAL \'1 day\', clock_timestamp() + INTERVAL \'1 day\', \'PUBLISHED\', \'PARTICIPANT\', 3, 0)',
         departureRaceId, 'CAP-RACE-' + productId.slice(0, 12), productId,
         departureReleaseId, 'CAP-REL-' + productId.slice(0, 12),
         departureRollbackId, 'CAP-ROLL-' + productId.slice(0, 12),
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total) VALUES ' +
-        '($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 1, \\'IDR\\', 100000), ' +
-        '($8::uuid, $9, $10::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 1, \\'IDR\\', 100000), ' +
-        '($11::uuid, $12, $13::uuid, $4::uuid, $14::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 3, \\'IDR\\', 300000), ' +
-        '($15::uuid, $16, $17::uuid, $4::uuid, $18::uuid, $6::uuid, $7::uuid, \\'PENDING_PAYMENT\\', \\'OPEN_TRIP\\', 1, \\'IDR\\', 100000)',
+        '($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 1, \'IDR\', 100000), ' +
+        '($8::uuid, $9, $10::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 1, \'IDR\', 100000), ' +
+        '($11::uuid, $12, $13::uuid, $4::uuid, $14::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 3, \'IDR\', 300000), ' +
+        '($15::uuid, $16, $17::uuid, $4::uuid, $18::uuid, $6::uuid, $7::uuid, \'PENDING_PAYMENT\', \'OPEN_TRIP\', 1, \'IDR\', 100000)',
         bookingRaceOneId, 'BKG-RACE-1-' + productId.slice(0, 8), randomUUID(),
         productId, departureRaceId, packageId, meetingPointId,
         bookingRaceTwoId, 'BKG-RACE-2-' + productId.slice(0, 8), randomUUID(),
@@ -102,7 +102,7 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
       departureRaceId,
     );
     const allocations = await db.$queryRawUnsafe<Array<{ count: number }>>(
-      'SELECT COUNT(*)::integer AS count FROM capacity_allocations WHERE departure_id = $1::uuid AND status = \\'ACTIVE\\'',
+      'SELECT COUNT(*)::integer AS count FROM capacity_allocations WHERE departure_id = $1::uuid AND status = \'ACTIVE\'',
       departureRaceId,
     );
     expect(departures[0]?.capacity_allocated).toBe(1);
@@ -149,7 +149,7 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
         departureRollbackId,
       );
       await tx.$executeRawUnsafe(
-        'INSERT INTO capacity_allocations (departure_id, booking_id, allocation_sequence, capacity_units, participant_count, status, allocated_at) VALUES ($1::uuid, $2::uuid, 1, 1, 1, \\'ACTIVE\\', clock_timestamp())',
+        'INSERT INTO capacity_allocations (departure_id, booking_id, allocation_sequence, capacity_units, participant_count, status, allocated_at) VALUES ($1::uuid, $2::uuid, 1, 1, 1, \'ACTIVE\', clock_timestamp())',
         departureRollbackId,
         bookingRollbackId,
       );
@@ -168,7 +168,7 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
       departureRollbackId,
     );
     const allocations = await db.$queryRawUnsafe<Array<{ count: number }>>(
-      'SELECT COUNT(*)::integer AS count FROM capacity_allocations WHERE booking_id = $1::uuid AND status = \\'ACTIVE\\'',
+      'SELECT COUNT(*)::integer AS count FROM capacity_allocations WHERE booking_id = $1::uuid AND status = \'ACTIVE\'',
       bookingRollbackId,
     );
     expect(departures[0]?.capacity_allocated).toBe(1);
