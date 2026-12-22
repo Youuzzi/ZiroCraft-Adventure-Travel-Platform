@@ -108,3 +108,10 @@
 - Filter kategori hanya menampilkan kategori dengan profil aktif; direktori memiliki pagination 12 item per halaman dan repository memuat semua halaman API.
 - Konten statis di route `/team` yang menduplikasi judul CMS dan daftar role telah dihapus. Detail profil tidak lagi menyebut bahasa atau kredensial sebagai “terverifikasi” ketika sistem hanya menyimpan klaim editorial.
 - Exact-head CI setelah perubahan publik Team Directory masih wajib.
+
+
+### 9.144 — Test provisioning TEAM_DIRECTORY
+
+- Test `CmsStarterProvisioningService` diperbarui untuk mengunci keberadaan slug `team` bertemplate `TEAM_DIRECTORY` pada provisioning instalasi baru; jumlah insert transaction bertambah satu sesuai page starter baru.
+- Perilaku instalasi yang sudah memiliki PRIMARY tetap no-op dan tidak melakukan repair/overwrite; pembuatan halaman untuk instalasi lama dilakukan eksplisit melalui CMS Page editor.
+- Exact-head CI setelah penambahan assertion provisioning masih wajib.
