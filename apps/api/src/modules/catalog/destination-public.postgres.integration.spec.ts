@@ -15,7 +15,7 @@ const [liveProductId, draftProductId, offProductId] = productIds;
 const revisionIds = productIds.map(() => randomUUID());
 const productSlugs = productIds.map((_, index) => `destination-product-${index}-${randomUUID().slice(0, 8)}`);
 const objectVersion = 'destination-public-object-v1';
-const checksum = 'destination-public-checksum';
+const checksum = 'a'.repeat(64);
 const mediaStorageKey = `private/original/${mediaAssetId}`;
 const snapshotFor = (ids: string[]) => ({
   schemaVersion: 1,
@@ -93,7 +93,7 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
           ) VALUES (
             ${mediaAssetId}::uuid, ${profile}, ${objectVersion}, ${checksum},
             ${'private/derived/' + mediaAssetId + '/' + profile}, ${objectVersion + '-' + profile},
-            'image/webp', 512, ${checksum + '-' + profile}, 640, 480
+            'image/jpeg', 512, ${profile === 'PUBLIC_THUMBNAIL' ? 'b'.repeat(64) : 'c'.repeat(64)}, 640, 480
           )
         `;
       }

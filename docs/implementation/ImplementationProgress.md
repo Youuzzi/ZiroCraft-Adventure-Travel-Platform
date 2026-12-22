@@ -370,3 +370,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Replaced `indexOf` with equality-based `findIndex`, preserving the lookup semantics without narrowing the helper's accepted ID type. Prisma validation/migrations, all DB assertions, lint, API/database build, web build, finance importer and encrypted backup runtime checks all passed in this run; Rush tests were skipped because typecheck failed first.
 - Re-run exact-head CI is required to validate the fix and execute the full test suite, including the new PostgreSQL Destination integration coverage.
 - PR #177 remains OPEN/DRAFT; main remains unchanged.
+
+
+### 9.175 — Correct Destination PostgreSQL media variant fixtures
+
+- CI run 51133100274 pada PR merge HEAD yang memuat commit `298be93b89eb23424ae9f02eadc12f4c0fa7c9b0` berhasil melewati Prisma validation/migration, DB assertions, lint, API/web build, dan Rush typecheck, lalu gagal saat test `destination-public.postgres.integration.spec.ts`.
+- Akar masalah terkonfirmasi dari migration `20261213100000_safe_media_variants`: checksum source dan variant wajib SHA-256 hex 64 karakter; MIME variant hanya `image/jpeg` atau `image/png`. Fixture memakai string checksum pendek dan `image/webp`, sehingga melanggar `media_asset_variants_checksum_ck` (serta MIME constraint setelah checksum diperbaiki).
+- Fixture diperbaiki memakai checksum source SHA-256 berbentuk 64 karakter, checksum turunan 64 karakter yang berbeda per profile, dan MIME `image/jpeg`. Tidak mengubah kontrak media, schema, ataupun runtime behavior.
+- Exact-head CI setelah koreksi wajib dijalankan; PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
