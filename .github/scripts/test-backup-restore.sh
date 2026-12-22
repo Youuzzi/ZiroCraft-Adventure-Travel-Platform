@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RUN_ID="${GITHUB_RUN_ID:-$$}"
+RUN_ID="${GITHUB_RUN_ID:-$}_${GITHUB_RUN_ATTEMPT:-1}"
 ROLE="nun_restore_owner_${RUN_ID}"
 DB_NAME="nun_restore_db_${RUN_ID}"
 PASSWORD="$(openssl rand -hex 24)"
