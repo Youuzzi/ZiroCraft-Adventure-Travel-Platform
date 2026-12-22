@@ -3078,3 +3078,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Tidak ditetapkan auto-cancel/auto-abort jika Open Trip belum mencapai 15 peserta. Keputusan operasional tersebut tidak boleh diciptakan oleh implementasi.
 - Pemeriksaan kode Scheduling saat ini menunjukkan reserve capacity hanya menjaga kapasitas maksimum dan jendela/status Departure; belum ditemukan enforcement agregat minimum 15 peserta untuk keberangkatan. PricePackage/PricePackageTier min_participants adalah batas rentang harga/paket, bukan pengganti threshold keberangkatan.
 - Karena itu, minimum Open Trip sudah merupakan keputusan bisnis, tetapi enforcement operasional dan bukti PostgreSQL masih terbuka. Sebelum mengimplementasikannya, tentukan event/status peserta yang dihitung sebagai peserta minimum agar Booking pending/unpaid tidak salah dianggap sebagai peserta yang siap berangkat.
+
+
+### 9.93 — Koreksi minimum peserta menjadi konfigurasi fleksibel
+
+- Klarifikasi Owner menggantikan angka tetap 15 peserta: minimum keberangkatan bukan angka universal dan tidak boleh di-hardcode. Owner/Admin dapat menetapkan nilai sesuai kebutuhan masing-masing Departure; nilai dapat berbeda antar-Departure.
+- Peserta yang dihitung untuk progres minimum adalah peserta dari Booking dengan pembayaran DP 50% atau FULL 100% yang telah berhasil diverifikasi. Booking yang belum memiliki pembayaran terverifikasi tidak dihitung.
+- Sistem bertugas menyimpan konfigurasi, menghitung/menampilkan progres, serta mencatat perubahan dan aktivitas melalui audit log. Sistem tidak menentukan angka bisnis dan tidak otomatis membatalkan atau memutuskan keberangkatan ketika minimum belum tercapai.
+- D2 §12.2.1 dan D3 §Scheduling diselaraskan. Ini perubahan dokumentasi keputusan Owner; belum ada perubahan schema/runtime atau enforcement. Implementasi perlu memeriksa model Departure dan batas CMS/Admin yang tersedia sebelum memilih representasi konfigurasi.
