@@ -445,7 +445,11 @@ export function CmsTeamDirectoryManager() {
 
   const currentPortrait = preview?.media.find(item => item.usageRole === 'PORTRAIT');
   const previewGallery = preview?.media.filter(item => item.usageRole === 'GALLERY_IMAGE').sort((a, b) => a.sortOrder - b.sortOrder) ?? [];
-  const selectedProfile = profiles.find(item => item.teamMemberProfileId === selectedProfileId) ?? null;
+  const hasKnownPrivateMedia = preview?.media.some(item => {
+    const asset = mediaItems.find(value => value.mediaAssetId === item.mediaAssetId);
+    return asset ? asset.visibility !== 'PUBLIC' || asset.publicDeliveryBlocked : false;
+  }) ?? false;
+  const selectedProfile = useMemo(() => profiles.find(item => item.teamMemberProfileId === selectedProfileId) ?? null, [profiles, selectedProfileId]);
 
   if (loading) return <p className="text-sm text-slate-600">Memuat Team Directory…</p>;
 
@@ -565,7 +569,7 @@ export function CmsTeamDirectoryManager() {
                 </div>
               </div>
               {preview.media.some(item => !item.safeVariantReady) ? <p className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs text-amber-900">Sebagian foto belum memiliki safe variants. Publish tetap akan ditolak backend sampai semua media siap.</p> : null}
-              {preview.media.some(item => mediaItems.find(asset => asset.mediaAssetId === item.mediaAssetId)?.visibility !== 'PUBLIC') ? <p className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs text-amber-900">Sebagian foto masih PRIVATE. Setujui public delivery melalui Media Library sebelum publish.</p> : null}
+              {hasKnownPrivateMedia ? <p className="border-l-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs text-amber-900">Sebagian foto masih PRIVATE. Setujui public delivery melalui Media Library sebelum publish.</p> : null}
             </section> : null}
 
             <section className="grid gap-3 border-t border-slate-200 pt-4">
