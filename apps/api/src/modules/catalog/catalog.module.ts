@@ -10,6 +10,8 @@ import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registr
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import { TravelProductPublicController } from './travel-product-public.controller.js';
+import { DestinationPublicController } from './destination-public.controller.js';
+import { DestinationPublicService } from './destination-public.service.js';
 import { TravelProductPublicService } from './travel-product-public.service.js';
 import { TravelProductAdminController } from './travel-product-admin.controller.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
@@ -18,7 +20,7 @@ import { CatalogItineraryService } from './catalog-itinerary.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, CatalogItineraryController, TravelProductPublicController, TravelProductAdminController],
-  providers: [CatalogSourceService, CatalogPricingService, CatalogItineraryService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, TravelProductAdminService],
+  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, CatalogItineraryController, TravelProductPublicController, DestinationPublicController, TravelProductAdminController],
+  providers: [CatalogSourceService, CatalogPricingService, CatalogItineraryService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, DestinationPublicService, TravelProductAdminService],
 })
 export class CatalogModule {}

@@ -304,12 +304,26 @@ export class MediaDeliveryService implements OnModuleDestroy {
                 AND owner.published_revision_id = revision.id AND owner.status = 'ACTIVE'
               WHERE association.media_asset_id = asset.id AND revision.status = 'PUBLISHED'
             )
-          )) OR (asset.purpose = 'CATALOG_CONTENT' AND EXISTS (
-            SELECT 1 FROM travel_product_revision_media association
-            JOIN travel_product_revisions revision ON revision.id = association.travel_product_revision_id
-            JOIN travel_products owner ON owner.id = revision.travel_product_id
-              AND owner.published_revision_id = revision.id AND owner.status IN ('PUBLISHED', 'ACTIVE')
-            WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+          )) OR (asset.purpose = 'CATALOG_CONTENT' AND (
+            EXISTS (
+              SELECT 1 FROM travel_product_revision_media association
+              JOIN travel_product_revisions revision ON revision.id = association.travel_product_revision_id
+              JOIN travel_products owner ON owner.id = revision.travel_product_id
+                AND owner.published_revision_id = revision.id AND owner.status IN ('PUBLISHED', 'ACTIVE')
+              WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+            ) OR EXISTS (
+              SELECT 1 FROM destination_media association
+              JOIN destinations owner ON owner.id = association.destination_id AND owner.status = 'ACTIVE'
+              WHERE association.media_asset_id = asset.id AND association.media_purpose = 'CATALOG_CONTENT'
+                AND EXISTS (
+                  SELECT 1 FROM product_destinations pd
+                  JOIN travel_products product ON product.id = pd.travel_product_id
+                  JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
+                    AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
+                  WHERE pd.destination_id = owner.id AND product.status = 'PUBLISHED'
+                    AND product.availability_status = 'ON'
+                )
+            )
           ))
         )
       LIMIT 1
