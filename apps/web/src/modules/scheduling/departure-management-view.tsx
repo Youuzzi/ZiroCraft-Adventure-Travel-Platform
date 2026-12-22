@@ -74,7 +74,7 @@ export function DepartureManagementView() {
   }, []);
 
   async function openDeparture(item: Departure) {
-    setDetailLoading(true); setError(''); setNotice('');
+    setDetailLoading(true); setError(''); setNotice(''); setPackages([]); setEligibleByPackage({});
     try {
       const result = await apiRequest<{ data: DepartureDetail }>('/admin/scheduling/departures/' + item.id);
       const current = result.data;
