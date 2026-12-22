@@ -3052,3 +3052,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Test tidak membuat transaksi provider, tidak mengakui dana, tidak mengubah Booking/PaymentObligation, dan tidak mengaktifkan callback. Tidak ada perubahan schema/runtime pada batch ini.
 - PaymentAttempt runtime orchestration dan Midtrans adapter tetap pekerjaan berikutnya; Snap token, status provider, webhook signature, Get Status, idempotency request, serta PaymentTransaction harus tetap mengikuti D5/D9 dan belum boleh dianggap aktif hanya karena persistence lulus.
 - Booking POST tetap diblokir sampai keputusan Owner dan readiness keamanan PII peserta diselesaikan. Jangan menyimpan data peserta plaintext atau mengaktifkan checkout setengah jadi.
+
+
+### 9.90 — Validasi acceptance PostgreSQL PaymentAttempt
+
+- CI #4317 SUCCESS pada exact PR head SHA 0d7803d997bd583e73db8b297530bc5fae8290df; seluruh 52 langkah lulus, termasuk PaymentAttempt persistence constraints, lint, API/database dan web build, Finance importer, encrypted backup runtime, typecheck, serta rush test.
+- PostgreSQL integration test §9.89 lulus bersama suite workspace. Bukti mencakup persistensi attempt dan penolakan order reference/sequence/provider yang tidak valid.
+- Cakupan yang lulus ini membuktikan persistence dan constraint, bukan PaymentAttempt orchestration, integrasi Midtrans Snap, webhook, Get Status, atau pengakuan PaymentTransaction. Komponen tersebut harus dikembangkan sebagai alur terpisah sesuai D2/D5/D9 dan tidak boleh menerima nominal/status dari browser.
+- Booking POST tetap diblokir sampai desain perlindungan PII peserta dan key management memperoleh keputusan Owner serta bukti readiness. Jangan mengaktifkan penyimpanan NIK/alamat/catatan kesehatan sebelum gerbang tersebut terpenuhi.
