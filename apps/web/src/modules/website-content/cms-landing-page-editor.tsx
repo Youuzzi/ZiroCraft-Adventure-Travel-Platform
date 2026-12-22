@@ -11,6 +11,13 @@ type Hero = { title: string; subtitle?: string; body?: string };
 type Story = { heading: string; body: string };
 type MediaAssociation = { mediaAssetId: string; usageRole: 'HERO' | 'SECTION_IMAGE' | 'GALLERY_IMAGE' | 'OG_IMAGE'; sortOrder: number; altText?: string | null; caption?: string | null };
 type Snapshot = { schemaVersion: 1; templateVersion: 1; content: Record<string, unknown>; mediaSlots: Record<string, string>; seo?: Record<string, unknown>; mediaAssociations: MediaAssociation[] };
+type PagePreviewData = {
+  revisionId: string;
+  slug: string;
+  templateKey: string;
+  content: Record<string, unknown>;
+  seo: Record<string, unknown> | null;
+};
 type CmsPage = { pageId: string; slug: string; templateKey: 'HOME' | 'ABOUT' | 'CONTACT'; status: string; currentDraftRevisionId: string | null; publishedRevisionId: string | null; draft: Snapshot | null; published: Snapshot | null };
 type MediaItem = { mediaAssetId: string; originalFilename: string; mimeType: string; sizeBytes: number; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean; updatedAt: string };
 type MediaPage = { page: number; pageSize: number; total: number; items: MediaItem[] };
@@ -44,6 +51,7 @@ export function CmsLandingPageEditor() {
   const [selectedGalleryAlbumId, setSelectedGalleryAlbumId] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [previewedRevisionId, setPreviewedRevisionId] = useState<string | null>(null);
+  const [pagePreview, setPagePreview] = useState<PagePreviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -92,7 +100,7 @@ export function CmsLandingPageEditor() {
       const current = response.data;
       const revision = current.draft ?? current.published;
       setPage(current);
-      setPreviewedRevisionId(null);
+      setPreviewedRevisionId(null); setPagePreview(null);
       setMediaSlots(revision?.mediaSlots ?? {});
       setMediaAssociations(revision?.mediaAssociations ?? []);
       const content = revision?.content ?? {};
@@ -137,7 +145,7 @@ export function CmsLandingPageEditor() {
       else delete next.gallery;
       return next;
     });
-    setPreviewedRevisionId(null);
+    setPreviewedRevisionId(null); setPagePreview(null);
     setMessage(imported.length
       ? imported.length + ' foto dari album sumber disalin ke draft HOME. Lengkapi alt text, lalu simpan dan validasi draft.'
       : 'Album sumber kosong; asosiasi galeri pada draft HOME dikosongkan.');
@@ -158,7 +166,7 @@ export function CmsLandingPageEditor() {
       else delete next.gallery;
       return next;
     });
-    setPreviewedRevisionId(null);
+    setPreviewedRevisionId(null); setPagePreview(null);
   }
 
   function updateGalleryAsset(mediaAssetId: string, patch: Partial<Pick<MediaAssociation, 'sortOrder' | 'altText' | 'caption'>>) {
@@ -167,7 +175,7 @@ export function CmsLandingPageEditor() {
         ? { ...item, ...patch }
         : item,
     ));
-    setPreviewedRevisionId(null);
+    setPreviewedRevisionId(null); setPagePreview(null);
   }
 
   function selectMedia(slot: keyof typeof slotRoles, assetId: string) {
@@ -183,7 +191,7 @@ export function CmsLandingPageEditor() {
       if (assetId) next.push({ mediaAssetId: assetId, usageRole: role, sortOrder: 0, altText: null, caption: null });
       return next;
     });
-    setPreviewedRevisionId(null);
+    setPreviewedRevisionId(null); setPagePreview(null);
   }
 
   function mediaSlotField(slot: keyof typeof slotRoles, heading: string) {
@@ -234,11 +242,15 @@ export function CmsLandingPageEditor() {
     if (!page?.draft || !page.currentDraftRevisionId) return;
     setSaving(true); setMessage('');
     try {
-      await apiRequest<Envelope<unknown>>('/admin/cms/pages/' + page.pageId + '/preview', {
+      const result = await apiRequest<Envelope<PagePreviewData>>('/admin/cms/pages/' + page.pageId + '/preview', {
         method: 'POST', body: JSON.stringify({ revisionId: page.currentDraftRevisionId }),
       });
-      setPreviewedRevisionId(page.currentDraftRevisionId);
-      setMessage('Revisi berhasil divalidasi backend. Endpoint ini belum menghasilkan preview visual; tinjau konten dan status media sebelum publikasi.');
+      if (result.data.revisionId !== page.currentDraftRevisionId) {
+        throw new Error('Revision preview tidak cocok dengan draft aktif. Muat ulang halaman.');
+      }
+      setPagePreview(result.data);
+      setPreviewedRevisionId(result.data.revisionId);
+      setMessage('Preview draft berhasil dimuat dari snapshot backend. Periksa konten dan status media sebelum publikasi.');
     } catch (error) { setMessage(errorText(error)); }
     finally { setSaving(false); }
   }
@@ -280,20 +292,20 @@ export function CmsLandingPageEditor() {
           <p className="text-xs text-slate-500">Status: {page.status} · {page.draft ? 'Draft tersedia' : page.published ? 'Menggunakan revisi publikasi' : 'Belum ada revisi'}</p>
           <form onSubmit={saveDraft} className="space-y-5 border-y border-slate-300 py-6">
             {page.templateKey === 'CONTACT' ? <>
-              <label className={label}>Judul halaman<input className={field} required maxLength={180} value={title} onChange={event => { setTitle(event.target.value); setPreviewedRevisionId(null); }} /></label>
-              <label className={label}>Pengantar<textarea className={field} rows={5} maxLength={5000} value={intro} onChange={event => { setIntro(event.target.value); setPreviewedRevisionId(null); }} /></label>
+              <label className={label}>Judul halaman<input className={field} required maxLength={180} value={title} onChange={event => { setTitle(event.target.value); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
+              <label className={label}>Pengantar<textarea className={field} rows={5} maxLength={5000} value={intro} onChange={event => { setIntro(event.target.value); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
             </> : <>
               <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
                 <legend className="px-1 text-sm font-semibold text-slate-900">Hero halaman</legend>
-                <label className={label}>Judul utama<input className={field} required maxLength={180} value={hero.title} onChange={event => { setHero(v => ({ ...v, title: event.target.value })); setPreviewedRevisionId(null); }} /></label>
-                <label className={label}>Subjudul<input className={field} maxLength={300} value={hero.subtitle ?? ''} onChange={event => { setHero(v => ({ ...v, subtitle: event.target.value })); setPreviewedRevisionId(null); }} /></label>
-                <label className={label}>Deskripsi<textarea className={field} rows={5} maxLength={5000} value={hero.body ?? ''} onChange={event => { setHero(v => ({ ...v, body: event.target.value })); setPreviewedRevisionId(null); }} /></label>
+                <label className={label}>Judul utama<input className={field} required maxLength={180} value={hero.title} onChange={event => { setHero(v => ({ ...v, title: event.target.value })); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
+                <label className={label}>Subjudul<input className={field} maxLength={300} value={hero.subtitle ?? ''} onChange={event => { setHero(v => ({ ...v, subtitle: event.target.value })); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
+                <label className={label}>Deskripsi<textarea className={field} rows={5} maxLength={5000} value={hero.body ?? ''} onChange={event => { setHero(v => ({ ...v, body: event.target.value })); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
                 {mediaSlotField('heroImage', 'Gambar hero')}
               </fieldset>
               {page.templateKey === 'ABOUT' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
                 <legend className="px-1 text-sm font-semibold text-slate-900">Cerita tentang kami</legend>
-                <label className={label}>Judul bagian<input className={field} required maxLength={180} value={story.heading} onChange={event => { setStory(v => ({ ...v, heading: event.target.value })); setPreviewedRevisionId(null); }} /></label>
-                <label className={label}>Isi cerita<textarea className={field} required rows={7} maxLength={10000} value={story.body} onChange={event => { setStory(v => ({ ...v, body: event.target.value })); setPreviewedRevisionId(null); }} /></label>
+                <label className={label}>Judul bagian<input className={field} required maxLength={180} value={story.heading} onChange={event => { setStory(v => ({ ...v, heading: event.target.value })); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
+                <label className={label}>Isi cerita<textarea className={field} required rows={7} maxLength={10000} value={story.body} onChange={event => { setStory(v => ({ ...v, body: event.target.value })); setPreviewedRevisionId(null); setPagePreview(null); }} /></label>
                 {mediaSlotField('sectionImage', 'Gambar bagian cerita')}
               </fieldset> : null}
             </>}
@@ -352,12 +364,51 @@ export function CmsLandingPageEditor() {
             </fieldset>
             <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
               <Button type="submit" disabled={saving || (!page.currentDraftRevisionId && !page.publishedRevisionId)}>{saving ? 'Menyimpan…' : 'Simpan draft'}</Button>
-              <Button type="button" variant="secondary" disabled={saving || !page.draft} onClick={() => void previewDraft()}>Validasi draft</Button>
+              <Button type="button" variant="secondary" disabled={saving || !page.draft} onClick={() => void previewDraft()}>Preview & validasi draft</Button>
               <Button type="button" disabled={saving || !page.draft || previewedRevisionId !== page.currentDraftRevisionId} onClick={() => void publishDraft()}>Publikasikan</Button>
             </div>
             {page.draft ? <label className={label}>Kode authenticator untuk publikasi<input className={field} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={event => setMfaCode(event.target.value)} placeholder="Kode authenticator" /></label> : null}
-            <p className="text-xs leading-5 text-slate-500">Draft tidak tampil di website. Validasi backend bukan preview visual. Publikasi hanya aktif setelah validasi revisi terbaru berhasil dan memerlukan MFA.</p>
+            <p className="text-xs leading-5 text-slate-500">Draft tidak tampil di website. Preview menampilkan konten dan metadata slot media; file gambar privat tidak dimuat. Publikasi tetap memerlukan MFA dan gate public delivery backend.</p>
           </form>
+          {pagePreview && previewedRevisionId === pagePreview.revisionId ? <section className="overflow-hidden border border-slate-300 bg-white" aria-label="Preview visual draft">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-black px-5 py-4 text-white">
+              <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/55">Preview draft</p><p className="mt-1 text-sm font-semibold">NUN ADVENTURE · /{pagePreview.slug}</p></div>
+              <span className="border border-white/25 px-2 py-1 text-[10px] uppercase tracking-wide">Belum dipublikasikan</span>
+            </div>
+            <div className="space-y-6 px-5 py-8 sm:px-8 sm:py-10">
+              <div className="max-w-3xl">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-forest">{pagePreview.templateKey}</p>
+                <h2 className="mt-3 font-editorial text-3xl leading-tight text-ink sm:text-5xl">
+                  {pagePreview.templateKey === 'CONTACT' ? String(pagePreview.content.title ?? '') : String((pagePreview.content.hero as { title?: string } | undefined)?.title ?? '')}
+                </h2>
+                {(pagePreview.content.hero as { subtitle?: string } | undefined)?.subtitle ? <p className="mt-3 text-sm font-medium text-forest sm:text-base">{String((pagePreview.content.hero as { subtitle?: string }).subtitle)}</p> : null}
+                <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink-secondary">
+                  {pagePreview.templateKey === 'CONTACT' ? String(pagePreview.content.intro ?? '') : String((pagePreview.content.hero as { body?: string } | undefined)?.body ?? '')}
+                </p>
+              </div>
+              {(pagePreview.content.story as { heading?: string; body?: string } | undefined) ? <div className="max-w-3xl border-l-2 border-accent pl-5">
+                <h3 className="font-editorial text-2xl text-ink">{String((pagePreview.content.story as { heading?: string }).heading ?? '')}</h3>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink-secondary">{String((pagePreview.content.story as { body?: string }).body ?? '')}</p>
+              </div> : null}
+              <div className="border-t border-slate-200 pt-5">
+                <h3 className="text-sm font-semibold text-ink">Media pada revisi ini</h3>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {(['HERO', 'SECTION_IMAGE', 'GALLERY_IMAGE', 'OG_IMAGE'] as const).flatMap(role =>
+                    mediaAssociations.filter(item => item.usageRole === role).sort((a, b) => a.sortOrder - b.sortOrder).map(item => {
+                      const media = mediaItems.find(asset => asset.mediaAssetId === item.mediaAssetId);
+                      return <div key={role + item.mediaAssetId} className="border border-dashed border-slate-300 bg-slate-50 p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-forest">{role}</p>
+                        <p className="mt-1 break-all text-xs font-medium text-slate-800">{media?.originalFilename ?? item.mediaAssetId}</p>
+                        <p className="mt-1 text-xs text-slate-500">{media?.visibility === 'PUBLIC' && !media.publicDeliveryBlocked ? 'PUBLIC' : 'Perlu persetujuan/validasi delivery'} · {item.altText || 'Alt text belum diisi'}</p>
+                        {item.caption ? <p className="mt-1 text-xs text-slate-600">{item.caption}</p> : null}
+                      </div>;
+                    }),
+                  )}
+                </div>
+              </div>
+            </div>
+            <p className="border-t border-slate-200 bg-slate-50 px-5 py-3 text-xs leading-5 text-slate-500">Preview ini memakai snapshot konten yang dikembalikan backend. URL/binary media draft tidak tersedia pada endpoint preview, sehingga gambar direpresentasikan sebagai metadata dan tidak pernah diambil dari asset privat.</p>
+          </section> : null}
         </> : null}
       </>}
     </section>

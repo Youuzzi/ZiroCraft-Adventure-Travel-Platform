@@ -60,3 +60,12 @@
 - Workspace Navigation menyediakan pengelolaan Header/Footer flat melalui API source. Refetch tidak lagi terjadi setiap kali tab Header/Footer diganti.
 - Editor SiteConfiguration kini mengelola asosiasi `BRAND_LOGO` melalui Media Library CMS dengan alt text wajib, serta label dan slug untuk Kebijakan Privasi, Syarat & Ketentuan, dan Refund. Save draft mengirim asosiasi media eksplisit; penghapusan logo memakai daftar asosiasi kosong. Preview/publish tetap memakai lifecycle SiteConfiguration dan gate media backend.
 - Exact-head CI untuk perubahan SiteConfiguration ini masih wajib.
+
+
+### 9.136 — Preview visual berbasis snapshot Page
+
+- CI #4358 (run ID `51066796151`) pada exact commit `9a2be15b140aa7c70cbdecea5d48a2b8a170f6cb` SUCCESS; lint, build, typecheck, migrasi/assertion PostgreSQL 18.7, dan test seluruh workspace berhasil.
+- Tombol validasi Page kini memakai payload snapshot yang dikembalikan endpoint preview backend untuk merender panel preview editorial draft: judul, intro, story, slug, template, serta daftar asosiasi media beserta alt text/caption dan status delivery yang diketahui.
+- Tidak ada URL/binary media privat yang dibuat atau diambil oleh frontend. Preview menjelaskan bahwa gambar direpresentasikan sebagai metadata karena endpoint backend belum menyediakan private preview URL. Publikasi tetap hanya aktif untuk revision ID yang sama dengan hasil preview.
+- Perubahan ini memperbaiki review konten sebelum publish tanpa menambah endpoint media atau memperluas akses file privat.
+- Exact-head CI setelah preview visual Page masih wajib.
