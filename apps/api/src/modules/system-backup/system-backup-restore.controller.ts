@@ -154,7 +154,7 @@ export class SystemBackupRestoreController {
     const normalize = (value: string) => {
       try { return new URL(value).origin; } catch { return ''; }
     };
-    const allowed = (process.env.CORS_ALLOWED_ORIGINS ?? '').split(',').map(value => normalize(value.trim())).filter(Boolean);
+    const allowed = (process.env.CORS_ORIGINS ?? '').split(',').map(value => normalize(value.trim())).filter(Boolean);
     if (!origin || !allowed.includes(normalize(origin))) throw new ForbiddenException({ code: 'SYSTEM_BACKUP_RECOVERY_ORIGIN_INVALID' });
   }
 }
