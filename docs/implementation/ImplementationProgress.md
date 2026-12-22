@@ -3060,3 +3060,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - PostgreSQL integration test §9.89 lulus bersama suite workspace. Bukti mencakup persistensi attempt dan penolakan order reference/sequence/provider yang tidak valid.
 - Cakupan yang lulus ini membuktikan persistence dan constraint, bukan PaymentAttempt orchestration, integrasi Midtrans Snap, webhook, Get Status, atau pengakuan PaymentTransaction. Komponen tersebut harus dikembangkan sebagai alur terpisah sesuai D2/D5/D9 dan tidak boleh menerima nominal/status dari browser.
 - Booking POST tetap diblokir sampai desain perlindungan PII peserta dan key management memperoleh keputusan Owner serta bukti readiness. Jangan mengaktifkan penyimpanan NIK/alamat/catatan kesehatan sebelum gerbang tersebut terpenuhi.
+
+
+### 9.91 — Validasi tracker setelah PaymentAttempt
+
+- CI #4318 SUCCESS pada exact SHA 511d97b39fed7cf1226f4a9f80ef0abfb30d01e7; seluruh 52 langkah lulus.
+- Commit ini hanya mencatat hasil CI #4317 pada tracker; tidak mengubah runtime/schema.
+- PaymentAttempt persistence dan constraint telah tervalidasi. Payment orchestration, Midtrans Snap, webhook, provider status verification, dan PaymentTransaction tetap belum dinyatakan selesai.
+- Catatan sinkronisasi aturan keberangkatan: keputusan Owner terdahulu menetapkan Open Trip minimum 15 peserta; Private Trip katalog publik dapat berangkat mulai 1 peserta. Aturan minimum khusus Camping dan One Day Trip belum ditemukan sebagai keputusan terpisah. D2/D3 saat ini belum memuat aturan minimum Open Trip tersebut secara eksplisit; dokumentasi kanonis perlu disinkronkan dengan keputusan yang sudah disetujui sebelum perilaku scheduling/checkout diimplementasikan.
