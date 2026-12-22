@@ -402,9 +402,9 @@ export function CatalogSourceManagementView() {
                             <option value="">Pilih media cover…</option>
                             {coverMedia.map(item=><option key={item.mediaAssetId} value={item.mediaAssetId}>{item.originalFilename} · {item.visibility}{item.publicDeliveryBlocked?' · diblokir':''}</option>)}
                           </select>
-                          <Button type="button" size="sm" disabled={!selectedCoverId||saving||coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.visibility!=='PUBLIC'||coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.publicDeliveryBlocked} onClick={()=>void saveCover()}>Simpan cover</Button>
+                          <Button type="button" size="sm" disabled={!selectedCoverId||saving||coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.publicDeliveryBlocked} onClick={()=>void saveCover()}>Simpan cover</Button>
                         </div>}
-                        {selectedCoverId&&coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.visibility!=='PUBLIC'?<div className="grid gap-2 border border-amber-200 bg-amber-50 p-3">
+                        {selectedCoverId&&coverMedia.find(m=>m.mediaAssetId===selectedCoverId)?.visibility!=='PUBLIC'&&record.coverMediaAssetId===selectedCoverId?<div className="grid gap-2 border border-amber-200 bg-amber-50 p-3">
                           <p className="text-sm font-medium text-amber-950">Media masih privat. Setujui public delivery terlebih dahulu.</p>
                           <label className={labelClass}>Alasan publikasi<input className={fieldClass} value={approvalReason} onChange={e=>setApprovalReason(e.target.value)} minLength={10}/></label>
                           <label className={labelClass}>Kode authenticator<input className={fieldClass} value={mfaCode} onChange={e=>setMfaCode(e.target.value)} autoComplete="one-time-code"/></label>

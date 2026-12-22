@@ -135,7 +135,7 @@ export class CatalogSourceService {
       const eligible = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT asset.id FROM media_assets asset
         WHERE asset.id = ${input.mediaAssetId}::uuid AND asset.purpose = 'CATALOG_CONTENT'
-          AND asset.visibility = 'PUBLIC' AND asset.scan_status = 'CLEAN'
+          AND asset.scan_status = 'CLEAN'
           AND asset.public_delivery_blocked_at IS NULL
           AND asset.storage_delete_reserved_at IS NULL AND asset.storage_delete_started_at IS NULL
           AND asset.storage_deleted_at IS NULL AND asset.storage_object_version IS NOT NULL
@@ -145,6 +145,7 @@ export class CatalogSourceService {
           AND EXISTS (SELECT 1 FROM media_asset_variants v WHERE v.media_asset_id=asset.id
             AND v.profile='PUBLIC_DISPLAY' AND v.source_object_version=asset.storage_object_version
             AND v.source_checksum=asset.checksum)
+        FOR UPDATE OF asset
       `;
       if (!eligible[0]) throw new BadRequestException({ code: 'CATALOG_DESTINATION_COVER_MEDIA_NOT_PUBLIC' });
       await tx.$executeRaw`
