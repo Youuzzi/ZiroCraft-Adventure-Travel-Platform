@@ -146,8 +146,9 @@ BEGIN
      OR to_regclass('public.password_reset_tokens_token_hash_unique') IS NULL THEN
     RAISE EXCEPTION 'M2B identity token tables and uniqueness guards are missing';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_events' AND column_name='actor_display_name') THEN
-    RAISE EXCEPTION 'AuditEvent actor display-name snapshot column is missing';
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_events' AND column_name='actor_display_name')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='audit_events_actor_display_name_snapshot' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'AuditEvent actor display-name snapshot column or trigger is missing';
   END IF;
 
   IF to_regclass('public.user_permission_grants') IS NULL

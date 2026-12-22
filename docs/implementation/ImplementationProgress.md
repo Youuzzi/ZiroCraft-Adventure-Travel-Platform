@@ -3195,3 +3195,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - AuditReadService/Controller menyediakan list dan detail GET dengan filter waktu, actor, action, target, outcome, paginasi, permission audit.read, dan Cache-Control private/no-store. Tidak ada route mutasi.
 - Behavior test PostgreSQL secara langsung mencoba UPDATE dan DELETE AuditEvent dan memverifikasi baris tetap utuh; workflow CI menjalankan test tersebut.
 - UI Audit Log belum dibuat; audit coverage before/after untuk setiap command penting masih perlu ditinjau per domain. CI exact-head untuk tranche ini belum tersedia.
+
+### 9.103 — UI Audit Log dan permission-aware navigation
+
+- Frontend menambahkan Audit Log workspace dengan filter action/outcome/rentang waktu, daftar aktor/timestamp/target/keterangan, detail before/after/metadata, pagination, dan read-only controls.
+- Dashboard mendapatkan AuthSession context dan menyaring menu berdasarkan effective permissions; menu demo disembunyikan pada API mode. Menu Audit Log hanya tampil untuk sesi yang memiliki audit.read.
+- Route Audit Log memanggil GET API yang dibatasi backend oleh audit.read; UI tidak menyediakan edit/delete.
+- Owner permission-management UI belum tersedia. Build/typecheck/browser E2E exact-head masih harus diverifikasi.

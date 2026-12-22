@@ -1,7 +1,9 @@
 BEGIN;
 DO $audit_events_append_only_behavior$
-DECLARE event_id UUID := gen_random_uuid(); update_rejected BOOLEAN := false; delete_rejected BOOLEAN := false;
+DECLARE event_id UUID := gen_random_uuid(); human_id UUID := gen_random_uuid(); update_rejected BOOLEAN := false; delete_rejected BOOLEAN := false;
 BEGIN
+  INSERT INTO users (id,email,normalized_email,display_name,password_hash,status)
+  VALUES (human_id,'audit-actor-test@example.test','audit-actor-test@example.test','Aktor Snapshot Test','!','ACTIVE');
   INSERT INTO audit_events (
     id, actor_type, actor_user_id, actor_reference, action, entity_type, entity_id,
     outcome, request_id, reason, metadata, created_at
@@ -22,6 +24,15 @@ BEGIN
   IF NOT delete_rejected THEN RAISE EXCEPTION 'AuditEvent DELETE was not rejected'; END IF;
   IF NOT EXISTS (SELECT 1 FROM audit_events WHERE id = event_id AND reason = 'Pengujian append-only AuditEvent') THEN
     RAISE EXCEPTION 'AuditEvent changed or disappeared after rejected mutation';
+  END IF;
+  INSERT INTO audit_events (
+    actor_type, actor_user_id, action, entity_type, entity_id, outcome, request_id, reason, metadata, created_at
+  ) VALUES (
+    'HUMAN', human_id, 'AUDIT_ACTOR_SNAPSHOT_TEST', 'TEST_RECORD', gen_random_uuid(),
+    'SUCCESS', gen_random_uuid()::text, 'Uji snapshot nama akun aktor', '{}'::jsonb, NOW()
+  );
+  IF NOT EXISTS (SELECT 1 FROM audit_events WHERE actor_user_id = human_id AND actor_display_name = 'Aktor Snapshot Test') THEN
+    RAISE EXCEPTION 'AuditEvent actor display name snapshot was not populated';
   END IF;
 END;
 $audit_events_append_only_behavior$;

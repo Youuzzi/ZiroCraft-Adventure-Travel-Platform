@@ -3,7 +3,7 @@ import { PrismaService } from '@zirocraft/database';
 
 type AuditRow = {
   id: string; actor_type: string | null; actor_user_id: string | null; actor_reference: string | null;
-  actor_display_name: string | null; current_actor_name: string | null; action: string;
+  actor_display_name: string | null; action: string;
   entity_type: string; entity_id: string; outcome: string; request_id: string | null;
   reason: string | null; legal_basis_reference: string | null; before_data: unknown;
   after_data: unknown; metadata: unknown; created_at: Date;
@@ -27,10 +27,10 @@ export class AuditReadService {
       filters.entityType, filters.entityId, filters.outcome];
     const rowsSql = [
       'SELECT event.id, event.actor_type, event.actor_user_id, event.actor_reference,',
-      'event.actor_display_name, actor.display_name AS current_actor_name, event.action,',
+      'event.actor_display_name, event.action,',
       'event.entity_type, event.entity_id, event.outcome, event.request_id, event.reason,',
       'event.legal_basis_reference, event.before_data, event.after_data, event.metadata, event.created_at',
-      'FROM audit_events event LEFT JOIN users actor ON actor.id = event.actor_user_id',
+      'FROM audit_events event',
       'WHERE ($1::timestamptz IS NULL OR event.created_at >= $1::timestamptz)',
       'AND ($2::timestamptz IS NULL OR event.created_at <= $2::timestamptz)',
       'AND ($3::uuid IS NULL OR event.actor_user_id = $3::uuid)',
@@ -62,10 +62,10 @@ export class AuditReadService {
     if (!uuidPattern.test(id)) throw new BadRequestException({ code: 'AUDIT_EVENT_ID_INVALID' });
     const sql = [
       'SELECT event.id, event.actor_type, event.actor_user_id, event.actor_reference,',
-      'event.actor_display_name, actor.display_name AS current_actor_name, event.action,',
+      'event.actor_display_name, event.action,',
       'event.entity_type, event.entity_id, event.outcome, event.request_id, event.reason,',
       'event.legal_basis_reference, event.before_data, event.after_data, event.metadata, event.created_at',
-      'FROM audit_events event LEFT JOIN users actor ON actor.id = event.actor_user_id',
+      'FROM audit_events event',
       'WHERE event.id = $1::uuid LIMIT 1',
     ].join(' ');
     const rows = await this.prisma.$queryRawUnsafe<AuditRow[]>(sql, id);
@@ -101,7 +101,7 @@ export class AuditReadService {
   private project(row: AuditRow) {
     return {
       id: row.id, actorType: row.actor_type, actorUserId: row.actor_user_id,
-      actorName: row.actor_display_name ?? row.current_actor_name ?? row.actor_reference ?? 'Aktor sistem',
+      actorName: row.actor_display_name ?? row.actor_reference ?? 'Aktor sistem',
       action: row.action, entityType: row.entity_type, entityId: row.entity_id,
       outcome: row.outcome, requestId: row.request_id, reason: row.reason,
       legalBasisReference: row.legal_basis_reference, beforeData: row.before_data,

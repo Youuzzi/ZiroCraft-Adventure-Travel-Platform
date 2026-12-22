@@ -8,6 +8,7 @@ import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
 import { CatalogSourceManagementView } from '@/modules/catalog/catalog-source-management-view';
 import { DepartureManagementView } from '@/modules/scheduling/departure-management-view';
 import { ExpenseManagementView } from '@/modules/finance/expense-management-view';
+import { AuditLogView } from '@/modules/audit/audit-log-view';
 
 const sections = {
   bookings: {
@@ -47,6 +48,11 @@ const sections = {
     title: 'Operasional perjalanan',
     description: 'Crew assignments and trip readiness are not simulated as real operations.',
     emptyMessage: 'Belum ada operasi perjalanan.',
+  },
+  audit: {
+    title: 'Audit Log',
+    description: 'Riwayat tindakan akun Owner dan Admin yang terotorisasi.',
+    emptyMessage: 'Belum ada event audit.',
   },
   finance: {
     title: 'Finance',
@@ -92,6 +98,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
   if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;
+  if (apiMode && sectionKey === 'audit') return <AuditLogView />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
   if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
