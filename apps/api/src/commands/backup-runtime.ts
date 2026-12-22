@@ -357,6 +357,7 @@ interface RestoreJournal {
   targetDatabase: string;
   stagingDatabase: string;
   previousDatabase: string;
+  databaseOwner: string;
   mediaRoot: string;
   stagingMedia: string;
   previousMedia: string;
@@ -415,6 +416,7 @@ async function readRestoreJournal(config: RuntimeConfig): Promise<RestoreJournal
     || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.targetDatabase)
     || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.stagingDatabase)
     || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.previousDatabase)
+    || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(journal.databaseOwner)
     || !isAbsolute(journal.mediaRoot) || !isAbsolute(journal.stagingMedia) || !isAbsolute(journal.previousMedia)) {
     throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_INVALID');
   }
@@ -434,6 +436,10 @@ async function rollbackRestore(config: RuntimeConfig, adminUrl: URL, journal: Re
       await runPsql(adminUrl, sql);
     }
     await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.previousDatabase) + ' RENAME TO ' + quoteIdentifier(journal.targetDatabase) + '; ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
+  } else if (targetExists) {
+    await runPsql(adminUrl, 'ALTER DATABASE ' + quoteIdentifier(journal.targetDatabase) + ' WITH ALLOW_CONNECTIONS true');
+  } else {
+    throw new Error('SYSTEM_BACKUP_DATABASE_ROLLBACK_AMBIGUOUS');
   }
   const previousMediaExists = await pathExists(journal.previousMedia);
   if (previousMediaExists) {
@@ -469,6 +475,7 @@ async function assertSafeMediaArchive(archive: string): Promise<void> {
 }
 
 async function restoreConfiguration(config: RuntimeConfig, manifest: BackupManifest): Promise<URL> {
+  if (process.env.BACKUP_MAINTENANCE_CONFIRMED !== 'true') throw new Error('BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW');
   if (process.env.BACKUP_RESTORE_ENABLED !== 'true' || process.env.BACKUP_RESTORE_TOPOLOGY_CONFIRMED !== 'true') {
     throw new Error('SYSTEM_BACKUP_RESTORE_UNAVAILABLE');
   }
@@ -515,6 +522,7 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
   const workDirectory = await mkdtemp(join(config.backupRoot, '.restore-work-'));
   await chmod(workDirectory, 0o700);
   let stageDatabaseCreated = false;
+  let stagingDatabase = '';
   let stagingMedia = '';
   let journal: RestoreJournal | null = null;
   let adminUrl: URL | null = null;
@@ -533,7 +541,7 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
 
     const targetDatabase = decodeURIComponent(config.database.pathname.slice(1));
     const restoreSuffix = randomBytes(6).toString('hex');
-    const stagingDatabase = (targetDatabase.slice(0, 28) + '_rs_' + restoreSuffix).slice(0, 63);
+    stagingDatabase = (targetDatabase.slice(0, 28) + '_rs_' + restoreSuffix).slice(0, 63);
     const previousDatabase = (targetDatabase.slice(0, 25) + '_old_' + restoreSuffix).slice(0, 63);
     if (await databaseExists(adminUrl, stagingDatabase) || await databaseExists(adminUrl, previousDatabase)) {
       throw new Error('SYSTEM_BACKUP_RESTORE_TARGET_COLLISION');
@@ -554,15 +562,17 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
     const previousMedia = mediaRoot + '.pre-restore-' + restoreSuffix;
     if (await pathExists(previousMedia)) throw new Error('SYSTEM_BACKUP_RESTORE_MEDIA_COLLISION');
 
-    process.env.BACKUP_MAINTENANCE_CONFIRMED = 'true';
+    const installationDirectory = join(config.backupRoot, config.installation);
+    const previousSafetyFiles = new Set((await readdir(installationDirectory)).filter(name => name.endsWith('.zcbak')));
     await createBackup();
-    const safetyFiles = (await readdir(join(config.backupRoot, config.installation))).filter(name => name.endsWith('.zcbak')).sort();
-    const safetyBackupPath = join(config.backupRoot, config.installation, safetyFiles.at(-1) ?? '');
-    if (!safetyBackupPath.endsWith('.zcbak')) throw new Error('SYSTEM_BACKUP_SAFETY_BACKUP_FAILED');
+    const newSafetyFiles = (await readdir(installationDirectory)).filter(name => name.endsWith('.zcbak') && !previousSafetyFiles.has(name));
+    if (newSafetyFiles.length !== 1) throw new Error('SYSTEM_BACKUP_SAFETY_BACKUP_FAILED');
+    const safetyBackupPath = join(installationDirectory, newSafetyFiles[0]!);
+    await verifyBackup(safetyBackupPath);
 
     journal = {
       version: 1, jobId, backupId: manifest.backupId, targetDatabase, stagingDatabase, previousDatabase,
-      mediaRoot, stagingMedia, previousMedia, safetyBackupPath, phase: 'PREPARED', updatedAt: new Date().toISOString(),
+      databaseOwner: owner, mediaRoot, stagingMedia, previousMedia, safetyBackupPath, phase: 'PREPARED', updatedAt: new Date().toISOString(),
     };
     await writeRestoreJournal(config, journal);
     await runPsql(adminUrl, [
@@ -599,13 +609,12 @@ async function restoreBackup(bundlePath: string, jobId: string): Promise<void> {
         throw new Error('SYSTEM_BACKUP_RESTORE_QUARANTINED');
       }
     } else {
-      if (stageDatabaseCreated && adminUrl) {
+      if (stageDatabaseCreated && adminUrl && stagingDatabase) {
         try {
-          const targetDatabase = decodeURIComponent(config.database.pathname.slice(1));
-          const stageName = (targetDatabase.slice(0, 28) + '_rs_' + randomBytes(6).toString('hex')).slice(0, 63);
-          // The exact staging name is not retained until the journal exists; preserve it rather than dropping an uncertain target.
-          void stageName;
-        } catch { /* No active database has been changed before the journal exists. */ }
+          if (await databaseExists(adminUrl, stagingDatabase)) {
+            await run('dropdb', ['--if-exists', stagingDatabase], databaseEnvironment(adminUrl));
+          }
+        } catch { throw new Error('SYSTEM_BACKUP_RESTORE_QUARANTINED'); }
       }
       if (stagingMedia && await pathExists(stagingMedia)) await rm(stagingMedia, { recursive: true, force: true });
     }
@@ -620,6 +629,9 @@ async function recoverRestore(jobId: string): Promise<void> {
   const config = configuration();
   const adminUrl = new URL(required('BACKUP_DATABASE_URL'));
   const journal = await readRestoreJournal(config);
+  if (adminUrl.hostname !== config.database.hostname || (adminUrl.port || '5432') !== (config.database.port || '5432')
+    || decodeURIComponent(adminUrl.username) !== journal.databaseOwner
+    || decodeURIComponent(adminUrl.pathname.slice(1)) === journal.targetDatabase) throw new Error('BACKUP_DATABASE_URL_INVALID');
   if (journal.jobId !== jobId || journal.phase === 'ROLLED_BACK') throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_MISMATCH');
   await rollbackRestore(config, adminUrl, journal);
   process.stdout.write(JSON.stringify({ status: 'ROLLED_BACK', jobId, backupId: journal.backupId }) + '\n');
