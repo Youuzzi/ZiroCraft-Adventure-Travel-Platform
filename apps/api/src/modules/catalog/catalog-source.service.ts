@@ -147,7 +147,7 @@ export class CatalogSourceService {
             AND v.source_checksum=asset.checksum)
         FOR UPDATE OF asset
       `;
-      if (!eligible[0]) throw new BadRequestException({ code: 'CATALOG_DESTINATION_COVER_MEDIA_NOT_PUBLIC' });
+      if (!eligible[0]) throw new BadRequestException({ code: 'CATALOG_DESTINATION_COVER_MEDIA_INVALID' });
       await tx.$executeRaw`
         INSERT INTO destination_media(destination_id, media_asset_id, media_purpose, usage_role, alt_text, caption, sort_order)
         VALUES (${id}::uuid, ${input.mediaAssetId}::uuid, 'CATALOG_CONTENT', 'COVER',

@@ -18,6 +18,7 @@ type CatalogSource = {
   status: SourceStatus;
   createdAt: string;
   updatedAt: string;
+  coverMediaAssetId?: string | null;
 };
 
 type ListResponse = {
