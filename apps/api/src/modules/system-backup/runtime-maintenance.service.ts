@@ -62,7 +62,8 @@ export class RuntimeMaintenanceService implements OnModuleInit {
       /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path)
     );
     const recoverySignoff = request.method === 'POST'
-      && /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/sign-off$/.test(path);
+      && (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/sign-off$/.test(path)
+        || /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-rollback$/.test(path));
     const controlRoute = path.startsWith('/api/v1/admin/system-backups')
       || path.startsWith('/api/v1/admin/system-backup-restores');
 
