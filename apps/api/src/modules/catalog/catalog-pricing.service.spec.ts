@@ -61,6 +61,25 @@ describe('CatalogPricingService', () => {
     ])).toThrow();
   });
 
+  it('lists all package inclusions in deterministic order and includes parent revision', async () => {
+    const row = {
+      id: '99999999-9999-4999-8999-999999999998', price_package_id: packageId,
+      title: 'Transportasi asal', description: null, sort_order: 0, is_active: true,
+      created_at: now, updated_at: now,
+    };
+    const prisma = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{ id: packageId, travel_product_id: productId, currency: 'IDR', updated_at: now }])
+        .mockResolvedValueOnce([row]),
+    };
+    const service = new CatalogPricingService(prisma as never, {} as never);
+    await expect(service.listPackageInclusions(packageId)).resolves.toMatchObject({
+      packageId, updatedAt: now,
+      items: [{ id: row.id, title: 'Transportasi asal', isActive: true, sortOrder: 0 }],
+    });
+    expect(prisma.$queryRawUnsafe.mock.calls[1]?.[0]).toContain('ORDER BY sort_order, id');
+  });
+
   it('replaces package inclusions atomically, idempotently, and records an audit event', async () => {
     const inclusionId = '99999999-9999-4999-8999-999999999997';
     const nextUpdatedAt = '2026-12-21T09:00:00.000000Z';

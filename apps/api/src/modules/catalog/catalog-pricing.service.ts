@@ -521,6 +521,24 @@ export class CatalogPricingService {
     return rows.map(row => this.tierProjection(row));
   }
 
+  async listPackageInclusions(packageId: string) {
+    const parent = await this.requirePackage(this.prisma, packageId);
+    const rows = await this.prisma.$queryRawUnsafe<PackageInclusionRow[]>(
+      `SELECT id, price_package_id, title, description, sort_order, is_active,
+              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM package_inclusions
+       WHERE price_package_id = $1::uuid
+       ORDER BY sort_order, id`,
+      packageId,
+    );
+    return {
+      packageId,
+      updatedAt: parent.updated_at,
+      items: rows.map(row => this.packageInclusionProjection(row)),
+    };
+  }
+
   async replacePackageInclusions(
     packageId: string, input: ReplacePackageInclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
   ) {

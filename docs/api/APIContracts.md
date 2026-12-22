@@ -1210,6 +1210,7 @@ A/B/C hanya merupakan kode pilihan tetap dan tidak berarti termurah/menengah/pre
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
+| GET `/admin/pricing/packages/{packageId}/inclusions` | `pricing.package.read` | — | Daftar inclusion lengkap dan berurutan, mencakup item aktif maupun nonaktif, beserta `updatedAt` parent package |
 | PUT `/admin/pricing/packages/{packageId}/inclusions` | `pricing.package.manage` | Header wajib: `Idempotency-Key`; body: `expectedUpdatedAt` (timestamp parent PricePackage) dan ordered `items[]`: `title`, `description?`, `isActive`, `sortOrder` | Package inclusions beserta `updatedAt` parent package |
 
 Inclusion berarti sudah termasuk dalam harga paket. Tambahan opsional merupakan AddOn, bukan inclusion. Snapshot Booking membekukan daftar inclusion saat pembelian. Replacement daftar wajib membawa `expectedUpdatedAt` dari parent PricePackage dan `Idempotency-Key`; timestamp stale menghasilkan HTTP 409 `REVISION_CONFLICT`. Penggantian daftar, pembaruan `PricePackage.updatedAt`, AuditEvent, dan response snapshot idempotensi dilakukan atomik. Replay key/payload yang sama mengembalikan hasil pertama tanpa mutasi atau audit kedua; key sama dengan payload berbeda menghasilkan `IDEMPOTENCY_CONFLICT`.
