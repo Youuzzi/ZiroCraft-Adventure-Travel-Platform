@@ -24,8 +24,12 @@ export async function getDashboardPreviewRows(section: string): Promise<Dashboar
   if (section === 'packages') {
     return (await getPackageRepository().getAll()).map((tripPackage) => ({
       id: tripPackage.id,
-      primary: tripPackage.name,
-      secondary: `${tripPackage.destination.name} · ${tripPackage.tripType === 'OPEN' ? 'Open Trip' : 'Private Trip'} · ${tripPackage.experience === 'ONE_DAY_TRIP' ? 'One Day Trip' : 'Camping'}`,
+      primary: tripPackage.title,
+      secondary: [
+        tripPackage.destinations.map(destination => destination.name).join(', '),
+        tripPackage.participationType === 'OPEN_TRIP' ? 'Open Trip' : 'Private Trip',
+        tripPackage.experienceCategories.map(category => category.name).join(', '),
+      ].filter(Boolean).join(' · '),
       status: 'SAMPLE',
     }));
   }
@@ -57,7 +61,7 @@ export async function getDashboardPreviewRows(section: string): Promise<Dashboar
       return {
         id: booking.reference,
         primary: booking.reference,
-        secondary: linkedPackage?.name ?? 'Paket demo tidak tersedia',
+        secondary: linkedPackage?.title ?? 'Trip demo tidak tersedia',
         status: booking.status,
       };
     });
