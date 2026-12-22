@@ -3284,3 +3284,12 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Starter provisioning baseline tujuh halaman dan SiteConfiguration published berhasil melewati lint/typecheck/build/unit tests. CI ini belum membuktikan browser public smoke test terhadap halaman CMS.
 - **Batas klaim:** frontend HOME masih merender beberapa section editorial statis; ABOUT dan CONTACT juga masih berupa halaman statis. CMS HOME/ABOUT/CONTACT belum menjadi sumber render penuh pada public website. Starter Pages kini tersedia dan published di API, tetapi pekerjaan integrasi frontend public renderer/editor tetap GAP terbuka.
 - Berikutnya: hubungkan renderer publik HOME/ABOUT/CONTACT ke published CMS Page snapshot dan buat editor yang mengelola konten sesuai template; lanjutkan Navigation/Gallery/Media Library UI. Tambahkan browser E2E untuk membuktikan public pages, menu, Footer, dan preview/publish.
+
+
+## 9.121 — Integrasi renderer publik halaman CMS ABOUT/CONTACT
+
+- Baseline: PR #177 head `fd62b7620c1698136df030103d049b963100120d`; PR tetap OPEN/DRAFT dan `main` tidak diubah.
+- API `GET /public/pages/:slug` menyediakan published revision snapshot tervalidasi. Hero HOME telah membaca konten CMS melalui repository website-content yang ada.
+- Slice ini menambahkan pembaca typed untuk published page HOME/ABOUT/CONTACT. Halaman ABOUT mengambil hero dan story dari snapshot ABOUT; halaman CONTACT mengambil title dan intro dari snapshot CONTACT. Copy bundel tetap menjadi fallback ketika API tidak tersedia.
+- Batas: prinsip editorial ABOUT selain hero/story masih statis; form CONTACT masih memakai alur kanal komunikasi yang sudah ada; media slot CMS belum dirender; editor HOME/ABOUT/CONTACT belum tersedia; HOME selain hero masih statis. Belum merupakan CMS publik yang sepenuhnya dinamis.
+- Validasi: perubahan sumber disiapkan pada branch remediation; exact-head CI dan browser E2E belum diverifikasi saat pencatatan.
