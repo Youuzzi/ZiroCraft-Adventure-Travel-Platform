@@ -442,3 +442,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Quantity Add-on tetap optional sesuai konfigurasi (minimum default 0, maksimum null/unbounded); biaya Meeting Point dinyatakan per peserta dan mengikuti currency PricePackage.
 - Perubahan ini masih menunggu exact-head CI dan review penuh; belum menganggap seluruh alur Add-on eligibility per PricePackage/Departure selesai. PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
 
+
+
+### 9.183 — Meeting Point nonaktif dikeluarkan dari mapping paket
+
+- Review lanjutan menemukan mapping fee lama dapat tetap berada di state UI setelah Master Meeting Point dinonaktifkan. Karena backend memang menolak lokasi nonaktif pada mapping baru, payload save kini hanya mengirim lokasi aktif; mapping untuk lokasi nonaktif akan terhapus dari konfigurasi paket saat disimpan dan tetap tidak dapat dipilih untuk Departure baru.
+- Data historis Departure tidak diubah oleh operasi mapping paket ini.
