@@ -692,3 +692,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - D5/D7/D10 diselaraskan untuk retry pre-swap yang terbatas; tidak ada retry/bypass pada kondisi swap/rollback yang tidak pasti.
 - Exact-head CI pada `c7fe19d011cfcb5bc91569d4497b7f8197330b02` SUCCESS. Perubahan recovery pre-swap dan test baru pada commit setelahnya masih menunggu exact-head CI.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.218 — Koreksi fail-closed orphan journal dan CI restore fixture
+
+- Review startup recovery diperketat: setiap non-terminal restore journal tanpa maintenance marker kini membuat startup fail-closed, termasuk ketika job record hilang atau sudah bukan QUEUED/RUNNING. Journal terminal dari restore yang sama menyelaraskan job status final; journal terminal dari restore sebelumnya tidak menghalangi job baru.
+- CI restore fixture sebelumnya gagal sebelum restore test karena deklarasi ROLE terhapus saat pembaruan RUN_ID. Script diperbaiki untuk mendeklarasikan ROLE kembali; cleanup juga mencabut membership `pg_signal_backend` sebelum DROP ROLE.
+- Unit test orphan journal kini mencakup kondisi tanpa job record, agar fail-closed tidak bergantung pada adanya restore job file.
+- CI run pada commit `de79a8ad2ca61fa93ae13801bc22488a330b3ab6` gagal pada langkah awal restore fixture (`ROLE: unbound variable`), bukan pada build atau runtime restore. Perbaikan pada commit ini masih menunggu exact-head CI.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

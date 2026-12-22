@@ -597,27 +597,29 @@ export class SystemBackupRestoreService implements OnModuleInit {
 
   private async recoverInterruptedRestoreJobs(): Promise<void> {
     await this.ensureDirectories();
+    const journal = await this.readJournal();
+    const terminalJournal = journal?.phase === 'RELEASED' || journal?.phase === 'ROLLED_BACK';
+    if (journal && !terminalJournal) {
+      throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
+    }
     const names = (await readdir(this.jobsDirectory())).filter(name => name.endsWith('.json') && /^[0-9a-f-]{36}$/.test(name.slice(0, -5)));
     for (const name of names) {
       const job = await this.readJob(name.slice(0, -5));
-      if (job.status !== 'QUEUED' && job.status !== 'RUNNING') continue;
-      const journal = await this.readJournal();
-      const terminalJournal = journal?.phase === 'RELEASED' || journal?.phase === 'ROLLED_BACK';
-      if (journal && journal.jobId !== job.id && !terminalJournal) {
-        throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
-      }
-      if (journal?.jobId === job.id) {
-        if (!terminalJournal) throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
-        const terminal: RestoreJob = {
-          ...job, status: journal.phase === 'RELEASED' ? 'RELEASED' : 'ROLLED_BACK',
-          recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
-          updatedAt: new Date().toISOString(),
-        };
-        await this.writeJob(terminal);
-        await this.recordAudit(terminal, journal.phase === 'RELEASED'
-          ? 'SYSTEM_BACKUP_RESTORE_RELEASED' : 'SYSTEM_BACKUP_RESTORE_ROLLED_BACK', 'SUCCESS');
+      if (journal?.jobId === job.id && terminalJournal) {
+        const terminalStatus = journal.phase === 'RELEASED' ? 'RELEASED' : 'ROLLED_BACK';
+        if (job.status !== terminalStatus) {
+          const terminal: RestoreJob = {
+            ...job, status: terminalStatus,
+            recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
+            updatedAt: new Date().toISOString(),
+          };
+          await this.writeJob(terminal);
+          await this.recordAudit(terminal, journal.phase === 'RELEASED'
+            ? 'SYSTEM_BACKUP_RESTORE_RELEASED' : 'SYSTEM_BACKUP_RESTORE_ROLLED_BACK', 'SUCCESS');
+        }
         continue;
       }
+      if (job.status !== 'QUEUED' && job.status !== 'RUNNING') continue;
       const interrupted: RestoreJob = {
         ...job, status: 'FAILED', failureCode: 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP',
         recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,

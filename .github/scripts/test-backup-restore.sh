@@ -3,6 +3,7 @@ set -euo pipefail
 
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 RUN_ID="${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT:-1}"
+ROLE="nun_restore_owner_${RUN_ID}"
 DB_NAME="nun_restore_db_${RUN_ID}"
 PASSWORD="$(openssl rand -hex 24)"
 ADMIN_URL="postgresql://ci:ci@localhost:5432/postgres"

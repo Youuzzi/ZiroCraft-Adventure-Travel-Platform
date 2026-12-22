@@ -82,11 +82,9 @@ describe('SystemBackupRestoreService interrupted pre-swap recovery', () => {
     expect(stored.failureCode).toBe('SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP');
   });
 
-  it('fails startup closed when a non-terminal restore journal exists without its maintenance marker', async () => {
+  it('fails startup closed when a non-terminal restore journal exists without a job or maintenance marker', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'nun-restore-orphan-journal-'));
     process.env.BACKUP_STORAGE_ROOT = temporaryRoot;
-    const jobId = '44444444-4444-4444-8444-444444444444';
-    await writeQueuedRestore(jobId);
     const control = join(temporaryRoot, '.system-backup');
     await mkdir(control, { recursive: true, mode: 0o700 });
     await writeFile(join(control, 'restore-journal.json'), JSON.stringify({
