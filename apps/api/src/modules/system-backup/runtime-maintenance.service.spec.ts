@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
@@ -54,6 +54,6 @@ describe('RuntimeMaintenanceService exclusive maintenance fence', () => {
 
     await expect(maintenance.enter('44444444-4444-4444-8444-444444444444', 'RESTORE'))
       .rejects.toThrow('SYSTEM_BACKUP_RESTORE_IN_PROGRESS');
-    expect(JSON.parse(await readFile(join(directory, 'maintenance.json'), 'utf8'))).toEqual(existing);
+    expect(JSON.parse(await readFile(join(directory, '.runtime-maintenance.json'), 'utf8'))).toEqual(existing);
   });
 });
