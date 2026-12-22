@@ -3068,3 +3068,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Commit ini hanya mencatat hasil CI #4317 pada tracker; tidak mengubah runtime/schema.
 - PaymentAttempt persistence dan constraint telah tervalidasi. Payment orchestration, Midtrans Snap, webhook, provider status verification, dan PaymentTransaction tetap belum dinyatakan selesai.
 - Catatan sinkronisasi aturan keberangkatan: keputusan Owner terdahulu menetapkan Open Trip minimum 15 peserta; Private Trip katalog publik dapat berangkat mulai 1 peserta. Aturan minimum khusus Camping dan One Day Trip belum ditemukan sebagai keputusan terpisah. D2/D3 saat ini belum memuat aturan minimum Open Trip tersebut secara eksplisit; dokumentasi kanonis perlu disinkronkan dengan keputusan yang sudah disetujui sebelum perilaku scheduling/checkout diimplementasikan.
+
+
+### 9.92 — Sinkronisasi keputusan minimum peserta keberangkatan
+
+- D2 §12.2.1 dan D3 §Scheduling disinkronkan dengan keputusan Owner yang sudah disetujui: Open Trip memerlukan minimum 15 peserta agregat pada satu Departure; Private Trip katalog publik dapat berjalan mulai satu peserta tanpa minimum keberangkatan.
+- Minimum 15 adalah ambang total peserta pada Departure, bukan jumlah minimum peserta yang wajib dimasukkan dalam satu Booking.
+- Camping dan One Day Trip adalah kategori pengalaman, bukan participation type; ambang mengikuti Open Trip/Private Trip.
+- Tidak ditetapkan auto-cancel/auto-abort jika Open Trip belum mencapai 15 peserta. Keputusan operasional tersebut tidak boleh diciptakan oleh implementasi.
+- Pemeriksaan kode Scheduling saat ini menunjukkan reserve capacity hanya menjaga kapasitas maksimum dan jendela/status Departure; belum ditemukan enforcement agregat minimum 15 peserta untuk keberangkatan. PricePackage/PricePackageTier min_participants adalah batas rentang harga/paket, bukan pengganti threshold keberangkatan.
+- Karena itu, minimum Open Trip sudah merupakan keputusan bisnis, tetapi enforcement operasional dan bukti PostgreSQL masih terbuka. Sebelum mengimplementasikannya, tentukan event/status peserta yang dihitung sebagai peserta minimum agar Booking pending/unpaid tidak salah dianggap sebagai peserta yang siap berangkat.

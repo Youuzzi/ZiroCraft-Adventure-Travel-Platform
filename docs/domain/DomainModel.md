@@ -141,7 +141,7 @@ Scheduling V1 hanya mengelola keberangkatan produk perjalanan dan kapasitas pese
 | CapacityAllocation | Catatan alokasi kapasitas yang terkait dengan pemesanan; unit kapasitas dan jumlah peserta disimpan terpisah |
 | DepartureMeetingPoint | Titik kumpul yang tersedia untuk keberangkatan dan PricePackage tertentu; Meeting Point yang sama dapat tersedia pada beberapa paket dalam Departure yang sama |
 
-Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per peserta. Private Trip menggunakan konfigurasi tersendiri dan dapat menghitung kapasitas per rombongan. CapacityAllocation menyimpan unit kapasitas yang dialokasikan dan jumlah peserta aktual secara terpisah. Unit ditetapkan pada Departure agar tidak disimpulkan dari jumlah peserta.
+Kapasitas dimiliki Scheduling, bukan Booking. Open Trip menghitung kapasitas per peserta. Private Trip menggunakan konfigurasi tersendiri dan dapat menghitung kapasitas per rombongan. CapacityAllocation menyimpan unit kapasitas yang dialokasikan dan jumlah peserta aktual secara terpisah. Unit ditetapkan pada Departure agar tidak disimpulkan dari jumlah peserta. Minimum keberangkatan Open Trip adalah 15 peserta agregat pada satu Departure; ini berbeda dari batas minimum jumlah peserta per Booking. Private Trip katalog publik dapat dimulai dari satu peserta dan tidak memiliki ambang minimum keberangkatan. Camping dan One Day Trip merupakan kategori pengalaman, sehingga aturan minimum mengikuti participation type Open Trip/Private Trip. Threshold minimum adalah aturan kelayakan keberangkatan dan tidak boleh diterjemahkan menjadi auto-cancel/auto-abort tanpa keputusan operasional terpisah.
 
 ### Booking
 
