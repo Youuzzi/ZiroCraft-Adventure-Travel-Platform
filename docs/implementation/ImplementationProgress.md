@@ -2971,3 +2971,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - CI #4305 gagal pada API build dengan TS2304 karena dua tipe hasil query `LockedContextRow` dan `LockedSlotRow` dipakai oleh metode finalisasi tetapi belum dideklarasikan. Lint dan pemeriksaan database telah lulus.
 - Kedua tipe ditambahkan sesuai proyeksi SQL context dan slot; tidak ada perubahan query, runtime behavior, atau kontrak API.
+
+
+### 9.79 — Perbaikan fixture PostgreSQL CheckoutContext lock
+
+- CI #4306 gagal pada TypeScript TS2304 karena test finalisasi CheckoutContext mereferensikan `fixtures` yang tidak didefinisikan pada suite ini. Test sudah memiliki fixture PostgreSQL tunggal (`departureId`) dan menggunakan OPEN_TRIP_BOOKING dengan tiga slot; test kini memakai fixture lokal eksplisit tersebut.
+- Tidak ada perubahan runtime. Perbaikan hanya menyelaraskan test dengan data yang benar-benar dibuat oleh `beforeAll`; exact-head CI harus membuktikan typecheck dan PostgreSQL integration.

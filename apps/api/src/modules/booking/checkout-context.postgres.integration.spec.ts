@@ -152,7 +152,11 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
   });
 
   it('locks the active context and its exact participant slots for Booking finalization', async () => {
-    const item = fixtures[0]!;
+    const item = {
+      kind: 'OPEN_TRIP_BOOKING' as const,
+      departureId,
+      participantCount: 3,
+    };
     const key = 'context-lock-' + randomUUID();
     idempotencyKeys.push(key);
     const { response, headers } = responseContext();
