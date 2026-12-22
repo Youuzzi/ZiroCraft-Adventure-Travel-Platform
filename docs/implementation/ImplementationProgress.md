@@ -260,3 +260,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Itinerary dapat dinonaktifkan dengan alasan; backend menolak deactivation bila variant sudah direferensikan Departure. UI hanya menampilkan variant aktif untuk operasional.
 - Tidak ada kalkulasi harga atau penyimpanan lokal. Perubahan hanya mengubah Draft revision dan tidak otomatis publish.
 - Exact-head CI setelah perubahan ini wajib diperiksa.
+
+
+### 9.162 — Penyempurnaan editor Itinerary dan isolasi pergantian paket
+
+- CI #4380 (run ID 51099794935) pada exact commit 9c26779787084cec3290cf4ffda1d4eaf580e9f0 SUCCESS; lint, build, typecheck, test, dan job PostgreSQL 18.7 selesai tanpa kegagalan.
+- Pemeriksaan UI menemukan durasi pada itinerary existing sebelumnya disabled walau API mendukung update durasi beserta susunan hari. Field durasi kini dapat diedit; jumlah hari tetap disesuaikan di UI dan divalidasi backend agar persis sama dengan durationDays.
+- Saat Admin berpindah paket/Trip, state itinerary lama kini dikosongkan dan respons fetch hanya diterapkan bila konteks paket masih aktif. Selected variant juga wajib cocok dengan productId dan packageId aktif. Ini mencegah data lama tampil atau tersimpan di bawah konteks paket yang baru dipilih.
+- Tidak ada perubahan API/schema atau keputusan D1–D10. Exact-head CI setelah koreksi wajib diperiksa.

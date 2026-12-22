@@ -49,14 +49,20 @@ export function CatalogItineraryManagementView({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const selectedVariant = useMemo(() => variants.find(item => item.id === selectedId) ?? null, [variants, selectedId]);
+  const selectedVariant = useMemo(
+    () => variants.find(item => item.id === selectedId && item.travelProductId === productId && item.packageId === packageId) ?? null,
+    [variants, selectedId, productId, packageId],
+  );
 
-  const loadVariants = useCallback(async () => {
+  const loadVariants = useCallback(async (isCurrent: () => boolean = () => true) => {
     const result = await apiRequest<{ data: ItineraryVariant[] }>(
       '/admin/catalog/travel-products/' + productId + '/itineraries?packageId=' + encodeURIComponent(packageId) + '&isActive=true',
     );
-    setVariants(result.data);
-    setSelectedId(current => result.data.some(item => item.id === current) ? current : result.data[0]?.id ?? '');
+    if (isCurrent()) {
+      setVariants(result.data);
+      setSelectedId(current => result.data.some(item => item.id === current) ? current : result.data[0]?.id ?? '');
+    }
+    return result.data;
   }, [productId, packageId]);
 
   useEffect(() => {
@@ -65,8 +71,12 @@ export function CatalogItineraryManagementView({
       return;
     }
     let active = true;
+    setVariants([]);
+    setSelectedId('');
+    setForm(null);
+    setError('');
     setLoading(true);
-    loadVariants()
+    loadVariants(() => active)
       .catch(cause => { if (active) setError(errorText(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -230,7 +240,7 @@ export function CatalogItineraryManagementView({
       {form ? <form onSubmit={saveItinerary} className="space-y-5 border-t border-slate-200 pt-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={labelClass}>Nama itinerary<input className={inputClass} required maxLength={200} disabled={!canManage || saving} value={form.title} onChange={event => setForm(current => current ? { ...current, title: event.target.value } : current)} /></label>
-          <label className={labelClass}>Durasi (hari)<input className={inputClass} type="number" min="1" max="100" required disabled={!canManage || saving || Boolean(selectedVariant && selectedVariant.id === selectedId)} value={form.durationDays} onChange={event => updateDuration(event.target.value)} /></label>
+          <label className={labelClass}>Durasi (hari)<input className={inputClass} type="number" min="1" max="100" required disabled={!canManage || saving} value={form.durationDays} onChange={event => updateDuration(event.target.value)} /></label>
         </div>
         <label className={labelClass}>Ringkasan<textarea className={inputClass} rows={2} disabled={!canManage || saving} value={form.summary} onChange={event => setForm(current => current ? { ...current, summary: event.target.value } : current)} /></label>
         <div className="space-y-4">
