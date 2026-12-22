@@ -3020,3 +3020,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI #4312 lulus lint dan build aplikasi, tetapi typecheck gagal karena test lintas modul Booking mengimpor `PaymentObligationService` dari direktori Booking. Implementasi service berada di `modules/payment`.
 - Import diperbaiki menjadi `../payment/payment-obligation.service.js`. Error tipe `created` yang muncul sebagai dampak import tidak ditemukan diharapkan ikut hilang setelah symbol ter-resolve.
 - Tidak ada perubahan runtime; exact-head CI berikutnya memvalidasi typecheck dan acceptance PostgreSQL.
+
+
+### 9.86 — Persistensi BookingPriceSnapshot
+
+- CI #4313 SUCCESS pada exact SHA 42a7e76cac853e2af2cf325f1e8d81096eee6c70; seluruh 52 langkah lulus setelah import PaymentObligationService diperbaiki.
+- Menambahkan `BookingPriceSnapshotService` sebagai command port yang menerima transaction executor: menyimpan header immutable beserta JSON snapshot, setiap line dengan participant/shared scope, dan hanya AddOn terpilih pada `BookingAddOn`.
+- Validasi memastikan UUID/scope peserta, line totals, grand total, currency, dan AddOn snapshot konsisten sebelum persistence. Service tidak membuka transaksi sendiri.
+- Unit dan PostgreSQL integration tests ditambahkan untuk participant lines, shared AddOn, snapshot header, dan persistensi hanya pada AddOn terpilih. Exact-head CI berikutnya menjadi bukti validasi.

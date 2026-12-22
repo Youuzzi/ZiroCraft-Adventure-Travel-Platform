@@ -4,11 +4,12 @@ import { SchedulingModule } from '../scheduling/scheduling.module.js';
 import { CheckoutContextController } from './checkout-context.controller.js';
 import { CheckoutContextService } from './checkout-context.service.js';
 import { BookingPriceCalculator } from './booking-price-calculator.js';
+import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
 
 @Module({
   imports: [IdentityAccessModule, SchedulingModule],
   controllers: [CheckoutContextController],
-  providers: [CheckoutContextService, BookingPriceCalculator],
-  exports: [CheckoutContextService, BookingPriceCalculator],
+  providers: [CheckoutContextService, BookingPriceCalculator, BookingPriceSnapshotService],
+  exports: [CheckoutContextService, BookingPriceCalculator, BookingPriceSnapshotService],
 })
 export class BookingModule {}
