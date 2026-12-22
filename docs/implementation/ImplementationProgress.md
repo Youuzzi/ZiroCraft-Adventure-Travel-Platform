@@ -348,3 +348,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI run 51129702789 exact-head 15834afb2fab4c10207e745c5dc82c7c2b6d1994 passed Prisma validation, migration, schema assertions, lint, API build, web build, and typecheck. Media cleanup restricted-role test passed after adding destination_media SELECT grants.
 - One CatalogSourceService unit test still failed because the service's established query order is destination rows first, count second; its mock had been reversed while adding coverMediaAssetId. Corrected mock order in commit 0ac0dafda6829a1175331ab916f5f3beed467dad and retained the new coverMediaAssetId:null expectation.
 - CI exact-head after commit 0ac0dafda6829a1175331ab916f5f3beed467dad is pending. PR #177 remains OPEN/DRAFT; main unchanged.
+
+### 9.172 — Destination cover/public catalog exact-head verification
+
+- CI run 51130403912 completed SUCCESS on exact PR head 57c1e0a01d1a07d86015d3e0f4a1c63bbce92c76. Validated Prisma schema, generated client, applied all migrations to PostgreSQL 18.7, schema catalog and existing DB behavior assertions, lint, API/database build, web build, full Rush typecheck, and full Rush test suite.
+- The previous failures are closed: CatalogSourceService test now matches established rows-then-count query order and includes coverMediaAssetId; media cleanup restricted role has the required SELECT grant on destination_media. The earlier media local runtime integration deletion test now passes.
+- PR #177 remains OPEN/DRAFT and based on main. Main was not modified. No browser E2E with real published Destination/TravelProduct content has been executed yet; visual acceptance and deployed media delivery still remain release verification tasks.
