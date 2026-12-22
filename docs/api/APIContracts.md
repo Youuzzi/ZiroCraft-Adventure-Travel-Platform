@@ -1167,11 +1167,18 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 
 | Metode & path | Respons | Aturan |
 |---|---|---|
-| GET `/public/destinations` | Ringkasan destinasi yang telah diterbitkan | Hanya data publik |
-| GET `/public/destinations/{slug}` | Destinasi dan produk terkait yang telah diterbitkan | Tidak menyertakan relasi draf |
+| GET `/public/destinations` | Ringkasan Destination publik untuk katalog dan section Destinasi Pilihan Beranda | Hanya Destination aktif yang memiliki minimal satu TravelProduct dengan published revision valid dan availability ON; hasil tidak memuat Destination tanpa produk publik yang tersedia |
+| GET `/public/destinations/{slug}` | Detail Destination dan ringkasan TravelProduct terkait | Destination harus memenuhi syarat publik yang sama; hanya produk published + ON; tidak menyertakan relasi/draft, produk OFF, atau data operasional privat |
 | GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
 | GET `/public/travel-products/{slug}` | Snapshot produk terbit yang lengkap: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Jalur pembacaan yang diterapkan hanya menggabungkan `TravelProduct.published_revision_id` dengan revisinya yang berstatus PUBLISHED; media diambil melalui asosiasi revisi dan gerbang penyajian publik yang sama; tidak pernah menggabungkan data penyuntingan yang masih dapat berubah |
 
+Aturan proyeksi Destination publik:
+- Destination merupakan informasi tempat dan tidak menjadi sumber harga, paket, itinerary, Meeting Point, Add-on, jadwal, atau kapasitas.
+- Public Destination hanya memenuhi syarat bila record Destination aktif dan memiliki sedikitnya satu TravelProduct terkait dengan published revision valid (publication_state=PUBLISHED) serta availability operasional ON. Destination yang tidak memenuhi syarat tidak muncul pada list dan detail publik (detail mengembalikan not-found).
+- Daftar produk terkait pada Destination hanya memuat TravelProduct yang memenuhi syarat published + ON. Status ON/OFF tetap terpisah dari lifecycle revision; ON tidak menerbitkan Draft.
+- Detail Destination menyajikan informasi tempat dari record Destination dan referensi/ringkasan produk terkait. Pengunjung membuka detail TravelProduct untuk membaca harga, paket A/B/C, tier, inclusions/exclusions, Meeting Point, Add-on, itinerary, persyaratan, keselamatan, serta informasi booking. Nilai komersial selalu berasal dari published TravelProductRevision.
+- Media Destination hanya boleh dikirim sebagai public media reference yang telah lolos policy media dan delivery. Jangan menerima URL/storage key bebas atau menyusun URL di frontend. Bila belum ada asosiasi media Destination yang didukung backend, jangan mengarang gambar dari fixture lokal sebagai konten produksi.
+- Kontrak response field-level tetap mengikuti DTO runtime setelah audit implementasi Destination; aturan di atas menetapkan visibility, ownership data, dan relasi publik, bukan izin menambah field database yang belum ada.
 Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
 
 ### 5. Pricing: paket, inclusions, Meeting Point, dan add-on

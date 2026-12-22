@@ -61,6 +61,16 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 - Tiga Dewa Adventure menjadi referensi utama untuk kesederhanaan, kemudahan penggunaan, dan pola navigasi. ISE Travel menjadi referensi pelengkap untuk kualitas visual, storytelling, dan komposisi editorial. Keduanya hanya referensi arah desain; dilarang menyalin nama, copywriting, logo, warna/brand assets, harga, destinasi, paket, foto, kebijakan, atau konten milik referensi.
 - Artikel/blog publik, rental, merchandise, dan lini bisnis lain yang tidak disetujui tetap di luar V1 meskipun tersedia pada situs referensi.
 
+### 3.3.1 Pengalaman eksplorasi Beranda dan Destinasi
+
+- Beranda V1 menjadi pintu masuk eksplorasi, bukan sekadar halaman promosi atau katalog produk berulang. Urutan konten utama: (1) Hero/identitas dan ajakan menjelajah, (2) Destinasi Pilihan, (3) Pilih Petualanganmu, (4) Momen Petualangan, (5) alasan memilih NUN ADVENTURE, dan (6) CTA/Footer.
+- Destinasi Pilihan menampilkan beberapa gunung/tempat petualangan dengan foto dan deskripsi ringkas. Pengunjung dapat membuka katalog Destinasi melalui tautan Lihat Semua. Beranda tidak mengulang section Trip Pilihan/produk unggulan setelah Destinasi; penawaran perjalanan ditemukan melalui detail Destinasi, shortcut kategori, dan katalog Paket Trip.
+- Mengklik kartu Destinasi membawa pengunjung ke halaman detail Destination. Halaman detail menjelaskan tempat tersebut dan menampilkan TravelProduct terkait yang benar-benar tersedia; pengunjung tidak diwajibkan memilih jenis trip sebelum membaca informasi Destinasi.
+- Pilih Petualanganmu merupakan shortcut opsional berdasarkan model partisipasi (Open Trip/Private Trip) atau kategori pengalaman (Camping/One Day Trip). Shortcut mengarahkan ke halaman eksplorasi yang telah difilter sesuai dimensi yang dipilih dan menampilkan Destination serta TravelProduct relevan. Ini bukan tahap wajib dan bukan satu enum gabungan.
+- Momen Petualangan adalah satu section editorial untuk foto/dokumentasi perjalanan dan peserta. Media hanya ditampilkan bila telah dikelola dan dipublikasikan melalui sumber CMS/media yang berwenang; jangan membuat section dokumentasi dan galeri terpisah yang menduplikasi tujuan.
+- Destination dan TravelProduct tetap berbeda: Destination menjelaskan tempat; TravelProduct adalah penawaran perjalanan yang dapat dipilih/dipesan. Detail harga, paket A/B/C, tier, itinerary, Meeting Point, Add-on, fasilitas, persyaratan, dan keselamatan bersumber dari published TravelProductRevision, bukan disalin menjadi data komersial Destination.
+- Destination publik hanya ditampilkan bila aktif dan memiliki sekurang-kurangnya satu TravelProduct dengan published revision valid serta availability ON. Produk terkait yang dikembalikan pada halaman Destinasi juga wajib memenuhi kondisi publik tersebut. Draft, unpublished, dan OFF tidak boleh ditampilkan atau dapat diakses melalui rute publik.
+- Struktur dan alur ini menjadi kerangka UX V1; detail visual (grid, ukuran kartu, spacing, tipografi, animasi, dan responsive layout) tetap keputusan implementasi frontend dan tidak dikunci oleh PRD ini.
 ### 3.4 Bagian Atas, Bagian Bawah, Navigasi, dan SEO Situs Web
 
 - Header NUN ADVENTURE memuat logo, identitas/nama brand, navigasi Header, dan CTA utama opsional yang dapat dikelola Owner. Header website publik tidak menampilkan tombol login.
