@@ -132,7 +132,7 @@ export function CmsGalleryManager() {
       });
       setAlbums(current => current.map(album => album.id === selectedAlbum.id ? { ...album, items: response.data } : album));
       setDraftItems(response.data);
-      setMessage('Daftar foto album sumber berhasil disimpan. Untuk menampilkannya di /gallery, salin album ke revisi Page /gallery melalui Konten website → Gallery, lalu validasi dan publikasikan Page tersebut.');
+      setMessage('Daftar foto album sumber berhasil disimpan. Untuk menampilkannya di /gallery, hubungkan aset pada revisi HOME melalui Konten website, lalu validasi dan publikasikan halaman tersebut.');
     } catch (error) {
       setMessage(errorMessage(error));
     } finally {
@@ -147,7 +147,7 @@ export function CmsGalleryManager() {
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">Konten website</p>
         <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Gallery</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">Kelola album dan urutan foto sumber. Album adalah data editorial CMS, bukan sumber publik langsung; halaman /gallery hanya membaca media yang sudah disalin ke revisi Page /gallery dan diterbitkan.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">Kelola album dan urutan foto sumber. Album adalah data editorial CMS, bukan sumber publik langsung; halaman publik hanya membaca media yang sudah disalin ke revisi Page dan diterbitkan.</p>
       </header>
       {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm text-amber-950">{message}</p> : null}
       <form onSubmit={createAlbum} className="grid gap-4 border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:p-5">

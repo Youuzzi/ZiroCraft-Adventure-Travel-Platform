@@ -185,9 +185,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Exact-head CI untuk panel preview SiteConfiguration masih wajib.
 
 
-### 9.150 — Koreksi Gallery Page contract dan rendering
+### 9.151 — Gallery source/editor ownership clarity
 
-- `getPublishedContentPage` kini mengizinkan slug `gallery` sesuai Page publik yang diprovisikan/dibuat; response tetap hanya published Page.
-- Route `/gallery` mempersempit template HOME dan memastikan hero tersedia sebelum membaca title/subtitle/body. Tipe daftar foto menyatukan media bundled demo dan media CMS published tanpa mengasumsikan metadata atribusi pada aset CMS.
-- Pesan import album dan petunjuk CMS Landing Page kini memakai slug aktif agar Admin tidak salah mengira album selalu masuk ke HOME.
-- Exact-head CI untuk Gallery Page masih wajib.
+- Galeri publik hanya dikelola pada Page `/gallery`; fieldset GALLERY_IMAGE dan impor GalleryAlbum kini hanya muncul ketika Landing Page editor sedang mengedit slug `gallery`. Asosiasi lama pada HOME tetap dipertahankan oleh revision update, tetapi tidak lagi disajikan sebagai sumber untuk route /gallery.
+- Petunjuk Gallery source mengarahkan Admin ke Page /gallery yang tepat; album tetap source record nonpublik.
+- Exact-head CI masih wajib.
