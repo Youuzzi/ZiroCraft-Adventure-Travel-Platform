@@ -394,3 +394,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Penyebab terkonfirmasi dari migration `20261222140000_trip_availability`: constraint `travel_products_availability_reason_ck` mewajibkan `availability_reason` tidak NULL dan minimal 8 karakter saat `availability_status = 'OFF'`. Fixture produk OFF sebelumnya hanya mengisi status ON/OFF tanpa alasan.
 - Fixture kini memasok alasan nonkosong yang memenuhi batas hanya untuk produk OFF; produk ON tetap menyimpan NULL. Tidak ada perubahan schema, aturan runtime, atau perilaku produk.
 - Perlu exact-head CI berikutnya untuk memastikan integration test dan seluruh suite lulus. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.178 — Perbaiki teardown revision pointer dan simulasi scan state Destination
+
+- CI run 51147996368 pada exact HEAD `55e5f9690f9d4b75fde2f71c035a849956b6af72` berhasil melewati migration/schema assertions, lint, build API/web, runtime checks, dan typecheck; test Destination PostgreSQL menemukan dua masalah fixture.
+- Teardown mencoba mengosongkan `published_revision_id` pada TravelProduct berstatus PUBLISHED. Constraint `travel_products_revision_pointer_ck` secara eksplisit mewajibkan pointer published tetap ada untuk status PUBLISHED/UNPUBLISHED. Pengosongan pointer tidak diperlukan karena fixture teardown sudah berjalan dengan replication role yang menonaktifkan FK trigger; reset pointer dihapus dan revision/product dihapus langsung dalam urutan teardown.
+- Test media mencoba mengubah scan state CLEAN → PENDING_SCAN dan PENDING_SCAN → CLEAN melalui trigger aplikasi. Lifecycle media melarang transisi CLEAN → PENDING_SCAN dan hanya scanner identity yang boleh menulis scan state. Untuk menguji proyeksi public-read terhadap keadaan PENDING_SCAN yang disimulasikan, perubahan state fixture kini dilakukan dalam transaksi terisolasi dengan `SET LOCAL session_replication_role = 'replica'`; guard CHECK tetap aktif, sedangkan trigger scanner yang mengatur identitas/transisi tidak dijalankan. Setelah assertion, fixture dikembalikan ke CLEAN dengan cara yang sama.
+- Tidak ada perubahan schema, production runtime, maupun scanner policy. Exact-head CI berikutnya tetap diperlukan untuk memverifikasi semua test.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

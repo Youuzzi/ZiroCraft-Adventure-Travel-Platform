@@ -147,11 +147,6 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         await tx.$executeRaw`DELETE FROM destination_media WHERE destination_id = ANY(${destinationIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id = ${mediaAssetId}::uuid`;
-        await tx.$executeRaw`
-          UPDATE travel_products
-          SET published_revision_id = NULL, current_draft_revision_id = NULL
-          WHERE id = ANY(${productIds}::uuid[])
-        `;
         await tx.$executeRaw`DELETE FROM travel_product_revisions WHERE travel_product_id = ANY(${productIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM travel_products WHERE id = ANY(${productIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM media_assets WHERE id = ${mediaAssetId}::uuid`;
@@ -195,10 +190,18 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
     expect(privateResult.total).toBe(0);
     await expect(service.getBySlug(destinationSlugs[0]!)).rejects.toBeInstanceOf(NotFoundException);
 
-    await db.$executeRaw`UPDATE media_assets SET visibility = 'PUBLIC', scan_status = 'PENDING_SCAN' WHERE id = ${mediaAssetId}::uuid`;
+    await db.$transaction(async tx => {
+      // Model an externally produced scanner state without violating the
+      // production-only scanner identity and transition guard.
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`UPDATE media_assets SET visibility = 'PUBLIC', scan_status = 'PENDING_SCAN' WHERE id = ${mediaAssetId}::uuid`;
+    });
     const pendingResult = await service.list({});
     expect(pendingResult.total).toBe(0);
 
-    await db.$executeRaw`UPDATE media_assets SET scan_status = 'CLEAN' WHERE id = ${mediaAssetId}::uuid`;
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRaw`UPDATE media_assets SET scan_status = 'CLEAN' WHERE id = ${mediaAssetId}::uuid`;
+    });
   });
 });
