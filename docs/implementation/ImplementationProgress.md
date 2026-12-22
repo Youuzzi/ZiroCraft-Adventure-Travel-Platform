@@ -604,3 +604,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Worker di-export melalui module masing-masing agar System Backup coordinator dapat menghentikan dan mengaktifkannya kembali secara terkoordinasi. Prisma main pool tetap menjadi tanggung jawab coordinator terpisah.
 - Perubahan ini belum mengaktifkan maintenance HTTP gate, backup CMS, restore staging/swap, atau end-to-end worker orchestration. Unit/integration tests dan exact-head CI masih wajib.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.200 — Fondasi maintenance fence dan workload coordinator
+
+- AppModule kini mendaftarkan SystemBackupModule sebagai pemilik service maintenance/workload orchestration. Main API middleware menerapkan maintenance fence sebelum route dipanggil; service menyimpan marker di private BACKUP_STORAGE_ROOT di luar database target, melacak request aktif, dan menolak request normal saat maintenance/quarantine.
+- RuntimeWorkloadCoordinator mengoordinasikan lima worker in-process dan PrismaService: pause worker, drain batch, disconnect/reconnect main DB pool, lalu resume worker secara eksplisit. Worker export sebelumnya menjadi dependency module coordinator.
+- Ini masih fondasi: worker startup quarantine check, actual backup job orchestration, CMS controllers, recovery capability, restore CLI staging/swap, and sign-off belum tersedia. Marker yang tertinggal setelah crash harus tetap fail-closed; belum ada automatic recovery/resume.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

@@ -16,6 +16,7 @@ import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { ExpenseReadModule } from './modules/expense-read/expense-read.module.js';
 import { ExpenseCreateModule } from './modules/expense-create/expense-create.module.js';
 import { BookingModule } from './modules/booking/booking.module.js';
+import { SystemBackupModule } from './modules/system-backup/system-backup.module.js';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { BookingModule } from './modules/booking/booking.module.js';
     ExpenseReadModule,
     ExpenseCreateModule,
     BookingModule,
+    SystemBackupModule,
   ],
 })
 export class AppModule {}
