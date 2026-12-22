@@ -92,3 +92,10 @@
 - Repository publik Team Directory memuat seluruh halaman sesuai `meta.totalPages`, agar pagination/filter frontend tidak kehilangan profil setelah 100 item.
 - Kode error MFA ditangani sebelum status 403 generik agar pesan step-up akurat.
 - Exact-head CI setelah koreksi envelope masih wajib.
+
+
+### 9.141 — Penegasan kontrak pagination Admin Team
+
+- Re-inspeksi controller `TeamMemberProfileAdminController.list` menunjukkan endpoint membungkus `result.items` sebagai `data[]` dan metadata `meta.totalItems/totalPages`. Workspace Admin memakai kontrak controller tersebut; service internal `{page,pageSize,total,items}` tidak diekspos langsung.
+- Koreksi envelope internal yang tidak sesuai dibatalkan. Public Team repository tetap memakai kontrak publik `data[] + meta` yang sama dan mengambil seluruh halaman.
+- Exact-head CI untuk Team Directory masih wajib.

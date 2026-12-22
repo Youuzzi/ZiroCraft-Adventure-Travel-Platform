@@ -27,7 +27,7 @@ type ProfileDetail = Omit<ProfileSummary, 'draft' | 'published'> & { revisions: 
 type PreviewMedia = TeamMediaAssociation & { safeVariantReady: boolean };
 type TeamPreview = { teamMemberProfileId: string; revisionId: string; slug: string; content: TeamContent; media: PreviewMedia[]; previewOnly: true };
 type MediaItem = { mediaAssetId: string; originalFilename: string; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean };
-type ProfilePage = { page: number; pageSize: number; total: number; items: ProfileSummary[] };
+type ProfileListResponse = { data: ProfileSummary[]; meta: { page: number; pageSize: number; totalItems: number; totalPages: number } };
 
 const emptyContent = (displayName = ''): TeamContent => ({
   displayName, roleLabel: null, biography: null, experienceLabel: null,
@@ -89,15 +89,14 @@ export function CmsTeamDirectoryManager() {
   const [canReorder, setCanReorder] = useState(true);
 
   const loadProfiles = useCallback(async () => {
-    const first = await apiRequest<Envelope<ProfilePage>>('/admin/team-members?page=1&pageSize=100');
-    const items = [...first.data.items];
-    const totalPages = Math.ceil(first.data.total / first.data.pageSize);
-    if (totalPages > 1) {
-      const second = await apiRequest<Envelope<ProfilePage>>('/admin/team-members?page=2&pageSize=100');
-      items.push(...second.data.items);
+    const first = await apiRequest<ProfileListResponse>('/admin/team-members?page=1&pageSize=100');
+    const items = [...first.data];
+    if (first.meta.totalPages > 1) {
+      const second = await apiRequest<ProfileListResponse>('/admin/team-members?page=2&pageSize=100');
+      items.push(...second.data);
     }
     setProfiles(items);
-    setCanReorder(first.data.total <= 200);
+    setCanReorder(first.meta.totalItems <= 200);
     setSelectedProfileId(current => current && items.some(item => item.teamMemberProfileId === current)
       ? current : items[0]?.teamMemberProfileId ?? '');
   }, []);
