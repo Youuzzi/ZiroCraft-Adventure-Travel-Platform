@@ -3239,3 +3239,29 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Satu PostgreSQL integration test gagal karena fixture membuat TravelProduct berstatus DRAFT tanpa current draft revision; perubahan availability memicu deferred integrity trigger `DRAFT content owner must reference its current draft revision at transaction commit`.
 - Fixture kini mengubah availability melalui transaksi khusus dengan trigger replication role dinonaktifkan, sehingga pengujian mengisolasi guard checkout terhadap status ON/OFF dan tidak menguji ulang invariant draft yang bukan target test ini. Constraint/check tetap aktif.
 - Exact-head CI ulang wajib dilakukan. Belum ada klaim tranche lulus.
+
+
+### 9.117 — Verifikasi CI pengamanan Trip OFF pada checkout
+
+- CI #4340 (run ID `51041539315`) SUCCESS pada exact commit `8abb2d572635fa2390cc742014ecc1e26a3b53e6`.
+- Seluruh 52 langkah berhasil: PostgreSQL 18.7, schema/migrations dan catalog assertions, behavior assertions seluruh domain, Trip ON/OFF behavior, lint, API/database build, web build, Finance reconciliation importer, backup runtime, typecheck, dan seluruh Rush tests.
+- Checkout context baru ditolak ketika Trip OFF; context ACTIVE diperiksa ulang sebelum finalisasi. Ini belum menyelesaikan Booking/Payment V1 end-to-end.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+### 9.118 — Audit lanjutan CMS website dan kelengkapan Trip workspace
+
+**CMS website — GAP GO-LIVE terverifikasi:**
+- `CmsStarterProvisioningService` hanya membuat halaman FAQ, Refund, Terms, dan Privacy; HOME, ABOUT, dan CONTACT belum diprovisikan sebagai CMS Pages.
+- Starter Page revisions dan SiteConfiguration dibuat DRAFT. Ada placeholder publik potensial `[Tanggal publikasi]`, `[Nomor resmi]`, dan `[Email resmi]`; provisioning belum membuktikan starter content siap tayang.
+- Halaman homepage/about/contact masih memiliki copy dan struktur statis di frontend. `HomepageContentEditor` API mode hanya membaca published HOME hero; `saveHomepageHero` sengaja melempar `BackendContractUnavailableError`.
+- `CmsContentEditor` saat ini hanya mengedit FAQ dan POLICY; tidak mengedit HOME/ABOUT/CONTACT. Gallery publik masih hardcoded dari `visualAssets`, sementara CMS Gallery API tersedia tetapi belum ada workspace editor.
+- Navigation API tersedia, tetapi belum ada UI CMS yang terhubung untuk mengelola menu Header/Footer. Media Library UI dan seluruh brand/footer media workflow juga belum end-to-end.
+- Go-live acceptance harus memastikan semua halaman wajib dan SiteConfiguration sudah lengkap, valid, tanpa placeholder, published, dan dapat dibaca publik; provisioning ulang tidak boleh menimpa Owner changes.
+
+**Trip workspace — GAP EDITORIAL/RELATIONAL terverifikasi:**
+- `TripManagementView` hanya mengedit slug, participation type, title, short/long description, dan SEO. Workflow Draft/Preview/Review/Publish sudah terhubung.
+- Backend TravelProduct API sudah menyediakan pengelolaan destination/category/facilities/requirements/safety/media. Catalog Pricing API menyediakan Package/Tier, MeetingPoint, Add-on, inclusion/exclusion, dan eligibility; Catalog Itinerary serta Scheduling Departure API juga tersedia.
+- UI belum menghubungkan relasi-relasi tersebut ke Trip workspace. `ApiDestinationRepository` dan `ApiPackageRepository` masih mengembalikan koleksi kosong dan tidak menyediakan write integration; Destination/Package management view masih bergantung pada mock repository.
+- Artinya, lifecycle publikasi Trip sudah ada, tetapi pembuatan/edit Trip secara lengkap dari konten hingga paket, harga, itinerary, media, meeting point, add-on, dan Departure belum terbukti end-to-end.
+
+**Urutan remediation:** perluas Trip editor dan integrasi API per domain; hubungkan public catalog ke TravelProduct published snapshot; lengkapi HOME/ABOUT/CONTACT CMS, Navigation, Gallery, Media Library, dan starter website release gate. Finance report view/export tetap menunggu sumber income/payment ledger yang lengkap agar angka laporan berasal dari transaksi kanonis, bukan estimasi. Tidak ada perubahan runtime pada audit ini.
