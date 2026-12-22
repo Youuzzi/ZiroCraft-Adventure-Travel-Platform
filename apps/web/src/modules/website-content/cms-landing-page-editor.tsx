@@ -14,6 +14,7 @@ type Snapshot = { schemaVersion: 1; templateVersion: 1; content: Record<string, 
 type CmsPage = { pageId: string; slug: string; templateKey: 'HOME' | 'ABOUT' | 'CONTACT'; status: string; currentDraftRevisionId: string | null; publishedRevisionId: string | null; draft: Snapshot | null; published: Snapshot | null };
 type MediaItem = { mediaAssetId: string; originalFilename: string; mimeType: string; sizeBytes: number; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean; updatedAt: string };
 type MediaPage = { page: number; pageSize: number; total: number; items: MediaItem[] };
+type GalleryAlbumSource = { id: string; slug: string; title: string; items?: { mediaAssetId: string; sortOrder: number; caption: string | null }[] };
 
 const field = 'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-forest focus-visible:ring-2 focus-visible:ring-forest/20';
 const label = 'grid gap-2 text-sm font-medium text-slate-800';
@@ -39,6 +40,8 @@ export function CmsLandingPageEditor() {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [mediaSlots, setMediaSlots] = useState<Record<string, string>>({});
   const [mediaAssociations, setMediaAssociations] = useState<MediaAssociation[]>([]);
+  const [galleryAlbums, setGalleryAlbums] = useState<GalleryAlbumSource[]>([]);
+  const [selectedGalleryAlbumId, setSelectedGalleryAlbumId] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [previewedRevisionId, setPreviewedRevisionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,6 +72,18 @@ export function CmsLandingPageEditor() {
     }
   }, []);
 
+  const loadGalleryAlbums = useCallback(async () => {
+    try {
+      const response = await apiRequest<Envelope<GalleryAlbumSource[]>>('/admin/cms/galleries?page=1&pageSize=100');
+      setGalleryAlbums(response.data);
+      setSelectedGalleryAlbumId(current => current && response.data.some(album => album.id === current)
+        ? current : response.data[0]?.id ?? '');
+    } catch {
+      // Gallery source browsing is optional for accounts without cms.gallery.read.
+      setGalleryAlbums([]);
+    }
+  }, []);
+
   const loadPage = useCallback(async (selectedSlug: string) => {
     const summary = pages.find(item => item.slug === selectedSlug);
     if (!summary) { setPage(null); return; }
@@ -95,11 +110,38 @@ export function CmsLandingPageEditor() {
 
   useEffect(() => { void loadPages(); }, [loadPages]);
   useEffect(() => { void loadMedia(); }, [loadMedia]);
+  useEffect(() => { void loadGalleryAlbums(); }, [loadGalleryAlbums]);
   useEffect(() => { if (pages.length && slug) void loadPage(slug); }, [pages, slug, loadPage]);
 
   const galleryAssociations = mediaAssociations
     .filter(item => item.usageRole === 'GALLERY_IMAGE')
     .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  function importGalleryAlbum(albumId: string) {
+    const album = galleryAlbums.find(item => item.id === albumId);
+    if (!album) return;
+    const imported = (album.items ?? []).map(item => ({
+      mediaAssetId: item.mediaAssetId,
+      usageRole: 'GALLERY_IMAGE' as const,
+      sortOrder: item.sortOrder,
+      altText: null,
+      caption: item.caption,
+    }));
+    setMediaAssociations(current => [
+      ...current.filter(item => item.usageRole !== 'GALLERY_IMAGE'),
+      ...imported,
+    ]);
+    setMediaSlots(current => {
+      const next = { ...current };
+      if (imported.length) next.gallery = 'GALLERY_IMAGE';
+      else delete next.gallery;
+      return next;
+    });
+    setPreviewedRevisionId(null);
+    setMessage(imported.length
+      ? imported.length + ' foto dari album sumber disalin ke draft HOME. Lengkapi alt text, lalu simpan dan validasi draft.'
+      : 'Album sumber kosong; asosiasi galeri pada draft HOME dikosongkan.');
+  }
 
   function toggleGalleryAsset(assetId: string, checked: boolean) {
     const nextGallery = checked
@@ -258,7 +300,15 @@ export function CmsLandingPageEditor() {
             {page.templateKey === 'CONTACT' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4"><legend className="px-1 text-sm font-semibold text-slate-900">Media halaman</legend>{mediaSlotField('sectionImage', 'Gambar halaman kontak')}</fieldset> : null}
             {page.templateKey === 'HOME' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">Galeri publik</legend>
-              <p className="text-xs leading-5 text-slate-500">Pilih beberapa aset CLEAN untuk galeri. Urutan, alt text, dan caption tersimpan pada revisi halaman HOME. Aset privat tetap tidak tampil publik; publikasi mengikuti pemeriksaan backend dan persetujuan public delivery.</p>
+              <p className="text-xs leading-5 text-slate-500">Pilih beberapa aset CLEAN atau salin item dari album sumber. Urutan, alt text, dan caption tersimpan pada revisi halaman HOME. Aset privat tetap tidak tampil publik; publikasi mengikuti pemeriksaan backend dan persetujuan public delivery.</p>
+              {galleryAlbums.length ? <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <label className={label + ' flex-1'}>Album sumber
+                  <select className={field} value={selectedGalleryAlbumId} onChange={event => setSelectedGalleryAlbumId(event.target.value)}>
+                    {galleryAlbums.map(album => <option key={album.id} value={album.id}>{album.title} · {album.items?.length ?? 0} foto</option>)}
+                  </select>
+                </label>
+                <Button type="button" variant="secondary" disabled={!selectedGalleryAlbumId} onClick={() => importGalleryAlbum(selectedGalleryAlbumId)}>Salin foto album ke draft</Button>
+              </div> : null}
               <div className="grid gap-3 sm:grid-cols-2">
                 {mediaItems.map(item => {
                   const selected = galleryAssociations.some(association => association.mediaAssetId === item.mediaAssetId);

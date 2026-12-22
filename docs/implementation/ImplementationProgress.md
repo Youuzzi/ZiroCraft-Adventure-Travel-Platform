@@ -30,3 +30,11 @@
 - UI secara eksplisit menyatakan album sumber tidak otomatis tampil publik. Publikasi tetap melalui asosiasi media pada revisi Page dan lifecycle Draft → validasi → Publish; halaman `/gallery` membaca hanya media GALLERY_IMAGE yang diproyeksikan oleh published HOME Page.
 - Tidak ada endpoint publik baru, tidak ada publikasi mandiri GalleryAlbum, dan tidak ada perubahan D1–D10.
 - CI exact-head untuk workspace Gallery masih wajib.
+
+
+### 9.131 — Penghubung album sumber ke draft HOME dan hasil CI Gallery
+
+- CI #4354 (run ID `51064332506`) pada exact commit `fb42c9c63ca6adb4a6d0e19ab95002e46056f233` SUCCESS; lint, build API/database/web, typecheck, dan seluruh test workspace berhasil.
+- Editor HOME kini dapat menyalin item dari GalleryAlbum sumber ke asosiasi `GALLERY_IMAGE` pada draft Page. Operasi hanya menyalin referensi media, sortOrder, dan caption; album sumber tidak diubah. Owner/Admin dapat melengkapi alt text pada asosiasi Page sebelum menyimpan draft.
+- Halaman publik `/gallery` memakai fallback editorial hanya saat sumber CMS tidak dapat dijangkau. Jika published HOME tersedia tetapi tidak memiliki media `GALLERY_IMAGE`, halaman menampilkan empty state dan tidak menampilkan placeholder statis yang dapat mengabaikan keputusan Owner.
+- Exact-head CI setelah penghubung album ini masih wajib.

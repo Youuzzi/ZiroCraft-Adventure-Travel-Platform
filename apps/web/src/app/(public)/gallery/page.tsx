@@ -76,11 +76,13 @@ const galleryLayouts = [
 
 export default async function GalleryPage() {
   let cmsGallery: Awaited<ReturnType<typeof getPublishedPageMediaList>> = [];
+  let publishedHomeResolved = false;
   try {
     const page = await getPublishedContentPage('home');
+    publishedHomeResolved = true;
     if (page.templateKey === 'HOME') cmsGallery = getPublishedPageMediaList(page, 'GALLERY_IMAGE');
   } catch {
-    // Keep the editorial fallback if no published HOME page or public media is available.
+    // Keep the editorial fallback only when the published CMS source cannot be reached.
   }
   const displayGallery = cmsGallery.length
     ? cmsGallery.map((item, index) => {
@@ -96,7 +98,7 @@ export default async function GalleryPage() {
           unoptimized: true,
         };
       })
-    : gallery;
+    : publishedHomeResolved ? [] : gallery;
 
   return (
     <main id="main-content">
@@ -138,7 +140,7 @@ export default async function GalleryPage() {
             </div>
           </div>
 
-          <div className="grid gap-x-6 gap-y-10 md:grid-cols-12 md:gap-y-14">
+          {displayGallery.length ? <div className="grid gap-x-6 gap-y-10 md:grid-cols-12 md:gap-y-14">
             {displayGallery.map((photo, index) => (
               <article key={photo.src} className={photo.className}>
                 <EditorialPhoto
@@ -156,7 +158,7 @@ export default async function GalleryPage() {
                 </div>
               </article>
             ))}
-          </div>
+          </div> : <p className="border-t border-slate-300 py-8 text-sm text-ink-secondary">Belum ada foto galeri yang diterbitkan. Silakan kunjungi kembali setelah NUN ADVENTURE memublikasikan foto terbaru.</p>}
         </div>
       </section>
 
