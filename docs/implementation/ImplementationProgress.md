@@ -3042,3 +3042,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - `BookingPriceSnapshotService` dan test-nya tervalidasi: header snapshot, line peserta, line shared AddOn, dan BookingAddOn terpilih tersimpan pada transaksi pemanggil. Unit tests menolak participant scope/total/duplicate AddOn yang tidak konsisten.
 - Kapasitas kini memiliki acceptance concurrency/release/rollback PostgreSQL; PaymentObligation dan Outbox memiliki acceptance DP/FULL, deduplication, dan rollback atomik.
 - Booking POST orchestrator masih belum diaktifkan: proteksi PII peserta (NIK, alamat terdaftar, catatan kesehatan), key custody/rotation/restore, masking dan akses dekripsi harus memiliki keputusan Owner dan bukti readiness sebelum data peserta dapat dipersist.
+
+
+### 9.89 — Acceptance PostgreSQL untuk PaymentAttempt
+
+- CI #4316 SUCCESS pada exact SHA 8037ec57e5454517a67073e97433d1079a317ccd; seluruh 52 langkah lulus. Ini memvalidasi baseline setelah persistensi BookingPriceSnapshot dan command ports sebelumnya.
+- Menambahkan PostgreSQL integration test untuk persistensi PaymentAttempt yang terikat pada PaymentObligation, stage, amount, currency, dan provider MIDTRANS.
+- Test juga memverifikasi constraint database menolak provider order reference duplikat, nomor attempt duplikat pada obligation+stage yang sama, dan provider selain MIDTRANS.
+- Test tidak membuat transaksi provider, tidak mengakui dana, tidak mengubah Booking/PaymentObligation, dan tidak mengaktifkan callback. Tidak ada perubahan schema/runtime pada batch ini.
+- PaymentAttempt runtime orchestration dan Midtrans adapter tetap pekerjaan berikutnya; Snap token, status provider, webhook signature, Get Status, idempotency request, serta PaymentTransaction harus tetap mengikuti D5/D9 dan belum boleh dianggap aktif hanya karena persistence lulus.
+- Booking POST tetap diblokir sampai keputusan Owner dan readiness keamanan PII peserta diselesaikan. Jangan menyimpan data peserta plaintext atau mengaktifkan checkout setengah jadi.
