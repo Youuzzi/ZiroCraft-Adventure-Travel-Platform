@@ -47,6 +47,7 @@ describe('DeparturePublicService', () => {
     expect(String(sql)).toContain("published_tier.value->>'unitAmount'");
     expect(String(sql)).toContain("published_package.value->>'currency'");
     expect(String(sql)).toContain('capacity_total > departure.capacity_allocated');
+    expect(String(sql)).toContain("product.availability_status = 'ON'");
     expect([actualDepartureId, packageIds, participantCount]).toEqual([departureId, [packageId], 3]);
   });
 

@@ -121,6 +121,8 @@ export class CheckoutContextService {
         return this.replayExisting(tx, existing[0].response_reference, body);
       }
 
+      await this.assertAvailabilityForCheckout(tx, body.departureId);
+
       const contextId = randomUUID();
       const token = this.createContextToken(contextId);
       const tokenHash = this.hashContextToken(token);
@@ -253,6 +255,8 @@ export class CheckoutContextService {
     ) {
       throw new ConflictException({ code: 'CHECKOUT_CONTEXT_NOT_USABLE' });
     }
+
+    if (isActive) await this.assertAvailabilityForCheckout(tx, expectedDepartureId);
 
     const refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
       'UPDATE public_checkout_contexts '
@@ -440,6 +444,18 @@ export class CheckoutContextService {
     if (!hasEligibleTier) {
       throw new ConflictException({ code: 'DEPARTURE_PARTICIPANT_COUNT_UNAVAILABLE' });
     }
+  }
+
+  private async assertAvailabilityForCheckout(tx: CheckoutContextTransaction, departureId: string): Promise<void> {
+    const rows = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
+      'SELECT departure.id::text AS departure_id '
+        + 'FROM departures departure '
+        + 'INNER JOIN travel_products product ON product.id = departure.travel_product_id '
+        + 'WHERE departure.id = $1::uuid AND product.availability_status = \'ON\' '
+        + 'FOR SHARE OF departure, product',
+      departureId,
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
   }
 
   private validateBody(body: CreateCheckoutContextDto): void {

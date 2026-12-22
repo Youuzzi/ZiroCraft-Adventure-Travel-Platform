@@ -192,6 +192,49 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     ))).rejects.toMatchObject({ response: { code: 'CHECKOUT_CONTEXT_SLOTS_NOT_USABLE' } });
   });
 
+  it('blocks checkout-context creation and active-context finalization while the Trip is OFF', async () => {
+    const key = 'context-trip-off-' + randomUUID();
+    idempotencyKeys.push(key);
+    await db.$executeRawUnsafe(
+      "UPDATE travel_products SET availability_status = 'OFF', availability_reason = 'Penutupan akses kawasan' WHERE id = $1::uuid",
+      productId,
+    );
+    await expect(service.create({
+      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
+    }, key, requestContext(), responseContext().response)).rejects.toMatchObject({
+      response: { code: 'DEPARTURE_NOT_FOUND' },
+    });
+    const persisted = await db.$queryRawUnsafe<Array<{ count: number }>>(
+      'SELECT COUNT(*)::integer AS count FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
+      'public.checkout.context.create', key,
+    );
+    expect(persisted[0]?.count).toBe(0);
+
+    await db.$executeRawUnsafe(
+      "UPDATE travel_products SET availability_status = 'ON', availability_reason = NULL WHERE id = $1::uuid", productId,
+    );
+    const createKey = 'context-off-lock-' + randomUUID();
+    idempotencyKeys.push(createKey);
+    const createResponse = responseContext();
+    const created = await service.create({
+      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
+    }, createKey, requestContext(), createResponse.response);
+    contextIds.push(created.contextId);
+    const cookiePair = createResponse.headers['set-cookie']!.split(';')[0]!;
+    const token = decodeURIComponent(cookiePair.slice(cookiePair.indexOf('=') + 1));
+    const slotIds = created.participantSlots.map(slot => slot.checkoutParticipantSlotId);
+
+    await db.$executeRawUnsafe(
+      "UPDATE travel_products SET availability_status = 'OFF', availability_reason = 'Penutupan akses kawasan' WHERE id = $1::uuid", productId,
+    );
+    await expect(db.$transaction(tx => service.lockForBooking(
+      tx, token, 'OPEN_TRIP_BOOKING', departureId, 2, slotIds,
+    ))).rejects.toMatchObject({ response: { code: 'DEPARTURE_NOT_FOUND' } });
+    await db.$executeRawUnsafe(
+      "UPDATE travel_products SET availability_status = 'ON', availability_reason = NULL WHERE id = $1::uuid", productId,
+    );
+  });
+
   it('rejects a participant count that has no published package tier before persisting context', async () => {
     const key = 'context-tier-' + randomUUID();
     idempotencyKeys.push(key);
