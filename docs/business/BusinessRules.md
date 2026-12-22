@@ -311,3 +311,15 @@ Keputusan bisnis yang tercantum dalam dokumen ini merupakan baseline yang telah 
 4. Revision draft sebelumnya tidak diedit. Jika masih aktif, revision tersebut menjadi DISCARDED sesuai lifecycle, kemudian revision baru menjadi current draft. Published revision dan Booking snapshot historis tidak berubah.
 5. Review hanya sah untuk revision draft yang sama. Mutasi berikutnya menghasilkan revision ID baru sehingga Review lama tidak dapat digunakan untuk Publish revision baru.
 6. Ketersediaan Departure, kapasitas, booking window, status scan media, dan delivery-revocation latch adalah state operasional/keamanan yang diperiksa terpisah; bukan perubahan konten produk yang otomatis membuat revision baru.
+
+
+## Keputusan Owner — RBAC per akun, Audit Log, Finance, Trip ON/OFF, dan go-live
+
+- Role manusia V1 tetap hanya OWNER dan ADMIN. Owner menetapkan permission granular per akun ADMIN; Admin A dan Admin B dapat memiliki hak berbeda. Pernyataan lama tentang mapping ADMIN seragam untuk semua akun dinyatakan digantikan. Tidak dibuat role manusia baru per staf.
+- Admin yang diberi permission CMS/Catalog/Trip dapat membaca, membuat, mengubah, meninjau, menerbitkan, dan mengelola konten sesuai permission akun. Setiap tindakan penting Owner maupun Admin wajib diaudit.
+- Audit Log hanya dapat dibaca Owner atau Admin dengan permission audit read. AuditEvent append-only/immutable bagi semua pihak, termasuk Owner; tidak ada API/UI untuk edit atau delete.
+- Audit record harus menunjukkan timestamp server (tanggal/waktu), identitas/nama akun aktor, tindakan, target/objek, hasil, alasan/keterangan, dan correlation/request context yang aman. Jangan merekam password, token, secret, atau PII yang tidak diperlukan.
+- Laporan keuangan hanya dapat dilihat dan diekspor Owner atau Admin dengan permission khusus dari Owner. Laporan read-only: tidak ada edit/delete angka atau laporan. Koreksi hanya dilakukan pada fakta transaksi sumber melalui workflow domain yang sah (misalnya adjustment/reversal), dengan audit trail; tidak boleh mengubah output laporan diam-diam.
+- Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
+- Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
+
