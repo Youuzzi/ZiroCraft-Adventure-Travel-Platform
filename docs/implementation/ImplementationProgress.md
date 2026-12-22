@@ -668,3 +668,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Kontrak D5 dilengkapi restore list, recovery-status, recovery-rollback, idempotency confirmation, dan same-origin recovery capability; D7 menetapkan multipart upload, preflight, progress, sign-off checklist, serta rollback. D9 kini menetapkan restore role minimum (non-superuser owner/migration role + CREATEDB + pg_signal_backend), explicit topology flags, staged DB/media swap, safety backup, journal recovery, session/grant revocation, Outbox quarantine, dan Owner sign-off. D10 memuat acceptance staging/rollback/crash-recovery/CMS security.
 - Implementasi belum dinyatakan siap production: CI exact-head, unit/integration tests untuk in-process CLI, PostgreSQL staging/swap, crash phases, and browser E2E masih harus diselesaikan sebelum mengaktifkan `BACKUP_RESTORE_ENABLED`/`BACKUP_RESTORE_TOPOLOGY_CONFIRMED` pada deployment.
+
+### 9.215 — Recovery maintenance backup melalui CMS
+
+- Backup yang terputus ketika maintenance aktif kini dapat dipulihkan dari CMS oleh Owner melalui `POST /admin/system-backups/{backupId}/recover`, dengan reason + fresh MFA. Backend memverifikasi bundle yang terbentuk (jika ada), menulis AuditEvent, baru mengubah marker ke RESUMING, menjalankan worker, dan melepas maintenance.
+- UI menampilkan tindakan `Pulihkan maintenance` untuk job QUARANTINED; tidak memerlukan terminal. Jika verifikasi/audit/worker resume gagal, marker tetap QUARANTINED.
