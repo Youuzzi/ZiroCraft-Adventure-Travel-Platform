@@ -3225,3 +3225,9 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Satu unit test TravelProductAdminService gagal karena mock urutan query belum menyediakan content_snapshot untuk base revision setelah service menambahkan pembacaan revision base sebelum MAX(revision_number).
 - Test diperbarui untuk memodelkan query base revision baru dan assertion urutan query. Tidak ada perubahan kontrak/runtime selain koreksi fixture test.
 - Exact-head CI ulang diperlukan.
+
+
+### 9.115 — Koreksi lint pada guard availability checkout
+
+- CI #4338 pada commit `0d4c301af46123d0592d027cfbd6066a523d9bea` berhasil melewati migrasi/schema catalog dan seluruh PostgreSQL behavior assertions, lalu gagal pada lint API karena satu literal string SQL di `DeparturePublicService.hasEligibleParticipantCount` kehilangan penutup kutip.
+- Kesalahan sintaks diperbaiki tanpa mengubah logika guard availability. Exact-head CI ulang diperlukan sebelum tranche dinyatakan lulus.
