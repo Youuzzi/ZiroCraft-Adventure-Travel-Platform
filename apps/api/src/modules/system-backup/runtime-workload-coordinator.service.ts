@@ -22,18 +22,7 @@ export class RuntimeWorkloadCoordinator {
   }
 
   async pauseWorkers(): Promise<void> {
-    const paused: typeof this.workers = [];
-    try {
-      for (const worker of this.workers) {
-        await worker.pauseForMaintenance();
-        paused.push(worker);
-      }
-    } catch (error) {
-      for (const worker of paused.reverse()) {
-        try { await worker.resumeAfterMaintenance(); } catch { /* Keep original failure; caller leaves maintenance closed. */ }
-      }
-      throw error;
-    }
+    for (const worker of this.workers) await worker.pauseForMaintenance();
   }
 
   async disconnectDatabase(): Promise<void> {
@@ -45,15 +34,11 @@ export class RuntimeWorkloadCoordinator {
   }
 
   async resumeWorkers(): Promise<void> {
-    const resumed: typeof this.workers = [];
     try {
-      for (const worker of this.workers) {
-        await worker.resumeAfterMaintenance();
-        resumed.push(worker);
-      }
+      for (const worker of this.workers) await worker.resumeAfterMaintenance();
     } catch (error) {
-      for (const worker of resumed.reverse()) {
-        try { await worker.pauseForMaintenance(); } catch { /* Keep workers paused when resume is incomplete. */ }
+      for (const worker of [...this.workers].reverse()) {
+        try { await worker.pauseForMaintenance(); } catch { /* Keep the maintenance fence closed on partial resume. */ }
       }
       throw error;
     }

@@ -642,3 +642,6 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Maintenance marker kini memakai phase `RESUMING`: HTTP fence tetap aktif, tetapi helper startup worker mengizinkan workload coordinator membuka kembali worker setelah operasi dan audit selesai. Setelah seluruh worker berhasil resume, coordinator menghapus marker dan membuka traffic.
 - Bila audit, resume, atau pelepasan marker gagal, phase dikembalikan ke `QUARANTINED`; marker tetap di luar database dan menahan HTTP traffic/worker startup. Ini mencegah worker tetap paused setelah marker dihapus atau berjalan sebelum restore/backup dinyatakan siap.
+### 9.209 — Penanganan partial worker pause/resume
+
+- RuntimeWorkloadCoordinator tidak lagi mencoba resume worker di tengah maintenance bila salah satu pause gagal. SystemBackupService menandai worker lifecycle sebagai perlu dipulihkan sebelum memulai pause, lalu hanya membuka fase RESUMING setelah seluruh operasi/audit selesai. Partial resume memicu pause ulang seluruh worker dan quarantine; kegagalan melepas marker juga mengembalikan worker ke paused state.

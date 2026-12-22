@@ -200,8 +200,8 @@ export class SystemBackupService {
     try {
       await this.maintenance.enter(job.id, 'BACKUP');
       maintenanceEntered = true;
-      await this.workloads.pauseWorkers();
       workersPaused = true;
+      await this.workloads.pauseWorkers();
       const created = await this.runCli(['create'], { BACKUP_MAINTENANCE_CONFIRMED: 'true' });
       const bundlePath = typeof created.bundlePath === 'string' ? resolve(created.bundlePath) : '';
       const expectedRoot = resolve(this.root(), this.installation()) + sep;
@@ -222,8 +222,16 @@ export class SystemBackupService {
       await this.maintenance.updatePhase('RESUMING');
       await this.workloads.resumeWorkers();
       workersPaused = false;
-      await this.maintenance.leave();
-      maintenanceEntered = false;
+      try {
+        await this.maintenance.leave();
+        maintenanceEntered = false;
+      } catch {
+        quarantine = true;
+        await this.workloads.pauseWorkers();
+        workersPaused = true;
+        await this.maintenance.updatePhase('QUARANTINED');
+        throw new Error('SYSTEM_BACKUP_QUARANTINED');
+      }
     } catch (error) {
       current = { ...current, status: 'FAILED', failureCode: codeOf(error), updatedAt: new Date().toISOString() };
       try { await this.writeJob(current); } catch { quarantine = true; }
