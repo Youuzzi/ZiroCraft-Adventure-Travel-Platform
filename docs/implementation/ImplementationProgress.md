@@ -403,3 +403,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Test media mencoba mengubah scan state CLEAN → PENDING_SCAN dan PENDING_SCAN → CLEAN melalui trigger aplikasi. Lifecycle media melarang transisi CLEAN → PENDING_SCAN dan hanya scanner identity yang boleh menulis scan state. Untuk menguji proyeksi public-read terhadap keadaan PENDING_SCAN yang disimulasikan, perubahan state fixture kini dilakukan dalam transaksi terisolasi dengan `SET LOCAL session_replication_role = 'replica'`; guard CHECK tetap aktif, sedangkan trigger scanner yang mengatur identitas/transisi tidak dijalankan. Setelah assertion, fixture dikembalikan ke CLEAN dengan cara yang sama.
 - Tidak ada perubahan schema, production runtime, maupun scanner policy. Exact-head CI berikutnya tetap diperlukan untuk memverifikasi semua test.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.179 — Exact-head CI Destination PostgreSQL integration SUCCESS
+
+- CI run 51154039730 pada exact PR HEAD `aaba584ba2c882032fb11e1a63d20cde8af478ce` selesai dengan conclusion SUCCESS. Job `Build, lint, typecheck and test` completed tanpa failed steps.
+- Hasil ini memverifikasi perbaikan fixture media variant, revision pointer, availability reason, teardown, dan simulasi scan state pada Destination PostgreSQL integration test bersama seluruh pipeline CI yang tercakup dalam job.
+- Tidak ada perubahan D1–D10 atau production schema/runtime pada koreksi fixture terakhir. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+- Tahap validasi exact-head saat ini ditutup. Berikutnya lanjutkan audit dan pematangan Catalog + Pricing + Itinerary berdasarkan D1/D3/D4/D5/D7/D10, dengan frontend dan backend diuji bersama.
