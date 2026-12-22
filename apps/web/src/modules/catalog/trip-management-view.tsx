@@ -13,8 +13,15 @@ type Product = {
 };
 type ProductSummary = { id: string; slug: string; participationType: string; status: string };
 type AvailabilitySummary = { id: string; availabilityStatus: 'ON' | 'OFF'; availabilityReason: string | null };
+type Preview = {
+  productId: string; revisionId: string; revisionNumber: number; publicationState: string;
+  contentSnapshot: Record<string, unknown>;
+  mediaAssociations: Array<{ mediaAssetId: string; usageRole: string; sortOrder: number; altText: string | null; caption: string | null; visibility: string; scanStatus: string }>;
+};
 type FormState = { slug: string; participationType: 'OPEN_TRIP' | 'PRIVATE_TRIP'; title: string; shortDescription: string; description: string; seoTitle: string; seoDescription: string };
 const emptyForm: FormState = { slug: '', participationType: 'OPEN_TRIP', title: '', shortDescription: '', description: '', seoTitle: '', seoDescription: '' };
+const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const asRecords = (value: unknown): Array<Record<string, unknown>> => Array.isArray(value) ? value.filter(item => item && typeof item === 'object' && !Array.isArray(item)) as Array<Record<string, unknown>> : [];
 const readContent = (revision: Revision | null) => {
   const snapshot = revision?.contentSnapshot ?? {};
   const content = (snapshot.content ?? {}) as Record<string, unknown>;
@@ -39,7 +46,9 @@ export function TripManagementView() {
   const [detail, setDetail] = useState<Product | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [creating, setCreating] = useState(false);
-  const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [reviewMode, setReviewMode] = useState(false);
+  const [pendingReview, setPendingReview] = useState<{ revisionId: string; key: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,9 +97,21 @@ export function TripManagementView() {
   const currentRevisionId = detail?.currentDraftRevision?.id ?? null;
   const expectedRevisionId = currentRevisionId ?? detail?.publishedRevision?.id ?? null;
   const reviewed = Boolean(detail?.currentDraftRevision && detail.currentDraftReviews.length > 0);
+  const isDraftDirty = useMemo(() => {
+    if (!detail?.currentDraftRevision) return false;
+    const saved = readContent(detail.currentDraftRevision);
+    return (Object.keys(saved) as Array<keyof typeof saved>).some(key => form[key] !== saved[key]);
+  }, [detail, form]);
+
+  function updateForm(patch: Partial<FormState>) {
+    setForm(current => ({ ...current, ...patch }));
+    setPreview(null);
+    setReviewMode(false);
+  }
 
   async function refreshData() {
     setPreview(null);
+    setReviewMode(false);
     setRefresh(value => value + 1);
     if (selectedId) {
       const result = await apiRequest<{ data: Product }>('/admin/catalog/travel-products/' + selectedId);
@@ -143,40 +164,62 @@ export function TripManagementView() {
     }
   }
 
+  async function loadDraftPreview(): Promise<Preview> {
+    if (!detail?.currentDraftRevision) throw new Error('TRIP_DRAFT_REQUIRED');
+    if (isDraftDirty) throw new Error('SAVE_DRAFT_BEFORE_PREVIEW');
+    const revisionId = detail.currentDraftRevision.id;
+    const result = await apiRequest<{ data: Preview }>('/admin/catalog/travel-products/' + detail.id + '/preview', {
+      method: 'POST', body: JSON.stringify({ revisionId }),
+    });
+    if (result.data.revisionId !== revisionId) throw new Error('TRIP_PREVIEW_REVISION_MISMATCH');
+    return result.data;
+  }
+
   async function previewDraft() {
-    if (!detail) return;
-    const revisionId = detail.currentDraftRevision?.id ?? detail.publishedRevision?.id;
-    if (!revisionId) return;
     setSaving(true);
     setError(null);
     try {
-      const result = await apiRequest<{ data: Record<string, unknown> }>('/admin/catalog/travel-products/' + detail.id + '/preview', {
-        method: 'POST', body: JSON.stringify({ revisionId }),
-      });
-      setPreview(result.data);
+      setPreview(await loadDraftPreview());
+      setReviewMode(false);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.code : 'TRIP_PREVIEW_FAILED');
+      setError(cause instanceof ApiError ? cause.code : cause instanceof Error ? cause.message : 'TRIP_PREVIEW_FAILED');
     } finally { setSaving(false); }
   }
 
-  async function reviewDraft() {
-    if (!detail?.currentDraftRevision) return;
+  async function openReviewPreview() {
     setSaving(true);
     setError(null);
+    setNotice(null);
+    try {
+      setPreview(await loadDraftPreview());
+      setReviewMode(true);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.code : cause instanceof Error ? cause.message : 'TRIP_PREVIEW_FAILED');
+    } finally { setSaving(false); }
+  }
+
+  async function confirmReview() {
+    const revisionId = detail?.currentDraftRevision?.id;
+    if (!revisionId || !reviewMode || preview?.revisionId !== revisionId || isDraftDirty) return;
+    setSaving(true);
+    setError(null);
+    const key = pendingReview?.revisionId === revisionId ? pendingReview.key : crypto.randomUUID();
+    setPendingReview({ revisionId, key });
     try {
       await apiRequest('/admin/catalog/travel-products/' + detail.id + '/review', {
-        method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() },
-        body: JSON.stringify({ revisionId: detail.currentDraftRevision.id }),
+        method: 'POST', headers: { 'Idempotency-Key': key },
+        body: JSON.stringify({ revisionId }),
       });
-      setNotice('Revision berhasil direview.');
+      setPendingReview(null);
+      setNotice('Review untuk revision yang ditampilkan berhasil dicatat.');
       await refreshData();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.code : 'TRIP_REVIEW_FAILED');
+      setError(cause instanceof ApiError ? cause.code : cause instanceof Error ? cause.message : 'TRIP_REVIEW_FAILED');
     } finally { setSaving(false); }
   }
 
   async function publishDraft() {
-    if (!detail?.currentDraftRevision || !reviewed) return;
+    if (!detail?.currentDraftRevision || !reviewed || isDraftDirty) return;
     setSaving(true);
     setError(null);
     try {
@@ -196,13 +239,22 @@ export function TripManagementView() {
     setForm(emptyForm);
     setCreating(true);
     setPreview(null);
+    setReviewMode(false);
+    setPendingReview(null);
     setNotice(null);
   }
 
   const canSave = creating ? canCreate : canUpdate;
-  const previewSnapshot = preview?.contentSnapshot && typeof preview.contentSnapshot === 'object' ? preview.contentSnapshot as Record<string, unknown> : null;
-  const previewContent = previewSnapshot?.content && typeof previewSnapshot.content === 'object' ? previewSnapshot.content as Record<string, unknown> : null;
-  const previewMedia = Array.isArray(preview?.mediaAssociations) ? preview.mediaAssociations as Array<Record<string, unknown>> : [];
+  const previewSnapshot = asRecord(preview?.contentSnapshot);
+  const previewContent = asRecord(previewSnapshot.content);
+  const previewPackages = asRecords(previewSnapshot.packages);
+  const previewDestinations = asRecords(previewSnapshot.destinations);
+  const previewCategories = asRecords(previewSnapshot.experienceCategories);
+  const previewHighlights = asRecords(previewContent.highlights);
+  const previewFacilities = asRecords(previewContent.facilities);
+  const previewRequirements = asRecords(previewContent.requirements);
+  const previewSafetyNotices = asRecords(previewContent.safetyNotices);
+  const previewMedia = preview?.mediaAssociations ?? [];
 
   return (
     <div className="space-y-6">
@@ -247,37 +299,95 @@ export function TripManagementView() {
               </div>
               {creating ? (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-xs font-medium text-ink-secondary">Slug<input value={form.slug} onChange={event => setForm(current => ({ ...current, slug: event.target.value }))} required maxLength={180} pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
-                  <label className="text-xs font-medium text-ink-secondary">Tipe partisipasi<select value={form.participationType} onChange={event => setForm(current => ({ ...current, participationType: event.target.value as FormState['participationType'] }))} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink"><option value="OPEN_TRIP">Open Trip</option><option value="PRIVATE_TRIP">Private Trip</option></select></label>
+                  <label className="text-xs font-medium text-ink-secondary">Slug<input value={form.slug} onChange={event => updateForm({ slug: event.target.value })} required maxLength={180} pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
+                  <label className="text-xs font-medium text-ink-secondary">Tipe partisipasi<select value={form.participationType} onChange={event => updateForm({ participationType: event.target.value as FormState['participationType'] })} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink"><option value="OPEN_TRIP">Open Trip</option><option value="PRIVATE_TRIP">Private Trip</option></select></label>
                 </div>
               ) : null}
-              <label className="block text-xs font-medium text-ink-secondary">Judul Trip<input value={form.title} onChange={event => setForm(current => ({ ...current, title: event.target.value }))} required maxLength={180} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
-              <label className="block text-xs font-medium text-ink-secondary">Deskripsi singkat<input value={form.shortDescription} onChange={event => setForm(current => ({ ...current, shortDescription: event.target.value }))} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
-              <label className="block text-xs font-medium text-ink-secondary">Deskripsi lengkap<textarea value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} required rows={6} className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink" /></label>
+              <label className="block text-xs font-medium text-ink-secondary">Judul Trip<input value={form.title} onChange={event => updateForm({ title: event.target.value })} required maxLength={180} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
+              <label className="block text-xs font-medium text-ink-secondary">Deskripsi singkat<input value={form.shortDescription} onChange={event => updateForm({ shortDescription: event.target.value })} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
+              <label className="block text-xs font-medium text-ink-secondary">Deskripsi lengkap<textarea value={form.description} onChange={event => updateForm({ description: event.target.value })} required rows={6} className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink" /></label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-medium text-ink-secondary">SEO title<input value={form.seoTitle} onChange={event => setForm(current => ({ ...current, seoTitle: event.target.value }))} maxLength={180} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
-                <label className="text-xs font-medium text-ink-secondary">SEO description<input value={form.seoDescription} onChange={event => setForm(current => ({ ...current, seoDescription: event.target.value }))} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
+                <label className="text-xs font-medium text-ink-secondary">SEO title<input value={form.seoTitle} onChange={event => updateForm({ seoTitle: event.target.value })} maxLength={180} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
+                <label className="text-xs font-medium text-ink-secondary">SEO description<input value={form.seoDescription} onChange={event => updateForm({ seoDescription: event.target.value })} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
                 {canSave ? <button type="submit" disabled={saving} className="min-h-10 bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan Draft'}</button> : null}
-                {!creating && detail ? <button type="button" disabled={saving} onClick={previewDraft} className="min-h-10 border border-slate-300 px-4 text-sm text-ink">Preview</button> : null}
-                {!creating && detail?.currentDraftRevision && canReview ? <button type="button" disabled={saving} onClick={reviewDraft} className="min-h-10 border border-slate-300 px-4 text-sm text-ink">Review</button> : null}
-                {!creating && detail?.currentDraftRevision && canPublish ? <button type="button" disabled={saving || !reviewed} onClick={publishDraft} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Publish</button> : null}
+                {!creating && detail?.currentDraftRevision ? <button type="button" disabled={saving || isDraftDirty} onClick={previewDraft} className="min-h-10 border border-slate-300 px-4 text-sm text-ink disabled:opacity-40">Preview</button> : null}
+                {!creating && detail?.currentDraftRevision && canReview ? <button type="button" disabled={saving || isDraftDirty} onClick={openReviewPreview} className="min-h-10 border border-slate-300 px-4 text-sm text-ink disabled:opacity-40">Review &amp; Periksa</button> : null}
+                {!creating && detail?.currentDraftRevision && canPublish ? <button type="button" disabled={saving || !reviewed || isDraftDirty} onClick={publishDraft} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Publish</button> : null}
+              </div>
+              {isDraftDirty ? <p role="status" className="text-xs text-amber-800">Ada perubahan yang belum disimpan. Simpan Draft sebelum Preview, Review, atau Publish.</p> : null}
               </div>
             </form>
           ) : <p className="py-8 text-sm text-ink-secondary">Pilih Trip atau buat Trip baru.</p>}
 
           {preview ? (
-            <section className="mt-6 border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between gap-3"><h3 className="font-semibold text-ink">Preview revision</h3><button type="button" onClick={() => setPreview(null)} className="text-xs text-forest underline">Tutup</button></div>
-              <article className="mt-4 max-w-3xl border border-slate-200 bg-white p-5 sm:p-7">
-                <p className="text-xs font-semibold uppercase tracking-wide text-forest">Preview revision {String(preview.revisionNumber ?? '')}</p>
-                <h4 className="mt-3 font-editorial text-2xl text-ink">{String(previewContent?.title ?? form.title)}</h4>
-                <p className="mt-2 text-sm leading-6 text-ink-secondary">{String(previewContent?.shortDescription ?? form.shortDescription)}</p>
-                <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-ink">{String(previewContent?.description ?? form.description)}</div>
-                {Array.isArray(previewContent?.highlights) && previewContent.highlights.length > 0 ? <ul className="mt-5 list-disc space-y-1 pl-5 text-sm text-ink">{previewContent.highlights.map((item, index) => <li key={index}>{String(item)}</li>)}</ul> : null}
-                <div className="mt-6 border-t border-slate-200 pt-4"><p className="text-xs font-semibold text-ink-secondary">Media terhubung: {previewMedia.length}</p><p className="mt-1 text-xs text-ink-muted">Asset akan tampil sesuai association dan delivery state saat revision dipublikasikan.</p></div>
+            <section className="mt-6 border border-slate-200 bg-white p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-forest">{reviewMode ? 'Review sebelum Publish' : 'Preview Draft'}</p>
+                  <h3 className="mt-1 font-editorial text-2xl text-ink">{String(previewContent.title ?? form.title)}</h3>
+                  <p className="mt-1 text-xs text-ink-muted">Revision {preview.revisionNumber} · {preview.revisionId}</p>
+                </div>
+                <button type="button" onClick={() => { setPreview(null); setReviewMode(false); }} className="text-xs font-semibold text-forest underline">Kembali ke editor</button>
+              </div>
+
+              <article className="mx-auto mt-5 max-w-4xl space-y-8">
+                <header className="border-b border-slate-200 pb-6">
+                  <p className="text-sm font-medium text-forest">{detail?.participationType === 'OPEN_TRIP' ? 'Open Trip' : 'Private Trip'}</p>
+                  <h1 className="mt-3 font-editorial text-4xl font-normal leading-tight text-ink">{String(previewContent.title ?? '')}</h1>
+                  {previewContent.shortDescription ? <p className="mt-4 text-base leading-7 text-ink-secondary">{String(previewContent.shortDescription)}</p> : null}
+                  <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-ink-secondary">{String(previewContent.description ?? '')}</div>
+                </header>
+
+                {previewDestinations.length || previewCategories.length ? (
+                  <section className="grid gap-5 sm:grid-cols-2">
+                    {previewDestinations.length ? <div><h2 className="font-editorial text-xl text-ink">Destinasi</h2><ul className="mt-3 space-y-2 text-sm text-ink-secondary">{previewDestinations.map(item => <li key={String(item.id)}>{String(item.name)}{item.region ? ' · ' + String(item.region) : ''}</li>)}</ul></div> : null}
+                    {previewCategories.length ? <div><h2 className="font-editorial text-xl text-ink">Pengalaman</h2><ul className="mt-3 space-y-2 text-sm text-ink-secondary">{previewCategories.map(item => <li key={String(item.id)}>{String(item.name)}</li>)}</ul></div> : null}
+                  </section>
+                ) : null}
+
+                {previewHighlights.length ? <section><h2 className="font-editorial text-2xl text-ink">Keunggulan perjalanan</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">{previewHighlights.map((item, index) => <article key={index} className="border-b border-slate-200 pb-4"><h3 className="font-semibold text-ink">{String(item.title ?? '')}</h3>{item.description ? <p className="mt-2 text-sm leading-6 text-ink-secondary">{String(item.description)}</p> : null}</article>)}</div></section> : null}
+
+                {previewPackages.map(pkg => (
+                  <section key={String(pkg.id)} className="border-t border-slate-300 pt-6">
+                    <p className="text-xs font-semibold text-forest">Paket {String(pkg.code)}</p>
+                    <h2 className="mt-2 font-editorial text-2xl text-ink">{String(pkg.name)}</h2>
+                    {pkg.description ? <p className="mt-2 text-sm leading-6 text-ink-secondary">{String(pkg.description)}</p> : null}
+                    {pkg.terms ? <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink-secondary">{String(pkg.terms)}</p> : null}
+                    <h3 className="mt-5 text-sm font-semibold text-ink">Harga per peserta</h3>
+                    <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200">{asRecords(pkg.tiers).map(tier => <li key={String(tier.id)} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span className="text-ink-secondary">{String(tier.minParticipants)}–{tier.maxParticipants == null ? 'seterusnya' : String(tier.maxParticipants)} peserta</span><strong className="text-ink">{String(tier.unitAmount)} {String(pkg.currency ?? '')}</strong></li>)}</ul>
+                    {asRecords(pkg.inclusions).length ? <div className="mt-5"><h3 className="text-sm font-semibold text-ink">Termasuk</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-secondary">{asRecords(pkg.inclusions).map((item, index) => <li key={index}>{String(item.title ?? '')}{item.description ? ' — ' + String(item.description) : ''}</li>)}</ul></div> : null}
+                    {asRecords(pkg.exclusions).length ? <div className="mt-4"><h3 className="text-sm font-semibold text-ink">Tidak termasuk</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-secondary">{asRecords(pkg.exclusions).map((item, index) => <li key={index}>{String(item.title ?? '')}{item.description ? ' — ' + String(item.description) : ''}</li>)}</ul></div> : null}
+                    {asRecords(pkg.meetingPoints).length ? <div className="mt-4"><h3 className="text-sm font-semibold text-ink">Meeting point</h3><ul className="mt-2 space-y-2 text-sm text-ink-secondary">{asRecords(pkg.meetingPoints).map(point => <li key={String(point.id)}>{String(point.name)} · {String(point.address)} · Tambahan {String(point.additionalFeePerParticipant)} {String(point.currency ?? '')}/peserta</li>)}</ul></div> : null}
+                    {asRecords(pkg.addOns).length ? <div className="mt-4"><h3 className="text-sm font-semibold text-ink">Add-on opsional</h3><ul className="mt-2 space-y-2 text-sm text-ink-secondary">{asRecords(pkg.addOns).map(item => <li key={String(item.productAddOnId)}>{String(item.name)} · {String(item.pricingUnit)} · {String(item.unitAmount)} {String(item.currency ?? '')}</li>)}</ul></div> : null}
+                    {asRecords(pkg.itineraries).map(itinerary => (
+                      <div key={String(itinerary.id)} className="mt-6">
+                        <h3 className="font-editorial text-xl text-ink">{String(itinerary.title)} · {String(itinerary.durationDays)} hari</h3>
+                        {asRecords(itinerary.days).map(day => <article key={String(day.dayNumber)} className="mt-4 border-l border-slate-300 pl-4"><h4 className="text-sm font-semibold text-ink">Hari {String(day.dayNumber)} · {String(day.title)}</h4>{day.description ? <p className="mt-1 text-sm text-ink-secondary">{String(day.description)}</p> : null}<ol className="mt-2 space-y-2">{asRecords(day.items).map((item,index) => <li key={index} className="text-sm"><span className="font-medium text-forest">{item.timeLabel ? String(item.timeLabel) + ' · ' : ''}</span><strong className="text-ink">{String(item.title)}</strong>{item.description ? <p className="mt-1 text-ink-secondary">{String(item.description)}</p> : null}</li>)}</ol></article>)}
+                      </div>
+                    ))}
+                  </section>
+                ))}
+
+                {previewFacilities.length ? <section className="border-t border-slate-200 pt-5"><h2 className="font-editorial text-2xl text-ink">Fasilitas</h2><ul className="mt-3 grid gap-2 sm:grid-cols-2">{previewFacilities.map((item,index) => <li key={index} className="text-sm text-ink-secondary">{String(item.name)}{item.description ? ' — ' + String(item.description) : ''}</li>)}</ul></section> : null}
+                {previewRequirements.length ? <section className="border-t border-slate-200 pt-5"><h2 className="font-editorial text-2xl text-ink">Persyaratan & perlengkapan</h2><ul className="mt-3 space-y-2">{previewRequirements.map((item,index) => <li key={index} className="text-sm text-ink-secondary">{String(item.title)}{item.description ? ' — ' + String(item.description) : ''}</li>)}</ul></section> : null}
+                {previewSafetyNotices.length ? <section className="border-t border-slate-200 pt-5"><h2 className="font-editorial text-2xl text-ink">Informasi keselamatan</h2><ul className="mt-3 space-y-3">{previewSafetyNotices.map((item,index) => <li key={index} className="border-l-2 border-amber-600 pl-3"><h3 className="text-sm font-semibold text-ink">{String(item.title)} · {String(item.severity)}</h3><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink-secondary">{String(item.content)}</p></li>)}</ul></section> : null}
+
+                <section className="border-t border-slate-200 pt-5">
+                  <h2 className="font-editorial text-2xl text-ink">Media produk</h2>
+                  {previewMedia.length ? <ul className="mt-3 space-y-2">{previewMedia.map(item => <li key={item.mediaAssetId} className="border-b border-slate-200 pb-2 text-sm"><span className="font-medium text-ink">{item.usageRole}</span><span className="text-ink-secondary"> · {item.altText || item.caption || item.mediaAssetId} · {item.scanStatus} / {item.visibility}</span></li>)}</ul> : <p className="mt-2 text-sm text-ink-secondary">Belum ada media yang terhubung.</p>}
+                  <p className="mt-3 text-xs leading-5 text-ink-muted">Pratinjau ini menampilkan metadata asosiasi media. Tampilan gambar draft belum tersedia pada workspace ini; asset privat tetap tidak dibuka melalui URL publik.</p>
+                </section>
               </article>
+
+              {reviewMode ? <div className="mx-auto mt-8 max-w-4xl border-t border-slate-300 pt-5">
+                <p className="text-sm leading-6 text-ink-secondary">Periksa isi revisi ini sampai selesai. Konfirmasi hanya akan mencatat Review untuk revision yang sedang ditampilkan; tidak menerbitkan Trip.</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" disabled={saving || isDraftDirty || preview.revisionId !== detail?.currentDraftRevision?.id} onClick={confirmReview} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Saya telah memeriksa revisi ini</button>
+                  <button type="button" disabled={saving} onClick={() => { setReviewMode(false); setPreview(null); }} className="min-h-10 border border-slate-300 px-4 text-sm text-ink">Kembali ke editor</button>
+                </div>
+              </div> : null}
             </section>
           ) : null}
         </section>
