@@ -22,7 +22,7 @@ interface BackupManifest {
   schemaVersion?: string;
   backupId: string;
   createdAt: string;
-  database: { artifact: ArtifactRecord; databaseName: string };
+  database: { artifact: ArtifactRecord; databaseName: string; databaseOwner?: string };
   media: { artifact: ArtifactRecord; rootLabel: string };
   manifestHmac: string;
 }
@@ -224,6 +224,13 @@ async function getLatestSchemaVersion(): Promise<string> {
   return latest;
 }
 
+async function getDatabaseOwner(database: URL): Promise<string> {
+  const query = 'SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = current_database()';
+  const value = (await capture('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', query], databaseEnvironment(database))).trim();
+  if (!value || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(value)) throw new Error('BACKUP_DATABASE_OWNER_UNAVAILABLE');
+  return value;
+}
+
 async function getAppliedSchemaVersion(database: URL): Promise<string> {
   const query = 'SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY started_at DESC LIMIT 1';
   const value = (await capture('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', query], databaseEnvironment(database))).trim();
@@ -265,11 +272,12 @@ async function createBackup(): Promise<void> {
     const applicationVersion = await getApplicationVersion();
     const schemaVersion = await getLatestSchemaVersion();
     if (await getAppliedSchemaVersion(config.database) !== schemaVersion) throw new Error('BACKUP_SCHEMA_VERSION_MISMATCH');
+    const databaseOwner = await getDatabaseOwner(config.database);
     const unsigned: Omit<BackupManifest, 'manifestHmac'> = {
       format: 'zirocraft-backup-v2', installation: config.installation, backupId,
       applicationVersion, schemaVersion,
       createdAt: new Date().toISOString(),
-      database: { artifact: databaseArtifact, databaseName: decodeURIComponent(config.database.pathname.slice(1)) },
+      database: { artifact: databaseArtifact, databaseName: decodeURIComponent(config.database.pathname.slice(1)), databaseOwner },
       media: { artifact: mediaArtifact, rootLabel: 'MEDIA_STORAGE_ROOT' },
     };
     const manifest: BackupManifest = { ...unsigned, manifestHmac: signManifest(unsigned, config.encryptionKey) };
@@ -310,7 +318,7 @@ async function verifyBackupDirectory(directoryArgument: string, config: RuntimeC
     throw new Error('BACKUP_MANIFEST_INVALID');
   }
   verifyManifestSignature(manifest, config.encryptionKey);
-  if (manifest.format === 'zirocraft-backup-v2' && (typeof manifest.applicationVersion !== 'string' || !/^[0-9A-Za-z.+_-]{1,80}$/.test(manifest.applicationVersion) || typeof manifest.schemaVersion !== 'string' || !/^[0-9]{14}_[a-z0-9_]{1,100}$/.test(manifest.schemaVersion))) throw new Error('BACKUP_MANIFEST_VERSION_METADATA_INVALID');
+  if (manifest.format === 'zirocraft-backup-v2' && (typeof manifest.applicationVersion !== 'string' || !/^[0-9A-Za-z.+_-]{1,80}$/.test(manifest.applicationVersion) || typeof manifest.schemaVersion !== 'string' || !/^[0-9]{14}_[a-z0-9_]{1,100}$/.test(manifest.schemaVersion) || typeof manifest.database.databaseOwner !== 'string' || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$/.test(manifest.database.databaseOwner))) throw new Error('BACKUP_MANIFEST_VERSION_METADATA_INVALID');
   const workDirectory = await mkdtemp(join(directory, '.verify-'));
   await chmod(workDirectory, 0o700);
   try {
