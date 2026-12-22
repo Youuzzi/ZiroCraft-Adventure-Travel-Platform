@@ -329,3 +329,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Beranda memindahkan PackagePathways tepat setelah FeaturedDestinationList dan mengganti foto cerita statis dengan Momen Petualangan dari media GALLERY_IMAGE pada HOME CMS published revision; section tidak muncul bila belum ada media publik.
 - CI run 51124934904 pada commit c54452d3f9dd6369ad3bcf40d3bdb713beadc2c4 gagal di lint frontend karena literal escaped newline pada deklarasi tipe; penyebab telah diperbaiki pada commit 33cac4b01049d3f9a32c43baf65365998ca11003. CI exact-head terbaru masih menunggu hasil.
 - Koreksi konsistensi publik: public Destination list/detail dan kedua jalur media delivery kini memeriksa destinations array dari published TravelProductRevision, bukan tabel ProductDestination mutable. Unit test memastikan query publik memakai snapshot JSONB dan tidak membaca ProductDestination; perubahan draft tidak bocor sebelum publish.
+
+### 9.169 — Published snapshot consistency dan lint correction
+
+- Public Destination eligibility, related product projection, Destination media delivery resolver, dan public media object resolver kini membaca destinations array dari published TravelProductRevision JSON snapshot. Tabel ProductDestination yang mutable hanya dipakai pada proses build/publish revision; perubahan asosiasi pada draft tidak memengaruhi halaman Destination publik sebelum publish.
+- Menambahkan unit test untuk memastikan query public Destination memakai snapshot JSONB dan tidak membaca ProductDestination mutable.
+- CI run 51124934904 dan 51126202638 gagal hanya pada ESLint parsing di CatalogSourceManagementView akibat literal escaped newline yang tertinggal pada deklarasi tipe/state. Semua escaped newline telah dinormalisasi pada commit e69fa258ea44e2d8828ef4c9aeca1c58e595bb4f; CI exact-head berikutnya wajib memverifikasi ulang lint, build, typecheck, test, dan migration.
+- PR #177 tetap OPEN/DRAFT, main tidak berubah. Tidak ada klaim kelulusan CI sebelum hasil exact-head tersedia.
