@@ -1338,3 +1338,15 @@ skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sig
 ## Konsistensi Aggregate TravelProduct
 
 TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Setiap mutasi sumber yang memengaruhi proyeksi TravelProduct harus, dalam transaksi yang sama, membangun revision DRAFT baru untuk setiap TravelProduct terdampak. Sumber product-scoped mencakup editorial, relasi destinasi/kategori, itinerary, PricePackage/tier, inclusion/exclusion, mapping dan fee MeetingPoint, ProductAddOn/eligibility, serta asosiasi media produk. Perubahan master MeetingPoint atau AddOn yang dipakai bersama dapat berdampak pada beberapa TravelProduct; seluruh aggregate terdampak harus dikunci dan memperoleh revision baru secara atomik. Revision sebelumnya tidak diubah; draft aktif lama menjadi DISCARDED, Review hanya berlaku untuk revision ID yang tepat, dan published revision tetap immutable. Perubahan status scan/delivery asset dan ketersediaan Departure tetap mengikuti lifecycle pemiliknya dan tidak otomatis membuat revision konten.
+
+
+## Keputusan Owner — RBAC per akun, Audit Log, Finance, Trip ON/OFF, dan go-live
+
+- Role manusia V1 tetap hanya OWNER dan ADMIN. Owner menetapkan permission granular per akun ADMIN; Admin A dan Admin B dapat memiliki hak berbeda. Pernyataan lama tentang mapping ADMIN seragam untuk semua akun dinyatakan digantikan. Tidak dibuat role manusia baru per staf.
+- Admin yang diberi permission CMS/Catalog/Trip dapat membaca, membuat, mengubah, meninjau, menerbitkan, dan mengelola konten sesuai permission akun. Setiap tindakan penting Owner maupun Admin wajib diaudit.
+- Audit Log hanya dapat dibaca Owner atau Admin dengan permission audit read. AuditEvent append-only/immutable bagi semua pihak, termasuk Owner; tidak ada API/UI untuk edit atau delete.
+- Audit record harus menunjukkan timestamp server (tanggal/waktu), identitas/nama akun aktor, tindakan, target/objek, hasil, alasan/keterangan, dan correlation/request context yang aman. Jangan merekam password, token, secret, atau PII yang tidak diperlukan.
+- Laporan keuangan hanya dapat dilihat dan diekspor Owner atau Admin dengan permission khusus dari Owner. Laporan read-only: tidak ada edit/delete angka atau laporan. Koreksi hanya dilakukan pada fakta transaksi sumber melalui workflow domain yang sah (misalnya adjustment/reversal), dengan audit trail; tidak boleh mengubah output laporan diam-diam.
+- Trip published memiliki status operasional ON/OFF terpisah dari publication state/revision. OFF menghentikan penawaran/Booking baru sesuai kontrak domain, tetapi tidak menghapus Trip, konten, published revision, histori, atau Booking lama. Status dapat diaktifkan kembali.
+- Pada go-live pertama, halaman dan konten awal yang disepakati harus sudah lengkap dan siap tampil ke publik. Starter provisioning/publication menjadi release acceptance gate. Setelah konfigurasi tersedia, provisioning ulang wajib no-op dan tidak boleh menimpa perubahan Owner.
+
