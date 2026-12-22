@@ -189,3 +189,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Kondisi render Gallery editor dipersempit secara eksplisit ke template HOME dengan slug `gallery`; halaman HOME utama tidak lagi menawarkan album yang tidak diproyeksikan ke route /gallery.
 - Exact-head CI masih wajib.
+
+
+### 9.153 — Koreksi lint halaman publik Gallery
+
+- CI #4372 (run ID `51077626689`) pada exact commit `b6afca01516298634aa91f5c87226a1359ebd3a1` gagal pada `rush lint` hanya karena tipe lokal `GalleryDisplayPhoto` dideklarasikan tetapi tidak digunakan di `apps/web/src/app/(public)/gallery/page.tsx`. API dan database lint lulus; migrasi dan seluruh assertion PostgreSQL 18.7 juga lulus. Build web, typecheck, dan test dilewati karena lint gagal.
+- Tipe yang tidak dipakai dihapus. Bentuk item galeri tetap diinferensikan dari data CMS/fallback yang sudah digunakan komponen; tidak ada aturan lint yang dinonaktifkan dan tidak ada perubahan perilaku publik.
+- Perbaikan ini menjaga kontrak D7: halaman Gallery tetap mengonsumsi media HOME yang dipublikasikan dan menampilkan state kosong bila tidak ada foto yang diterbitkan.
+- Exact-head CI setelah koreksi wajib dijalankan dan diperiksa sebelum melanjutkan klaim validasi.

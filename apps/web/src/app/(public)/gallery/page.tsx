@@ -63,20 +63,6 @@ const gallery = [
   },
 ];
 
-type GalleryDisplayPhoto = {
-  src: string;
-  alt: string;
-  caption: string;
-  title: string;
-  className: string;
-  frameClassName: string;
-  unoptimized?: boolean;
-  photographer?: string;
-  photoHref?: string;
-  source?: string;
-  sourceHref?: string;
-};
-
 const galleryLayouts = [
   ['md:col-span-7', 'aspect-[5/4] sm:aspect-[1.48/1]'],
   ['md:col-span-5 md:pt-20', 'aspect-[4/3] sm:aspect-[1.13/1]'],
