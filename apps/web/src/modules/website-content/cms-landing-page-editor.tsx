@@ -368,7 +368,7 @@ export function CmsLandingPageEditor() {
               <Button type="button" disabled={saving || !page.draft || previewedRevisionId !== page.currentDraftRevisionId} onClick={() => void publishDraft()}>Publikasikan</Button>
             </div>
             {page.draft ? <label className={label}>Kode authenticator untuk publikasi<input className={field} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mfaCode} onChange={event => setMfaCode(event.target.value)} placeholder="Kode authenticator" /></label> : null}
-            <p className="text-xs leading-5 text-slate-500">Draft tidak tampil di website. Preview menampilkan konten dan metadata slot media; file gambar privat tidak dimuat. Publikasi tetap memerlukan MFA dan gate public delivery backend.</p>
+            <p className="text-xs leading-5 text-slate-500">Draft tidak tampil di website. Preview menampilkan konten dan metadata slot media; file gambar draft tidak dimuat. Publikasi tetap memerlukan MFA dan gate public delivery backend.</p>
           </form>
           {pagePreview && previewedRevisionId === pagePreview.revisionId ? <section className="overflow-hidden border border-slate-300 bg-white" aria-label="Preview visual draft">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-black px-5 py-4 text-white">
