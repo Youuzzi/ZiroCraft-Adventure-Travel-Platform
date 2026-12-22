@@ -76,11 +76,13 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
   private readonly logger = new Logger(IdentityEmailDeliveryWorker.name);
   private timer: NodeJS.Timeout | undefined;
   private running = false;
+  private paused = false;
   private readonly workerId = `identity-email:${randomUUID()}`;
 
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit(): void {
+    if (this.paused) return;
     if (!deliveryConfiguration()) {
       this.logger.warn('Identity email delivery is paused; configure the provider-neutral HTTPS delivery endpoint and credentials');
       return;
@@ -92,12 +94,21 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     void this.processBatch().catch(() => this.logger.error('Identity email delivery initial batch failed'));
   }
 
-  onModuleDestroy(): void {
+  async pauseForMaintenance(): Promise<void> {
+    this.paused = true;
     if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+    const deadline = Date.now() + 120_000;
+    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    if (this.running) throw new Error('BACKUP_WORKER_DRAIN_TIMEOUT');
   }
 
+  resumeAfterMaintenance(): void { this.paused = false; this.onModuleInit(); }
+
+  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
+
   private async processBatch(): Promise<void> {
-    if (this.running) return;
+    if (this.paused || this.running) return;
     const configuration = deliveryConfiguration();
     if (!configuration) return;
     this.running = true;

@@ -598,3 +598,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Perintah verify kini menerima direktori recovery set lama maupun file portabel. Bundle diperiksa terhadap exact entry allowlist, duplicate/extra/missing entries, tipe entry regular-file saja, lalu diekstrak ke temporary private directory sebelum HMAC, AES-GCM, checksum, pg_restore readability, dan media archive checks berjalan.
 - CI runtime check diperluas untuk membuat bundle, memverifikasi bundle asli, menyalin bundle ke path terpisah, lalu memverifikasi salinannya sebagai portability smoke test. Ini belum menguji upload CMS atau actual restore.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.199 — Worker quiescence untuk maintenance backup/restore
+
+- Lima worker yang berjalan di dalam proses API kini menyediakan pause/resume lifecycle: Media Scan, Media Cleanup, Media Variant, Media Cache Invalidation, dan Identity Email Delivery. Pause menghentikan timer/claim baru, menunggu batch aktif hingga 120 detik, dan worker media memutus dedicated DB pool; timeout menggagalkan maintenance secara fail-closed.
+- Worker di-export melalui module masing-masing agar System Backup coordinator dapat menghentikan dan mengaktifkannya kembali secara terkoordinasi. Prisma main pool tetap menjadi tanggung jawab coordinator terpisah.
+- Perubahan ini belum mengaktifkan maintenance HTTP gate, backup CMS, restore staging/swap, atau end-to-end worker orchestration. Unit/integration tests dan exact-head CI masih wajib.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
