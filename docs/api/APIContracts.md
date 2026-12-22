@@ -1180,6 +1180,16 @@ Aturan proyeksi Destination publik:
 - Media Destination hanya boleh dikirim sebagai public media reference yang telah lolos policy media dan delivery. Jangan menerima URL/storage key bebas atau menyusun URL di frontend. Bila belum ada asosiasi media Destination yang didukung backend, jangan mengarang gambar dari fixture lokal sebagai konten produksi.
 - Kontrak response field-level tetap mengikuti DTO runtime setelah audit implementasi Destination; aturan di atas menetapkan visibility, ownership data, dan relasi publik, bukan izin menambah field database yang belum ada.
 
+
+### 4.4.1 Destination public projection dan cover media
+
+- GET /public/destinations dan GET /public/destinations/{slug} hanya mengembalikan Destination ACTIVE yang memiliki minimal satu ProductDestination ke TravelProduct PUBLISHED, availability ON, dan published revision valid.
+- Destination publik wajib memiliki satu DestinationMedia COVER. Media harus purpose CATALOG_CONTENT, visibility PUBLIC, scan CLEAN, tidak diblokir, tidak memiliki deletion latch, serta memiliki PUBLIC_THUMBNAIL dan PUBLIC_DISPLAY variant yang cocok dengan checksum/object version. Destination tanpa cover publik tidak ditampilkan.
+- DTO Destination berisi id, slug, name, description, region, cover public reference (url, usageRole, altText, caption), dan products[]. Ringkasan produk berisi id, slug, title, shortDescription, participationType, experienceCategories, startingPrice, currency. Detail komersial tetap dibaca melalui endpoint TravelProduct.
+- PUT /admin/catalog/destinations/{destinationId}/cover memakai catalog.destination.manage, CSRF, expectedUpdatedAt, mediaAssetId, altText opsional, caption opsional. Backend mengunci Destination lalu MediaAsset, memeriksa purpose/visibility/scan/variants/deletion latch, mengganti satu cover atomik, dan menulis AuditEvent.
+- DELETE /admin/catalog/destinations/{destinationId}/cover?expectedUpdatedAt=... memakai permission, CSRF, optimistic concurrency, dan AuditEvent. Menghapus asosiasi tidak menghapus MediaAsset/storage object.
+- Frontend memakai URL public reference dari API; tidak menyusun storage key, URL storage, atau path varian sendiri. Cover media bukan bagian snapshot TravelProduct dan tidak mengubah revision produk.
+
 Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
 
 ### 5. Pricing: paket, inclusions, Meeting Point, dan add-on

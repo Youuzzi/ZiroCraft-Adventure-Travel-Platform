@@ -92,12 +92,13 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| Destination | Destinasi yang dapat dihubungkan dengan satu atau lebih produk |
+| Destination | Informasi tempat/destinasi yang dapat dihubungkan dengan satu atau lebih TravelProduct; memiliki satu relasi media cover publik yang dikelola Catalog |
 | ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
 | TravelProduct | Identitas produk/routing stabil dengan draf aktif dan penunjuk revisi yang telah diterbitkan; tidak menyimpan konten publik yang dapat diubah sebagai sumber kebenaran |
 | TravelProductRevision | Revision tidak dapat diubah berisi schemaVersion/templateVersion, editorial content, metadata SEO sumber daya, serta snapshot relasi dan tampilan komersial (termasuk inclusions dan exclusions per paket) yang disalin saat publish |
 | TravelProductRevisionReview | Bukti hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bahwa reviewer telah memeriksa Preview halaman penuh dari satu revision draft tertentu; tidak berpindah ke revision berikutnya |
 | ProductDestination | Relasi produk dan destinasi |
+| DestinationMedia | Asosiasi satu media cover CATALOG_CONTENT dengan satu Destination; bukan sumber konten komersial atau galeri produk |
 | ProductExperience | Relasi produk dan kategori pengalaman |
 | ItineraryDay | Urutan hari pada itinerary produk |
 | ItineraryItem | Aktivitas/urutan dalam satu hari itinerary |
