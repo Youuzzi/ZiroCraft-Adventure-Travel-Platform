@@ -174,3 +174,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI #4369 (run ID `51073906114`) pada exact commit `75fdc1bc08684a1b0db91d2e0f3cf3df9da8a247` lulus lint, build, typecheck, dan seluruh assertion PostgreSQL 18.7; test API gagal hanya pada ekspektasi jumlah panggilan `tx.$executeRaw`.
 - Test aktual mencatat 46 operasi transaksi setelah penambahan TEAM_DIRECTORY (ekspektasi sebelumnya 44); assertion diselaraskan ke jumlah aktual. Assertion page slug, FAQ count, audit, dan satu transaksi tetap dipertahankan.
 - Exact-head CI setelah koreksi angka test masih wajib.
+
+
+### 9.148 — Validasi Team Directory dan preview visual SiteConfiguration
+
+- CI #4370 (run ID `51074673729`) pada exact commit `67ff1ea3d4e85da46dfc2cd86a610ccb008e7d74` SUCCESS; PostgreSQL 18.7 assertions, lint, build API/database/web, typecheck, dan seluruh test workspace lulus.
+- SiteConfiguration preview kini merender panel visual lokal Header/Footer berdasarkan field draft dan navigation snapshot yang benar-benar tersimpan pada current draft: brand, logo placeholder, header navigation, CTA, footer description/address/navigation/policy links, contact, dan social.
+- Preview hanya muncul untuk revision ID yang berhasil divalidasi. Perubahan field membatalkan preview; perubahan source Navigation mengharuskan simpan ulang SiteConfiguration draft agar snapshot ikut diperbarui.
+- Binary logo draft tidak diambil atau dibuat URL-nya. UI hanya menampilkan placeholder/metadata; backend tetap memutuskan kesiapan public delivery.
+- Exact-head CI untuk panel preview SiteConfiguration masih wajib.

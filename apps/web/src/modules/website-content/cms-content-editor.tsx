@@ -47,6 +47,7 @@ type PageSummary = {
   currentDraftRevisionId: string | null;
   publishedRevisionId: string | null;
 };
+type SiteNavigationSnapshotItem = { label: string; targetType: 'PAGE' | 'URL' | 'SYSTEM_ROUTE'; target: string };
 type SiteLogoAssociation = { mediaAssetId: string; usageRole: 'BRAND_LOGO'; altText: string | null };
 type SiteRevision = {
   id: string;
@@ -141,6 +142,13 @@ export function CmsContentEditor() {
   const [mediaItems, setMediaItems] = useState<CmsMediaItem[]>([]);
   const [sitePreviewWarnings, setSitePreviewWarnings] = useState<Array<{ code: string; target?: string }>>([]);
   const [sitePreviewRevisionId, setSitePreviewRevisionId] = useState<string | null>(null);
+  const siteDraftSnapshot = siteConfiguration?.currentDraft?.content_snapshot ?? {};
+  const headerNavigationPreview = Array.isArray(siteDraftSnapshot.headerNavigation)
+    ? siteDraftSnapshot.headerNavigation as SiteNavigationSnapshotItem[] : [];
+  const footerNavigationPreview = Array.isArray(siteDraftSnapshot.footerNavigation)
+    ? siteDraftSnapshot.footerNavigation as SiteNavigationSnapshotItem[] : [];
+  const selectedLogoAsset = mediaItems.find(item => item.mediaAssetId === siteLogoMediaId);
+  const showSitePreview = Boolean(siteConfiguration?.currentDraft && sitePreviewRevisionId === siteConfiguration.currentDraft.id);
   const [selectedFaqId, setSelectedFaqId] = useState<string | null>(null);
   const [faqForm, setFaqForm] = useState({ question: '', answer: '', category: '', isPublished: true });
   const [title, setTitle] = useState('');
@@ -648,6 +656,34 @@ export function CmsContentEditor() {
           </fieldset>
           <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-5"><Button type="submit" disabled={saving || !siteConfiguration?.currentDraft && !siteConfiguration?.published}>{saving ? 'Menyimpan…' : 'Simpan draft konfigurasi'}</Button><Button type="button" variant="secondary" disabled={saving || !siteConfiguration?.currentDraft} onClick={() => void previewSiteConfiguration()}>Preview draft</Button><Button type="button" disabled={saving || !siteConfiguration?.currentDraft || sitePreviewRevisionId !== siteConfiguration.currentDraft.id || sitePreviewWarnings.length > 0} onClick={() => void publishSiteConfiguration()}>Publikasikan konfigurasi</Button></div>
           {sitePreviewWarnings.length ? <div role="alert" className="border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-semibold">Preview menemukan hal yang perlu diperiksa:</p><ul className="mt-2 list-disc space-y-1 pl-5">{sitePreviewWarnings.map((warning, index) => <li key={`${warning.code}-${warning.target ?? index}`}>{warning.code}{warning.target ? ` — ${warning.target}` : ''}</li>)}</ul><p className="mt-2 text-xs">Perbaiki sumber terkait, simpan ulang draft, lalu jalankan preview kembali.</p></div> : null}
+          {showSitePreview ? <section className="space-y-4 border border-slate-300 bg-white p-4 sm:p-6" aria-label="Preview visual SiteConfiguration">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">Preview visual lokal</p><h3 className="mt-1 font-editorial text-2xl text-ink">Header & Footer</h3></div><span className="border border-slate-300 px-2 py-1 text-[10px] font-semibold">DRAFT · BELUM PUBLIK</span></div>
+            <div className="overflow-hidden border border-slate-200">
+              <header className="space-y-4 bg-[#17211b] p-5 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div><p className="text-[10px] uppercase tracking-[0.16em] text-white/60">Brand Header</p><p className="mt-1 font-editorial text-xl">{siteEditable.header.brandName}</p></div>
+                  <div className="border border-white/25 px-3 py-2 text-xs">{siteLogoMediaId ? `Logo draft · ${siteLogoAltText || 'alt text belum diisi'}` : 'Logo bawaan'}</div>
+                </div>
+                <nav className="flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-3" aria-label="Preview navigasi Header">
+                  {headerNavigationPreview.length ? headerNavigationPreview.map((item,index) => <span key={item.label + index} className="text-xs text-white/85">{item.label}</span>) : <span className="text-xs text-white/50">Belum ada item navigasi Header pada snapshot ini.</span>}
+                </nav>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-3">
+                  <span className="text-[10px] uppercase tracking-wide text-white/50">CTA Header</span>
+                  {siteEditable.headerCta ? <span className="bg-white px-3 py-2 text-xs font-semibold text-ink">{siteEditable.headerCta.label}</span> : <span className="text-xs text-white/60">CTA tidak aktif</span>}
+                </div>
+              </header>
+              <footer className="grid gap-6 bg-[#f2f0e9] p-5 text-ink sm:grid-cols-2">
+                <div><p className="text-[10px] uppercase tracking-[0.16em] text-ink-muted">Brand Footer</p><h4 className="mt-1 font-editorial text-xl">{siteEditable.footer.brandName}</h4><p className="mt-2 max-w-md text-xs leading-6 text-ink-secondary">{siteEditable.footer.description}</p>{siteEditable.footer.physicalAddress ? <p className="mt-3 text-xs text-ink-secondary">{siteEditable.footer.physicalAddress}</p> : null}</div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div><p className="text-[10px] uppercase tracking-wide text-ink-muted">Navigasi Footer</p><ul className="mt-2 space-y-2">{footerNavigationPreview.map((item,index) => <li key={item.label + index} className="text-xs">{item.label}</li>)}{!footerNavigationPreview.length ? <li className="text-xs text-ink-muted">Belum ada item</li> : null}</ul></div>
+                  <div><p className="text-[10px] uppercase tracking-wide text-ink-muted">Kebijakan</p><ul className="mt-2 space-y-2"><li className="text-xs">{siteEditable.footer.policyLinks.privacy.label}</li><li className="text-xs">{siteEditable.footer.policyLinks.terms.label}</li><li className="text-xs">{siteEditable.footer.policyLinks.refund.label}</li></ul></div>
+                  <div><p className="text-[10px] uppercase tracking-wide text-ink-muted">Kontak</p><p className="mt-2 text-xs">{siteEditable.contact.whatsappNumber || 'WhatsApp belum diatur'}</p><p className="mt-1 text-xs">{siteEditable.contact.email || 'Email belum diatur'}</p></div>
+                  <div><p className="text-[10px] uppercase tracking-wide text-ink-muted">Sosial</p><p className="mt-2 text-xs">{siteEditable.social.instagramUrl || 'Instagram belum diatur'}</p><p className="mt-1 text-xs">{siteEditable.social.tiktokUrl || 'TikTok belum diatur'}</p></div>
+                </div>
+              </footer>
+            </div>
+            <p className="text-xs leading-5 text-slate-500">Preview menampilkan field yang akan dipublikasikan dan snapshot navigasi terakhir yang disimpan pada SiteConfiguration draft. Jika source Header/Footer baru saja diubah, simpan draft konfigurasi lagi lalu preview ulang. Binary logo draft tidak dimuat pada preview ini; status public delivery tetap ditentukan backend{selectedLogoAsset ? ` (aset: ${selectedLogoAsset.originalFilename}, ${selectedLogoAsset.visibility}).` : siteLogoMediaId ? ' (status aset belum tersedia pada daftar media CLEAN).' : '.'}</p>
+          </section> : null}
           <p className="text-xs leading-5 text-slate-500">Publikasi memerlukan MFA terbaru. Preview memeriksa target halaman dan kesiapan logo; publikasi hanya tersedia setelah preview tanpa peringatan. Nilai Header/Footer tampil setelah revisi dipublikasikan.</p>
         </form>
       ) : tab === 'pages' || !siteConfigurationReady ? (
