@@ -721,3 +721,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - First browser E2E CI attempt (#51193933297) built the API/web and passed earlier quality checks but stopped at Playwright browser dependency installation: the moving `ubuntu-latest` runner had advanced to Ubuntu 26.04, which Playwright 1.58.2 did not yet support for `install --with-deps`. This was an environment compatibility failure before the browser test executed, not an application/test assertion failure.
 - CI runner is now pinned to `ubuntu-24.04`, a supported and deterministic Playwright host. Chromium installation remains pinned to Playwright 1.58.2. Exact-head rerun is required.
 - PR #177 remains OPEN/DRAFT; `main` unchanged.
+
+### 9.222 — Optimasi instalasi Chromium pada CI Browser E2E
+
+- CI #4545 pada exact commit `ea360334cfe4e5709d54073bc275e33a67cd4de7` tertahan pada step instalasi Chromium Playwright 1.58.2 selama sekitar 27 menit; pengujian browser dan langkah CI setelahnya belum dimulai. Log job tidak tersedia untuk memastikan apakah hambatan berasal dari unduhan browser atau pemasangan dependensi OS.
+- Workflow CI diperbaiki dengan cache binary Chromium pada `~/.cache/ms-playwright`, tetap menggunakan Playwright 1.58.2 yang dipin, menghapus `--with-deps` agar instalasi browser tidak menjalankan pemasangan paket OS/apt berulang, dan memberi batas waktu 8 menit pada proses instalasi agar CI tidak menunggu tanpa batas.
+- Browser E2E Owner CMS tetap dipertahankan. Runner tetap `ubuntu-24.04`; jika runner ternyata kekurangan library sistem, kegagalan akan terlihat eksplisit saat browser diluncurkan dan dependensi yang benar-benar dibutuhkan dapat ditambahkan secara terarah, bukan menjalankan instalasi dependensi OS yang tidak terbatas.
+- Exact-head CI setelah perubahan ini wajib memverifikasi cache miss pertama, instalasi Chromium, Browser E2E, restore integration, typecheck, dan seluruh Rush tests. Cache hanya mempercepat run berikutnya dan tidak menggantikan pengujian.
+- Tidak ada perubahan D1–D10 atau kode runtime aplikasi. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
