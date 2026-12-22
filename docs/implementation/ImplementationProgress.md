@@ -523,3 +523,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Memperbaiki validasi calculator: minQuantity tetap wajib integer non-negatif; maxQuantity boleh null, atau integer >= minQuantity; quantity harus >= min dan hanya dibatasi upper bound bila maxQuantity terisi.
 - Menambahkan unit test yang menghitung PER_UNIT dan PER_GUIDE dengan maxQuantity=null serta memastikan total tetap memakai integer minor units. Exact-head CI setelah perbaikan wajib dijalankan.
 - PublicBooking runtime (POST /public/bookings dan customer checkout UI) masih menjadi gap terpisah sesuai D5 §2.1/§2.3. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.192 — Exact-head CI BookingPriceCalculator SUCCESS
+
+- CI run 51162249473 selesai SUCCESS pada exact HEAD 15ac8bb085a94a879bd556f4e48bee76caf4e85e.
+- Lulus Prisma schema/migrations dan PostgreSQL assertions, lint seluruh Rush projects, build API/database dan web, Finance importer runtime, encrypted backup runtime, typecheck seluruh workspace, serta seluruh test Rush termasuk unit test baru PER_UNIT/PER_GUIDE dengan maxQuantity=null.
+- Perubahan terakhir yang diuji mencakup selector itinerary variant pada assignment Meeting Point Departure, reset detail saat berpindah Departure, serta koreksi kalkulator Add-on tanpa batas maksimum.
+- Booking runtime tetap belum tersedia dan dicatat sebagai tahap implementasi berikutnya: POST /public/bookings, customer checkout form, dan public booking summary/access grant. Tidak ada klaim end-to-end checkout pada tahap ini.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
