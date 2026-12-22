@@ -167,3 +167,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Variabel kini dibedakan menjadi `pageSummary`, `pageResult`, dan `teamSummarySnapshot`, dengan anotasi eksplisit envelope API.
 - Tombol tambah/hapus bagian kebijakan juga menginvalidasi preview revision agar perubahan konten melalui tombol tidak mempertahankan gate Publish yang sudah stale.
 - Exact-head CI setelah koreksi masih wajib.
+
+
+### 9.147 — Koreksi jumlah operasi provisioning TEAM_DIRECTORY
+
+- CI #4369 (run ID `51073906114`) pada exact commit `75fdc1bc08684a1b0db91d2e0f3cf3df9da8a247` lulus lint, build, typecheck, dan seluruh assertion PostgreSQL 18.7; test API gagal hanya pada ekspektasi jumlah panggilan `tx.$executeRaw`.
+- Test aktual mencatat 46 operasi transaksi setelah penambahan TEAM_DIRECTORY (ekspektasi sebelumnya 44); assertion diselaraskan ke jumlah aktual. Assertion page slug, FAQ count, audit, dan satu transaksi tetap dipertahankan.
+- Exact-head CI setelah koreksi angka test masih wajib.
