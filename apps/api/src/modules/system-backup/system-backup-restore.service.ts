@@ -512,7 +512,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
 
   private async resumePendingUploads(): Promise<void> {
     await this.ensureDirectories();
-    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\\.json$/.test(name));
+    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\.json$/.test(name));
     const referenced = new Set<string>();
     for (const name of names) {
       const job = await this.readJob(name.slice(0, -5));
