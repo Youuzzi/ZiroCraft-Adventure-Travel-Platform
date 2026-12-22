@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, Header, Headers, HttpCode, HttpStatus,
+  BadRequestException, ForbiddenException, Body, Controller, Get, Header, Headers, HttpCode, HttpStatus,
   Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -106,8 +106,17 @@ export class SystemBackupRestoreController {
 
   @Get(':id/recovery-status')
   @Header('Cache-Control', 'private, no-store')
-  async recoveryStatus(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request) {
-    return this.restores.recoveryStatus(id, request.cookies?.['__Host-nun-restore']);
+  async recoveryStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const token = request.cookies?.['__Host-nun-restore'];
+    const result = await this.restores.recoveryStatus(id, token);
+    if (token) response.cookie('__Host-nun-restore', token, {
+      httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 4 * 60 * 60 * 1000,
+    });
+    return result;
   }
 
   @Post(':id/sign-off')
@@ -142,7 +151,10 @@ export class SystemBackupRestoreController {
 
   private assertRecoveryOrigin(request: Request): void {
     const origin = request.headers.origin;
-    const allowed = (process.env.CORS_ALLOWED_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean);
-    if (!origin || !allowed.includes(origin)) throw new BadRequestException({ code: 'SYSTEM_BACKUP_RECOVERY_ORIGIN_INVALID' });
+    const normalize = (value: string) => {
+      try { return new URL(value).origin; } catch { return ''; }
+    };
+    const allowed = (process.env.CORS_ALLOWED_ORIGINS ?? '').split(',').map(value => normalize(value.trim())).filter(Boolean);
+    if (!origin || !allowed.includes(normalize(origin))) throw new ForbiddenException({ code: 'SYSTEM_BACKUP_RECOVERY_ORIGIN_INVALID' });
   }
 }

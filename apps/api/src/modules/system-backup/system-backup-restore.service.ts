@@ -412,7 +412,9 @@ export class SystemBackupRestoreService implements OnModuleInit {
   async recoveryStatus(id: string, token: string | undefined) {
     const job = await this.readJob(id);
     this.verifyToken(job, token);
-    return { data: this.publicJob(job), maintenancePhase: this.maintenance.currentMarker?.phase ?? null };
+    const refreshed = { ...job, recoveryTokenExpiresAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(), updatedAt: new Date().toISOString() };
+    await this.writeJob(refreshed);
+    return { data: this.publicJob(refreshed), maintenancePhase: this.maintenance.currentMarker?.phase ?? null };
   }
 
   private async assertRestoredOwner(userId: string): Promise<void> {

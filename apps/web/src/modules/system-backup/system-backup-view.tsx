@@ -113,7 +113,7 @@ export function SystemBackupView() {
   }, []);
 
   useEffect(() => {
-    const activeId = window.sessionStorage.getItem('nun-restore-job-id');
+    const activeId = window.localStorage.getItem('nun-restore-job-id');
     if (activeId) setActiveRecoveryId(activeId);
     setRecoveryInitialized(true);
   }, []);
@@ -135,7 +135,7 @@ export function SystemBackupView() {
     );
     setRecoveryJob(result.data);
     if (recoveryFinal.has(result.data.status)) {
-      window.sessionStorage.removeItem('nun-restore-job-id');
+      window.localStorage.removeItem('nun-restore-job-id');
       setActiveRecoveryId(null);
       setNotice(restoreStatusLabel(result.data.status));
     }
@@ -254,7 +254,7 @@ export function SystemBackupView() {
         headers: { 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({ reason: confirmReason.trim(), confirmationText: confirmText.trim() }),
       });
-      window.sessionStorage.setItem('nun-restore-job-id', result.data.id);
+      window.localStorage.setItem('nun-restore-job-id', result.data.id);
       setRecoveryJob(result.data);
       setActiveRecoveryId(result.data.id);
       setConfirmTarget(null); setConfirmReason(''); setConfirmText(''); setConfirmMfa('');
