@@ -48,11 +48,6 @@ const sections = {
     emptyMessage: 'Belum ada jadwal demo yang dibuat.',
   },
   trips: {
-    title: 'Operasional perjalanan',
-    description: 'Crew assignments and trip readiness are not simulated as real operations.',
-    emptyMessage: 'Belum ada operasi perjalanan.',
-  },
-  trips: {
     title: 'Kelola Trip',
     description: 'Buat, edit, preview, review, dan publish konten Trip.',
     emptyMessage: 'Belum ada Trip.',

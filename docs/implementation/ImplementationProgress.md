@@ -3218,3 +3218,10 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - OFF state tetap CMS-only; editor menampilkan internal warning dan tidak otomatis mengaktifkan Trip setelah Publish.
 - Batas cakupan tranche ini: editor baru mengelola slug, participation type, title, short/long description, dan SEO. Relasi destination/category, package/tier pricing, Meeting Point, Add-on, itinerary, media, Departure, dan starter content belum terhubung end-to-end di UI; jangan klaim CMS Trip V1 selesai.
 - Exact-head CI dan browser E2E untuk workspace ini masih harus dijalankan.
+
+### 9.112 — Koreksi duplicate section key pada dashboard Trip
+
+- CI run #51036641719 pada commit cb37ed15 melewati Prisma, migrasi, schema catalog, dan seluruh PostgreSQL behavior tests termasuk Trip Availability.
+- Build web gagal karena dashboard sections object memiliki key trips lama (Operasional perjalanan demo) dan key trips baru (Kelola Trip) secara bersamaan.
+- Key trips lama dihapus karena workspace Trip Management menggantikan halaman demo tersebut. Tidak ada perubahan backend atau kontrak produk.
+- Exact-head CI setelah koreksi diperlukan untuk memverifikasi build/typecheck/test frontend.
