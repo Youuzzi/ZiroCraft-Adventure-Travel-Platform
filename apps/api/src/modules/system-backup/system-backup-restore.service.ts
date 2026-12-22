@@ -509,9 +509,73 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
   }
 
+
+  private async resumePendingUploads(): Promise<void> {
+    await this.ensureDirectories();
+    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\\.json$/.test(name));
+    const referenced = new Set<string>();
+    for (const name of names) {
+      const job = await this.readJob(name.slice(0, -5));
+      if (job.uploadPath) referenced.add(resolve(job.uploadPath));
+      if (job.status !== 'VERIFYING') continue;
+      try {
+        const info = await lstat(job.uploadPath);
+        if (info.isSymbolicLink() || !info.isFile() || info.size !== job.bundleBytes) throw new Error('SYSTEM_BACKUP_UPLOAD_INVALID');
+        const verified = await verifyBackup(job.uploadPath);
+        const updated: RestoreJob = {
+          ...job, backupId: verified.backupId, applicationVersion: verified.applicationVersion,
+          schemaVersion: verified.schemaVersion, restoreCompatible: verified.restoreCompatible,
+          status: verified.restoreCompatible ? 'VERIFIED' : 'REJECTED',
+          updatedAt: new Date().toISOString(),
+        };
+        if (updated.status === 'VERIFIED' && process.env.BACKUP_RESTORE_ENABLED === 'true'
+          && process.env.BACKUP_RESTORE_TOPOLOGY_CONFIRMED === 'true') {
+          try {
+            const preflight = await preflightRestore(job.uploadPath);
+            updated.restoreAvailable = preflight.status === 'RESTORE_PREFLIGHT_READY';
+            if (!updated.restoreAvailable) updated.restoreUnavailableReason = 'SYSTEM_BACKUP_RESTORE_PREFLIGHT_FAILED';
+          } catch (error) {
+            updated.restoreUnavailableReason = safeCode(error);
+          }
+        } else if (updated.status === 'VERIFIED') {
+          updated.restoreAvailable = false;
+          updated.restoreUnavailableReason = 'SYSTEM_BACKUP_RESTORE_UNAVAILABLE';
+        }
+        if (updated.status === 'REJECTED') {
+          updated.failureCode = 'SYSTEM_BACKUP_NOT_RESTORE_COMPATIBLE';
+          await rm(job.uploadPath, { force: true });
+        }
+        await this.writeJob(updated);
+        await this.recordAudit(updated, updated.status === 'VERIFIED'
+          ? 'SYSTEM_BACKUP_RESTORE_UPLOAD_VERIFIED' : 'SYSTEM_BACKUP_RESTORE_UPLOAD_REJECTED',
+        updated.status === 'VERIFIED' ? 'SUCCESS' : 'FAILED');
+      } catch (error) {
+        const rejected: RestoreJob = {
+          ...job, status: 'REJECTED', failureCode: safeCode(error), updatedAt: new Date().toISOString(),
+        };
+        await this.writeJob(rejected);
+        await rm(job.uploadPath, { force: true }).catch(() => undefined);
+        try { await this.recordAudit(rejected, 'SYSTEM_BACKUP_RESTORE_UPLOAD_REJECTED', 'FAILED'); } catch { /* Keep local rejection state. */ }
+      }
+    }
+    const orphanCutoff = Date.now() - 60 * 60 * 1000;
+    for (const name of await readdir(this.uploadsDirectory())) {
+      const path = resolve(this.uploadsDirectory(), name);
+      if (referenced.has(path)) continue;
+      try {
+        const info = await lstat(path);
+        if (!info.isSymbolicLink() && info.isFile() && info.mtimeMs < orphanCutoff) await rm(path, { force: true });
+      } catch { /* Ignore transient cleanup races. */ }
+    }
+  }
+
   async onModuleInit(): Promise<void> {
     const marker = this.maintenance.currentMarker;
-    if (!marker || !this.maintenance.isActive || marker.mode !== 'RESTORE') return;
+    if (!marker || !this.maintenance.isActive) {
+      await this.resumePendingUploads().catch(() => undefined);
+      return;
+    }
+    if (marker.mode !== 'RESTORE') return;
     try {
       const job = await this.readJob(marker.jobId);
       const journal = await this.readJournal();
