@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { Plus, RefreshCw, Save, X } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/features/identity/auth-gate';
 

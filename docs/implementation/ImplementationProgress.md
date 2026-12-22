@@ -230,3 +230,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Inclusions/exclusions, Meeting Point, Add-on, dan Itinerary tidak disamarkan sebagai selesai; tetap tahap berikutnya.
 - Koreksi test service createPackage: parameter tier insert diuji mulai argumen ke-3 setelah SQL, ID tier, dan ID paket.
 - Exact-head CI wajib diperiksa.
+
+
+### 9.158 — Koreksi lint Pricing workspace
+
+- CI #4377 (run ID 51097252655) pada commit 20f9ff7aef251ba46b05000ec0edb73a86baf99e gagal hanya pada lint web karena ikon Trash2 tidak digunakan di catalog-pricing-management-view.tsx. Migrasi, seluruh assertion PostgreSQL 18.7, lint API, dan lint database berhasil; build/typecheck/test dilewati setelah lint gagal.
+- Import ikon yang tidak dipakai dihapus. Tidak ada aturan lint yang dinonaktifkan atau perubahan perilaku aplikasi.
+- Exact-head CI setelah koreksi wajib diperiksa.
