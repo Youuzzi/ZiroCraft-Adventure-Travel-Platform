@@ -19,7 +19,7 @@ const input = {
   idempotencyKey: 'media-public-approval-001',
 };
 const asset = {
-  id: assetId, purpose: options.purpose ?? 'CMS_CONTENT', visibility: 'PRIVATE', scan_status: 'CLEAN',
+  id: assetId, purpose: 'CMS_CONTENT', visibility: 'PRIVATE', scan_status: 'CLEAN',
   public_delivery_blocked_at: null, storage_object_version: 'source-version-001',
   storage_delete_reserved_at: null, storage_delete_started_at: null,
   storage_deleted_at: null, updated_at: updatedAt,
@@ -42,6 +42,7 @@ function setup(options: { hasOwner?: boolean; deleted?: boolean; existingIdempot
     if (sql.includes('FROM media_assets')) {
       return [{
         ...asset,
+        purpose: options.purpose ?? asset.purpose,
         storage_delete_reserved_at: options.deleted ? new Date() : null,
       }];
     }
