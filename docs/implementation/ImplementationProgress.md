@@ -336,3 +336,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan unit test untuk memastikan query public Destination memakai snapshot JSONB dan tidak membaca ProductDestination mutable.
 - CI run 51124934904 dan 51126202638 gagal hanya pada ESLint parsing di CatalogSourceManagementView akibat literal escaped newline yang tertinggal pada deklarasi tipe/state. Semua escaped newline telah dinormalisasi pada commit e69fa258ea44e2d8828ef4c9aeca1c58e595bb4f; CI exact-head berikutnya wajib memverifikasi ulang lint, build, typecheck, test, dan migration.
 - PR #177 tetap OPEN/DRAFT, main tidak berubah. Tidak ada klaim kelulusan CI sebelum hasil exact-head tersedia.
+
+### 9.170 — Restricted media worker grants dan CI test remediation
+
+- CI exact-head aec5cc12005292e1abe0b9465df7d1174f5a8221 lulus lint, build API/web, dan typecheck; gagal pada dua test: CatalogSourceService projection mock belum menyertakan coverMediaAssetId dan urutan mock count/list terbalik; media local runtime integration mendapat permission denied saat media_cleanup_worker membaca destination_media.
+- Memperbaiki mock projection/urutan query dan menambahkan SELECT terbatas pada destination_media untuk media_delivery_manager, media_public_delivery, dan media_cleanup_worker di migration Destination cover. Perubahan ini menjaga least privilege; tidak memberi akses ke role lain.
+- CI exact-head setelah commit 1ad61f7210a09da8fb3f1d7549f96651454adb6b masih menunggu hasil. PR #177 tetap OPEN/DRAFT; main tidak berubah.

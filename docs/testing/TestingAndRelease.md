@@ -1896,3 +1896,4 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 
 - Media cleanup: asset yang masih direferensikan DestinationMedia tidak boleh dianggap orphan atau dihapus; unit test memverifikasi SQL dependency check mencakup destination_media.
 - Perubahan Destination dan relasi produk pada draft TravelProduct tidak boleh mengubah Destination publik sampai revision produk dipublikasikan; public projection dan media resolver harus menggunakan published snapshot, bukan ProductDestination mutable.
+- Migration DestinationMedia memberi SELECT hanya kepada media_cleanup_worker, media_delivery_manager, dan media_public_delivery; verifikasi worker restricted-role harus memastikan cleanup tidak menghapus cover aktif dan delivery/approval dapat membaca asosiasi.
