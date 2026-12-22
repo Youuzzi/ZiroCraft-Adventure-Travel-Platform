@@ -268,3 +268,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Pemeriksaan UI menemukan durasi pada itinerary existing sebelumnya disabled walau API mendukung update durasi beserta susunan hari. Field durasi kini dapat diedit; jumlah hari tetap disesuaikan di UI dan divalidasi backend agar persis sama dengan durationDays.
 - Saat Admin berpindah paket/Trip, state itinerary lama kini dikosongkan dan respons fetch hanya diterapkan bila konteks paket masih aktif. Selected variant juga wajib cocok dengan productId dan packageId aktif. Ini mencegah data lama tampil atau tersimpan di bawah konteks paket yang baru dipilih.
 - Tidak ada perubahan API/schema atau keputusan D1–D10. Exact-head CI setelah koreksi wajib diperiksa.
+
+
+### 9.163 — Selaraskan deactivation Itinerary dengan kontrak Departure historis
+
+- Audit ulang D5 §6 menemukan implementasi sebelumnya menolak deactivation ketika itinerary direferensikan Departure. Kontrak menyatakan deactivation hanya menandai variant nonaktif tanpa menghapus variant/day/item atau mapping Departure historis; snapshot Booking yang sudah ada tidak berubah.
+- Backend kini menghapus pemeriksaan yang memblokir deactivation berdasarkan keberadaan mapping. Operasi hanya mengubah is_active dan updated_at pada itinerary_variants; tidak ada DELETE/UPDATE terhadap departure_meeting_points maupun data itinerary historis. Filter aktif tetap membatasi pilihan konfigurasi/Booking baru.
+- Test service diselaraskan untuk membuktikan deactivation tidak lagi bergantung pada query referensi dan tidak menghapus mapping. Pesan error UI yang bertentangan dihapus. D5/D4 tetap menjadi sumber kontrak; tidak diubah.
+- Koreksi ini menggantikan catatan 9.161 yang keliru menyebut deactivation diblokir saat sudah direferensikan. Exact-head CI wajib diperiksa.

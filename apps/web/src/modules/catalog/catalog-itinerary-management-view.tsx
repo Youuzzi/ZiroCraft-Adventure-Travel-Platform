@@ -28,7 +28,6 @@ function errorText(error: unknown) {
       FORBIDDEN: 'Akun ini belum memiliki izin mengelola Itinerary.',
       REVISION_CONFLICT: 'Itinerary berubah sejak dibuka. Muat ulang lalu coba lagi.',
       ITINERARY_INCOMPATIBLE: 'Itinerary tidak cocok dengan paket yang dipilih.',
-      RESOURCE_ALREADY_REFERENCED: 'Itinerary sudah digunakan oleh Departure dan tidak dapat dinonaktifkan.',
     };
     return messages[error.code] ?? 'Permintaan gagal (' + error.code + ').';
   }
