@@ -3,10 +3,12 @@ import {
   Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import type { Readable } from 'node:stream';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { chmod, lstat, mkdir } from 'node:fs/promises';
+import { chmod, lstat, mkdir, rm } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -27,34 +29,53 @@ const uploadLimit = Number.isSafeInteger(configuredLimit) && configuredLimit > 0
   ? Math.min(configuredLimit, 50 * 1024 * 1024 * 1024)
   : 10 * 1024 * 1024 * 1024;
 
+type RestoreUploadFile = { stream: Readable };
+type RestoreUploadInfo = { destination: string; filename: string; path: string; size: number };
+type RestoreUploadCallback = (error: Error | null, info?: RestoreUploadInfo) => void;
+
+async function ensureUploadDirectory(): Promise<string> {
+  const root = process.env.BACKUP_STORAGE_ROOT?.trim();
+  if (!root || !isAbsolute(root)) throw new Error('BACKUP_STORAGE_ROOT_REQUIRED');
+  const rootPath = resolve(root);
+  const applicationRoot = resolve(process.cwd());
+  if (rootPath === applicationRoot || rootPath.startsWith(applicationRoot + sep)) {
+    throw new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE');
+  }
+  const controlDirectory = join(rootPath, '.system-backup');
+  const directory = join(controlDirectory, 'uploads');
+  for (const target of [rootPath, controlDirectory, directory]) {
+    await mkdir(target, { recursive: true, mode: 0o700 });
+    const info = await lstat(target);
+    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_INVALID');
+    await chmod(target, 0o700);
+  }
+  return directory;
+}
+
+const restoreUploadStorage = {
+  _handleFile: (_request: Request, file: RestoreUploadFile, callback: RestoreUploadCallback) => {
+    void ensureUploadDirectory().then(directory => {
+      const filename = randomUUID() + '.upload';
+      const path = join(directory, filename);
+      const output = createWriteStream(path, { flags: 'wx', mode: 0o600 });
+      let size = 0;
+      file.stream.on('data', (chunk: Buffer) => { size += chunk.length; });
+      void pipeline(file.stream, output).then(
+        () => callback(null, { destination: directory, filename, path, size }),
+        error => {
+          void rm(path, { force: true }).finally(() => callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_FAILED')));
+        },
+      );
+    }).catch(error => callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_UNAVAILABLE')));
+  },
+  _removeFile: (_request: Request, file: { path?: string }, callback: (error?: Error | null) => void) => {
+    if (!file.path) { callback(null); return; }
+    void rm(file.path, { force: true }).then(() => callback(null), error => callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_REMOVE_FAILED')));
+  },
+};
+
 const restoreUpload = FileInterceptor('file', {
-  storage: diskStorage({
-    destination: (_request, _file, callback) => {
-      const root = process.env.BACKUP_STORAGE_ROOT?.trim();
-      if (!root || !isAbsolute(root)) {
-        callback(new Error('BACKUP_STORAGE_ROOT_REQUIRED'), '');
-        return;
-      }
-      const rootPath = resolve(root);
-      const applicationRoot = resolve(process.cwd());
-      if (rootPath === applicationRoot || rootPath.startsWith(applicationRoot + sep)) {
-        callback(new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE'), '');
-        return;
-      }
-      const controlDirectory = join(rootPath, '.system-backup');
-      const directory = join(controlDirectory, 'uploads');
-      void (async () => {
-        for (const target of [rootPath, controlDirectory, directory]) {
-          await mkdir(target, { recursive: true, mode: 0o700 });
-          const info = await lstat(target);
-          if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_INVALID');
-          await chmod(target, 0o700);
-        }
-      })().then(() => callback(null, directory))
-        .catch(() => callback(new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_UNAVAILABLE'), ''));
-    },
-    filename: (_request, _file, callback) => callback(null, randomUUID() + '.upload'),
-  }),
+  storage: restoreUploadStorage as never,
   limits: { fileSize: uploadLimit, files: 1, fields: 1, parts: 2 },
 });
 
@@ -78,7 +99,7 @@ export class SystemBackupRestoreController {
   @RequireStepUp(300)
   @UseInterceptors(restoreUpload)
   async upload(
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile() file: { path: string } | undefined,
     @Body() body: SystemBackupReasonDto,
     @Headers('idempotency-key') key: string | undefined,
     @CurrentUser() user: AuthenticatedUser,

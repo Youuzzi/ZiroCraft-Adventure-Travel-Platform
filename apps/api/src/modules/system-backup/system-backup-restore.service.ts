@@ -52,8 +52,8 @@ interface RestoreJob {
   previousDatabase?: string;
   previousMedia?: string;
   quarantinedOutboxCount?: number;
-  sourceIp?: string;
-  userAgent?: string;
+  sourceIp?: string | undefined;
+  userAgent?: string | undefined;
   checklist?: RestoreSignoffChecklist;
   signedOffAt?: string;
 }
@@ -168,7 +168,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
   }
 
-  private async readJournal(expectedJobId?: string): Promise<{ jobId: string; phase: string; quarantinedOutboxCount?: number } | null> {
+  private async readJournal(expectedJobId?: string): Promise<{ jobId: string; phase: string; quarantinedOutboxCount?: number | undefined } | null> {
     const path = join(this.root(), '.system-backup', 'restore-journal.json');
     try {
       const info = await lstat(path);

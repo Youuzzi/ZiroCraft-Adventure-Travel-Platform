@@ -1,4 +1,5 @@
-import { ConflictException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { OnModuleInit } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
@@ -24,7 +25,7 @@ interface BackupJob {
   bundlePath?: string;
   bundleBytes?: number;
   bundleSha256?: string;
-  failureCode?: string;
+  failureCode?: string | undefined;
 }
 interface IdempotencyRecord { requestHash: string; jobId: string; }
 interface CommandResult { [key: string]: unknown; }
@@ -207,7 +208,7 @@ export class SystemBackupService implements OnModuleInit {
     let maintenanceEntered = false;
     let workersPaused = false;
     let quarantine = false;
-    let current = { ...job, status: 'RUNNING' as const, updatedAt: new Date().toISOString() };
+    let current: BackupJob = { ...job, status: 'RUNNING', updatedAt: new Date().toISOString() };
     await this.writeJob(current);
     try {
       await this.maintenance.enter(job.id, 'BACKUP');
