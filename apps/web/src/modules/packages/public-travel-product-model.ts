@@ -12,7 +12,7 @@ export type PublicTravelProductSummary = {
   experienceCategories: { id: string; slug: string; name: string }[];
 };
 
-export type PublicTravelProduct = PublicTravelProductSummary & {
+export type PublicTravelProduct = Pick<PublicTravelProductSummary, 'id' | 'slug' | 'participationType' | 'revisionId' | 'revisionNumber' | 'destinations' | 'experienceCategories'> & {
   publishedAt: string | null;
   schemaVersion: number;
   templateVersion: number;
