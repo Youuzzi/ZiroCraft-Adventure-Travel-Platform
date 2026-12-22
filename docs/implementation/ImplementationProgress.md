@@ -3086,3 +3086,51 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Peserta yang dihitung untuk progres minimum adalah peserta dari Booking dengan pembayaran DP 50% atau FULL 100% yang telah berhasil diverifikasi. Booking yang belum memiliki pembayaran terverifikasi tidak dihitung.
 - Sistem bertugas menyimpan konfigurasi, menghitung/menampilkan progres, serta mencatat perubahan dan aktivitas melalui audit log. Sistem tidak menentukan angka bisnis dan tidak otomatis membatalkan atau memutuskan keberangkatan ketika minimum belum tercapai.
 - D2 §12.2.1 dan D3 §Scheduling diselaraskan. Ini perubahan dokumentasi keputusan Owner; belum ada perubahan schema/runtime atau enforcement. Implementasi perlu memeriksa model Departure dan batas CMS/Admin yang tersedia sebelum memilih representasi konfigurasi.
+
+
+### 9.94 — Audit lintas dokumen dan implementasi V1 berdasarkan klarifikasi Owner
+
+**Ruang lingkup:** D1–D10 dan indeks dokumentasi; dokumen tambahan di luar indeks; Prisma schema/migration; backend route/controller/service; frontend repository/component; test PostgreSQL dan CI pada PR #177. Pemeriksaan runtime/schema ini read-only; temuan dicatat untuk remediation terkonsolidasi setelah semantik permission Admin dikonfirmasi.
+
+**Bukti CI baseline:** CI #4321 (run 51019313662) SUCCESS pada exact SHA f83ef567c0637a4524f67e72fe41252647290123. Seluruh 52 langkah berhasil, termasuk migrasi PostgreSQL 18.7, schema catalog assertions (125 tabel, 113 trigger), behavior checks CMS/Media/Catalog/Scheduling/Crew/Finance/Identity/PaymentAttempt, Rush lint/build/typecheck/test, dan backup runtime. CI tidak membuktikan browser E2E; tidak ditemukan test suite browser pada apps/web.
+
+**RBAC dan Identity — GAP KRITIS:**
+- Role manusia aktif tetap OWNER dan ADMIN. Effective permission saat ini dihitung hanya dari user_roles → role_permissions → permissions; schema belum memiliki relasi grant/override permission per User. Admin A dan Admin B dengan role ADMIN menerima permission yang sama.
+- IdentityLifecycleService hanya grant/revoke role ADMIN; tidak ada endpoint grant/revoke permission individual. Identity controller belum menyediakan staff directory lengkap/suspend-disable flow yang disebut sebagai target dokumentasi, dan frontend hanya memiliki login/MFA/accept-invitation; belum ada Owner workspace untuk mengelola staf dan permission per Admin.
+- D1, D2, D5, D7, D8, D10 serta dokumen teknis SiteConfiguration masih menyatakan mapping ADMIN global seragam/tidak ada per-user override. D3/D4 juga belum memiliki model/schema penetapan permission per User. Ini bertentangan dengan klarifikasi Owner terbaru: Owner harus dapat memberikan hak berbeda kepada masing-masing Admin tanpa menambah role manusia baru.
+- Permission backend sudah dipisah per operasi pada banyak route dan umumnya memakai SessionAuthGuard, PermissionsGuard, CSRF untuk mutasi, serta step-up untuk tindakan sensitif. Namun mapping default ADMIN masih mencakup sejumlah hak update/publish/manage pada CMS, Catalog, Pricing, Scheduling, dan Crew. Keputusan apakah Admin secara default hanya read/create atau juga dapat update perlu ditegaskan sebelum mengubah grant baseline.
+
+**Audit log — integritas dasar ada, workflow belum lengkap:**
+- Migration 20261205090000_integrity_constraints memasang trigger audit_events_append_only yang menolak UPDATE dan DELETE. AuditService hanya menyediakan pencatatan.
+- Tidak ditemukan endpoint/API read AuditEvent, permission audit.read aktif di migration, maupun UI Audit pada Dashboard. D8/D10 menetapkan audit read sebagai kebutuhan, tetapi belum ada runtime consumer.
+- Test audit_actor_provenance_behavior.sql memeriksa provenance/insert, bukan percobaan UPDATE/DELETE langsung terhadap AuditEvent. Tambahkan PostgreSQL behavior assertion khusus append-only agar perlindungan trigger terbukti secara perilaku.
+
+**CMS — backend tersedia sebagian, UI Admin belum mencakup seluruh alur:**
+- Backend CMS Page, SiteConfiguration, Navigation/FAQ/Gallery source, Media, dan TeamMemberProfile memiliki route/service tertentu; Page dan SiteConfiguration mendukung draft/preview/publish, dan public header/footer membaca published SiteConfiguration.
+- UI CMS yang ada mengelola sebagian Page kebijakan, FAQ, dan sebagian field identitas/SEO/kontak/CTA. UI belum menyediakan pengelolaan Navigation Header/Footer, Gallery, Media Library, logo/brand media, dan seluruh field Footer/policy links. Homepage editor masih mock/local browser dan ApiWebsiteContentRepository.saveHomepageHero() sengaja melempar BackendContractUnavailableError. Team Directory Admin workspace belum ditemukan.
+- Public Gallery masih memakai data statis; tidak terhubung dengan Gallery source API/published revision. Navigation source API ada tetapi belum ditemukan UI untuk menggunakannya.
+- Fondasi CMS backend bukan bukti CMS end-to-end telah siap digunakan Owner/Admin.
+
+**Catalog dan website publik — integrasi belum selesai:**
+- Backend TravelProduct revision/review/publish, public product read, Catalog source, Pricing, Itinerary, dan Catalog Media route tersedia.
+- Frontend ApiDestinationRepository dan ApiPackageRepository menyatakan route read/write belum diimplementasikan dan mengembalikan koleksi kosong; Destination/Package management view pada mode mock menyimpan perubahan di browser. Public catalog API mode belum tersambung ke backend TravelProduct sebagai sumber operasional.
+- Catalog source management view memiliki integrasi API terbatas, tetapi belum menggantikan Product/Package/Pricing workspace end-to-end.
+
+**Booking dan Payment — GAP KRITIS end-to-end:**
+- BookingModule hanya mendaftarkan CheckoutContextController, CheckoutContextService, BookingPriceCalculator, dan BookingPriceSnapshotService. Route yang tersedia membuat checkout context/participant slots; belum ada public Booking creation/orchestration controller/service yang mengubah checkout menjadi Booking + participant + capacity allocation + snapshot + PaymentObligation secara atomik.
+- Halaman publik /booking saat ini menampilkan ajakan menghubungi tim, sedangkan /booking/[reference] menggunakan OrderLookupDemo; keduanya belum merupakan checkout/Booking customer V1.
+- PaymentModule hanya berisi PaymentObligationService dan tidak didaftarkan oleh AppModule. PaymentAttempt schema/persistence dan constraint sudah ada serta memiliki integration test; belum ditemukan Midtrans Snap adapter, webhook controller/signature validation, Get Status orchestration, PaymentAttempt lifecycle, maupun PaymentTransaction recognition runtime.
+- Dokumen bisnis/API/acceptance menjelaskan alur Booking dan Midtrans lebih lengkap daripada runtime. CI hijau tidak boleh ditafsirkan sebagai bukti Booking/Payment end-to-end selesai.
+
+**Scheduling minimum peserta — keputusan fleksibel sudah didokumentasikan, implementasi belum:**
+- D2/D3 telah dikoreksi menjadi konfigurasi minimum per Departure oleh Owner/Admin; peserta progres dihitung dari Booking dengan DP 50% atau FULL 100% yang pembayarannya berhasil diverifikasi; sistem tidak memutuskan pembatalan/keberangkatan otomatis.
+- Prisma Departure, CreateDepartureDto/UpdateDepartureDto, DepartureManagementService, dan UI Departure belum memiliki field minimum peserta/progress. Belum ada penghitungan agregat peserta yang telah membayar atau PostgreSQL acceptance untuk aturan ini.
+
+**Finance — fondasi transaksi biaya/reconciliation ada, laporan V1 belum utuh:**
+- Backend Expense read/create/void, FinanceAdjustment, FinanceReconciliation, dan import command tersedia dengan permission/audit pada use case terkait.
+- Frontend Finance yang ditemukan hanya Expense management; belum ada UI laporan pemasukan/pengeluaran, rekonsiliasi, payment transaction, refund/payout, atau ekspor laporan. Payment ledger/runtime juga belum tersedia sehingga laporan keuangan berbasis fakta Booking/Payment belum dapat dianggap selesai.
+- Tidak ditemukan Finance report/export controller/module sebagai workflow laporan V1.
+
+**Dokumentasi dan ownership:**
+- Dokumen tambahan docs/proposals/SiteConfigurationTechnicalSpecification.md berada di luar indeks D1–D10 dan memuat kontrak SiteConfiguration duplikat, termasuk baseline Owner-only. Perlu konsolidasi agar tidak menjadi sumber aturan paralel/stale; jangan membuat dokumen keputusan baru.
+- Temuan audit di atas harus diselaraskan pada D1–D10 dan tracker setelah kontrak permission Admin ditetapkan. Tidak ada perubahan runtime/schema dalam pemeriksaan ini.
