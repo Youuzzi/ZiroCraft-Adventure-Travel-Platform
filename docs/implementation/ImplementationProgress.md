@@ -475,4 +475,4 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Penyimpanan dibatasi ke status Departure DRAFT/PUBLISHED sesuai service backend; UI tidak mengizinkan perubahan pada status lain. Backend tetap menjadi otoritas validasi eligibility, ownership, itinerary, optimistic concurrency, dan audit.
 - Permission Meeting Point master dan mapping paket dipisahkan dari permission assignment ke Departure. Pembacaan opsi paket mengikuti pricing.package.read; perubahan Departure mengikuti scheduling.departure.meeting_point.manage.
 - UI ini tidak mengubah Booking atau snapshot historis. Pemilihan itinerary variant tetap opsional/null karena belum ada selector variant pada workspace ini.
-- Exact-head CI dan pemeriksaan integrasi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+- Review awal menemukan permission gating master dan mapping masih tercampur pada beberapa kontrol UI; diperbaiki dengan memisahkan canManageMaster/canManagePackage dan canManageMaster/canManageProduct sesuai route backend. Exact-head CI dan pemeriksaan integrasi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.

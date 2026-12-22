@@ -141,7 +141,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
           return <div key={item.id} className="space-y-3 border-b border-slate-100 py-3">
             <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">{item.baseAmount} {item.currency} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
             <div className="flex items-center gap-3">
-              {canManageMaster ? <div className="flex flex-wrap items-center gap-3">
+              {canManageProduct ? <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !canManageProduct || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label>
                 <label className="grid gap-1 text-[11px] text-ink-muted">Min. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !canManageProduct || !mapping?.isAvailable} value={mapping?.minQuantity ?? 0} onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,minQuantity:Number(e.target.value)}:m))}/></label>
                 <label className="grid gap-1 text-[11px] text-ink-muted">Max. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !canManageProduct || !mapping?.isAvailable} value={mapping?.maxQuantity ?? ''} placeholder="∞" onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,maxQuantity:e.target.value===''?null:Number(e.target.value)}:m))}/></label>
@@ -153,7 +153,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
         })}
         {catalog.length===0 ? <p className="py-4 text-sm text-ink-muted">Belum ada master Add-on.</p> : null}
       </div> : null}
-      {canManageMaster ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Minimum dan maksimum quantity mengikuti konfigurasi Trip; nilai 0 berarti opsional. Eligibility menentukan kombinasi Paket × Departure yang dapat dipilih.</p><button type="button" disabled={saving || loading || !canManageProduct} onClick={()=>void saveMappings()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Add-on Trip</button></div> : null}
+      {canManageProduct ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Minimum dan maksimum quantity mengikuti konfigurasi Trip; nilai 0 berarti opsional. Eligibility menentukan kombinasi Paket × Departure yang dapat dipilih.</p><button type="button" disabled={saving || loading || !canManageProduct} onClick={()=>void saveMappings()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Add-on Trip</button></div> : null}
     </section>
   );
 }

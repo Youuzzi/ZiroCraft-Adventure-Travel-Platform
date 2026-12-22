@@ -55,7 +55,7 @@ export function PackageMeetingPointsManagementView({packageId,currency,canRead,c
   </header>
   {error?<p role="alert" className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p>:null}
   {loading?<p role="status" className="text-sm text-ink-muted">Memuat Meeting Point…</p>:null}
-  {(creating||editingId)&&canManage?<form onSubmit={saveMaster} className="space-y-3 border border-slate-200 p-3"><h3 className="text-sm font-semibold text-ink">{editingId?'Ubah Meeting Point':'Meeting Point baru'}</h3>
+  {(creating||editingId)&&canManageMaster?<form onSubmit={saveMaster} className="space-y-3 border border-slate-200 p-3"><h3 className="text-sm font-semibold text-ink">{editingId?'Ubah Meeting Point':'Meeting Point baru'}</h3>
    <div className="grid gap-3 sm:grid-cols-2">{!editingId?<label className={labelClass}>Kode<input className={inputClass} required pattern="[A-Z0-9][A-Z0-9_-]{1,39}" maxLength={40} value={form.code} onChange={e=>setForm(v=>({...v,code:e.target.value.toUpperCase()}))}/></label>:null}
     <label className={labelClass}>Nama<input className={inputClass} required maxLength={160} value={form.name} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></label>
     <label className={labelClass}>Alamat<input className={inputClass} required maxLength={500} value={form.address} onChange={e=>setForm(v=>({...v,address:e.target.value}))}/></label>
@@ -73,6 +73,6 @@ export function PackageMeetingPointsManagementView({packageId,currency,canRead,c
    <label className={labelClass}>Biaya tambahan / peserta ({currency})<input className={inputClass} inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" disabled={!canManagePackage||!point.isActive} value={fees[point.id]??''} placeholder="0" onChange={e=>setFees(current=>({...current,[point.id]:e.target.value}))}/></label>
    {canManageMaster?<button type="button" onClick={()=>edit(point)} className="justify-self-start text-xs font-semibold text-forest underline">Ubah lokasi</button>:null}
   </div>)}{master.length===0?<p className="py-4 text-sm text-ink-muted">Belum ada Meeting Point.</p>:null}</div>:null}
-  {canManageMaster?<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Hanya lokasi dengan biaya terisi yang akan ditautkan ke paket. Gunakan 0 jika tanpa biaya tambahan.</p><button type="button" disabled={saving||loading} onClick={()=>void saveAssignments()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Meeting Point paket</button></div>:null}
+  {canManagePackage?<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-ink-muted">Hanya lokasi dengan biaya terisi yang akan ditautkan ke paket. Gunakan 0 jika tanpa biaya tambahan.</p><button type="button" disabled={saving||loading||!canManagePackage} onClick={()=>void saveAssignments()} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50"><Save size={14} className="mr-1 inline"/>Simpan Meeting Point paket</button></div>:null}
  </section>;
 }
