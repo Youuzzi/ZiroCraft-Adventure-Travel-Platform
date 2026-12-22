@@ -293,7 +293,7 @@ export function SystemBackupView() {
       setRecoveryJob(result.data);
       window.sessionStorage.removeItem('nun-restore-job-id');
       setActiveRecoveryId(null);
-      setNotice('Restore dibatalkan. Database dan media sebelum restore dipulihkan.');
+      setNotice('Restore dihentikan. Kondisi database dan media sebelumnya dipertahankan atau dipulihkan.');
       setRollbackReason(''); setRollbackText('');
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.code : 'SYSTEM_BACKUP_ROLLBACK_FAILED');
@@ -348,7 +348,7 @@ export function SystemBackupView() {
             </form>
           ) : null}
 
-          {recoveryJob?.status === 'QUARANTINED' || recoveryJob?.status === 'AWAITING_OWNER_SIGNOFF' ? (
+          {recoveryJob?.status === 'QUARANTINED' || (recoveryJob?.status === 'AWAITING_OWNER_SIGNOFF' && recoveryJob.failureCode !== 'SYSTEM_BACKUP_RELEASE_RETRY_REQUIRED') ? (
             <form onSubmit={rollbackRestore} className="space-y-3 border-t border-amber-200 pt-4">
               <h3 className="font-semibold text-ink">Batalkan restore dan pulihkan kondisi sebelumnya</h3>
               <p className="text-xs leading-5 text-ink-secondary">Gunakan hanya jika hasil restore tidak dapat diterima. Database dan media sebelum restore akan dikembalikan.</p>
