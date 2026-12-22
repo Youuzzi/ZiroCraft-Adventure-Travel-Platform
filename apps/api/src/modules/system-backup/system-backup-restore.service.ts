@@ -211,6 +211,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     const reason = reasonRaw.trim();
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
     if (!key || key.length < 16 || key.length > 128) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    await this.ensureDirectories();
     const path = resolve(uploadPath);
     const expectedDirectory = resolve(this.uploadsDirectory()) + sep;
     if (!path.startsWith(expectedDirectory)) throw new BadRequestException({ code: 'SYSTEM_BACKUP_UPLOAD_PATH_INVALID' });
@@ -228,6 +229,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     } catch (error) {
       if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error;
       const record = JSON.parse(await readFile(idempotencyPath, 'utf8')) as IdempotencyRecord;
+      if (!/^[0-9a-f-]{36}$/.test(record.jobId)) { await rm(path, { force: true }); throw new Error('SYSTEM_BACKUP_IDEMPOTENCY_RECORD_INVALID'); }
       if (record.requestHash !== requestHash) {
         await rm(path, { force: true });
         throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
