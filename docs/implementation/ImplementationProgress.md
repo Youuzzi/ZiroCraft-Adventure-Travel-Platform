@@ -217,10 +217,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 ### 9.156 — Integrasi frontend Pricing untuk paket dan tier
 
 - CI #4375 (run ID 51094412615) pada exact commit dfa7a0b8ba2c2ec65c7eac14c9444f345c596475 SUCCESS; PostgreSQL 18.7 assertions, lint, build API/database/web, typecheck, dan test workspace lulus.
-- Audit D4/D2 dan implementasi menemukan gap: endpoint create PricePackage menerima tier awal (min/max peserta, nominal, mata uang), tetapi service hanya membuat price_packages dan tidak membuat price_package_tiers. Snapshot builder hanya membaca tabel tier dan mewajibkan minimal satu tier; akibatnya paket baru tidak dapat dipublikasikan sebelum tier dibuat terpisah. Service kini membuat tier awal dalam transaksi yang sama dan test memastikan insert tier terjadi atomik.
-- Halaman /dashboard/packages pada mode API akan diarahkan ke workspace backend untuk memilih Trip, membuat/memperbarui paket A/B/C, dan mengelola tier harga per peserta. Perubahan menggunakan revision source backend; harga publik baru berubah setelah TravelProduct revision diterbitkan.
-- Ruang lingkup UI ini tidak menambahkan kalkulasi harga di browser. Backend tetap pemilik validasi rentang, mata uang, overlap, snapshot revision, dan audit. Inclusions/exclusions, Meeting Point, Add-on, dan editor Itinerary tetap menjadi gap tahap berikutnya.
-- Exact-head CI setelah perubahan ini wajib diperiksa. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+- Audit D4/D2 mengonfirmasi bahwa PricePackage wajib memiliki minimal satu tier peserta. Tier awal sudah dibuat otomatis oleh trigger database price_packages_create_default_tier pada migration 20261220120000_catalog_tier_checkout_eligibility; service tidak perlu menambah insert tier kedua. Upaya insert manual sementara dibatalkan setelah CI #4378 mengungkap konflik overlap.
+- Halaman /dashboard/packages pada mode API diarahkan ke workspace backend untuk memilih Trip, membuat/memperbarui paket A/B/C, dan mengelola tier harga per peserta. Perubahan menggunakan revision source backend; harga publik baru berubah setelah TravelProduct revision diterbitkan.
+- Ruang lingkup UI ini tidak menambahkan kalkulasi harga di browser. Backend dan database tetap pemilik validasi rentang, mata uang, overlap, snapshot revision, dan audit. Inclusions/exclusions, Meeting Point, Add-on, dan editor Itinerary tetap menjadi gap tahap berikutnya.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
 
 ### 9.157 — Workspace Admin Paket & Harga (frontend)
@@ -237,3 +237,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI #4377 (run ID 51097252655) pada commit 20f9ff7aef251ba46b05000ec0edb73a86baf99e gagal hanya pada lint web karena ikon Trash2 tidak digunakan di catalog-pricing-management-view.tsx. Migrasi, seluruh assertion PostgreSQL 18.7, lint API, dan lint database berhasil; build/typecheck/test dilewati setelah lint gagal.
 - Import ikon yang tidak dipakai dihapus. Tidak ada aturan lint yang dinonaktifkan atau perubahan perilaku aplikasi.
 - Exact-head CI setelah koreksi wajib diperiksa.
+
+
+### 9.159 — Koreksi asumsi tier awal PricePackage
+
+- CI #4378 (run ID 51097762127) pada commit 8af87ab9186b5383f6cfe602c02b015726932605 gagal pada satu PostgreSQL integration test: insert tier manual pada CatalogPricingService.createPackage ditolak dengan PricePackage participant tiers cannot overlap.
+- Penelusuran migration 20261220120000_catalog_tier_checkout_eligibility membuktikan trigger AFTER INSERT price_packages_create_default_tier sudah membuat tier awal dalam transaksi database yang sama. Insert manual service adalah duplikasi dan telah dihapus; unit test dikembalikan ke jumlah operasi asli. Tidak ada perubahan schema/migration.
+- Form frontend membuat tier awal melalui field paket yang diteruskan ke backend; default batas atas dikosongkan (tanpa batas) dan pilihan kode A/B/C dibatasi maksimal tiga paket per Trip.
+- Exact-head CI setelah koreksi wajib diperiksa. PR #177 tetap OPEN/DRAFT; main tidak diubah.

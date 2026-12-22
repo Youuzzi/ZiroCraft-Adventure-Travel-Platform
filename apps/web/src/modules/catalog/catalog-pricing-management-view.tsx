@@ -66,7 +66,7 @@ export function CatalogPricingManagementView() {
   const [tiers, setTiers] = useState<PriceTier[]>([]);
   const [packageForm, setPackageForm] = useState<PackageForm | null>(null);
   const [createForm, setCreateForm] = useState<CreateForm>({
-    code: 'A', name: '', description: '', terms: '', minParticipants: '1', maxParticipants: '4',
+    code: 'A', name: '', description: '', terms: '', minParticipants: '1', maxParticipants: '',
     baseAmount: '', currency: 'IDR', validFrom: localDate(), validUntil: '', isPublic: false,
   });
   const [tierForm, setTierForm] = useState<TierForm>({ minParticipants: '1', maxParticipants: '', baseAmount: '' });
@@ -301,7 +301,7 @@ export function CatalogPricingManagementView() {
           <aside className="border-y border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-200 py-3">
               <h2 className="font-semibold text-ink">Paket Trip</h2>
-              {canManage ? <button type="button" onClick={startCreate} className="inline-flex items-center gap-1 text-xs font-semibold text-forest underline"><Plus size={14} /> Tambah paket</button> : null}
+              {canManage ? <button type="button" disabled={packages.length >= 3} onClick={startCreate} className="inline-flex items-center gap-1 text-xs font-semibold text-forest underline disabled:opacity-40"><Plus size={14} /> Tambah paket</button> : null}
             </div>
             {packages.length === 0 ? <p className="py-5 text-sm text-ink-secondary">Belum ada paket A/B/C.</p> : null}
             <ul className="divide-y divide-slate-200">
