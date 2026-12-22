@@ -2,9 +2,8 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { basename, isAbsolute, join, resolve, sep } from 'node:path';
+import { createBackup, preflightRestore, recoverRestore, restoreBackup, verifyBackup, finalizeRestore } from '../../commands/backup-runtime.js';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
@@ -168,27 +167,24 @@ export class SystemBackupService {
   }
 
   private async runCli(args: string[], extraEnv: NodeJS.ProcessEnv = {}): Promise<CommandResult> {
-    const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-    const cliPath = join(apiRoot, 'dist', 'commands', 'backup-runtime.js');
-    const child = spawn(process.execPath, [cliPath, ...args], {
-      cwd: apiRoot, env: { ...process.env, ...extraEnv }, stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => { stdout += chunk; if (stdout.length > 16_384) child.kill('SIGKILL'); });
-    child.stderr.on('data', (chunk: string) => { stderr += chunk; if (stderr.length > 4_096) child.kill('SIGKILL'); });
-    const exitCode = await new Promise<number>((resolvePromise, reject) => {
-      child.once('error', () => reject(new Error('BACKUP_RUNTIME_NOT_AVAILABLE')));
-      child.once('close', code => resolvePromise(code ?? 1));
-    });
-    if (exitCode !== 0) {
-      const safeCode = stderr.trim().split('\n').at(-1) ?? '';
-      throw new Error(/^[A-Z0-9_:-]{1,120}$/.test(safeCode) ? safeCode : 'BACKUP_RUNTIME_FAILED');
+    const [command, ...parameters] = args;
+    const previousMaintenance = process.env.BACKUP_MAINTENANCE_CONFIRMED;
+    for (const [key, value] of Object.entries(extraEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
-    try { return JSON.parse(stdout.trim().split('\n').at(-1) ?? '{}') as CommandResult; }
-    catch { throw new Error('BACKUP_RUNTIME_RESPONSE_INVALID'); }
+    try {
+      if (command === 'create' && parameters.length === 0) return await createBackup();
+      if (command === 'verify' && parameters.length === 1) return await verifyBackup(parameters[0]!);
+      if (command === 'preflight' && parameters.length === 1) return await preflightRestore(parameters[0]!);
+      if (command === 'restore' && parameters.length === 2) return await restoreBackup(parameters[0]!, parameters[1]!);
+      if (command === 'recover' && parameters.length === 1) return await recoverRestore(parameters[0]!);
+      if (command === 'finalize' && parameters.length === 1) return await finalizeRestore(parameters[0]!);
+      throw new Error('BACKUP_RUNTIME_ARGUMENT_INVALID');
+    } finally {
+      if (previousMaintenance === undefined) delete process.env.BACKUP_MAINTENANCE_CONFIRMED;
+      else process.env.BACKUP_MAINTENANCE_CONFIRMED = previousMaintenance;
+    }
   }
 
   private async runCreate(job: BackupJob): Promise<void> {
