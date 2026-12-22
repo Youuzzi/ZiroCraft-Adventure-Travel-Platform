@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { DashboardPreviewTable } from '@/features/dashboard/dashboard-preview-table';
 import { getDashboardPreviewRows } from '@/features/dashboard/dashboard-preview-data';
 import { CmsLandingPageEditor } from '@/modules/website-content/cms-landing-page-editor';
+import { CmsMediaLibrary } from '@/modules/website-content/cms-media-library';
 import { PackageManagementView } from '@/features/packages/package-management-view';
 import { DestinationManagementView } from '@/features/destinations/destination-management-view';
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
@@ -73,6 +74,11 @@ const sections = {
       'No sample payment or finance totals are shown. Values must come from backend records.',
     emptyMessage: 'Data finance belum terhubung.',
   },
+  media: {
+    title: 'Media Library',
+    description: 'Kelola aset gambar CMS dan status pemindaian.',
+    emptyMessage: 'Belum ada aset media.',
+  },
   content: {
     title: 'Konten website',
     description: 'Pengelolaan halaman HOME, ABOUT, dan CONTACT melalui revisi CMS.',
@@ -107,6 +113,7 @@ export default async function DashboardSectionPage({
   if (!(sectionKey in sections)) notFound();
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   if (sectionKey === 'content') return <CmsLandingPageEditor />;
+  if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;

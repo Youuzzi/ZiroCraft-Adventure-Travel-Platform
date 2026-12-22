@@ -3303,3 +3303,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Dashboard `/dashboard/content` kini menggunakan editor CMS API, bukan editor penyimpanan browser mock.
 - Batas: pengelolaan media slot, highlights HOME/ABOUT, preview visual browser, dan E2E belum termasuk slice ini. Tidak mengklaim seluruh CMS website selesai.
 - Validasi: menunggu CI exact-head.
+
+
+### 9.123 — CMS Media Library: upload dan daftar aset
+
+- Menambahkan workspace /dashboard/media yang terhubung ke GET /admin/cms/media dengan filter scan status/visibility dan paginasi.
+- Upload JPEG/PNG maksimal 10 MiB menghitung SHA-256 di browser, meminta upload intent ber-idempotency, mengirim byte langsung ke short-lived storage capability, lalu memanggil endpoint complete. Browser tidak mengirim capability ke API umum atau menyimpan file di localStorage.
+- Workspace menampilkan metadata/status hasil backend; upload tetap PRIVATE dan status pemindaian ditampilkan apa adanya. Tidak ada klaim media sudah dapat dipakai publik.
+- Navigasi hanya ditampilkan kepada akun yang memiliki permission cms.media.read; endpoint upload tetap memeriksa cms.media.upload di backend. Persetujuan public delivery tetap melalui asosiasi revision + CLEAN variants + permission/MFA backend, dan belum disediakan di UI tranche ini.
+- Batas: preview privat, asosiasi mediaSlots ke revisi HOME/ABOUT/CONTACT, approval UI, rescan UI, serta browser E2E belum termasuk.
+- Validasi: menunggu CI exact-head.
