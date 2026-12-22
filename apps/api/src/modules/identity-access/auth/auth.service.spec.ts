@@ -57,7 +57,7 @@ describe('AuthService privileged Owner MFA gate', () => {
     expect(user.permissions).toEqual(['cms.page.read', 'cms.page.publish']);
   });
 
-  it('does not change the existing permission behavior for non-Owner staff', async () => {
+  it('resolves only the permissions explicitly granted to an Admin account', async () => {
     prisma.$queryRaw
       .mockResolvedValueOnce([session({ is_owner: false })])
       .mockResolvedValueOnce([{ code: 'cms.team_member.read' }]);

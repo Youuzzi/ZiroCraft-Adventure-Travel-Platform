@@ -23,6 +23,9 @@ model User {
 
   rel_retention_assignments_approved_by_user_id RetentionAssignment[] @relation("R_retention_assignments_approved_by_user_id")
   rel_user_roles_user_id UserRole[] @relation("R_user_roles_user_id")
+  rel_user_permission_grants_user_id UserPermissionGrant[] @relation("R_user_permission_grants_user_id")
+  rel_user_permission_grants_granted_by_user_id UserPermissionGrant[] @relation("R_user_permission_grants_granted_by_user_id")
+  rel_user_permission_grants_revoked_by_user_id UserPermissionGrant[] @relation("R_user_permission_grants_revoked_by_user_id")
   rel_user_roles_assigned_by_user_id UserRole[] @relation("R_user_roles_assigned_by_user_id")
   rel_sessions_user_id Session[] @relation("R_sessions_user_id")
   rel_mfa_credentials_user_id MFACredential[] @relation("R_mfa_credentials_user_id")
@@ -98,6 +101,7 @@ model Permission {
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
   rel_role_permissions_permission_id RolePermission[] @relation("R_role_permissions_permission_id")
+  rel_user_permission_grants_permission_id UserPermissionGrant[] @relation("R_user_permission_grants_permission_id")
   @@unique([code])
   @@map("permissions")
 }
@@ -123,6 +127,24 @@ model RolePermission {
   rel_permission_id Permission @relation("R_role_permissions_permission_id", fields: [permission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@id([role_id, permission_id])
   @@map("role_permissions")
+}
+
+model UserPermissionGrant {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  permission_id String @db.Uuid
+  granted_by_user_id String @db.Uuid
+  revoked_by_user_id String? @db.Uuid
+  reason String @db.VarChar(240)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+
+  rel_user_id User @relation("R_user_permission_grants_user_id", fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_permission_id Permission @relation("R_user_permission_grants_permission_id", fields: [permission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_granted_by_user_id User @relation("R_user_permission_grants_granted_by_user_id", fields: [granted_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_revoked_by_user_id User? @relation("R_user_permission_grants_revoked_by_user_id", fields: [revoked_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([user_id, revoked_at])
+  @@map("user_permission_grants")
 }
 
 model Session {

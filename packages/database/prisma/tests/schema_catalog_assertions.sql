@@ -146,6 +146,12 @@ BEGIN
      OR to_regclass('public.password_reset_tokens_token_hash_unique') IS NULL THEN
     RAISE EXCEPTION 'M2B identity token tables and uniqueness guards are missing';
   END IF;
+  IF to_regclass('public.user_permission_grants') IS NULL
+     OR to_regclass('public.user_permission_grants_one_active_uq') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'user_permission_grants_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'Per-user permission grant table, uniqueness, or mutation guard is missing';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'user_invitations_guard' AND NOT tgisinternal

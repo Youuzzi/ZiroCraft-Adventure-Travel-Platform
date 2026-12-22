@@ -3155,3 +3155,14 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 **Audit dokumen:** D1–D10 dan proposal SiteConfiguration diperbarui dengan kontrak di atas; ketentuan stale role-wide ADMIN dan Owner-only SiteConfiguration pada proposal ditandai superseded. Perubahan ini hanya dokumentasi; runtime/schema/UI belum diubah dan tidak diklaim selesai.
 
 **Langkah remediasi berikutnya:** audit ulang Prisma/schema/migrations dan semua route/service/frontend/test terhadap kontrak baru; implementasi RBAC per User dan audit/finance safeguards; lalu Trip availability + revision lifecycle/UI, starter content readiness, serta PostgreSQL/browser E2E. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+### 9.97 — Remediasi awal RBAC per akun Admin
+
+**Perubahan implementasi pada branch audit:**
+- Prisma schema menambahkan model konseptual/persisten UserPermissionGrant dengan riwayat grant dan revoke, aktor Owner, alasan, timestamp, unique active grant, dan relasi ke User/Permission.
+- Migration 20261222120000_per_user_permission_grants membuat tabel, trigger yang hanya mengizinkan revoke satu kali oleh Owner, permission catalog/manage khusus Owner, serta menghapus mapping role_permissions global dari ADMIN.
+- AuthService menghitung permission Owner dari role OWNER dan permission Admin dari grant aktif per User. Admin tanpa grant memperoleh permission kosong (default-deny).
+- IdentityLifecycleController/Service menambahkan permission catalog, pembacaan assignment per akun, grant, dan revoke. Grant/revoke dibatasi ke Owner, memerlukan CSRF, fresh step-up, idempotency, reason, dan AuditEvent atomik.
+- Behavior test baru memeriksa Admin A dan Admin B menerima grant berbeda, pencabutan menyimpan histori, serta ADMIN tidak memiliki role-wide permission. Role permission behavior tests Catalog/CMS/Crew/Scheduling disesuaikan dengan model per-user. Schema catalog assertion memeriksa tabel/trigger baru.
+
+**Batas verifikasi:** perubahan ini belum dinyatakan lulus sebelum CI exact-head. UI Owner untuk mengelola grant per akun belum dibuat; Audit Log read API/UI, Finance report view/export, Trip availability ON/OFF, CMS Trip workspace, dan browser E2E masih terbuka. Tidak ada perubahan pada main; PR #177 tetap OPEN/DRAFT.
