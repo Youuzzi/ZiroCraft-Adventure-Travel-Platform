@@ -17,7 +17,7 @@ export type PublicCmsContentPage = {
 type PublicPageResponse = { data: PublicCmsContentPage };
 
 /** Reads only the currently published CMS revision. */
-export async function getPublishedContentPage(slug: 'home' | 'about' | 'contact'): Promise<PublicCmsContentPage> {
+export async function getPublishedContentPage(slug: 'home' | 'about' | 'contact' | 'gallery'): Promise<PublicCmsContentPage> {
   const response = await apiRequest<PublicPageResponse>('/public/pages/' + slug);
   return response.data;
 }

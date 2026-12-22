@@ -185,11 +185,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Exact-head CI untuk panel preview SiteConfiguration masih wajib.
 
 
-### 9.149 — Gallery Page CMS end-to-end
+### 9.150 — Koreksi Gallery Page contract dan rendering
 
-- Canonical D1/D3/D5/D7/D8/D10 pada `main` diverifikasi kembali: GalleryAlbum/GalleryItem tetap source CMS tanpa public endpoint mandiri; publik hanya membaca asosiasi `PageRevisionMedia` pada published Page. Template tetap tidak ditambah; Page `gallery` memakai template HOME yang sudah didukung.
-- Provisioning starter menambahkan Page `gallery` (HOME) dengan hero/story editorial. Instalasi yang sudah diprovisikan dapat membuat Page tersebut secara eksplisit melalui CMS Landing Page editor.
-- CMS Landing Page editor dapat mengimpor GalleryAlbum ke revision Page `/gallery`; alt text/caption/order tetap diedit pada revision, dan publish tetap melewati CLEAN + PUBLIC + safe variant + delivery gate backend.
-- Route publik `/gallery` kini membaca published Page `gallery` (title/subtitle/body/story) dan GALLERY_IMAGE associations dari revision tersebut. API mode fail-closed 404 jika Page belum dipublikasikan atau template tidak sesuai; fallback bundled hanya untuk demo mode.
-- Tidak ada Gallery public endpoint baru, tidak ada storage key/public URL buatan frontend, dan album source sendiri tetap tidak langsung publik.
-- Test provisioning mengunci slug gallery dan jumlah operasi transaksi baru; exact-head CI masih wajib.
+- `getPublishedContentPage` kini mengizinkan slug `gallery` sesuai Page publik yang diprovisikan/dibuat; response tetap hanya published Page.
+- Route `/gallery` mempersempit template HOME dan memastikan hero tersedia sebelum membaca title/subtitle/body. Tipe daftar foto menyatukan media bundled demo dan media CMS published tanpa mengasumsikan metadata atribusi pada aset CMS.
+- Pesan import album dan petunjuk CMS Landing Page kini memakai slug aktif agar Admin tidak salah mengira album selalu masuk ke HOME.
+- Exact-head CI untuk Gallery Page masih wajib.
