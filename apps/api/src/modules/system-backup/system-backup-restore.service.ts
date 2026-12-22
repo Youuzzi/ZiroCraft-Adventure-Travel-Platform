@@ -306,7 +306,16 @@ export class SystemBackupRestoreService implements OnModuleInit {
     const reason = reasonRaw.trim();
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
     if (!key || key.length < 16 || key.length > 128) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
-    const job = await this.readJob(id);
+    let job = await this.readJob(id);
+    if (job.status === 'FAILED' && job.failureCode === 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP') {
+      job = {
+        ...job, status: 'VERIFIED', failureCode: undefined,
+        recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
+        confirmIdempotencyKeyHash: undefined, confirmRequestHash: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      await this.writeJob(job);
+    }
     if (!job.backupId || confirmationText !== 'RESTORE ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
     const keyHash = createHash('sha256').update(actorUserId + ':restore-confirm:' + key).digest('hex');
     const requestHash = createHash('sha256').update(JSON.stringify({ reason, confirmationText, actorUserId })).digest('hex');
@@ -403,7 +412,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
           try {
             if (databaseDisconnected) await this.workloads.reconnectDatabase();
             databaseDisconnected = false;
-            current = { ...current, status: journal ? 'ROLLED_BACK' : 'FAILED', failureCode: safeCode(error), updatedAt: new Date().toISOString() };
+            current = { ...current, status: journal ? 'ROLLED_BACK' : 'FAILED', failureCode: journal ? safeCode(error) : 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP', updatedAt: new Date().toISOString() };
             await this.recordAudit(current, 'SYSTEM_BACKUP_RESTORE_FAILED', 'FAILED');
             await this.writeJob(current);
           } catch { quarantine = true; }
@@ -586,10 +595,46 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
   }
 
+  private async recoverInterruptedRestoreJobs(): Promise<void> {
+    await this.ensureDirectories();
+    const names = (await readdir(this.jobsDirectory())).filter(name => /^[0-9a-f-]{36}\\.json$/.test(name));
+    for (const name of names) {
+      const job = await this.readJob(name.slice(0, -5));
+      if (job.status !== 'QUEUED' && job.status !== 'RUNNING') continue;
+      const journal = await this.readJournal(job.id);
+      if (journal) {
+        if (journal.jobId !== job.id || (journal.phase !== 'RELEASED' && journal.phase !== 'ROLLED_BACK')) {
+          throw new Error('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
+        }
+        const terminal: RestoreJob = {
+          ...job, status: journal.phase === 'RELEASED' ? 'RELEASED' : 'ROLLED_BACK',
+          recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
+          updatedAt: new Date().toISOString(),
+        };
+        await this.writeJob(terminal);
+        await this.recordAudit(terminal, journal.phase === 'RELEASED'
+          ? 'SYSTEM_BACKUP_RESTORE_RELEASED' : 'SYSTEM_BACKUP_RESTORE_ROLLED_BACK', 'SUCCESS');
+        continue;
+      }
+      const interrupted: RestoreJob = {
+        ...job, status: 'FAILED', failureCode: 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP',
+        recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      await this.writeJob(interrupted);
+      try {
+        await this.recordAudit(interrupted, 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP', 'FAILED');
+      } catch {
+        await this.writeJob({ ...interrupted, failureCode: 'SYSTEM_BACKUP_AUDIT_UNAVAILABLE', updatedAt: new Date().toISOString() });
+      }
+    }
+  }
+
   async onModuleInit(): Promise<void> {
     const marker = this.maintenance.currentMarker;
     if (!marker || !this.maintenance.isActive) {
       await this.resumePendingUploads().catch(() => undefined);
+      await this.recoverInterruptedRestoreJobs();
       return;
     }
     if (marker.mode !== 'RESTORE') return;

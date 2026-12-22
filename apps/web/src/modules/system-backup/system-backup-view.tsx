@@ -493,9 +493,9 @@ export function SystemBackupView() {
                   <p className="text-xs text-ink-muted">{new Date(item.createdAt).toLocaleString('id-ID')} · {formatBytes(item.bundleBytes)} · App {item.applicationVersion ?? '—'} · Schema {item.schemaVersion ?? '—'}</p>
                   {!item.restoreAvailable && item.restoreUnavailableReason ? <p className="text-xs text-amber-800">Restore belum tersedia: {item.restoreUnavailableReason}</p> : null}
                   {item.failureCode ? <p className="text-xs text-red-700">Kode: {item.failureCode}</p> : null}
-                  {item.status === 'VERIFIED' && item.restoreAvailable ? (
+                  {(item.status === 'VERIFIED' || (item.status === 'FAILED' && item.failureCode === 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP')) && item.restoreAvailable ? (
                     <button type="button" onClick={() => { setConfirmTarget(item); setConfirmReason(''); setConfirmText(''); setConfirmMfa(''); }}
-                      className="min-h-9 bg-brand-700 px-3 text-xs font-semibold text-white">Tinjau dan konfirmasi restore</button>
+                      className="min-h-9 bg-brand-700 px-3 text-xs font-semibold text-white">{item.status === 'FAILED' ? 'Tinjau dan konfirmasi ulang' : 'Tinjau dan konfirmasi restore'}</button>
                   ) : null}
                 </article>
               ))}
