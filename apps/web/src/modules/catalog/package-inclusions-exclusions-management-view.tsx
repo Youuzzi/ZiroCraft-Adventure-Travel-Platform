@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 
@@ -35,7 +35,7 @@ export function PackageInclusionsExclusionsManagementView({
     setUpdatedAt(initialUpdatedAt);
   }, [initialUpdatedAt]);
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!canRead) return;
     setLoading(true);
     setError('');
@@ -54,11 +54,11 @@ export function PackageInclusionsExclusionsManagementView({
     } finally {
       setLoading(false);
     }
-  }
+  }, [packageId, canRead, onUpdatedAtChange]);
 
   useEffect(() => {
     void load();
-  }, [packageId, canRead]);
+  }, [load]);
 
   function updateItem(kind: 'inclusions' | 'exclusions', index: number, patch: Partial<Item>) {
     const setter = kind === 'inclusions' ? setInclusions : setExclusions;
