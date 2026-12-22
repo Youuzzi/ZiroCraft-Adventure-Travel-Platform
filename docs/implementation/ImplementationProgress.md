@@ -3134,3 +3134,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 **Dokumentasi dan ownership:**
 - Dokumen tambahan docs/proposals/SiteConfigurationTechnicalSpecification.md berada di luar indeks D1–D10 dan memuat kontrak SiteConfiguration duplikat, termasuk baseline Owner-only. Perlu konsolidasi agar tidak menjadi sumber aturan paralel/stale; jangan membuat dokumen keputusan baru.
 - Temuan audit di atas harus diselaraskan pada D1–D10 dan tracker setelah kontrak permission Admin ditetapkan. Tidak ada perubahan runtime/schema dalam pemeriksaan ini.
+
+
+### 9.95 — Klarifikasi Owner: permission per Admin, Audit Log immutable, Finance read/export, Trip ON/OFF, dan kesiapan go-live
+
+**Keputusan Owner (2026-12-22):** role manusia tetap OWNER/ADMIN; Owner mengatur permission granular per akun Admin; hak Admin dapat berbeda. Admin berizin dapat mengelola dan memublikasikan CMS/Catalog/Trip sesuai grant. Semua tindakan penting Owner/Admin diaudit dengan timestamp, identitas akun, tindakan, objek, hasil, alasan/keterangan, dan correlation context. Audit Log hanya dapat dibaca Owner/Admin berizin; AuditEvent immutable/append-only untuk semua pihak termasuk Owner. Finance report hanya view/export bagi Owner/Admin berizin, tidak dapat diedit/dihapus; koreksi dilakukan pada transaksi sumber melalui workflow domain resmi yang diaudit. Trip published memiliki status operasional ON/OFF terpisah dari publication revision; OFF menghentikan penawaran/Booking baru tanpa menghapus Trip atau histori. Website harus sudah lengkap dan siap publik pada go-live pertama; provisioning awal tidak boleh menimpa perubahan CMS setelah konfigurasi ada.
+
+**Gap terverifikasi yang harus ditutup:** model RBAC masih role-wide dan belum memiliki assignment permission per User; belum ada Owner UI/API grant/revoke per Admin. Audit append-only trigger tersedia, tetapi Audit read API/UI/permission khusus belum ditemukan dan perlu PostgreSQL UPDATE/DELETE rejection test. Finance report/export API/UI belum tersedia. TravelProduct belum memiliki operational ON/OFF terpisah dari publication lifecycle. Release gate harus membuktikan starter content lengkap/published dan public browser smoke test. Belum ada perubahan runtime/schema pada commit dokumentasi ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
