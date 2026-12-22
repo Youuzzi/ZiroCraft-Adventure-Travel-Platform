@@ -42,6 +42,7 @@ const navigation: NavigationItem[] = [
   { label: 'Konten homepage', href: '/dashboard/content', icon: FileText, demoOnly: true },
   { label: 'CMS Website', href: '/dashboard/cms', icon: FileText, permission: 'cms.page.read' },
   { label: 'Audit Log', href: '/dashboard/audit', icon: FileText, permission: 'audit.read' },
+  { label: 'Hak akses Admin', href: '/dashboard/access', icon: Users, permission: 'identity.permission.manage' },
 ];
 
 const secondaryNavigation = [

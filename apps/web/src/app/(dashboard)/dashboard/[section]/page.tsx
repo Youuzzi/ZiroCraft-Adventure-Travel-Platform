@@ -9,6 +9,7 @@ import { CatalogSourceManagementView } from '@/modules/catalog/catalog-source-ma
 import { DepartureManagementView } from '@/modules/scheduling/departure-management-view';
 import { ExpenseManagementView } from '@/modules/finance/expense-management-view';
 import { AuditLogView } from '@/modules/audit/audit-log-view';
+import { AdminAccessView } from '@/modules/identity/admin-access-view';
 
 const sections = {
   bookings: {
@@ -48,6 +49,11 @@ const sections = {
     title: 'Operasional perjalanan',
     description: 'Crew assignments and trip readiness are not simulated as real operations.',
     emptyMessage: 'Belum ada operasi perjalanan.',
+  },
+  access: {
+    title: 'Hak akses Admin',
+    description: 'Atur permission granular untuk setiap akun Admin.',
+    emptyMessage: 'Belum ada akun Admin.',
   },
   audit: {
     title: 'Audit Log',
@@ -99,6 +105,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
   if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;
   if (apiMode && sectionKey === 'audit') return <AuditLogView />;
+  if (apiMode && sectionKey === 'access') return <AdminAccessView />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
   if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {

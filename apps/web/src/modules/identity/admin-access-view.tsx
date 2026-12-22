@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ApiError, apiRequest } from '@/lib/api/client';
+import { verifyStepUp } from '@/features/identity/auth';
+
+type AdminUser = {
+  userId: string; email: string; displayName: string; status: string;
+  createdAt: string; activePermissionCount: number;
+};
+type PermissionDefinition = { code: string; description: string | null };
+type UserPermission = {
+  code: string; description: string | null; granted: boolean;
+  grantId?: string; grantedAt?: string; grantedByUserId?: string;
+};
+type UserPermissionResponse = { userId: string; status: string; permissions: UserPermission[] };
+type PendingChange = { code: string; grant: boolean };
+
+export function AdminAccessView() {
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [catalog, setCatalog] = useState<PermissionDefinition[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [assignments, setAssignments] = useState<UserPermission[]>([]);
+  const [search, setSearch] = useState('');
+  const [pending, setPending] = useState<PendingChange | null>(null);
+  const [reason, setReason] = useState('');
+  const [stepUpCode, setStepUpCode] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      apiRequest<{ data: AdminUser[] }>('/admin/users'),
+      apiRequest<PermissionDefinition[]>('/admin/permissions'),
+    ]).then(([userResult, permissionResult]) => {
+      if (!active) return;
+      setAdmins(userResult.data);
+      setCatalog(permissionResult);
+      setSelectedUserId(current => current || userResult.data[0]?.userId || '');
+    }).catch(cause => {
+      if (active) setError(cause instanceof ApiError ? cause.code : 'ADMIN_ACCESS_LOAD_FAILED');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!selectedUserId) {
+      setAssignments([]);
+      return;
+    }
+    let active = true;
+    apiRequest<UserPermissionResponse>('/admin/users/' + selectedUserId + '/permissions')
+      .then(result => { if (active) setAssignments(result.permissions); })
+      .catch(cause => { if (active) setError(cause instanceof ApiError ? cause.code : 'ADMIN_PERMISSION_READ_FAILED'); });
+    return () => { active = false; };
+  }, [selectedUserId, refresh]);
+
+  const selectedAdmin = admins.find(admin => admin.userId === selectedUserId) ?? null;
+  const assignmentMap = useMemo(() => new Map(assignments.map(item => [item.code, item])), [assignments]);
+  const visiblePermissions = useMemo(() => catalog.filter(item =>
+    item.code.toLowerCase().includes(search.toLowerCase()) ||
+    (item.description ?? '').toLowerCase().includes(search.toLowerCase())
+  ), [catalog, search]);
+
+  async function saveChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pending || !selectedUserId) return;
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await verifyStepUp(stepUpCode.trim());
+      const action = pending.grant ? 'grant' : 'revoke';
+      await apiRequest(
+        '/admin/users/' + selectedUserId + '/permissions/' + encodeURIComponent(pending.code) + '/' + action,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': crypto.randomUUID() },
+          body: JSON.stringify({ reason: reason.trim() }),
+        },
+      );
+      setNotice((pending.grant ? 'Permission diberikan: ' : 'Permission dicabut: ') + pending.code);
+      setPending(null);
+      setReason('');
+      setStepUpCode('');
+      setRefresh(value => value + 1);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.code : 'ADMIN_PERMISSION_CHANGE_FAILED');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="border-b border-slate-300 pb-5">
+        <p className="text-sm font-medium text-forest">Identitas · Otorisasi</p>
+        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Hak akses Admin</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">
+          Setiap akun Admin memiliki permission sendiri. Perubahan hanya dapat dilakukan Owner dan tercatat di Audit Log.
+        </p>
+      </section>
+
+      {error ? <p role="alert" className="border-l-2 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-900">Permintaan gagal ({error}).</p> : null}
+      {notice ? <p role="status" className="border-l-2 border-forest bg-forest/5 px-4 py-3 text-sm text-forest">{notice}</p> : null}
+      {loading ? <p role="status" className="py-8 text-sm text-ink-secondary">Memuat akun dan permission…</p> : null}
+
+      {!loading ? (
+        <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+          <aside className="border-y border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-200 py-3">
+              <h2 className="font-semibold text-ink">Akun Admin</h2>
+              <span className="text-xs text-ink-muted">{admins.length} akun</span>
+            </div>
+            {admins.length === 0 ? <p className="py-6 text-sm text-ink-secondary">Belum ada akun Admin.</p> : null}
+            <ul className="divide-y divide-slate-200">
+              {admins.map(admin => (
+                <li key={admin.userId}>
+                  <button type="button" onClick={() => { setSelectedUserId(admin.userId); setPending(null); setError(null); }}
+                    aria-current={selectedUserId === admin.userId ? 'true' : undefined}
+                    className={'w-full px-3 py-3 text-left ' + (selectedUserId === admin.userId ? 'bg-brand-50' : 'hover:bg-slate-50')}>
+                    <span className="block text-sm font-semibold text-ink">{admin.displayName}</span>
+                    <span className="mt-1 block truncate text-xs text-ink-muted">{admin.email}</span>
+                    <span className="mt-1 block text-[11px] text-ink-secondary">{admin.status} · {admin.activePermissionCount} permission aktif</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+
+          <section className="min-w-0">
+            {selectedAdmin ? (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                  <div><h2 className="font-semibold text-ink">{selectedAdmin.displayName}</h2><p className="mt-1 text-xs text-ink-muted">{selectedAdmin.email}</p></div>
+                  <span className="text-xs text-ink-secondary">{assignments.filter(item => item.granted).length} permission aktif</span>
+                </div>
+                <label className="mt-4 block text-xs font-medium text-ink-secondary">
+                  Cari permission
+                  <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari kode atau keterangan…"
+                    className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" />
+                </label>
+                <div className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+                  {visiblePermissions.map(permission => {
+                    const granted = assignmentMap.get(permission.code)?.granted ?? false;
+                    return (
+                      <div key={permission.code} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                          <p className="font-mono text-xs font-semibold text-ink">{permission.code}</p>
+                          <p className="mt-1 text-xs leading-5 text-ink-secondary">{permission.description ?? 'Permission operasional.'}</p>
+                        </div>
+                        <button type="button" onClick={() => { setPending({ code: permission.code, grant: !granted }); setReason(''); setStepUpCode(''); setError(null); }}
+                          className={'min-h-9 min-w-24 border px-3 text-xs font-semibold ' + (granted ? 'border-forest bg-forest/5 text-forest' : 'border-slate-300 text-ink-secondary')}>
+                          {granted ? 'Aktif · Cabut' : 'Tidak aktif · Beri'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {pending ? (
+                  <form onSubmit={saveChange} className="mt-5 space-y-3 border border-slate-300 bg-white p-4">
+                    <h3 className="font-semibold text-ink">{pending.grant ? 'Berikan permission' : 'Cabut permission'}</h3>
+                    <p className="font-mono text-xs text-ink-secondary">{pending.code}</p>
+                    <label className="block text-xs font-medium text-ink-secondary">
+                      Alasan (wajib, 8–240 karakter)
+                      <textarea value={reason} onChange={event => setReason(event.target.value)} minLength={8} maxLength={240} required rows={2}
+                        className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink" />
+                    </label>
+                    <label className="block text-xs font-medium text-ink-secondary">
+                      Kode MFA untuk konfirmasi
+                      <input value={stepUpCode} onChange={event => setStepUpCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" required
+                        className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="submit" disabled={saving || reason.trim().length < 8 || !stepUpCode.trim()}
+                        className="min-h-10 bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : 'Konfirmasi perubahan'}</button>
+                      <button type="button" onClick={() => setPending(null)} disabled={saving}
+                        className="min-h-10 border border-slate-300 px-4 text-sm text-ink">Batal</button>
+                    </div>
+                  </form>
+                ) : null}
+              </>
+            ) : <p className="py-8 text-sm text-ink-secondary">Pilih akun Admin untuk melihat permission.</p>}
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}

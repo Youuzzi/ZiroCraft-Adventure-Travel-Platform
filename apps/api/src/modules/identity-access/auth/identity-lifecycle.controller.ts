@@ -42,6 +42,14 @@ export class IdentityLifecycleController {
     private readonly rateLimit: RateLimitService,
   ) {}
 
+  @Get('admin/users')
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(SessionAuthGuard, PermissionsGuard)
+  @RequirePermissions('identity.permission.read')
+  async listAdminUsers() {
+    return { data: await this.lifecycle.listAdminUsers() };
+  }
+
   @Get('admin/permissions')
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, PermissionsGuard)

@@ -3202,3 +3202,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Hak database importer tidak dilonggarkan. Pengisian actor_display_name dipindahkan ke trigger BEFORE INSERT SECURITY DEFINER dengan search_path tetap dan akses fungsi PUBLIC dicabut; trigger hanya membaca display_name untuk actor_user_id pada event yang sedang ditulis.
 - AuditReadService tidak lagi JOIN ke users; nama aktor berasal dari snapshot immutable atau actor_reference untuk system actor.
 - PostgreSQL behavior test diperluas untuk membuktikan snapshot nama akun dan penolakan UPDATE/DELETE. Exact-head CI berikutnya harus membuktikan Finance importer tetap bekerja dan seluruh test Audit lolos.
+
+### 9.105 — Owner Admin Access workspace
+
+- Backend GET /admin/users menampilkan daftar akun ADMIN, status, email/display name, createdAt, dan jumlah active permission grants; otorisasi identity.permission.read.
+- Frontend Admin Access workspace menampilkan daftar akun, pencarian permission, status grant per akun, dan form grant/revoke dengan reason wajib serta MFA step-up.
+- Grant/revoke memakai CSRF otomatis dari API client dan Idempotency-Key acak; backend tetap memvalidasi Owner, target ADMIN, permission catalog, dan audit atomik.
+- Navigasi dashboard menampilkan Hak akses Admin hanya untuk effective permission identity.permission.manage.
+- Build/typecheck/browser E2E untuk perubahan ini menunggu exact-head CI.

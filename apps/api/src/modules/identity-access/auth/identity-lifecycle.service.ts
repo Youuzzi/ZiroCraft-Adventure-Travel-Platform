@@ -174,6 +174,25 @@ export class IdentityLifecycleService {
     });
   }
 
+  async listAdminUsers() {
+    return this.prisma.$queryRawUnsafe<Array<{
+      id: string; email: string; display_name: string; status: string;
+      created_at: Date; active_permission_count: number;
+    }>>(
+      "SELECT u.id, u.email, u.display_name, u.status, u.created_at, " +
+      "COUNT(g.id) FILTER (WHERE g.revoked_at IS NULL)::int AS active_permission_count " +
+      "FROM users u INNER JOIN user_roles ur ON ur.user_id = u.id " +
+      "INNER JOIN roles r ON r.id = ur.role_id AND r.code = 'ADMIN' AND r.is_system = true " +
+      "LEFT JOIN user_permission_grants g ON g.user_id = u.id " +
+      "GROUP BY u.id, u.email, u.display_name, u.status, u.created_at " +
+      "ORDER BY u.created_at DESC, u.id"
+    ).then(rows => rows.map(row => ({
+      userId: row.id, email: row.email, displayName: row.display_name,
+      status: row.status, createdAt: row.created_at,
+      activePermissionCount: row.active_permission_count,
+    })));
+  }
+
   async getPermissionCatalog() {
     return this.prisma.$queryRawUnsafe<Array<{ code: string; description: string | null }>>(
       "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' ORDER BY code"

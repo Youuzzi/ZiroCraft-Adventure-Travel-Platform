@@ -225,6 +225,7 @@ Role catalog V1 hanya memuat dua role manusia: `OWNER` dan `ADMIN`. OWNER hanya 
 | Metode & path | Otorisasi | Permintaan | Respons/perilaku |
 |---|---|---|---|
 | GET `/api/v1/admin/roles` | Sesi penuh + `identity.role.read` | — | Katalog role dan definisi kode permission efektif; tanpa filter permintaan |
+| GET `/api/v1/admin/users` | Sesi penuh + `identity.permission.read` | — | Daftar akun ADMIN dan jumlah active permission grants |
 | GET `/api/v1/admin/permissions` | Sesi penuh + `identity.permission.read` | — | Katalog permission yang dapat didelegasikan Owner |
 | GET `/api/v1/admin/users/{userId}/permissions` | Sesi penuh + `identity.permission.read` | UUID userId | Assignment permission aktif per akun ADMIN |
 | POST `/api/v1/admin/users/{userId}/permissions/{permissionCode}/grant` | `identity.permission.manage` + step-up TOTP terbaru 300 detik + CSRF | reason (8–240 chars), Idempotency-Key | Beri permission individual kepada akun ADMIN; OWNER only; audit + idempotent |
