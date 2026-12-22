@@ -486,3 +486,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Review integrasi Departure menemukan dua edge case yang perlu dijaga: assignment Meeting Point lama yang sudah tidak eligible harus dapat dilepas tanpa membuat backend menolak keseluruhan replacement, dan itineraryVariantId existing harus dipertahankan saat assignment lain disimpan.
 - UI kini menampilkan assignment lama yang tidak lagi eligible sebagai daftar khusus yang hanya dapat dilepas; penyimpanan diblokir selama assignment stale masih dipilih. Assignment valid mempertahankan itineraryVariantId existing; pilihan baru menggunakan null.
 - Exact-head CI setelah koreksi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+
+### 9.188 — Exact-head CI Add-on eligibility dan Departure Meeting Point SUCCESS
+
+- CI run 51159828992 selesai SUCCESS pada exact HEAD 125cfd8be160e5f205cb4269c21f1085e7b26539.
+- Validasi mencakup Prisma schema/migrations, PostgreSQL schema dan behavior assertions, lint seluruh Rush projects, build API/database, build web, Finance importer runtime, encrypted backup runtime, typecheck seluruh workspace, dan seluruh test Rush.
+- Lint failure sebelumnya pada HEAD f14323ed78ecaf2a4d557b0f4f95f75455e2cd03 hanya disebabkan konstanta inputClass yang tidak digunakan; telah dihapus. Edge case assignment Departure stale dan preservasi itineraryVariantId juga termasuk pada HEAD yang lulus.
+- CI ini memverifikasi implementasi Add-on eligibility Paket × Departure dan integrasi Admin Meeting Point ke Departure pada SHA tersebut. Browser E2E dengan data Published nyata dan acceptance visual tetap belum dijalankan.
+- PR #177 tetap OPEN/DRAFT dan main tidak diubah.
