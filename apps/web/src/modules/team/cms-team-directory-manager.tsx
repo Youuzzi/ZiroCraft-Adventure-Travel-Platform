@@ -232,13 +232,24 @@ export function CmsTeamDirectoryManager() {
     }
   }
 
-  function buildContentSnapshot(): TeamContent {
+  function buildContentSnapshot(): TeamContent | null {
     const specialties = specialtiesText.split('\n').map(value => value.trim()).filter(Boolean);
-    const credentials = credentialsText.split('\n').map(line => {
+    if (specialties.length > 20 || new Set(specialties).size !== specialties.length) {
+      setMessage('Spesialisasi maksimal 20 item dan tidak boleh duplikat.');
+      return null;
+    }
+    const credentials: Credential[] = [];
+    for (const line of credentialsText.split('\n').filter(value => value.trim())) {
       const [name, issuer, year, displayNote] = line.split('|').map(value => value.trim());
-      return name ? { name, issuer: issuer || null, year: year ? Number(year) : null, displayNote: displayNote || null } : null;
-    }).filter((item): item is Credential => item !== null);
-    return {
+      const parsedYear = year ? Number(year) : null;
+      if (!name || (parsedYear !== null && (!Number.isSafeInteger(parsedYear) || parsedYear < 1900 || parsedYear > new Date().getFullYear()))) {
+        setMessage('Setiap kredensial memerlukan nama; tahun harus bilangan bulat yang valid.');
+        return null;
+      }
+      credentials.push({ name, issuer: issuer || null, year: parsedYear, displayNote: displayNote || null });
+    }
+    if (credentials.length > 30) { setMessage('Kredensial maksimal 30 item.'); return null; }
+    const next = {
       ...content,
       displayName: content.displayName.trim(),
       roleLabel: content.roleLabel?.trim() || null,
@@ -251,6 +262,16 @@ export function CmsTeamDirectoryManager() {
       specialties,
       credentials,
     };
+    const integerFields = [next.experienceStartYear, next.tripCount, next.reviewCount].filter(value => value !== null);
+    if (integerFields.some(value => !Number.isSafeInteger(value))) {
+      setMessage('Tahun pengalaman, jumlah perjalanan, dan jumlah ulasan harus berupa bilangan bulat.');
+      return null;
+    }
+    if (next.ratingValue !== null && (!Number.isFinite(next.ratingValue) || next.ratingValue < 0 || next.ratingValue > 5)) {
+      setMessage('Rating editorial harus berada pada rentang 0–5.');
+      return null;
+    }
+    return next;
   }
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
@@ -260,6 +281,7 @@ export function CmsTeamDirectoryManager() {
     if (portrait && !portraitAltText.trim()) { setMessage('Isi alt text foto utama.'); return; }
     if (galleryItems.length > 20) { setMessage('Galeri maksimal 20 foto.'); return; }
     const nextContent = buildContentSnapshot();
+    if (!nextContent) return;
     if ((nextContent.ratingValue === null) !== (nextContent.reviewCount === null)) {
       setMessage('Rating dan jumlah ulasan harus diisi bersama atau dikosongkan bersama.');
       return;
@@ -416,6 +438,7 @@ export function CmsTeamDirectoryManager() {
       setOrderDirty(false);
       setMessage('Urutan direktori berhasil disimpan.');
       await loadProfiles();
+      if (selectedProfileId) await loadDetail(selectedProfileId);
     } catch (error) { setMessage(errorText(error)); }
     finally { setSaving(false); }
   }
