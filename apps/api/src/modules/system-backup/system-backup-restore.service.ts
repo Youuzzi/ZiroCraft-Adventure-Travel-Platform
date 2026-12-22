@@ -326,8 +326,14 @@ export class SystemBackupRestoreService implements OnModuleInit {
       confirmIdempotencyKeyHash: keyHash, confirmRequestHash: requestHash,
       updatedAt: new Date().toISOString(),
     };
-    await this.recordAudit(updated, 'SYSTEM_BACKUP_RESTORE_REQUESTED', 'SUCCESS');
     await this.writeJob(updated);
+    try {
+      await this.recordAudit(updated, 'SYSTEM_BACKUP_RESTORE_REQUESTED', 'SUCCESS');
+    } catch (error) {
+      const failed: RestoreJob = { ...updated, status: 'FAILED', failureCode: 'SYSTEM_BACKUP_AUDIT_UNAVAILABLE', recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined, updatedAt: new Date().toISOString() };
+      await this.writeJob(failed);
+      throw new ConflictException({ code: 'SYSTEM_BACKUP_AUDIT_UNAVAILABLE' });
+    }
     void this.runRestore(updated).catch(() => undefined);
     return { data: this.publicJob(updated), recoveryToken };
   }
@@ -338,8 +344,8 @@ export class SystemBackupRestoreService implements OnModuleInit {
     let databaseDisconnected = false;
     let quarantine = false;
     let current: RestoreJob = { ...job, status: 'RUNNING', updatedAt: new Date().toISOString() };
-    await this.writeJob(current);
     try {
+      await this.writeJob(current);
       await this.maintenance.enter(job.id, 'RESTORE');
       entered = true;
       workersPaused = true;
@@ -485,7 +491,8 @@ export class SystemBackupRestoreService implements OnModuleInit {
     try {
       await this.workloads.pauseWorkers();
       await this.workloads.disconnectDatabase();
-      await this.runRuntime(() => recoverRestore(id), true);
+      const journal = await this.readJournal();
+      if (journal?.jobId !== id || journal.phase !== 'ROLLED_BACK') await this.runRuntime(() => recoverRestore(id), true);
       await this.workloads.reconnectDatabase();
       const rolledBack: RestoreJob = { ...job, reason, status: 'ROLLED_BACK', updatedAt: new Date().toISOString(), recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined };
       await this.recordAudit(rolledBack, 'SYSTEM_BACKUP_RESTORE_ROLLED_BACK', 'SUCCESS');
@@ -518,8 +525,8 @@ export class SystemBackupRestoreService implements OnModuleInit {
         await this.workloads.reconnectDatabase();
         await this.maintenance.updatePhase('RESUMING');
         await this.workloads.resumeWorkers();
-        await this.maintenance.leave();
         await this.writeJob({ ...job, status: 'RELEASED', recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined, updatedAt: new Date().toISOString() });
+        await this.maintenance.leave();
       } else if (journal?.jobId === marker.jobId && journal.phase === 'ROLLED_BACK') {
         await this.workloads.reconnectDatabase();
         const rolledBack: RestoreJob = { ...job, status: 'ROLLED_BACK', recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined, updatedAt: new Date().toISOString() };
@@ -542,6 +549,17 @@ export class SystemBackupRestoreService implements OnModuleInit {
       }
     } catch {
       try { await this.workloads.pauseWorkers(); } catch { /* Keep workers paused when recovery is incomplete. */ }
+      try {
+        const job = await this.readJob(marker.jobId);
+        const journal = await this.readJournal();
+        const retryableRelease = journal?.jobId === marker.jobId && journal.phase === 'RELEASED';
+        await this.writeJob({
+          ...job,
+          status: retryableRelease ? 'AWAITING_OWNER_SIGNOFF' : 'QUARANTINED',
+          failureCode: retryableRelease ? 'SYSTEM_BACKUP_RELEASE_RETRY_REQUIRED' : 'SYSTEM_BACKUP_RESTORE_INTERRUPTED',
+          updatedAt: new Date().toISOString(),
+        });
+      } catch { /* Keep the durable maintenance marker even if the job record is unavailable. */ }
       await this.maintenance.updatePhase('QUARANTINED').catch(() => undefined);
     }
   }
