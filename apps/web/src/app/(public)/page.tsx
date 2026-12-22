@@ -81,6 +81,33 @@ export default async function HomePage() {
 
       <PackagePathways />
 
+      {journeyMoments.length > 0 && (
+        <section aria-labelledby="journey-moments-heading" className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-sm font-medium text-forest">Momen Petualangan</p>
+                <h2 id="journey-moments-heading" className="mt-3 max-w-2xl font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl">
+                  Cerita dan pengalaman dari perjalanan bersama NUN.
+                </h2>
+              </div>
+              <Link href="/gallery" className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-forest">
+                Lihat semua dokumentasi <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {journeyMoments.map((photo, index) => (
+                <div key={photo.url + index} className={`relative overflow-hidden bg-surface-muted ${index === 0 ? 'col-span-2 aspect-[4/3] lg:col-span-2 lg:row-span-2 lg:aspect-auto' : 'aspect-square'}`}>
+                  <Image src={photo.url} alt={photo.altText ?? 'Momen perjalanan NUN ADVENTURE'} fill unoptimized
+                    sizes="(min-width:1024px) 20vw, (min-width:640px) 32vw, 50vw" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+
       <section id="about" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
         <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
           <div>
@@ -117,31 +144,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {journeyMoments.length > 0 && (
-        <section aria-labelledby="journey-moments-heading" className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
-          <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-sm font-medium text-forest">Momen Petualangan</p>
-                <h2 id="journey-moments-heading" className="mt-3 max-w-2xl font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl">
-                  Cerita dan pengalaman dari perjalanan bersama NUN.
-                </h2>
-              </div>
-              <Link href="/gallery" className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-forest">
-                Lihat semua dokumentasi <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {journeyMoments.map((photo, index) => (
-                <div key={photo.url + index} className={`relative overflow-hidden bg-surface-muted ${index === 0 ? 'col-span-2 aspect-[4/3] lg:col-span-2 lg:row-span-2 lg:aspect-auto' : 'aspect-square'}`}>
-                  <Image src={photo.url} alt={photo.altText ?? 'Momen perjalanan NUN ADVENTURE'} fill unoptimized
-                    sizes="(min-width:1024px) 20vw, (min-width:640px) 32vw, 50vw" className="object-cover" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
