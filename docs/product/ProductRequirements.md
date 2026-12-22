@@ -78,7 +78,7 @@ Setiap instalasi baru dimulai dengan tepat satu akun awal berperan Owner. Ini ad
 
 ## 4. Pengguna dan aktor
 
-Tabel berikut memetakan aktor dan area tanggung jawab produk, bukan katalog role keamanan aplikasi. Pada V1, role manusia yang aktif hanya `OWNER` dan `ADMIN`; seluruh akun staf selain Owner yang memerlukan akses aplikasi menggunakan role `ADMIN` dan menerima grant yang sama.
+Tabel berikut memetakan aktor dan area tanggung jawab produk, bukan katalog role keamanan aplikasi. Pada V1, role manusia yang aktif hanya `OWNER` dan `ADMIN`; setiap akun ADMIN memperoleh permission granular secara individual dari Owner (default-deny), sehingga dua akun Admin dapat memiliki hak berbeda.
 
 | Aktor | Tanggung jawab utama |
 | Pengunjung publik | Menjelajahi konten dan produk perjalanan serta mengirim pemesanan sebagai tamu |

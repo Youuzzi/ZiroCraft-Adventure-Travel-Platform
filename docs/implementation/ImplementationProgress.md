@@ -3173,3 +3173,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Assertion diperbarui agar memastikan OWNER mempertahankan review permission, ADMIN tidak menerima permission melalui role_permissions, dan tabel user_permission_grants tersedia.
 - Workflow CI ditambah langkah eksplisit untuk menjalankan user_permission_grants_behavior.sql sehingga perbedaan grant Admin A/Admin B, revoke, dan retensi histori diuji di PostgreSQL 18.7.
 - Hasil koreksi belum dianggap lulus sampai workflow pada exact commit berikutnya selesai.
+
+### 9.99 — Sinkronisasi ulang kontrak RBAC lintas dokumen induk
+
+- Pernyataan lama yang menyebut seluruh akun ADMIN menerima mapping permission seragam telah diperbaiki pada D1, D2, D5, D8, dan D10. D4 sekarang mendefinisikan user_permission_grants pada kamus data dan relasi FK; D3/D6/D7/D9 tetap memuat batas domain/arsitektur/frontend/runtime yang telah diselaraskan pada §9.96.
+- D8 mengganti matriks Owner/Admin role-wide dengan Owner baseline dan Admin default-deny per akun; permission Audit/Finance dan domain operasional mengikuti grant individual.
+- D10 mengganti role parity dan fixed role grants dengan acceptance per-user grant/revoke serta retensi histori.
+- Status CI untuk commit f1c332cf1f8c6bebded9361d150869d3a14ff16c belum tersedia saat pencatatan ini; CI sebelumnya pada 7ed5ae1 gagal di assertion lama dan koreksinya sudah di-commit.
+- Perubahan dokumentasi ini tidak mengubah keputusan lain; PR #177 tetap OPEN/DRAFT dan main tidak disentuh.

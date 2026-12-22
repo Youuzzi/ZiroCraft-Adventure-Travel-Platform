@@ -477,7 +477,8 @@ Tipe dan nullability seluruh kolom mengikuti tabel kamus data pada bagian sebelu
 | `roles` | — | PK; UNIQUE `code` |
 | `permissions` | — | PK; UNIQUE `code` |
 | `user_roles` | `user_id → users`, `role_id → roles`, `assigned_by_user_id → users` nullable | PK (`user_id`, `role_id`); FK RESTRICT; current-state grant only; grant/revoke transaction wajib AuditEvent; role revoke menghapus active relation, bukan histori audit |
-| `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`); katalog deployment-managed, tidak dapat diubah melalui Admin API; changes melalui versioned seed/migration |
+| `role_permissions` | `role_id → roles`, `permission_id → permissions` | PK (`role_id`, `permission_id`); katalog deployment-managed; baseline permission hanya untuk OWNER; ADMIN tidak memiliki role-wide grants | 
+| `user_permission_grants` | `user_id → users`, `permission_id → permissions`, `granted_by_user_id → users`, `revoked_by_user_id → users` nullable | UUID PK; unique active (`user_id`, `permission_id`); reason wajib; hanya Owner dapat grant/revoke; revoke mempertahankan histori; trigger menolak DELETE dan update selain revoke oleh Owner |
 | `sessions` | `user_id → users` | UNIQUE `token_hash`; CHECK `expires_at > created_at`; index `(user_id, expires_at)` |
 | `mfa_credentials` | `user_id → users` | CHECK type IN ('TOTP'); secret_ciphertext wajib dienkripsi pada application layer dan tidak pernah disimpan plaintext; index (user_id, revoked_at) |
 | `recovery_codes` | `user_id → users` | UNIQUE (`user_id`, `code_hash`); index untuk kode belum digunakan; `revoked_at` menandai rotation |

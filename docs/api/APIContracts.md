@@ -220,11 +220,16 @@ Login response (session token hanya berada di Set-Cookie; `csrfToken` adalah tok
 
 #### Endpoint siklus hidup Identity
 
-Role catalog V1 hanya memuat dua role aplikasi manusia: `OWNER` dan `ADMIN`. `OWNER` hanya berasal dari first-owner pemasangan bootstrap; role yang dapat di-grant/revoke melalui Admin API pada V1 hanya `ADMIN`. Role/permission catalog dan mapping tetap dikelola melalui versioned ZiroCraft seed/migration; tidak ada endpoint untuk membuat role atau mengubah mapping. Semua akun `ADMIN` menggunakan effective permission mapping yang sama.
+Role catalog V1 hanya memuat dua role manusia: `OWNER` dan `ADMIN`. OWNER hanya berasal dari first-owner bootstrap; ADMIN diberikan Owner kepada staf. Katalog Permission tetap deployment-managed, tetapi permission operasional ADMIN diberikan/dicabut per akun melalui user_permission_grants oleh Owner. ADMIN default-deny tanpa grant; tidak ada endpoint untuk membuat role atau mengubah role_permissions. Effective permission Admin A dan Admin B dapat berbeda.
 
 | Metode & path | Otorisasi | Permintaan | Respons/perilaku |
 |---|---|---|---|
 | GET `/api/v1/admin/roles` | Sesi penuh + `identity.role.read` | — | Katalog role dan definisi kode permission efektif; tanpa filter permintaan |
+| GET `/api/v1/admin/permissions` | Sesi penuh + `identity.permission.read` | — | Katalog permission yang dapat didelegasikan Owner |
+| GET `/api/v1/admin/users/{userId}/permissions` | Sesi penuh + `identity.permission.read` | UUID userId | Assignment permission aktif per akun ADMIN |
+| POST `/api/v1/admin/users/{userId}/permissions/{permissionCode}/grant` | `identity.permission.manage` + step-up TOTP terbaru 300 detik + CSRF | reason (8–240 chars), Idempotency-Key | Beri permission individual kepada akun ADMIN; OWNER only; audit + idempotent |
+| POST `/api/v1/admin/users/{userId}/permissions/{permissionCode}/revoke` | `identity.permission.manage` + step-up TOTP terbaru 300 detik + CSRF | reason (8–240 chars), Idempotency-Key | Cabut grant individual tanpa menghapus histori; OWNER only; audit + idempotent |
+
 | GET `/api/v1/admin/users/{userId}/roles` | Sesi penuh + `identity.role.read` | UUID `userId` | Penetapan role saat ini dan status pengguna yang aman untuk ditampilkan |
 | POST `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Berikan role yang dapat didelegasikan; V1 hanya `ADMIN`; respons `userId`, `roleCode`, `granted`; audit and idempotent |
 | POST `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Cabut penetapan saat ini; respons `userId`, `roleCode`, `revoked`; audit and idempotent |
@@ -245,9 +250,9 @@ Role catalog V1 hanya memuat dua role aplikasi manusia: `OWNER` dan `ADMIN`. `OW
 - `SessionAuthGuard` memverifikasi cookie terhadap session hash, masa berlaku, pencabutan, dan status user.
 - `RequirePermissions(...)` mendeklarasikan permission code pada controller/handler.
 - `PermissionsGuard` mewajibkan seluruh permission yang diminta tersedia pada kumpulan permission efektif user.
-- Effective permissions dihitung dari `user_roles → role_permissions → permissions`; nama role tidak di-hardcode pada domain service.
+- Effective permissions OWNER dihitung dari role OWNER → role_permissions; effective permissions ADMIN dihitung dari active user_permission_grants per User → permissions. Role ADMIN tidak membawa mapping permission operasional global.
 - Permission guard harus dipasang bersama session guard pada setiap endpoint admin yang dilindungi.
-- Role grant/revoke hanya mengubah current assignment `user_roles`; katalog role dan `role_permissions` dikelola melalui pemasangan. Grant wajib melewati delegation ceiling, self-target denial, fresh step-up, reason, idempotency, dan AuditEvent.
+- Role grant/revoke hanya mengubah assignment `user_roles` untuk penetapan role ADMIN. Permission grant/revoke mengelola `user_permission_grants` secara individual, hanya oleh OWNER, dengan reason, fresh step-up, CSRF, Idempotency-Key, dan AuditEvent. Revoke permission menandai grant sebagai revoked dan mempertahankan histori; katalog permission dan role_permissions tetap deployment-managed.
 - Revoke harus menghilangkan effective permission pada request berikutnya; permission dihitung dari assignment database pada request terautentikasi, bukan dari cache role yang dapat stale. Katalog role dan mapping permission tetap pemasangan-managed.
 - Katalog role dan assignment dibaca menggunakan `identity.role.read`. Grant/revoke role `ADMIN` menggunakan `identity.role.manage`, fresh TOTP step-up 300 detik, delegation ceiling, self-target denial, Idempotency-Key, dan AuditEvent sesuai Spesifikasi Keamanan §11.1.
 - Tidak ada akses berdasarkan penyembunyian tombol/frontend; semua keputusan dilakukan backend.

@@ -127,7 +127,7 @@ Finance adalah modul di dalam satu Admin Dashboard, bukan aplikasi atau subdomai
 
 ## 10. Pengguna dan keamanan
 
-Setiap instalasi memiliki satu Owner nyata yang di-bootstrap melalui provisioning aman. Role aplikasi manusia V1 hanya `OWNER` dan `ADMIN`; Owner mengundang staf dan memberikan role `ADMIN`, sedangkan Finance, Content Editor, dan Operations adalah area tanggung jawab, bukan role keamanan aktif V1. Semua akun `ADMIN` memakai mapping permission yang sama. Tidak ada akun pelanggan, portal peserta, atau login publik V1. Seluruh kontrol autentikasi, MFA, session, CSRF, authorization, audit, dan pencabutan sesi mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md).
+Setiap instalasi memiliki satu Owner nyata yang di-bootstrap melalui provisioning aman. Role aplikasi manusia V1 hanya `OWNER` dan `ADMIN`; Owner mengundang staf, memberikan role `ADMIN`, lalu menetapkan permission granular per akun Admin. ADMIN default-deny sampai Owner memberi grant; Admin A dan Admin B dapat memiliki hak berbeda. Finance, Content Editor, dan Operations adalah area tanggung jawab, bukan role keamanan aktif V1. Tidak ada akun pelanggan, portal peserta, atau login publik V1. Seluruh kontrol autentikasi, MFA, session, CSRF, authorization, audit, dan pencabutan sesi mengikuti [Spesifikasi Keamanan](../security/SecuritySpecification.md).
 
 ## 11. Batas sumber kebenaran dan skenario pengecualian
 
