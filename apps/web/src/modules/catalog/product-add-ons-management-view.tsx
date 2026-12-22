@@ -14,14 +14,14 @@ type ProductAddOn = {
   baseAmount: string; currency: string; addOnIsActive: boolean;
   isAvailable: boolean; minQuantity: number; maxQuantity: number | null;
 };
-type Form = { code: string; name: string; description: string; pricingUnit: AddOn['pricingUnit']; baseAmount: string; currency: string };
+type Form = { code: string; name: string; description: string; pricingUnit: AddOn['pricingUnit']; baseAmount: string; currency: string; isActive: boolean };
 const units: Array<{ value: AddOn['pricingUnit']; label: string }> = [
   { value: 'PER_PARTICIPANT', label: 'Per peserta' }, { value: 'PER_BOOKING', label: 'Per Booking' },
   { value: 'PER_UNIT', label: 'Per unit' }, { value: 'PER_GUIDE', label: 'Per guide' },
 ];
 const inputClass = 'min-h-10 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus';
 const labelClass = 'grid gap-1.5 text-xs font-medium text-ink-secondary';
-const blank = (): Form => ({ code: '', name: '', description: '', pricingUnit: 'PER_PARTICIPANT', baseAmount: '', currency: 'IDR' });
+const blank = (): Form => ({ code: '', name: '', description: '', pricingUnit: 'PER_PARTICIPANT', baseAmount: '', currency: 'IDR', isActive: true });
 function errorText(error: unknown) {
   if (error instanceof ApiError && error.code === 'REVISION_CONFLICT') return 'Add-on berubah di tempat lain. Muat ulang sebelum menyimpan.';
   if (error instanceof ApiError) return 'Permintaan gagal (' + error.code + ').';
@@ -57,7 +57,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
 
   function edit(item: AddOn) {
     setEditingId(item.id); setCreating(false);
-    setForm({ code: item.code, name: item.name, description: item.description ?? '', pricingUnit: item.pricingUnit, baseAmount: item.baseAmount, currency: item.currency });
+    setForm({ code: item.code, name: item.name, description: item.description ?? '', pricingUnit: item.pricingUnit, baseAmount: item.baseAmount, currency: item.currency, isActive: item.isActive });
   }
 
   async function saveMaster(event: FormEvent<HTMLFormElement>) {
@@ -69,7 +69,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
         const result = await apiRequest<{ data: AddOn }>('/admin/pricing/add-ons/' + editingId, {
           method: 'PUT', body: JSON.stringify({ expectedUpdatedAt: current.updatedAt, name: form.name.trim(),
             description: form.description.trim() || null, pricingUnit: form.pricingUnit,
-            baseAmount: form.baseAmount.trim(), currency: form.currency.trim().toUpperCase(), isActive: current.isActive }),
+            baseAmount: form.baseAmount.trim(), currency: form.currency.trim().toUpperCase(), isActive: form.isActive }),
         });
         setCatalog(items => items.map(item => item.id === editingId ? result.data : item));
       } else {
@@ -130,6 +130,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
           <label className={labelClass}>Harga dasar<input className={inputClass} required inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={form.baseAmount} onChange={e=>setForm(v=>({...v,baseAmount:e.target.value}))}/></label>
           <label className={labelClass}>Mata uang<input className={inputClass} required minLength={3} maxLength={3} value={form.currency} onChange={e=>setForm(v=>({...v,currency:e.target.value.toUpperCase()}))}/></label>
         </div>
+        {editingId ? <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={form.isActive} onChange={e => setForm(v => ({...v,isActive:e.target.checked}))}/>Master Add-on aktif</label> : null}
         <label className={labelClass}>Deskripsi<textarea className={inputClass} rows={2} value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))}/></label>
         <div className="flex gap-2"><button type="submit" disabled={saving} className="min-h-9 bg-forest px-3 text-xs font-semibold text-white"><Save size={13} className="mr-1 inline"/>{saving?'Menyimpan…':'Simpan Add-on'}</button><button type="button" onClick={()=>{setCreating(false);setEditingId('');}} className="min-h-9 border border-slate-300 px-3 text-xs">Batal</button></div>
       </form> : null}
@@ -139,7 +140,11 @@ export function ProductAddOnsManagementView({ productId, canRead, canManage }: {
           return <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">{item.baseAmount} {item.currency} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
             <div className="flex items-center gap-3">
-              {canManage ? <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label> : <span className="text-xs">{mapping?.isAvailable?'Tersedia':'Tidak tersedia'}</span>}
+              {canManage ? <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label>
+                <label className="grid gap-1 text-[11px] text-ink-muted">Min. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !mapping?.isAvailable} value={mapping?.minQuantity ?? 0} onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,minQuantity:Number(e.target.value)}:m))}/></label>
+                <label className="grid gap-1 text-[11px] text-ink-muted">Max. quantity<input className="w-20 border border-slate-300 px-2 py-1 text-xs" type="number" min="0" disabled={saving || !mapping?.isAvailable} value={mapping?.maxQuantity ?? ''} placeholder="∞" onChange={e=>setMappings(current=>current.map(m=>m.addOnId===item.id?{...m,maxQuantity:e.target.value===''?null:Number(e.target.value)}:m))}/></label>
+              </div> : <span className="text-xs">{mapping?.isAvailable?'Tersedia':'Tidak tersedia'}</span>}
               {canManage ? <button type="button" onClick={()=>edit(item)} className="text-xs font-semibold text-forest underline">Ubah master</button> : null}
             </div>
           </div>;
