@@ -40,6 +40,7 @@ export function PackageCatalogInteractive({
       }
     }
     const refresh = () => void refreshCatalog();
+    void refreshCatalog();
     window.addEventListener(getMockPackageChangeEvent(), refresh);
     window.addEventListener('storage', refresh);
     return () => {
