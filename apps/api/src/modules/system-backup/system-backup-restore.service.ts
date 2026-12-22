@@ -450,7 +450,6 @@ export class SystemBackupRestoreService implements OnModuleInit {
     }
     await this.assertRestoredOwner(job.actorUserId);
     await this.recordAudit({ ...job, checklist }, 'SYSTEM_BACKUP_RESTORE_OWNER_SIGNED_OFF', 'SUCCESS');
-    await this.writeJob({ ...job, status: 'RUNNING', checklist, updatedAt: new Date().toISOString() });
     try {
       await this.writeJob({ ...job, status: 'RUNNING', checklist, updatedAt: new Date().toISOString() });
       await this.maintenance.updatePhase('RESUMING');
@@ -466,7 +465,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     } catch (error) {
       try { await this.workloads.pauseWorkers(); } catch { /* Keep quarantine closed. */ }
       try { await this.maintenance.updatePhase('QUARANTINED'); } catch { /* Existing marker blocks traffic. */ }
-      const journal = await this.readJournal().catch(() => null);
+      const journal = await this.readJournal(id).catch(() => null);
       const retryableSignoff = journal?.jobId === id && journal.phase === 'RELEASED';
       const quarantined: RestoreJob = {
         ...job, status: retryableSignoff ? 'AWAITING_OWNER_SIGNOFF' : 'QUARANTINED',
@@ -482,6 +481,7 @@ export class SystemBackupRestoreService implements OnModuleInit {
     this.verifyToken(job, token);
     const reason = reasonRaw.trim();
     if (reason.length < 8 || reason.length > 240) throw new BadRequestException({ code: 'SYSTEM_BACKUP_REASON_INVALID' });
+    if (job.status !== 'AWAITING_OWNER_SIGNOFF' && job.status !== 'QUARANTINED') throw new ConflictException({ code: 'SYSTEM_BACKUP_RESTORE_NOT_ROLLBACKABLE' });
     if (!job.backupId || confirmationText !== 'ROLLBACK ' + job.backupId) throw new BadRequestException({ code: 'SYSTEM_BACKUP_CONFIRMATION_MISMATCH' });
     const journalBeforeRollback = await this.readJournal(id);
     if (journalBeforeRollback?.jobId === id && journalBeforeRollback.phase === 'RELEASED') {
@@ -492,11 +492,15 @@ export class SystemBackupRestoreService implements OnModuleInit {
     try {
       await this.workloads.pauseWorkers();
       await this.workloads.disconnectDatabase();
-      const journal = await this.readJournal();
-      if (journal?.jobId !== id || journal.phase !== 'ROLLED_BACK') await this.runRuntime(() => recoverRestore(id), true);
+      const journal = await this.readJournal(id);
+      if (journal && journal.phase !== 'ROLLED_BACK') await this.runRuntime(() => recoverRestore(id), true);
       await this.workloads.reconnectDatabase();
-      const rolledBack: RestoreJob = { ...job, reason, status: 'ROLLED_BACK', updatedAt: new Date().toISOString(), recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined };
-      await this.recordAudit(rolledBack, 'SYSTEM_BACKUP_RESTORE_ROLLED_BACK', 'SUCCESS');
+      const rolledBack: RestoreJob = {
+        ...job, reason, status: journal ? 'ROLLED_BACK' : 'FAILED',
+        failureCode: journal ? undefined : 'SYSTEM_BACKUP_RESTORE_ABORTED_BEFORE_SWAP',
+        updatedAt: new Date().toISOString(), recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined,
+      };
+      await this.recordAudit(rolledBack, journal ? 'SYSTEM_BACKUP_RESTORE_ROLLED_BACK' : 'SYSTEM_BACKUP_RESTORE_ABORTED', 'SUCCESS');
       await this.writeJob(rolledBack);
       await this.maintenance.updatePhase('RESUMING');
       await this.workloads.resumeWorkers();
