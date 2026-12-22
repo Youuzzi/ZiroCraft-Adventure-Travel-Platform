@@ -2999,3 +2999,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - CI #4309 gagal di lint karena literal SQL pada integration test menggunakan escape apostrof ganda (`\\'`) di dalam string TypeScript, sehingga parser menganggap string berakhir sebelum waktunya.
 - Escape diperbaiki menjadi satu backslash (`\'`) pada literal SQL fixture dan query assertion. Ini hanya koreksi sintaks test; service/runtime tidak berubah.
 - Exact-head CI berikutnya wajib menjalankan ulang lint, typecheck, dan PostgreSQL concurrency/rollback acceptance.
+
+
+### 9.83 — Acceptance PostgreSQL PaymentObligation dan Outbox
+
+- CI #4310 SUCCESS pada exact SHA 7775034d712ce3ee76843b79ba9db0095e242515; seluruh 52 langkah lulus setelah koreksi escape SQL §9.82.
+- Menambahkan PostgreSQL integration lintas command ports: DP 50% menyimpan satu PaymentObligation UNPAID dan event Outbox PENDING dalam transaksi yang sama; FULL menyimpan deposit/balance deadline NULL; unique Booking obligation dan Outbox deduplication key ditegakkan; kegagalan transaksi membatalkan kedua insert.
+- Test tidak mengaktifkan provider, worker, atau Booking endpoint. Command ports tetap menerima transaction executor dan tidak membuka transaksi sendiri.
+- Exact-head CI berikutnya memvalidasi integration test pada PostgreSQL 18.7.
