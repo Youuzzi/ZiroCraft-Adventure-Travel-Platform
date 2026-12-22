@@ -21,3 +21,12 @@
 - CI #4352 (run ID `51063404247`) pada exact commit `820e56a524cf300bd175841bda89beaa35b7a537` gagal pada `Lint all Rush projects`; ESLint melaporkan variabel `index` tidak digunakan pada daftar metadata asosiasi Gallery di `cms-landing-page-editor.tsx`.
 - Variabel tidak terpakai dihapus. Input `sortOrder` juga dinormalisasi menjadi integer non-negatif di browser agar sesuai dengan DTO backend (`IsInt`, `Min(0)`); validasi backend tetap otoritatif.
 - Perbaikan dan exact-head CI berikutnya masih wajib.
+
+
+### 9.130 — Workspace source Gallery Admin
+
+- Pemeriksaan kontrak D1–D10 pada `main` menegaskan GalleryAlbum/GalleryItem adalah source/editing records tanpa publication owner mandiri; galeri publik hanya boleh dirender dari Page/SiteConfiguration/TravelProduct snapshot yang telah diterbitkan.
+- Ditambahkan workspace Admin `/dashboard/gallery` dengan permission `cms.gallery.read`; create album memakai `POST /admin/cms/galleries` dan penggantian item/urutan/caption memakai `PUT /admin/cms/galleries/{albumId}/items`, keduanya dengan Idempotency-Key. Media yang dapat dipilih dibatasi pada aset CMS CLEAN dari Media Library; backend tetap memvalidasi purpose, scan, dan deletion latch.
+- UI secara eksplisit menyatakan album sumber tidak otomatis tampil publik. Publikasi tetap melalui asosiasi media pada revisi Page dan lifecycle Draft → validasi → Publish; halaman `/gallery` membaca hanya media GALLERY_IMAGE yang diproyeksikan oleh published HOME Page.
+- Tidak ada endpoint publik baru, tidak ada publikasi mandiri GalleryAlbum, dan tidak ada perubahan D1–D10.
+- CI exact-head untuk workspace Gallery masih wajib.
