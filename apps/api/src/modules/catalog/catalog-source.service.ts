@@ -8,7 +8,7 @@ import type { CreateDestinationDto, CreateExperienceCategoryDto, SetDestinationC
 
 type CatalogRow = {
   id: string; slug: string; name: string; description: string | null;
-  region?: string | null; status: string; created_at: string; updated_at: string;
+  region?: string | null; status: string; created_at: string; updated_at: string; cover_media_asset_id?: string | null;
 };
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 
@@ -24,9 +24,9 @@ export class CatalogSourceService {
     const { page, pageSize } = this.pagination(query.page, query.pageSize);
     const status = this.statusFilter(query.status);
     const search = this.searchFilter(query.search);
-    const where = "($1::text IS NULL OR status=$1) AND ($2::text IS NULL OR slug ILIKE '%' || $2 || '%' OR name ILIKE '%' || $2 || '%' OR COALESCE(region,'') ILIKE '%' || $2 || '%')";
+    const where = "($1::text IS NULL OR d.status=$1) AND ($2::text IS NULL OR d.slug ILIKE '%' || $2 || '%' OR d.name ILIKE '%' || $2 || '%' OR COALESCE(d.region,'') ILIKE '%' || $2 || '%')";
     const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
-    const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations WHERE ${where}`, status, search);
+    const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations d WHERE ${where}`, status, search);
     return { items: rows.map(row => this.destinationProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
   }
 
@@ -185,7 +185,7 @@ export class CatalogSourceService {
     });
   }
 
-  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }; }
+  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, coverMediaAssetId: row.cover_media_asset_id ?? null, createdAt: row.created_at, updatedAt: row.updated_at }; }
   private categoryProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }; }
 
   private pagination(rawPage?: string, rawSize?: string) {

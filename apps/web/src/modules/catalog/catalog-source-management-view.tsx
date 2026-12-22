@@ -24,7 +24,7 @@ type ListResponse = {
   meta: { page: number; pageSize: number; totalItems: number; totalPages: number; requestId: string };
 };
 
-type FormState = {
+type CatalogMedia = { mediaAssetId: string; originalFilename: string; visibility: 'PRIVATE' | 'PUBLIC'; scanStatus: string; publicDeliveryBlocked: boolean; deleted: boolean };\ntype CatalogMediaPage = { items: CatalogMedia[]; page: number; pageSize: number; total: number };\n\ntype FormState = {
   id?: string;
   slug: string;
   name: string;
@@ -74,7 +74,7 @@ export function CatalogSourceManagementView() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [requestError, setRequestError] = useState('');
-  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);
+  const [pendingCreate, setPendingCreate] = useState<{ fingerprint: string; key: string } | null>(null);\n  const [coverTarget, setCoverTarget] = useState<CatalogSource | null>(null);\n  const [coverMedia, setCoverMedia] = useState<CatalogMedia[]>([]);\n  const [selectedCoverId, setSelectedCoverId] = useState('');\n  const [coverLoading, setCoverLoading] = useState(false);
 
   const resourceLabel = kind === 'destinations' ? 'destinasi' : 'kategori pengalaman';
 
@@ -172,6 +172,47 @@ export function CatalogSourceManagementView() {
     } finally {
       setSaving(false);
     }
+  }
+
+
+  async function openCoverManager(record: CatalogSource) {
+    setCoverTarget(record);
+    setSelectedCoverId(record.coverMediaAssetId ?? '');
+    setCoverLoading(true);
+    try {
+      const result = await apiRequest<CatalogMediaPage>('/admin/catalog/media?page=1&pageSize=100&scanStatus=CLEAN&visibility=PUBLIC');
+      setCoverMedia(result.items.filter(item => !item.deleted && !item.publicDeliveryBlocked && item.scanStatus === 'CLEAN' && item.visibility === 'PUBLIC'));
+    } catch (error) {
+      setNotice(errorMessage(error));
+      setCoverMedia([]);
+    } finally { setCoverLoading(false); }
+  }
+
+  async function saveCover() {
+    if (!coverTarget || !selectedCoverId) return;
+    setSaving(true); setNotice('');
+    try {
+      await apiRequest('/admin/catalog/destinations/' + encodeURIComponent(coverTarget.id) + '/cover', {
+        method: 'PUT',
+        body: JSON.stringify({ expectedUpdatedAt: coverTarget.updatedAt, mediaAssetId: selectedCoverId, altText: coverTarget.name }),
+      });
+      setNotice('Foto cover destinasi berhasil diperbarui.');
+      setCoverTarget(null);
+      await load();
+    } catch (error) { setNotice(errorMessage(error)); }
+    finally { setSaving(false); }
+  }
+
+  async function removeCover() {
+    if (!coverTarget || !coverTarget.coverMediaAssetId) return;
+    setSaving(true); setNotice('');
+    try {
+      await apiRequest('/admin/catalog/destinations/' + encodeURIComponent(coverTarget.id) + '/cover?expectedUpdatedAt=' + encodeURIComponent(coverTarget.updatedAt), { method: 'DELETE' });
+      setNotice('Foto cover destinasi dilepas. Media tetap tersimpan di Library.');
+      setCoverTarget(null);
+      await load();
+    } catch (error) { setNotice(errorMessage(error)); }
+    finally { setSaving(false); }
   }
 
   async function changeStatus(record: CatalogSource, nextStatus: SourceStatus) {
@@ -309,11 +350,30 @@ export function CatalogSourceManagementView() {
                   <p className="mt-2 text-xs text-slate-500">Status: {record.status}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {kind === 'destinations' ? <Button type="button" size="sm" variant="secondary" onClick={() => void openCoverManager(record)}>{record.coverMediaAssetId ? 'Ganti cover' : 'Atur cover'}</Button> : null}
                   <Button type="button" size="sm" variant="secondary" onClick={() => beginEdit(record)}>Ubah</Button>
                   {record.status !== 'ACTIVE' ? <Button type="button" size="sm" variant="secondary" onClick={() => void changeStatus(record, 'ACTIVE')}>Aktifkan</Button> : null}
                   {record.status === 'ACTIVE' ? <Button type="button" size="sm" variant="secondary" onClick={() => void changeStatus(record, 'INACTIVE')}>Nonaktifkan</Button> : null}
                   {record.status !== 'ARCHIVED' ? <Button type="button" size="sm" variant="ghost" onClick={() => void changeStatus(record, 'ARCHIVED')}>Arsipkan</Button> : null}
                 </div>
+                {kind === 'destinations' && coverTarget?.id === record.id ? (
+                  <div className="mt-3 grid gap-3 border-t border-slate-200 pt-3 sm:col-span-2">
+                    <p className="text-sm font-semibold text-ink">Cover Destination: {record.name}</p>
+                    {coverLoading ? <p className="text-sm text-slate-500">Memuat media publik…</p> : coverMedia.length === 0 ? (
+                      <p className="text-sm text-slate-600">Belum ada media katalog PUBLIC+CLEAN yang siap digunakan. Unggah dan setujui gambar melalui alur Media Catalog terlebih dahulu.</p>
+                    ) : (
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <select className={fieldClass} value={selectedCoverId} onChange={event => setSelectedCoverId(event.target.value)}>
+                          <option value="">Pilih media cover…</option>
+                          {coverMedia.map(item => <option key={item.mediaAssetId} value={item.mediaAssetId}>{item.originalFilename}</option>)}
+                        </select>
+                        <Button type="button" size="sm" disabled={!selectedCoverId || saving} onClick={() => void saveCover()}>Simpan cover</Button>
+                      </div>
+                    )}
+                    {record.coverMediaAssetId ? <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => void removeCover()}>Lepas cover</Button> : null}
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setCoverTarget(null)}>Tutup</Button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
