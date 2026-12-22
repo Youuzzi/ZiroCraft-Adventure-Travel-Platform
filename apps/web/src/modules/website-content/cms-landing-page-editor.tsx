@@ -92,6 +92,47 @@ export function CmsLandingPageEditor() {
     }
   }, []);
 
+  async function createGalleryPage() {
+    if (pages.some(item => item.slug === 'gallery')) {
+      setSlug('gallery');
+      return;
+    }
+    setSaving(true); setMessage('');
+    try {
+      await apiRequest<Envelope<{ pageId: string }>>('/admin/cms/pages', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({
+          slug: 'gallery',
+          templateKey: 'HOME',
+          contentSnapshot: {
+            schemaVersion: 1,
+            templateVersion: 1,
+            mediaSlots: {},
+            content: {
+              hero: {
+                title: 'Ada banyak cara untuk dekat dengan alam.',
+                subtitle: 'Jurnal visual',
+                body: 'Lanskap, perjalanan, dan persiapan kecil yang membuat pengalaman di alam terasa berarti. Jelajahi inspirasi visual untuk merencanakan perjalanan berikutnya.',
+              },
+              story: {
+                heading: 'Lanskap, langkah, dan jeda.',
+                body: 'Kumpulan foto perjalanan NUN ADVENTURE yang dipilih dan diterbitkan melalui revisi CMS. Setiap foto membawa cerita tentang alam, perjalanan, dan persiapan.',
+              },
+            },
+          },
+        }),
+      });
+      await loadPages();
+      setSlug('gallery');
+      setMessage('Page Gallery dibuat sebagai draft. Hubungkan album/foto, simpan, preview, lalu publikasikan secara eksplisit.');
+    } catch (error) {
+      setMessage(errorText(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const loadPage = useCallback(async (selectedSlug: string) => {
     const summary = pages.find(item => item.slug === selectedSlug);
     if (!summary) { setPage(null); return; }
@@ -147,8 +188,8 @@ export function CmsLandingPageEditor() {
     });
     setPreviewedRevisionId(null); setPagePreview(null);
     setMessage(imported.length
-      ? imported.length + ' foto dari album sumber disalin ke draft HOME. Lengkapi alt text, lalu simpan dan validasi draft.'
-      : 'Album sumber kosong; asosiasi galeri pada draft HOME dikosongkan.');
+      ? imported.length + ' foto dari album sumber disalin ke draft /{slug}. Lengkapi alt text, lalu simpan dan validasi draft.'
+      : 'Album sumber kosong; asosiasi galeri pada draft /{slug} dikosongkan.');
   }
 
   function toggleGalleryAsset(assetId: string, checked: boolean) {
@@ -278,11 +319,12 @@ export function CmsLandingPageEditor() {
     <section className="max-w-4xl space-y-6">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">Konten publik</p>
-        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Beranda, Tentang & Kontak</h1>
+        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Beranda, Gallery, Tentang & Kontak</h1>
         <p className="mt-2 text-sm leading-6 text-ink-secondary">Kelola konten halaman melalui revisi CMS. Simpan sebagai draft, jalankan validasi, lalu publikasikan secara eksplisit.</p>
       </header>
+      {!pages.some(item => item.slug === 'gallery') ? <Button type="button" variant="secondary" disabled={saving} onClick={() => void createGalleryPage()}>Buat Page Gallery</Button> : null}
       {message ? <p role="status" aria-live="polite" className="border-l-2 border-accent bg-amber-50 px-4 py-3 text-sm text-amber-950">{message}</p> : null}
-      {pages.length === 0 ? <p className="border border-slate-200 bg-white p-5 text-sm text-slate-600">Halaman HOME, ABOUT, dan CONTACT belum tersedia. Jalankan provisioning CMS terlebih dahulu.</p> : <>
+      {pages.length === 0 ? <p className="border border-slate-200 bg-white p-5 text-sm text-slate-600">Halaman CMS belum tersedia. Buat Page Gallery atau jalankan provisioning CMS terlebih dahulu.</p> : <>
         <label className={label}>Pilih halaman
           <select className={field} value={slug} onChange={event => setSlug(event.target.value)}>
             {pages.map(item => <option key={item.id} value={item.slug}>{item.templateKey} · /{item.slug}</option>)}
@@ -312,7 +354,7 @@ export function CmsLandingPageEditor() {
             {page.templateKey === 'CONTACT' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4"><legend className="px-1 text-sm font-semibold text-slate-900">Media halaman</legend>{mediaSlotField('sectionImage', 'Gambar halaman kontak')}</fieldset> : null}
             {page.templateKey === 'HOME' ? <fieldset className="grid gap-4 border border-slate-200 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">Galeri publik</legend>
-              <p className="text-xs leading-5 text-slate-500">Pilih beberapa aset CLEAN atau salin item dari album sumber. Urutan, alt text, dan caption tersimpan pada revisi halaman HOME. Aset privat tetap tidak tampil publik; publikasi mengikuti pemeriksaan backend dan persetujuan public delivery.</p>
+              <p className="text-xs leading-5 text-slate-500">Pilih beberapa aset CLEAN atau salin item dari album sumber. Urutan, alt text, dan caption tersimpan pada revisi halaman /{slug}. Aset privat tetap tidak tampil publik; publikasi mengikuti pemeriksaan backend dan persetujuan public delivery.</p>
               {galleryAlbums.length ? <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <label className={label + ' flex-1'}>Album sumber
                   <select className={field} value={selectedGalleryAlbumId} onChange={event => setSelectedGalleryAlbumId(event.target.value)}>

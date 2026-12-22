@@ -77,6 +77,21 @@ const starterPages: StarterPage[] = [
     },
   },
   {
+    slug: 'gallery',
+    templateKey: 'HOME',
+    content: {
+      hero: {
+        title: 'Ada banyak cara untuk dekat dengan alam.',
+        subtitle: 'Jurnal visual',
+        body: 'Lanskap, perjalanan, dan persiapan kecil yang membuat pengalaman di alam terasa berarti. Jelajahi inspirasi visual untuk merencanakan perjalanan berikutnya.',
+      },
+      story: {
+        heading: 'Lanskap, langkah, dan jeda.',
+        body: 'Kumpulan foto perjalanan NUN ADVENTURE yang dipilih dan diterbitkan melalui revisi CMS. Setiap foto membawa cerita tentang alam, perjalanan, dan persiapan.',
+      },
+    },
+  },
+  {
     slug: 'about',
     templateKey: 'ABOUT',
     content: {

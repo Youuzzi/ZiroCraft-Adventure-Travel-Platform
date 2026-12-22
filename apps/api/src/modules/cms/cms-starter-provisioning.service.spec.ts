@@ -59,10 +59,10 @@ describe('CmsStarterProvisioningService', () => {
 
     expect(result).toMatchObject({
       provisioned: true,
-      pageSlugs: ['home', 'about', 'contact', 'team', 'faq', 'refund', 'terms', 'privacy'],
+      pageSlugs: ['home', 'gallery', 'about', 'contact', 'team', 'faq', 'refund', 'terms', 'privacy'],
       faqCount: 8,
     });
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(46);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(49);
     expect(audit.record).toHaveBeenCalledOnce();
     expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
