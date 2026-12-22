@@ -2,6 +2,12 @@ import { PackageCatalogInteractive } from '@/features/packages/package-catalog-i
 import { getPackageRepository } from '@/features/packages/package-provider';
 
 export async function PackageCatalog() {
-  const packages = await getPackageRepository().getAll();
-  return <PackageCatalogInteractive packages={packages} />;
+  let products = [];
+  let initialLoadError = false;
+  try {
+    products = await getPackageRepository().getAll();
+  } catch {
+    initialLoadError = true;
+  }
+  return <PackageCatalogInteractive products={products} initialLoadError={initialLoadError} />;
 }

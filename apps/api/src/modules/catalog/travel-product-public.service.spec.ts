@@ -16,7 +16,7 @@ describe('TravelProductPublicService', () => {
   it('lists only published revisions and derives display price from the frozen snapshot', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([{ total: 1n }]).mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
       revision_number: 3, content_snapshot: snapshot, published_at: new Date() }]);
-    await expect(service.list({})).resolves.toMatchObject({ items: [{ id: uuid, slug: 'gunung-a', title: 'Gunung A', startingPrice: '250000.00', currency: 'IDR' }], total: 1 });
+    await expect(service.list({})).resolves.toMatchObject({ items: [{ id: uuid, slug: 'gunung-a', title: 'Gunung A', destinations: [], experienceCategories: [], startingPrice: '250000.00', currency: 'IDR' }], total: 1 });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
   });
   it('compares high-value decimal prices without floating-point rounding', async () => {

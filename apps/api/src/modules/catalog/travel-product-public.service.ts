@@ -47,10 +47,12 @@ export class TravelProductPublicService {
       const snapshot = this.validatePublished(row.content_snapshot);
       const content = snapshot.content as Record<string, unknown>;
       const packages = Array.isArray(snapshot.packages) ? snapshot.packages as Array<Record<string, unknown>> : [];
+      const destinations = Array.isArray(snapshot.destinations) ? snapshot.destinations : [];
+      const experienceCategories = Array.isArray(snapshot.experienceCategories) ? snapshot.experienceCategories : [];
       const startingPrice = this.minimumAmount(packages.flatMap(pkg => Array.isArray(pkg.tiers) ? (pkg.tiers as Array<Record<string, unknown>>).map(t => t.unitAmount) : []));
       return { id: row.id, slug: row.slug, participationType: row.participation_type,
         revisionId: row.revision_id, revisionNumber: row.revision_number, title: content.title,
-        shortDescription: content.shortDescription ?? null,
+        shortDescription: content.shortDescription ?? null, destinations, experienceCategories,
         startingPrice, currency: packages[0]?.currency ?? null };
     });
     return { items, page, pageSize, total: Number(totalRows[0]?.total ?? 0n) };
