@@ -38,7 +38,7 @@ export async function getDashboardPreviewRows(section: string): Promise<Dashboar
     return (await getDestinationRepository().getAll()).map((destination) => ({
       id: destination.id,
       primary: destination.name,
-      secondary: `${destination.routeName} · ${destination.province}`,
+      secondary: destination.region ?? 'Wilayah belum diatur',
       status: 'SAMPLE',
     }));
   }
