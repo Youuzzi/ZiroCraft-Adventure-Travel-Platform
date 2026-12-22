@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { DashboardPreviewTable } from '@/features/dashboard/dashboard-preview-table';
 import { getDashboardPreviewRows } from '@/features/dashboard/dashboard-preview-data';
-import { HomepageContentEditor } from '@/features/website-content/homepage-content-editor';
+import { CmsLandingPageEditor } from '@/modules/website-content/cms-landing-page-editor';
 import { PackageManagementView } from '@/features/packages/package-management-view';
 import { DestinationManagementView } from '@/features/destinations/destination-management-view';
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
@@ -75,8 +75,8 @@ const sections = {
   },
   content: {
     title: 'Konten website',
-    description: 'Pengelolaan teks hero beranda.',
-    emptyMessage: 'Belum ada konten homepage.',
+    description: 'Pengelolaan halaman HOME, ABOUT, dan CONTACT melalui revisi CMS.',
+    emptyMessage: 'Halaman CMS belum tersedia.',
   },
   cms: {
     title: 'CMS Website',
@@ -106,7 +106,7 @@ export default async function DashboardSectionPage({
   const { section: sectionKey } = await params;
   if (!(sectionKey in sections)) notFound();
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
-  if (sectionKey === 'content') return <HomepageContentEditor />;
+  if (sectionKey === 'content') return <CmsLandingPageEditor />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;

@@ -3293,3 +3293,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Slice ini menambahkan pembaca typed untuk published page HOME/ABOUT/CONTACT. Halaman ABOUT mengambil hero dan story dari snapshot ABOUT; halaman CONTACT mengambil title dan intro dari snapshot CONTACT. Copy bundel tetap menjadi fallback ketika API tidak tersedia.
 - Batas: prinsip editorial ABOUT selain hero/story masih statis; form CONTACT masih memakai alur kanal komunikasi yang sudah ada; media slot CMS belum dirender; editor HOME/ABOUT/CONTACT belum tersedia; HOME selain hero masih statis. Belum merupakan CMS publik yang sepenuhnya dinamis.
 - Validasi: perubahan sumber disiapkan pada branch remediation; exact-head CI dan browser E2E belum diverifikasi saat pencatatan.
+
+
+## 9.122 — CMS editor untuk HOME/ABOUT/CONTACT
+
+- Menambahkan workspace editorial CMS untuk halaman HOME, ABOUT, dan CONTACT yang membaca daftar serta revisi dari API admin.
+- Form mengikuti template backend: HOME mengedit hero; ABOUT mengedit hero dan story; CONTACT mengedit title dan intro. Snapshot mempertahankan mediaSlots, SEO, serta konten template lain yang tidak diedit.
+- Alur UI mengikuti Draft → Preview → Publish: simpan membuat revisi draft, preview memanggil endpoint validasi backend, tombol publish baru aktif untuk revision ID yang sama setelah preview berhasil dan membutuhkan MFA step-up. Mengubah field membatalkan status preview lokal.
+- Dashboard `/dashboard/content` kini menggunakan editor CMS API, bukan editor penyimpanan browser mock.
+- Batas: pengelolaan media slot, highlights HOME/ABOUT, preview visual browser, dan E2E belum termasuk slice ini. Tidak mengklaim seluruh CMS website selesai.
+- Validasi: menunggu CI exact-head.
