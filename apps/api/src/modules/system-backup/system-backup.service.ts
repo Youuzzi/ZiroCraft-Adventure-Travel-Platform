@@ -91,6 +91,12 @@ export class SystemBackupService implements OnModuleInit {
     }
   }
 
+  private async hashFile(path: string): Promise<string> {
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+    return hash.digest('hex');
+  }
+
   private publicJob(job: BackupJob) {
     return {
       id: job.id, kind: job.kind, status: job.status, createdAt: job.createdAt,
@@ -284,16 +290,18 @@ export class SystemBackupService implements OnModuleInit {
       }));
       await this.maintenance.updatePhase('RESUMING');
       await this.workloads.resumeWorkers();
-      await this.maintenance.leave();
       const recovered: BackupJob = {
         ...job, status: verified ? 'SUCCEEDED' : 'FAILED', reason,
         failureCode: verified ? undefined : (job.failureCode ?? 'SYSTEM_BACKUP_RECOVERY_INCOMPLETE'),
         updatedAt: new Date().toISOString(),
       };
       await this.writeJob(recovered);
+      await this.maintenance.leave();
       return { data: this.publicJob(recovered) };
     } catch {
       try { await this.workloads.pauseWorkers(); } catch { /* Keep quarantine closed. */ }
+      const quarantined: BackupJob = { ...job, status: 'QUARANTINED', failureCode: 'SYSTEM_BACKUP_RECOVERY_REQUIRED', reason, updatedAt: new Date().toISOString() };
+      try { await this.writeJob(quarantined); } catch { /* Persistent marker remains. */ }
       try { await this.maintenance.updatePhase('QUARANTINED'); } catch { /* Persistent marker remains. */ }
       throw new ConflictException({ code: 'SYSTEM_BACKUP_RECOVERY_REQUIRED' });
     }
