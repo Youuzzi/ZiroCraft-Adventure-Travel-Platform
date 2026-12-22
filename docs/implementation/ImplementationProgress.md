@@ -3322,3 +3322,13 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 - Backend tetap memvalidasi asosiasi ke konten CMS, safe variants, status deletion, versi aset, permission, MFA, dan audit. UI tidak mengasumsikan persetujuan berhasil sebelum respons backend diterima.
 - Batas: asosiasi mediaSlots pada editor halaman dan preview visual masih belum tersedia; approval hanya dapat berhasil setelah aset terhubung ke owner CMS.
 - Validasi: menunggu CI exact-head.
+
+
+### 9.125 — Asosiasi media CMS pada revisi HOME/ABOUT/CONTACT
+
+- Editor halaman CMS kini membaca hingga 100 aset CMS berstatus CLEAN dan menyediakan pemilihan media untuk slot `heroImage` (HERO), `sectionImage` (SECTION_IMAGE), dan `ogImage` (OG_IMAGE) sesuai halaman.
+- Penyimpanan draft mengirim `mediaSlots` serta `mediaAssociations` ke endpoint revisi; asosiasi `GALLERY_IMAGE` dan role lain yang tidak dikelola UI dipertahankan dari revisi sumber. Pemilihan mencegah satu aset dipakai pada lebih dari satu role dalam revisi.
+- Aset CLEAN yang masih PRIVATE dapat dihubungkan ke draft. Publikasi tetap ditolak backend sampai seluruh media yang terasosiasi memenuhi public-delivery approval dan safe-variant gate; tidak ada bypass di frontend.
+- Tombol preview diperjelas menjadi validasi draft karena endpoint `/preview` hanya memvalidasi revisi dan tidak menghasilkan visual/browser preview. Perubahan konten maupun media membatalkan status validasi lokal.
+- Batas: daftar pemilih saat ini menampilkan maksimal 100 aset CLEAN terbaru; tidak ada preview gambar privat, multi-item Gallery editor, atau browser E2E. Renderer publik HOME/ABOUT/CONTACT belum sepenuhnya mengonsumsi seluruh slot media.
+- Validasi: implementasi menunggu lint, build, typecheck, seluruh Rush tests, dan CI PostgreSQL 18.7 pada exact commit; belum dinyatakan lulus.
