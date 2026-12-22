@@ -91,6 +91,18 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     else process.env.CSRF_HMAC_KEY = originalCsrfKey;
   });
 
+  async function setTripAvailability(status: 'ON' | 'OFF') {
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRawUnsafe(
+        'UPDATE travel_products SET availability_status = $2, availability_reason = $3 WHERE id = $1::uuid',
+        productId,
+        status,
+        status === 'OFF' ? 'Penutupan akses kawasan' : null,
+      );
+    });
+  }
+
   function requestContext(): ApiRequest {
     return {
       requestId: randomUUID(),
@@ -195,10 +207,7 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
   it('blocks checkout-context creation and active-context finalization while the Trip is OFF', async () => {
     const key = 'context-trip-off-' + randomUUID();
     idempotencyKeys.push(key);
-    await db.$executeRawUnsafe(
-      "UPDATE travel_products SET availability_status = 'OFF', availability_reason = 'Penutupan akses kawasan' WHERE id = $1::uuid",
-      productId,
-    );
+    await setTripAvailability('OFF');
     await expect(service.create({
       checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
     }, key, requestContext(), responseContext().response)).rejects.toMatchObject({
@@ -210,9 +219,7 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     );
     expect(persisted[0]?.count).toBe(0);
 
-    await db.$executeRawUnsafe(
-      "UPDATE travel_products SET availability_status = 'ON', availability_reason = NULL WHERE id = $1::uuid", productId,
-    );
+    await setTripAvailability('ON');
     const createKey = 'context-off-lock-' + randomUUID();
     idempotencyKeys.push(createKey);
     const createResponse = responseContext();
@@ -224,15 +231,11 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     const token = decodeURIComponent(cookiePair.slice(cookiePair.indexOf('=') + 1));
     const slotIds = created.participantSlots.map(slot => slot.checkoutParticipantSlotId);
 
-    await db.$executeRawUnsafe(
-      "UPDATE travel_products SET availability_status = 'OFF', availability_reason = 'Penutupan akses kawasan' WHERE id = $1::uuid", productId,
-    );
+    await setTripAvailability('OFF');
     await expect(db.$transaction(tx => service.lockForBooking(
       tx, token, 'OPEN_TRIP_BOOKING', departureId, 2, slotIds,
     ))).rejects.toMatchObject({ response: { code: 'DEPARTURE_NOT_FOUND' } });
-    await db.$executeRawUnsafe(
-      "UPDATE travel_products SET availability_status = 'ON', availability_reason = NULL WHERE id = $1::uuid", productId,
-    );
+    await setTripAvailability('ON');
   });
 
   it('rejects a participant count that has no published package tier before persisting context', async () => {

@@ -3231,3 +3231,11 @@ PR #177 tetap OPEN/DRAFT, base `main` tidak berubah, dan branch ini tetap menjad
 
 - CI #4338 pada commit `0d4c301af46123d0592d027cfbd6066a523d9bea` berhasil melewati migrasi/schema catalog dan seluruh PostgreSQL behavior assertions, lalu gagal pada lint API karena satu literal string SQL di `DeparturePublicService.hasEligibleParticipantCount` kehilangan penutup kutip.
 - Kesalahan sintaks diperbaiki tanpa mengubah logika guard availability. Exact-head CI ulang diperlukan sebelum tranche dinyatakan lulus.
+
+
+### 9.116 — Koreksi fixture PostgreSQL untuk uji Trip OFF
+
+- CI #4339 pada exact commit `25b84d8370276ae4284df69fd7c5ba3eb975af2b` melewati lint, API/database build, web build, schema/migration, seluruh behavior assertions, Finance reconciliation importer, backup runtime, dan typecheck.
+- Satu PostgreSQL integration test gagal karena fixture membuat TravelProduct berstatus DRAFT tanpa current draft revision; perubahan availability memicu deferred integrity trigger `DRAFT content owner must reference its current draft revision at transaction commit`.
+- Fixture kini mengubah availability melalui transaksi khusus dengan trigger replication role dinonaktifkan, sehingga pengujian mengisolasi guard checkout terhadap status ON/OFF dan tidak menguji ulang invariant draft yang bukan target test ini. Constraint/check tetap aktif.
+- Exact-head CI ulang wajib dilakukan. Belum ada klaim tranche lulus.
