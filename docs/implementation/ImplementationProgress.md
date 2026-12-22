@@ -77,3 +77,10 @@
 - Workspace Team Directory menggunakan permission serta lifecycle endpoint yang sudah tersedia. Nilai specialties/credentials dan angka editorial divalidasi lebih awal di UI, tetapi backend tetap menjadi otoritas final.
 - Reorder memuat seluruh profil hingga batas 200 dan memakai expectedVersions; setelah reorder, detail/version profil terpilih dimuat ulang agar archive tidak memakai version stale.
 - Exact-head CI setelah workspace Team Directory tetap wajib.
+
+
+### 9.139 — Koreksi nullability Team Directory preview
+
+- CI #4361 (run ID `51069892628`) pada exact commit `e7c452fba17d5ce174b3b2def3b8088b0b7e6978` gagal hanya pada TypeScript build web: field statistik TeamMemberContent opsional, sehingga pemeriksaan `!== null` belum mempersempit tipe `undefined` sebelum `toFixed`.
+- Render preview kini memakai pemeriksaan `typeof === 'number'` untuk experienceStartYear, tripCount, ratingValue, dan reviewCount. Ini menjaga field yang tidak diisi tetap tersembunyi dan menghindari asumsi nilai.
+- Exact-head CI setelah koreksi masih wajib.

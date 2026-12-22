@@ -558,11 +558,11 @@ export function CmsTeamDirectoryManager() {
                 </div>
                 <div className="space-y-4">
                   {preview.content.biography ? <p className="whitespace-pre-wrap text-sm leading-7 text-ink-secondary">{preview.content.biography}</p> : null}
-                  {preview.content.experienceLabel || preview.content.experienceStartYear !== null || preview.content.tripCount !== null ? <ul className="space-y-1 border-y border-slate-200 py-3 text-xs text-slate-600">
+                  {preview.content.experienceLabel || typeof preview.content.experienceStartYear === 'number' || typeof preview.content.tripCount === 'number' ? <ul className="space-y-1 border-y border-slate-200 py-3 text-xs text-slate-600">
                     {preview.content.experienceLabel ? <li>{preview.content.experienceLabel}</li> : null}
                     {preview.content.experienceStartYear !== null ? <li>Berpengalaman sejak {preview.content.experienceStartYear}</li> : null}
                     {preview.content.tripCount !== null ? <li>{preview.content.tripCount} perjalanan</li> : null}
-                    {preview.content.ratingValue !== null && preview.content.reviewCount !== null ? <li>{preview.content.ratingValue.toFixed(1)} / 5 · {preview.content.reviewCount} ulasan editorial</li> : null}
+                    {typeof preview.content.ratingValue === 'number' && typeof preview.content.reviewCount === 'number' ? <li>{preview.content.ratingValue.toFixed(1)} / 5 · {preview.content.reviewCount} ulasan editorial</li> : null}
                   </ul> : null}
                   {preview.content.specialties?.length ? <div><h4 className="text-xs font-semibold uppercase tracking-wide text-forest">Spesialisasi</h4><p className="mt-2 text-sm text-slate-700">{preview.content.specialties.join(' · ')}</p></div> : null}
                   {preview.content.credentials?.length ? <div><h4 className="text-xs font-semibold uppercase tracking-wide text-forest">Kredensial yang ditinjau</h4><ul className="mt-2 space-y-2 text-sm text-slate-700">{preview.content.credentials.map((item, index) => <li key={item.name + index}><strong>{item.name}</strong>{item.issuer ? ' · ' + item.issuer : ''}{item.year ? ' · ' + item.year : ''}{item.displayNote ? <p className="text-xs text-slate-500">{item.displayNote}</p> : null}</li>)}</ul></div> : null}
