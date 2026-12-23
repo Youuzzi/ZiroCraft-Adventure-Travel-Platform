@@ -69,7 +69,7 @@ export class BookingReadService {
           'GREATEST(obligation.amount_due - COALESCE(SUM(payment.amount), 0), 0)::numeric(14,2)::text AS "remainingAmount",',
           "CASE WHEN COALESCE(SUM(payment.amount), 0) >= obligation.amount_due THEN 'PAID'",
           "WHEN obligation.payment_plan = 'DEPOSIT_AND_BALANCE' AND COALESCE(SUM(payment.amount), 0) >= obligation.deposit_amount THEN 'DEPOSIT_PAID'",
-          'ELSE \'PAYMENT_REVIEW\' END AS "paymentStatus"'
+          'ELSE \'PAYMENT_REVIEW\' END AS "paymentStatus"',
           joins,
           'WHERE ' + where,
           'GROUP BY booking.id, booker.full_name, product.slug, revision.content_snapshot,',
