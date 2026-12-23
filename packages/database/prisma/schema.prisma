@@ -569,7 +569,6 @@ model Destination {
   description String? @db.Text
   region String? @db.VarChar(160)
   status String @db.VarChar(24)
-  registered_address_policy String @default("UNVERIFIED") @db.VarChar(20)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
