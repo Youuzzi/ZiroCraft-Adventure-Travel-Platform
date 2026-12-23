@@ -526,7 +526,7 @@ export function PublicCheckoutFlow({
               <div><dt className="text-xs text-ink-muted">Meeting Point</dt><dd className="mt-1 font-medium text-ink">{meetingPoint?.name ?? '—'}</dd></div>
               <div><dt className="text-xs text-ink-muted">Jumlah peserta</dt><dd className="mt-1 font-medium text-ink">{participantCount} orang</dd></div>
               <div><dt className="text-xs text-ink-muted">Rencana pembayaran</dt><dd className="mt-1 font-medium text-ink">{paymentPlan === 'FULL' ? 'Lunas 100%' : 'DP 50% + pelunasan H-3'}</dd></div>
-              <div className="sm:col-span-2"><dt className="text-xs text-ink-muted">Layanan tambahan</dt><dd className="mt-1 font-medium text-ink">{eligibleAddOns.filter(item => (addOnQuantities[item.addOnId] ?? 0) > 0).map(item => `${item.name} · ${addOnQuantities[item.addOnId]} unit`).join(', ') || 'Tidak ada'}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-xs text-ink-muted">Layanan tambahan</dt><dd className="mt-1 font-medium text-ink">{eligibleAddOns.filter(item => (addOnQuantities[item.addOnId] ?? 0) > 0).map(item => `${item.name} · ${addOnQuantities[item.addOnId]} ${item.pricingUnit === 'PER_PARTICIPANT' ? 'peserta' : item.pricingUnit === 'PER_BOOKING' ? 'kali' : 'unit'}`).join(', ') || 'Tidak ada'}</dd></div>
             </dl>
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total dari pilihan saat ini · nominal final dihitung backend</p>
