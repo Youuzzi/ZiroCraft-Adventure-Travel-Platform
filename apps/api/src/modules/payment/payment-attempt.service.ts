@@ -494,7 +494,7 @@ export class PaymentAttemptService {
             const totalDue = moneyToMinorUnits(obligation.amount_due);
             const obligationStatus = paidAmount >= totalDue ? 'PAID' : paidAmount > 0n ? 'PARTIALLY_PAID' : 'UNPAID';
             await tx.$queryRawUnsafe(
-              'UPDATE payment_obligations SET status = $2, updated_at = clock_timestamp() WHERE id = $1::uuid',
+              'UPDATE payment_obligations SET status = $2 WHERE id = $1::uuid',
               obligation.id, obligationStatus,
             );
 
@@ -626,7 +626,10 @@ export class PaymentAttemptService {
 
   private providerDate(value: string | undefined): Date | null {
     if (!value) return null;
-    const date = new Date(value);
+    const normalized = /^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(value)
+      ? value.replace(' ', 'T') + '+07:00'
+      : value;
+    const date = new Date(normalized);
     return Number.isFinite(date.getTime()) ? date : null;
   }
 
