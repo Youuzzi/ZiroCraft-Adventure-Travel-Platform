@@ -922,9 +922,11 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 - Penawaran yang dikirim adalah snapshot komersial yang dapat diterima pelanggan: line items, harga/currency, terms, jadwal yang ditawarkan, Meeting Point snapshot, dan itinerary snapshot dibekukan bersama revisi. Perubahan material membuat revisi baru.
 - Penawaran yang diterima tidak boleh diubah; perubahan berikutnya membutuhkan kesepakatan/revisi baru sesuai kebijakan.
 
-#### 5.3 Penerimaan dan konversi menjadi Booking
+#### 5.3 Penerimaan dan konversi menjadi Booking (legacy/deferred)
 
-Dalam satu transaksi:
+> **Bukan workflow NUN ADVENTURE V1.** Rincian transaksi di bawah dipertahankan sebagai dokumentasi historis untuk persistence PrivateTripRequest/PrivateTripOffer. V1 tidak menerima Offer atau mengonversi Offer menjadi Booking. Pemesanan Private Trip publik menggunakan Departure + PricePackage tier dan checkout Booking standar, sama seperti kontrak V1 lainnya.
+
+Dalam satu transaksi (alur legacy):
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripRequest, lalu PrivateTripOffer.
 3. Validasi bahwa Offer milik Request yang benar, Request belum CONVERTED/CANCELLED/CLOSED, Offer berstatus SENT, `valid_until > database transaction time`, belum diterima, pelanggan berhak menerimanya, serta jadwal, agreed participant_count, Meeting Point, dan itinerary yang disepakati sudah terisi pada snapshot. Pemeriksaan waktu database tetap otoritatif meskipun pekerja latar belum sempat menandai Offer EXPIRED.
