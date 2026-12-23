@@ -119,6 +119,31 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     )).rejects.toBeTruthy();
   });
 
+  it('enforces unique provider transaction references across attempts', async () => {
+    const firstId = randomUUID();
+    const secondId = randomUUID();
+    const transactionReference = 'MIDTRANS-TX-' + firstId.replaceAll('-', '');
+    await db.$executeRawUnsafe(
+      "INSERT INTO payment_attempts (id, payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, provider_transaction_reference, amount, currency, status) VALUES ($1::uuid, $2::uuid, 'FULL', 40, 'MIDTRANS', $3, $4, 1000000.00, 'IDR', 'PENDING')",
+      firstId, paymentObligationId, 'NUN-TX-' + firstId.replaceAll('-', ''), transactionReference,
+    );
+    await expect(db.$executeRawUnsafe(
+      "INSERT INTO payment_attempts (id, payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, provider_transaction_reference, amount, currency, status) VALUES ($1::uuid, $2::uuid, 'BALANCE', 41, 'MIDTRANS', $3, $4, 500000.00, 'IDR', 'PENDING')",
+      secondId, paymentObligationId, 'NUN-TX-' + secondId.replaceAll('-', ''), transactionReference,
+    )).rejects.toBeTruthy();
+  });
+
+  it('rejects unknown attempt lifecycle statuses and non-allowlisted provider display data', async () => {
+    await expect(db.$executeRawUnsafe(
+      "INSERT INTO payment_attempts (payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, amount, currency, status) VALUES ($1::uuid, 'FULL', 50, 'MIDTRANS', $2, 1000000.00, 'IDR', 'CREATED')",
+      paymentObligationId, 'NUN-STATUS-' + randomUUID().replaceAll('-', ''),
+    )).rejects.toBeTruthy();
+    await expect(db.$executeRawUnsafe(
+      "INSERT INTO payment_attempts (payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, amount, currency, status, provider_display_data) VALUES ($1::uuid, 'FULL', 51, 'MIDTRANS', $2, 1000000.00, 'IDR', 'PENDING', '{\"rawPayload\":true}'::jsonb)",
+      paymentObligationId, 'NUN-DISPLAY-' + randomUUID().replaceAll('-', ''),
+    )).rejects.toBeTruthy();
+  });
+
   it('rejects provider identities other than the V1 Midtrans provider', async () => {
     await expect(db.$executeRawUnsafe(
       "INSERT INTO payment_attempts (payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, amount, currency, status) VALUES ($1::uuid, 'FULL', 30, 'OTHER', $2, 1000000.00, 'IDR', 'PENDING')",
