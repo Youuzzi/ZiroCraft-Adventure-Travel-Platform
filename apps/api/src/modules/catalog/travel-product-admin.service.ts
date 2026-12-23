@@ -533,12 +533,6 @@ export class TravelProductAdminService {
       } catch {
         throw new ConflictException({ code: 'INVALID_CONTENT_SCHEMA' });
       }
-      try {
-        this.snapshots.assertDestinationAddressPoliciesReady(revision.content_snapshot);
-      } catch (error) {
-        const code = error instanceof Error ? error.message : 'TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED';
-        throw new ConflictException({ code });
-      }
 
       const media = await tx.$queryRawUnsafe<Array<{
         id: string; purpose: string; visibility: string; scan_status: string;

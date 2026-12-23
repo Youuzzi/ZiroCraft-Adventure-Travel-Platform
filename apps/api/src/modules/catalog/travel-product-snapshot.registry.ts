@@ -11,6 +11,7 @@ export type TravelProductDraftSnapshot = {
     safetyNotices?: Array<{ title: string; content: string; severity: 'INFO' | 'WARNING' | 'CRITICAL' }>;
   };
   seo?: { title?: string | null; description?: string | null; canonicalPath?: string | null };
+  participantRequirements?: { registeredAddressRequired: boolean };
 };
 
 type RecordValue = Record<string, unknown>;
@@ -20,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export class TravelProductSnapshotRegistry {
   validateDraft(value: unknown): TravelProductDraftSnapshot {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
-    this.onlyKeys(value, ['schemaVersion', 'templateVersion', 'content', 'seo']);
+    this.onlyKeys(value, ['schemaVersion', 'templateVersion', 'content', 'seo', 'participantRequirements']);
     if (value.schemaVersion !== 1 || value.templateVersion !== 1 || !this.record(value.content)) {
       throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
     }
@@ -57,17 +58,24 @@ export class TravelProductSnapshotRegistry {
       }
     }
     if (value.seo !== undefined) this.validateSeo(value.seo);
+    if (value.participantRequirements !== undefined) {
+      if (!this.record(value.participantRequirements)) throw new Error('TRAVEL_PRODUCT_PARTICIPANT_REQUIREMENTS_INVALID');
+      this.onlyKeys(value.participantRequirements, ['registeredAddressRequired'], 'TRAVEL_PRODUCT_PARTICIPANT_REQUIREMENTS_INVALID');
+      if (typeof value.participantRequirements.registeredAddressRequired !== 'boolean') throw new Error('TRAVEL_PRODUCT_PARTICIPANT_REQUIREMENTS_INVALID');
+    }
     return value as unknown as TravelProductDraftSnapshot;
   }
 
   mergeDraft(base: unknown, patch: unknown): TravelProductDraftSnapshot {
     const baseDraft = this.validateDraft(base);
     if (!this.record(patch)) throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
-    this.onlyKeys(patch, ['schemaVersion', 'templateVersion', 'content', 'seo']);
+    this.onlyKeys(patch, ['schemaVersion', 'templateVersion', 'content', 'seo', 'participantRequirements']);
     const patchContent = patch.content === undefined ? {} : patch.content;
     if (!this.record(patchContent)) throw new Error('TRAVEL_PRODUCT_SNAPSHOT_INVALID');
     const patchSeo = patch.seo;
     if (patchSeo !== undefined && !this.record(patchSeo)) throw new Error('TRAVEL_PRODUCT_SEO_INVALID');
+    const patchRequirements = patch.participantRequirements;
+    if (patchRequirements !== undefined && !this.record(patchRequirements)) throw new Error('TRAVEL_PRODUCT_PARTICIPANT_REQUIREMENTS_INVALID');
     const merged: RecordValue = {
       schemaVersion: patch.schemaVersion === undefined ? baseDraft.schemaVersion : patch.schemaVersion,
       templateVersion: patch.templateVersion === undefined ? baseDraft.templateVersion : patch.templateVersion,
@@ -76,17 +84,21 @@ export class TravelProductSnapshotRegistry {
     if (baseDraft.seo !== undefined || patchSeo !== undefined) {
       merged.seo = { ...(baseDraft.seo ?? {}), ...(patchSeo ?? {}) };
     }
+    if (baseDraft.participantRequirements !== undefined || patchRequirements !== undefined) {
+      merged.participantRequirements = { ...(baseDraft.participantRequirements ?? {}), ...(patchRequirements ?? {}) };
+    }
     return this.validateDraft(merged);
   }
 
   validatePublished(value: unknown): RecordValue {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_PUBLISHED_SNAPSHOT_INVALID');
-    this.onlyKeys(value, ['schemaVersion', 'templateVersion', 'content', 'seo', 'destinations', 'experienceCategories', 'packages']);
+    this.onlyKeys(value, ['schemaVersion', 'templateVersion', 'content', 'seo', 'participantRequirements', 'destinations', 'experienceCategories', 'packages']);
     const draft = {
       schemaVersion: value.schemaVersion,
       templateVersion: value.templateVersion,
       content: value.content,
       ...(value.seo !== undefined ? { seo: value.seo } : {}),
+      ...(value.participantRequirements !== undefined ? { participantRequirements: value.participantRequirements } : {}),
     };
     this.validateDraft(draft);
     if (!Array.isArray(value.destinations) || !Array.isArray(value.experienceCategories) || !Array.isArray(value.packages)) {
@@ -249,28 +261,13 @@ export class TravelProductSnapshotRegistry {
     }
   }
 
-  assertDestinationAddressPoliciesReady(value: unknown): void {
-    const snapshot = this.validatePublished(value);
-    const destinations = snapshot.destinations as unknown[];
-    for (const destination of destinations) {
-      if (!this.record(destination)
-        || !['REQUIRED', 'NOT_REQUIRED'].includes(String(destination.registeredAddressPolicy))) {
-        throw new Error('TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED');
-      }
-    }
-  }
-
   private validateDestination(value: unknown) {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
-    this.onlyKeys(value, ['id', 'slug', 'name', 'region', 'registeredAddressPolicy'], 'TRAVEL_PRODUCT_DESTINATION_INVALID');
+    this.onlyKeys(value, ['id', 'slug', 'name', 'region'], 'TRAVEL_PRODUCT_DESTINATION_INVALID');
     if (!UUID.test(String(value.id))) throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
     this.text(value.slug, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.text(value.name, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.nullableText(value.region, 160, 'TRAVEL_PRODUCT_DESTINATION_INVALID');
-    if (value.registeredAddressPolicy !== undefined
-      && !['UNVERIFIED', 'REQUIRED', 'NOT_REQUIRED'].includes(String(value.registeredAddressPolicy))) {
-      throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
-    }
   }
 
   private validateCategory(value: unknown) {

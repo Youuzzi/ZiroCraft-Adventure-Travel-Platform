@@ -621,23 +621,13 @@ export class CreateBookingService {
   }
 
   private registeredAddressRequired(snapshot: Record<string, unknown>): boolean {
-    const destinations = snapshot['destinations'];
-    if (!Array.isArray(destinations)) {
-      throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
+    const requirements = snapshot['participantRequirements'];
+    if (requirements === undefined) return false;
+    if (!requirements || typeof requirements !== 'object' || Array.isArray(requirements)
+      || typeof (requirements as Record<string, unknown>)['registeredAddressRequired'] !== 'boolean') {
+      throw new UnprocessableEntityException({ code: 'BOOKING_PARTICIPANT_REQUIREMENTS_INVALID' });
     }
-    if (destinations.length === 0) return false;
-    let required = false;
-    for (const destination of destinations) {
-      if (!destination || typeof destination !== 'object' || Array.isArray(destination)) {
-        throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
-      }
-      const policy = (destination as Record<string, unknown>)['registeredAddressPolicy'];
-      if (policy === 'REQUIRED') required = true;
-      else if (policy !== 'NOT_REQUIRED') {
-        throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
-      }
-    }
-    return required;
+    return (requirements as Record<string, unknown>)['registeredAddressRequired'] as boolean;
   }
 
   private assertParticipantEligibility(body: CreateBookingDto): void {
