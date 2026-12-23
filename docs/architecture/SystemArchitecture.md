@@ -671,7 +671,7 @@ Setiap use case mencatat aktor, prasyarat, hasil, invariant/transaksi, permissio
 | Use case | Aktor / prasyarat | Hasil dan tanggung jawab aplikasi | Invariant / transaksi | Batas verifikasi utama |
 |---|---|---|---|---|
 | Create/update Departure | Admin; scheduling permission | Kelola schedule, status, capacity configuration | Valid product/time/state; perubahan dibatasi saat allocation aktif | Invalid transition, protected fields |
-| Configure Departure Meeting Points | Admin; scheduling permission | Map Meeting Point ke Departure | Open Trip pilihan berasal dari mapping Departure; Private Trip dari accepted Offer snapshot | Unavailable Meeting Point rejected |
+| Configure Departure Meeting Points | Admin; scheduling permission | Map Meeting Point ke Departure | Open Trip dan Private Trip katalog menggunakan mapping Departure yang sesuai dengan PricePackage; accepted Offer hanya legacy/deferred | Unavailable Meeting Point rejected |
 | Query availability | Public | Hitung availability dari allocation ledger | Availability bukan sumber kebenaran untuk create; transaksi tetap revalidasi | Concurrent availability stale safely handled |
 | Allocate Open Trip capacity | Booking application service | Reserve participant units | Atomic, idempotent, no oversell | Last-seat race, duplicate key, rollback |
 | Allocate Private Trip capacity | Private Trip conversion | Reserve GROUP units | participant_count terpisah dari capacity unit | Concurrent acceptance, group limit |
@@ -772,7 +772,7 @@ Kontrak read model dan authorization mengikuti [Model Domain](../domain/DomainMo
 ### 12. Orkestrasi lintas domain
 
 1. **Open Trip Booking**: Booking application service memvalidasi Catalog/Pricing yang telah dipublikasikan dan ketersediaan Departure, lalu mengoordinasikan alokasi Capacity, pembuatan Booking/peserta/snapshot, Payment obligation, AuditEvent, dan Outbox sesuai batas transaksi pada Spesifikasi Transaksi.
-2. **Penerimaan Private Trip**: satu transaksi terorkestrasi mengubah Offer yang diterima menjadi Departure, Booking, allocation GROUP, snapshot, dan Payment obligation. Tidak boleh ada keberhasilan parsial.
+2. **Private Trip katalog V1**: Booking dibuat langsung melalui checkout standar dengan Departure, PricePackage/tier, Meeting Point, snapshot, dan alokasi kapasitas sesuai aturan Booking. Tidak ada konversi Offer menjadi Booking pada V1; PrivateTripRequest/Offer tetap legacy/deferred.
 3. **Pengakuan pembayaran**: pembayaran pelanggan NUN V1 diakui dari callback Midtrans yang tervalidasi atau rekonsiliasi Admin atas dana nyata. Tidak ada PaymentSubmission, verifikasi bukti pelanggan, atau upload PAYMENT_PROOF pada NUN V1. Status Booking hanya berubah melalui application contract yang disepakati; Finance membaca fakta hasilnya secara read-only.
 4. **Pembatalan/refund**: cancellation permintaan, keputusan, pelepasan kapasitas, dan payout refund merupakan use case terpisah serta diaudit secara independen.
 5. **Reschedule Booking**: Admin memindahkan seluruh Booking ke Departure kompatibel yang tersedia, maksimal satu kali, dengan batas H-7 untuk permintaan pelanggan; kapasitas tujuan dialokasikan sebelum alokasi asal dilepas, tanpa biaya atau perubahan snapshot harga/payment. Status peserta CANCELLED/FORFEITED tidak direaktivasi.
