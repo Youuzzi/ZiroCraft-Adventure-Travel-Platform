@@ -558,9 +558,9 @@ export class PaymentAttemptService {
         nextStatus = 'DENIED';
       }
 
-      if (attempt.status === 'SETTLED' && !isSuccessful) {
-        nextStatus = 'SETTLED';
-        outcome = 'ALREADY_SETTLED';
+      if (['SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status) && !isSuccessful) {
+        nextStatus = attempt.status;
+        outcome = attempt.status === 'SETTLED' ? 'ALREADY_SETTLED' : 'TERMINAL_ATTEMPT_STATE_PRESERVED';
       } else if (nextStatus !== 'SETTLED' && nextStatus !== 'EXCEPTION' && nextStatus !== 'LATE_SUCCESS') {
         await tx.$queryRawUnsafe(
           'UPDATE payment_attempts SET status = $2, provider_status = $3, provider_transaction_reference = $4, ' +
