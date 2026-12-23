@@ -3,7 +3,7 @@ ALTER TABLE payment_attempts
   ADD CONSTRAINT payment_attempt_status_ck
     CHECK (status IN (
       'CREATING', 'PENDING', 'UNKNOWN', 'SETTLED', 'EXPIRED',
-      'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'
+      'CANCELLED', 'DENIED', 'FAILED', 'EXCEPTION', 'LATE_SUCCESS'
     )),
   ADD CONSTRAINT payment_attempt_provider_display_data_ck
     CHECK (
