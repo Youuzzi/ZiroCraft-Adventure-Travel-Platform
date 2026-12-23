@@ -1059,3 +1059,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI GitHub Actions run `51414816284` pada exact head `ec3231e229dfeb1bc336adb323f89a75f4c7b890` berstatus SUCCESS. Semua langkah lulus: PostgreSQL 18.7 migrations dan schema/catalog/behavior assertions, lint seluruh Rush projects, build API/database, build web, browser Owner CMS backup/restore, Finance importer, encrypted backup/restore runtime, typecheck seluruh Rush projects, dan seluruh test Rush projects.
 - Dengan bukti tersebut, slice `NUN_WNI_GROUP_DATA_V1` dan `registered_address_policy`/checkout intake version 2 telah melewati CI lengkap. Ini membuktikan validasi pada commit tersebut; perubahan setelah exact head wajib memperoleh CI baru.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.256 — CI exact-head lulus setelah pencatatan tracker remediasi
+
+- CI run `51415603510` pada exact PR head `77d0149eb953b03391b95c5875b72ce36687d6a6` SUCCESS. Seluruh migration PostgreSQL 18.7, schema/catalog/behavior assertions, lint, API/database/web build, browser CMS backup/restore, Finance importer, encrypted backup/restore runtime, typecheck, dan seluruh test Rush projects lulus.
+- Perubahan setelah SHA tersebut memerlukan validasi CI exact-head baru. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
