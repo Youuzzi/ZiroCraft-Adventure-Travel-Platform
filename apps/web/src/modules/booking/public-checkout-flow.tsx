@@ -237,7 +237,7 @@ export function PublicCheckoutFlow({
   const currency = selectedPackage?.currency ?? 'IDR';
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
-      && capacityAvailable && paymentPlan && !addressPolicyUnknown,
+      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !addressPolicyUnknown,
   );
 
   function setAddOnQuantity(addOnId: string, quantity: number): void {
@@ -251,9 +251,7 @@ export function PublicCheckoutFlow({
     }
     const defaultQuantity = item.pricingUnit === 'PER_PARTICIPANT'
       ? participantCount
-      : item.pricingUnit === 'PER_BOOKING'
-        ? 1
-        : Math.max(1, item.minQuantity);
+      : Math.min(item.maxQuantity ?? Number.MAX_SAFE_INTEGER, Math.max(1, item.minQuantity, item.pricingUnit === 'PER_BOOKING' ? 1 : 0));
     setAddOnQuantity(item.addOnId, defaultQuantity);
   }
 
@@ -384,7 +382,7 @@ export function PublicCheckoutFlow({
 
             <label className={labelClass}>
               Jumlah peserta
-              <input className={fieldClass} type="number" min={1} max={selectedDeparture?.capacityUnit === 'PARTICIPANT' ? selectedDeparture.capacityAvailable : undefined} value={participantCount} onChange={event => setParticipantCount(Math.max(1, Number(event.target.value) || 1))} />
+              <input className={fieldClass} type="number" min={1} step={1} max={selectedDeparture?.capacityUnit === 'PARTICIPANT' ? selectedDeparture.capacityAvailable : undefined} value={participantCount} onChange={event => setParticipantCount(Math.max(1, Number.parseInt(event.target.value, 10) || 1))} />
             </label>
             {tier ? (
               <p className="text-xs text-ink-muted">Tarif sesuai tier: {tier.minParticipants}–{tier.maxParticipants ?? 'seterusnya'} peserta.</p>
@@ -424,11 +422,11 @@ export function PublicCheckoutFlow({
                     return (
                       <div key={item.productAddOnId} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <label className="flex min-w-0 flex-1 items-start gap-3">
-                          <input type="checkbox" checked={quantity > 0} onChange={event => chooseAddOn(item, event.target.checked)} className="mt-1" />
+                          <input type="checkbox" checked={quantity > 0} disabled={item.pricingUnit === 'PER_PARTICIPANT' && item.maxQuantity !== null && participantCount > item.maxQuantity} onChange={event => chooseAddOn(item, event.target.checked)} className="mt-1" />
                           <span><strong className="block text-sm text-ink">{item.name}</strong><span className="mt-1 block text-xs text-ink-muted">{formatMoney(item.unitAmount, item.currency)} · {item.pricingUnit.replaceAll('_', ' ').toLowerCase()}</span></span>
                         </label>
                         {(item.pricingUnit === 'PER_UNIT' || item.pricingUnit === 'PER_GUIDE') && quantity > 0 && (
-                          <input aria-label={`Jumlah ${item.name}`} className="min-h-10 w-24 border border-slate-300 px-2 text-sm" type="number" min={Math.max(1, item.minQuantity)} max={item.maxQuantity ?? undefined} value={quantity} onChange={event => setAddOnQuantity(item.addOnId, Number(event.target.value))} />
+                          <input aria-label={`Jumlah ${item.name}`} className="min-h-10 w-24 border border-slate-300 px-2 text-sm" type="number" min={Math.max(1, item.minQuantity)} max={item.maxQuantity ?? undefined} value={quantity} onChange={event => setAddOnQuantity(item.addOnId, Math.min(item.maxQuantity ?? Number.MAX_SAFE_INTEGER, Math.max(item.minQuantity, Number.parseInt(event.target.value, 10) || 0)))} />
                         )}
                         {item.pricingUnit === 'PER_PARTICIPANT' && quantity > 0 && <span className="text-xs text-ink-muted">{participantCount} peserta</span>}
                         {item.pricingUnit === 'PER_BOOKING' && quantity > 0 && <span className="text-xs text-ink-muted">1 kali</span>}
@@ -447,6 +445,7 @@ export function PublicCheckoutFlow({
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointFee * participantCount, currency)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Add-on</dt><dd className="font-medium text-ink">{formatMoney(addOnSubtotal, currency)}</dd></div>
             </dl>
+            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(estimatedTotal / 2, currency)}</p><p>Pelunasan: {formatMoney(estimatedTotal, currency)}</p></div>}
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total · dikonfirmasi ulang oleh server</p>
               <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal, currency) : '—'}</p>
