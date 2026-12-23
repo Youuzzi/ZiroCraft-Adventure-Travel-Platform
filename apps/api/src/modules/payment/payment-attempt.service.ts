@@ -166,7 +166,10 @@ export class PaymentAttemptService {
           || !paidStages.has('DEPOSIT') || paidStages.has('BALANCE')) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_STAGE_NOT_DUE' });
         }
-        if (!obligation.balance_due_at || obligation.balance_due_at.getTime() <= Date.now()) {
+        if (!obligation.balance_due_at) {
+          throw new UnprocessableEntityException({ code: 'PAYMENT_BALANCE_DEADLINE_UNCONFIGURED' });
+        }
+        if (obligation.balance_due_at.getTime() <= Date.now()) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_BALANCE_DEADLINE_PASSED' });
         }
         amount = await this.allocation.calculateBalanceAmount(tx, booking.id);
@@ -267,10 +270,10 @@ export class PaymentAttemptService {
   async getInstructions(bookingReference: string): Promise<Record<string, unknown>> {
     const bookings = await this.prisma.$queryRawUnsafe<Array<{
       id: string; status: string; payment_plan: string; amount_due: string; currency: string;
-      deposit_amount: string | null; obligation_status: string; paid_amount: string;
+      deposit_amount: string | null; balance_due_at: Date | null; obligation_status: string; paid_amount: string;
     }>>(
       'SELECT b.id::text AS id, b.status, obligation.payment_plan, obligation.amount_due::text AS amount_due, ' +
-        'obligation.currency, obligation.deposit_amount::text AS deposit_amount, obligation.status AS obligation_status, ' +
+        'obligation.currency, obligation.deposit_amount::text AS deposit_amount, obligation.balance_due_at, obligation.status AS obligation_status, ' +
         'COALESCE(SUM(payment_tx.amount), 0)::numeric(14,2)::text AS paid_amount ' +
       'FROM bookings b JOIN payment_obligations obligation ON obligation.booking_id = b.id ' +
       'LEFT JOIN payment_transactions payment_tx ON payment_tx.payment_obligation_id = obligation.id ' +
@@ -288,6 +291,7 @@ export class PaymentAttemptService {
     const paidStages = new Set(transactions.map(item => item.payment_stage));
     let paymentStage: PaymentStage | null = null;
     let amount: string | null = null;
+    let balanceDeadlinePassed = false;
 
     if (booking.payment_plan === 'FULL' && !paidStages.has('FULL') && booking.status === 'PENDING_PAYMENT') {
       paymentStage = 'FULL';
@@ -297,8 +301,12 @@ export class PaymentAttemptService {
       amount = booking.deposit_amount;
     } else if (booking.payment_plan === 'DEPOSIT_AND_BALANCE' && paidStages.has('DEPOSIT')
       && !paidStages.has('BALANCE') && booking.status === 'CONFIRMED') {
-      paymentStage = 'BALANCE';
-      amount = await this.allocation.calculateBalanceAmount(this.prisma, booking.id);
+      if (!booking.balance_due_at || booking.balance_due_at.getTime() <= Date.now()) {
+        balanceDeadlinePassed = true;
+      } else {
+        paymentStage = 'BALANCE';
+        amount = await this.allocation.calculateBalanceAmount(this.prisma, booking.id);
+      }
     }
 
     let paymentAttempt: Record<string, unknown> | null = null;
@@ -328,6 +336,8 @@ export class PaymentAttemptService {
       paidAmount: booking.paid_amount,
       amountDue: booking.amount_due,
       currency: booking.currency,
+      balanceDueAt: booking.balance_due_at?.toISOString() ?? null,
+      balanceDeadlinePassed,
       paymentStage,
       amount,
       paymentAttempt,
