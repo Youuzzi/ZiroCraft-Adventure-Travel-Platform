@@ -665,7 +665,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `scheduling.departure.update` | Mengubah Departure | State/allocations membatasi field yang dapat diubah |
 | `scheduling.departure.meeting_point.manage` | Mengelola mapping Meeting Point/itinerary pada Departure | Open Trip dan Private Trip katalog; package/product compatibility; legacy PrivateTripOffer tidak termasuk |
 | `scheduling.departure.cancel` | Membatalkan Departure sebagai operator | Step-up, reason, resolutions, audit; bukan customer cancellation |
-| `booking.read` | Membaca Booking | Field-level PII kebijakan; booking scope sesuai tanggung jawab |
+| `booking.read` | Membaca Booking operasional yang pernah dikonfirmasi | Boleh membaca Booker display name dan ringkasan finansial Booking pada workspace; tidak memberi akses Booker email/phone, participant PII, NIK, alamat, health notes, kontak darurat, atau permit code; field sensitif peserta memerlukan permission terpisah dan scope Booking/Departure |
 | `booking.private_trip.read` | Warisan/ditunda; tidak digunakan pada NUN V1 | — |
 | `booking.private_trip.public.read` | Warisan/ditunda; tidak digunakan pada NUN V1 | — |
 | `booking.private_trip.offer` | Warisan/ditunda; tidak digunakan pada NUN V1 | — |
