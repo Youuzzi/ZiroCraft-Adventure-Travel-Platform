@@ -18,18 +18,20 @@ type Preview = {
   contentSnapshot: Record<string, unknown>;
   mediaAssociations: Array<{ mediaAssetId: string; usageRole: string; sortOrder: number; altText: string | null; caption: string | null; visibility: string; scanStatus: string }>;
 };
-type FormState = { slug: string; participationType: 'OPEN_TRIP' | 'PRIVATE_TRIP'; title: string; shortDescription: string; description: string; seoTitle: string; seoDescription: string };
-const emptyForm: FormState = { slug: '', participationType: 'OPEN_TRIP', title: '', shortDescription: '', description: '', seoTitle: '', seoDescription: '' };
+type FormState = { slug: string; participationType: 'OPEN_TRIP' | 'PRIVATE_TRIP'; title: string; shortDescription: string; description: string; seoTitle: string; seoDescription: string; registeredAddressRequired: boolean };
+const emptyForm: FormState = { slug: '', participationType: 'OPEN_TRIP', title: '', shortDescription: '', description: '', seoTitle: '', seoDescription: '', registeredAddressRequired: false };
 const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const asRecords = (value: unknown): Array<Record<string, unknown>> => Array.isArray(value) ? value.filter(item => item && typeof item === 'object' && !Array.isArray(item)) as Array<Record<string, unknown>> : [];
 const readContent = (revision: Revision | null) => {
   const snapshot = revision?.contentSnapshot ?? {};
   const content = (snapshot.content ?? {}) as Record<string, unknown>;
   const seo = (snapshot.seo ?? {}) as Record<string, unknown>;
+  const participantRequirements = (snapshot.participantRequirements ?? {}) as Record<string, unknown>;
   return {
     title: String(content.title ?? ''), shortDescription: String(content.shortDescription ?? ''),
     description: String(content.description ?? ''), seoTitle: String(seo.title ?? ''),
     seoDescription: String(seo.description ?? ''),
+    registeredAddressRequired: participantRequirements.registeredAddressRequired === true,
   };
 };
 
@@ -135,6 +137,7 @@ export function TripManagementView() {
               schemaVersion: 1, templateVersion: 1,
               content: { title: form.title.trim(), shortDescription: form.shortDescription.trim() || null, description: form.description.trim() },
               seo: { title: form.seoTitle.trim() || null, description: form.seoDescription.trim() || null, canonicalPath: '/' + form.slug.trim() },
+              participantRequirements: { registeredAddressRequired: form.registeredAddressRequired },
             },
           }),
         });
@@ -151,6 +154,7 @@ export function TripManagementView() {
             contentSnapshot: {
               content: { title: form.title.trim(), shortDescription: form.shortDescription.trim() || null, description: form.description.trim() },
               seo: { title: form.seoTitle.trim() || null, description: form.seoDescription.trim() || null },
+              participantRequirements: { registeredAddressRequired: form.registeredAddressRequired },
             },
           }),
         });
@@ -254,12 +258,13 @@ export function TripManagementView() {
   const previewFacilities = asRecords(previewContent.facilities);
   const previewRequirements = asRecords(previewContent.requirements);
   const previewSafetyNotices = asRecords(previewContent.safetyNotices);
+  const previewParticipantRequirements = asRecord(previewSnapshot.participantRequirements);
   const previewMedia = preview?.mediaAssociations ?? [];
 
   return (
     <div className="space-y-6">
       <section className="border-b border-slate-300 pb-5">
-        <p className="text-sm font-medium text-forest">CMS · Catalog</p>
+        <p className="text-sm font-medium text-forest">Operasional · Trip</p>
         <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Kelola Trip</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">
           Create, edit, preview, review, publish, atau simpan Draft. Menyimpan perubahan tidak otomatis menerbitkan Trip.
@@ -306,6 +311,14 @@ export function TripManagementView() {
               <label className="block text-xs font-medium text-ink-secondary">Judul Trip<input value={form.title} onChange={event => updateForm({ title: event.target.value })} required maxLength={180} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
               <label className="block text-xs font-medium text-ink-secondary">Deskripsi singkat<input value={form.shortDescription} onChange={event => updateForm({ shortDescription: event.target.value })} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
               <label className="block text-xs font-medium text-ink-secondary">Deskripsi lengkap<textarea value={form.description} onChange={event => updateForm({ description: event.target.value })} required rows={6} className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink" /></label>
+              <section className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <label className="flex items-start gap-3 text-sm font-medium text-ink">
+                  <input type="checkbox" checked={form.registeredAddressRequired} onChange={event => updateForm({ registeredAddressRequired: event.target.checked })} className="mt-0.5 h-4 w-4 accent-forest" />
+                  <span>Wajib isi alamat peserta
+                    <span className="mt-1 block text-xs font-normal leading-5 text-ink-muted">Aktifkan hanya jika operasional Trip membutuhkan alamat, misalnya untuk penjemputan. Jika tidak dicentang, alamat tetap tersedia di Booking tetapi opsional.</span>
+                  </span>
+                </label>
+              </section>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs font-medium text-ink-secondary">SEO title<input value={form.seoTitle} onChange={event => updateForm({ seoTitle: event.target.value })} maxLength={180} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
                 <label className="text-xs font-medium text-ink-secondary">SEO description<input value={form.seoDescription} onChange={event => updateForm({ seoDescription: event.target.value })} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
@@ -373,6 +386,10 @@ export function TripManagementView() {
                 {previewRequirements.length ? <section className="border-t border-slate-200 pt-5"><h2 className="font-editorial text-2xl text-ink">Persyaratan & perlengkapan</h2><ul className="mt-3 space-y-2">{previewRequirements.map((item,index) => <li key={index} className="text-sm text-ink-secondary">{String(item.title)}{item.description ? ' — ' + String(item.description) : ''}</li>)}</ul></section> : null}
                 {previewSafetyNotices.length ? <section className="border-t border-slate-200 pt-5"><h2 className="font-editorial text-2xl text-ink">Informasi keselamatan</h2><ul className="mt-3 space-y-3">{previewSafetyNotices.map((item,index) => <li key={index} className="border-l-2 border-amber-600 pl-3"><h3 className="text-sm font-semibold text-ink">{String(item.title)} · {String(item.severity)}</h3><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink-secondary">{String(item.content)}</p></li>)}</ul></section> : null}
 
+                <section className="border-t border-slate-200 pt-5">
+                  <h2 className="font-editorial text-2xl text-ink">Data peserta</h2>
+                  <p className="mt-2 text-sm text-ink-secondary">Alamat: {previewParticipantRequirements.registeredAddressRequired === true ? 'Wajib diisi' : 'Opsional'}.</p>
+                </section>
                 <section className="border-t border-slate-200 pt-5">
                   <h2 className="font-editorial text-2xl text-ink">Media produk</h2>
                   {previewMedia.length ? <ul className="mt-3 space-y-2">{previewMedia.map(item => <li key={item.mediaAssetId + ':' + item.usageRole} className="border-b border-slate-200 pb-2 text-sm"><span className="font-medium text-ink">{item.usageRole}</span><span className="text-ink-secondary"> · {item.altText || item.caption || item.mediaAssetId} · {item.scanStatus} / {item.visibility}</span></li>)}</ul> : <p className="mt-2 text-sm text-ink-secondary">Belum ada media yang terhubung.</p>}

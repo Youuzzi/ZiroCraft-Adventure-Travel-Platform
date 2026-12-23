@@ -14,6 +14,7 @@ export type PublicTravelProductSummary = {
 
 export type PublicTravelProduct = Pick<PublicTravelProductSummary, 'id' | 'slug' | 'participationType' | 'revisionId' | 'revisionNumber' | 'destinations' | 'experienceCategories'> & {
   publishedAt: string | null;
+  participantRequirements?: { registeredAddressRequired: boolean };
   schemaVersion: number;
   templateVersion: number;
   content: {

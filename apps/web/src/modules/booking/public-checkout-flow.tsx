@@ -236,9 +236,7 @@ export function PublicCheckoutFlow({
   const capacityAvailable = selectedDeparture?.capacityUnit === 'PARTICIPANT'
     ? selectedDeparture.capacityAvailable >= participantCount
     : (selectedDeparture?.capacityAvailable ?? 0) >= 1;
-  const addressPolicies = product?.destinations.map(item => item.registeredAddressPolicy ?? 'UNVERIFIED') ?? [];
-  const addressPolicyUnknown = addressPolicies.some(policy => policy === 'UNVERIFIED');
-  const registeredAddressRequired = addressPolicies.some(policy => policy === 'REQUIRED');
+  const registeredAddressRequired = product?.participantRequirements?.registeredAddressRequired === true;
   const eligibleAddOns = selectedPackage?.addOns.filter(item =>
     selectedDeparture && item.eligibleDepartureIds.includes(selectedDeparture.departureId),
   ) ?? [];
@@ -267,7 +265,7 @@ export function PublicCheckoutFlow({
   const currency = selectedPackage?.currency ?? 'IDR';
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
-      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !addressPolicyUnknown && !privacyNoticeLoading && privacyNoticeSlug,
+      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !privacyNoticeLoading && privacyNoticeSlug,
   );
 
   function setAddOnQuantity(addOnId: string, quantity: number): void {
@@ -508,7 +506,6 @@ export function PublicCheckoutFlow({
             <button type="button" onClick={() => void beginParticipantDetails()} disabled={!canContinue || submitting} className="mt-5 min-h-11 w-full bg-forest px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {submitting ? 'Menyiapkan checkout…' : 'Lanjut isi data peserta'}
             </button>
-            {addressPolicyUnknown && <p role="alert" className="mt-3 text-xs leading-5 text-red-700">Kebijakan alamat terdaftar untuk destinasi belum terverifikasi. Pemesanan belum dapat dilanjutkan.</p>}
             {!paymentPlan && <p className="mt-3 text-xs text-ink-muted">Pilih DP 50% atau pembayaran penuh 100%.</p>}
             {privacyNoticeLoading && <p role="status" className="mt-3 text-xs text-ink-muted">Memuat Privacy Notice…</p>}
             {!privacyNoticeLoading && !privacyNoticeSlug && <p role="alert" className="mt-3 text-xs text-red-700">Privacy Notice yang dipublikasikan belum tersedia. Checkout belum dapat dilanjutkan.</p>}
@@ -552,7 +549,7 @@ export function PublicCheckoutFlow({
                 <label className={labelClass}>NIK (16 digit)<input required inputMode="numeric" pattern="[0-9]{16}" maxLength={16} className={fieldClass} value={participant.nik} onChange={event => updateParticipant(index, 'nik', event.target.value.replace(/\D/g, '').slice(0, 16))} /></label>
                 <label className={labelClass}>Jenis kelamin<select required className={fieldClass} value={participant.gender} onChange={event => updateParticipant(index, 'gender', event.target.value as ParticipantForm['gender'])}><option value="MALE">Laki-laki</option><option value="FEMALE">Perempuan</option></select></label>
                 <label className={labelClass}>Nomor WhatsApp peserta<input required type="tel" pattern="(?:[+]62|0)[0-9]{8,13}" className={fieldClass} value={participant.phone} onChange={event => updateParticipant(index, 'phone', event.target.value)} /></label>
-                {registeredAddressRequired && <label className={`${labelClass} sm:col-span-2`}>Alamat terdaftar sesuai identitas<input required minLength={8} maxLength={2000} className={fieldClass} value={participant.registeredAddress} onChange={event => updateParticipant(index, 'registeredAddress', event.target.value)} /></label>}
+                <label className={`${labelClass} sm:col-span-2`}>Alamat peserta {registeredAddressRequired ? <span className="text-red-700">· Wajib diisi</span> : <span className="text-ink-muted">· Opsional</span>}<input required={registeredAddressRequired} minLength={8} maxLength={2000} className={fieldClass} value={participant.registeredAddress} onChange={event => updateParticipant(index, 'registeredAddress', event.target.value)} /><span className="text-[11px] font-normal text-ink-muted">{registeredAddressRequired ? 'Alamat diperlukan untuk kebutuhan operasional Trip ini.' : 'Boleh dikosongkan jika tidak diperlukan untuk operasional Trip.'}</span></label>
                 <label className={labelClass}>Kode izin pendakian (opsional)<input maxLength={100} className={fieldClass} value={participant.hikingBookingCode} onChange={event => updateParticipant(index, 'hikingBookingCode', event.target.value)} /><span className="text-[11px] font-normal text-ink-muted">Boleh dikosongkan. NUN ADVENTURE mengurus perizinan sesuai ketentuan destinasi.</span></label>
                 <label className={`${labelClass} sm:col-span-2`}>Catatan kesehatan (opsional)<textarea maxLength={4000} rows={3} className={fieldClass} value={participant.healthNotes} onChange={event => updateParticipant(index, 'healthNotes', event.target.value)} /></label>
               </div>
