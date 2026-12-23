@@ -388,17 +388,16 @@ export class PaymentAttemptService {
       await tx.$queryRawUnsafe('SELECT id FROM bookings WHERE id = $1::uuid FOR UPDATE', reference.booking_id);
       await tx.$queryRawUnsafe('SELECT id FROM payment_obligations WHERE id = $1::uuid FOR UPDATE', reference.payment_obligation_id);
       const attempts = await tx.$queryRawUnsafe<Array<{
-        status: string; provider_display_data: Record<string, unknown> | null; created_at: Date;
+        status: string; provider_display_data: Record<string, unknown> | null; is_stale_creating: boolean;
       }>>(
-        'SELECT status, provider_display_data, created_at FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
+        "SELECT status, provider_display_data, (created_at <= clock_timestamp() - interval '30 seconds') AS is_stale_creating FROM payment_attempts WHERE id = $1::uuid FOR UPDATE",
         attemptId,
       );
       const attempt = attempts[0];
       if (!attempt) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
       const displayData = { ...(attempt.provider_display_data ?? {}) };
       const snapToken = typeof displayData['snapToken'] === 'string' ? displayData['snapToken'] : null;
-      const staleCreating = attempt.status === 'CREATING'
-        && Date.now() - attempt.created_at.getTime() >= 30_000;
+      const staleCreating = attempt.status === 'CREATING' && attempt.is_stale_creating;
       let status = attempt.status;
       let outcome = 'STATUS_NOT_AVAILABLE';
 
