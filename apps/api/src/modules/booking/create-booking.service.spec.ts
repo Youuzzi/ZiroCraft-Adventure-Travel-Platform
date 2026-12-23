@@ -1,19 +1,61 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
 import { CreateBookingService } from './create-booking.service.js';
 
-describe('CreateBookingService participant address requirement', () => {
+describe('CreateBookingService destination address policy', () => {
   const service = Object.create(CreateBookingService.prototype) as CreateBookingService;
   const registeredAddressRequired = Reflect.get(service, 'registeredAddressRequired') as (snapshot: Record<string, unknown>) => boolean;
-  it('uses the published Trip requirement when enabled', () => {
-    expect(registeredAddressRequired({ participantRequirements: { registeredAddressRequired: true } })).toBe(true);
+
+  it('requires an address when any published destination requires SIMAKSI address', () => {
+    expect(registeredAddressRequired({
+      destinations: [
+        { id: 'destination-a', registeredAddressPolicy: 'NOT_REQUIRED' },
+        { id: 'destination-b', registeredAddressPolicy: 'REQUIRED' },
+      ],
+    })).toBe(true);
   });
-  it('allows an optional address when the published Trip requirement is disabled', () => {
-    expect(registeredAddressRequired({ participantRequirements: { registeredAddressRequired: false } })).toBe(false);
+
+  it('does not require an address when all published destinations explicitly do not require it', () => {
+    expect(registeredAddressRequired({
+      destinations: [
+        { id: 'destination-a', registeredAddressPolicy: 'NOT_REQUIRED' },
+        { id: 'destination-b', registeredAddressPolicy: 'NOT_REQUIRED' },
+      ],
+    })).toBe(false);
   });
-  it('defaults older published snapshots without the setting to optional', () => {
-    expect(registeredAddressRequired({ destinations: [{ id: 'legacy-destination' }] })).toBe(false);
+
+  it('allows products without destination relations', () => {
+    expect(registeredAddressRequired({ destinations: [] })).toBe(false);
   });
-  it('rejects malformed requirement data instead of trusting a client flag', () => {
-    expect(() => registeredAddressRequired({ participantRequirements: { registeredAddressRequired: 'true' } })).toThrowError();
+
+  it('fails closed when a destination policy is missing or unverified', () => {
+    expect(() => registeredAddressRequired({
+      destinations: [{ id: 'destination-a', registeredAddressPolicy: 'UNVERIFIED' }],
+    })).toThrowError();
+    expect(() => registeredAddressRequired({
+      destinations: [{ id: 'destination-a' }],
+    })).toThrowError();
+    expect(() => registeredAddressRequired({})).toThrowError();
+  });
+});
+
+describe('Booking public access grant compatibility', () => {
+  const bookingService = Object.create(CreateBookingService.prototype) as CreateBookingService;
+  const accessService = Object.create(PublicAccessGrantService.prototype) as PublicAccessGrantService;
+
+  beforeEach(() => {
+    process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = 'booking-access-test-key-at-least-32-bytes';
+  });
+
+  afterEach(() => {
+    delete process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
+  });
+
+  it('uses the same HMAC digest for booking creation and subsequent public access validation', () => {
+    const createHash = Reflect.get(bookingService, 'hashAccessToken') as (token: string) => string;
+    const digest = Reflect.get(accessService, 'digest') as (token: string, scope: string) => string;
+    expect(createHash.call(bookingService, 'booking-access-token')).toBe(
+      digest.call(accessService, 'booking-access-token', 'booking'),
+    );
   });
 });
