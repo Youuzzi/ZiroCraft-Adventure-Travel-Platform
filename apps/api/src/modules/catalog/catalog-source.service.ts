@@ -93,7 +93,7 @@ export class CatalogSourceService {
     });
   }
 
-  private async updateSource(table: 'destinations' | 'experience_categories', entityType: string, id: string, expectedUpdatedAt: string, next: { slug: string; name: string; description: string | null; region?: string | null;; status: string }, actor: string, ctx: AuditRequestContext) {
+  private async updateSource(table: 'destinations' | 'experience_categories', entityType: string, id: string, expectedUpdatedAt: string, next: { slug: string; name: string; description: string | null; region?: string | null; status: string }, actor: string, ctx: AuditRequestContext) {
     return this.prisma.$transaction(async tx => {
       const rows = table === 'destinations'
         ? await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE destinations SET slug=$2,name=$3,description=$4,region=$5,status=$6,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$7::timestamptz RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, next.slug, next.name, next.description, next.region ?? null, next.status, expectedUpdatedAt)

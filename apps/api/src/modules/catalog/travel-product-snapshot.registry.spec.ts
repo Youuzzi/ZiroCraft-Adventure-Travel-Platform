@@ -78,24 +78,18 @@ describe('TravelProductSnapshotRegistry', () => {
     expect(registry.validatePublished(snapshot)).toEqual(snapshot);
   });
 
-  it('requires an explicit destination address policy before publishing a product with destinations', () => {
-    const base = { ...validDraft, experienceCategories: [], packages: [] };
-    expect(() => registry.assertDestinationAddressPoliciesReady({
-      ...base,
-      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'UNVERIFIED' }],
-    })).toThrow('TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED');
-    expect(() => registry.assertDestinationAddressPoliciesReady({
-      ...base,
-      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'REQUIRED' }],
-    })).not.toThrow();
-    expect(() => registry.assertDestinationAddressPoliciesReady({
-      ...base,
-      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'NOT_REQUIRED' }],
-    })).not.toThrow();
-    expect(() => registry.assertDestinationAddressPoliciesReady({
-      ...base,
+  it('validates the per-Trip participant address requirement and keeps it in the published snapshot', () => {
+    const draft = { ...validDraft, participantRequirements: { registeredAddressRequired: true } };
+    expect(registry.validateDraft(draft)).toEqual(draft);
+    const published = {
+      ...draft,
       destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null }],
-    })).toThrow('TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED');
+      experienceCategories: [],
+      packages: [],
+    };
+    expect(registry.validatePublished(published)).toEqual(published);
+    expect(() => registry.validateDraft({ ...validDraft, participantRequirements: { registeredAddressRequired: 'true' } }))
+      .toThrow('TRAVEL_PRODUCT_PARTICIPANT_REQUIREMENTS_INVALID');
   });
 
   it('rejects duplicate package slots and malformed tier money', () => {

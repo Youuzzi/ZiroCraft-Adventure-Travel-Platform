@@ -6,7 +6,7 @@ describe('TravelProductSnapshotBuilder', () => {
   it('creates a complete snapshot from the product source model and pins revision media', async () => {
     const destination = {
       id: '00000000-0000-4000-8000-000000000020', slug: 'rinjani', name: 'Rinjani',
-      region: 'Lombok', registered_address_policy: 'REQUIRED',
+      region: 'Lombok',
     };
     const media = {
       media_asset_id: '00000000-0000-4000-8000-000000000010',
@@ -45,7 +45,8 @@ describe('TravelProductSnapshotBuilder', () => {
         requirements: [],
         safetyNotices: [],
       },
-      destinations: [{ id: destination.id, slug: destination.slug, name: destination.name, region: destination.region, registeredAddressPolicy: 'REQUIRED' }],
+      participantRequirements: { registeredAddressRequired: false },
+      destinations: [{ id: destination.id, slug: destination.slug, name: destination.name, region: destination.region }],
       experienceCategories: [],
       packages: [],
     });
