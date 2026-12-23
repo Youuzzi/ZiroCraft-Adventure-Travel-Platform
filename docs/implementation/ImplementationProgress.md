@@ -1097,3 +1097,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - D5, D7, D9, dan D10 diperbarui untuk CSRF refresh, checkout, private payment status, provider event collision, Get Status 404 recovery, serta acceptance cases.
 - Batas slice yang masih terbuka: Admin payment reconciliation UI/list attempt, Admin Booking detail/participant/permit workspace, H-3 forfeiture processor, abandoned checkout PII cleanup 7 hari, regular Refund/Payout workflow, Crew/TripExecution UI/runtime, dan browser E2E checkout/payment. Midtrans onboarding/sandbox transaction nyata juga belum dilakukan.
 - PR #177 tetap OPEN/DRAFT; `main` tidak disentuh. Semua tes/CI exact-head setelah perubahan §9.258 masih wajib dijalankan.
+### 9.259 — Exact-head CI manual dispatch
+
+- Menambahkan `workflow_dispatch` ke `.github/workflows/ci.yml` agar PR branch dapat menjalankan workflow CI yang sama secara manual tanpa empty commit atau perubahan `main`.
+- Branch head setelah batch ini terakhir diverifikasi sebagai `d02cc94ae29643b161112c7efd5ca1b685aff97f`. Actions run terakhir yang tersedia tetap run #51422691900 pada SHA lama `b63042d6ee18d2a631638ffa2c128f9b752749cd` dengan status FAILURE; belum ada CI run pada head terkini. Jangan menganggap perbaikan setelah SHA gagal telah tervalidasi.
+- Untuk validasi exact head, jalankan `gh workflow run ci.yml --ref remediation/audit-findings-2026-12-20`, lalu periksa `gh run list --branch remediation/audit-findings-2026-12-20 --limit 5` dan tunggu semua job selesai. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
