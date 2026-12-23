@@ -871,3 +871,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Encryption foundation only: participant persistence, masking endpoints, access audit, Booking transaction, frontend checkout, and browser E2E remain pending.
 - Exact-head CI and test execution are pending; no validation pass is claimed.
 - PR #177 remains OPEN/DRAFT; `main` remains unchanged.
+
+### 9.237 — Booking intake DTO and cross-field validation
+
+- Added CreateBookingDto matching APIContracts §2.1–§2.3: Booker, one object per participant, 16-digit NIK text (no KTP image), controlled WNI gender codes, registered address, emergency contact, checkout participant slot, optional hiking code/health notes, optional Add-ons, and FULL/DEPOSIT_AND_BALANCE choice.
+- Nested DTO validation bounds names/contact/address/notes and validates UUID/date/phone/NIK formats. Client cannot submit tier IDs, prices, deposit amount, capacity units, or payment percentages.
+- Added cross-field validation for exact participantCount, true single Booker attestation, unique checkout slot IDs, and unique Add-on IDs.
+- Added unit tests for the documented valid payload and invalid NIK/gender/phone, count mismatch, duplicate slots/Add-ons, and false attestation.
+- No controller or persistence is exposed in this step. The DTO is the transport contract foundation; next step is wiring the real public Booking command with published catalog eligibility and a single PostgreSQL transaction.
+- CI #4560 completed SUCCESS on encryption commit 48b49b375e1b1b23461655f7e302caecea6aeae7. This validates that exact commit only; DTO changes in this commit require their own exact-head CI.
+- PR #177 remains OPEN/DRAFT; main remains unchanged.
