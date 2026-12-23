@@ -16,6 +16,20 @@ export function setCsrfToken(token: string | undefined): void {
   csrfToken = token;
 }
 
+function updateCsrfToken(payload: unknown): void {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+  const record = payload as Record<string, unknown>;
+  const rootToken = record['csrfToken'];
+  const meta = record['meta'];
+  const metaToken = meta && typeof meta === 'object' && !Array.isArray(meta)
+    ? (meta as Record<string, unknown>)['csrfToken']
+    : undefined;
+  const token = typeof rootToken === 'string' && rootToken.length > 0
+    ? rootToken
+    : metaToken;
+  if (typeof token === 'string' && token.length > 0) csrfToken = token;
+}
+
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!API_BASE_URL) {
     throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
@@ -45,10 +59,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   const payload: unknown =
     response.status === 204 ? undefined : await response.json().catch(() => undefined);
 
-  if (payload && typeof payload === 'object' && 'csrfToken' in payload) {
-    const token = payload.csrfToken;
-    if (typeof token === 'string' && token.length > 0) csrfToken = token;
-  }
+  updateCsrfToken(payload);
 
   if (!response.ok) {
     const error =
@@ -90,10 +101,7 @@ export function apiUploadRequest<T>(
     });
     request.addEventListener('load', () => {
       const payload: unknown = request.response;
-      if (payload && typeof payload === 'object' && 'csrfToken' in payload) {
-        const token = payload.csrfToken;
-        if (typeof token === 'string' && token.length > 0) csrfToken = token;
-      }
+      updateCsrfToken(payload);
       if (request.status < 200 || request.status >= 300) {
         const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
         const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
