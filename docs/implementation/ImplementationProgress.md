@@ -988,3 +988,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Fix: construct the omission case with object rest destructuring to create a payload whose participant truly lacks `hikingBookingCode`; validate that payload through `plainToInstance` as before. No production behavior or type contract was weakened.
 - Fix commit: `6ddbe1b24fc786f41f3a4bd2d448eb4b847e17c7`. Exact-head CI validation is still pending; do not mark CI green until the new run completes.
 - PR #177 remains OPEN/DRAFT; `main` is unchanged.
+
+### 9.249 — Koreksi lanjutan CI typecheck: narrowing elemen fixture peserta
+
+- CI run #4598 (run ID `51331842383`) pada commit tracker `2dff5bee2ce98293d18aeb8b5663c2c3ac35b867` kembali melewati migrasi PostgreSQL, seluruh SQL assertions, lint, build API/database, build web, browser CMS backup/restore, Finance importer, serta encrypted backup/restore runtime.
+- Satu-satunya step gagal tetap `Typecheck all Rush projects`, dengan error `TS2339` pada `create-booking.dto.spec.ts:35`: TypeScript menganggap elemen pertama hasil destructuring array dapat bernilai `undefined`, sehingga properti `hikingBookingCode` tidak dapat dibaca.
+- Penyebab koreksi sebelumnya belum lengkap: object-rest destructuring langsung dari array tidak mempertahankan non-null narrowing pada elemen pertama.
+- Perbaikan lanjutan: ambil `input.participants[0]!` ke variabel `firstParticipant`, lalu lakukan object-rest destructuring pada objek yang sudah dipersempit. Payload hasilnya tetap benar-benar menghilangkan `hikingBookingCode`; DTO produksi tidak diubah dan tidak ada validasi yang dilonggarkan.
+- Commit perbaikan: `73cdb84da4192b74c9191af040d371659ec8e76c`. Exact-head CI berikutnya wajib dijalankan; sampai hasilnya selesai, typecheck/test dan CI belum dinyatakan lulus.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
