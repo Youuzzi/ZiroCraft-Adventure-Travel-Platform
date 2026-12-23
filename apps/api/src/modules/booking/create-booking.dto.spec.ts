@@ -19,7 +19,7 @@ const participant = (slot: string) => ({
 const valid = () => ({
   travelProductId: uuid(1), departureId: uuid(2), pricePackageId: uuid(3), meetingPointId: uuid(4),
   booker: { fullName: 'Pemesan NUN', email: 'pemesan@example.com', phone: '081234567890' },
-  participantCount: 1, participants: [participant(uuid(5))], bookerAttestation: true,
+  participantCount: 1, participants: [participant(uuid(5))], bookerAttestationVersion: 'NUN_WNI_GROUP_DATA_V1',
   addOns: [{ addOnId: uuid(6), quantity: 0 }], paymentPlan: 'FULL',
 });
 
@@ -66,10 +66,19 @@ describe('CreateBookingDto', () => {
     expect(() => assertCreateBookingPayload(dto)).toThrowError();
   });
 
-  it('does not accept false Booker attestation', () => {
+  it('requires the current explicit WNI group attestation version', () => {
     const input = valid();
-    input.bookerAttestation = false;
+    input.bookerAttestationVersion = 'BOOKER_CHECKOUT_V1';
     const dto = plainToInstance(CreateBookingDto, input);
+    expect(validateSync(dto, { whitelist: true }).some(error => error.property === 'bookerAttestationVersion')).toBe(true);
     expect(() => assertCreateBookingPayload(dto)).toThrowError();
+  });
+
+  it('rejects a missing Booker attestation version', () => {
+    const input = valid();
+    const { bookerAttestationVersion, ...payload } = input;
+    expect(bookerAttestationVersion).toBe('NUN_WNI_GROUP_DATA_V1');
+    const dto = plainToInstance(CreateBookingDto, payload);
+    expect(validateSync(dto, { whitelist: true }).some(error => error.property === 'bookerAttestationVersion')).toBe(true);
   });
 });
