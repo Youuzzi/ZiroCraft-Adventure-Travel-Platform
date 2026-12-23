@@ -474,6 +474,23 @@ export class PaymentAttemptService {
           });
           nextStatus = 'LATE_SUCCESS';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
+          if (booking.status === 'PENDING_PAYMENT' && attempt.payment_stage !== 'BALANCE') {
+            await tx.$queryRawUnsafe(
+              "UPDATE bookings SET status = 'EXPIRED', updated_at = clock_timestamp() WHERE id = $1::uuid AND status = 'PENDING_PAYMENT'",
+              booking.id,
+            );
+            await tx.$queryRawUnsafe(
+              'INSERT INTO booking_status_history (booking_id, from_status, to_status, reason, changed_by_user_id) ' +
+              "VALUES ($1::uuid, 'PENDING_PAYMENT', 'EXPIRED', 'MIDTRANS_PAYMENT_AFTER_PROVIDER_EXPIRY', NULL)",
+              booking.id,
+            );
+            await this.capacity.release(tx, { departureId: booking.departure_id, bookingId: booking.id, allocationSequence: 1 });
+            await this.outbox.enqueue(tx, {
+              eventType: 'BOOKING_EXPIRED', aggregateType: 'BOOKING', aggregateId: booking.id,
+              deduplicationKey: 'booking.expired:' + booking.id,
+              payload: { bookingId: booking.id, paymentAttemptId: attempt.id, reason: 'MIDTRANS_PAYMENT_AFTER_PROVIDER_EXPIRY' },
+            });
+          }
         } else if (!amountMatches || !currencyMatches) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
