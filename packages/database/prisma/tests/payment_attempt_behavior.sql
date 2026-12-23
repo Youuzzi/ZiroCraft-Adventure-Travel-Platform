@@ -17,6 +17,20 @@ BEGIN
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'payment_attempts'::regclass AND conname = 'payment_attempt_status_ck'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'payment_attempts'::regclass AND conname = 'payment_attempt_provider_display_data_ck'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'payment_attempts'
+      AND indexname = 'payment_attempts_provider_transaction_reference_uq'
+  ) THEN
+    RAISE EXCEPTION 'PaymentAttempt lifecycle/status/display allowlist or provider transaction uniqueness is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
     WHERE conrelid = 'payment_transactions'::regclass
       AND conname = 'payment_transactions_attempt_scope_fk'
   ) THEN
