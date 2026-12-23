@@ -304,7 +304,7 @@ Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.m
 - Manifest adalah model baca dari Booking dan CapacityAllocation yang eligible; bukan aggregate attendance/check-in. PRE_TRIP coordination tetap di luar Core V1.
 - CrewProfile/DepartureCrewRosterEntry adalah data operasional kru; TeamMemberProfile adalah konten publik CMS. Keduanya tidak boleh digabung.
 - Finance memiliki fakta biaya, penyesuaian, rekonsiliasi, dan laporan miliknya sendiri; tidak mengubah sumber Booking atau Payment.
-- Model Core tetap nationality-neutral. WNI-only, usia minimum, field peserta, dan policy NUN adalah konfigurasi/validasi pada batas instalasi, bukan constraint universal yang membatasi semua klien.
+- Model Core tetap nationality-neutral. WNI-only, usia minimum, field peserta, dan policy NUN adalah konfigurasi/validasi pada batas instalasi, bukan constraint universal yang membatasi semua klien. Pada NUN V1, satu Booker-level attestation version `NUN_WNI_GROUP_DATA_V1` mengikat deklarasi WNI seluruh peserta, kebenaran data rombongan, dan Privacy Notice yang ditampilkan; ini bukan bukti verifikasi kewarganegaraan.
 - Rincian akses Booker, privacy/PII, refund, reschedule, H-3, dan batas operasional mengikuti Aturan Bisnis; field fisik dan migration mengikuti Database Schema; kontrak transport mengikuti Kontrak API; kontrol privacy/security mengikuti Spesifikasi Keamanan.
 
 ## Kriteria penerimaan model
