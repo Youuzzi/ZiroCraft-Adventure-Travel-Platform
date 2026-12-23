@@ -456,7 +456,7 @@ Gunakan FK komposit:
 - Legacy/deferred only: `bookings(private_trip_offer_id, participant_count)` → `private_trip_offers(id, participant_count)`; nullable untuk Booking katalog V1.
 - Legacy/deferred only: `bookings(private_trip_offer_id, meeting_point_id)` → `private_trip_offers(id, meeting_point_id)`. V1 Open Trip dan Private Trip katalog memvalidasi Meeting Point melalui Departure/package eligibility, bukan Offer.
 - `payment_transactions(payment_obligation_id, currency)` → `payment_obligations(id, currency)`.
-- `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE target pada PaymentSubmission hanya untuk generic manual-payment extension; NUN V1 Midtrans menggunakan provider-event idempotency dan unique provider_reference.
+- `payment_transactions(payment_submission_id, payment_obligation_id, payment_stage)` → UNIQUE PaymentSubmission hanya untuk generic manual-payment extension; NUN V1 Midtrans menggunakan provider-event idempotency dan UNIQUE `payment_attempts.provider_transaction_reference`.
 - `refunds(payment_obligation_id, booking_id, currency)` → `payment_obligations(id, booking_id, currency)`.
 - `refunds(payment_transaction_id, payment_obligation_id, currency)` → `payment_transactions(id, payment_obligation_id, currency)` hanya untuk pointer sumber legacy nullable setelah migration; sumber canonical refund baru adalah `refund_payment_transaction_sources`, bukan kolom tunggal tersebut.
 - `refunds(booking_cancellation_request_id, booking_id)` → `booking_cancellation_requests(id, booking_id)`; `refunds(departure_cancellation_resolution_id, booking_id)` → `departure_cancellation_resolutions(id, booking_id)`; kedua source nullable dan mutually exclusive.
