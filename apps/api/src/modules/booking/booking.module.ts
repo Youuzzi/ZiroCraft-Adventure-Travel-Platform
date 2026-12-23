@@ -3,6 +3,7 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module.
 import { SchedulingModule } from '../scheduling/scheduling.module.js';
 import { PaymentModule } from '../payment/payment.module.js';
 import { OutboxModule } from '../outbox/outbox.module.js';
+import { PublicAccessModule } from '../public-access/public-access.module.js';
 import { CheckoutContextController } from './checkout-context.controller.js';
 import { CreateBookingController } from './create-booking.controller.js';
 import { CreateBookingService } from './create-booking.service.js';
@@ -14,7 +15,7 @@ import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 @Module({
-  imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule],
+  imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule, PublicAccessModule],
   controllers: [CheckoutContextController, CreateBookingController, BookingReadController],
   providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
   exports: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
