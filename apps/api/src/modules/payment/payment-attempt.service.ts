@@ -715,6 +715,12 @@ export class PaymentAttemptService {
           nextStatus = 'UNKNOWN';
           outcome = 'UNEXPECTED_PROVIDER_REVERSAL';
         }
+      } else if (status.transaction_status === 'capture' && status.fraud_status === 'challenge') {
+        nextStatus = 'PENDING';
+        outcome = 'FRAUD_CHALLENGE_REQUIRES_REVIEW';
+      } else if (status.transaction_status === 'capture' && status.fraud_status === 'deny') {
+        nextStatus = 'DENIED';
+        outcome = 'FRAUD_CHALLENGE_DENIED';
       } else if (status.transaction_status === 'pending' || status.transaction_status === 'authorize') {
         nextStatus = 'PENDING';
       } else if (status.transaction_status === 'expire') {
