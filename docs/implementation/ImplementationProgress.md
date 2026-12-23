@@ -971,3 +971,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menyelaraskan D2, D4, D6, D7, D8, D10, serta memperbaiki format baris D5. Kode izin opsional saat checkout; Private Trip V1 memakai Booking langsung melalui Departure + PricePackage/tier; RBAC ADMIN default-deny per akun. D5 sudah memuat model permission per-user dan dipertahankan.
 - **Validasi masih menunggu:** jalankan seluruh migration dari database kosong, SQL assertions termasuk `user_permission_grants_behavior.sql`, PostgreSQL integration, build/typecheck, dan CI exact-head. Perubahan ini belum boleh dianggap lulus hanya karena file berhasil diperbarui.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.247 — Perbaikan CI lint Booking frontend
+
+- CI run #4594 berhasil melewati seluruh migration PostgreSQL dan SQL assertions, termasuk `user_permission_grants_behavior.sql`. Kegagalan aktual hanya pada `rush lint` untuk `apps/web/src/modules/booking/booking-management-view.tsx:95`.
+- Penyebab: file memuat directive `eslint-disable-next-line react-hooks/exhaustive-deps`, tetapi rule tersebut tidak tersedia pada konfigurasi ESLint flat config aplikasi (plugin `react-hooks` memang tidak terpasang/terdaftar). ESLint menganggap directive yang tidak dikenal sebagai error.
+- Perbaikan: hapus directive suppression yang tidak valid dan komentar yang menyertainya; effect tetap bergantung pada snapshot `canRead` sebagaimana implementasi sebelumnya. Tidak menambah dependency/plugin baru atau menonaktifkan lint.
+- Commit perbaikan: `80b988d3a6f9d3440d70d02ed3a92b6d15e3f312`. Validasi akhir menunggu CI exact-head yang dipicu commit ini.
