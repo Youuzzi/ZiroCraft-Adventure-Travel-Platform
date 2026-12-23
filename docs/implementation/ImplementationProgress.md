@@ -979,3 +979,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Penyebab: file memuat directive `eslint-disable-next-line react-hooks/exhaustive-deps`, tetapi rule tersebut tidak tersedia pada konfigurasi ESLint flat config aplikasi (plugin `react-hooks` memang tidak terpasang/terdaftar). ESLint menganggap directive yang tidak dikenal sebagai error.
 - Perbaikan: hapus directive suppression yang tidak valid dan komentar yang menyertainya; effect tetap bergantung pada snapshot `canRead` sebagaimana implementasi sebelumnya. Tidak menambah dependency/plugin baru atau menonaktifkan lint.
 - Commit perbaikan: `80b988d3a6f9d3440d70d02ed3a92b6d15e3f312`. Validasi akhir menunggu CI exact-head yang dipicu commit ini.
+
+### 9.248 — CI typecheck: optional hiking permit DTO test fixture
+
+- CI run #4596 (51330727041) ran on commit 2c67a9ecd2188d4660c37b3e76a69b8663e2e6e6. PostgreSQL migrations/catalog assertions, all SQL behavior assertions, lint, API/database build, web build, backup/restore browser flow, Finance importer, and encrypted backup/restore runtime steps passed. The only failing step was `rush typecheck`; tests were skipped because the job stops after typecheck failure.
+- Exact compiler error: `apps/api/src/modules/booking/create-booking.dto.spec.ts(35,12): TS2790` — deleting `hikingBookingCode` from an inferred fixture type where the property is required by the fixture factory's static type.
+- Production contract was already correct: `CreateBookingParticipantDto.hikingBookingCode?: string | null` with `@IsOptional()`. The failure was only in the test fixture construction, not the optional permit-code DTO contract or runtime validation.
+- Fix: construct the omission case with object rest destructuring to create a payload whose participant truly lacks `hikingBookingCode`; validate that payload through `plainToInstance` as before. No production behavior or type contract was weakened.
+- Fix commit: `6ddbe1b24fc786f41f3a4bd2d448eb4b847e17c7`. Exact-head CI validation is still pending; do not mark CI green until the new run completes.
+- PR #177 remains OPEN/DRAFT; `main` is unchanged.
