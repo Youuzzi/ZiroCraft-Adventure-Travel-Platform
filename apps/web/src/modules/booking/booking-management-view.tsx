@@ -91,8 +91,6 @@ export function BookingManagementView() {
   useEffect(() => {
     if (canRead) void load(0, '');
     else setLoading(false);
-    // Initial read is intentionally bound to the authenticated permission snapshot.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canRead]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
