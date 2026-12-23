@@ -19,6 +19,10 @@ Dokumentasi proyek memiliki **10 dokumen induk** sebagai sumber kebenaran dan sa
 
 - [Progress Implementasi](implementation/ImplementationProgress.md) — daftar modul, status, dependency, PR/commit/SHA, hasil CI dan pengujian, evidence, blocker, serta tanggal verifikasi.
 
+## Dokumen pendukung non-kanonis
+
+- [SiteConfiguration Technical Specification](proposals/SiteConfigurationTechnicalSpecification.md) — rekam teknis pendukung SiteConfiguration; bukan dokumen induk, bukan sumber status implementasi, dan harus tunduk pada D1–D10 serta tracker aktif.
+
 ## Aturan sumber kebenaran
 
 1. Setiap aturan, kontrak, atau keputusan memiliki satu dokumen induk sebagai pemilik informasi.
@@ -26,6 +30,6 @@ Dokumentasi proyek memiliki **10 dokumen induk** sebagai sumber kebenaran dan sa
 3. Setelah sign-off, perubahan dokumen induk hanya dilakukan untuk koreksi nyata atau keputusan/kontrak baru yang disetujui Owner.
 4. Hanya `ImplementationProgress.md` yang diperbarui rutin untuk mengikuti progres implementasi.
 5. Riwayat perubahan disimpan Git melalui commit dan riwayat file. Tidak perlu mempertahankan salinan historis atau dokumen progress tambahan.
-6. Sumber sementara konsolidasi sudah dihapus; riwayat perubahan ada di Git.
+6. Dokumen pendukung non-kanonis boleh dipertahankan bila memiliki nilai rekam teknis; dokumen tersebut tidak boleh menduplikasi atau mengalahkan kontrak D1–D10.
 
 Nama file menggunakan PascalCase, singkat, deskriptif, dan mudah dipahami. Istilah teknis yang memang diperlukan tetap digunakan; kode kelompok pekerjaan atau kode skenario tidak digunakan sebagai struktur utama dokumentasi.
