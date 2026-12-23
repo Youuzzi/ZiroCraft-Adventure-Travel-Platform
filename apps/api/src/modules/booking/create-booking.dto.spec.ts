@@ -32,8 +32,10 @@ describe('CreateBookingDto', () => {
 
   it('allows the hiking permit code to be omitted until NUN completes destination registration', () => {
     const input = valid();
-    delete input.participants[0]!.hikingBookingCode;
-    const dto = plainToInstance(CreateBookingDto, input);
+    const [{ hikingBookingCode, ...participantWithoutPermitCode }] = input.participants;
+    expect(hikingBookingCode).toBe('');
+    const payload = { ...input, participants: [participantWithoutPermitCode] };
+    const dto = plainToInstance(CreateBookingDto, payload);
     expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
     expect(() => assertCreateBookingPayload(dto)).not.toThrow();
   });
