@@ -23,7 +23,7 @@ export class PaymentAttemptAdminController {
   @Post(':attemptId/reconcile')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'private, no-store')
-  @Header('Vary', 'Origin')
+  @Header('Vary', 'Cookie, Origin')
   @RequirePermissions('payment.attempt.reconcile')
   async reconcile(
     @Param('attemptId') attemptId: string,
