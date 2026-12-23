@@ -1,9 +1,20 @@
 import { Module } from '@nestjs/common';
+import { DatabaseModule } from '@zirocraft/database';
+import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
+import { OutboxModule } from '../outbox/outbox.module.js';
+import { PublicAccessModule } from '../public-access/public-access.module.js';
+import { SchedulingModule } from '../scheduling/scheduling.module.js';
+import { MidtransWebhookController } from './midtrans-webhook.controller.js';
 import { MidtransService } from './midtrans.service.js';
+import { PaymentAttemptController } from './payment-attempt.controller.js';
+import { PaymentAttemptService } from './payment-attempt.service.js';
+import { PaymentAllocationService } from './payment-allocation.service.js';
 import { PaymentObligationService } from './payment-obligation.service.js';
 
 @Module({
-  providers: [PaymentObligationService, MidtransService],
-  exports: [PaymentObligationService, MidtransService],
+  imports: [DatabaseModule, IdentityAccessModule, OutboxModule, PublicAccessModule, SchedulingModule],
+  controllers: [PaymentAttemptController, MidtransWebhookController],
+  providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService],
+  exports: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService],
 })
 export class PaymentModule {}
