@@ -50,15 +50,20 @@ export class PaymentAttemptController {
       throw new ForbiddenException({ code: 'BOOKING_ACCESS_CSRF_INVALID' });
     }
     await this.attempts.authorizeBookingAccess(bookingReference, accessToken);
-    const context = auditRequestContext(request);
+    const auditContext = auditRequestContext(request);
     await this.rateLimit.consume(
       'PUBLIC_PAYMENT_ATTEMPT_CREATE',
-      context.sourceIp ?? 'unknown',
-      context.sourceIp,
+      auditContext.sourceIp ?? 'unknown',
+      auditContext.sourceIp,
       response,
-      context.requestId,
+      auditContext.requestId,
     );
-    const data = await this.attempts.createAttempt(bookingReference, body.paymentStage, idempotencyKey ?? '', context);
+    const requestContext = {
+      requestId: auditContext.requestId,
+      sourceIp: auditContext.sourceIp ?? null,
+      userAgent: auditContext.userAgent ?? null,
+    };
+    const data = await this.attempts.createAttempt(bookingReference, body.paymentStage, idempotencyKey ?? '', requestContext);
     return { data, meta: { requestId: request.requestId } };
   }
 
