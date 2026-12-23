@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { OrderLookupDemo } from '@/features/packages/order-lookup-demo';
 
 export default function CheckOrderPage() {
