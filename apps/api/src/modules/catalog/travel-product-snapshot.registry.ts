@@ -249,14 +249,30 @@ export class TravelProductSnapshotRegistry {
     }
   }
 
+  assertDestinationAddressPoliciesReady(value: unknown): void {
+    const snapshot = this.validatePublished(value);
+    const destinations = snapshot.destinations as unknown[];
+    if (destinations.length === 0) throw new Error('TRAVEL_PRODUCT_DESTINATIONS_REQUIRED');
+    for (const destination of destinations) {
+      if (!this.record(destination)
+        || !['REQUIRED', 'NOT_REQUIRED'].includes(String(destination.registeredAddressPolicy))) {
+        throw new Error('TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED');
+      }
+    }
+  }
+
   private validateDestination(value: unknown) {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
-    this.onlyKeys(value, ['id', 'slug', 'name', 'region'], 'TRAVEL_PRODUCT_DESTINATION_INVALID');
+    this.onlyKeys(value, ['id', 'slug', 'name', 'region', 'registeredAddressPolicy'], 'TRAVEL_PRODUCT_DESTINATION_INVALID');
     if (!UUID.test(String(value.id))) throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
     this.text(value.slug, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.text(value.name, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.nullableText(value.region, 160, 'TRAVEL_PRODUCT_DESTINATION_INVALID');
   }
+    if (value.registeredAddressPolicy !== undefined
+      && !['UNVERIFIED', 'REQUIRED', 'NOT_REQUIRED'].includes(String(value.registeredAddressPolicy))) {
+      throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
+    }
 
   private validateCategory(value: unknown) {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_CATEGORY_INVALID');
