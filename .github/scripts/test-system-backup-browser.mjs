@@ -6,8 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 const API_PORT = 4180;
 const WEB_PORT = 3000;
-const API_ORIGIN = `http://127.0.0.1:${API_PORT}`;
-const WEB_ORIGIN = `http://127.0.0.1:${WEB_PORT}`;
+const API_ORIGIN = `http://localhost:${API_PORT}`;
+const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
 const RESTORE_ID = '55555555-5555-4555-8555-555555555555';
 const BACKUP_ID = 'NUN-E2E-20261223';
 const RECOVERY_COOKIE = '__Host-nun-restore=e2e-recovery';

@@ -762,3 +762,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Kegagalan tunggal terjadi pada assertion atribut cookie recovery: browser mengirim cookie capability yang diperlukan untuk recovery-status, tetapi test membandingkan representasi enum `sameSite` dengan string berhuruf kapital secara case-sensitive. Ini merupakan mismatch representasi pada test, bukan indikasi cookie tidak digunakan.
 - Assertion kini menormalkan nilai SameSite ke lowercase, tetap mewajibkan HttpOnly, Secure, dan SameSite=Strict. Pesan kegagalan juga menyertakan atribut cookie aktual untuk diagnosis tanpa mengekspos nilai token.
 - Exact-head CI wajib mengonfirmasi browser E2E serta semua tahap restore integration, typecheck, dan seluruh test workspace.
+
+### 9.226 — Browser E2E menggunakan secure localhost origin untuk recovery capability cookie
+
+- CI #4550 (run ID `51276079170`) pada exact head `eefe4fbdee4186dc06a435f7c1b50b24c5ceb567` gagal di browser E2E karena cookie `__Host-nun-restore` tidak tersimpan di browser (hasil inspeksi Playwright `null`), bukan karena nilai SameSite yang berbeda kapitalisasi. Catatan diagnosis pada §9.225 dikoreksi: normalisasi SameSite saja tidak menjelaskan kegagalan tersebut.
+- Browser E2E sebelumnya mengakses API dan Next.js melalui origin HTTP berbasis alamat IP loopback `127.0.0.1`, sementara recovery capability wajib menggunakan cookie prefix `__Host-` dengan atribut Secure. Test kini menggunakan hostname `localhost` untuk kedua origin; server tetap hanya bind ke loopback. Ini mempertahankan cookie Secure, HttpOnly, Path=/, dan SameSite=Strict tanpa menurunkan kontrol keamanan.
+- Assertion cookie tetap ketat: browser harus menerima cookie `__Host-nun-restore` dengan HttpOnly, Secure, dan SameSite=Strict. Tidak ada pemeriksaan keamanan yang dihapus atau dilonggarkan.
+- Verifikasi wajib pada exact-head CI berikutnya; jika browser masih tidak menerima cookie, diagnosis harus dilanjutkan dari Set-Cookie, cookie jar, dan request recovery-status sebelum perubahan lanjutan.
