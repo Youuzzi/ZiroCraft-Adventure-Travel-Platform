@@ -515,14 +515,23 @@ export class PaymentAttemptService {
       const obligation = obligations[0];
       const attempts = await tx.$queryRawUnsafe<Array<{
         id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
+        provider_transaction_reference: string | null;
         provider_display_data: Record<string, unknown> | null; provider_expires_at: Date | null;
       }>>(
-        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_display_data, provider_expires_at ' +
+        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_transaction_reference, provider_display_data, provider_expires_at ' +
         'FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
         context.id,
       );
       const attempt = attempts[0];
       if (!booking || !obligation || !attempt) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+      const providerReferenceOwners = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT id::text AS id FROM payment_attempts WHERE provider_transaction_reference = $1 AND id <> $2::uuid FOR UPDATE',
+        status.transaction_id, attempt.id,
+      );
+      const providerReferenceCollision = providerReferenceOwners.length > 0;
+      const providerTransactionReference = providerReferenceCollision
+        ? attempt.provider_transaction_reference
+        : status.transaction_id;
 
       const receivedAmount = this.safeProviderAmount(status.gross_amount);
       if (!receivedAmount || moneyToMinorUnits(receivedAmount) <= 0n) {
@@ -546,7 +555,15 @@ export class PaymentAttemptService {
       if (isSuccessful) {
         if (!providerReceivedAt || !providerTransactionAt) throw new BadGatewayException({ code: 'MIDTRANS_PROVIDER_TIME_INVALID' });
         const verifiedProviderExpiry = attempt.provider_expires_at ?? providerExpiresAt;
-        if (verifiedProviderExpiry && providerTransactionAt.getTime() > verifiedProviderExpiry.getTime()) {
+        if (providerReferenceCollision) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount,
+            exceptionCode: 'DUPLICATE_PROVIDER_TRANSACTION_REFERENCE',
+          });
+          nextStatus = 'EXCEPTION';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if (verifiedProviderExpiry && providerTransactionAt.getTime() > verifiedProviderExpiry.getTime()) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
             providerOccurredAt: providerReceivedAt, receivedAmount,
@@ -678,6 +695,9 @@ export class PaymentAttemptService {
             });
           }
         }
+      } else if (providerReferenceCollision) {
+        nextStatus = 'UNKNOWN';
+        outcome = 'PROVIDER_TRANSACTION_REFERENCE_COLLISION';
       } else if (isProviderReversal) {
         if (attempt.status === 'SETTLED' && providerReceivedAt) {
           await this.createPaymentException(tx, {
@@ -734,7 +754,7 @@ export class PaymentAttemptService {
           'UPDATE payment_attempts SET status = $2, provider_status = $3, provider_transaction_reference = $4, ' +
             'provider_transaction_at = $5::timestamptz, provider_expires_at = $6::timestamptz, ' +
             'provider_display_data = $7::jsonb, updated_at = clock_timestamp() WHERE id = $1::uuid',
-          attempt.id, nextStatus, status.transaction_status, status.transaction_id, providerTransactionAt,
+          attempt.id, nextStatus, status.transaction_status, providerTransactionReference, providerTransactionAt,
           providerExpiresAt, JSON.stringify(displayData),
         );
       } else if (nextStatus === 'EXCEPTION' || nextStatus === 'LATE_SUCCESS') {
