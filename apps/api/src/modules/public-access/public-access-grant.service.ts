@@ -198,7 +198,7 @@ export class PublicAccessGrantService {
       return null;
     }
     return createHmac('sha256', this.getKey())
-      .update('booking-access-token-hash\\0')
+      .update('booking-access-token-hash\0')
       .update(token)
       .digest();
   }
