@@ -90,7 +90,7 @@ Tampilkan satu bagian formulir terpisah untuk setiap slot peserta. Kumpulkan sel
 - Nama, hubungan, dan nomor telepon kontak darurat.
 - Catatan kesehatan/alergi opsional sesuai kontrak kanonis.
 
-Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman akhir. Jangan menambahkan pemilih kewarganegaraan, field paspor, alur wali/minor, atau konfirmasi mandiri peserta. Jangan menyebut NIK/KTP sebagai verifikasi kewarganegaraan otomatis.
+Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman akhir. Pada pemeriksaan akhir, tampilkan pernyataan immutable `NUN_WNI_GROUP_DATA_V1`: “Saya menyatakan bahwa seluruh peserta yang saya daftarkan adalah Warga Negara Indonesia (WNI), bahwa data peserta yang saya masukkan telah diperoleh dan diisi secara benar untuk keperluan pemesanan dan pengurusan perizinan perjalanan, serta saya telah membaca Privacy Notice NUN ADVENTURE versi yang ditampilkan pada checkout.” Booker harus menyetujui secara eksplisit; jangan menambahkan pemilih kewarganegaraan, field paspor, alur wali/minor, atau konfirmasi mandiri peserta. Jangan menyebut NIK/KTP sebagai verifikasi kewarganegaraan otomatis.
 
 ### 3.4 Input NIK tanpa unggahan KTP
 
@@ -102,16 +102,16 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 
 ### 3.5 Booker pernyataan persetujuan dan pemeriksaan akhir
 
-- Tampilkan teks/versi pernyataan persetujuan pada tingkat Booker kanonis yang disediakan kontrak produk/API.
+- Tampilkan teks dan versi pernyataan Booker kanonis `NUN_WNI_GROUP_DATA_V1` sesuai kontrak produk/API; versi ini mengikat teks pernyataan WNI dan Privacy Notice yang ditampilkan.
 - Wajibkan tindakan persetujuan eksplisit sebelum pengiriman.
 - Jangan meminta setiap peserta melakukan konfirmasi sendiri.
 - Kartu katalog menampilkan harga mulai dari Paket A (`price_packages.base_amount`); jangan memakai biaya tambahan Meeting Point atau Add-on sebagai harga mulai. Harga aktual pada checkout berasal dari paket dan Meeting Point yang dipilih, ditambah Add-on hanya bila dipilih.
 - Tampilkan pemeriksaan akhir jumlah peserta, ringkasan non-sensitif, paket dan Meeting Point yang dipilih, Add-on hanya bila dipilih, serta harga akhir dari server. Pilihan tanpa Add-on harus ditampilkan sebagai tidak ada tambahan Add-on, bukan dianggap pilihan belum lengkap. Untuk Add-on per peserta, customer memasukkan jumlah peserta yang membutuhkan layanan (tanpa pemilihan nama peserta); per Booking hanya satu pilihan; per unit/per guide memakai kontrol kuantitas dengan batas Admin. Tampilkan batas dan subtotal secara jelas, tetapi server tetap menjadi sumber harga final. Hindari menampilkan NIK lengkap, alamat lengkap, atau catatan kesehatan pada layar pemeriksaan.
-- Frontend tidak membuat timestamp atau nilai versi pernyataan persetujuan.
+- Frontend mengirim `bookerAttestationVersion: "NUN_WNI_GROUP_DATA_V1"` setelah tindakan persetujuan eksplisit. Frontend tidak membuat timestamp atau mengganti/mengarang nilai versi.
 
 ### 3.6 Pengiriman Open Trip
 
-- Kirim satu `POST /public/bookings` dengan Idempotency-Key dan `X-CSRF-Token` yang sesuai cookie authority, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, boolean pernyataan persetujuan, dan rencana pembayaran sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
+- Kirim satu `POST /public/bookings` dengan Idempotency-Key dan `X-CSRF-Token` yang sesuai cookie authority, jumlah peserta tepat, `checkoutParticipantSlotId` untuk setiap peserta, data Booker, data peserta, `bookerAttestationVersion: "NUN_WNI_GROUP_DATA_V1"`, dan rencana pembayaran sesuai kontrak API. Tidak ada upload intent atau file KTP dalam payload checkout.
 - Cegah pengiriman ganda yang tidak disengaja saat permintaan berjalan, tetapi tetap andalkan idempotency server untuk retry/reload.
 - Jika respons tidak diterima, ulangi dengan idempotency key, muatan data logis, cookie authority, dan `X-CSRF-Token` yang sama; jangan membuat key baru untuk pengiriman yang hasilnya belum diketahui.
 - Jika berhasil, arahkan ke halaman Booking/pembayaran pihak pertama menggunakan route/reference aman dari response dan konteks akses yang telah diverifikasi yang ditetapkan backend.
