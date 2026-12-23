@@ -86,7 +86,7 @@ Tampilkan satu bagian formulir terpisah untuk setiap slot peserta. Kumpulkan sel
 - Tanggal lahir (format tampilan Indonesia DD/MM/YYYY; format tanggal API mengikuti kontrak).
 - NIK sebagai input teks, bukan input angka; pertahankan angka nol di depan dan cegah notasi ilmiah.
 - Pilihan gender ditampilkan sebagai `Laki-laki` dan `Perempuan`, lalu dikirim sebagai `MALE` dan `FEMALE`.
-- Nomor WhatsApp peserta dan alamat terdaftar bila diwajibkan oleh persyaratan SIMAKSI tujuan. `hikingBookingCode` opsional dan tidak boleh menjadi field wajib atau blocker checkout; NUN mengurus registrasi dan Admin mencatat kode resmi setelah tersedia. WhatsApp/email Booker dikumpulkan secara terpisah.
+- Nomor WhatsApp peserta dan alamat terdaftar bila published destination snapshot menyatakan `registeredAddressPolicy=REQUIRED`; bila seluruh destination `NOT_REQUIRED`, jangan minta alamat. Policy hilang/UNVERIFIED memblokir checkout dan harus diselesaikan Admin pada sumber Destinasi sebelum produk dipublikasikan. `hikingBookingCode` opsional dan tidak boleh menjadi field wajib atau blocker checkout; NUN mengurus registrasi dan Admin mencatat kode resmi setelah tersedia. WhatsApp/email Booker dikumpulkan secara terpisah.
 - Nama, hubungan, dan nomor telepon kontak darurat.
 - Catatan kesehatan/alergi opsional sesuai kontrak kanonis.
 
