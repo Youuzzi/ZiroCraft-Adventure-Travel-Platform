@@ -408,6 +408,7 @@ export class PaymentAttemptService {
       const isSuccessful = status.status_code === '200'
         && (status.transaction_status === 'settlement'
           || (status.transaction_status === 'capture' && status.fraud_status === 'accept'));
+    const isProviderReversal = ['refund', 'partial_refund', 'chargeback', 'partial_chargeback'].includes(status.transaction_status);
 
       let outcome = 'STATUS_UPDATED';
       let nextStatus = 'UNKNOWN';
@@ -525,7 +526,20 @@ export class PaymentAttemptService {
             });
           }
         }
-      } else if (status.transaction_status === 'pending') {
+      } else if (isProviderReversal) {
+        if (attempt.status === 'SETTLED' && providerReceivedAt) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount ?? attempt.amount,
+            exceptionCode: 'MIDTRANS_PROVIDER_REVERSAL_REQUIRES_RECONCILIATION',
+          });
+          nextStatus = 'SETTLED';
+          outcome = 'PAYMENT_REVERSAL_EXCEPTION_OPENED';
+        } else {
+          nextStatus = 'UNKNOWN';
+          outcome = 'UNEXPECTED_PROVIDER_REVERSAL';
+        }
+      } else if (status.transaction_status === 'pending' || status.transaction_status === 'authorize') {
         nextStatus = 'PENDING';
       } else if (status.transaction_status === 'expire') {
         nextStatus = 'EXPIRED';
@@ -560,7 +574,9 @@ export class PaymentAttemptService {
 
       if (['SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status) && !isSuccessful) {
         nextStatus = attempt.status;
-        outcome = attempt.status === 'SETTLED' ? 'ALREADY_SETTLED' : 'TERMINAL_ATTEMPT_STATE_PRESERVED';
+        if (outcome === 'STATUS_UPDATED') {
+          outcome = attempt.status === 'SETTLED' ? 'ALREADY_SETTLED' : 'TERMINAL_ATTEMPT_STATE_PRESERVED';
+        }
       } else if (nextStatus !== 'SETTLED' && nextStatus !== 'EXCEPTION' && nextStatus !== 'LATE_SUCCESS') {
         await tx.$queryRawUnsafe(
           'UPDATE payment_attempts SET status = $2, provider_status = $3, provider_transaction_reference = $4, ' +
