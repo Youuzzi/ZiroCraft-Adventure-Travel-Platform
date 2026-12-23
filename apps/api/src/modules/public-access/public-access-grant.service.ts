@@ -148,7 +148,8 @@ export class PublicAccessGrantService {
 
   bookingCookieName(reference: string): string {
     this.assertBookingReference(reference);
-    return `__Secure-booking-access-${reference}`;
+    const prefix = process.env.NODE_ENV === 'production' ? '__Secure-booking-access-' : 'zc_booking_access_';
+    return prefix + reference;
   }
 
   bookingCookiePath(reference: string): string {
@@ -163,7 +164,7 @@ export class PublicAccessGrantService {
   setAccessCookie(response: Response, name: string, token: string, expiresAt: Date, path = '/'): void {
     response.cookie(name, token, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path,
       expires: expiresAt,
@@ -171,7 +172,7 @@ export class PublicAccessGrantService {
   }
 
   clearAccessCookie(response: Response, name: string, path = '/'): void {
-    response.clearCookie(name, { httpOnly: true, secure: true, sameSite: 'lax', path });
+    response.clearCookie(name, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path });
   }
 
   private assertBookingReference(reference: string): void {
