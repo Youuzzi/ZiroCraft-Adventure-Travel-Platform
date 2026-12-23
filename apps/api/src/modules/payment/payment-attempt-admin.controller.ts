@@ -15,7 +15,10 @@ import { PaymentAttemptService } from './payment-attempt.service.js';
 @Controller('admin/payments/attempts')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class PaymentAttemptAdminController {
-  constructor(private readonly attempts: PaymentAttemptService) {}
+  constructor(
+    private readonly attempts: PaymentAttemptService,
+    private readonly csrf: CsrfTokenService,
+  ) {}
 
   @Post(':attemptId/reconcile')
   @HttpCode(HttpStatus.OK)
