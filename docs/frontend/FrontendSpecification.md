@@ -68,7 +68,7 @@ Workspace boleh memakai tab, navigasi samping, panel yang dapat dibuka/tutup, ka
 
 #### 3.1.1 Akses Booking setelah checkout
 
-- Setelah `POST /public/bookings` atau penerimaan Private Trip Offer berhasil, server menerbitkan cookie `PublicBookingAccessGrant` melalui `Set-Cookie`. Browser mengirim cookie otomatis pada permintaan dengan kredensial yang diizinkan.
+- Setelah `POST /public/bookings` berhasil, server menerbitkan cookie `PublicBookingAccessGrant` melalui `Set-Cookie`. Browser mengirim cookie otomatis pada permintaan dengan kredensial yang diizinkan. Penerimaan Private Trip Offer adalah legacy/deferred dan bukan jalur checkout V1.
 - Cookie bersifat khusus host, Secure, HttpOnly, SameSite=Lax, dan dibatasi path untuk satu Booking. JavaScript tidak membaca, menyimpan, menyalin, atau mengirim nilai cookie secara manual.
 - `bookingReference` hanya penunjuk; frontend tidak boleh menganggap referensi sebagai kredensial.
 - Halaman ringkasan Booking dan instruksi/status pembayaran Midtrans hanya dapat diakses dengan cookie grant yang valid. NUN V1 tidak menyediakan upload bukti pembayaran pelanggan atau PaymentSubmission; kemampuan tersebut tidak boleh ditampilkan pada frontend. Jangan menampilkan PII lengkap peserta kepada Booker.
@@ -86,7 +86,7 @@ Tampilkan satu bagian formulir terpisah untuk setiap slot peserta. Kumpulkan sel
 - Tanggal lahir (format tampilan Indonesia DD/MM/YYYY; format tanggal API mengikuti kontrak).
 - NIK sebagai input teks, bukan input angka; pertahankan angka nol di depan dan cegah notasi ilmiah.
 - Pilihan gender ditampilkan sebagai `Laki-laki` dan `Perempuan`, lalu dikirim sebagai `MALE` dan `FEMALE`.
-- Nomor WhatsApp peserta, alamat terdaftar yang diperlukan untuk SIMAKSI, dan kode booking pendakian/SIMAKSI resmi. WhatsApp/email Booker dikumpulkan secara terpisah.
+- Nomor WhatsApp peserta dan alamat terdaftar bila diwajibkan oleh persyaratan SIMAKSI tujuan. `hikingBookingCode` opsional dan tidak boleh menjadi field wajib atau blocker checkout; NUN mengurus registrasi dan Admin mencatat kode resmi setelah tersedia. WhatsApp/email Booker dikumpulkan secara terpisah.
 - Nama, hubungan, dan nomor telepon kontak darurat.
 - Catatan kesehatan/alergi opsional sesuai kontrak kanonis.
 
