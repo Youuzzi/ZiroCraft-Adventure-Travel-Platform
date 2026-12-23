@@ -50,8 +50,8 @@ export class CreateBookingParticipantDto {
   @IsString() @Matches(phonePattern)
   phone!: string;
 
-  @IsString() @MinLength(8) @MaxLength(2000)
-  registeredAddress!: string;
+  @IsOptional() @IsString() @MinLength(8) @MaxLength(2000)
+  registeredAddress?: string | null;
 
   @IsOptional() @IsString() @MaxLength(100)
   hikingBookingCode?: string | null;
@@ -97,6 +97,15 @@ export class CreateBookingDto {
 
   @IsIn(['FULL', 'DEPOSIT_AND_BALANCE'])
   paymentPlan!: 'FULL' | 'DEPOSIT_AND_BALANCE';
+}
+
+/** Destination-specific address policy is authoritative from the published Departure snapshot. */
+export function assertParticipantAddressRequirement(dto: CreateBookingDto, required: boolean): void {
+  if (!required) return;
+  if (dto.participants.some(participant => typeof participant.registeredAddress !== 'string'
+    || participant.registeredAddress.trim().length < 8)) {
+    throw new BadRequestException({ code: 'BOOKING_REGISTERED_ADDRESS_REQUIRED' });
+  }
 }
 
 /** Cross-field invariants for immutable checkout slots and optional Add-on selection. */
