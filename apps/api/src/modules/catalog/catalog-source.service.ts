@@ -8,7 +8,7 @@ import type { CreateDestinationDto, CreateExperienceCategoryDto, SetDestinationC
 
 type CatalogRow = {
   id: string; slug: string; name: string; description: string | null;
-  region?: string | null; registered_address_policy?: string; status: string; created_at: string; updated_at: string; cover_media_asset_id?: string | null;
+  region?: string | null; status: string; created_at: string; updated_at: string; cover_media_asset_id?: string | null;
 };
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 
@@ -25,7 +25,7 @@ export class CatalogSourceService {
     const status = this.statusFilter(query.status);
     const search = this.searchFilter(query.search);
     const where = "($1::text IS NULL OR d.status=$1) AND ($2::text IS NULL OR d.slug ILIKE '%' || $2 || '%' OR d.name ILIKE '%' || $2 || '%' OR COALESCE(d.region,'') ILIKE '%' || $2 || '%')";
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT d.id,d.slug,d.name,d.description,d.region,d.registered_address_policy,d.status,(SELECT dm.media_asset_id::text FROM destination_media dm WHERE dm.destination_id=d.id AND dm.usage_role='COVER') AS cover_media_asset_id,to_char(d.created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(d.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations d WHERE ${where} ORDER BY d.name,d.id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT d.id,d.slug,d.name,d.description,d.region,d.status,(SELECT dm.media_asset_id::text FROM destination_media dm WHERE dm.destination_id=d.id AND dm.usage_role='COVER') AS cover_media_asset_id,to_char(d.created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(d.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations d WHERE ${where} ORDER BY d.name,d.id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
     const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations d WHERE ${where}`, status, search);
     return { items: rows.map(row => this.destinationProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
   }
@@ -41,7 +41,7 @@ export class CatalogSourceService {
   }
 
   async createDestination(input: CreateDestinationDto, actor: string, key: string, ctx: AuditRequestContext) {
-    return this.createSource('destinations', 'DESTINATION', { slug: this.slug(input.slug), name: this.requiredText(input.name), description: this.optionalText(input.description), region: this.optionalText(input.region), registeredAddressPolicy: input.registeredAddressPolicy ?? 'UNVERIFIED' }, actor, key, ctx);
+    return this.createSource('destinations', 'DESTINATION', { slug: this.slug(input.slug), name: this.requiredText(input.name), description: this.optionalText(input.description), region: this.optionalText(input.region) }, actor, key, ctx);
   }
 
   async createExperienceCategory(input: CreateExperienceCategoryDto, actor: string, key: string, ctx: AuditRequestContext) {
@@ -49,8 +49,8 @@ export class CatalogSourceService {
   }
 
   async updateDestination(id: string, input: UpdateDestinationDto, actor: string, ctx: AuditRequestContext) {
-    if (!this.updateFields(input, ['slug', 'name', 'description', 'region', 'registeredAddressPolicy', 'status']).length) throw new BadRequestException({ code: 'CATALOG_UPDATE_EMPTY' });
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>("SELECT id,slug,name,description,region,registered_address_policy,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE id=$1::uuid", id);
+    if (!this.updateFields(input, ['slug', 'name', 'description', 'region', 'status']).length) throw new BadRequestException({ code: 'CATALOG_UPDATE_EMPTY' });
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>("SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE id=$1::uuid", id);
     if (!rows[0]) throw new NotFoundException({ code: 'CATALOG_DESTINATION_NOT_FOUND' });
     const row = rows[0];
     return this.updateSource('destinations', 'DESTINATION', id, input.expectedUpdatedAt, {
@@ -58,7 +58,6 @@ export class CatalogSourceService {
       name: input.name === undefined ? row.name : this.requiredText(input.name),
       description: input.description === undefined ? row.description : this.optionalText(input.description),
       region: input.region === undefined ? row.region ?? null : this.optionalText(input.region),
-      registeredAddressPolicy: input.registeredAddressPolicy ?? row.registered_address_policy ?? 'UNVERIFIED',
       status: input.status ?? row.status,
     }, actor, ctx);
   }
@@ -76,7 +75,7 @@ export class CatalogSourceService {
     }, actor, ctx);
   }
 
-  private async createSource(table: 'destinations' | 'experience_categories', entityType: string, data: { slug: string; name: string; description: string | null; region?: string | null; registeredAddressPolicy?: string }, actor: string, key: string, ctx: AuditRequestContext) {
+  private async createSource(table: 'destinations' | 'experience_categories', entityType: string, data: { slug: string; name: string; description: string | null; region?: string | null; }, actor: string, key: string, ctx: AuditRequestContext) {
     this.assertKey(key);
     const id = randomUUID();
     const scope = `catalog.${table}.create:${actor}`;
@@ -85,7 +84,7 @@ export class CatalogSourceService {
       const executor = tx as unknown as CatalogExecutor;
       if (await this.consumeIdempotency(executor, scope, key, hash, id)) return this.loadSnapshot(executor, scope, key);
       const rows = table === 'destinations'
-        ? await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO destinations(id,slug,name,description,region,registered_address_policy,status) VALUES($1::uuid,$2,$3,$4,$5,$6,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,region,registered_address_policy,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, data.slug, data.name, data.description, data.region ?? null, data.registeredAddressPolicy ?? 'UNVERIFIED')
+        ? await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO destinations(id,slug,name,description,region,status) VALUES($1::uuid,$2,$3,$4,$5,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, data.slug, data.name, data.description, data.region ?? null)
         : await tx.$queryRawUnsafe<CatalogRow[]>("INSERT INTO experience_categories(id,slug,name,description,status) VALUES($1::uuid,$2,$3,$4,'ACTIVE') ON CONFLICT DO NOTHING RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, data.slug, data.name, data.description);
       if (!rows[0]) throw new ConflictException({ code: 'CATALOG_SLUG_CONFLICT' });
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
@@ -94,10 +93,10 @@ export class CatalogSourceService {
     });
   }
 
-  private async updateSource(table: 'destinations' | 'experience_categories', entityType: string, id: string, expectedUpdatedAt: string, next: { slug: string; name: string; description: string | null; region?: string | null; registeredAddressPolicy?: string; status: string }, actor: string, ctx: AuditRequestContext) {
+  private async updateSource(table: 'destinations' | 'experience_categories', entityType: string, id: string, expectedUpdatedAt: string, next: { slug: string; name: string; description: string | null; region?: string | null;; status: string }, actor: string, ctx: AuditRequestContext) {
     return this.prisma.$transaction(async tx => {
       const rows = table === 'destinations'
-        ? await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE destinations SET slug=$2,name=$3,description=$4,region=$5,registered_address_policy=$6,status=$7,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$8::timestamptz RETURNING id,slug,name,description,region,registered_address_policy,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, next.slug, next.name, next.description, next.region ?? null, next.registeredAddressPolicy ?? 'UNVERIFIED', next.status, expectedUpdatedAt)
+        ? await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE destinations SET slug=$2,name=$3,description=$4,region=$5,status=$6,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$7::timestamptz RETURNING id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, next.slug, next.name, next.description, next.region ?? null, next.status, expectedUpdatedAt)
         : await tx.$queryRawUnsafe<CatalogRow[]>("UPDATE experience_categories SET slug=$2,name=$3,description=$4,status=$5,updated_at=clock_timestamp() WHERE id=$1::uuid AND updated_at=$6::timestamptz RETURNING id,slug,name,description,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at", id, next.slug, next.name, next.description, next.status, expectedUpdatedAt);
       if (!rows[0]) {
         const exists = table === 'destinations'
@@ -187,7 +186,7 @@ export class CatalogSourceService {
     });
   }
 
-  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, registeredAddressPolicy: row.registered_address_policy ?? 'UNVERIFIED', status: row.status, coverMediaAssetId: row.cover_media_asset_id ?? null, createdAt: row.created_at, updatedAt: row.updated_at }; }
+  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, coverMediaAssetId: row.cover_media_asset_id ?? null, createdAt: row.created_at, updatedAt: row.updated_at }; }
   private categoryProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }; }
 
   private pagination(rawPage?: string, rawSize?: string) {
