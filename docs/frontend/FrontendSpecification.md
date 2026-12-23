@@ -74,6 +74,16 @@ Workspace boleh memakai tab, navigasi samping, panel yang dapat dibuka/tutup, ka
 - Halaman ringkasan Booking dan instruksi/status pembayaran Midtrans hanya dapat diakses dengan cookie grant yang valid. NUN V1 tidak menyediakan upload bukti pembayaran pelanggan atau PaymentSubmission; kemampuan tersebut tidak boleh ditampilkan pada frontend. Jangan menampilkan PII lengkap peserta kepada Booker.
 - Jika respons checkout hilang, frontend boleh mengulang permintaan dengan Idempotency-Key dan payload yang sama selama cookie konteks checkout masih valid; backend dapat menerbitkan ulang cookie tanpa membuat Booking kedua.
 - Jika cookie hilang/kedaluwarsa, tampilkan instruksi untuk menghubungi kanal resmi NUN. Jangan membuat OTP, magic link, password, atau alur pemulihan publik.
+#### 3.1.2 Instruksi dan pembayaran Midtrans
+
+- Setelah `POST /public/bookings` berhasil, simpan `meta.csrfToken` dalam memori untuk permintaan mutasi Booking berikutnya; token terikat pada HttpOnly `PublicBookingAccessGrant` dan tidak boleh ditaruh di URL/localStorage.
+- Ambil status/instruksi melalui `GET /public/bookings/{bookingReference}/payment-instructions` dengan `credentials: include`. Endpoint hanya mengembalikan data aman dan `snapToken` bila attempt masih `PENDING`.
+- Buat attempt melalui `POST /public/bookings/{bookingReference}/payment-attempts` dengan `Idempotency-Key`, `X-CSRF-Token`, allowed Origin, dan `paymentStage` yang ditawarkan server (`FULL`, `DEPOSIT`, atau `BALANCE`). Nominal, currency, kelayakan stage, dan saldo peserta selalu dihitung backend; frontend tidak mengirim nominal otoritatif.
+- Muat Midtrans Snap.js dari sumber resmi sesuai lingkungan merchant dan gunakan hanya Client Key publik serta `snapToken` yang dikembalikan server. Server Key dan Signature Secret Key tidak boleh masuk bundle, browser storage, telemetry, atau log.
+- Setelah Snap ditutup/selesai, callback JavaScript pelanggan hanya sinyal UI, bukan bukti pembayaran. Refresh status dari endpoint server; tampilkan `CONFIRMED` hanya setelah backend mengakui PaymentTransaction terverifikasi. Booking DP dapat `CONFIRMED` dengan PaymentObligation `PARTIALLY_PAID`.
+- Attempt `PENDING` atau `UNKNOWN` tidak boleh memunculkan tombol pembayaran kedua. Untuk `UNKNOWN`, tampilkan status menunggu rekonsiliasi dan jangan membuat attempt baru. Retry hanya setelah status attempt terminal yang diakui; gunakan Idempotency-Key baru.
+- Tampilkan `providerExpiresAt` hanya bila dikembalikan server. `balanceDeadlinePassed` bukan expiry provider; ketika tenggat bisnis BALANCE terlewati, jangan menawarkan attempt BALANCE baru. Tidak ada countdown lokal atau TTL yang dikarang.
+
 ### 3.2 Form Booker
 
 Kumpulkan nama lengkap sesuai KTP, nomor WhatsApp, dan email. Tampilkan panduan format serta validasi langsung, tetapi kirim nilai kanonis sesuai kontrak API. Booker adalah orang yang melakukan pemesanan; jangan menggabungkan field Booker ke record peserta.
