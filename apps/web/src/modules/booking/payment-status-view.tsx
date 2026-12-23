@@ -166,6 +166,34 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
     : instructions?.paymentStatus === 'PARTIALLY_PAID'
       ? 'DP terbayar · Sisa belum lunas'
       : 'Belum dibayar';
+  const bookingLabel = instructions?.bookingStatus === 'PENDING_PAYMENT'
+    ? 'Menunggu pembayaran'
+    : instructions?.bookingStatus === 'CONFIRMED'
+      ? 'Terkonfirmasi'
+      : instructions?.bookingStatus === 'EXPIRED'
+        ? 'Kedaluwarsa'
+        : instructions?.bookingStatus ?? '—';
+  const attemptLabel = attempt?.status === 'CREATING'
+    ? 'Menyiapkan transaksi'
+    : attempt?.status === 'PENDING'
+      ? 'Menunggu pembayaran provider'
+      : attempt?.status === 'UNKNOWN'
+        ? 'Menunggu rekonsiliasi'
+        : attempt?.status === 'FAILED'
+          ? 'Gagal · dapat dicoba kembali'
+          : attempt?.status === 'CANCELLED'
+            ? 'Dibatalkan'
+            : attempt?.status === 'DENIED'
+              ? 'Ditolak provider'
+              : attempt?.status === 'EXPIRED'
+                ? 'Kedaluwarsa'
+                : attempt?.status === 'EXCEPTION'
+                  ? 'Perlu pemeriksaan Admin'
+                  : attempt?.status === 'LATE_SUCCESS'
+                    ? 'Pembayaran terlambat · pemeriksaan Admin'
+                    : attempt?.status === 'SETTLED'
+                      ? 'Terverifikasi'
+                      : attempt?.status ?? '';
 
   return (
     <main id="main-content" className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
@@ -188,7 +216,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
       ) : instructions ? (
         <section className="mt-8 border border-slate-200">
           <div className="grid gap-4 border-b border-slate-200 p-5 sm:grid-cols-2">
-            <div><p className="text-xs text-ink-muted">Status Booking</p><p className="mt-1 text-sm font-semibold text-ink">{instructions.bookingStatus}</p></div>
+            <div><p className="text-xs text-ink-muted">Status Booking</p><p className="mt-1 text-sm font-semibold text-ink">{bookingLabel}</p></div>
             <div><p className="text-xs text-ink-muted">Status pembayaran</p><p className="mt-1 text-sm font-semibold text-ink">{paymentLabel}</p></div>
             <div><p className="text-xs text-ink-muted">Total kewajiban</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.amountDue, instructions.currency)}</p></div>
             <div><p className="text-xs text-ink-muted">Sudah dibayar dan diverifikasi</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.paidAmount, instructions.currency)}</p></div>
@@ -215,7 +243,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
               <p className="mt-1 font-editorial text-2xl text-ink">{instructions.paymentStage === 'FULL' ? 'Pembayaran penuh' : instructions.paymentStage === 'DEPOSIT' ? 'DP 50%' : 'Pelunasan'}</p>
               <p className="mt-1 text-lg font-semibold text-ink">{instructions.amount ? formatMoney(instructions.amount, instructions.currency) : 'Nominal akan dihitung server'}</p>
               {attempt && (
-                <p className="mt-2 text-xs text-ink-muted">Status attempt: {attempt.status}{attempt.providerExpiresAt ? ` · Berlaku sampai ${formatDate(attempt.providerExpiresAt)}` : ''}</p>
+                <p className="mt-2 text-xs text-ink-muted">Status attempt: {attemptLabel}{attempt.providerExpiresAt ? ` · Berlaku sampai ${formatDate(attempt.providerExpiresAt)}` : ''}</p>
               )}
 
               {attempt?.status === 'UNKNOWN' || attempt?.status === 'CREATING' ? (
