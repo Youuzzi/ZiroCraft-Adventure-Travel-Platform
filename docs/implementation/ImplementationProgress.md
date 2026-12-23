@@ -903,3 +903,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan fail-fast domain validation agar request tanpa kode ditolak dengan error stabil sebelum transaksi/persistence. Belum mengubah DTO atau dokumen kanonis karena perlu keputusan Owner untuk menyelesaikan konflik kontrak: apakah kode wajib saat checkout (dan contoh API diperbaiki), atau boleh kosong/opsional (yang memerlukan perubahan schema guard serta penyesuaian runtime).
 - Pertanyaan keputusan Owner dicatat untuk penyelesaian sebelum public checkout dianggap dapat digunakan. Tidak ada placeholder/generate otomatis yang dibuat.
 - CI exact-head untuk commit implementasi sebelumnya sedang berjalan; hasilnya tidak dianggap sebagai validasi commit koreksi ini. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.240 — Owner decision: hikingBookingCode opsional saat checkout, izin dikelola NUN
+
+- Owner menyetujui Opsi 2: `hikingBookingCode` boleh tidak dikirim, `null`, atau kosong saat checkout. NUN ADVENTURE bertanggung jawab mengurus registrasi/perizinan sesuai ketentuan destinasi; pelanggan tidak diwajibkan memiliki kode resmi sebelum memesan.
+- Admin melengkapi/memperbarui kode resmi setelah tersedia dengan audit trail. Booking tidak boleh diberangkatkan sebelum seluruh izin dan persyaratan resmi yang berlaku dipastikan terpenuhi. Kode kosong bukan bukti izin telah dipenuhi.
+- Menyelaraskan DTO/service agar field benar-benar opsional dan nilai kosong disimpan `NULL`, bukan string kosong; menambahkan tes DTO untuk field yang tidak dikirim.
+- Menambahkan migration baru yang melonggarkan hanya syarat `hiking_booking_code` pada constraint row dan deferred completeness trigger; seluruh persyaratan peserta lain tetap wajib. Prisma model telah nullable sehingga tidak memerlukan perubahan schema model.
+- Menyelaraskan APIContracts §Booking, RuntimeOperations §5.2, dan FrontendSpecification untuk pembagian tanggung jawab tersebut.
+- **Masih harus diselesaikan sebelum workflow dianggap lengkap:** endpoint + permission + audit trail untuk Admin mengisi/memperbarui kode, tampilan Admin untuk status izin peserta, serta pre-departure gate yang memastikan izin lengkap sesuai kebutuhan destinasi. Tidak ada klaim bahwa workflow Admin atau gate keberangkatan telah tersedia pada commit ini.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.

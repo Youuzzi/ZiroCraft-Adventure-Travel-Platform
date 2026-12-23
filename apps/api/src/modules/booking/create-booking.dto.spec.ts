@@ -30,6 +30,14 @@ describe('CreateBookingDto', () => {
     expect(() => assertCreateBookingPayload(dto)).not.toThrow();
   });
 
+  it('allows the hiking permit code to be omitted until NUN completes destination registration', () => {
+    const input = valid();
+    delete input.participants[0]!.hikingBookingCode;
+    const dto = plainToInstance(CreateBookingDto, input);
+    expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
+    expect(() => assertCreateBookingPayload(dto)).not.toThrow();
+  });
+
   it('rejects malformed NIK, non-WNI gender codes, and invalid contact numbers', () => {
     const input = valid();
     input.participants[0]!.nik = '123';

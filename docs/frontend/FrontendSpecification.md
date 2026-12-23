@@ -680,3 +680,8 @@ Admin mengedit data sumber produk melalui Catalog/Pricing/Itinerary/Media worksp
 - Public website tidak menampilkan badge/status ON/OFF atau tindakan CMS. OFF berarti tidak ada kartu, hasil pencarian, rekomendasi, halaman detail, Departure, maupun checkout publik.
 - Menu Trip/Trip Availability/Audit/Finance/Access disaring berdasarkan effective permission per akun. Backend tetap memvalidasi semua tindakan.
 
+
+
+## 12. Data izin peserta pada checkout
+
+`hikingBookingCode` bersifat opsional saat checkout. Form tidak boleh memblokir Booking hanya karena kode izin/registrasi belum diterbitkan atau belum tersedia. NUN mengurus registrasi/perizinan sesuai ketentuan destinasi; Admin melengkapi kode resmi setelah tersedia melalui alur Admin yang memiliki otorisasi dan audit trail. Status kosong tidak boleh ditampilkan sebagai izin terpenuhi, dan UI operasional harus membantu Admin mengidentifikasi data izin yang belum lengkap sebelum keberangkatan.

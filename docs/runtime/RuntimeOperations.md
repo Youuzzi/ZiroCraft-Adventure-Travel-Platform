@@ -99,12 +99,14 @@ Kolom isian wajib V1:
 - Kode jenis kelamin `MALE` atau `FEMALE`; label Bahasa Indonesia hanya untuk tampilan.
 - Nomor WhatsApp peserta yang dinormalisasi dan divalidasi sebagai kanal kontak peserta.
 - Alamat terdaftar yang diwajibkan untuk SIMAKSI.
-- Kode booking pendakian/izin resmi.
+- Kode booking pendakian/izin resmi (opsional saat checkout; NUN mengurus registrasi/perizinan sesuai ketentuan destinasi dan Admin melengkapi kode setelah tersedia dengan audit trail).
 - Tidak ada unggahan bukti identitas pada V1.
 - Nama, hubungan, dan nomor telepon kontak darurat.
 - Catatan kesehatan/alergi bila kontrak menandainya opsional.
 
 Nama field DTO dan status wajib/opsional tetap mengikuti kontrak API kanonis dan schema. Jangan membuat field baru atau melonggarkan field wajib melalui dokumen ini.
+
+NUN bertanggung jawab mengurus registrasi dan perizinan resmi sesuai ketentuan destinasi. Kode resmi tidak menjadi prasyarat pemesanan bila belum diterbitkan/tersedia saat checkout. Admin wajib melengkapi kode pada data peserta ketika sudah tersedia dan memastikan seluruh izin/persyaratan resmi telah dipenuhi sebelum Departure diberangkatkan. Kode yang belum tersedia tidak boleh dianggap sebagai izin yang sudah terpenuhi.
 
 #### 5.3 Persyaratan kelayakan dan validasi
 

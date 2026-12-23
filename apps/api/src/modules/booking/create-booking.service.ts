@@ -242,7 +242,7 @@ export class CreateBookingService {
           this.normalizePhone(participant.phone), participant.emergencyContact.name.trim(),
           this.normalizePhone(participant.emergencyContact.phone), participant.checkoutParticipantSlotId,
           participant.dateOfBirth, participant.gender, addressCiphertext,
-          participant.hikingBookingCode?.trim() ?? '',
+          participant.hikingBookingCode?.trim() || null,
           participant.emergencyContact.relationship.trim(), healthCiphertext,
         );
       }
@@ -617,9 +617,6 @@ export class CreateBookingService {
   private assertParticipantEligibility(body: CreateBookingDto): void {
     const now = new Date();
     for (const participant of body.participants) {
-      if (!participant.hikingBookingCode?.trim()) {
-        throw new UnprocessableEntityException({ code: 'PARTICIPANT_HIKING_BOOKING_CODE_REQUIRED' });
-      }
       const dob = new Date(participant.dateOfBirth + 'T00:00:00.000Z');
       if (!Number.isFinite(dob.getTime()) || dob.getTime() > now.getTime()) {
         throw new UnprocessableEntityException({ code: 'PARTICIPANT_DATE_OF_BIRTH_INVALID' });
