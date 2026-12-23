@@ -4,7 +4,7 @@ import type { PrismaService } from '@zirocraft/database';
 type PaymentAllocationTransaction = Pick<PrismaService, '$queryRawUnsafe'>;
 type ParticipantRow = { id: string; status: string };
 type PriceLineRow = { participant_id: string | null; allocation_scope: string; line_total: string };
-type SnapshotRow = { grand_total: string };
+type SnapshotRow = { grand_total: string; amount_due: string };
 type PaidShareRow = { participant_id: string; paid_amount: string };
 
 export type PaymentStage = 'FULL' | 'DEPOSIT' | 'BALANCE';
@@ -143,7 +143,9 @@ export class PaymentAllocationService {
   ): Promise<ParticipantMinorShare[]> {
     const [snapshots, lines] = await Promise.all([
       tx.$queryRawUnsafe<SnapshotRow[]>(
-        'SELECT grand_total::text AS grand_total FROM booking_price_snapshots WHERE booking_id = $1::uuid',
+        'SELECT snapshot.grand_total::text AS grand_total, obligation.amount_due::text AS amount_due ' +
+        'FROM booking_price_snapshots snapshot JOIN payment_obligations obligation ON obligation.booking_id = snapshot.booking_id ' +
+        'WHERE snapshot.booking_id = $1::uuid',
         bookingId,
       ),
       tx.$queryRawUnsafe<PriceLineRow[]>(
@@ -165,6 +167,9 @@ export class PaymentAllocationService {
       }
     }
     const grandTotal = moneyToMinorUnits(snapshots[0].grand_total);
+    if (grandTotal !== moneyToMinorUnits(snapshots[0].amount_due)) {
+      throw new Error('PAYMENT_ALLOCATION_OBLIGATION_SNAPSHOT_MISMATCH');
+    }
     const gross = splitByLargestRemainder(grandTotal, [...weights].map(([participantId, amountMinor]) => ({ participantId, amountMinor })));
     if (gross.reduce((sum, item) => sum + item.amountMinor, 0n) !== grandTotal) {
       throw new Error('PAYMENT_ALLOCATION_GROSS_TOTAL_MISMATCH');
