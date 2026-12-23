@@ -222,6 +222,7 @@ export class PaymentAttemptService {
         orderId: attempt.providerOrderReference,
         amount: attempt.amount,
       });
+      if (!snap.token.trim()) throw new ServiceUnavailableException({ code: 'MIDTRANS_CREATE_RESPONSE_INVALID' });
       const response = {
         paymentAttemptId: attempt.id,
         paymentStage: attempt.paymentStage,
