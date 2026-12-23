@@ -1006,3 +1006,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - SiteConfigurationTechnicalSpecification dipertahankan sebagai rekam teknis pendukung, bukan dokumen kanonis. Status implementasi lama dan catatan pertanyaan terbuka yang telah digantikan keputusan Owner diberi penjelasan historis. Dokumen ditambahkan ke indeks README pada bagian non-kanonis; D1–D10 tetap sumber kontrak dan ImplementationProgress satu-satunya tracker status.
 - Perubahan dokumen di atas tidak mengubah keputusan produk, schema, API runtime, atau perilaku aplikasi. Exact-head CI untuk commit dokumentasi/tracker ini tetap wajib.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.251 — CI #4604 hijau dan penutupan sinkronisasi dokumentasi
+
+- CI #4604 (run ID `51334435958`) pada exact branch head `a11f91a8b32bcad9f15fe3e1882b94b649002030` SUCCESS. Seluruh migration PostgreSQL 18.7, schema/catalog/behavior assertions, lint, build API/database/web, typecheck seluruh Rush projects, test seluruh Rush projects, Owner CMS backup/restore browser flow, Finance importer, dan encrypted backup/restore runtime lulus.
+- DomainModel §5.3 kini secara eksplisit menandai penerimaan PrivateTripOffer dan konversinya menjadi Booking sebagai legacy/deferred. Rincian transaksi dipertahankan untuk dokumentasi historis, bukan workflow NUN V1. Private Trip V1 tetap menggunakan Departure + PricePackage tier + checkout Booking standar.
+- SecuritySpecification §14.1 kini menjelaskan bahwa `hikingBookingCode` opsional, bukan prasyarat checkout, dan dapat dicatat/diperbarui Admin setelah kode resmi tersedia dengan audit trail. DatabaseSchema telah menyatakan kolom tersebut nullable/opsional dan bukan bagian completeness CHECK; tidak perlu perubahan D4.
+- Perubahan dokumentasi ini tidak mengubah runtime, schema, atau keputusan produk. CI exact-head untuk commit dokumentasi/tracker berikutnya tetap wajib.
+- Tahap berikutnya adalah pemeriksaan terarah Payment/Midtrans: cocokkan D1–D10 dan skema PaymentAttempt/PaymentObligation/PaymentTransaction terhadap implementasi service/controller, webhook authenticity, Get Status reconciliation, idempotency, atomic Booking confirmation, expiry/capacity release, serta frontend checkout/status. Implementasi dilakukan bertahap setelah gap kontrak dan test boundary terpetakan.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
