@@ -7,6 +7,7 @@ export class CreateDestinationDto {
   @IsString() @MinLength(1) @MaxLength(180) name!: string;
   @IsOptional() @IsString() @MaxLength(5000) description?: string | null;
   @IsOptional() @IsString() @MaxLength(160) region?: string | null;
+  @IsOptional() @IsIn(['UNVERIFIED', 'REQUIRED', 'NOT_REQUIRED']) registeredAddressPolicy?: 'UNVERIFIED' | 'REQUIRED' | 'NOT_REQUIRED';
 }
 
 export class UpdateDestinationDto {
@@ -15,6 +16,7 @@ export class UpdateDestinationDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(180) name?: string;
   @IsOptional() @IsString() @MaxLength(5000) description?: string | null;
   @IsOptional() @IsString() @MaxLength(160) region?: string | null;
+  @IsOptional() @IsIn(['UNVERIFIED', 'REQUIRED', 'NOT_REQUIRED']) registeredAddressPolicy?: 'UNVERIFIED' | 'REQUIRED' | 'NOT_REQUIRED';
   @IsOptional() @IsIn(['ACTIVE', 'INACTIVE', 'ARCHIVED']) status?: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 }
 
