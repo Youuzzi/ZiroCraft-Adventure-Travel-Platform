@@ -119,7 +119,7 @@ NUN bertanggung jawab mengurus registrasi dan perizinan resmi sesuai ketentuan d
 
 #### 5.4 Pernyataan persetujuan Booker
 
-Wajibkan `bookerAttestation: true` pada checkout. Server membuat timestamp dan menyimpan versi teks pernyataan persetujuan yang disepakati. Browser tidak boleh mengirim timestamp atau versi teks. Pernyataan tingkat Booker mencakup seluruh data rombongan yang dikirim; bukan konfirmasi individual peserta dan bukan verifikasi identitas.
+Wajibkan `bookerAttestationVersion: "NUN_WNI_GROUP_DATA_V1"` pada checkout setelah Booker menyetujui teks immutable yang menyatakan seluruh peserta WNI, kebenaran data rombongan, dan Privacy Notice yang ditampilkan. Server membuat timestamp dan menyimpan identifier versi; browser mengirim identifier versi yang ditetapkan kontrak, bukan timestamp atau teks bebas. Pernyataan tingkat Booker mencakup seluruh data rombongan; ini deklarasi, bukan verifikasi kewarganegaraan atau konfirmasi individual peserta.
 
 ### 6. Perlindungan data identitas tanpa unggahan dokumen
 
