@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { assertCreateBookingPayload, CreateBookingDto } from './create-booking.dto.js';
+import { assertCreateBookingPayload, assertParticipantAddressRequirement, CreateBookingDto } from './create-booking.dto.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const participant = (slot: string) => ({
@@ -28,6 +28,19 @@ describe('CreateBookingDto', () => {
     const dto = plainToInstance(CreateBookingDto, valid());
     expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
     expect(() => assertCreateBookingPayload(dto)).not.toThrow();
+  });
+
+  it('allows registered address to be omitted only when destination policy does not require it', () => {
+    const input = valid();
+    const firstParticipant = input.participants[0]!;
+    const { registeredAddress, ...participantWithoutAddress } = firstParticipant;
+    expect(registeredAddress).toBe('Jl. Contoh Nomor 10, Bekasi');
+    const payload = { ...input, participants: [participantWithoutAddress] };
+    const dto = plainToInstance(CreateBookingDto, payload);
+    expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
+    expect(() => assertCreateBookingPayload(dto)).not.toThrow();
+    expect(() => assertParticipantAddressRequirement(dto, false)).not.toThrow();
+    expect(() => assertParticipantAddressRequirement(dto, true)).toThrowError();
   });
 
   it('allows the hiking permit code to be omitted until NUN completes destination registration', () => {
