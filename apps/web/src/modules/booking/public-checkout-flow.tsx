@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { getDataRepositories } from '@/lib/data-provider';
-import { getPackageRepository } from '@/modules/packages/package-provider';
+import { getPackageRepository } from '@/features/packages/package-provider';
 import type { PublicTravelProduct } from '@/modules/packages/public-travel-product-model';
 
 type PublicDeparture = {
