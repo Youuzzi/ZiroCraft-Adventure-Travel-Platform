@@ -318,7 +318,7 @@ Jangan membuat komponen unggahan universal yang mengizinkan pemanggil memilih st
 
 Frontend hanya menyajikan tindakan yang diizinkan oleh permission efektif dari `GET /api/v1/auth/me`. Menyembunyikan tombol bukan kontrol keamanan; backend tetap memvalidasi session, status User, permission, target scope, step-up, dan state transition.
 
-Role manusia aktif V1 hanya `OWNER` dan `ADMIN`. UI grant/revoke hanya menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` hanya berasal dari bootstrap dan tidak boleh dipilih, diberikan, atau dicabut melalui UI. Finance, Content Editor, dan Operations adalah area kerja, bukan opsi role V1. Semua akun `ADMIN` menerima mapping permission yang sama; UI tidak menyediakan per-user permission override atau editor role catalog.
+Role manusia aktif V1 hanya `OWNER` dan `ADMIN`. UI grant/revoke hanya menawarkan `ADMIN` bila backend menyatakan role tersebut delegable; `OWNER` hanya berasal dari bootstrap dan tidak boleh dipilih, diberikan, atau dicabut melalui UI. Finance, Content Editor, dan Operations adalah area kerja, bukan opsi role V1. Owner dapat memberikan/mencabut permission granular per akun ADMIN; effective permission tiap akun dapat berbeda. UI tidak menyediakan pembuatan role manusia baru atau editor katalog role/permission. Menu dan tindakan disaring berdasarkan effective permission per akun, sementara backend tetap memvalidasi setiap request.
 
 Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memberi otorisasi implementasi runtime.
 
@@ -685,3 +685,13 @@ Admin mengedit data sumber produk melalui Catalog/Pricing/Itinerary/Media worksp
 ## 12. Data izin peserta pada checkout
 
 `hikingBookingCode` bersifat opsional saat checkout. Form tidak boleh memblokir Booking hanya karena kode izin/registrasi belum diterbitkan atau belum tersedia. NUN mengurus registrasi/perizinan sesuai ketentuan destinasi; Admin melengkapi kode resmi setelah tersedia melalui alur Admin yang memiliki otorisasi dan audit trail. Status kosong tidak boleh ditampilkan sebagai izin terpenuhi, dan UI operasional harus membantu Admin mengidentifikasi data izin yang belum lengkap sebelum keberangkatan.
+
+## 15. CMS Admin — Booking operational workspace
+
+- Dalam API mode, /dashboard/bookings memakai GET /admin/bookings dan hanya menampilkan Booking yang memiliki confirmed_at dari konfirmasi pembayaran awal terverifikasi. Filter tersebut wajib ditegakkan backend; UI tidak boleh menyaring sendiri atau menampilkan fixture/sample Booking sebagai data operasional.
+- Checkout/Booking PENDING_PAYMENT, payment attempt pending/expired, dan checkout yang ditinggalkan tidak ditampilkan pada daftar operasional dan tidak dihitung sebagai peserta terdaftar Departure. Booker tetap dapat membaca status checkout miliknya sendiri melalui PublicBookingAccessGrant.
+- Daftar menampilkan reference Booking, waktu konfirmasi, Trip, reference/tanggal Departure, nama tampilan Booker, jumlah peserta, tipe pembayaran DP/FULL, status pembayaran, total Booking, nominal terbayar, dan sisa pembayaran.
+- Status pembayaran ditampilkan dengan label DP Terbayar · Sisa Belum Lunas untuk DP yang telah diterima dan masih memiliki saldo, serta Lunas untuk kewajiban yang telah dibayar penuh. Kondisi anomali yang tidak cocok dengan fakta pembayaran harus ditandai untuk pemeriksaan, bukan disamarkan sebagai lunas.
+- Daftar mendukung pencarian reference/Booker/Trip dan pagination. Loading, empty, error, dan permission-denied state harus jelas; angka total/paid/remaining selalu berasal dari backend dan tidak dihitung ulang sebagai fakta finansial di browser.
+- Akses daftar memerlukan effective permission booking.read. Response list hanya mengembalikan nama tampilan Booker dan ringkasan transaksi; Booker email/phone dan seluruh PII peserta (termasuk NIK, alamat, kesehatan, kontak darurat, serta kode izin) tidak ditampilkan melalui list ini. Detail peserta dan permit dikerjakan melalui workspace/use case dengan permission dan scope tersendiri.
+- Booking yang pernah dikonfirmasi tetap dapat ditemukan pada riwayat setelah perubahan status berikutnya, termasuk pembatalan/penyelesaian. Jangan menghapusnya dari riwayat hanya karena status operasionalnya berubah.
