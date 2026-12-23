@@ -424,6 +424,9 @@ export class PaymentAttemptService {
       if (!booking || !obligation || !attempt) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
 
       const receivedAmount = this.safeProviderAmount(status.gross_amount);
+      if (!receivedAmount || moneyToMinorUnits(receivedAmount) <= 0n) {
+        throw new BadGatewayException({ code: 'MIDTRANS_GROSS_AMOUNT_INVALID' });
+      }
       const amountMatches = receivedAmount !== null
         && moneyToMinorUnits(receivedAmount) === moneyToMinorUnits(attempt.amount);
       const currencyMatches = status.currency === attempt.currency;
@@ -444,7 +447,7 @@ export class PaymentAttemptService {
         if (!amountMatches || !currencyMatches) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
-            providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount ?? '0.00',
+            providerOccurredAt: providerReceivedAt, receivedAmount,
             exceptionCode: 'PAYMENT_AMOUNT_OR_CURRENCY_MISMATCH',
           });
           nextStatus = 'EXCEPTION';
@@ -552,7 +555,7 @@ export class PaymentAttemptService {
         if (attempt.status === 'SETTLED' && providerReceivedAt) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
-            providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount ?? attempt.amount,
+            providerOccurredAt: providerReceivedAt, receivedAmount,
             exceptionCode: 'MIDTRANS_PROVIDER_REVERSAL_REQUIRES_RECONCILIATION',
           });
           nextStatus = 'SETTLED';
