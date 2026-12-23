@@ -667,6 +667,18 @@ export class PaymentAttemptService {
         );
       }
 
+      if (['SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'FAILED', 'EXCEPTION', 'LATE_SUCCESS'].includes(nextStatus)) {
+        delete displayData['snapToken'];
+        await tx.$queryRawUnsafe(
+          'UPDATE payment_attempts SET provider_display_data = $2::jsonb WHERE id = $1::uuid',
+          attempt.id, JSON.stringify(displayData),
+        );
+        await tx.$queryRawUnsafe(
+          "UPDATE idempotency_records SET response_snapshot = response_snapshot - 'snapToken' " +
+            'WHERE scope = $1 AND response_reference = $2::uuid',
+          IDEMPOTENCY_SCOPE, attempt.id,
+        );
+      }
       const response = { accepted: true, duplicate: false, outcome, paymentAttemptId: attempt.id, status: nextStatus };
       await tx.$queryRawUnsafe(
         'UPDATE idempotency_records SET response_snapshot = $3::jsonb WHERE scope = $1 AND idempotency_key = $2',
