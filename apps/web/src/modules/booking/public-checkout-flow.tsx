@@ -136,6 +136,7 @@ export function PublicCheckoutFlow({
   const [booker, setBooker] = useState<BookerForm>({ fullName: '', email: '', phone: '' });
   const [attested, setAttested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submissionUncertain, setSubmissionUncertain] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -328,9 +329,15 @@ export function PublicCheckoutFlow({
         body: payload,
       });
       bookingIdempotencyKey.current = null;
+      setSubmissionUncertain(false);
       router.push(`/booking/${encodeURIComponent(result.data.bookingReference)}`);
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status < 500) bookingIdempotencyKey.current = null;
+      if (caught instanceof ApiError && caught.status >= 400 && caught.status < 500) {
+        bookingIdempotencyKey.current = null;
+        setSubmissionUncertain(false);
+      } else {
+        setSubmissionUncertain(true);
+      }
       setError(errorMessage(caught));
     } finally {
       setSubmitting(false);
@@ -463,6 +470,7 @@ export function PublicCheckoutFlow({
         </section>
       ) : (
         <form onSubmit={event => void createBooking(event)} className="mt-8 space-y-8">
+          <fieldset disabled={submitting || submissionUncertain} className="space-y-8">
           <section className="border-b border-slate-200 pb-6">
             <h2 className="font-editorial text-2xl text-ink">Data Booker</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -498,9 +506,16 @@ export function PublicCheckoutFlow({
             <input required type="checkbox" checked={attested} onChange={event => setAttested(event.target.checked)} className="mt-1" />
             <span>Saya menyatakan bahwa saya dan seluruh peserta yang saya daftarkan adalah Warga Negara Indonesia (WNI), setiap peserta berusia minimal 17 tahun saat pemesanan, dan seluruh data yang saya masukkan benar serta telah mendapat persetujuan peserta.</span>
           </label>
+          </fieldset>
+
+          {submissionUncertain && (
+            <p role="alert" className="border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+              Hasil pengiriman belum dapat dipastikan. Kirim ulang dengan data yang sama agar server mengembalikan hasil idempotent; jangan ubah data atau memulai checkout baru dahulu.
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <button type="button" onClick={() => setStep('selection')} disabled={submitting} className="min-h-11 border border-slate-300 px-4 text-sm font-semibold text-ink disabled:opacity-50">Kembali ke pilihan</button>
+            <button type="button" onClick={() => setStep('selection')} disabled={submitting || submissionUncertain} className="min-h-11 border border-slate-300 px-4 text-sm font-semibold text-ink disabled:opacity-50">Kembali ke pilihan</button>
             <button type="submit" disabled={submitting || !attested || !checkoutContext} className="min-h-11 bg-forest px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {submitting ? 'Menyimpan pemesanan…' : 'Buat Booking & lanjut pembayaran'}
             </button>
