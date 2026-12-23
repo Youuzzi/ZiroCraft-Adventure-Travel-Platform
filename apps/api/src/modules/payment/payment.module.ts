@@ -6,6 +6,7 @@ import { PublicAccessModule } from '../public-access/public-access.module.js';
 import { SchedulingModule } from '../scheduling/scheduling.module.js';
 import { MidtransWebhookController } from './midtrans-webhook.controller.js';
 import { MidtransService } from './midtrans.service.js';
+import { PaymentAttemptAdminController } from './payment-attempt-admin.controller.js';
 import { PaymentAttemptController } from './payment-attempt.controller.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
 import { PaymentAllocationService } from './payment-allocation.service.js';
@@ -13,7 +14,7 @@ import { PaymentObligationService } from './payment-obligation.service.js';
 
 @Module({
   imports: [DatabaseModule, IdentityAccessModule, OutboxModule, PublicAccessModule, SchedulingModule],
-  controllers: [PaymentAttemptController, MidtransWebhookController],
+  controllers: [PaymentAttemptController, PaymentAttemptAdminController, MidtransWebhookController],
   providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService],
   exports: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService],
 })
