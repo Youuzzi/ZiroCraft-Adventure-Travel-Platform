@@ -267,11 +267,11 @@ export class TravelProductSnapshotRegistry {
     this.text(value.slug, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.text(value.name, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.nullableText(value.region, 160, 'TRAVEL_PRODUCT_DESTINATION_INVALID');
-  }
     if (value.registeredAddressPolicy !== undefined
       && !['UNVERIFIED', 'REQUIRED', 'NOT_REQUIRED'].includes(String(value.registeredAddressPolicy))) {
       throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
     }
+  }
 
   private validateCategory(value: unknown) {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_CATEGORY_INVALID');
