@@ -82,7 +82,9 @@ export class PaymentAttemptController {
       response,
       context.requestId,
     );
+    this.csrf.assertConfigured();
+    const csrfToken = this.csrf.createForCookie(cookieName, accessToken);
     const data = await this.attempts.getInstructions(bookingReference);
-    return { data, meta: { requestId: request.requestId } };
+    return { data, meta: { requestId: request.requestId, csrfToken } };
   }
 }
