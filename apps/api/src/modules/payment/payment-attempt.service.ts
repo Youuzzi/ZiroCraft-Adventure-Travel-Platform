@@ -354,12 +354,88 @@ export class PaymentAttemptService {
     const status = await this.midtrans.getTransactionStatus(preparation.orderId);
     const result = status
       ? await this.applyProviderStatus(status, context.requestId)
-      : { accepted: true, outcome: 'STATUS_NOT_AVAILABLE', paymentAttemptId: attemptId };
+      : await this.resolveMissingProviderStatus(attemptId, idempotencyKey, actorUserId, context);
     await this.prisma.$executeRawUnsafe(
       'UPDATE idempotency_records SET response_snapshot = $3::jsonb WHERE scope = $1 AND idempotency_key = $2',
       scope, idempotencyKey, JSON.stringify(result),
     );
     return result;
+  }
+
+  private async resolveMissingProviderStatus(
+    attemptId: string,
+    idempotencyKey: string,
+    actorUserId: string,
+    context: RequestContext,
+  ): Promise<Record<string, unknown>> {
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe(
+        'SELECT id FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        'admin.payment-attempt.reconcile', idempotencyKey,
+      );
+      const references = await tx.$queryRawUnsafe<Array<{
+        payment_obligation_id: string; booking_id: string; departure_id: string;
+      }>>(
+        'SELECT attempt.payment_obligation_id::text AS payment_obligation_id, ' +
+          'obligation.booking_id::text AS booking_id, booking.departure_id::text AS departure_id ' +
+          'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
+          'JOIN bookings booking ON booking.id = obligation.booking_id WHERE attempt.id = $1::uuid',
+        attemptId,
+      );
+      const reference = references[0];
+      if (!reference) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+      await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', reference.departure_id);
+      await tx.$queryRawUnsafe('SELECT id FROM bookings WHERE id = $1::uuid FOR UPDATE', reference.booking_id);
+      await tx.$queryRawUnsafe('SELECT id FROM payment_obligations WHERE id = $1::uuid FOR UPDATE', reference.payment_obligation_id);
+      const attempts = await tx.$queryRawUnsafe<Array<{
+        status: string; provider_display_data: Record<string, unknown> | null;
+      }>>(
+        'SELECT status, provider_display_data FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
+        attemptId,
+      );
+      const attempt = attempts[0];
+      if (!attempt) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+      const displayData = { ...(attempt.provider_display_data ?? {}) };
+      const snapToken = typeof displayData['snapToken'] === 'string' ? displayData['snapToken'] : null;
+      let status = attempt.status;
+      let outcome = 'STATUS_NOT_AVAILABLE';
+
+      if (attempt.status === 'UNKNOWN' && !snapToken) {
+        status = 'FAILED';
+        outcome = 'NO_PROVIDER_TRANSACTION_RETRY_ALLOWED';
+        await tx.$queryRawUnsafe(
+          "UPDATE payment_attempts SET status = 'FAILED', provider_status = 'MIDTRANS_STATUS_NOT_FOUND', " +
+            "provider_display_data = provider_display_data - 'snapToken', updated_at = clock_timestamp() WHERE id = $1::uuid",
+          attemptId,
+        );
+        await tx.$queryRawUnsafe(
+          "UPDATE idempotency_records SET response_snapshot = (COALESCE(response_snapshot, '{}'::jsonb) - 'snapToken') || jsonb_build_object('status', 'FAILED') " +
+            'WHERE scope = $1 AND response_reference = $2::uuid',
+          IDEMPOTENCY_SCOPE, attemptId,
+        );
+      } else if (attempt.status === 'UNKNOWN' && snapToken) {
+        status = 'PENDING';
+        outcome = 'SNAP_TOKEN_RESTORED';
+        await tx.$queryRawUnsafe(
+          "UPDATE payment_attempts SET status = 'PENDING', provider_status = 'MIDTRANS_STATUS_NOT_SELECTED', updated_at = clock_timestamp() WHERE id = $1::uuid",
+          attemptId,
+        );
+        await tx.$queryRawUnsafe(
+          "UPDATE idempotency_records SET response_snapshot = COALESCE(response_snapshot, '{}'::jsonb) || jsonb_build_object('status', 'PENDING', 'snapToken', $3::text) " +
+            'WHERE scope = $1 AND response_reference = $2::uuid',
+          IDEMPOTENCY_SCOPE, attemptId, snapToken,
+        );
+      }
+
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId, actorReference: null,
+        action: 'PAYMENT_ATTEMPT_RECONCILIATION_RESULT', entityType: 'PAYMENT_ATTEMPT', entityId: attemptId,
+        outcome: 'SUCCESS', requestId: context.requestId,
+        sourceIp: context.sourceIp ?? undefined, userAgent: context.userAgent ?? undefined,
+        metadata: { outcome, status, providerStatus: 'TRANSACTION_NOT_FOUND' },
+      });
+      return { accepted: true, outcome, paymentAttemptId: attemptId, status };
+    });
   }
 
   async getInstructions(bookingReference: string): Promise<Record<string, unknown>> {
