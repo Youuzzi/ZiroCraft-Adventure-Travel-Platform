@@ -449,7 +449,7 @@ export function PublicCheckoutFlow({
                     return (
                       <div key={item.productAddOnId} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <label className="flex min-w-0 flex-1 items-start gap-3">
-                          <input type="checkbox" checked={quantity > 0} disabled={item.pricingUnit === 'PER_PARTICIPANT' && item.maxQuantity !== null && participantCount > item.maxQuantity} onChange={event => chooseAddOn(item, event.target.checked)} className="mt-1" />
+                          <input type="checkbox" checked={quantity > 0} onChange={event => chooseAddOn(item, event.target.checked)} className="mt-1" />
                           <span><strong className="block text-sm text-ink">{item.name}</strong><span className="mt-1 block text-xs text-ink-muted">{formatMoney(item.unitAmount, item.currency)} · {item.pricingUnit.replaceAll('_', ' ').toLowerCase()}</span></span>
                         </label>
                         {(item.pricingUnit === 'PER_PARTICIPANT' || item.pricingUnit === 'PER_UNIT' || item.pricingUnit === 'PER_GUIDE') && quantity > 0 && (
