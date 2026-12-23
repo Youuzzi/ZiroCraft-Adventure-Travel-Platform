@@ -1,0 +1,174 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import { ApiError, apiRequest } from '@/lib/api/client';
+import { useAuthSession } from '@/modules/identity/auth-gate';
+
+type Booking = {
+  id: string;
+  bookingReference: string;
+  bookingStatus: string;
+  confirmedAt: string;
+  createdAt: string;
+  bookerName: string;
+  tripTitle: string;
+  departureReference: string;
+  departureStartsAt: string;
+  departureEndsAt: string;
+  participantCount: number;
+  paymentType: 'DP' | 'FULL';
+  paymentStatus: 'PAID' | 'DEPOSIT_PAID' | 'PAYMENT_REVIEW';
+  bookingTotal: string;
+  paidAmount: string;
+  remainingAmount: string;
+};
+
+type BookingResponse = {
+  data: Booking[];
+  meta: { limit: number; offset: number; total: number };
+};
+
+const PAGE_SIZE = 25;
+
+function money(value: string): string {
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount)
+    : '—';
+}
+
+function date(value: string): string {
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime())
+    ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(parsed)
+    : '—';
+}
+
+function paymentLabel(status: Booking['paymentStatus']): string {
+  if (status === 'PAID') return 'Lunas';
+  if (status === 'DEPOSIT_PAID') return 'DP Terbayar · Sisa Belum Lunas';
+  return 'Perlu Pemeriksaan';
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 403) return 'Akun ini belum memiliki izin untuk membaca Booking.';
+    return 'Data Booking gagal dimuat (' + error.code + ').';
+  }
+  return 'Terjadi kendala saat menghubungi backend.';
+}
+
+export function BookingManagementView() {
+  const session = useAuthSession();
+  const canRead = session.permissions.includes('booking.read');
+  const [items, setItems] = useState<Booking[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [query, setQuery] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  async function load(nextOffset: number, search: string) {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(nextOffset) });
+      if (search.trim()) params.set('q', search.trim());
+      const result = await apiRequest<BookingResponse>('/admin/bookings?' + params.toString());
+      setItems(result.data);
+      setTotal(result.meta.total);
+      setOffset(result.meta.offset);
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setItems([]);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (canRead) void load(0, '');
+    else setLoading(false);
+    // Initial read is intentionally bound to the authenticated permission snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canRead]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAppliedQuery(query.trim());
+    void load(0, query.trim());
+  }
+
+  function changePage(nextOffset: number) {
+    void load(nextOffset, appliedQuery);
+  }
+
+  if (!canRead) {
+    return <section className="rounded-xl border border-slate-200 bg-white p-6"><h2 className="text-lg font-semibold text-slate-900">Booking</h2><p className="mt-2 text-sm text-slate-600">Akun ini belum memiliki izin booking.read.</p></section>;
+  }
+
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Booking</h1>
+          <p className="mt-1 text-sm text-slate-600">Hanya Booking yang sudah dikonfirmasi melalui pembayaran terverifikasi.</p>
+        </div>
+        <div className="text-sm text-slate-600">{total.toLocaleString('id-ID')} Booking terkonfirmasi</div>
+      </header>
+
+      <form onSubmit={submit} className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="booking-search">Cari Booking</label>
+        <input id="booking-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Cari referensi, Booker, atau Trip" className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15" />
+        <button type="submit" disabled={loading} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Cari</button>
+        <button type="button" disabled={loading && !appliedQuery} onClick={() => { setQuery(''); setAppliedQuery(''); void load(0, ''); }} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Reset</button>
+      </form>
+
+      {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
+
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Booking</th>
+                <th className="px-4 py-3 font-semibold">Trip / Departure</th>
+                <th className="px-4 py-3 font-semibold">Booker</th>
+                <th className="px-4 py-3 text-right font-semibold">Peserta</th>
+                <th className="px-4 py-3 font-semibold">Pembayaran</th>
+                <th className="px-4 py-3 text-right font-semibold">Total</th>
+                <th className="px-4 py-3 text-right font-semibold">Terbayar</th>
+                <th className="px-4 py-3 text-right font-semibold">Sisa</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">Memuat Booking…</td></tr> : null}
+              {!loading && items.length === 0 ? <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada Booking terkonfirmasi.'}</td></tr> : null}
+              {!loading ? items.map(item => (
+                <tr key={item.id} className="align-top">
+                  <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-500">Konfirmasi {date(item.confirmedAt)}</div></td>
+                  <td className="px-4 py-4"><div className="font-medium text-slate-900">{item.tripTitle}</div><div className="mt-1 text-xs text-slate-500">{item.departureReference} · {date(item.departureStartsAt)}</div></td>
+                  <td className="px-4 py-4 text-slate-800">{item.bookerName}</td>
+                  <td className="px-4 py-4 text-right tabular-nums text-slate-800">{item.participantCount}</td>
+                  <td className="px-4 py-4"><div className="font-medium text-slate-900">{item.paymentType}</div><div className="mt-1 max-w-[210px] text-xs text-slate-600">{paymentLabel(item.paymentStatus)}</div></td>
+                  <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.bookingTotal)}</td>
+                  <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.paidAmount)}</td>
+                  <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.remainingAmount)}</td>
+                </tr>
+              )) : null}
+            </tbody>
+          </table>
+        </div>
+        <footer className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
+          <span>Menampilkan {total === 0 ? 0 : offset + 1}–{Math.min(offset + PAGE_SIZE, total)} dari {total}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => changePage(Math.max(0, offset - PAGE_SIZE))} disabled={loading || offset === 0} className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40">Sebelumnya</button>
+            <button type="button" onClick={() => changePage(offset + PAGE_SIZE)} disabled={loading || offset + PAGE_SIZE >= total} className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40">Berikutnya</button>
+          </div>
+        </footer>
+      </div>
+    </section>
+  );
+}
