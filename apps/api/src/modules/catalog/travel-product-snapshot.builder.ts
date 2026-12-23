@@ -11,8 +11,8 @@ export class TravelProductSnapshotBuilder {
 
   async build(tx: SnapshotExecutor, productId: string, revisionId: string, editorial: TravelProductDraftSnapshot) {
     const [destinations, experienceCategories, facilities, requirements, safetyNotices, packages, media] = await Promise.all([
-      tx.$queryRawUnsafe<Array<{ id: string; slug: string; name: string; region: string | null }>>(
-        `SELECT d.id, d.slug, d.name, d.region FROM product_destinations pd
+      tx.$queryRawUnsafe<Array<{ id: string; slug: string; name: string; region: string | null; registered_address_policy: string }>>(
+        `SELECT d.id, d.slug, d.name, d.region, d.registered_address_policy FROM product_destinations pd
          JOIN destinations d ON d.id = pd.destination_id
          WHERE pd.travel_product_id = $1::uuid AND d.status = 'ACTIVE' ORDER BY d.name, d.id`, productId),
       tx.$queryRawUnsafe<Array<{ id: string; slug: string; name: string }>>(
@@ -33,6 +33,11 @@ export class TravelProductSnapshotBuilder {
         `SELECT media_asset_id, usage_role, sort_order, alt_text, caption FROM product_media
          WHERE travel_product_id = $1::uuid ORDER BY sort_order, usage_role, media_asset_id`, productId),
     ]);
+
+    const destinationSnapshots = destinations.map(destination => ({
+      id: destination.id, slug: destination.slug, name: destination.name, region: destination.region,
+      registeredAddressPolicy: destination.registered_address_policy,
+    }));
 
     const packageSnapshots = await Promise.all(packages.map(async pkg => {
       const [tiers, inclusions, exclusions, meetingPoints, addOnRows, itineraryRows] = await Promise.all([
@@ -108,7 +113,7 @@ export class TravelProductSnapshotBuilder {
         safetyNotices: safetyNotices.length ? safetyNotices.map(row => ({ title: row.title, content: row.content, severity: row.severity })) : editorial.content.safetyNotices ?? [],
       },
       ...(editorial.seo ? { seo: editorial.seo } : {}),
-      destinations,
+      destinations: destinationSnapshots,
       experienceCategories,
       packages: packageSnapshots,
     };
