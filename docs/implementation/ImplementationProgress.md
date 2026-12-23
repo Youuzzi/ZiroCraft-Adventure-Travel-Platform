@@ -946,7 +946,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.244 — Admin Booking read workspace (initial read-only slice)
 
-- Added migration `20261223130000_booking_read_permission`: `booking.read` is a dedicated capability, separate from `scheduling.departure.read`, and is granted to the system OWNER/ADMIN roles. This avoids using schedule permission as an indirect grant to Booker/payment data.
+- Added migration `20261223130000_booking_read_permission`: `booking.read` is a dedicated capability, separate from `scheduling.departure.read`. OWNER uses Owner bypass; ADMIN receives it only through an explicit per-user `user_permission_grants` row. No role-wide ADMIN mapping is allowed.
 - Added `GET /admin/bookings` with session authentication, `booking.read`, `Cache-Control: private, no-store`, validated query/search/date/departure filters, bounded pagination, and a hard `booking.confirmed_at IS NOT NULL` predicate in both row and count queries. Pending checkout remains excluded server-side regardless of frontend behavior.
 - Read projection includes Booking reference/status/confirmation, Trip and Departure references/date, Booker display name, participant count, DP/FULL plan, and aggregate recognized PaymentTransaction amounts/remaining amount. It does not return Booker email/phone, participant PII, NIK, address, health notes, or permit identifiers.
 - Added API unit coverage for confirmed-only predicate, DP summary, pagination, and invalid filters. Added frontend `BookingManagementView` for API mode with search, pagination, payment labels, and totals; connected `/dashboard/bookings` to it. No sample Booking rows are used in API mode.
