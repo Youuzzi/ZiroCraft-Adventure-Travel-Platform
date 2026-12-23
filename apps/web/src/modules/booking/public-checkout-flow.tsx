@@ -124,6 +124,7 @@ export function PublicCheckoutFlow({
   const [loadingProduct, setLoadingProduct] = useState(true);
   const [productError, setProductError] = useState('');
   const [privacyNoticeSlug, setPrivacyNoticeSlug] = useState<string | null>(null);
+  const [privacyNoticeLoading, setPrivacyNoticeLoading] = useState(true);
   const [selectedPackageId, setSelectedPackageId] = useState(initialPackageId);
   const [departures, setDepartures] = useState<PublicDeparture[]>([]);
   const [loadingDepartures, setLoadingDepartures] = useState(false);
@@ -170,6 +171,9 @@ export function PublicCheckoutFlow({
       })
       .catch(() => {
         if (active) setPrivacyNoticeSlug(null);
+      })
+      .finally(() => {
+        if (active) setPrivacyNoticeLoading(false);
       });
     return () => { active = false; };
   }, []);
@@ -254,7 +258,7 @@ export function PublicCheckoutFlow({
   const currency = selectedPackage?.currency ?? 'IDR';
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
-      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !addressPolicyUnknown && privacyNoticeSlug,
+      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !addressPolicyUnknown && !privacyNoticeLoading && privacyNoticeSlug,
   );
 
   function setAddOnQuantity(addOnId: string, quantity: number): void {
@@ -493,7 +497,8 @@ export function PublicCheckoutFlow({
             </button>
             {addressPolicyUnknown && <p role="alert" className="mt-3 text-xs leading-5 text-red-700">Kebijakan alamat terdaftar untuk destinasi belum terverifikasi. Pemesanan belum dapat dilanjutkan.</p>}
             {!paymentPlan && <p className="mt-3 text-xs text-ink-muted">Pilih DP 50% atau pembayaran penuh 100%.</p>}
-            {!privacyNoticeSlug && <p role="alert" className="mt-3 text-xs text-red-700">Privacy Notice yang dipublikasikan belum tersedia. Checkout belum dapat dilanjutkan.</p>}
+            {privacyNoticeLoading && <p role="status" className="mt-3 text-xs text-ink-muted">Memuat Privacy Notice…</p>}
+            {!privacyNoticeLoading && !privacyNoticeSlug && <p role="alert" className="mt-3 text-xs text-red-700">Privacy Notice yang dipublikasikan belum tersedia. Checkout belum dapat dilanjutkan.</p>}
           </aside>
         </section>
       ) : (
