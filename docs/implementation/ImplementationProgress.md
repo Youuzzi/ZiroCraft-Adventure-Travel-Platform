@@ -746,3 +746,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Script kini memakai path absolut CLI Next.js dan `cwd: apps/web`, sesuai direktori project/build. Cakupan browser test dan assertion tetap dipertahankan.
 - Log PostgreSQL `Reconciliation exceeds net canonical source amount` berasal dari skenario negatif yang diuji; step assertion terkait sukses dan bukan penyebab job gagal.
 - Exact-head CI setelah koreksi wajib diperiksa. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.224 — Browser E2E menunggu backup asynchronous siap diunduh
+
+- CI #4548 (run ID `51202477317`) pada exact commit `d5bdfec918e01eda5baa5bdd3b5b67c0672bb1e5` berhasil membangun API dan web, memigrasikan serta memeriksa PostgreSQL 18.7, dan memulai Next.js production server dari direktori `apps/web`. Chrome 158 juga terdeteksi.
+- Browser E2E gagal karena mock POST create mengembalikan job berstatus `QUEUED`, sementara test langsung mengklik tombol unduh yang memang disabled sampai worker menyelesaikan backup. Ini adalah ketidaksesuaian simulasi asynchronous pada test, bukan kegagalan browser atau aplikasi produksi.
+- Mock API kini memodelkan transisi job `QUEUED` → `SUCCEEDED` saat polling daftar backup. Browser test menunggu tombol unduh benar-benar enabled sebelum melanjutkan protected download; tidak ada assertion keamanan atau validasi alur yang dihapus.
+- Exact-head CI setelah koreksi ini wajib; restore integration, typecheck, dan seluruh test workspace belum berjalan pada run yang gagal karena job berhenti di browser E2E.

@@ -67,6 +67,14 @@ const apiServer = createServer(async (request, response) => {
     return;
   }
   if (request.method === 'GET' && path === '/admin/system-backups') {
+    // Simulate the asynchronous worker completing the queued backup before the UI enables download.
+    const queued = backupJobs.find(job => job.status === 'QUEUED');
+    if (queued) {
+      Object.assign(queued, {
+        status: 'SUCCEEDED', updatedAt: new Date().toISOString(), backupId: BACKUP_ID,
+        bundleBytes: 1024, bundleSha256: 'a'.repeat(64), failureCode: null,
+      });
+    }
     sendJson(response, 200, { items: backupJobs, meta: { limit: 50, offset: 0, total: backupJobs.length } });
     return;
   }
@@ -222,7 +230,14 @@ try {
   await page.getByRole('status').filter({ hasText: 'Permintaan backup diterima' }).waitFor();
   if (backupCreateCalls !== 1) throw new Error('BACKUP_CREATE_REQUEST_NOT_SENT');
 
-  await page.getByRole('button', { name: 'Unduh file' }).first().click();
+  const readyDownload = page.getByRole('button', { name: 'Unduh file' }).first();
+  await readyDownload.waitFor({ state: 'visible', timeout: 15_000 });
+  await readyDownload.waitFor({ state: 'attached', timeout: 15_000 });
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Unduh file');
+    return button instanceof HTMLButtonElement && !button.disabled;
+  }, undefined, { timeout: 20_000 });
+  await readyDownload.click();
   const downloadForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Konfirmasi unduh backup' }) });
   await downloadForm.getByLabel(/Alasan unduh/).fill('Browser E2E protected download.');
   await downloadForm.getByLabel('Kode MFA').fill('123456');
