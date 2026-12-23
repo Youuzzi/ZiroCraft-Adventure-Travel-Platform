@@ -4,6 +4,10 @@ import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registr
 
 describe('TravelProductSnapshotBuilder', () => {
   it('creates a complete snapshot from the product source model and pins revision media', async () => {
+    const destination = {
+      id: '00000000-0000-4000-8000-000000000020', slug: 'rinjani', name: 'Rinjani',
+      region: 'Lombok', registered_address_policy: 'REQUIRED',
+    };
     const media = {
       media_asset_id: '00000000-0000-4000-8000-000000000010',
       usage_role: 'COVER',
@@ -12,6 +16,7 @@ describe('TravelProductSnapshotBuilder', () => {
       caption: 'Area pendakian',
     };
     const queryRawUnsafe = vi.fn(async (query: string) => {
+      if (query.includes('FROM product_destinations')) return [destination];
       if (query.includes('FROM product_media')) return [media];
       if (query.includes('FROM travel_product_revision_media')) return [{ id: '00000000-0000-4000-8000-000000000011' }];
       return [];
@@ -40,7 +45,7 @@ describe('TravelProductSnapshotBuilder', () => {
         requirements: [],
         safetyNotices: [],
       },
-      destinations: [],
+      destinations: [{ id: destination.id, slug: destination.slug, name: destination.name, region: destination.region, registeredAddressPolicy: 'REQUIRED' }],
       experienceCategories: [],
       packages: [],
     });
