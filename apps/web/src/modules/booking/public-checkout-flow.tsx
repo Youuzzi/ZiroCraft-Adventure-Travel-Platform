@@ -214,6 +214,18 @@ export function PublicCheckoutFlow({
     selectedDeparture && item.eligibleDepartureIds.includes(selectedDeparture.departureId),
   ) ?? [];
 
+  useEffect(() => {
+    setAddOnQuantities(current => {
+      const next = { ...current };
+      for (const item of selectedPackage?.addOns ?? []) {
+        if (item.pricingUnit === 'PER_PARTICIPANT' && (next[item.addOnId] ?? 0) > 0) {
+          next[item.addOnId] = participantCount;
+        }
+      }
+      return next;
+    });
+  }, [participantCount, selectedPackage]);
+
   const addOnSubtotal = eligibleAddOns.reduce((sum, item) => {
     const quantity = addOnQuantities[item.addOnId] ?? 0;
     return sum + Number(item.unitAmount) * quantity;
