@@ -621,9 +621,10 @@ export class CreateBookingService {
 
   private registeredAddressRequired(snapshot: Record<string, unknown>): boolean {
     const destinations = snapshot['destinations'];
-    if (!Array.isArray(destinations) || destinations.length === 0) {
+    if (!Array.isArray(destinations)) {
       throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
     }
+    if (destinations.length === 0) return false;
     let required = false;
     for (const destination of destinations) {
       if (!destination || typeof destination !== 'object' || Array.isArray(destination)) {
