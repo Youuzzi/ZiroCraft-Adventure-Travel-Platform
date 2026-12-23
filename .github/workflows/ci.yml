@@ -174,7 +174,7 @@ jobs:
       - name: Build web application
         env:
           NEXT_PUBLIC_DATA_MODE: api
-          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4180/api/v1
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:4180/api/v1
         run: rush build --to @zirocraft/travel-web --verbose
 
       - name: Verify preinstalled Google Chrome for Owner CMS browser E2E

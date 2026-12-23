@@ -769,3 +769,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Browser E2E sebelumnya mengakses API dan Next.js melalui origin HTTP berbasis alamat IP loopback `127.0.0.1`, sementara recovery capability wajib menggunakan cookie prefix `__Host-` dengan atribut Secure. Test kini menggunakan hostname `localhost` untuk kedua origin; server tetap hanya bind ke loopback. Ini mempertahankan cookie Secure, HttpOnly, Path=/, dan SameSite=Strict tanpa menurunkan kontrol keamanan.
 - Assertion cookie tetap ketat: browser harus menerima cookie `__Host-nun-restore` dengan HttpOnly, Secure, dan SameSite=Strict. Tidak ada pemeriksaan keamanan yang dihapus atau dilonggarkan.
 - Verifikasi wajib pada exact-head CI berikutnya; jika browser masih tidak menerima cookie, diagnosis harus dilanjutkan dari Set-Cookie, cookie jar, dan request recovery-status sebelum perubahan lanjutan.
+
+
+### 9.227 — Samakan API origin build-time dengan secure localhost pada Browser E2E
+
+- CI #4551 (run ID `51276860763`) pada exact head `3a26395d9ce21b9906ee045fa8f04678ffd2f020` gagal di Browser E2E saat menunggu Owner sign-off. Build Next.js dan Chrome berhasil; test tidak mencapai heading `Pemeriksaan sebelum membuka sistem`.
+- Diagnosis menemukan origin tidak konsisten: browser E2E dan mock API menggunakan `http://localhost`, tetapi `NEXT_PUBLIC_API_BASE_URL` yang ditanam saat build Next.js masih menunjuk `http://127.0.0.1:4180/api/v1`. Perbedaan hostname menjadikan request lintas-site; cookie recovery `SameSite=Strict` tidak tersedia pada polling recovery-status sehingga UI tidak mencapai status sign-off.
+- Build-time API base URL kini menggunakan `http://localhost:4180/api/v1`, sama dengan origin API yang diperiksa test dan hostname web. Cookie tetap `__Host-`, Secure, HttpOnly, Path=/, SameSite=Strict; tidak ada pelonggaran kontrol keamanan.
+- Exact-head CI berikutnya wajib membuktikan browser E2E, restore integration, typecheck, dan seluruh test workspace. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
