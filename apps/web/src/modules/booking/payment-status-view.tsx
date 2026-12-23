@@ -82,7 +82,12 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
   const [error, setError] = useState('');
   const [snapReady, setSnapReady] = useState(false);
   const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? '';
-  const snapScriptUrl = process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL ?? '';
+  const midtransEnvironment = process.env.NEXT_PUBLIC_MIDTRANS_ENVIRONMENT;
+  const snapScriptUrl = midtransEnvironment === 'production'
+    ? 'https://app.midtrans.com/snap/snap.js'
+    : midtransEnvironment === 'sandbox'
+      ? 'https://app.sandbox.midtrans.com/snap/snap.js'
+      : '';
 
   const refresh = useCallback(async () => {
     setLoading(true);
