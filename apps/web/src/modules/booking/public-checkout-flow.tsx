@@ -86,6 +86,15 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
+function isAtLeast17(dateOfBirth: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateOfBirth)) return false;
+  const [year, month, day] = dateOfBirth.split('-').map(Number);
+  const birthDate = Date.UTC(year, month - 1, day);
+  const now = new Date();
+  const cutoff = Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate());
+  return Number.isFinite(birthDate) && birthDate <= cutoff;
+}
+
 function newParticipant(slotId: string): ParticipantForm {
   return {
     checkoutParticipantSlotId: slotId,
@@ -316,6 +325,10 @@ export function PublicCheckoutFlow({
     if (!product || !selectedDeparture || !selectedPackage || !meetingPoint || !checkoutContext || !paymentPlan) return;
     if (!attested) {
       setError('Persetujuan pernyataan WNI dan kebenaran data wajib disetujui.');
+      return;
+    }
+    if (participants.some(participant => !isAtLeast17(participant.dateOfBirth))) {
+      setError('Setiap peserta wajib berusia minimal 17 tahun saat pemesanan. Periksa kembali tanggal lahir.');
       return;
     }
     setSubmitting(true);
