@@ -39,7 +39,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
   it('acknowledges a signed notification when Midtrans has no transaction status yet', async () => {
     midtrans.verifyNotificationSignature.mockReturnValue(true);
     midtrans.getTransactionStatus.mockResolvedValue(null);
-    await expect(service.handleNotification({ order_id: 'NUN-ORDER' }, 'request-2')).resolves.toEqual({
+    await expect(service.handleNotification({ order_id: 'NUN-ORDER' } as never, 'request-2')).resolves.toEqual({
       accepted: true,
       outcome: 'STATUS_NOT_AVAILABLE',
     });
