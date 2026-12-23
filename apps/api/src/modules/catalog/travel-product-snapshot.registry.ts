@@ -252,7 +252,6 @@ export class TravelProductSnapshotRegistry {
   assertDestinationAddressPoliciesReady(value: unknown): void {
     const snapshot = this.validatePublished(value);
     const destinations = snapshot.destinations as unknown[];
-    if (destinations.length === 0) throw new Error('TRAVEL_PRODUCT_DESTINATIONS_REQUIRED');
     for (const destination of destinations) {
       if (!this.record(destination)
         || !['REQUIRED', 'NOT_REQUIRED'].includes(String(destination.registeredAddressPolicy))) {
