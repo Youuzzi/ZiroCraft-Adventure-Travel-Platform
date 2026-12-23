@@ -16,7 +16,7 @@ import { PaymentObligationService } from '../payment/payment-obligation.service.
 import { BookingPriceCalculator } from './booking-price-calculator.js';
 import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';
-import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload } from './create-booking.dto.js';
+import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload, assertParticipantAddressRequirement } from './create-booking.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
@@ -159,6 +159,8 @@ export class CreateBookingService {
       if (body.travelProductId !== departure.travel_product_id) {
         throw new UnprocessableEntityException({ code: 'BOOKING_PRODUCT_NOT_ELIGIBLE' });
       }
+      const registeredAddressRequired = this.registeredAddressRequired(departure.content_snapshot);
+      assertParticipantAddressRequirement(body, registeredAddressRequired);
       this.assertParticipantEligibility(body);
 
       const meetingPointRows = await this.loadMeetingPoint(
@@ -210,7 +212,7 @@ export class CreateBookingService {
           + 'currency, grand_total, checkout_intake_version, data_attested_by_booker, data_attested_at, '
           + 'attestation_text_version'
           + ') VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8::uuid, '
-          + '\'PENDING_PAYMENT\', $9, $10::integer, $11, $12::numeric, 1, TRUE, clock_timestamp(), $13) '
+          + '\'PENDING_PAYMENT\', $9, $10::integer, $11, $12::numeric, 2, TRUE, clock_timestamp(), $13) '
           + 'RETURNING id::text AS id',
         bookingId, bookingReference, bookerRows[0].id, departure.travel_product_id, departure.id,
         packageTier.package_id, packageTier.tier_id, body.meetingPointId,
@@ -227,7 +229,10 @@ export class CreateBookingService {
         const participant = item.participant;
         if (item.slot === undefined) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOT_MISMATCH' });
         const nikCiphertext = Buffer.from(this.pii.encrypt(participant.nik, 'NIK'), 'utf8');
-        const addressCiphertext = Buffer.from(this.pii.encrypt(participant.registeredAddress, 'REGISTERED_ADDRESS'), 'utf8');
+        const registeredAddress = participant.registeredAddress?.trim();
+        const addressCiphertext = registeredAddress
+          ? Buffer.from(this.pii.encrypt(registeredAddress, 'REGISTERED_ADDRESS'), 'utf8')
+          : null;
         const healthCiphertext = participant.healthNotes?.trim()
           ? Buffer.from(this.pii.encrypt(participant.healthNotes.trim(), 'HEALTH_NOTES'), 'utf8')
           : null;
@@ -237,7 +242,7 @@ export class CreateBookingService {
             + 'emergency_contact_name, emergency_contact_phone, checkout_participant_slot_id, date_of_birth, '
             + 'gender_code, registered_address_ciphertext, hiking_booking_code, emergency_contact_relationship, '
             + 'health_notes_ciphertext, intake_schema_version, status'
-            + ') VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10::date, $11, $12, $13, $14, $15, 1, \'ACTIVE\')',
+            + ') VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10::date, $11, $12, $13, $14, $15, 2, \'ACTIVE\')',
           item.id, this.createReference('PAX'), bookingId, participant.fullName.trim(), nikCiphertext,
           this.normalizePhone(participant.phone), participant.emergencyContact.name.trim(),
           this.normalizePhone(participant.emergencyContact.phone), participant.checkoutParticipantSlotId,
@@ -612,6 +617,25 @@ export class CreateBookingService {
     );
     if (rules.length === 0) throw new UnprocessableEntityException({ code: 'BOOKING_REFUND_POLICY_UNAVAILABLE' });
     return { ...policy, rules };
+  }
+
+  private registeredAddressRequired(snapshot: Record<string, unknown>): boolean {
+    const destinations = snapshot['destinations'];
+    if (!Array.isArray(destinations) || destinations.length === 0) {
+      throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
+    }
+    let required = false;
+    for (const destination of destinations) {
+      if (!destination || typeof destination !== 'object' || Array.isArray(destination)) {
+        throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
+      }
+      const policy = (destination as Record<string, unknown>)['registeredAddressPolicy'];
+      if (policy === 'REQUIRED') required = true;
+      else if (policy !== 'NOT_REQUIRED') {
+        throw new UnprocessableEntityException({ code: 'BOOKING_DESTINATION_ADDRESS_POLICY_UNVERIFIED' });
+      }
+    }
+    return required;
   }
 
   private assertParticipantEligibility(body: CreateBookingDto): void {
