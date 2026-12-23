@@ -61,9 +61,9 @@ export class CreateBookingController {
     const result = await this.bookings.create(body, idempotencyKey, checkoutToken, request);
     response.setHeader('Set-Cookie', result.accessCookie);
     const bookingReference = String(result.data.bookingReference);
-    const csrfToken = this.csrf.createForCookie(
+    const bookingCsrfToken = this.csrf.createForCookie(
       this.publicAccess.bookingCookieName(bookingReference), result.accessToken,
     );
-    return { data: result.data, meta: { requestId: request.requestId, csrfToken } };
+    return { data: result.data, meta: { requestId: request.requestId, csrfToken: bookingCsrfToken } };
   }
 }
