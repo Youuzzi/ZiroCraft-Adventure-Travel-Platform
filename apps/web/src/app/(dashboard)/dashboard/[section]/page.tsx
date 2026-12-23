@@ -18,6 +18,7 @@ import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-m
 import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manager';
 import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-management-view';
 import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
+import { BookingManagementView } from '@/modules/booking/booking-management-view';
 
 const sections = {
   bookings: {
@@ -133,6 +134,7 @@ export default async function DashboardSectionPage({
   if (!(sectionKey in sections)) notFound();
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   if (sectionKey === 'content') return <CmsLandingPageEditor />;
+  if (apiMode && sectionKey === 'bookings') return <BookingManagementView />;
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
   if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;
