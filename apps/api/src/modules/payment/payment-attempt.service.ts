@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
   BadGatewayException,
+  HttpException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
@@ -107,6 +108,9 @@ export class PaymentAttemptService {
               : { ...response, status: currentStatus, snapToken: null },
             attempt: null,
           };
+        }
+        if (response && currentStatus === 'FAILED') {
+          return { replay: { ...response, status: 'FAILED', snapToken: null }, attempt: null };
         }
         throw new ConflictException({ code: 'PAYMENT_ATTEMPT_RECONCILIATION_REQUIRED' });
       }
@@ -254,15 +258,25 @@ export class PaymentAttemptService {
       });
       return response;
     } catch (error) {
+      const providerErrorCode = this.exceptionCode(error);
+      const knownRejected = providerErrorCode === 'MIDTRANS_SERVER_NOT_CONFIGURED'
+        || providerErrorCode === 'MIDTRANS_REQUEST_INVALID';
+      const failureStatus = knownRejected ? 'FAILED' : 'UNKNOWN';
+      const storedErrorCode = providerErrorCode ?? 'MIDTRANS_CREATE_OUTCOME_UNKNOWN';
       await this.prisma.$executeRawUnsafe(
-        "UPDATE payment_attempts SET status = 'UNKNOWN', provider_status = 'MIDTRANS_CREATE_OUTCOME_UNKNOWN', updated_at = clock_timestamp() WHERE id = $1::uuid AND status = 'CREATING'",
-        attempt.id,
+        'UPDATE payment_attempts SET status = $2, provider_status = $3, updated_at = clock_timestamp() ' +
+          "WHERE id = $1::uuid AND status = 'CREATING'",
+        attempt.id, failureStatus, storedErrorCode,
       );
       await this.prisma.$executeRawUnsafe(
         'UPDATE idempotency_records SET response_snapshot = $3::jsonb WHERE scope = $1 AND idempotency_key = $2',
         IDEMPOTENCY_SCOPE, idempotencyKey,
-        JSON.stringify({ paymentAttemptId: attempt.id, status: 'UNKNOWN', providerOrderReference: attempt.providerOrderReference }),
+        JSON.stringify({
+          paymentAttemptId: attempt.id, status: failureStatus,
+          providerOrderReference: attempt.providerOrderReference, errorCode: storedErrorCode,
+        }),
       );
+      if (knownRejected && error instanceof HttpException) throw error;
       throw new ServiceUnavailableException({ code: 'MIDTRANS_CREATE_OUTCOME_UNKNOWN' });
     }
   }
@@ -597,7 +611,7 @@ export class PaymentAttemptService {
         nextStatus = 'DENIED';
       }
 
-      if (['SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status) && !isSuccessful) {
+      if (['SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'FAILED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status) && !isSuccessful) {
         nextStatus = attempt.status;
         if (outcome === 'STATUS_UPDATED') {
           outcome = attempt.status === 'SETTLED' ? 'ALREADY_SETTLED' : 'TERMINAL_ATTEMPT_STATE_PRESERVED';
@@ -663,6 +677,14 @@ export class PaymentAttemptService {
       input.attempt.amount, input.receivedAmount, input.attempt.currency, input.providerOccurredAt,
       input.exceptionCode, input.requestHash,
     );
+  }
+
+  private exceptionCode(error: unknown): string | null {
+    if (!(error instanceof HttpException)) return null;
+    const response = error.getResponse();
+    if (!response || typeof response !== 'object' || Array.isArray(response)) return null;
+    const code = (response as Record<string, unknown>)['code'];
+    return typeof code === 'string' ? code : null;
   }
 
   private providerDate(value: string | undefined): Date | null {
