@@ -239,6 +239,21 @@ Kontrak pemasangan:
 
 Kode mendukung pembacaan dua versi dan penulisan menggunakan versi aktif, dengan pengujian unit V1→V2. Provisioning via pengelola secret, pekerjaan enkripsi ulang secara berkelompok, simulasi pemulihan, kepemilikan dan panduan pemulihan saat kunci hilang tetap gerbang pemasangan; jangan retire V1 sebelum seluruh ciphertext dire-encrypt dan restore diuji.
 
+## 9.1 Enkripsi PII peserta Booking
+
+Data identitas dan informasi sensitif peserta Booking menggunakan kunci khusus yang terpisah dari MFA, Identity Delivery, backup, CSRF, rate limiting, dan public-access token.
+
+- AES-256-GCM; setiap enkripsi menggunakan IV acak 12 byte dan authentication tag 16 byte.
+- `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2` berupa base64 yang masing-masing decode tepat 32 byte; `PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION` memilih writer (`v1` atau `v2`). Reader mendukung kedua versi selama key tersedia.
+- Envelope: `version.iv.tag.ciphertext`, komponen binary dikodekan base64url.
+- Additional authenticated data mengikat ciphertext pada versi dan tujuan field (`NIK`, `REGISTERED_ADDRESS`, `HEALTH_NOTES`), sehingga ciphertext tidak dapat dipindahkan antar field.
+- Key/configuration/authentication/decryption failure harus fail closed. Tidak ada plaintext fallback atau penggunaan ulang key keluarga lain. Plaintext maupun ciphertext tidak boleh masuk log, audit, analytics, atau error.
+- Akses plaintext hanya melalui use case berizin. Public/Admin list memakai masking. Akses NIK penuh memerlukan `participant.identity.read_full`, alasan, step-up MFA terbaru, dan AuditEvent. Enkripsi bukan pengganti authorization.
+- Key dibuat dan disimpan oleh secret manager/lingkungan pemasangan yang aman; key nyata tidak masuk Git, image layer, log, CI artifacts, atau file contoh.
+- Rotasi: provision V2; deploy reader dual-version; aktifkan writer V2; re-encrypt bertahap/transaksional sambil mempertahankan V1; verifikasi seluruh record dan backup/restore; retire V1 hanya setelah tidak ada ciphertext/backup sah yang membutuhkannya.
+- Backup/restore harus mempertahankan key version yang diperlukan sesuai retention. Kehilangan key berarti data terkait tidak dapat didekripsi; gunakan backup secret tepercaya atau prosedur recovery pemasangan yang disetujui, bukan plaintext/reset diam-diam.
+- Provisioning secret manager, custody, rotasi operasional, dan recovery drill tetap menjadi deployment gate; unit test bukan bukti kesiapan produksi.
+
 ## 10. Kontrak audit
 
 ### 10.1 Aktor dan envelope AuditEvent

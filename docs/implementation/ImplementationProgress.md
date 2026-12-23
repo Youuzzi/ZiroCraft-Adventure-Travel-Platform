@@ -860,3 +860,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Do not invent or silently add a PII key name, key custody/rotation/recovery contract, ciphertext envelope, or new canonical security decision. Before writing sensitive participant fields, obtain the Owner-approved dedicated PII encryption contract (separate key purpose from MFA and Identity delivery; versioned encryption/read/rotation and deployment provisioning must be explicit), then implement its service and tests. This is a prerequisite, not a reason to weaken the approved Booking payload or persist plaintext.
 - Booking implementation order after that prerequisite: (1) dedicated PII encryption/key contract and masking/access boundary; (2) DTO + field validation and published catalog/Departure/package-tier/MeetingPoint/AddOn eligibility reads; (3) one PostgreSQL transaction composing Booker, Booking, participants, snapshots, PaymentObligation, capacity, hash-only PublicBookingAccessGrant, status history, audit, Outbox, idempotent safe response snapshot, and checkout-context completion; (4) public summary + Admin read permissions/PII masking; (5) frontend checkout and browser E2E against real API. Keep Midtrans separate until Booking is accepted; no mock payment-success state.
 - CI #4558 (run ID `51281161868`) is confirmed SUCCESS on this exact head. PR #177 remains OPEN/DRAFT; base `main` SHA remains `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; `main` was not modified.
+
+### 9.236 — Dedicated participant PII encryption contract and service
+
+- Owner approved a dedicated participant PII encryption key contract, separate from MFA and Identity Delivery keys, before any sensitive participant persistence.
+- Added Booking-owned `ParticipantPiiEncryptionService`: AES-256-GCM, random 12-byte IV, 16-byte tag, V1/V2 envelopes, active-version writes, dual-version reads, and purpose-bound AAD for NIK, registered address, and health notes.
+- Added dedicated `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2` and active-version settings to root `.env.example`; no real key values are committed. Missing/invalid keys fail closed; no plaintext fallback or reuse of other key families.
+- Registered/exported the service from BookingModule. Added unit tests for encryption, purpose binding, V1→V2 compatibility, tampering, malformed envelopes, empty input, and key length.
+- Updated SecuritySpecification §9.1 with the approved key separation, envelope, field binding, access/masking, custody, rotation, backup/restore, and recovery contract. No other canonical document was changed.
+- Encryption foundation only: participant persistence, masking endpoints, access audit, Booking transaction, frontend checkout, and browser E2E remain pending.
+- Exact-head CI and test execution are pending; no validation pass is claimed.
+- PR #177 remains OPEN/DRAFT; `main` remains unchanged.
