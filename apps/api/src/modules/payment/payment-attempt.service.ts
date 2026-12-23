@@ -242,7 +242,7 @@ export class PaymentAttemptService {
           IDEMPOTENCY_SCOPE, idempotencyKey, JSON.stringify(response),
         );
         await this.audit.record(tx, {
-          actorType: 'SYSTEM_WORKER', actorReference: 'public-booking-access',
+          actorType: 'HUMAN', actorUserId: null, actorReference: 'PUBLIC_BOOKER',
           action: 'PAYMENT_ATTEMPT_CREATED', entityType: 'PAYMENT_ATTEMPT', entityId: attempt.id,
           outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp ?? undefined,
           userAgent: context.userAgent ?? undefined,
