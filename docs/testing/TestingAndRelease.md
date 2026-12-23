@@ -194,6 +194,16 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 | Snap token dibaca Booker | Hanya melalui booking access grant dan respons private, no-store; token dihapus dari provider display/idempotency snapshot saat attempt terminal |
 | Admin Get Status reconciliation | payment.attempt.reconcile wajib explicit per-user grant; reason 8–500, Idempotency-Key, Booking resource scope, AuditEvent; tidak ada role-wide ADMIN mapping |
 | Origin exemption webhook | Hanya exact POST /api/v1/public/payments/midtrans/notifications; GET, trailing slash, dan route POST lain tetap ditolak bila Origin tidak diizinkan |
+| CTA detail produk menuju checkout | `/checkout?product={slug}&package={pricePackageId}` memuat produk/paket yang benar dan hanya Departure yang published, ON, dalam booking window, eligible tier, dan punya Meeting Point tersedia |
+| Checkout context dibuat | Server menerbitkan slot peserta dan cookie HttpOnly; client memakai slot IDs tepat, CSRF context, dan tidak menyimpan token di URL/localStorage |
+| Form peserta WNI-only | Teks attestation persis `NUN_WNI_GROUP_DATA_V1` dan link Privacy Notice published ditampilkan; umur minimal 17, NIK 16 digit, alamat hanya bila policy REQUIRED, hikingBookingCode opsional, tanpa unggahan KTP |
+| Add-on checkout | PER_PARTICIPANT menerima quantity 1..participantCount tanpa memilih nama; PER_BOOKING quantity satu; PER_UNIT/PER_GUIDE mengikuti batas Admin; subtotal hanya estimasi client dan total otoritatif dari server |
+| Booking submit berhasil | POST membawa slot IDs, paymentPlan FULL atau DEPOSIT_AND_BALANCE, add-ons, dan Idempotency-Key; `meta.csrfToken` booking grant menggantikan token checkout dalam memori; route `/booking/{reference}` dibuka |
+| Booking submit outcome tidak diketahui | Form tidak mengizinkan edit/back/new context; retry menggunakan Idempotency-Key dan payload yang sama; tidak membuat Booking duplikat |
+| Refresh halaman status pembayaran | GET payment-instructions mengirim `meta.csrfToken` baru untuk booking cookie; POST attempt berikutnya berhasil CSRF check tanpa perlu cookie dibaca JavaScript |
+| Payment status page | Tanpa cookie grant tampilkan akses ditolak yang aman; dengan cookie tampilkan status agregat saja tanpa NIK/alamat/catatan kesehatan; route `check-order` tidak mencari Booking berdasarkan reference |
+| Midtrans Snap frontend | Hanya official sandbox/production host dan Client Key publik dimuat; Server Key/Signature Secret Key tidak ada di bundle; Snap callback hanya memicu refresh, bukan konfirmasi Booking |
+| UNKNOWN payment attempt pada UI | Tidak ada tombol bayar ulang; hanya status menunggu dan refresh; retry baru muncul setelah status terminal yang diizinkan server |
 | DP dan BALANCE dialokasikan berdasarkan price snapshot peserta | Porsi setiap tahap mengikuti komponen harga yang berlaku; tidak memakai harga katalog terkini atau identitas pengirim dana |
 | Pembagian menghasilkan sisa pembulatan minor-unit | Largest-remainder dan tie-breaker stabil berdasarkan BookingParticipant.id menghasilkan hasil deterministik; total tetap sama dengan transaksi sumber |
 | Add-on/komponen bersama berada pada level Booking | Komponen peserta langsung ke peserta terkait; komponen bersama dibagi proporsional terhadap subtotal peserta sebelum pembulatan; total konservatif |
