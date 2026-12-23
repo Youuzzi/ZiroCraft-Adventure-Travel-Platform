@@ -63,6 +63,16 @@ describe('TravelProductSnapshotRegistry', () => {
       .toThrow('TRAVEL_PRODUCT_SEO_INVALID');
   });
 
+  it('keeps historical published snapshots readable without applying legacy destination policy', () => {
+    const snapshot = {
+      ...validDraft,
+      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'REQUIRED' }],
+      experienceCategories: [],
+      packages: [],
+    };
+    expect(registry.validatePublished(snapshot)).toEqual(snapshot);
+  });
+
   it('validates a published projection with embedded package tiers and currency', () => {
     const snapshot = {
       ...validDraft,

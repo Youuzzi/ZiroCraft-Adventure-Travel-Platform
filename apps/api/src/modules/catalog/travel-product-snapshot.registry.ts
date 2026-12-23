@@ -263,7 +263,8 @@ export class TravelProductSnapshotRegistry {
 
   private validateDestination(value: unknown) {
     if (!this.record(value)) throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
-    this.onlyKeys(value, ['id', 'slug', 'name', 'region'], 'TRAVEL_PRODUCT_DESTINATION_INVALID');
+    // Historical published revisions may still contain this inert field; new snapshots never write or read it.
+    this.onlyKeys(value, ['id', 'slug', 'name', 'region', 'registeredAddressPolicy'], 'TRAVEL_PRODUCT_DESTINATION_INVALID');
     if (!UUID.test(String(value.id))) throw new Error('TRAVEL_PRODUCT_DESTINATION_INVALID');
     this.text(value.slug, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
     this.text(value.name, 180, 'TRAVEL_PRODUCT_DESTINATION_INVALID', true);
