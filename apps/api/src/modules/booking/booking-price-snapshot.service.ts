@@ -14,11 +14,13 @@ export class BookingPriceSnapshotService {
     tx: BookingSnapshotTransaction,
     bookingId: string,
     calculation: BookingPriceCalculation,
+    sourceSnapshot?: Record<string, unknown>,
   ): Promise<{ priceSnapshotId: string; lineCount: number; addOnCount: number }> {
     this.validate(bookingId, calculation);
     const snapshotData = JSON.stringify({
       schemaVersion: 1,
       calculation,
+      ...(sourceSnapshot ? { sourceSnapshot } : {}),
     });
     if (typeof snapshotData !== 'string') {
       throw new BadRequestException({ code: 'BOOKING_PRICE_SNAPSHOT_INVALID' });

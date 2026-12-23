@@ -1,16 +1,20 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { SchedulingModule } from '../scheduling/scheduling.module.js';
+import { PaymentModule } from '../payment/payment.module.js';
+import { OutboxModule } from '../outbox/outbox.module.js';
 import { CheckoutContextController } from './checkout-context.controller.js';
+import { CreateBookingController } from './create-booking.controller.js';
+import { CreateBookingService } from './create-booking.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';
 import { BookingPriceCalculator } from './booking-price-calculator.js';
 import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 @Module({
-  imports: [IdentityAccessModule, SchedulingModule],
-  controllers: [CheckoutContextController],
-  providers: [CheckoutContextService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
-  exports: [CheckoutContextService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
+  imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule],
+  controllers: [CheckoutContextController, CreateBookingController],
+  providers: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
+  exports: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
 })
 export class BookingModule {}

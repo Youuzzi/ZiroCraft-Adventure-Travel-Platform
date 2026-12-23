@@ -881,3 +881,16 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - No controller or persistence is exposed in this step. The DTO is the transport contract foundation; next step is wiring the real public Booking command with published catalog eligibility and a single PostgreSQL transaction.
 - CI #4560 completed SUCCESS on encryption commit 48b49b375e1b1b23461655f7e302caecea6aeae7. This validates that exact commit only; DTO changes in this commit require their own exact-head CI.
 - PR #177 remains OPEN/DRAFT; main remains unchanged.
+
+
+### 9.238 — Public Booking create command dan transaksi checkout atomik (implementasi awal)
+
+- Menambahkan `POST /public/bookings` dengan validasi cookie checkout context, synchronizer CSRF token yang terikat pada cookie context, rate limiting, `Idempotency-Key`, dan response `no-store`.
+- Menambahkan Booking application service yang mengikuti urutan lock kanonis: idempotency → Departure/product → PricePackage/tier → checkout context/participant slots. Eligibility produk, paket/tier, Meeting Point, itinerary, dan Add-on dibaca dari published TravelProductRevision snapshot serta mapping Departure yang berlaku; client tidak dapat menentukan harga atau tier.
+- Sumber harga paket, Meeting Point, dan Add-on menggunakan snapshot published. Harga dihitung server-side dengan integer minor units; DP hanya 50% tepat dan ditolak bila batas pelunasan H-3 telah lewat. FULL tetap 100%.
+- Dalam satu transaksi dibuat Booker, Booking `PENDING_PAYMENT`, satu BookingParticipant per slot dengan NIK/alamat/health notes terenkripsi, BookingPriceSnapshot beserta sumber konten/itinerary, BookingRefundPolicySnapshot dari policy aktif, PaymentObligation, CapacityAllocation, PublicBookingAccessGrant hash-only, BookingStatusHistory, AuditEvent, OutboxMessage, hasil idempotensi tersanitasi, dan penyelesaian checkout context.
+- Cookie akses Booker diterbitkan hanya setelah transaksi commit; token acak 256-bit tidak dikembalikan dalam JSON dan database menyimpan HMAC hash. Idempotent replay memvalidasi checkout context COMPLETED yang sama dan merotasi grant tanpa membuat Booking kedua. Grace period mengikuti `PUBLIC_BOOKING_ACCESS_GRACE_DAYS` (default 30, batas 1–365) dan key `PUBLIC_ACCESS_TOKEN_HMAC_KEY`.
+- Snapshot harga kini dapat menyimpan sumber revision produk/paket/Meeting Point/itinerary yang digunakan saat checkout. PII tidak dimasukkan ke audit metadata, Outbox payload, atau response.
+- **Status validasi:** implementasi awal baru ditambahkan ke branch; compile, unit, PostgreSQL rollback/concurrency/idempotency, HTTP CSRF, dan exact-head CI masih harus diverifikasi. Belum ada klaim public Booking workflow lengkap atau frontend checkout siap.
+- Masih tersisa: public Booking summary + Admin read/PII permissions, frontend checkout terhubung ke API, browser E2E, dan pengujian PostgreSQL penuh. Midtrans tetap tahap terpisah; tidak ada simulasi pembayaran sukses.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
