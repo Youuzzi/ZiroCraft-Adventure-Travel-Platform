@@ -179,6 +179,21 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 | FULL bersamaan dengan DEPOSIT/BALANCE | Kombinasi tidak valid ditolak |
 | Booking grup 12 peserta memiliki satu PaymentObligation; DP agregat tepat 50% diverifikasi | Satu kewajiban dan transaksi provider tetap agregat per Booking; setiap transaksi yang diakui memiliki ledger alokasi nominal per peserta yang jumlahnya sama persis dengan transaksi sumber; Booking `CONFIRMED`, PaymentObligation `PARTIALLY_PAID` |
 | FULL/DEPOSIT/BALANCE terverifikasi pada Booking multi-peserta | Satu allocation per peserta per PaymentTransaction; jumlah seluruh allocation sama persis dengan nominal transaksi sumber; tidak ada provider transaction per peserta |
+| POST payment-attempt dengan Idempotency-Key sama dan payload sama | Attempt/order reference/token yang sama direplay; Idempotency-Key sama dengan stage/Booking berbeda ditolak; PENDING/UNKNOWN/CREATING memblokir attempt payable kedua |
+| Snap create ditolak sebelum request provider karena config/input lokal invalid | Attempt menjadi FAILED, tidak dianggap pembayaran, dan retry hanya dapat dibuat dengan Idempotency-Key baru setelah penyebab diperbaiki |
+| Snap create outcome tidak diketahui karena timeout/response ambigu | Attempt menjadi UNKNOWN; tidak ada attempt payable kedua; Admin hanya dapat Get Status dengan permission per-user, reason, Idempotency-Key, dan AuditEvent |
+| Webhook Midtrans signature/merchant tidak valid | HTTP ditolak, Security AuditEvent dicatat, tidak ada PaymentTransaction/PaymentException/Booking confirmation |
+| Webhook valid berulang untuk event provider yang sama | Satu hasil idempotensi; tidak ada PaymentTransaction/alokasi/konfirmasi ganda |
+| Provider event key sama tetapi normalized payload berbeda | Ditolak sebagai idempotency conflict dan tidak mengubah PaymentAttempt/Booking/ledger |
+| Midtrans settlement atau capture fraud_status=accept dengan order/amount/currency/stage cocok | Satu PaymentTransaction append-only, unique provider transaction reference, participant allocations exact-total, PaymentObligation dihitung ulang, Booking dikonfirmasi atomik hanya untuk FULL/DEPOSIT |
+| Midtrans capture fraud_status=challenge atau status pending/authorize | PaymentAttempt tetap PENDING; tidak membuat PaymentTransaction dan Booking tidak dikonfirmasi |
+| Midtrans amount/currency/order/stage mismatch atau provider reversal | PaymentException/reconciliation; tidak membuat PaymentTransaction atau mengubah Booking menjadi CONFIRMED |
+| Provider transaction_time melewati providerExpiresAt terverifikasi | PaymentException; Booking PENDING_PAYMENT menjadi EXPIRED, CapacityAllocation dilepas satu kali, tidak ada auto-confirm atau reactivation |
+| Midtrans expiry callback diverifikasi | PaymentAttempt EXPIRED dan Booking PENDING_PAYMENT → EXPIRED + CapacityAllocation RELEASED atomik; callback duplikat tidak melepas kapasitas dua kali |
+| Timestamp Midtrans format YYYY-MM-DD HH:mm:ss | Diinterpretasikan sebagai GMT+7 sebelum disimpan/dibandingkan; tidak bergantung timezone host API |
+| Snap token dibaca Booker | Hanya melalui booking access grant dan respons private, no-store; token dihapus dari provider display/idempotency snapshot saat attempt terminal |
+| Admin Get Status reconciliation | payment.attempt.reconcile wajib explicit per-user grant; reason 8–500, Idempotency-Key, Booking resource scope, AuditEvent; tidak ada role-wide ADMIN mapping |
+| Origin exemption webhook | Hanya exact POST /api/v1/public/payments/midtrans/notifications; GET, trailing slash, dan route POST lain tetap ditolak bila Origin tidak diizinkan |
 | DP dan BALANCE dialokasikan berdasarkan price snapshot peserta | Porsi setiap tahap mengikuti komponen harga yang berlaku; tidak memakai harga katalog terkini atau identitas pengirim dana |
 | Pembagian menghasilkan sisa pembulatan minor-unit | Largest-remainder dan tie-breaker stabil berdasarkan BookingParticipant.id menghasilkan hasil deterministik; total tetap sama dengan transaksi sumber |
 | Add-on/komponen bersama berada pada level Booking | Komponen peserta langsung ke peserta terkait; komponen bersama dibagi proporsional terhadap subtotal peserta sebelum pembulatan; total konservatif |
