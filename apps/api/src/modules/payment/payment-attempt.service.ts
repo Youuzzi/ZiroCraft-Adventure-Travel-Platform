@@ -388,19 +388,21 @@ export class PaymentAttemptService {
       await tx.$queryRawUnsafe('SELECT id FROM bookings WHERE id = $1::uuid FOR UPDATE', reference.booking_id);
       await tx.$queryRawUnsafe('SELECT id FROM payment_obligations WHERE id = $1::uuid FOR UPDATE', reference.payment_obligation_id);
       const attempts = await tx.$queryRawUnsafe<Array<{
-        status: string; provider_display_data: Record<string, unknown> | null;
+        status: string; provider_display_data: Record<string, unknown> | null; created_at: Date;
       }>>(
-        'SELECT status, provider_display_data FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
+        'SELECT status, provider_display_data, created_at FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
         attemptId,
       );
       const attempt = attempts[0];
       if (!attempt) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
       const displayData = { ...(attempt.provider_display_data ?? {}) };
       const snapToken = typeof displayData['snapToken'] === 'string' ? displayData['snapToken'] : null;
+      const staleCreating = attempt.status === 'CREATING'
+        && Date.now() - attempt.created_at.getTime() >= 30_000;
       let status = attempt.status;
       let outcome = 'STATUS_NOT_AVAILABLE';
 
-      if (attempt.status === 'UNKNOWN' && !snapToken) {
+      if ((attempt.status === 'UNKNOWN' || staleCreating) && !snapToken) {
         status = 'FAILED';
         outcome = 'NO_PROVIDER_TRANSACTION_RETRY_ALLOWED';
         await tx.$queryRawUnsafe(
@@ -413,7 +415,7 @@ export class PaymentAttemptService {
             'WHERE scope = $1 AND response_reference = $2::uuid',
           IDEMPOTENCY_SCOPE, attemptId,
         );
-      } else if (attempt.status === 'UNKNOWN' && snapToken) {
+      } else if ((attempt.status === 'UNKNOWN' || attempt.status === 'CREATING') && snapToken) {
         status = 'PENDING';
         outcome = 'SNAP_TOKEN_RESTORED';
         await tx.$queryRawUnsafe(
