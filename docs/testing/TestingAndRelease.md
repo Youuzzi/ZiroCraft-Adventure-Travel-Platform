@@ -145,7 +145,7 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 | Grant Booking expired/revoked atau Departure di-reschedule | Akses ditolak setelah expiry; expiry diperbarui hanya melalui use case reschedule yang sah |
 | Grant Request Private Trip legacy melewati 180 hari, dicabut, atau Request CLOSED/CONVERTED | Legacy/deferred; tidak termasuk acceptance NUN V1. |
 | Cookie Request A legacy dipakai untuk Request/Offer B atau locator Offer lain | Legacy/deferred; tidak termasuk acceptance NUN V1; tidak boleh memberi akses lintas Request. |
-| Policy NUN V1 pada checkout peserta | Server mewajibkan NIK tepat 16 digit, menolak attestation selain `NUN_WNI_GROUP_DATA_V1`, dan hanya mewajibkan alamat bila destination policy menyatakannya; tidak ada file KTP atau evidence type yang diunggah |
+| Form Booking NUN V1 | Server mewajibkan NIK tepat 16 digit, menolak attestation selain `NUN_WNI_GROUP_DATA_V1`, dan mewajibkan alamat hanya bila published Trip revision menetapkan `participantRequirements.registeredAddressRequired=true`; field alamat tetap tersedia saat opsional; tidak ada file KTP atau evidence type yang diunggah |
 | Policy instalasi lain menggunakan dokumen paspor | Policy dapat mewajibkan PASSPORT + negara penerbit tanpa NIK/alamat KTP; schema Core tidak mengunci kebutuhan NUN |
 | Migration alamat peserta dari `ktp_address_ciphertext` legacy ke `registered_address_ciphertext` canonical | Nilai ciphertext dipertahankan byte-for-byte dan tetap terenkripsi; intake version 0 tetap dapat dibaca; tidak ada data alamat yang dihapus/diisi rekaan; rollback otomatis tidak menurunkan schema dan migration bersifat forward-only |
 | Backfill record legacy dengan ciphertext opaque | Jenis dokumen tidak boleh disimpulkan dari ciphertext yang tidak dapat dibaca; backfill hanya boleh memakai provenance yang dapat dibuktikan dan policy instalasi yang berlaku |
@@ -914,7 +914,7 @@ Skenario Restricted Evidence adalah capability Core generik yang opsional per in
 - **`fullName` hanya dikembalikan sesuai kontrak permission manifest:** atribut identitas tambahan tidak boleh ikut disertakan secara implisit.
 - **phoneMasked exposes only the last four digits:** raw phone requires a separate scoped participant PII use case and audit.
 - **Intake completeness is a non-PII termasuk daftar izin projection:** it never includes NIK, address, health notes, emergency contact, or uploaded evidence.
-- **Manifest never includes DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact data, health/allergy notes, or free-text special notes.:**
+- **Manifest never includes DOB, gender, NIK/ciphertext, registered address, hiking booking code, emergency-contact data, health/allergy notes, or free-text special notes.:**
 - **Full identity verification is a separate use case requiring participant.identity.read_full, fresh MFA step-up, reason, Booking/Participant scope, and AuditEvent.:**
 - **Manifest cache/export/list projections preserve the same field allowlist and cannot be widened by query filters, sorting, or pagination.:**
 

@@ -98,7 +98,7 @@ Kolom isian wajib V1:
 - NIK sebagai teks (bukan angka JSON); tepat 16 digit dan mempertahankan angka nol di depan.
 - Kode jenis kelamin `MALE` atau `FEMALE`; label Bahasa Indonesia hanya untuk tampilan.
 - Nomor WhatsApp peserta yang dinormalisasi dan divalidasi sebagai kanal kontak peserta.
-- Alamat terdaftar hanya jika published Departure/TravelProduct snapshot memuat destination `registeredAddressPolicy=REQUIRED`; bila semua destination `NOT_REQUIRED`, field boleh tidak dikirim dan ciphertext disimpan NULL. Policy hilang/UNVERIFIED harus menolak checkout; client tidak dapat menentukan kebutuhan alamat.
+- Field alamat peserta selalu tersedia. Backend mewajibkannya hanya bila published Departure/TravelProduct snapshot memuat `participantRequirements.registeredAddressRequired=true`; jika false, field boleh tidak dikirim dan ciphertext disimpan NULL. Kebutuhan alamat dibaca dari snapshot server-side, bukan dari input client.
 - Kode booking pendakian/izin resmi (opsional saat checkout; NUN mengurus registrasi/perizinan sesuai ketentuan destinasi dan Admin melengkapi kode setelah tersedia dengan audit trail).
 - Tidak ada unggahan bukti identitas pada V1.
 - Nama, hubungan, dan nomor telepon kontak darurat.
@@ -115,7 +115,7 @@ NUN bertanggung jawab mengurus registrasi dan perizinan resmi sesuai ketentuan d
 - Tolak data peserta yang tidak lengkap, format salah, di luar rentang, atau tidak konsisten sebelum transaksi Booking dibuka.
 - Nilai gender harus sesuai daftar nilai CHECK basis data. Label UI tidak disimpan.
 - Pengumpulan NIK/KTP bukan bukti bahwa kewarganegaraan telah diverifikasi. Jangan mengklaim adanya verifikasi otomatis.
-- Pemetaan SIMAKSI/izin khusus tujuan diperiksa saat onboarding tujuan. Jangan mengubah kode gender secara diam-diam.
+- NUN mengelola informasi kebutuhan dan peraturan destinasi melalui konten/deskripsi Trip. Core tidak memverifikasi atau menegakkan aturan perizinan destinasi. Jangan mengubah kode gender secara diam-diam.
 
 #### 5.4 Pernyataan persetujuan Booker
 
@@ -262,7 +262,7 @@ Urutan pekerjaan, dependency implementasi, status modul, blocker, dan bukti ekse
 
 ### 13. Masukan Owner dan batas pemasangan
 
-Kebijakan WNI-only, identitas peserta, SIMAKSI, refund, reschedule, tenggat pelunasan, retensi, dan kanal dukungan pelanggan dimiliki [Aturan Bisnis](../business/BusinessRules.md). Persyaratan form izin dan format kode booking resmi yang spesifik per tujuan harus diverifikasi untuk tujuan terkait sebelum production; Core tidak meng-hardcode kode SIMAKSI per gunung/tujuan.
+Kebijakan WNI-only, identitas peserta, pengaturan alamat operasional per Trip, refund, reschedule, tenggat pelunasan, retensi, dan kanal dukungan pelanggan dimiliki [Aturan Bisnis](../business/BusinessRules.md). Informasi perizinan dan persyaratan destinasi disiapkan serta disampaikan NUN melalui deskripsi Trip; Core tidak mengelola daftar atau verifikasi peraturan destinasi.
 
 Secrets, provider onboarding, network/proxy, storage/scanner, backup, pemantauan, dan go-live procedure dimiliki [Kesiapan Operasional dan Deployment](#kesiapan-operasional-dan-deployment). Urutan pekerjaan, dependency implementasi, status, blocker, dan bukti aktual hanya dicatat pada [Progress Implementasi](../implementation/ImplementationProgress.md).
 
