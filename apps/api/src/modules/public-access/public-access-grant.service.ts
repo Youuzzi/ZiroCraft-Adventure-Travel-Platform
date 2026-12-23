@@ -98,12 +98,13 @@ export class PublicAccessGrantService {
 
   async validateBookingGrant(executor: GrantExecutor, bookingId: string, token: string): Promise<boolean> {
     const digest = this.tryDigest(token, 'booking');
-    if (!digest) return false;
+    const legacyDigest = this.tryLegacyBookingDigest(token);
+    if (!digest && !legacyDigest) return false;
     const rows = await executor.$queryRaw<Array<{ id: string }>>`
       UPDATE public_booking_access_grants
       SET last_used_at = NOW(), updated_at = NOW()
       WHERE booking_id = ${bookingId}::uuid
-        AND access_token_hash = ${digest}
+        AND (access_token_hash = ${digest} OR access_token_hash = ${legacyDigest})
         AND revoked_at IS NULL
         AND expires_at > NOW()
       RETURNING id
@@ -190,6 +191,16 @@ export class PublicAccessGrantService {
 
   private newToken(): string {
     return randomBytes(32).toString('base64url');
+  }
+
+  private tryLegacyBookingDigest(token: string): Buffer | null {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token) || Buffer.from(token, 'base64url').length !== 32) {
+      return null;
+    }
+    return createHmac('sha256', this.getKey())
+      .update('booking-access-token-hash\\0')
+      .update(token)
+      .digest();
   }
 
   private tryDigest(token: string, scope: 'booking' | 'private-trip-request'): Buffer | null {
