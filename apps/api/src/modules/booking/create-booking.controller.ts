@@ -15,6 +15,7 @@ import { auditRequestContext } from '../../common/request-context.js';
 import type { ApiRequest } from '../../common/request-context.js';
 import { RateLimitService } from '../identity-access/security/rate-limit.service.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
+import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
 import {
   checkoutContextCookieName,
   readCheckoutContextToken,
@@ -28,6 +29,7 @@ export class CreateBookingController {
     private readonly bookings: CreateBookingService,
     private readonly rateLimit: RateLimitService,
     private readonly csrf: CsrfTokenService,
+    private readonly publicAccess: PublicAccessGrantService,
   ) {}
 
   @Post()
@@ -58,6 +60,10 @@ export class CreateBookingController {
     );
     const result = await this.bookings.create(body, idempotencyKey, checkoutToken, request);
     response.setHeader('Set-Cookie', result.accessCookie);
-    return { data: result.data, meta: { requestId: request.requestId } };
+    const bookingReference = String(result.data.bookingReference);
+    const csrfToken = this.csrf.createForCookie(
+      this.publicAccess.bookingCookieName(bookingReference), result.accessToken,
+    );
+    return { data: result.data, meta: { requestId: request.requestId, csrfToken } };
   }
 }
