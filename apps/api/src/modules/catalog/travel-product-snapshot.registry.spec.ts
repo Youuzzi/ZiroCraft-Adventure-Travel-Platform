@@ -78,6 +78,26 @@ describe('TravelProductSnapshotRegistry', () => {
     expect(registry.validatePublished(snapshot)).toEqual(snapshot);
   });
 
+  it('requires an explicit destination address policy before publishing a product with destinations', () => {
+    const base = { ...validDraft, experienceCategories: [], packages: [] };
+    expect(() => registry.assertDestinationAddressPoliciesReady({
+      ...base,
+      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'UNVERIFIED' }],
+    })).toThrow('TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED');
+    expect(() => registry.assertDestinationAddressPoliciesReady({
+      ...base,
+      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'REQUIRED' }],
+    })).not.toThrow();
+    expect(() => registry.assertDestinationAddressPoliciesReady({
+      ...base,
+      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null, registeredAddressPolicy: 'NOT_REQUIRED' }],
+    })).not.toThrow();
+    expect(() => registry.assertDestinationAddressPoliciesReady({
+      ...base,
+      destinations: [{ id: uuid, slug: 'gunung-a', name: 'Gunung A', region: null }],
+    })).toThrow('TRAVEL_PRODUCT_DESTINATION_ADDRESS_POLICY_UNVERIFIED');
+  });
+
   it('rejects duplicate package slots and malformed tier money', () => {
     const pkg = {
       id: uuid, code: 'A', name: 'Paket A', description: null, terms: null,
