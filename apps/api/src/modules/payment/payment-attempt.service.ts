@@ -460,7 +460,7 @@ export class PaymentAttemptService {
     if (!status.order_id || !status.transaction_id || !status.transaction_status || !status.status_code) {
       throw new BadGatewayException({ code: 'MIDTRANS_STATUS_RESPONSE_INVALID' });
     }
-    const eventReference = hash(status.transaction_id + ':' + status.transaction_status + ':' + status.status_code);
+    const eventReference = hash(status.order_id + ':' + status.transaction_id + ':' + status.transaction_status + ':' + status.status_code);
     const requestHash = hash(JSON.stringify({
       orderId: status.order_id, transactionId: status.transaction_id, transactionStatus: status.transaction_status,
       statusCode: status.status_code, grossAmount: status.gross_amount, currency: status.currency ?? null,
@@ -513,6 +513,10 @@ export class PaymentAttemptService {
         context.payment_obligation_id,
       );
       const obligation = obligations[0];
+      await tx.$queryRawUnsafe(
+        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+        'midtrans.provider-transaction:' + status.transaction_id,
+      );
       const attempts = await tx.$queryRawUnsafe<Array<{
         id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
         provider_transaction_reference: string | null;
