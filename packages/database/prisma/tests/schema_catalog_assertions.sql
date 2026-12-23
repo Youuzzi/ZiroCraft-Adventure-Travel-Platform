@@ -112,6 +112,31 @@ BEGIN
     RAISE EXCEPTION 'registered address ciphertext rename is missing or legacy column remains';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'destinations'
+      AND column_name = 'registered_address_policy' AND data_type = 'character varying'
+      AND column_default LIKE '%UNVERIFIED%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'destinations_registered_address_policy_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%UNVERIFIED%'
+      AND pg_get_constraintdef(oid) ILIKE '%REQUIRED%'
+      AND pg_get_constraintdef(oid) ILIKE '%NOT_REQUIRED%'
+  ) THEN
+    RAISE EXCEPTION 'Destination registered-address policy column/default/CHECK is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'booking_participants_v1_required_fields_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%intake_schema_version = 2%'
+      AND pg_get_constraintdef(oid) ILIKE '%registered_address_ciphertext IS NULL%'
+  ) OR pg_get_functiondef('enforce_v1_booking_checkout_completeness()'::regprocedure)
+      NOT ILIKE '%registeredAddressPolicy%' THEN
+    RAISE EXCEPTION 'Conditional registered-address V2 completeness guard is missing';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'capacity_allocations_booking_departure_fkey'
