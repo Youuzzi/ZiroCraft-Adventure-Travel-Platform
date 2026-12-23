@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { getDataRepositories } from '@/lib/data-provider';
 import { getPackageRepository } from '@/modules/packages/package-provider';
 import type { PublicTravelProduct } from '@/modules/packages/public-travel-product-model';
 
@@ -121,6 +123,7 @@ export function PublicCheckoutFlow({
   const [product, setProduct] = useState<PublicTravelProduct | null>(null);
   const [loadingProduct, setLoadingProduct] = useState(true);
   const [productError, setProductError] = useState('');
+  const [privacyNoticeSlug, setPrivacyNoticeSlug] = useState<string | null>(null);
   const [selectedPackageId, setSelectedPackageId] = useState(initialPackageId);
   const [departures, setDepartures] = useState<PublicDeparture[]>([]);
   const [loadingDepartures, setLoadingDepartures] = useState(false);
@@ -158,6 +161,18 @@ export function PublicCheckoutFlow({
     });
     return () => { active = false; };
   }, [productSlug, initialPackageId]);
+
+  useEffect(() => {
+    let active = true;
+    void getDataRepositories().websiteContent.getPublicSiteFooterConfiguration()
+      .then(configuration => {
+        if (active) setPrivacyNoticeSlug(configuration.footer?.policyLinks?.privacy?.pageSlug ?? null);
+      })
+      .catch(() => {
+        if (active) setPrivacyNoticeSlug(null);
+      });
+    return () => { active = false; };
+  }, []);
 
   const selectedPackage = useMemo(
     () => product?.packages.find(item => item.id === selectedPackageId) ?? null,
@@ -220,9 +235,8 @@ export function PublicCheckoutFlow({
       const next = { ...current };
       for (const item of selectedPackage?.addOns ?? []) {
         if (item.pricingUnit === 'PER_PARTICIPANT' && (next[item.addOnId] ?? 0) > 0) {
-          next[item.addOnId] = item.maxQuantity !== null && participantCount > item.maxQuantity
-            ? 0
-            : participantCount;
+          const max = Math.min(participantCount, item.maxQuantity ?? participantCount);
+          next[item.addOnId] = max < 1 ? 0 : Math.min(max, Math.max(1, next[item.addOnId]));
         }
       }
       return next;
@@ -240,7 +254,7 @@ export function PublicCheckoutFlow({
   const currency = selectedPackage?.currency ?? 'IDR';
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
-      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !addressPolicyUnknown,
+      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !addressPolicyUnknown && privacyNoticeSlug,
   );
 
   function setAddOnQuantity(addOnId: string, quantity: number): void {
@@ -438,10 +452,21 @@ export function PublicCheckoutFlow({
                           <input type="checkbox" checked={quantity > 0} disabled={item.pricingUnit === 'PER_PARTICIPANT' && item.maxQuantity !== null && participantCount > item.maxQuantity} onChange={event => chooseAddOn(item, event.target.checked)} className="mt-1" />
                           <span><strong className="block text-sm text-ink">{item.name}</strong><span className="mt-1 block text-xs text-ink-muted">{formatMoney(item.unitAmount, item.currency)} · {item.pricingUnit.replaceAll('_', ' ').toLowerCase()}</span></span>
                         </label>
-                        {(item.pricingUnit === 'PER_UNIT' || item.pricingUnit === 'PER_GUIDE') && quantity > 0 && (
-                          <input aria-label={`Jumlah ${item.name}`} className="min-h-10 w-24 border border-slate-300 px-2 text-sm" type="number" min={Math.max(1, item.minQuantity)} max={item.maxQuantity ?? undefined} value={quantity} onChange={event => setAddOnQuantity(item.addOnId, Math.min(item.maxQuantity ?? Number.MAX_SAFE_INTEGER, Math.max(item.minQuantity, Number.parseInt(event.target.value, 10) || 0)))} />
+                        {(item.pricingUnit === 'PER_PARTICIPANT' || item.pricingUnit === 'PER_UNIT' || item.pricingUnit === 'PER_GUIDE') && quantity > 0 && (
+                          <input
+                            aria-label={item.pricingUnit === 'PER_PARTICIPANT' ? `Jumlah peserta untuk ${item.name}` : `Jumlah ${item.name}`}
+                            className="min-h-10 w-24 border border-slate-300 px-2 text-sm"
+                            type="number"
+                            min={Math.max(1, item.minQuantity)}
+                            max={item.pricingUnit === 'PER_PARTICIPANT' ? Math.min(participantCount, item.maxQuantity ?? participantCount) : item.maxQuantity ?? undefined}
+                            value={quantity}
+                            onChange={event => setAddOnQuantity(item.addOnId, Math.min(
+                              item.pricingUnit === 'PER_PARTICIPANT' ? Math.min(participantCount, item.maxQuantity ?? participantCount) : item.maxQuantity ?? Number.MAX_SAFE_INTEGER,
+                              Math.max(item.minQuantity, Number.parseInt(event.target.value, 10) || 0),
+                            ))}
+                          />
                         )}
-                        {item.pricingUnit === 'PER_PARTICIPANT' && quantity > 0 && <span className="text-xs text-ink-muted">{participantCount} peserta</span>}
+                        {item.pricingUnit === 'PER_BOOKING' && quantity > 0 && <span className="text-xs text-ink-muted">1 kali</span>}
                         {item.pricingUnit === 'PER_BOOKING' && quantity > 0 && <span className="text-xs text-ink-muted">1 kali</span>}
                       </div>
                     );
@@ -468,11 +493,28 @@ export function PublicCheckoutFlow({
             </button>
             {addressPolicyUnknown && <p role="alert" className="mt-3 text-xs leading-5 text-red-700">Kebijakan alamat terdaftar untuk destinasi belum terverifikasi. Pemesanan belum dapat dilanjutkan.</p>}
             {!paymentPlan && <p className="mt-3 text-xs text-ink-muted">Pilih DP 50% atau pembayaran penuh 100%.</p>}
+            {!privacyNoticeSlug && <p role="alert" className="mt-3 text-xs text-red-700">Privacy Notice yang dipublikasikan belum tersedia. Checkout belum dapat dilanjutkan.</p>}
           </aside>
         </section>
       ) : (
         <form onSubmit={event => void createBooking(event)} className="mt-8 space-y-8">
           <fieldset disabled={submitting || submissionUncertain} className="space-y-8">
+          <section className="border border-slate-200 bg-surface p-5">
+            <h2 className="font-editorial text-xl text-ink">Periksa ringkasan pemesanan</h2>
+            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="text-xs text-ink-muted">Perjalanan</dt><dd className="mt-1 font-medium text-ink">{product.content.title}</dd></div>
+              <div><dt className="text-xs text-ink-muted">Paket</dt><dd className="mt-1 font-medium text-ink">{selectedPackage?.name ?? '—'}</dd></div>
+              <div><dt className="text-xs text-ink-muted">Keberangkatan</dt><dd className="mt-1 font-medium text-ink">{selectedDeparture ? formatDate(selectedDeparture.startsAt) : '—'}</dd></div>
+              <div><dt className="text-xs text-ink-muted">Meeting Point</dt><dd className="mt-1 font-medium text-ink">{meetingPoint?.name ?? '—'}</dd></div>
+              <div><dt className="text-xs text-ink-muted">Jumlah peserta</dt><dd className="mt-1 font-medium text-ink">{participantCount} orang</dd></div>
+              <div><dt className="text-xs text-ink-muted">Rencana pembayaran</dt><dd className="mt-1 font-medium text-ink">{paymentPlan === 'FULL' ? 'Lunas 100%' : 'DP 50% + pelunasan H-3'}</dd></div>
+            </dl>
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <p className="text-xs text-ink-muted">Estimasi total dari pilihan saat ini · nominal final dihitung backend</p>
+              <p className="mt-1 text-lg font-semibold text-ink">{formatMoney(estimatedTotal.toString(), currency)}</p>
+            </div>
+          </section>
+
           <section className="border-b border-slate-200 pb-6">
             <h2 className="font-editorial text-2xl text-ink">Data Booker</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -504,10 +546,16 @@ export function PublicCheckoutFlow({
             </section>
           ))}
 
-          <label className="flex items-start gap-3 border border-slate-200 p-4 text-sm leading-6 text-ink-secondary">
-            <input required type="checkbox" checked={attested} onChange={event => setAttested(event.target.checked)} className="mt-1" />
-            <span>Saya menyatakan bahwa saya dan seluruh peserta yang saya daftarkan adalah Warga Negara Indonesia (WNI), setiap peserta berusia minimal 17 tahun saat pemesanan, dan seluruh data yang saya masukkan benar serta telah mendapat persetujuan peserta.</span>
-          </label>
+          <div className="border border-slate-200 p-4">
+            <label className="flex items-start gap-3 text-sm leading-6 text-ink-secondary">
+              <input required type="checkbox" checked={attested} onChange={event => setAttested(event.target.checked)} className="mt-1" />
+              <span>
+                Saya menyatakan bahwa seluruh peserta yang saya daftarkan adalah Warga Negara Indonesia (WNI), bahwa data peserta yang saya masukkan telah diperoleh dan diisi secara benar untuk keperluan pemesanan dan pengurusan perizinan perjalanan, serta saya telah membaca{' '}
+                {privacyNoticeSlug ? <Link href={`/${privacyNoticeSlug}`} target="_blank" rel="noreferrer" className="font-semibold text-forest underline">Privacy Notice NUN ADVENTURE versi NUN_WNI_GROUP_DATA_V1</Link> : <strong>Privacy Notice NUN ADVENTURE versi NUN_WNI_GROUP_DATA_V1</strong>}.
+              </span>
+            </label>
+            <p className="mt-3 pl-7 text-xs text-ink-muted">Setiap peserta wajib berusia minimal 17 tahun saat pemesanan. Pernyataan ini merupakan deklarasi Booker, bukan verifikasi kewarganegaraan otomatis melalui NIK.</p>
+          </div>
           </fieldset>
 
           {submissionUncertain && (
