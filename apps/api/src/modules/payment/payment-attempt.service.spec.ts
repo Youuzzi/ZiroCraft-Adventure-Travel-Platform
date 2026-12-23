@@ -30,7 +30,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
 
   it('rejects invalid signatures before querying provider status', async () => {
     midtrans.verifyNotificationSignature.mockReturnValue(false);
-    await expect(service.handleNotification({ order_id: 'NUN-ORDER' }, 'request-1')).rejects.toMatchObject({
+    await expect(service.handleNotification({ order_id: 'NUN-ORDER' } as never, 'request-1')).rejects.toMatchObject({
       response: { code: 'MIDTRANS_NOTIFICATION_SIGNATURE_INVALID' },
     });
     expect(midtrans.getTransactionStatus).not.toHaveBeenCalled();
