@@ -754,3 +754,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Browser E2E gagal karena mock POST create mengembalikan job berstatus `QUEUED`, sementara test langsung mengklik tombol unduh yang memang disabled sampai worker menyelesaikan backup. Ini adalah ketidaksesuaian simulasi asynchronous pada test, bukan kegagalan browser atau aplikasi produksi.
 - Mock API kini memodelkan transisi job `QUEUED` → `SUCCEEDED` saat polling daftar backup. Browser test menunggu tombol unduh benar-benar enabled sebelum melanjutkan protected download; tidak ada assertion keamanan atau validasi alur yang dihapus.
 - Exact-head CI setelah koreksi ini wajib; restore integration, typecheck, dan seluruh test workspace belum berjalan pada run yang gagal karena job berhenti di browser E2E.
+
+
+### 9.225 — Browser E2E recovery-cookie SameSite assertion normalization
+
+- CI #4549 pada exact head `1e3d6eb97ca3914f85c80de3650e09e426919495` berhasil melewati seluruh build, migrasi/schema checks, lint, dan memulai Chrome browser E2E. Backup asynchronous/download dan alur restore sudah berjalan sampai Owner sign-off.
+- Kegagalan tunggal terjadi pada assertion atribut cookie recovery: browser mengirim cookie capability yang diperlukan untuk recovery-status, tetapi test membandingkan representasi enum `sameSite` dengan string berhuruf kapital secara case-sensitive. Ini merupakan mismatch representasi pada test, bukan indikasi cookie tidak digunakan.
+- Assertion kini menormalkan nilai SameSite ke lowercase, tetap mewajibkan HttpOnly, Secure, dan SameSite=Strict. Pesan kegagalan juga menyertakan atribut cookie aktual untuk diagnosis tanpa mengekspos nilai token.
+- Exact-head CI wajib mengonfirmasi browser E2E serta semua tahap restore integration, typecheck, dan seluruh test workspace.

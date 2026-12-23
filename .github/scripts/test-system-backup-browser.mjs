@@ -268,8 +268,9 @@ try {
   await page.getByRole('heading', { name: 'Pemeriksaan sebelum membuka sistem' }).waitFor({ timeout: 15_000 });
   const recoveryCookies = await context.cookies(API_ORIGIN);
   const recoveryCookie = recoveryCookies.find(cookie => cookie.name === '__Host-nun-restore');
-  if (!recoveryCookie?.httpOnly || !recoveryCookie.secure || recoveryCookie.sameSite !== 'Strict') {
-    throw new Error('RECOVERY_COOKIE_SECURITY_ATTRIBUTES_INVALID');
+  if (!recoveryCookie?.httpOnly || !recoveryCookie.secure
+    || String(recoveryCookie.sameSite).toLowerCase() !== 'strict') {
+    throw new Error('RECOVERY_COOKIE_SECURITY_ATTRIBUTES_INVALID: ' + JSON.stringify(recoveryCookie ?? null));
   }
   const checks = page.locator('input[type="checkbox"]');
   if (await checks.count() !== 8) throw new Error('RESTORE_SIGNOFF_CHECKLIST_COUNT_INVALID');
