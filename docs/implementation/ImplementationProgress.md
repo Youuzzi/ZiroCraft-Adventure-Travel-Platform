@@ -894,3 +894,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - **Status validasi:** implementasi awal baru ditambahkan ke branch; compile, unit, PostgreSQL rollback/concurrency/idempotency, HTTP CSRF, dan exact-head CI masih harus diverifikasi. Belum ada klaim public Booking workflow lengkap atau frontend checkout siap.
 - Masih tersisa: public Booking summary + Admin read/PII permissions, frontend checkout terhubung ke API, browser E2E, dan pengujian PostgreSQL penuh. Midtrans tetap tahap terpisah; tidak ada simulasi pembayaran sukses.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.239 — Booking intake: Hiking booking code wajib/opsional belum konsisten
+
+- Saat menelusuri guard database aktual sebelum menguji Booking persistence, ditemukan bahwa migration `booking_participants_v1_required_fields_ck` mewajibkan `hiking_booking_code` tidak NULL dan tidak kosong untuk setiap peserta V1.
+- RuntimeOperations §5.2 juga menyebut kode booking pendakian/izin resmi sebagai kolom wajib. Namun APIContracts §2.1 contoh payload mengirim `hikingBookingCode: ""`, sedangkan DTO saat ini menandainya optional. Implementasi awal tidak boleh meneruskan nilai kosong ke constraint database.
+- Menambahkan fail-fast domain validation agar request tanpa kode ditolak dengan error stabil sebelum transaksi/persistence. Belum mengubah DTO atau dokumen kanonis karena perlu keputusan Owner untuk menyelesaikan konflik kontrak: apakah kode wajib saat checkout (dan contoh API diperbaiki), atau boleh kosong/opsional (yang memerlukan perubahan schema guard serta penyesuaian runtime).
+- Pertanyaan keputusan Owner dicatat untuk penyelesaian sebelum public checkout dianggap dapat digunakan. Tidak ada placeholder/generate otomatis yang dibuat.
+- CI exact-head untuk commit implementasi sebelumnya sedang berjalan; hasilnya tidak dianggap sebagai validasi commit koreksi ini. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
