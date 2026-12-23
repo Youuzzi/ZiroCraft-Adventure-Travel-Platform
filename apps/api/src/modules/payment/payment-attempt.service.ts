@@ -450,7 +450,10 @@ export class PaymentAttemptService {
             'WHERE payment_obligation_id = $1::uuid AND payment_stage = $2 FOR UPDATE',
             obligation.id, attempt.payment_stage,
           );
-          if (stageTransactions.length > 0) {
+          if (stageTransactions[0]?.payment_attempt_id === attempt.id) {
+            nextStatus = 'SETTLED';
+            outcome = 'ALREADY_SETTLED';
+          } else if (stageTransactions.length > 0) {
             await this.createPaymentException(tx, {
               context, attempt, status, eventReference, requestHash,
               providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
