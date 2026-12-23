@@ -17,12 +17,14 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
       verifyNotificationSignature: vi.fn(),
       getTransactionStatus: vi.fn(),
     };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const prisma = { $transaction: vi.fn(async (callback: (tx: object) => Promise<unknown>) => callback({})) };
     service = new PaymentAttemptService(
-      {} as PrismaService,
+      prisma as unknown as PrismaService,
       midtrans as unknown as MidtransService,
       {} as PaymentAllocationService,
       {} as PublicAccessGrantService,
-      {} as AuditService,
+      audit as unknown as AuditService,
       {} as OutboxService,
       {} as CapacityAllocationService,
     );
