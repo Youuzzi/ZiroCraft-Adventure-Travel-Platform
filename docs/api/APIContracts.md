@@ -1093,11 +1093,14 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/destinations` | `catalog.destination.read` | Query: `status`, `search`, pagination | Destination list | Admin can view inactive |
-| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?` | Destination | Slug unique |
-| PUT `/admin/catalog/destinations/{destinationId}` | `catalog.destination.manage` | Mutable fields + expected update timestamp/version | Destination | Referenced record is archived, not hard-deleted |
+| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?`, `registeredAddressPolicy?` | Destination | Slug unique; policy defaults to `UNVERIFIED` |
+| PUT `/admin/catalog/destinations/{destinationId}` | `catalog.destination.manage` | Mutable fields including `registeredAddressPolicy` + expected update timestamp/version | Destination | Policy enum `UNVERIFIED/REQUIRED/NOT_REQUIRED`; source update refreshes dependent draft revisions; referenced record is archived, not hard-deleted |
 | GET `/admin/catalog/experience-categories` | `catalog.experience_category.read` | — | Category list | Participation type is separate dimension |
 | POST `/admin/catalog/experience-categories` | `catalog.experience_category.manage` | `slug`, `name`, `description?` | Category | Slug unique |
 | PUT `/admin/catalog/experience-categories/{categoryId}` | `catalog.experience_category.manage` | Mutable fields | Category | Archive/deactivate if referenced |
+
+`registeredAddressPolicy` adalah policy sumber per Destination: `UNVERIFIED` (default; belum diverifikasi), `REQUIRED` (alamat peserta wajib pada checkout produk yang memuat destination), atau `NOT_REQUIRED` (alamat tidak diminta). Policy ikut disalin ke published TravelProduct snapshot. Produk dengan destination `UNVERIFIED` tidak dapat dipublikasikan; perubahan policy membuat draft revision produk terdampak dan baru berlaku pada checkout setelah revision tersebut dipublikasikan.
+
 
 One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan satu hari. Open Trip/Private Trip merupakan model partisipasi dan tidak boleh dikodekan sebagai kategori pengalaman.
 
