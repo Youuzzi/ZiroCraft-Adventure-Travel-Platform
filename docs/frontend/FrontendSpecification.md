@@ -117,15 +117,9 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Jika berhasil, arahkan ke halaman Booking/pembayaran pihak pertama menggunakan route/reference aman dari response dan konteks akses yang telah diverifikasi yang ditetapkan backend.
 - Pada halaman Booker, tampilkan status checkout/Booking `PENDING_PAYMENT` sampai server menyatakan status lain. Status ini hanya untuk pelanggan yang memegang `PublicBookingAccessGrant`; **status tersebut tidak berarti Booking sudah masuk workspace operasional Admin**. Checkout berhasil tidak berarti Booking otomatis CONFIRMED. Workspace Booking operasional Admin tidak menampilkan Booking yang belum pernah dikonfirmasi melalui pembayaran awal terverifikasi.
 
-### 3.7 Penerimaan Private Trip Offer (warisan/ditunda)
+### 3.7 Private Trip Offer (warisan/ditunda)
 
-> Legacy/deferred; bukan layar V1 dan tidak boleh menjadi bagian dari navigation/alur pelanggan. Private Trip katalog publik menggunakan detail produk dan checkout Booking standar.
-
-- Pertahankan konteks penerima Offer yang telah diverifikasi. `GET /public/private-trip-permintaans/current` mengembalikan `csrfToken` no-store yang terikat pada Request grant; token disimpan di memori dan dikirim melalui `X-CSRF-Token` pada create konteks checkout, accept, atau decline. Ikat konteks checkout pada Offer yang tepat.
-- Tampilkan terms, jadwal, harga, jumlah peserta, dan expiry Offer yang immutable dari server.
-- Kumpulkan data Booker, satu formulir setiap peserta termasuk NIK, dan satu pernyataan persetujuan pada tingkat Booker.
-- Kirim melalui endpoint penerimaan Offer kanonis dengan `X-CSRF-Token` Request grant, cookie konteks checkout yang sesuai, dan perilaku idempotency yang sama.
-- Jangan membuat Request atau Booking publik terpisah sebelum penerimaan berhasil. Tampilkan hasil konversi hanya setelah server mengonfirmasi keberhasilan.
+> Legacy/deferred only. Tidak ada layar penerimaan Offer, Request, atau navigasi pelanggan terkait pada NUN ADVENTURE V1. Private Trip katalog publik menggunakan halaman detail produk, pemilihan Departure + PricePackage tier, dan checkout Booking standar. Jangan membangun atau mengaktifkan endpoint penerimaan Offer sebagai bagian dari V1.
 
 ## 4. Alur Pembayaran
 
