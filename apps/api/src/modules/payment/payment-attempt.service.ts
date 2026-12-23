@@ -282,6 +282,86 @@ export class PaymentAttemptService {
     }
   }
 
+  async reconcileAttempt(
+    attemptId: string,
+    reason: string,
+    idempotencyKey: string,
+    actorUserId: string,
+    context: RequestContext,
+  ): Promise<Record<string, unknown>> {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(actorUserId)) {
+      throw new BadRequestException({ code: 'PAYMENT_RECONCILIATION_REFERENCE_INVALID' });
+    }
+    if (reason.trim().length < 8 || reason.trim().length > 500 || !IDEMPOTENCY_KEY.test(idempotencyKey)) {
+      throw new BadRequestException({ code: 'PAYMENT_RECONCILIATION_INPUT_INVALID' });
+    }
+    const scope = 'admin.payment-attempt.reconcile';
+    const requestHash = hash(JSON.stringify({ attemptId, reason: reason.trim() }));
+    const references = await this.prisma.$queryRawUnsafe<Array<{
+      id: string; payment_obligation_id: string; booking_id: string; departure_id: string;
+      provider_order_reference: string;
+    }>>(
+      'SELECT attempt.id::text AS id, attempt.payment_obligation_id::text AS payment_obligation_id, ' +
+        'obligation.booking_id::text AS booking_id, booking.departure_id::text AS departure_id, ' +
+        'attempt.provider_order_reference FROM payment_attempts attempt ' +
+        'JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
+        'JOIN bookings booking ON booking.id = obligation.booking_id WHERE attempt.id = $1::uuid LIMIT 1',
+      attemptId,
+    );
+    const reference = references[0];
+    if (!reference) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+
+    const preparation = await this.prisma.$transaction(async tx => {
+      const scopeKey = scope + ':' + idempotencyKey;
+      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scopeKey);
+      const prior = await tx.$queryRawUnsafe<IdempotencyRow[]>(
+        'SELECT request_hash, response_reference::text AS response_reference, response_snapshot ' +
+          'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        scope, idempotencyKey,
+      );
+      if (prior[0]) {
+        if (prior[0].request_hash !== requestHash || prior[0].response_reference !== attemptId) {
+          throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+        }
+        const snapshot = snapshotRecord(prior[0].response_snapshot);
+        if (snapshot) return { replay: snapshot, orderId: null };
+      } else {
+        await tx.$queryRawUnsafe(
+          'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
+          "VALUES ($1, $2, $3, $4::uuid, NULL, clock_timestamp() + INTERVAL '24 hours')",
+          scope, idempotencyKey, requestHash, attemptId,
+        );
+      }
+
+      await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', reference.departure_id);
+      await tx.$queryRawUnsafe('SELECT id FROM bookings WHERE id = $1::uuid FOR UPDATE', reference.booking_id);
+      await tx.$queryRawUnsafe('SELECT id FROM payment_obligations WHERE id = $1::uuid FOR UPDATE', reference.payment_obligation_id);
+      await tx.$queryRawUnsafe('SELECT id FROM payment_attempts WHERE id = $1::uuid FOR UPDATE', attemptId);
+      if (!prior[0]) {
+        await this.audit.record(tx, {
+          actorType: 'ADMIN', actorReference: actorUserId,
+          action: 'PAYMENT_ATTEMPT_RECONCILIATION_REQUESTED', entityType: 'PAYMENT_ATTEMPT', entityId: attemptId,
+          outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
+          userAgent: context.userAgent, metadata: { reason: reason.trim() },
+        });
+      }
+      return { replay: null, orderId: reference.provider_order_reference };
+    });
+    if (preparation.replay) return preparation.replay;
+    if (!preparation.orderId) throw new ConflictException({ code: 'PAYMENT_RECONCILIATION_STATE_INVALID' });
+
+    const status = await this.midtrans.getTransactionStatus(preparation.orderId);
+    const result = status
+      ? await this.applyProviderStatus(status, context.requestId)
+      : { accepted: true, outcome: 'STATUS_NOT_AVAILABLE', paymentAttemptId: attemptId };
+    await this.prisma.$executeRawUnsafe(
+      'UPDATE idempotency_records SET response_snapshot = $3::jsonb WHERE scope = $1 AND idempotency_key = $2',
+      scope, idempotencyKey, JSON.stringify(result),
+    );
+    return result;
+  }
+
   async getInstructions(bookingReference: string): Promise<Record<string, unknown>> {
     const bookings = await this.prisma.$queryRawUnsafe<Array<{
       id: string; status: string; payment_plan: string; amount_due: string; currency: string;
