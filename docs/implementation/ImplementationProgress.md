@@ -937,3 +937,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - PII erasure tidak boleh menghapus Booking/Participant row secara langsung: schema menggunakan FK RESTRICT ke Booking, participant, snapshot lines, grant, obligation, payment/exception, refund, dan histori. Booker `full_name` nonblank serta participant `full_name` NOT NULL dan deferred V1 completeness guard membutuhkan migration additive/guard yang dirancang dari trigger/FK inventory; pertahankan stable IDs/tombstone dan scrub field personal secara irreversibel setelah eligible.
 - D4 diperbaiki agar mencerminkan bahwa PaymentAttempt persistence telah ada, dan D1–D10 kini seluruhnya telah disentuh untuk menyelaraskan keputusan Owner. Exact-head CI belum tersedia untuk perubahan dokumentasi ini; tidak ada klaim bahwa runtime Payment/Admin/cleanup sudah lulus.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.243 — Clarification: temporary capacity hold versus operational participant
+
+- Audit silang D2/D3/D6/D10 menegaskan bahwa keputusan baru hanya mengubah visibilitas/registrasi operasional, bukan menghapus mekanisme capacity hold yang sudah ada. Booking `PENDING_PAYMENT` boleh tetap memiliki CapacityAllocation sementara selama jendela pembayaran agar checkout tetap melindungi kuota; ia tidak tampil di CMS Booking operasional, tidak masuk manifest, dan tidak dihitung sebagai peserta terdaftar.
+- CapacityAllocation dilepas tepat satu kali setelah expiry provider diverifikasi sesuai lifecycle yang sudah disetujui. Status Booking, kapasitas teralokasi, dan jumlah peserta terdaftar/manifest tetap merupakan fakta terpisah.
+- Dokumentasi D2, D3, D6, dan D10 diperjelas; `ImplementationProgress.md` diperbarui sebagai satu-satunya tracker aktif. PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
