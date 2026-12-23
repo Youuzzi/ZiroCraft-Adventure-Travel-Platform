@@ -359,8 +359,14 @@ export class PaymentAttemptService {
     };
   }
 
-  async handleNotification(notification: MidtransNotification, requestId: string): Promise<Record<string, unknown>> {
+  async handleNotification(notification: MidtransNotification, requestId: string, sourceIp: string | null = null): Promise<Record<string, unknown>> {
     if (!this.midtrans.verifyNotificationSignature(notification)) {
+      await this.prisma.$transaction(tx => this.audit.record(tx, {
+        actorType: 'PUBLIC', actorReference: 'unverified-provider-callback',
+        action: 'MIDTRANS_NOTIFICATION_SIGNATURE_REJECTED', entityType: 'SECURITY_EVENT', entityId: randomUUID(),
+        outcome: 'FAILURE', requestId, sourceIp,
+        metadata: { reason: 'SIGNATURE_OR_MERCHANT_INVALID' },
+      }));
       throw new UnauthorizedException({ code: 'MIDTRANS_NOTIFICATION_SIGNATURE_INVALID' });
     }
     const orderId = typeof notification.order_id === 'string' ? notification.order_id : '';
@@ -429,9 +435,9 @@ export class PaymentAttemptService {
       const obligation = obligations[0];
       const attempts = await tx.$queryRawUnsafe<Array<{
         id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
-        provider_display_data: Record<string, unknown> | null;
+        provider_display_data: Record<string, unknown> | null; provider_expires_at: Date | null;
       }>>(
-        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_display_data ' +
+        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_display_data, provider_expires_at ' +
         'FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
         context.id,
       );
@@ -458,8 +464,17 @@ export class PaymentAttemptService {
       if (providerExpiresAt) displayData['providerExpiresAt'] = providerExpiresAt.toISOString();
 
       if (isSuccessful) {
-        if (!providerReceivedAt) throw new BadGatewayException({ code: 'MIDTRANS_PROVIDER_TIME_INVALID' });
-        if (!amountMatches || !currencyMatches) {
+        if (!providerReceivedAt || !providerTransactionAt) throw new BadGatewayException({ code: 'MIDTRANS_PROVIDER_TIME_INVALID' });
+        const verifiedProviderExpiry = attempt.provider_expires_at ?? providerExpiresAt;
+        if (verifiedProviderExpiry && providerTransactionAt.getTime() > verifiedProviderExpiry.getTime()) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount,
+            exceptionCode: 'PAYMENT_RECEIVED_AFTER_PROVIDER_EXPIRY',
+          });
+          nextStatus = 'LATE_SUCCESS';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if (!amountMatches || !currencyMatches) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
             providerOccurredAt: providerReceivedAt, receivedAmount,
