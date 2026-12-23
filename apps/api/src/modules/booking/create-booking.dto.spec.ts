@@ -32,7 +32,8 @@ describe('CreateBookingDto', () => {
 
   it('allows the hiking permit code to be omitted until NUN completes destination registration', () => {
     const input = valid();
-    const [{ hikingBookingCode, ...participantWithoutPermitCode }] = input.participants;
+    const firstParticipant = input.participants[0]!;
+    const { hikingBookingCode, ...participantWithoutPermitCode } = firstParticipant;
     expect(hikingBookingCode).toBe('');
     const payload = { ...input, participants: [participantWithoutPermitCode] };
     const dto = plainToInstance(CreateBookingDto, payload);
