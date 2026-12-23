@@ -150,7 +150,7 @@ export class PaymentAttemptService {
           || !paidStages.has('DEPOSIT') || paidStages.has('BALANCE')) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_STAGE_NOT_DUE' });
         }
-        if (obligation.balance_due_at && obligation.balance_due_at.getTime() < Date.now()) {
+        if (!obligation.balance_due_at || obligation.balance_due_at.getTime() <= Date.now()) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_BALANCE_DEADLINE_PASSED' });
         }
         amount = await this.allocation.calculateBalanceAmount(tx, booking.id);
@@ -255,9 +255,9 @@ export class PaymentAttemptService {
     }>>(
       'SELECT b.id::text AS id, b.status, obligation.payment_plan, obligation.amount_due::text AS amount_due, ' +
         'obligation.currency, obligation.deposit_amount::text AS deposit_amount, obligation.status AS obligation_status, ' +
-        'COALESCE(SUM(transaction.amount), 0)::numeric(14,2)::text AS paid_amount ' +
+        'COALESCE(SUM(payment_tx.amount), 0)::numeric(14,2)::text AS paid_amount ' +
       'FROM bookings b JOIN payment_obligations obligation ON obligation.booking_id = b.id ' +
-      'LEFT JOIN payment_transactions transaction ON transaction.payment_obligation_id = obligation.id ' +
+      'LEFT JOIN payment_transactions payment_tx ON payment_tx.payment_obligation_id = obligation.id ' +
       'WHERE b.booking_reference = $1 GROUP BY b.id, obligation.id LIMIT 1',
       bookingReference,
     );
