@@ -662,6 +662,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - PaymentTransaction yang diakui menghasilkan alokasi peserta immutable dengan total alokasi sama persis dengan nominal transaksi; duplicate callback tidak menggandakan alokasi.
 - Test tidak boleh mengandalkan status/nominal yang dikirim browser sebagai bukti pembayaran.
 - Booking `PENDING_PAYMENT` yang belum pernah memiliki pembayaran awal sukses tidak muncul pada `GET /admin/bookings`, workspace operasional CMS, manifest, atau hitungan peserta Departure. Booker tetap dapat membaca statusnya sendiri melalui `PublicBookingAccessGrant`.
+- CapacityAllocation untuk Booking `PENDING_PAYMENT` tetap merupakan hold kapasitas sementara selama jendela pembayaran, bukan peserta terdaftar; hold dilepas tepat satu kali setelah expiry provider diverifikasi. Hitungan peserta terdaftar/manifest tetap mengecualikan Booking tersebut.
 - Setelah pembayaran awal DP 50% atau FULL 100% diverifikasi, transisi Booking menjadi `CONFIRMED` dan Booking + seluruh peserta muncul satu kali pada workspace operasional. Webhook duplikat tidak menggandakan baris, peserta, kapasitas, atau hitungan Departure.
 - DP yang telah diakui menampilkan `DP Terbayar · Sisa Belum Lunas` bila masih ada collectible balance; FULL yang diakui menampilkan `Lunas`. Booking yang pernah dikonfirmasi tetap tersedia pada riwayat setelah status terminal berikutnya, tetapi peserta CANCELLED/FORFEITED tidak dihitung sebagai peserta aktif Departure.
 
