@@ -1052,3 +1052,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menyelaraskan D2 BusinessRules, D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease. D1 diperiksa dan tidak memerlukan perubahan. D5 juga menjelaskan DTO Admin Destination dan sumber policy server-side.
 - Dampak rollout: Destination lama bernilai UNVERIFIED. Admin harus memverifikasi policy setiap Destination yang dipakai, lalu Preview/Review/Publish ulang produk terkait. Published revision lama yang belum membawa policy tetap dapat dibaca sebagai konten historis, tetapi checkout ditolak sampai produk memakai revision baru yang sudah memuat policy terverifikasi. Produk tanpa relasi Destination tidak memerlukan alamat.
 - CI run `51414720406` sedang QUEUED pada head sebelum update tracker (`bc2fe3e60acc80940267c5f6e560687d7455914c`); commit tracker ini akan mengubah exact head sehingga validasi exact-head berikutnya tetap wajib. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.255 — CI exact-head lulus untuk WNI attestation dan destination address policy
+
+- CI GitHub Actions run `51414816284` pada exact head `ec3231e229dfeb1bc336adb323f89a75f4c7b890` berstatus SUCCESS. Semua langkah lulus: PostgreSQL 18.7 migrations dan schema/catalog/behavior assertions, lint seluruh Rush projects, build API/database, build web, browser Owner CMS backup/restore, Finance importer, encrypted backup/restore runtime, typecheck seluruh Rush projects, dan seluruh test Rush projects.
+- Dengan bukti tersebut, slice `NUN_WNI_GROUP_DATA_V1` dan `registered_address_policy`/checkout intake version 2 telah melewati CI lengkap. Ini membuktikan validasi pada commit tersebut; perubahan setelah exact head wajib memperoleh CI baru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
