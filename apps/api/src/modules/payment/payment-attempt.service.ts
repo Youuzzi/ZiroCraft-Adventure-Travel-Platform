@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
+  UnauthorizedException,
+  BadGatewayException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
@@ -11,6 +13,8 @@ import type { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
+import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
+import type { MidtransNotification, MidtransTransactionStatus } from './midtrans.service.js';
 import { MidtransService } from './midtrans.service.js';
 import { PaymentAllocationService, type PaymentStage, moneyToMinorUnits } from './payment-allocation.service.js';
 
@@ -52,6 +56,7 @@ export class PaymentAttemptService {
     private readonly publicAccess: PublicAccessGrantService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly capacity: CapacityAllocationService,
   ) {}
 
   async authorizeBookingAccess(bookingReference: string, accessToken: string): Promise<string> {
@@ -316,5 +321,317 @@ export class PaymentAttemptService {
       amount,
       paymentAttempt,
     };
+  }
+
+  async handleNotification(notification: MidtransNotification, requestId: string): Promise<Record<string, unknown>> {
+    if (!this.midtrans.verifyNotificationSignature(notification)) {
+      throw new UnauthorizedException({ code: 'MIDTRANS_NOTIFICATION_SIGNATURE_INVALID' });
+    }
+    const orderId = typeof notification.order_id === 'string' ? notification.order_id : '';
+    if (!orderId) throw new BadRequestException({ code: 'MIDTRANS_NOTIFICATION_ORDER_ID_INVALID' });
+    const status = await this.midtrans.getTransactionStatus(orderId);
+    if (!status) return { accepted: true, outcome: 'STATUS_NOT_AVAILABLE' };
+    return this.applyProviderStatus(status, requestId);
+  }
+
+  private async applyProviderStatus(status: MidtransTransactionStatus, requestId: string): Promise<Record<string, unknown>> {
+    if (!status.order_id || !status.transaction_id || !status.transaction_status || !status.status_code) {
+      throw new BadGatewayException({ code: 'MIDTRANS_STATUS_RESPONSE_INVALID' });
+    }
+    const eventReference = hash(status.transaction_id + ':' + status.transaction_status + ':' + status.status_code);
+    const requestHash = hash(JSON.stringify({
+      orderId: status.order_id, transactionId: status.transaction_id, transactionStatus: status.transaction_status,
+      statusCode: status.status_code, grossAmount: status.gross_amount, currency: status.currency ?? null,
+      fraudStatus: status.fraud_status ?? null, transactionTime: status.transaction_time ?? null,
+      settlementTime: status.settlement_time ?? null, expiryTime: status.expiry_time ?? null,
+    }));
+    const providerTransactionAt = this.providerDate(status.transaction_time);
+    const providerReceivedAt = this.providerDate(status.settlement_time) ?? providerTransactionAt;
+    const providerExpiresAt = this.providerDate(status.expiry_time);
+
+    return this.prisma.$transaction(async tx => {
+      const contexts = await tx.$queryRawUnsafe<Array<{
+        id: string; payment_obligation_id: string; booking_id: string; departure_id: string;
+      }>>(
+        'SELECT attempt.id::text AS id, attempt.payment_obligation_id::text AS payment_obligation_id, ' +
+          'obligation.booking_id::text AS booking_id, booking.departure_id::text AS departure_id ' +
+        'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
+        'JOIN bookings booking ON booking.id = obligation.booking_id ' +
+        'WHERE attempt.provider_order_reference = $1 LIMIT 1',
+        status.order_id,
+      );
+      const context = contexts[0];
+      if (!context) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+
+      const priorEvents = await tx.$queryRawUnsafe<IdempotencyRow[]>(
+        'SELECT request_hash, response_snapshot FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        'midtrans.notification', eventReference,
+      );
+      if (priorEvents[0]) {
+        if (priorEvents[0].request_hash !== requestHash) {
+          throw new ConflictException({ code: 'MIDTRANS_EVENT_IDEMPOTENCY_CONFLICT' });
+        }
+        return { accepted: true, duplicate: true, outcome: snapshotRecord(priorEvents[0].response_snapshot)?.['outcome'] ?? 'DUPLICATE' };
+      }
+      await tx.$queryRawUnsafe(
+        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
+        'VALUES ($1, $2, $3, $4::uuid, NULL, NULL)',
+        'midtrans.notification', eventReference, requestHash, context.id,
+      );
+
+      await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', context.departure_id);
+      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; status: string; departure_id: string }>>(
+        'SELECT id::text AS id, status, departure_id::text AS departure_id FROM bookings WHERE id = $1::uuid FOR UPDATE',
+        context.booking_id,
+      );
+      const booking = bookings[0];
+      const obligations = await tx.$queryRawUnsafe<Array<{ id: string; amount_due: string; status: string }>>(
+        'SELECT id::text AS id, amount_due::text AS amount_due, status FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
+        context.payment_obligation_id,
+      );
+      const obligation = obligations[0];
+      const attempts = await tx.$queryRawUnsafe<Array<{
+        id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
+        provider_display_data: Record<string, unknown> | null;
+      }>>(
+        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_display_data ' +
+        'FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
+        context.id,
+      );
+      const attempt = attempts[0];
+      if (!booking || !obligation || !attempt) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+
+      const receivedAmount = this.safeProviderAmount(status.gross_amount);
+      const amountMatches = receivedAmount !== null
+        && moneyToMinorUnits(receivedAmount) === moneyToMinorUnits(attempt.amount);
+      const currencyMatches = status.currency === attempt.currency;
+      const isSuccessful = status.status_code === '200'
+        && (status.transaction_status === 'settlement'
+          || (status.transaction_status === 'capture' && status.fraud_status === 'accept'));
+
+      let outcome = 'STATUS_UPDATED';
+      let nextStatus = 'UNKNOWN';
+      const displayData = { ...(attempt.provider_display_data ?? {}) };
+      if (status.payment_type) displayData['paymentType'] = status.payment_type;
+      displayData['transactionStatus'] = status.transaction_status;
+      if (providerExpiresAt) displayData['providerExpiresAt'] = providerExpiresAt.toISOString();
+
+      if (isSuccessful) {
+        if (!providerReceivedAt) throw new BadGatewayException({ code: 'MIDTRANS_PROVIDER_TIME_INVALID' });
+        if (!amountMatches || !currencyMatches) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount ?? '0.00',
+            exceptionCode: 'PAYMENT_AMOUNT_OR_CURRENCY_MISMATCH',
+          });
+          nextStatus = 'EXCEPTION';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if (booking.status !== 'PENDING_PAYMENT' && booking.status !== 'CONFIRMED') {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
+            exceptionCode: 'BOOKING_TERMINAL_PAYMENT_RECEIVED',
+          });
+          nextStatus = 'LATE_SUCCESS';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if ((attempt.payment_stage === 'BALANCE' && booking.status !== 'CONFIRMED')
+          || (attempt.payment_stage !== 'BALANCE' && booking.status !== 'PENDING_PAYMENT')
+          || ['EXPIRED', 'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status)) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
+            exceptionCode: 'PAYMENT_ATTEMPT_TERMINAL_SUCCESS',
+          });
+          nextStatus = 'EXCEPTION';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else {
+          const stageTransactions = await tx.$queryRawUnsafe<Array<{ id: string; payment_attempt_id: string | null }>>(
+            'SELECT id::text AS id, payment_attempt_id::text AS payment_attempt_id FROM payment_transactions ' +
+            'WHERE payment_obligation_id = $1::uuid AND payment_stage = $2 FOR UPDATE',
+            obligation.id, attempt.payment_stage,
+          );
+          if (stageTransactions.length > 0) {
+            await this.createPaymentException(tx, {
+              context, attempt, status, eventReference, requestHash,
+              providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
+              exceptionCode: 'DUPLICATE_STAGE_PAYMENT',
+            });
+            nextStatus = 'EXCEPTION';
+            outcome = 'PAYMENT_EXCEPTION_OPENED';
+          } else {
+            const transactions = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+              'INSERT INTO payment_transactions (transaction_reference, payment_obligation_id, payment_attempt_id, ' +
+                'payment_stage, amount, currency, provider_reference, received_at, recorded_by_user_id) ' +
+              'VALUES ($1, $2::uuid, $3::uuid, $4, $5::numeric, $6, $7, $8::timestamptz, NULL) RETURNING id::text AS id',
+              'PAY-' + randomUUID().replace(/-/g, '').slice(0, 28),
+              obligation.id, attempt.id, attempt.payment_stage, attempt.amount, attempt.currency,
+              status.transaction_id, providerReceivedAt,
+            );
+            const paymentTransactionId = transactions[0]?.id;
+            if (!paymentTransactionId) throw new ConflictException({ code: 'PAYMENT_TRANSACTION_CREATE_FAILED' });
+            await this.allocation.allocate(tx, {
+              paymentTransactionId, bookingId: booking.id, paymentStage: attempt.payment_stage,
+              amount: attempt.amount, currency: attempt.currency,
+            });
+            nextStatus = 'SETTLED';
+            outcome = 'PAYMENT_TRANSACTION_RECOGNIZED';
+            displayData['transactionStatus'] = status.transaction_status;
+            await tx.$queryRawUnsafe(
+              "UPDATE payment_attempts SET status = 'SETTLED', provider_status = $2, provider_transaction_reference = $3, " +
+                'provider_transaction_at = $4::timestamptz, provider_expires_at = $5::timestamptz, ' +
+                'provider_display_data = $6::jsonb, updated_at = clock_timestamp() WHERE id = $1::uuid',
+              attempt.id, status.transaction_status, status.transaction_id, providerTransactionAt,
+              providerExpiresAt, JSON.stringify(displayData),
+            );
+            const paidRows = await tx.$queryRawUnsafe<Array<{ paid_amount: string }>>(
+              'SELECT COALESCE(SUM(amount), 0)::numeric(14,2)::text AS paid_amount FROM payment_transactions WHERE payment_obligation_id = $1::uuid',
+              obligation.id,
+            );
+            const paidAmount = moneyToMinorUnits(paidRows[0]?.paid_amount ?? '0.00');
+            const totalDue = moneyToMinorUnits(obligation.amount_due);
+            const obligationStatus = paidAmount >= totalDue ? 'PAID' : paidAmount > 0n ? 'PARTIALLY_PAID' : 'UNPAID';
+            await tx.$queryRawUnsafe(
+              'UPDATE payment_obligations SET status = $2, updated_at = clock_timestamp() WHERE id = $1::uuid',
+              obligation.id, obligationStatus,
+            );
+
+            if (booking.status === 'PENDING_PAYMENT' && attempt.payment_stage !== 'BALANCE') {
+              await tx.$queryRawUnsafe(
+                "UPDATE bookings SET status = 'CONFIRMED', confirmed_at = $2::timestamptz, updated_at = clock_timestamp() " +
+                "WHERE id = $1::uuid AND status = 'PENDING_PAYMENT'",
+                booking.id, providerReceivedAt,
+              );
+              await tx.$queryRawUnsafe(
+                'INSERT INTO booking_status_history (booking_id, from_status, to_status, reason, changed_by_user_id) ' +
+                "VALUES ($1::uuid, 'PENDING_PAYMENT', 'CONFIRMED', 'MIDTRANS_PAYMENT_VERIFIED', NULL)",
+                booking.id,
+              );
+              await this.outbox.enqueue(tx, {
+                eventType: 'BOOKING_CONFIRMED', aggregateType: 'BOOKING', aggregateId: booking.id,
+                deduplicationKey: 'booking.confirmed:' + booking.id,
+                payload: { bookingId: booking.id, paymentTransactionId, paymentAttemptId: attempt.id, paymentStage: attempt.payment_stage },
+              });
+            }
+            await this.outbox.enqueue(tx, {
+              eventType: 'PAYMENT_TRANSACTION_RECOGNIZED', aggregateType: 'PAYMENT_TRANSACTION', aggregateId: paymentTransactionId,
+              deduplicationKey: 'payment-transaction.recognized:' + paymentTransactionId,
+              payload: {
+                bookingId: booking.id, paymentObligationId: obligation.id, paymentAttemptId: attempt.id,
+                paymentTransactionId, paymentStage: attempt.payment_stage, amount: attempt.amount, currency: attempt.currency,
+              },
+            });
+          }
+        }
+      } else if (status.transaction_status === 'pending') {
+        nextStatus = 'PENDING';
+      } else if (status.transaction_status === 'expire') {
+        nextStatus = 'EXPIRED';
+        if (booking.status === 'PENDING_PAYMENT' && attempt.payment_stage !== 'BALANCE') {
+          const existing = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+            'SELECT id::text AS id FROM payment_transactions WHERE payment_obligation_id = $1::uuid LIMIT 1 FOR UPDATE',
+            obligation.id,
+          );
+          if (existing.length === 0) {
+            await tx.$queryRawUnsafe(
+              "UPDATE bookings SET status = 'EXPIRED', updated_at = clock_timestamp() WHERE id = $1::uuid AND status = 'PENDING_PAYMENT'",
+              booking.id,
+            );
+            await tx.$queryRawUnsafe(
+              'INSERT INTO booking_status_history (booking_id, from_status, to_status, reason, changed_by_user_id) ' +
+              "VALUES ($1::uuid, 'PENDING_PAYMENT', 'EXPIRED', 'MIDTRANS_PAYMENT_EXPIRED', NULL)",
+              booking.id,
+            );
+            await this.capacity.release(tx, { departureId: booking.departure_id, bookingId: booking.id, allocationSequence: 1 });
+            await this.outbox.enqueue(tx, {
+              eventType: 'BOOKING_EXPIRED', aggregateType: 'BOOKING', aggregateId: booking.id,
+              deduplicationKey: 'booking.expired:' + booking.id,
+              payload: { bookingId: booking.id, paymentAttemptId: attempt.id, reason: 'MIDTRANS_PAYMENT_EXPIRED' },
+            });
+          }
+        }
+      } else if (status.transaction_status === 'cancel') {
+        nextStatus = 'CANCELLED';
+      } else if (status.transaction_status === 'deny') {
+        nextStatus = 'DENIED';
+      }
+
+      if (attempt.status === 'SETTLED' && !isSuccessful) {
+        nextStatus = 'SETTLED';
+        outcome = 'ALREADY_SETTLED';
+      } else if (nextStatus !== 'SETTLED' && nextStatus !== 'EXCEPTION' && nextStatus !== 'LATE_SUCCESS') {
+        await tx.$queryRawUnsafe(
+          'UPDATE payment_attempts SET status = $2, provider_status = $3, provider_transaction_reference = $4, ' +
+            'provider_transaction_at = $5::timestamptz, provider_expires_at = $6::timestamptz, ' +
+            'provider_display_data = $7::jsonb, updated_at = clock_timestamp() WHERE id = $1::uuid',
+          attempt.id, nextStatus, status.transaction_status, status.transaction_id, providerTransactionAt,
+          providerExpiresAt, JSON.stringify(displayData),
+        );
+      } else if (nextStatus === 'EXCEPTION' || nextStatus === 'LATE_SUCCESS') {
+        await tx.$queryRawUnsafe(
+          'UPDATE payment_attempts SET status = $2, provider_status = $3, provider_transaction_reference = $4, ' +
+            'provider_transaction_at = $5::timestamptz, provider_expires_at = $6::timestamptz, ' +
+            'provider_display_data = $7::jsonb, updated_at = clock_timestamp() WHERE id = $1::uuid',
+          attempt.id, nextStatus, status.transaction_status, status.transaction_id, providerTransactionAt,
+          providerExpiresAt, JSON.stringify(displayData),
+        );
+      }
+
+      const response = { accepted: true, duplicate: false, outcome, paymentAttemptId: attempt.id, status: nextStatus };
+      await tx.$queryRawUnsafe(
+        'UPDATE idempotency_records SET response_snapshot = $3::jsonb WHERE scope = $1 AND idempotency_key = $2',
+        'midtrans.notification', eventReference, JSON.stringify(response),
+      );
+      await this.audit.record(tx, {
+        actorType: 'PROVIDER', actorReference: 'MIDTRANS',
+        action: 'MIDTRANS_NOTIFICATION_RECONCILED', entityType: 'PAYMENT_ATTEMPT', entityId: attempt.id,
+        outcome: 'SUCCESS', requestId,
+        metadata: {
+          providerOrderReference: status.order_id, providerTransactionReference: status.transaction_id,
+          providerStatus: status.transaction_status, paymentStage: attempt.payment_stage,
+          paymentAttemptStatus: nextStatus, outcome,
+        },
+      });
+      return response;
+    });
+  }
+
+  private async createPaymentException(
+    tx: PaymentTx,
+    input: {
+      context: { id: string; payment_obligation_id: string; booking_id: string; departure_id: string };
+      attempt: { id: string; payment_stage: PaymentStage; amount: string; currency: string };
+      status: MidtransTransactionStatus;
+      eventReference: string;
+      requestHash: string;
+      providerOccurredAt: Date;
+      receivedAmount: string;
+      exceptionCode: string;
+    },
+  ): Promise<void> {
+    await tx.$queryRawUnsafe(
+      'INSERT INTO payment_exceptions (booking_id, payment_obligation_id, payment_attempt_id, provider_code, ' +
+        'provider_reference, provider_event_reference, payment_stage, expected_amount, received_amount, currency, ' +
+        'provider_occurred_at, exception_code, status, source_payload_hash) ' +
+      "VALUES ($1::uuid, $2::uuid, $3::uuid, 'MIDTRANS', $4, $5, $6, $7::numeric, $8::numeric, $9, $10::timestamptz, $11, 'OPEN', $12) " +
+      'ON CONFLICT (provider_code, provider_event_reference) DO NOTHING',
+      input.context.booking_id, input.context.payment_obligation_id, input.attempt.id,
+      input.status.transaction_id, input.eventReference, input.attempt.payment_stage,
+      input.attempt.amount, input.receivedAmount, input.attempt.currency, input.providerOccurredAt,
+      input.exceptionCode, input.requestHash,
+    );
+  }
+
+  private providerDate(value: string | undefined): Date | null {
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date : null;
+  }
+
+  private safeProviderAmount(value: string): string | null {
+    try {
+      return minorUnitsToProviderString(moneyToMinorUnits(value));
+    } catch {
+      return null;
+    }
   }
 }
