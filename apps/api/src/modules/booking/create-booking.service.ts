@@ -16,7 +16,7 @@ import { PaymentObligationService } from '../payment/payment-obligation.service.
 import { BookingPriceCalculator } from './booking-price-calculator.js';
 import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';
-import { CreateBookingDto, assertCreateBookingPayload } from './create-booking.dto.js';
+import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload } from './create-booking.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
@@ -215,7 +215,7 @@ export class CreateBookingService {
         bookingId, bookingReference, bookerRows[0].id, departure.travel_product_id, departure.id,
         packageTier.package_id, packageTier.tier_id, body.meetingPointId,
         departure.participation_type, body.participantCount, calculation.currency,
-        calculation.grandTotal, 'BOOKER_CHECKOUT_V1',
+        calculation.grandTotal, BOOKER_ATTESTATION_VERSION,
       );
       if (!bookingRows[0]) throw new ConflictException({ code: 'BOOKING_CREATE_FAILED' });
 
