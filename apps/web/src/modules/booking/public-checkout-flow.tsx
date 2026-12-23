@@ -465,7 +465,7 @@ export function PublicCheckoutFlow({
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className={labelClass}>Nama lengkap<input required minLength={2} maxLength={180} className={fieldClass} value={booker.fullName} onChange={event => setBooker(current => ({ ...current, fullName: event.target.value }))} /></label>
               <label className={labelClass}>Email<input required type="email" maxLength={320} className={fieldClass} value={booker.email} onChange={event => setBooker(current => ({ ...current, email: event.target.value }))} /></label>
-              <label className={labelClass}>Nomor WhatsApp<input required type="tel" pattern="(?:\+62|0)[0-9]{8,13}" className={fieldClass} placeholder="08xxxxxxxxxx" value={booker.phone} onChange={event => setBooker(current => ({ ...current, phone: event.target.value }))} /></label>
+              <label className={labelClass}>Nomor WhatsApp<input required type="tel" pattern="(?:[+]62|0)[0-9]{8,13}" className={fieldClass} placeholder="08xxxxxxxxxx" value={booker.phone} onChange={event => setBooker(current => ({ ...current, phone: event.target.value }))} /></label>
             </div>
           </section>
 
@@ -477,7 +477,7 @@ export function PublicCheckoutFlow({
                 <label className={labelClass}>Tanggal lahir<input required type="date" className={fieldClass} value={participant.dateOfBirth} onChange={event => updateParticipant(index, 'dateOfBirth', event.target.value)} /></label>
                 <label className={labelClass}>NIK (16 digit)<input required inputMode="numeric" pattern="[0-9]{16}" maxLength={16} className={fieldClass} value={participant.nik} onChange={event => updateParticipant(index, 'nik', event.target.value.replace(/\D/g, '').slice(0, 16))} /></label>
                 <label className={labelClass}>Jenis kelamin<select required className={fieldClass} value={participant.gender} onChange={event => updateParticipant(index, 'gender', event.target.value)}><option value="MALE">Laki-laki</option><option value="FEMALE">Perempuan</option></select></label>
-                <label className={labelClass}>Nomor WhatsApp peserta<input required type="tel" pattern="(?:\+62|0)[0-9]{8,13}" className={fieldClass} value={participant.phone} onChange={event => updateParticipant(index, 'phone', event.target.value)} /></label>
+                <label className={labelClass}>Nomor WhatsApp peserta<input required type="tel" pattern="(?:[+]62|0)[0-9]{8,13}" className={fieldClass} value={participant.phone} onChange={event => updateParticipant(index, 'phone', event.target.value)} /></label>
                 {registeredAddressRequired && <label className={`${labelClass} sm:col-span-2`}>Alamat terdaftar sesuai identitas<input required minLength={8} maxLength={2000} className={fieldClass} value={participant.registeredAddress} onChange={event => updateParticipant(index, 'registeredAddress', event.target.value)} /></label>}
                 <label className={labelClass}>Kode izin pendakian (opsional)<input maxLength={100} className={fieldClass} value={participant.hikingBookingCode} onChange={event => updateParticipant(index, 'hikingBookingCode', event.target.value)} /><span className="text-[11px] font-normal text-ink-muted">Boleh dikosongkan. NUN ADVENTURE mengurus perizinan sesuai ketentuan destinasi.</span></label>
                 <label className={`${labelClass} sm:col-span-2`}>Catatan kesehatan (opsional)<textarea maxLength={4000} rows={3} className={fieldClass} value={participant.healthNotes} onChange={event => updateParticipant(index, 'healthNotes', event.target.value)} /></label>
@@ -486,7 +486,7 @@ export function PublicCheckoutFlow({
               <div className="mt-3 grid gap-4 sm:grid-cols-3">
                 <label className={labelClass}>Nama kontak<input required minLength={2} maxLength={180} className={fieldClass} value={participant.emergencyContact.name} onChange={event => updateEmergencyContact(index, 'name', event.target.value)} /></label>
                 <label className={labelClass}>Hubungan<input required minLength={2} maxLength={80} className={fieldClass} value={participant.emergencyContact.relationship} onChange={event => updateEmergencyContact(index, 'relationship', event.target.value)} /></label>
-                <label className={labelClass}>Nomor telepon<input required type="tel" pattern="(?:\+62|0)[0-9]{8,13}" className={fieldClass} value={participant.emergencyContact.phone} onChange={event => updateEmergencyContact(index, 'phone', event.target.value)} /></label>
+                <label className={labelClass}>Nomor telepon<input required type="tel" pattern="(?:[+]62|0)[0-9]{8,13}" className={fieldClass} value={participant.emergencyContact.phone} onChange={event => updateEmergencyContact(index, 'phone', event.target.value)} /></label>
               </div>
             </section>
           ))}
