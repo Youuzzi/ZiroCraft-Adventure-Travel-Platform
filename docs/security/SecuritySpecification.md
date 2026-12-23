@@ -477,7 +477,7 @@ Jangan menyatakan kesiapan produksi selesai sebelum provisioning secret, topolog
 
 ### 14.1 Keputusan V1
 
-- Formulir peserta meminta NIK 16 digit sebagai string, nama sesuai KTP, tanggal lahir, gender, nomor WhatsApp, alamat sesuai KTP untuk kebutuhan SIMAKSI, kode booking pendakian/SIMAKSI, dan data kontak darurat.
+- Formulir peserta meminta NIK 16 digit sebagai string, nama sesuai KTP, tanggal lahir, gender, nomor WhatsApp, alamat sesuai KTP untuk kebutuhan SIMAKSI, dan data kontak darurat. `hikingBookingCode` (kode booking pendakian/SIMAKSI) **opsional**: bukan prasyarat checkout dan boleh belum tersedia saat Booking dibuat; Admin mencatat atau memperbaruinya setelah NUN memperoleh kode resmi, dengan audit trail.
 - Peserta mengetik NIK secara langsung. Website **tidak menyediakan unggahan foto/scan KTP**, baik sisi depan maupun belakang.
 - V1 tidak membuat `TemporaryRestrictedUpload`, KTP upload intent, upload URL, proses scanner KTP, atau `RestrictedEvidenceRecord` untuk foto KTP.
 - Bukti refund dan lampiran Finance menggunakan MediaAsset privat dengan purpose yang sesuai. NUN V1 memakai Midtrans dan tidak menyediakan customer payment-proof upload/PaymentSubmission/PAYMENT_PROOF; manual-payment proof upload hanya ekstensi generik untuk instalasi lain, bukan alur checkout NUN.
