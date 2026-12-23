@@ -146,7 +146,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
   }
 
   const attempt = instructions?.paymentAttempt ?? null;
-  const attemptTerminal = ['FAILED', 'CANCELLED', 'DENIED'].includes(attempt?.status ?? '');
+  const attemptTerminal = ['FAILED', 'CANCELLED', 'DENIED', 'EXPIRED'].includes(attempt?.status ?? '');
   const canCreateAttempt = Boolean(
     instructions?.paymentStage
       && !instructions.balanceDeadlinePassed
