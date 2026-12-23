@@ -997,3 +997,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Perbaikan lanjutan: ambil `input.participants[0]!` ke variabel `firstParticipant`, lalu lakukan object-rest destructuring pada objek yang sudah dipersempit. Payload hasilnya tetap benar-benar menghilangkan `hikingBookingCode`; DTO produksi tidak diubah dan tidak ada validasi yang dilonggarkan.
 - Commit perbaikan: `73cdb84da4192b74c9191af040d371659ec8e76c`. Exact-head CI berikutnya wajib dijalankan; sampai hasilnya selesai, typecheck/test dan CI belum dinyatakan lulus.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.250 — CI hijau dan sinkronisasi dokumentasi Private Trip Offer
+
+- CI #4600 (run ID `51333170051`) pada exact branch head `3101f271e763a1d2c201e06b3165cd27e294c778` SUCCESS. Seluruh migrasi PostgreSQL 18.7, schema/catalog/behavior assertions, lint, build API/database/web, typecheck seluruh Rush projects, test seluruh Rush projects, Owner CMS backup/restore browser flow, Finance importer, serta encrypted PostgreSQL/media backup dan restore lulus.
+- Mengonfirmasi dua koreksi CI sebelumnya: lint suppression yang tidak terdaftar dan fixture test `hikingBookingCode` yang belum dinarrow oleh TypeScript. Tidak ada perubahan production DTO untuk memperbaiki test fixture.
+- Audit silang menemukan beberapa bagian kontrak historis PrivateTripRequest/Offer masih menjelaskan penerimaan Offer seolah alur V1. APIContracts §3.3–§3.4 kini ditandai legacy/deferred; FrontendSpecification §3.7 tidak lagi mensyaratkan layar penerimaan Offer; DomainModel menegaskan tidak ada konversi Offer menjadi Booking pada V1. Private Trip V1 tetap memakai Departure + PricePackage tier dan checkout Booking standar.
+- SiteConfigurationTechnicalSpecification dipertahankan sebagai rekam teknis pendukung, bukan dokumen kanonis. Status implementasi lama dan catatan pertanyaan terbuka yang telah digantikan keputusan Owner diberi penjelasan historis. Dokumen ditambahkan ke indeks README pada bagian non-kanonis; D1–D10 tetap sumber kontrak dan ImplementationProgress satu-satunya tracker status.
+- Perubahan dokumen di atas tidak mengubah keputusan produk, schema, API runtime, atau perilaku aplikasi. Exact-head CI untuk commit dokumentasi/tracker ini tetap wajib.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
