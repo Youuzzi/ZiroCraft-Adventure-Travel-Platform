@@ -92,10 +92,10 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 
 | Entitas | Fungsi dan relasi utama |
 |---|---|
-| Destination | Informasi tempat/destinasi yang dapat dihubungkan dengan satu atau lebih TravelProduct; memiliki satu relasi media cover publik yang dikelola Catalog |
+| Destination | Informasi tempat/destinasi yang dapat dihubungkan dengan satu atau lebih TravelProduct; memiliki policy alamat SIMAKSI `UNVERIFIED/REQUIRED/NOT_REQUIRED` dan satu relasi media cover publik yang dikelola Catalog |
 | ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
 | TravelProduct | Identitas produk/routing stabil dengan draf aktif dan penunjuk revisi yang telah diterbitkan; tidak menyimpan konten publik yang dapat diubah sebagai sumber kebenaran |
-| TravelProductRevision | Revision tidak dapat diubah berisi schemaVersion/templateVersion, editorial content, metadata SEO sumber daya, serta snapshot relasi dan tampilan komersial (termasuk inclusions dan exclusions per paket) yang disalin saat publish |
+| TravelProductRevision | Revision tidak dapat diubah berisi schemaVersion/templateVersion, editorial content, metadata SEO sumber daya, serta snapshot relasi dan tampilan komersial (termasuk inclusions, exclusions per paket, dan registered-address policy setiap Destination) yang disalin saat publish |
 | TravelProductRevisionReview | Bukti hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bahwa reviewer telah memeriksa Preview halaman penuh dari satu revision draft tertentu; tidak berpindah ke revision berikutnya |
 | ProductDestination | Relasi produk dan destinasi |
 | DestinationMedia | Asosiasi satu media cover CATALOG_CONTENT dengan satu Destination; bukan sumber konten komersial atau galeri produk |
@@ -126,7 +126,7 @@ Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Poin
 | PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
 | BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
 
-Setiap perubahan sumber Pricing yang memengaruhi penawaran publik hanya berlaku setelah TravelProductRevision baru dipublikasikan. Public catalog membaca harga/opsi dari revision tersebut; checkout memakai published snapshot yang sama lalu membekukan transaksi pada BookingPriceSnapshot. Availability Departure/capacity/booking window tetap merupakan status operasional terkini dan diperiksa terpisah.
+Setiap perubahan sumber Pricing yang memengaruhi penawaran publik hanya berlaku setelah TravelProductRevision baru dipublikasikan. Public catalog membaca harga/opsi dari revision tersebut; checkout memakai published snapshot yang sama lalu membekukan transaksi pada BookingPriceSnapshot. Availability Departure/capacity/booking window tetap merupakan status operasional terkini dan diperiksa terpisah. Perubahan policy alamat SIMAKSI pada Destination juga menghasilkan revision draft produk terdampak; produk dengan destination policy UNVERIFIED tidak dapat dipublikasikan, dan checkout membaca policy dari published snapshot (bukan dari flag client atau master Destination yang mutable).
 
 V1 tidak membuat tabel generik price_quotes dengan pasangan polimorfik context_type/context_id. PriceCalculation bersifat sementara di memori; harga publik Open Trip dan Private Trip katalog dibekukan ke BookingPriceSnapshot. Booking menyimpan PricePackageTier yang dipilih; PricePackage.base_amount/min/max merupakan ringkasan hasil turunan dari tier, bukan sumber quote. PrivateTripOffer/PrivateTripOfferLine adalah legacy/deferred dan bukan jalur harga V1. Harga per peserta dihitung dari paket/tier yang dipilih + biaya Meeting Point per peserta + Add-on terpilih sesuai unit Add-on yang telah disahkan. Untuk Open Trip, per peserta harga standar dijumlahkan dari harga paket + biaya Meeting Point + Add-on terpilih sesuai unit Add-on yang telah disahkan. Add-on yang tidak dipilih tidak memiliki baris BookingAddOn. Hindari referensi konteks polimorfik untuk relasi inti yang harus memiliki FK ke pemilik konteks.
 
