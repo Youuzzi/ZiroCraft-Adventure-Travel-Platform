@@ -25,7 +25,7 @@ type ObligationRow = {
   id: string; booking_id: string; currency: string; amount_due: string;
   payment_plan: string; deposit_amount: string | null; balance_due_at: Date | null; status: string;
 };
-type IdempotencyRow = { request_hash: string; response_snapshot: Record<string, unknown> | null };
+type IdempotencyRow = { request_hash: string; response_reference: string; response_snapshot: Record<string, unknown> | null };
 type AttemptRow = {
   id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
   provider_order_reference: string; provider_expires_at: Date | null;
@@ -86,7 +86,8 @@ export class PaymentAttemptService {
       await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scopeKey);
 
       const prior = await tx.$queryRawUnsafe<IdempotencyRow[]>(
-        'SELECT request_hash, response_snapshot FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        'SELECT request_hash, response_reference::text AS response_reference, response_snapshot ' +
+          'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
         IDEMPOTENCY_SCOPE, idempotencyKey,
       );
       if (prior[0]) {
@@ -94,8 +95,18 @@ export class PaymentAttemptService {
           throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
         }
         const response = snapshotRecord(prior[0].response_snapshot);
+        const attempts = await tx.$queryRawUnsafe<Array<{ status: string }>>(
+          'SELECT status FROM payment_attempts WHERE id = $1::uuid',
+          prior[0].response_reference,
+        );
+        const currentStatus = attempts[0]?.status ?? 'UNKNOWN';
         if (response && typeof response['snapToken'] === 'string') {
-          return { replay: response, attempt: null };
+          return {
+            replay: currentStatus === 'PENDING'
+              ? response
+              : { ...response, status: currentStatus, snapToken: null },
+            attempt: null,
+          };
         }
         throw new ConflictException({ code: 'PAYMENT_ATTEMPT_RECONCILIATION_REQUIRED' });
       }
