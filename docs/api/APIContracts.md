@@ -1096,7 +1096,7 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/destinations` | `catalog.destination.read` | Query: `status`, `search`, pagination | Destination list | Admin can view inactive |
-| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?`, `registeredAddressPolicy?` | Destination | Slug unique |
+| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?` | Destination | Slug unique |
 | PUT `/admin/catalog/destinations/{destinationId}` | `catalog.destination.manage` | Mutable destination content fields + expected update timestamp/version | Destination | Destination contains no participant-address or permit policy; referenced record is archived, not hard-deleted |
 | GET `/admin/catalog/experience-categories` | `catalog.experience_category.read` | — | Category list | Participation type is separate dimension |
 | POST `/admin/catalog/experience-categories` | `catalog.experience_category.manage` | `slug`, `name`, `description?` | Category | Slug unique |

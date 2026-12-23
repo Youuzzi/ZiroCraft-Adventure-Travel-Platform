@@ -8,7 +8,7 @@ export type PublicTravelProductSummary = {
   shortDescription: string | null;
   startingPrice: string | null;
   currency: string | null;
-  destinations: { id: string; slug: string; name: string; region: string | null; registeredAddressPolicy?: 'UNVERIFIED' | 'REQUIRED' | 'NOT_REQUIRED' }[];
+  destinations: { id: string; slug: string; name: string; region: string | null }[];
   experienceCategories: { id: string; slug: string; name: string }[];
 };
 
