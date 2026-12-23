@@ -375,7 +375,8 @@ export class PaymentAttemptService {
       if (!context) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
 
       const priorEvents = await tx.$queryRawUnsafe<IdempotencyRow[]>(
-        'SELECT request_hash, response_snapshot FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        'SELECT request_hash, response_reference::text AS response_reference, response_snapshot ' +
+          'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
         'midtrans.notification', eventReference,
       );
       if (priorEvents[0]) {
