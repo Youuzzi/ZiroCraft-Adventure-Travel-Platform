@@ -339,7 +339,7 @@ Kontrak request:
  "nik": "<16-digit NIK sent over TLS; encrypted by server>",
  "gender": "FEMALE",
  "phone": "081234567891",
- "registeredAddress": "Alamat terdaftar untuk kebutuhan SIMAKSI",
+ "registeredAddress": "Alamat peserta untuk kebutuhan operasional Trip",
  "hikingBookingCode": null,
  "checkoutParticipantSlotId": "uuid",
  "healthNotes": null,
@@ -359,7 +359,7 @@ Aturan:
 - Checkout V1 menerapkan eligibility WNI-only. Tidak ada `region`/nationality field, nationality selector, passport field, atau WNA flow pada payload V1. Kebijakan ini tidak boleh dijadikan constraint permanen pada identity model; dukungan WNA kelak memerlukan identity-document abstraction dan perubahan API/schema yang additive.
 - Gender menggunakan controlled code `MALE`/`FEMALE`, ditampilkan sebagai `Laki-laki`/`Perempuan`. Panduan eRinjani TNGR yang ditinjau menggunakan pilihan `Male`/`Female`.
 - `hikingBookingCode` opsional saat checkout. Nilai kosong/null atau field yang tidak dikirim diterima; NUN mengurus registrasi/perizinan sesuai ketentuan destinasi dan Admin melengkapi kode resmi setelah tersedia melalui endpoint Admin yang diaudit. Ketiadaan kode saat checkout tidak membebaskan NUN dari pemenuhan izin sebelum keberangkatan.
-- `registeredAddress` opsional pada payload hanya bila seluruh destination dalam published Departure snapshot memiliki `registeredAddressPolicy=NOT_REQUIRED`. Jika salah satu destination bernilai `REQUIRED`, setiap peserta wajib mengirim alamat minimal 8 karakter; jika ada destination dengan policy `UNVERIFIED`/hilang, checkout ditolak. Backend membaca policy dari snapshot server-side dan tidak menerima flag requirement dari client. Nilai yang dikirim dienkripsi; nilai yang tidak diperlukan disimpan sebagai NULL.
+- `registeredAddress` selalu merupakan field tetap pada formulir Booking dan bersifat opsional atau wajib berdasarkan `participantRequirements.registeredAddressRequired` pada published Trip snapshot. Backend memvalidasi kebutuhan dari snapshot server-side, bukan dari flag client. Jika wajib, setiap peserta mengirim alamat minimal 8 karakter; jika opsional, alamat boleh tidak dikirim. Nilai yang dikirim dienkripsi; nilai yang tidak diperlukan disimpan sebagai NULL.
 - `participantCount` adalah jumlah orang yang dipesan dan dipakai untuk validasi package/capacity. `participants[]` wajib memuat tepat satu object per orang. Field contoh disingkat; seluruh field wajib pada §2.3 harus disediakan. Booker boleh mengisi seluruh object peserta dalam satu sesi checkout; tidak ada pengisian atau konfirmasi individual oleh peserta.
 - `pricePackageId` harus milik product yang dipilih, aktif, publik, dalam validity window, dan tersedia untuk Departure. Backend memilih tepat satu `PricePackageTier` yang rentang peserta inklusifnya cocok dengan `participantCount`; client tidak mengirim `pricePackageTierId` atau nominal harga.
 - Meeting Point harus diizinkan oleh package dan terdaftar pada Departure; biaya Meeting Point per peserta ditambahkan ke harga tier paket. Add-on yang dikirim harus aktif, tersedia pada ProductAddOn, dan memiliki ProductAddOnEligibility aktif untuk kombinasi produk/paket/Departure yang dipilih; ketiadaan mapping/ketersediaan atau perubahan status sebelum commit ditolak.
@@ -1096,13 +1096,13 @@ Persistence Gallery saat ini menggunakan record sumber GalleryAlbum/GalleryItem;
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/catalog/destinations` | `catalog.destination.read` | Query: `status`, `search`, pagination | Destination list | Admin can view inactive |
-| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?`, `registeredAddressPolicy?` | Destination | Slug unique; policy defaults to `UNVERIFIED` |
-| PUT `/admin/catalog/destinations/{destinationId}` | `catalog.destination.manage` | Mutable fields including `registeredAddressPolicy` + expected update timestamp/version | Destination | Policy enum `UNVERIFIED/REQUIRED/NOT_REQUIRED`; source update refreshes dependent draft revisions; referenced record is archived, not hard-deleted |
+| POST `/admin/catalog/destinations` | `catalog.destination.manage` | `slug`, `name`, `description?`, `region?`, `registeredAddressPolicy?` | Destination | Slug unique |
+| PUT `/admin/catalog/destinations/{destinationId}` | `catalog.destination.manage` | Mutable destination content fields + expected update timestamp/version | Destination | Destination contains no participant-address or permit policy; referenced record is archived, not hard-deleted |
 | GET `/admin/catalog/experience-categories` | `catalog.experience_category.read` | — | Category list | Participation type is separate dimension |
 | POST `/admin/catalog/experience-categories` | `catalog.experience_category.manage` | `slug`, `name`, `description?` | Category | Slug unique |
 | PUT `/admin/catalog/experience-categories/{categoryId}` | `catalog.experience_category.manage` | Mutable fields | Category | Archive/deactivate if referenced |
 
-`registeredAddressPolicy` adalah policy sumber per Destination: `UNVERIFIED` (default; belum diverifikasi), `REQUIRED` (alamat peserta wajib pada checkout produk yang memuat destination), atau `NOT_REQUIRED` (alamat tidak diminta). Policy ikut disalin ke published TravelProduct snapshot. Produk dengan destination `UNVERIFIED` tidak dapat dipublikasikan; perubahan policy membuat draft revision produk terdampak dan baru berlaku pada checkout setelah revision tersebut dipublikasikan.
+`participantRequirements.registeredAddressRequired` adalah boolean pada TravelProductRevision: default `false`; Admin mengaktifkan `true` jika alamat diperlukan untuk operasional Trip (misalnya penjemputan). Field alamat selalu tersedia pada Booking, tetapi wajib hanya ketika boolean published snapshot bernilai `true`. CMS tidak dapat mengubah struktur formulir Booking. Backend dan deferred database guard memvalidasi nilai dari published snapshot server-side.
 
 
 One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan satu hari. Open Trip/Private Trip merupakan model partisipasi dan tidak boleh dikodekan sebagai kategori pengalaman.
@@ -1407,7 +1407,7 @@ Aturan manifest:
 - Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
 - Core V1 tidak menyediakan check-in, hadir/tidak hadir, actual-departure status, QR/GPS attendance, atau attendance correction.
 - Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta dilakukan NUN secara personal melalui kanal operasional seperti WhatsApp.
-- Manifest response field allowlist V1 hanya `participantReference`, `bookingReference`, `fullName`, `phoneMasked` (last 4 digits), dan non-PII intake completeness; nomor telepon mentah hanya tersedia melalui scoped participant PII use case terpisah. DOB, gender, NIK/ciphertext, registered address, hiking/SIMAKSI code, emergency-contact name/relationship/phone, health/allergy notes, dan free-text special notes tidak boleh muncul pada manifest, list projection, export operasi, atau cache manifest.
+- Manifest response field allowlist V1 hanya `participantReference`, `bookingReference`, `fullName`, `phoneMasked` (last 4 digits), dan non-PII intake completeness; nomor telepon mentah hanya tersedia melalui scoped participant PII use case terpisah. DOB, gender, NIK/ciphertext, registered address, hiking booking code, emergency-contact name/relationship/phone, health/allergy notes, dan free-text special notes tidak boleh muncul pada manifest, list projection, export operasi, atau cache manifest.
 - Full NIK/identity untuk verifikasi offline tidak menjadi field manifest; gunakan use case identitas terpisah dengan `participant.identity.read_full`, fresh MFA step-up, reason, scope Booking/Participant, dan AuditEvent. Manifest tidak menampilkan Restricted Evidence.
 
 ### 3. TripExecution dan checklist eksekusi
