@@ -221,6 +221,9 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
               {attempt?.status === 'UNKNOWN' || attempt?.status === 'CREATING' ? (
                 <p className="mt-4 border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Status transaksi sedang direkonsiliasi. Jangan membuat attempt atau pembayaran kedua.</p>
               ) : null}
+              {attempt?.status === 'PENDING' && !snapToken ? (
+                <p className="mt-4 border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Status provider masih pending tetapi token Snap tidak tersedia. Perbarui status atau hubungi Admin; jangan membuat pembayaran kedua.</p>
+              ) : null}
 
               {attempt?.status === 'EXCEPTION' || attempt?.status === 'LATE_SUCCESS' ? (
                 <p className="mt-4 border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pembayaran memerlukan pemeriksaan Admin. Jangan melakukan pembayaran ulang.</p>
