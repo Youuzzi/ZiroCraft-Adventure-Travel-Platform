@@ -99,7 +99,7 @@ BEGIN
     ) AS destination(value)
     WHERE snapshot.booking_id = target_booking_id;
 
-    IF destination_count = 0 OR destination_policy_unverified THEN
+    IF destination_count > 0 AND destination_policy_unverified THEN
       RAISE EXCEPTION 'V1 checkout requires explicit registered-address policy for every destination';
     END IF;
 
