@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { PublicAccessGrantService } from './public-access-grant.service.js';
 
 const hmacKey = Buffer.alloc(32, 7).toString('base64');
+const originalNodeEnv = process.env.NODE_ENV;
 
 describe('PublicAccessGrantService', () => {
   beforeEach(() => {
@@ -13,7 +14,8 @@ describe('PublicAccessGrantService', () => {
   });
 
   afterEach(() => {
-    delete process.env.NODE_ENV;
+    if (originalNodeEnv) process.env.NODE_ENV = originalNodeEnv;
+    else delete process.env.NODE_ENV;
     delete process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
     delete process.env.PUBLIC_BOOKING_ACCESS_GRACE_DAYS;
     delete process.env.PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS;
