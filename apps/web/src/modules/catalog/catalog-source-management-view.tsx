@@ -15,6 +15,7 @@ type CatalogSource = {
   name: string;
   description: string | null;
   region?: string | null;
+  registeredAddressPolicy?: 'UNVERIFIED' | 'REQUIRED' | 'NOT_REQUIRED';
   status: SourceStatus;
   createdAt: string;
   updatedAt: string;
@@ -36,6 +37,7 @@ type FormState = {
   name: string;
   description: string;
   region: string;
+  registeredAddressPolicy: 'UNVERIFIED' | 'REQUIRED' | 'NOT_REQUIRED';
   status: SourceStatus;
   expectedUpdatedAt?: string;
 };
@@ -45,6 +47,7 @@ const emptyForm: FormState = {
   name: '',
   description: '',
   region: '',
+  registeredAddressPolicy: 'UNVERIFIED',
   status: 'ACTIVE',
 };
 
@@ -137,6 +140,7 @@ export function CatalogSourceManagementView() {
       name: record.name,
       description: record.description ?? '',
       region: record.region ?? '',
+      registeredAddressPolicy: record.registeredAddressPolicy ?? 'UNVERIFIED',
       status: record.status,
       expectedUpdatedAt: record.updatedAt,
     });
@@ -158,7 +162,7 @@ export function CatalogSourceManagementView() {
         slug: form.slug.trim().toLowerCase(),
         name: form.name.trim(),
         description: form.description.trim() || null,
-        ...(kind === 'destinations' ? { region: form.region.trim() || null } : {}),
+        ...(kind === 'destinations' ? { region: form.region.trim() || null, registeredAddressPolicy: form.registeredAddressPolicy } : {}),
         ...(form.id ? { status: form.status, expectedUpdatedAt: form.expectedUpdatedAt } : {}),
       };
       if (form.id) {
@@ -348,10 +352,21 @@ export function CatalogSourceManagementView() {
             <input className={fieldClass} required maxLength={kind === 'destinations' ? 180 : 120} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={form.slug} onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))} />
           </label>
           {kind === 'destinations' ? (
-            <label className={labelClass}>
-              Wilayah
-              <input className={fieldClass} maxLength={160} value={form.region} onChange={(event) => setForm((current) => ({ ...current, region: event.target.value }))} />
-            </label>
+            <>
+              <label className={labelClass}>
+                Wilayah
+                <input className={fieldClass} maxLength={160} value={form.region} onChange={(event) => setForm((current) => ({ ...current, region: event.target.value }))} />
+              </label>
+              <label className={labelClass}>
+                Persyaratan alamat terdaftar SIMAKSI
+                <select className={fieldClass} required value={form.registeredAddressPolicy} onChange={(event) => setForm((current) => ({ ...current, registeredAddressPolicy: event.target.value as FormState['registeredAddressPolicy'] }))}>
+                  <option value="UNVERIFIED">Belum diverifikasi — produk belum dapat dipublikasikan/dipesan</option>
+                  <option value="REQUIRED">Wajib dikumpulkan</option>
+                  <option value="NOT_REQUIRED">Tidak diwajibkan</option>
+                </select>
+                <span className="text-xs font-normal text-slate-500">Tetapkan berdasarkan persyaratan izin resmi destinasi. Perubahan kebijakan memerlukan revisi dan publikasi ulang produk terkait.</span>
+              </label>
+            </>
           ) : null}
           <label className={labelClass + ' sm:col-span-2'}>
             Deskripsi
@@ -392,6 +407,7 @@ export function CatalogSourceManagementView() {
                   <p className="mt-1 text-xs text-slate-500">/{record.slug}{record.region ? ` · ${record.region}` : ''}</p>
                   {record.description ? <p className="mt-2 line-clamp-2 text-sm text-slate-600">{record.description}</p> : null}
                   <p className="mt-2 text-xs text-slate-500">Status: {record.status}</p>
+                  {kind === 'destinations' ? <p className="mt-1 text-xs text-slate-500">Alamat SIMAKSI: {record.registeredAddressPolicy === 'REQUIRED' ? 'Wajib' : record.registeredAddressPolicy === 'NOT_REQUIRED' ? 'Tidak diwajibkan' : 'Belum diverifikasi'}</p> : null}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {kind === 'destinations' ? <Button type="button" size="sm" variant="secondary" onClick={() => void openCoverManager(record)}>{record.coverMediaAssetId ? 'Ganti cover' : 'Atur cover'}</Button> : null}
