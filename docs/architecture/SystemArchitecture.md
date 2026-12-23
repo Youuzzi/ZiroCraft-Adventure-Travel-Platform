@@ -372,7 +372,7 @@ Satu Booking Orchestrator menjalankan alur berikut sesuai [Spesifikasi Transaksi
 7. Buat CapacityAllocation melalui Scheduling dan perbarui counter kapasitas.
 8. Buat `PublicBookingAccessGrant` dengan token acak 256-bit; simpan hash-nya bersama Booking. Token mentah hanya diterbitkan melalui header `Set-Cookie` setelah commit.
 9. Tulis BookingStatusHistory, AuditEvent, OutboxMessage dan hasil idempotency.
-10. Commit satu transaksi. Checkout membuat Booking PENDING_PAYMENT; peserta belum masuk manifest sampai Booking menjadi CONFIRMED.
+10. Commit satu transaksi. Checkout membuat Booking internal `PENDING_PAYMENT`; record ini belum ditampilkan pada workspace Booking operasional Admin dan pesertanya belum dihitung pada Departure. Setelah Payment memverifikasi pembayaran awal DP 50% atau FULL 100% dan meminta transisi Booking menjadi `CONFIRMED`, Booking beserta seluruh peserta masuk workspace operasional. Booking yang pernah dikonfirmasi tetap tersedia sebagai riwayat sesuai lifecycle berikutnya.
 
 Checkout mengirim `participants[]` dalam satu sesi website; backend memvalidasi satu object per peserta, jumlah sama dengan `participantCount`, seluruh field wajib dan satu `bookerAttestation: true`, serta NIK valid dikirim sebagai teks dan terikat pada record peserta yang benar. Tidak ada konfirmasi individual, participant intake token/invitation link untuk pelanggan, OTP, atau endpoint intake terpisah. Slot peserta sementara digunakan backend untuk menjaga konsistensi urutan dan identitas peserta selama checkout; tidak ada upload KTP. Booker tidak mendapat akses otomatis ke seluruh PII peserta hanya karena menjadi pemesan.
 
@@ -443,7 +443,7 @@ Jika implementasi tidak dapat mempertahankan satu transaksi lintas modul untuk t
 
 #### 4.4.3 Batas retensi dan worker
 
-Kebijakan retensi dan otorisasi dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md); struktur fisik typed subject/assignment dimiliki [Database Schema](../database/DatabaseSchema.md); worker retensi Media/Finance, Legal Hold, lease/fencing, dan batas tindakan destruktif dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Pengakuan pembayaran tidak boleh membuat assignment retensi generik Booking/Participant atau memicu efek samping worker di dalam transaksi pembayaran.
+Kebijakan retensi dan otorisasi dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md); struktur fisik typed subject/assignment dimiliki [Database Schema](../database/DatabaseSchema.md); worker retensi Media/Finance, Legal Hold, lease/fencing, dan batas tindakan destruktif dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). Pengakuan pembayaran tidak boleh membuat assignment retensi generik Booking/Participant atau memicu efek samping worker di dalam transaksi pembayaran. Cleanup 7 hari untuk abandoned checkout merupakan job terbatas yang terpisah: hanya menghapus/anonymize PII pada checkout yang tidak pernah menghasilkan pembayaran sukses dan telah direkonsiliasi terminal; ia tidak memakai generic RetentionAssignment V1 atau menghapus fakta finansial/audit.
 #### 4.5 Customer cancellation, operator cancellation, refund
 
 - Customer cancellation: Booking menangani permintaan dan review. Scheduling hanya menerima perintah release setelah keputusan/policy mengizinkan. Payment menangani Refund dan payout terpisah.
