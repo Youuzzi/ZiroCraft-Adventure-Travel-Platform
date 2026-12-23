@@ -16,7 +16,7 @@ import { PublicAccessGrantService } from '../public-access/public-access-grant.s
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import type { MidtransNotification, MidtransTransactionStatus } from './midtrans.service.js';
 import { MidtransService } from './midtrans.service.js';
-import { PaymentAllocationService, type PaymentStage, moneyToMinorUnits } from './payment-allocation.service.js';
+import { PaymentAllocationService, type PaymentStage, minorUnitsToMoney, moneyToMinorUnits } from './payment-allocation.service.js';
 
 type PaymentTx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 type BookingReferenceRow = { id: string; departure_id: string };
@@ -629,7 +629,7 @@ export class PaymentAttemptService {
 
   private safeProviderAmount(value: string): string | null {
     try {
-      return minorUnitsToProviderString(moneyToMinorUnits(value));
+      return minorUnitsToMoney(moneyToMinorUnits(value));
     } catch {
       return null;
     }
