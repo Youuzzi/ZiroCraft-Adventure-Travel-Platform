@@ -220,7 +220,9 @@ export function PublicCheckoutFlow({
       const next = { ...current };
       for (const item of selectedPackage?.addOns ?? []) {
         if (item.pricingUnit === 'PER_PARTICIPANT' && (next[item.addOnId] ?? 0) > 0) {
-          next[item.addOnId] = participantCount;
+          next[item.addOnId] = item.maxQuantity !== null && participantCount > item.maxQuantity
+            ? 0
+            : participantCount;
         }
       }
       return next;
