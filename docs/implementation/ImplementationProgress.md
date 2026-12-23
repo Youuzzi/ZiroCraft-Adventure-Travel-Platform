@@ -962,3 +962,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Latest implementation files include the dedicated migration `20261223130000_booking_read_permission`, `BookingReadController`, `BookingReadService`, unit tests, and `BookingManagementView`. Backend query hard-filters `confirmed_at IS NOT NULL` for both rows and count; it does not rely on client-side filtering.
 - CI run #4584 (`51309957021`) started for commit `0e83d4603f3477c3196d6033ff0c7d8ea957bd8f` while PR head advanced to `002b4836cf890f1ea09c011b41ed208840f5c247`; this is not yet exact-head evidence for the latest D7 update. A fresh exact-head CI result remains required.
 - Payment recognition/Midtrans runtime, Admin Booking detail/participant/permit workspaces, abandoned checkout PII cleanup, PostgreSQL HTTP authorization tests, and browser E2E remain incomplete. The current list intentionally returns no pending/unconfirmed rows; it will populate only after the verified payment use case sets `confirmed_at`.
+
+
+### 9.246 — CI migration/RBAC correction dan sinkronisasi kontrak
+
+- Memperbaiki migration `20261223120000_booking_permit_code_optional` agar memakai kolom fisik canonical `registered_address_ciphertext`, tidak mereferensikan `temporary_restricted_uploads` atau KTP_FRONT evidence, dan tidak lagi mewajibkan `hiking_booking_code`. Completeness guard tetap memvalidasi Booker, NIK terenkripsi, kontak, DOB, gender, alamat terdaftar terenkripsi, emergency contact, dan binding slot checkout yang selesai.
+- Memperbaiki migration `20261223130000_booking_read_permission`: permission catalog `booking.read` tetap terdaftar, tetapi tidak ada role-wide grant. OWNER menggunakan Owner bypass; ADMIN hanya memperoleh capability melalui active `user_permission_grants` per akun. Migration juga memastikan tidak ada mapping `booking.read` tersisa pada `role_permissions`.
+- Menyelaraskan D2, D4, D6, D7, D8, D10, serta memperbaiki format baris D5. Kode izin opsional saat checkout; Private Trip V1 memakai Booking langsung melalui Departure + PricePackage/tier; RBAC ADMIN default-deny per akun. D5 sudah memuat model permission per-user dan dipertahankan.
+- **Validasi masih menunggu:** jalankan seluruh migration dari database kosong, SQL assertions termasuk `user_permission_grants_behavior.sql`, PostgreSQL integration, build/typecheck, dan CI exact-head. Perubahan ini belum boleh dianggap lulus hanya karena file berhasil diperbarui.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
