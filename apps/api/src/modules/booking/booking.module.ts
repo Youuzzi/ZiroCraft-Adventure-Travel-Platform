@@ -6,6 +6,8 @@ import { OutboxModule } from '../outbox/outbox.module.js';
 import { CheckoutContextController } from './checkout-context.controller.js';
 import { CreateBookingController } from './create-booking.controller.js';
 import { CreateBookingService } from './create-booking.service.js';
+import { BookingReadController } from './booking-read.controller.js';
+import { BookingReadService } from './booking-read.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';
 import { BookingPriceCalculator } from './booking-price-calculator.js';
 import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
@@ -13,8 +15,8 @@ import { ParticipantPiiEncryptionService } from './security/participant-pii-encr
 
 @Module({
   imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule],
-  controllers: [CheckoutContextController, CreateBookingController],
-  providers: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
+  controllers: [CheckoutContextController, CreateBookingController, BookingReadController],
+  providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
   exports: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
 })
 export class BookingModule {}
