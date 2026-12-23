@@ -1,13 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
-  ArrayMinSize, IsArray, IsBoolean, IsDateString, IsDefined, IsEmail,
+  ArrayMinSize, IsArray, IsDateString, IsDefined, IsEmail,
   IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength,
   Min, MinLength, ValidateNested,
 } from 'class-validator';
 
 const phonePattern = /^(?:\+62|0)[0-9]{8,13}$/;
 const nikPattern = /^[0-9]{16}$/;
+
+/** Immutable NUN V1 Booker attestation covering WNI eligibility and the submitted group data. */
+export const BOOKER_ATTESTATION_VERSION = 'NUN_WNI_GROUP_DATA_V1' as const;
 
 export class CreateBookingBookerDto {
   @IsString() @MinLength(2) @MaxLength(180)
@@ -86,8 +89,8 @@ export class CreateBookingDto {
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => CreateBookingParticipantDto)
   participants!: CreateBookingParticipantDto[];
 
-  @IsBoolean()
-  bookerAttestation!: boolean;
+  @IsIn([BOOKER_ATTESTATION_VERSION])
+  bookerAttestationVersion!: typeof BOOKER_ATTESTATION_VERSION;
 
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => CreateBookingAddOnDto)
   addOns?: CreateBookingAddOnDto[];
@@ -99,7 +102,7 @@ export class CreateBookingDto {
 /** Cross-field invariants for immutable checkout slots and optional Add-on selection. */
 export function assertCreateBookingPayload(dto: CreateBookingDto): void {
   if (
-    dto.bookerAttestation !== true ||
+    dto.bookerAttestationVersion !== BOOKER_ATTESTATION_VERSION ||
     !Number.isSafeInteger(dto.participantCount) ||
     dto.participantCount < 1 ||
     !Array.isArray(dto.participants) ||
