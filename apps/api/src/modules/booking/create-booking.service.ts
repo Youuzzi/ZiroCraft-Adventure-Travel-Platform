@@ -109,7 +109,7 @@ export class CreateBookingService {
     idempotencyKey: string | undefined,
     checkoutToken: string | undefined,
     request: ApiRequest,
-  ): Promise<{ data: Record<string, unknown>; accessCookie: string }> {
+  ): Promise<{ data: Record<string, unknown>; accessCookie: string; accessToken: string }> {
     assertCreateBookingPayload(body);
     const key = this.validateIdempotencyKey(idempotencyKey);
     if (!checkoutToken) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_REQUIRED' });
@@ -372,6 +372,7 @@ export class CreateBookingService {
     return {
       data: result.data,
       accessCookie: this.buildAccessCookie(result.bookingReference, result.accessToken, result.accessExpiresAt),
+      accessToken: result.accessToken,
     };
   }
 
@@ -729,7 +730,8 @@ export class CreateBookingService {
 
   private hashAccessToken(token: string): Buffer {
     return createHmac('sha256', this.publicAccessKey())
-      .update('booking-access-token-hash\0')
+      .update('booking')
+      .update('\0')
       .update(token)
       .digest();
   }
