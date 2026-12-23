@@ -242,14 +242,14 @@ export class PaymentAttemptService {
           IDEMPOTENCY_SCOPE, idempotencyKey, JSON.stringify(response),
         );
         await this.audit.record(tx, {
-          actorType: 'PUBLIC', actorReference: 'booking-access',
+          actorType: 'SYSTEM_WORKER', actorReference: 'public-booking-access',
           action: 'PAYMENT_ATTEMPT_CREATED', entityType: 'PAYMENT_ATTEMPT', entityId: attempt.id,
-          outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
-          userAgent: context.userAgent,
+          outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp ?? undefined,
+          userAgent: context.userAgent ?? undefined,
           metadata: { paymentStage: attempt.paymentStage, amount: attempt.amount, currency: attempt.currency },
         });
         await this.outbox.enqueue(tx, {
-          eventType: 'PAYMENT_ATTEMPT_CREATED', aggregateType: 'PAYMENT_ATTEMPT', aggregateId: attempt.id,
+          eventType: 'PAYMENT_ATTEMPT_CREATED', eventVersion: 1, aggregateType: 'PAYMENT_ATTEMPT', aggregateId: attempt.id,
           deduplicationKey: 'payment-attempt.created:' + attempt.id,
           payload: {
             paymentAttemptId: attempt.id, bookingId: attempt.bookingId, paymentStage: attempt.paymentStage,
@@ -340,10 +340,10 @@ export class PaymentAttemptService {
       await tx.$queryRawUnsafe('SELECT id FROM payment_attempts WHERE id = $1::uuid FOR UPDATE', attemptId);
       if (!prior[0]) {
         await this.audit.record(tx, {
-          actorType: 'ADMIN', actorReference: actorUserId,
+          actorType: 'HUMAN', actorUserId, actorReference: null,
           action: 'PAYMENT_ATTEMPT_RECONCILIATION_REQUESTED', entityType: 'PAYMENT_ATTEMPT', entityId: attemptId,
-          outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
-          userAgent: context.userAgent, metadata: { reason: reason.trim() },
+          outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp ?? undefined,
+          userAgent: context.userAgent ?? undefined, metadata: { reason: reason.trim() },
         });
       }
       return { replay: null, orderId: reference.provider_order_reference };
@@ -442,9 +442,9 @@ export class PaymentAttemptService {
   async handleNotification(notification: MidtransNotification, requestId: string, sourceIp: string | null = null): Promise<Record<string, unknown>> {
     if (!this.midtrans.verifyNotificationSignature(notification)) {
       await this.prisma.$transaction(tx => this.audit.record(tx, {
-        actorType: 'PUBLIC', actorReference: 'unverified-provider-callback',
+        actorType: 'SYSTEM_WORKER', actorReference: 'midtrans-webhook-verification',
         action: 'MIDTRANS_NOTIFICATION_SIGNATURE_REJECTED', entityType: 'SECURITY_EVENT', entityId: randomUUID(),
-        outcome: 'FAILURE', requestId, sourceIp,
+        outcome: 'DENIED', requestId, sourceIp: sourceIp ?? undefined,
         metadata: { reason: 'SIGNATURE_OR_MERCHANT_INVALID' },
       }));
       throw new UnauthorizedException({ code: 'MIDTRANS_NOTIFICATION_SIGNATURE_INVALID' });
@@ -566,7 +566,7 @@ export class PaymentAttemptService {
             );
             await this.capacity.release(tx, { departureId: booking.departure_id, bookingId: booking.id, allocationSequence: 1 });
             await this.outbox.enqueue(tx, {
-              eventType: 'BOOKING_EXPIRED', aggregateType: 'BOOKING', aggregateId: booking.id,
+              eventType: 'BOOKING_EXPIRED', eventVersion: 1, aggregateType: 'BOOKING', aggregateId: booking.id,
               deduplicationKey: 'booking.expired:' + booking.id,
               payload: { bookingId: booking.id, paymentAttemptId: attempt.id, reason: 'MIDTRANS_PAYMENT_AFTER_PROVIDER_EXPIRY' },
             });
@@ -663,13 +663,13 @@ export class PaymentAttemptService {
                 booking.id,
               );
               await this.outbox.enqueue(tx, {
-                eventType: 'BOOKING_CONFIRMED', aggregateType: 'BOOKING', aggregateId: booking.id,
+                eventType: 'BOOKING_CONFIRMED', eventVersion: 1, aggregateType: 'BOOKING', aggregateId: booking.id,
                 deduplicationKey: 'booking.confirmed:' + booking.id,
                 payload: { bookingId: booking.id, paymentTransactionId, paymentAttemptId: attempt.id, paymentStage: attempt.payment_stage },
               });
             }
             await this.outbox.enqueue(tx, {
-              eventType: 'PAYMENT_TRANSACTION_RECOGNIZED', aggregateType: 'PAYMENT_TRANSACTION', aggregateId: paymentTransactionId,
+              eventType: 'PAYMENT_TRANSACTION_RECOGNIZED', eventVersion: 1, aggregateType: 'PAYMENT_TRANSACTION', aggregateId: paymentTransactionId,
               deduplicationKey: 'payment-transaction.recognized:' + paymentTransactionId,
               payload: {
                 bookingId: booking.id, paymentObligationId: obligation.id, paymentAttemptId: attempt.id,
@@ -712,7 +712,7 @@ export class PaymentAttemptService {
             );
             await this.capacity.release(tx, { departureId: booking.departure_id, bookingId: booking.id, allocationSequence: 1 });
             await this.outbox.enqueue(tx, {
-              eventType: 'BOOKING_EXPIRED', aggregateType: 'BOOKING', aggregateId: booking.id,
+              eventType: 'BOOKING_EXPIRED', eventVersion: 1, aggregateType: 'BOOKING', aggregateId: booking.id,
               deduplicationKey: 'booking.expired:' + booking.id,
               payload: { bookingId: booking.id, paymentAttemptId: attempt.id, reason: 'MIDTRANS_PAYMENT_EXPIRED' },
             });
