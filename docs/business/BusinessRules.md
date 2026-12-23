@@ -204,7 +204,7 @@ Kontak privasi menggunakan kanal resmi NUN pada §12.2.14. Kontak tersebut menja
 
 #### 12.2.4.2 Persyaratan SIMAKSI per tujuan
 
-Alamat terdaftar dan kode booking pendakian/SIMAKSI resmi dikumpulkan hanya bila diwajibkan oleh izin tujuan terkait. Form field, format kode resmi, dan persyaratan dokumen diverifikasi per tujuan sebelum dipublikasikan; Core tidak menyimpan daftar kode atau meng-hardcode aturan izin per gunung. Pemeriksaan tambahan dan pengajuan izin tetap menjadi operasi manual NUN.
+Alamat terdaftar dikumpulkan hanya bila diwajibkan oleh izin tujuan terkait. `hikingBookingCode` tidak wajib dan tidak diminta sebagai prasyarat checkout; NUN mengurus registrasi/perizinan, lalu Admin mencatat kode resmi setelah tersedia dengan audit trail. Form field dan persyaratan dokumen lain diverifikasi per tujuan sebelum dipublikasikan; Core tidak menyimpan daftar kode atau meng-hardcode aturan per gunung. Pemeriksaan tambahan dan pengajuan izin tetap menjadi operasi manual NUN.
 
 #### 12.2.5 Pembayaran
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, dan memeriksa status pembayaran. NUN V1 menggunakan Midtrans; pelanggan tidak mengunggah bukti transfer/payment proof ke sistem. V1 tidak menggunakan tautan pembayaran terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
