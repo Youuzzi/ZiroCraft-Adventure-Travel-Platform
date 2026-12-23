@@ -6,12 +6,14 @@ const hmacKey = Buffer.alloc(32, 7).toString('base64');
 
 describe('PublicAccessGrantService', () => {
   beforeEach(() => {
+    process.env.NODE_ENV = 'production';
     process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = hmacKey;
     delete process.env.PUBLIC_BOOKING_ACCESS_GRACE_DAYS;
     delete process.env.PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS;
   });
 
   afterEach(() => {
+    delete process.env.NODE_ENV;
     delete process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
     delete process.env.PUBLIC_BOOKING_ACCESS_GRACE_DAYS;
     delete process.env.PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS;
