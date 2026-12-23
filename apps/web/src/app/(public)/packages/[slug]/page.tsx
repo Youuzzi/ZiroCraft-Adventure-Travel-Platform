@@ -131,6 +131,14 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
           </dl>
           <div className="mt-6 flex flex-wrap gap-3">
             <SharePageButton title={product.content.title} />
+            {selectedPackage && (
+              <Link
+                href={`/checkout?product=${encodeURIComponent(product.slug)}&package=${encodeURIComponent(selectedPackage.id)}`}
+                className={buttonStyles()}
+              >
+                Pesan Trip <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
             <Link href="/contact" className={buttonStyles({ variant: 'secondary' })}>Hubungi tim perjalanan <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
@@ -315,7 +323,17 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
       <section className="border-t border-slate-200 bg-surface px-5 py-12 sm:px-8 sm:py-16">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-sm leading-6 text-ink-secondary">Informasi Trip ini berasal dari revisi produk yang telah diterbitkan. Pilihan paket dan itinerary ditampilkan sesuai data publik yang tersedia.</p>
-          <Link href="/contact" className={buttonStyles()}>Hubungi tim perjalanan <ArrowRight size={16} aria-hidden="true" /></Link>
+          <div className="flex flex-wrap gap-3">
+            {selectedPackage && (
+              <Link
+                href={`/checkout?product=${encodeURIComponent(product.slug)}&package=${encodeURIComponent(selectedPackage.id)}`}
+                className={buttonStyles()}
+              >
+                Pesan Trip <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
+            <Link href="/contact" className={buttonStyles({ variant: 'secondary' })}>Hubungi tim perjalanan <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
         </div>
       </section>
     </main>
