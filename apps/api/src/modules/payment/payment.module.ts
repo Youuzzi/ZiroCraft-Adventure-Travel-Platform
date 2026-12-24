@@ -9,13 +9,14 @@ import { MidtransService } from './midtrans.service.js';
 import { PaymentAttemptAdminController } from './payment-attempt-admin.controller.js';
 import { PaymentAttemptController } from './payment-attempt.controller.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
+import { PaymentH3ForfeitureWorker } from './payment-h3-forfeiture.worker.js';
 import { PaymentAllocationService } from './payment-allocation.service.js';
 import { PaymentObligationService } from './payment-obligation.service.js';
 
 @Module({
   imports: [DatabaseModule, IdentityAccessModule, OutboxModule, PublicAccessModule, SchedulingModule],
   controllers: [PaymentAttemptController, PaymentAttemptAdminController, MidtransWebhookController],
-  providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService],
-  exports: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService],
+  providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker],
+  exports: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker],
 })
 export class PaymentModule {}
