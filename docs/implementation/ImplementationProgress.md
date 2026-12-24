@@ -1684,3 +1684,16 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - The webhook passed `participantId: undefined` for aggregate attempts. The allocation contract intentionally models the property as optional, so the caller now conditionally includes `participantId` only for participant-scoped attempts. Aggregate allocation behavior remains unchanged; participant-scoped allocation continues to pass its participant UUID.
 - No schema, migration, or allocation policy changed. A fresh CI run on the new PR head is required.
 - PR #177 remains OPEN/DRAFT; `main` remains untouched; no database was mutated.
+
+
+### 9.309 — Serialize public payment-attempt request body (2026-12-25)
+
+- CI #4739 (run ID 51650243231) ran on exact head `13e117cd4cbeab213359ea780414320b47006019`. PostgreSQL migration deployment, schema catalog assertions, read-only preflights, SQL behavior checks through PaymentAttempt persistence, lint, and API/database build all passed.
+- CI then failed in the Next.js production build at `apps/web/src/modules/booking/payment-status-view.tsx:161`: the component supplied a plain object as `RequestInit.body`, whose browser type accepts a BodyInit value rather than a JSON object.
+- Corrected the caller to pass `JSON.stringify({ paymentStage, ...(participantReference ? { participantReference } : {}) })`. This matches `apiRequest`'s existing JSON Content-Type behavior and preserves the aggregate-versus-participant request payload. No API contract or server behavior changed.
+- Fix commit: `645d1ed9387357ccf351e286f87d3887452ab553`.
+
+**Validation status:**
+- Root cause is confirmed from the CI Next.js type-check output. API/database build and preceding SQL/lint checks passed on the prior head; the web build has not yet been rerun on this fix.
+- A fresh CI run on the new PR head is required. No passing status is claimed.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase and no database mutation.
