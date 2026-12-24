@@ -706,3 +706,9 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 ### Sesi Admin dan Owner system authority
 
 - `/auth/me` menyediakan `isOwner` bersama permission efektif dan status MFA. Dashboard menampilkan menu permissioned bagi Admin berdasarkan permission per-user; Owner hanya memperoleh system bypass dan seluruh menu Admin setelah MFA aktif serta sesi MFA terverifikasi. Owner tanpa MFA tidak dapat memasuki Admin workspace.
+
+
+## Keputusan Owner — Opsi pembayaran checkout berdasarkan cutoff H-3 (2026-12-24)
+- Pilihan pembayaran mengambil kelayakan dari indikator server pada Departure yang dipilih. Sebelum H-3, tampilkan DP 50% dan FULL 100%; pada H-3 atau lebih dekat, tampilkan hanya FULL 100% beserta keterangan bahwa pelunasan penuh diperlukan karena keberangkatan sudah dekat.
+- Jangan menjadikan jam perangkat sebagai otoritas. Jika kelayakan berubah sebelum submit, backend menolak DP dan frontend memuat ulang Departure/checkout state lalu meminta Booker meninjau opsi yang masih tersedia.
+- Refund policy tetap ditampilkan/dihitung terhadap tanggal keberangkatan, bukan tanggal booking.
