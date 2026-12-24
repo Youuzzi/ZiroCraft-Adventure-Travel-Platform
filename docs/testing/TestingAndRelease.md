@@ -1685,7 +1685,7 @@ Tabel ini adalah indeks keterlacakan tingkat keputusan, bukan katalog skenario k
 | Booking/Refund | §15.1–§15.2 — refund 0% pada H-0 | Refund 0%; peserta CANCELLED; slot hangus |
 | Refund | §15.1 — batas kalender refund | Refund 100%/50%/0% dari nominal yang telah dibayar peserta terkait |
 | Refund | §15.1 — refund parsial berbasis paid-share | Nominal tidak melebihi paid-share; satu payout sukses per Refund; attempt gagal tidak dihitung |
-| Booking/Scheduling | §15.3 — reschedule per peserta | Maksimal satu kali per peserta; normal H-14+..H-7, special H-6..H-0 dengan approval + lunas sebelum pindah; target Departure mendatang kompatibel; harga/snapshot tetap |
+| Booking/Scheduling | §15.3 — reschedule per peserta | Maksimal satu kali per peserta; cutoff normal H-7, Admin-assisted WhatsApp exception setelah cutoff; settlement sebelum pindah hanya wajib bila target H-3 atau lebih dekat; target kompatibel; harga/snapshot tetap |
 | Identity/Booking | §15.5 — NIK typed-only tanpa unggahan KTP | NIK 16 digit sebagai string; terenkripsi/masked; tidak ada endpoint/UI/upload intent/scanner KTP |
 | Payment/Integration | §15.6 — autentikasi dan rekonsiliasi callback Midtrans | Hanya callback tervalidasi yang dapat mengubah fakta pembayaran; seluruh anomali masuk exception/audit |
 | Refund/Integration | §15.6 — capability refund provider dan payout manual tercatat | Refund otomatis hanya bila didukung; jalur manual memiliki payout reference dan bukti |
