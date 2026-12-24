@@ -84,7 +84,10 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
 
     for (const attempt of due) {
       try {
-        await this.attempts.reconcileAttemptFromWorker(attempt.id, randomUUID());
+        const result = await this.attempts.reconcileAttemptFromWorker(attempt.id, randomUUID());
+        if (result.outcome === 'STATUS_NOT_AVAILABLE') {
+          await this.attempts.closeUninitiatedBalanceAttemptAtDeadline(attempt.id, randomUUID());
+        }
       } catch {
         // Provider outages and unresolved outcomes are fail-closed: the participant is not forfeited.
       }

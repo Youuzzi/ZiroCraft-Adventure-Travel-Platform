@@ -13,7 +13,7 @@ const candidate = {
 };
 const participantId = '00000000-0000-4000-8000-000000000005';
 
-function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ id?: string; status: string }>; exceptions?: Array<{ payment_attempt_id: string; exception_code: string }>; departureStatus?: string; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
+function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ id?: string; status: string }>; exceptions?: Array<{ payment_attempt_id: string; exception_code: string }>; departureStatus?: string; reconcileResult?: { outcome: string }; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
   const transactionQueries: string[] = [];
   const tx = {
     $queryRawUnsafe: vi.fn(async (sql: string) => {
@@ -39,7 +39,10 @@ function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptS
     }),
     $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
   };
-  const attempts = { reconcileAttemptFromWorker: vi.fn().mockResolvedValue({ outcome: 'STATUS_NOT_AVAILABLE' }) };
+  const attempts = {
+    reconcileAttemptFromWorker: vi.fn().mockResolvedValue(options?.reconcileResult ?? { outcome: 'STATUS_NOT_AVAILABLE' }),
+    closeUninitiatedBalanceAttemptAtDeadline: vi.fn().mockResolvedValue(true),
+  };
   const allocation = {
     getRemainingActiveParticipantShares: vi.fn().mockResolvedValue(options?.remainingShares ?? [
       { participantId, amountMinor: 500_000n },
@@ -86,6 +89,7 @@ describe('PaymentH3ForfeitureWorker', () => {
   it('reconciles due BALANCE attempts and defers forfeiture while provider outcome remains pending', async () => {
     const fixture = workerFixture({
       dueAttempts: [{ id: '00000000-0000-4000-8000-000000000007' }],
+      reconcileResult: { outcome: 'STATUS_UPDATED' },
       attemptStatuses: [{ status: 'PENDING' }],
     });
     await fixture.worker.processBatch();
@@ -94,6 +98,7 @@ describe('PaymentH3ForfeitureWorker', () => {
       '00000000-0000-4000-8000-000000000007',
       expect.any(String),
     );
+    expect(fixture.attempts.closeUninitiatedBalanceAttemptAtDeadline).not.toHaveBeenCalled();
     expect(fixture.tx.$queryRawUnsafe).not.toHaveBeenCalledWith(
       expect.stringContaining("UPDATE booking_participants SET status = 'FORFEITED'"),
       expect.anything(),
@@ -101,6 +106,25 @@ describe('PaymentH3ForfeitureWorker', () => {
     );
     expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
     expect(fixture.audit.record).not.toHaveBeenCalled();
+  });
+
+
+  it('closes a Snap-only BALANCE attempt when Midtrans confirms no provider transaction at H-3', async () => {
+    const fixture = workerFixture({
+      dueAttempts: [{ id: '00000000-0000-4000-8000-000000000007' }],
+      reconcileResult: { outcome: 'STATUS_NOT_AVAILABLE' },
+      attemptStatuses: [{ status: 'CANCELLED' }],
+    });
+    await fixture.worker.processBatch();
+
+    expect(fixture.attempts.closeUninitiatedBalanceAttemptAtDeadline).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000007',
+      expect.any(String),
+    );
+    expect(fixture.outbox.enqueue).toHaveBeenCalled();
+    expect(fixture.audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_H3_FORFEITURE_COMPLETED',
+    }));
   });
 
   it('defers forfeiture when a PaymentAttempt is in an unresolved exception state', async () => {

@@ -512,6 +512,99 @@ export class PaymentAttemptService {
     return this.applyProviderStatus(status, requestId);
   }
 
+  async closeUninitiatedBalanceAttemptAtDeadline(attemptId: string, requestId: string): Promise<boolean> {
+    const references = await this.prisma.$queryRawUnsafe<Array<{
+      payment_obligation_id: string; booking_id: string; departure_id: string;
+    }>>(
+      'SELECT attempt.payment_obligation_id::text AS payment_obligation_id, ' +
+        'obligation.booking_id::text AS booking_id, booking.departure_id::text AS departure_id ' +
+      'FROM payment_attempts attempt ' +
+      'JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
+      'JOIN bookings booking ON booking.id = obligation.booking_id ' +
+      'WHERE attempt.id = $1::uuid AND attempt.payment_stage = \'BALANCE\' ' +
+        'AND attempt.status = ANY($2::varchar[]) AND attempt.provider_status IS NULL ' +
+        'AND attempt.provider_transaction_reference IS NULL ' +
+        'AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() LIMIT 1',
+      attemptId, ['CREATING', 'PENDING', 'UNKNOWN'],
+    );
+    const reference = references[0];
+    if (!reference) return false;
+
+    return this.prisma.$transaction(async tx => {
+      const departures = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+        'SELECT id::text AS id, status FROM departures WHERE id = $1::uuid FOR UPDATE',
+        reference.departure_id,
+      );
+      if (!departures[0] || departures[0].status !== 'PUBLISHED') return false;
+
+      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; status: string; departure_id: string }>>(
+        'SELECT id::text AS id, status, departure_id::text AS departure_id FROM bookings WHERE id = $1::uuid FOR UPDATE',
+        reference.booking_id,
+      );
+      if (!bookings[0] || bookings[0].status !== 'CONFIRMED' || bookings[0].departure_id !== reference.departure_id) return false;
+
+      const obligations = await tx.$queryRawUnsafe<Array<{ id: string; is_due: boolean }>>(
+        'SELECT id::text AS id, (balance_due_at IS NOT NULL AND balance_due_at <= clock_timestamp()) AS is_due ' +
+          'FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
+        reference.payment_obligation_id,
+      );
+      if (!obligations[0]?.is_due) return false;
+
+      const attempts = await tx.$queryRawUnsafe<Array<{
+        id: string; payment_stage: string; status: string;
+        provider_status: string | null; provider_transaction_reference: string | null;
+      }>>(
+        'SELECT id::text AS id, payment_stage, status, provider_status, provider_transaction_reference ' +
+          'FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
+        attemptId,
+      );
+      const attempt = attempts[0];
+      if (!attempt || attempt.payment_stage !== 'BALANCE'
+        || !['CREATING', 'PENDING', 'UNKNOWN'].includes(attempt.status)
+        || attempt.provider_status !== null || attempt.provider_transaction_reference !== null) return false;
+
+      const closed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'UPDATE payment_attempts SET status = \'CANCELLED\', updated_at = clock_timestamp() ' +
+          'WHERE id = $1::uuid AND status = $2 AND provider_status IS NULL ' +
+          'AND provider_transaction_reference IS NULL RETURNING id::text AS id',
+        attemptId, attempt.status,
+      );
+      if (!closed[0]) return false;
+
+      await this.outbox.enqueue(tx, {
+        eventType: 'PAYMENT_ATTEMPT_CLOSED_BY_BUSINESS_DEADLINE',
+        eventVersion: 1,
+        aggregateType: 'PAYMENT_ATTEMPT',
+        aggregateId: attemptId,
+        deduplicationKey: 'payment-attempt.business-deadline-closed:' + attemptId,
+        payload: {
+          paymentAttemptId: attemptId,
+          paymentObligationId: reference.payment_obligation_id,
+          bookingId: reference.booking_id,
+          paymentStage: 'BALANCE',
+          reason: 'H3_REACHED_WITHOUT_PROVIDER_TRANSACTION',
+        },
+      });
+      await this.audit.record(tx, {
+        actorType: 'SYSTEM_WORKER',
+        actorReference: 'payment-h3-forfeiture',
+        action: 'PAYMENT_ATTEMPT_CLOSED_AT_BALANCE_DEADLINE',
+        entityType: 'PAYMENT_ATTEMPT',
+        entityId: attemptId,
+        outcome: 'SUCCESS',
+        requestId,
+        reason: 'Midtrans Get Status returned not found after the H-3 balance deadline and no provider transaction reference exists',
+        metadata: {
+          bookingId: reference.booking_id,
+          paymentObligationId: reference.payment_obligation_id,
+          paymentStage: 'BALANCE',
+          reason: 'H3_REACHED_WITHOUT_PROVIDER_TRANSACTION',
+        },
+      });
+      return true;
+    });
+  }
+
   async getInstructions(bookingReference: string): Promise<Record<string, unknown>> {
     const bookings = await this.prisma.$queryRawUnsafe<Array<{
       id: string; status: string; payment_plan: string; amount_due: string; currency: string;
