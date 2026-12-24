@@ -145,7 +145,7 @@ describe('BookingCancellationService', () => {
     expect(outbox.enqueue).toHaveBeenCalledOnce();
   });
 
-  it('blocks cancellation approval until the refund policy timezone is explicitly configured', async () => {
+  it('keeps cancellation approval blocked until the canonical refund workflow is ready', async () => {
     const service = new BookingCancellationService(
       {} as PrismaService,
       { record: vi.fn() } as never,
@@ -159,7 +159,7 @@ describe('BookingCancellationService', () => {
       '00000000-0000-4000-8000-000000000303',
       { requestId: 'request-review-301' },
     )).rejects.toMatchObject({
-      response: { code: 'CANCELLATION_APPROVAL_BLOCKED_POLICY_TIMEZONE_UNCONFIGURED' },
+      response: { code: 'CANCELLATION_APPROVAL_BLOCKED_REFUND_WORKFLOW_NOT_READY' },
     });
   });
 });

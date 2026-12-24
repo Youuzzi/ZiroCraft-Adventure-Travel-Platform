@@ -244,6 +244,7 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 - H-14 atau lebih awal: refund 100% dari nominal yang telah dibayarkan.
 - H-13 sampai H-7: refund 50% dari nominal yang telah dibayarkan.
 - H-6 sampai hari keberangkatan (termasuk H-0): tidak ada refund; dana yang telah dibayarkan hangus.
+- **Timezone kebijakan refund V1:** `Asia/Jakarta` (`UTC+7`) berlaku untuk seluruh Departure. `days_before_departure` dihitung sebagai selisih hari kalender Jakarta antara tanggal `Departure.starts_at` dan timestamp saat permintaan pembatalan diterima NUN (`requestReceivedAt`), setelah keduanya dikonversi ke `Asia/Jakarta`; bukan selisih durasi 24 jam. Timestamp Departure dan request tetap disimpan sebagai waktu absolut. Snapshot kalkulasi wajib menyimpan `policy_timezone=Asia/Jakarta` beserta tanggal/jumlah hari hasil evaluasi.
 - Refund selalu dihitung berdasarkan jarak waktu antara tanggal pembatalan yang diterima NUN dan tanggal keberangkatan Departure yang dipilih, bukan berdasarkan tanggal peserta melakukan Booking. Dengan demikian peserta yang baru Booking pada H-3 tetap tunduk pada refund 0% jika membatalkan pada H-3.
 - Jika satu peserta dari Booking rombongan membatalkan atas permintaan peserta, kebijakan refund dihitung hanya untuk pembayaran yang dapat diatribusikan kepada peserta tersebut. Slot peserta yang membatalkan atas permintaan peserta tidak dikembalikan otomatis; keputusan penjualan kembali tetap pada NUN. Aturan pengembalian kapasitas akibat FORFEITED pada H-3 berbeda dan diatur pada §12.2.9.
 

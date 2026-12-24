@@ -180,7 +180,7 @@ export class BookingCancellationService {
       await tx.$executeRawUnsafe(
         'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
           'VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL \'24 hours\')',
-        scope, key, requestHash, requestId, JSON.stringify(response),
+        CREATE_SCOPE, key, requestHash, requestId, JSON.stringify(response),
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN',
@@ -232,7 +232,7 @@ export class BookingCancellationService {
     const decisionReason = body.decisionReason.trim();
     if (body.decision === 'APPROVED') {
       throw new UnprocessableEntityException({
-        code: 'CANCELLATION_APPROVAL_BLOCKED_POLICY_TIMEZONE_UNCONFIGURED',
+        code: 'CANCELLATION_APPROVAL_BLOCKED_REFUND_WORKFLOW_NOT_READY',
       });
     }
     const requestHash = this.hash({ bookingId, requestId, decision: body.decision, decisionReason });
