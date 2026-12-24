@@ -128,7 +128,7 @@ export class RefundCreationService {
           'AND (assignment.released_at IS NULL OR assignment.released_at > cancellation.requested_at)',
         bookingId, participantReference, body.bookingCancellationRequestId,
       );
-      if (!departurePreflight[0]) throw new NotFoundException({ code: 'REFUND_PARTICIPANT_OR_ACTIVE_DEPARTURE_NOT_FOUND' });
+      if (departurePreflight.length !== 1) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
       const lockedDeparture = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM departures WHERE id = $1::uuid FOR UPDATE',
         departurePreflight[0].departure_id,
@@ -179,8 +179,8 @@ export class RefundCreationService {
           'AND (assignment.released_at IS NULL OR assignment.released_at > cancellation.requested_at) FOR UPDATE OF assignment',
         bookingId, participant.id, cancellation.id,
       );
-      const assignment = assignments[0];
-      if (!assignment) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AT_CANCELLATION_TIME_MISSING' });
+      if (assignments.length !== 1) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
+      const assignment = assignments[0]!;
       if (assignment.departure_id !== departurePreflight[0].departure_id) {
         throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_CHANGED_RETRY' });
       }
