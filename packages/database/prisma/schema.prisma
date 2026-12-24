@@ -1052,7 +1052,7 @@ model CapacityAllocation {
   rel_booking_id Booking @relation("R_capacity_allocations_booking_id", fields: [booking_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_departure_id Departure @relation("R_capacity_allocations_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_capacity_allocation_participants_capacity_allocation_id CapacityAllocationParticipant[] @relation("R_capacity_allocation_participants_capacity_allocation_id")
-  @@unique([id, booking_id])
+  @@unique([id, booking_id], map: "capacity_allocations_id_booking_uq")
   @@unique([booking_id, allocation_sequence])
   @@map("capacity_allocations")
 }
@@ -1081,9 +1081,9 @@ model BookingRescheduleRequest {
   rel_booking_participant_departure_assignments_reschedule_request_id BookingParticipantDepartureAssignment[] @relation("R_booking_participant_departure_assignments_reschedule_request_id")
   rel_booking_reschedule_request_participants_request_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_request_id")
 
-  @@unique([id, booking_id])
-  @@index([booking_id, created_at])
-  @@index([target_departure_id, status])
+  @@unique([id, booking_id], map: "booking_reschedule_requests_id_booking_uq")
+  @@index([booking_id, created_at], map: "booking_reschedule_requests_booking_created_idx")
+  @@index([target_departure_id, status], map: "booking_reschedule_requests_target_status_idx")
   @@map("booking_reschedule_requests")
 }
 
@@ -1107,10 +1107,10 @@ model BookingParticipantDepartureAssignment {
   rel_booking_reschedule_request_participants_source_assignment_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_source_assignment_id")
   rel_booking_reschedule_request_participants_target_assignment_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_target_assignment_id")
 
-  @@unique([id, booking_participant_id, booking_id])
-  @@unique([booking_participant_id, assignment_sequence])
-  @@index([departure_id, status])
-  @@index([booking_id, booking_participant_id])
+  @@unique([id, booking_participant_id, booking_id], map: "booking_participant_departure_assignments_identity_uq")
+  @@unique([booking_participant_id, assignment_sequence], map: "booking_participant_departure_assignments_sequence_uq")
+  @@index([departure_id, status], map: "booking_participant_departure_assignments_departure_status_idx")
+  @@index([booking_id, booking_participant_id], map: "booking_participant_departure_assignments_booking_idx")
   @@map("booking_participant_departure_assignments")
 }
 
@@ -1133,9 +1133,9 @@ model BookingRescheduleRequestParticipant {
   rel_source_assignment_id BookingParticipantDepartureAssignment @relation("R_booking_reschedule_request_participants_source_assignment_id", fields: [source_assignment_id, booking_participant_id, booking_id], references: [id, booking_participant_id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   rel_target_assignment_id BookingParticipantDepartureAssignment? @relation("R_booking_reschedule_request_participants_target_assignment_id", fields: [target_assignment_id, booking_participant_id, booking_id], references: [id, booking_participant_id, booking_id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@unique([request_id, booking_participant_id])
-  @@index([request_id, status])
-  @@index([booking_participant_id, created_at])
+  @@unique([request_id, booking_participant_id], map: "booking_reschedule_request_participants_request_participant_uq")
+  @@index([request_id, status], map: "booking_reschedule_request_participants_status_idx")
+  @@index([booking_participant_id, created_at], map: "booking_reschedule_request_participants_participant_idx")
   @@map("booking_reschedule_request_participants")
 }
 
@@ -1153,8 +1153,8 @@ model CapacityAllocationParticipant {
   rel_booking_participant_id BookingParticipant @relation("R_capacity_allocation_participants_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   rel_assignment_id BookingParticipantDepartureAssignment @relation("R_capacity_allocation_participants_assignment_id", fields: [assignment_id, booking_participant_id, booking_id], references: [id, booking_participant_id, booking_id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@unique([capacity_allocation_id, booking_participant_id])
-  @@index([capacity_allocation_id, status])
+  @@unique([capacity_allocation_id, booking_participant_id], map: "capacity_allocation_participants_allocation_participant_uq")
+  @@index([capacity_allocation_id, status], map: "capacity_allocation_participants_allocation_status_idx")
   @@map("capacity_allocation_participants")
 }
 
