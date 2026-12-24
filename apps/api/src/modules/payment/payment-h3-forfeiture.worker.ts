@@ -79,7 +79,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'WHERE attempt.payment_stage = \'BALANCE\' AND attempt.status = ANY($1::varchar[]) ' +
         'AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() ' +
         'AND booking.status = \'CONFIRMED\' ORDER BY attempt.updated_at ASC, attempt.id ASC LIMIT $2::integer',
-      [...RECONCILABLE_ATTEMPT_STATUSES], 10,
+      [...RECONCILABLE_ATTEMPT_STATUSES], 5,
     );
 
     for (const attempt of due) {
@@ -107,7 +107,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           'WHERE evaluated.entity_type = \'PAYMENT_OBLIGATION\' AND evaluated.entity_id = obligation.id ' +
           'AND evaluated.action IN (\'PAYMENT_H3_FORFEITURE_COMPLETED\', \'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE\')) ' +
         'ORDER BY obligation.balance_due_at ASC, obligation.id ASC LIMIT $1::integer',
-      25,
+      10,
     );
 
     for (const candidate of due) {
@@ -168,7 +168,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
 
       const exceptions = await tx.$queryRawUnsafe<Array<{ payment_attempt_id: string; exception_code: string }>>(
         'SELECT payment_attempt_id::text AS payment_attempt_id, exception_code FROM payment_exceptions ' +
-          'WHERE payment_obligation_id = $1::uuid AND payment_stage = \'BALANCE\' AND status = \'OPEN\' FOR UPDATE',
+          'WHERE payment_obligation_id = $1::uuid AND payment_stage = \'BALANCE\' AND status IN (\'OPEN\', \'UNDER_REVIEW\') FOR UPDATE',
         obligation.id,
       );
       const knownLateAttemptIds = new Set(attempts.filter(attempt => attempt.status === 'LATE_SUCCESS').map(attempt => attempt.id));

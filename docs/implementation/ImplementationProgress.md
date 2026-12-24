@@ -1158,7 +1158,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.265 — Processor forfeiture peserta pada deadline H-3
 
-- Menambahkan PaymentH3ForfeitureWorker sebagai workload in-process pada PaymentModule, dengan batch terbatas (10 rekonsiliasi attempt dan 25 Booking per siklus), interval 60 detik, graceful pause/drain, dan integrasi RuntimeWorkloadCoordinator agar worker berhenti selama backup/restore.
+- Menambahkan PaymentH3ForfeitureWorker sebagai workload in-process pada PaymentModule, dengan batch terbatas (5 rekonsiliasi attempt dan 10 Booking per siklus), interval 60 detik, graceful pause/drain, dan integrasi RuntimeWorkloadCoordinator agar worker berhenti selama backup/restore.
 - Processor memakai balance_due_at yang sudah dibekukan pada PaymentObligation dan database clock_timestamp; scope hanya Booking CONFIRMED dengan payment plan DEPOSIT_AND_BALANCE. Ia menghitung ulang remaining share dari ledger per peserta di dalam transaksi dengan lock Departure → Booking → PaymentObligation → PaymentAttempt → BookingParticipant.
 - BALANCE attempts CREATING/PENDING/UNKNOWN direkonsiliasi melalui Get Status Midtrans sebelum forfeiture, tanpa menahan lock DB selama provider call. Provider outage/status tidak tersedia dan attempt EXCEPTION menunda forfeiture (fail-closed). LATE_SUCCESS yang sudah terbukti terjadi setelah H-3 tidak memulihkan peserta; unpaid share tetap FORFEITED dan PaymentException tetap tersedia untuk penyelesaian dana.
 - Hanya peserta ACTIVE dengan remainingAmount > 0 yang diubah menjadi FORFEITED. Paid-share dan gross PaymentObligation/PaymentTransaction tetap utuh; slot tidak dilepas atau dialihkan otomatis. Perubahan status, AuditEvent SYSTEM_WORKER, dan OutboxMessage domain dicatat dalam transaksi yang sama. Advisory transaction lock per PaymentObligation mencegah dua worker memproses candidate yang sama bersamaan.
@@ -1174,15 +1174,15 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.267 — Guard H-3 untuk exception BALANCE dan reschedule race
 
-- Processor kini memeriksa PaymentException BALANCE berstatus OPEN di dalam transaksi. Hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang boleh tetap terbuka ketika peserta diforfeit; reversal, collision, mismatch, atau exception belum terklasifikasi menunda proses.
+- Processor kini memeriksa PaymentException BALANCE berstatus OPEN/UNDER_REVIEW di dalam transaksi. Hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang boleh tetap terbuka ketika peserta diforfeit; reversal, collision, mismatch, atau exception belum terklasifikasi menunda proses.
 - Setelah lock Booking, processor memastikan Departure yang dikunci masih merupakan Departure aktif pada Booking; candidate yang berubah akibat reschedule dilepas untuk diproses ulang pada siklus berikutnya.
-- Ditambahkan regression test untuk open PaymentException non-late yang menunda forfeiture. D9/D10 diselaraskan. Test belum dijalankan.
+- Ditambahkan regression test untuk open/under-review PaymentException non-late yang menunda forfeiture. D9/D10 diselaraskan. Test belum dijalankan.
 
 ### 9.268 — Guard lifecycle Departure pada forfeiture H-3
 
 - Kandidat forfeiture kini dibatasi pada Departure berstatus PUBLISHED. Status Departure dibaca ulang setelah row lock; jika berubah menjadi non-published, processor berhenti tanpa mengubah peserta. Booking.departure_id juga harus tetap sama dengan candidate agar reschedule race tidak memproses Departure lama.
 - Ditambahkan regression test untuk Departure CANCELLED yang memastikan tidak ada perubahan peserta, AuditEvent, atau Outbox.
-- Batas rekonsiliasi provider per siklus ditetapkan 10 attempt (maksimum) agar graceful drain 120 detik saat backup/restore tidak dibebani batch serial terlalu besar; Booking batch tetap 25.
+- Batas rekonsiliasi provider per siklus ditetapkan 5 attempt (maksimum) agar graceful drain 120 detik saat backup/restore tidak dibebani batch serial terlalu besar; Booking batch menjadi 10.
 
 ### 9.269 — Sinkronisasi H-3 dengan pembatalan Departure oleh NUN
 
@@ -1193,3 +1193,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Review ulang cabang provider settlement memastikan amount dan currency harus cocok terlebih dahulu sebelum transaksi diklasifikasikan sebagai late balance receipt. Mismatch tetap menghasilkan PaymentException EXCEPTION untuk review; hanya nominal/currency valid yang dapat menjadi LATE_SUCCESS karena melewati balance_due_at.
 - Ini mencegah pembayaran dengan nominal/currency salah tersamarkan sebagai late receipt. Perubahan belum dijalankan pada test suite.
+
+### 9.271 — Cakupan status PaymentException dan batas batch worker
+
+- Guard H-3 kini menunda forfeiture untuk PaymentException BALANCE berstatus OPEN maupun UNDER_REVIEW; hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang dikecualikan.
+- Batch serial provider dibatasi 5 attempt dan 10 Booking per siklus agar worker lebih mudah drain dalam batas 120 detik pada backup/restore; siklus berikutnya melanjutkan backlog.
