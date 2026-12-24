@@ -1744,3 +1744,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Fix commit: `d7be0eb2ef3ca8ed1cd7054bf13adf01430218eb`.
 
 **Validation status:** CI #4749 had one failing step (lint); subsequent steps were skipped because the workflow is sequential, not separate independent failures. A new exact-head run must validate lint, builds, typecheck, and the complete Rush test suite. PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or database mutation.
+
+
+### 9.315 — CI #4751 API test-suite remediation
+- CI #4751 passed lint, API/database build, web build, Owner CMS browser E2E, Finance reconciliation importer, backup/restore, and typecheck; the only failed workflow step was `Test all Rush projects`.
+- Vitest reported five API test failures: the Booking HMAC fixture used a non-base64 key instead of a canonical 32-byte base64 key; the participant-scoped PaymentAllocation spec used `vi` without importing it; the PaymentAttempt admin-list expectation lagged behind the current exclusion of Midtrans sentinel provider statuses; and the capacity release PostgreSQL integration fixture created an allocation without the participant/assignment membership now required by the release invariant (the fifth failure is the second PaymentAllocation assertion sharing the missing `vi` import).
+- Updated only test fixtures/assertions: valid deterministic HMAC test key, explicit Vitest `vi` import, current SQL predicate expectation, and real BookingParticipant + active Departure assignment + capacity allocation membership for the release scenario, including teardown.
+- Finance importer’s changed-payload idempotency conflict is an expected negative test; its command step completed successfully and is not a CI failure.
+- Validation is pending the new exact-head CI run. PR #177 remains OPEN/DRAFT; `main` is untouched; no production data or migrations were changed.
