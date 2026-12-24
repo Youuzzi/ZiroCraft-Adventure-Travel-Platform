@@ -41,7 +41,7 @@ describe('PaymentAttemptService admin listing', () => {
     expect(defaultQuery).toContain("attempt.provider_status IS NOT NULL");
     expect(defaultQuery).toContain("MIDTRANS_STATUS_NOT_SELECTED");
     expect(defaultQuery).toContain("MIDTRANS_STATUS_NOT_FOUND");
-    expect(defaultQuery).toContain("attempt.status IN ('PENDING', 'FAILED', 'CANCELLED') AND (attempt.provider_status IS NOT NULL OR attempt.provider_transaction_reference IS NOT NULL)");
+    expect(defaultQuery).toContain("attempt.status IN ('PENDING', 'FAILED', 'CANCELLED') AND ((attempt.provider_status IS NOT NULL AND attempt.provider_status NOT IN ('MIDTRANS_STATUS_NOT_FOUND', 'MIDTRANS_STATUS_NOT_SELECTED')) OR attempt.provider_transaction_reference IS NOT NULL)");
     expect(defaultQuery).toContain("attempt.created_at <= clock_timestamp() - INTERVAL '30 seconds'");
     expect(defaultQuery).toContain("$1::text IS NOT NULL");
 
