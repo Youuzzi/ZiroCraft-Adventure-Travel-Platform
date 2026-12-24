@@ -1735,3 +1735,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Fix commit: `854f24f4964b2dbbca127e755be1fa7f7720e0a0`.
 
 **Validation status:** The root cause is confirmed from the #4747 typecheck log. A fresh exact-head CI run is required to verify typecheck and the full Rush test suite. PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or database mutation.
+
+
+### 9.314 — Fix lint on variadic PaymentAllocation query mock (2026-12-25)
+
+- CI #4749 (run ID 51659408845) ran on exact head `33b5ef8073a043b6c31e1601ba29108ff0e19714`. The migration/schema checks, all SQL behavior assertions, and preceding checks passed. The workflow stopped at `Lint all Rush projects` before build, typecheck, and test steps could run.
+- The sole lint error was `@typescript-eslint/no-unused-vars` for the variadic `_values` parameter introduced to give the mocked raw-query function the correct argument tuple type. The callback now names the rest parameter `values` and explicitly consumes it with `void values`; it remains a test-only typing adjustment.
+- Fix commit: `d7be0eb2ef3ca8ed1cd7054bf13adf01430218eb`.
+
+**Validation status:** CI #4749 had one failing step (lint); subsequent steps were skipped because the workflow is sequential, not separate independent failures. A new exact-head run must validate lint, builds, typecheck, and the complete Rush test suite. PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or database mutation.
