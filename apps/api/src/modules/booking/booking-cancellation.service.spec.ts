@@ -7,7 +7,7 @@ describe('BookingCancellationService', () => {
     const bookingId = '00000000-0000-4000-8000-000000000101';
     const participantId = '00000000-0000-4000-8000-000000000102';
     const participantReference = 'NUN-P-101';
-    const requestedAt = new Date('2026-12-25T08:00:00.000Z');
+    const requestedAt = new Date(Date.now() - 60_000);
     const queries: Array<{ sql: string; args: unknown[] }> = [];
     const tx = {
       $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
@@ -48,7 +48,7 @@ describe('BookingCancellationService', () => {
         scopeType: 'PARTICIPANT',
         participantReference,
         requestedByType: 'CUSTOMER',
-        requestReceivedAt: '2026-12-25T08:00:00.000Z',
+        requestReceivedAt: requestedAt.toISOString(),
         reasonCategory: 'PERSONAL',
         reason: 'Customer requested cancellation via official WhatsApp.',
       },
