@@ -37,6 +37,12 @@ export function calculateDaysBeforeDeparture(
   cancellationEffectiveAt: Date,
   policyTimeZone = 'Asia/Jakarta',
 ): number {
+  if (!Number.isFinite(departureAt.getTime()) || !Number.isFinite(cancellationEffectiveAt.getTime())) {
+    throw new Error('REFUND_TIMESTAMP_INVALID');
+  }
+  if (cancellationEffectiveAt.getTime() > departureAt.getTime()) {
+    throw new Error('REFUND_CANCELLATION_AFTER_DEPARTURE');
+  }
   const days = calendarDayInZone(departureAt, policyTimeZone)
     - calendarDayInZone(cancellationEffectiveAt, policyTimeZone);
   if (days < 0) throw new Error('REFUND_CANCELLATION_AFTER_DEPARTURE');
