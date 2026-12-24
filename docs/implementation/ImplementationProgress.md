@@ -1220,3 +1220,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Marker evaluasi H-3 kini mencatat `departureId` dan `balanceDueAtEpochMs`; query kandidat hanya mengecualikan marker untuk pasangan Departure/deadline yang sama. Reschedule ke Departure atau deadline baru tidak terblokir oleh marker H-3 lama.
 - Guard yang sama diterapkan di dalam transaksi setelah row lock, sehingga race reschedule tidak dapat memakai marker milik Departure lama.
+
+### 9.276 — Menyembunyikan penutupan lokal tanpa transaksi provider dari default Payments
+
+- Attempt BALANCE yang ditutup lokal sebagai CANCELLED karena Get Status 404 dan tidak pernah memiliki provider status/reference tetap tercatat untuk audit/retensi, tetapi tidak memenuhi default Admin Payments. CANCELLED hanya tampil default jika ada sinyal provider atau provider transaction reference; pencarian Booking tetap dapat membukanya.
+- Filter visibility default kini konsisten untuk PENDING/FAILED/CANCELLED Snap-only, provider-backed terminal status, UNKNOWN, dan stale CREATING.

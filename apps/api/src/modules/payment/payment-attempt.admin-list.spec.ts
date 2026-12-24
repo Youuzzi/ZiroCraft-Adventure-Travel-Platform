@@ -39,6 +39,7 @@ describe('PaymentAttemptService admin listing', () => {
     await createService(queryRaw).listAttempts({});
     const defaultQuery = String(queryRaw.mock.calls[0]?.[0] ?? '');
     expect(defaultQuery).toContain("attempt.provider_status IS NOT NULL");
+    expect(defaultQuery).toContain("attempt.status IN ('PENDING', 'FAILED', 'CANCELLED') AND (attempt.provider_status IS NOT NULL OR attempt.provider_transaction_reference IS NOT NULL)");
     expect(defaultQuery).toContain("attempt.created_at <= clock_timestamp() - INTERVAL '30 seconds'");
     expect(defaultQuery).toContain("$1::text IS NOT NULL");
 
