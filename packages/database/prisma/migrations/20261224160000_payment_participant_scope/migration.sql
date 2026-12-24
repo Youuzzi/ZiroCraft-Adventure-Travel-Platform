@@ -25,6 +25,7 @@ ALTER TABLE payment_attempts
 
 ALTER TABLE payment_attempts
   DROP CONSTRAINT IF EXISTS payment_attempt_stage_sequence_uq;
+DROP INDEX IF EXISTS payment_attempt_stage_sequence_uq;
 
 CREATE UNIQUE INDEX payment_attempts_aggregate_stage_sequence_uq
   ON payment_attempts(payment_obligation_id, payment_stage, attempt_number)
@@ -58,6 +59,8 @@ ALTER TABLE payment_transactions
 ALTER TABLE payment_transactions
   DROP CONSTRAINT IF EXISTS payment_transactions_payment_obligation_id_payment_stage_key,
   DROP CONSTRAINT IF EXISTS payment_transactions_obligation_stage_uq;
+DROP INDEX IF EXISTS payment_transactions_payment_obligation_id_payment_stage_key;
+DROP INDEX IF EXISTS payment_transactions_obligation_stage_uq;
 
 CREATE UNIQUE INDEX payment_transactions_aggregate_stage_uq
   ON payment_transactions(payment_obligation_id, payment_stage)
