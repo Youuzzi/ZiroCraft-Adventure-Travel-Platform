@@ -232,6 +232,14 @@ export class RefundCreationService {
         participant.id,
       );
       await tx.$queryRawUnsafe(
+        'SELECT batch.id FROM idempotency_records batch ' +
+          'JOIN payment_allocation_adjustments adjustment ON adjustment.adjustment_batch_id = batch.id ' +
+          'JOIN payment_transaction_participant_allocations allocation ON allocation.id = adjustment.allocation_id ' +
+          'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
+          'ORDER BY batch.id FOR UPDATE OF batch',
+        bookingId, participant.id,
+      );
+      await tx.$queryRawUnsafe(
         'SELECT adjustment.id FROM payment_allocation_adjustments adjustment ' +
           'JOIN payment_transaction_participant_allocations allocation ON allocation.id = adjustment.allocation_id ' +
           'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
