@@ -1037,21 +1037,19 @@ Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route Crew
 - **booking window remains authoritative:** kapasitas yang dikembalikan tidak mengubah status Departure, availability ON/OFF, booking_opens_at, atau booking_closes_at. Booking baru pada H-3 atau lebih dekat hanya dapat memilih FULL 100%.
 - **provider expiry vs H-3:** expiry instruksi BALANCE mengikuti expiry provider yang dikonfigurasi/terverifikasi; tidak ada TTL 15 menit yang diwariskan. H-3 adalah deadline pelunasan peserta dan tidak boleh diperlakukan sebagai provider transaction expiry.
 
-### 15.3 Penjadwalan ulang Booking
+### 15.3 Penjadwalan ulang peserta lintas Departure
 
-- Reschedule atas permintaan pelanggan memindahkan seluruh Booking dan semua peserta; pemindahan sebagian peserta tidak didukung V1.
-- Maksimal satu pemindahan Departure per Booking; permintaan pelanggan yang diterima setelah batas H-7 sebelum jadwal awal ditolak. RESCHEDULE dari pembatalan operator memakai resolution operator dan batas satu pemindahan yang sama.
-- Target harus kompatibel pada product/participation type/capacity unit, menyediakan Meeting Point yang sama, dan memiliki kapasitas.
-- Harga, snapshot, dan PaymentObligation tetap; tidak ada charge/refund selisih atau repricing.
-- Uji alokasi tujuan lebih dahulu; jika tujuan penuh atau gagal, transaksi rollback dan alokasi asal tetap ACTIVE.
-- Uji allocation_sequence 1 untuk alokasi awal dan 2 untuk satu pemindahan; pemindahan kedua ditolak dan tidak membuat sequence ketiga.
-- Uji replay idempotency, konflik key sama dengan payload berbeda, dua reschedule bersamaan, dan audit aktor/alasan/Departure asal-tujuan.
-- **authorization and command boundary:** hanya Admin dengan booking.reschedule.manage, fresh MFA step-up, reason, dan Idempotency-Key dapat mencatat permintaan pelanggan; pelanggan tidak memiliki endpoint mutasi reschedule langsung.
-- **customer policy:** CUSTOMER_REQUEST hanya diterima ketika Departure asal PUBLISHED dan permintaan diterima paling lambat H-7; target harus sesuai product/participation type dan Meeting Point compatibility serta memiliki kapasitas.
-- **whole Booking and terminal participants:** semua peserta dan Booking dipindahkan bersama; peserta CANCELLED/FORFEITED tetap terminal dan tidak masuk manifest tujuan; participant_count/capacity snapshot tidak dikurangi.
-- **commercial immutability:** harga, BookingPriceSnapshot, refund-policy snapshot, add-on snapshot, dan PaymentObligation tidak berubah; tidak ada biaya tambahan, repricing, atau refund selisih.
-- **shared one-time limit:** setelah satu reschedule customer atau operator digunakan, jalur lain tidak dapat melakukan pemindahan kedua; operator path harus berasal dari DepartureCancellationResolution yang sah.
-- **rollback and replay:** target penuh, stale source, atau forced failure tidak mengubah Booking/source allocation/counter; replay idempotent mengembalikan hasil pertama dan payload berbeda konflik.
+- **participant entitlement:** tiap participantReference maksimal satu reschedule; peserta yang tidak dipindahkan tetap memiliki hak; participant FORFEITED/CANCELLED atau assignment sequence 2 ditolak; hak peserta lain tidak ikut terpakai.
+- **request windows:** H-14 atau lebih awal sampai H-7 = NORMAL; H-6 sampai H-0 = SPECIAL; request setelah departure/di luar window ditolak. requestReceivedAt dari WhatsApp dan server recordedAt disimpan terpisah; klasifikasi dihitung backend terhadap assignment aktif asal per peserta.
+- **payment policy:** NORMAL tidak wajib melunasi saat pindah dan deadline remaining balance mengikuti H-3 Departure target. SPECIAL perlu approval Admin dan remainingAmount setiap peserta yang dipindah wajib lunas/terverifikasi sebelum execute walau target masih jauh. Hanya remainingAmount peserta target yang ditagih; peserta lain tidak dipaksa melunasi.
+- **target selection:** kedua jalur dapat memilih Departure mendatang mana pun, dekat/jauh, dengan Trip/format/package sama, published, availability ON, booking window open, Meeting Point compatible, dan capacity cukup.
+- **per-participant payment attempt:** FULL/DEPOSIT aggregate; BALANCE participantReference scoped membebankan tepat remainingAmount peserta dan alokasi transaksi hanya kepada peserta tersebut; aggregate BALANCE hanya mengambil total remainingAmount peserta ACTIVE. PaymentObligation tetap satu per Booking; attempt BALANCE non-terminal mengunci attempt lain pada obligation.
+- **partial group move:** peserta yang eligible pindah, peserta yang pernah reschedule/terminal/kurang bayar tetap pada Departure asal; satu Booking dapat mempunyai beberapa cohort aktif; tidak membuat child Booking.
+- **capacity GROUP/PARTICIPANT:** PARTICIPANT unit dilepas per membership; GROUP satu unit per cohort selama masih ada participant ACTIVE. Peserta terakhir yang keluar menyebabkan pelepasan satu unit GROUP. Capacity counter dan membership ledger atomik/idempoten.
+- **atomicity:** target reserve/join, source release, assignment history, request status, audit/outbox, dan idempotency satu transaksi; forced failure mengembalikan seluruh keadaan.
+- **payment concurrency:** aggregate BALANCE vs scoped BALANCE race, callback vs execute, callback vs H-3 forfeiture, late success, duplicate webhook, UNKNOWN attempt, and stale target all fail closed without double collection or accidental movement.
+- **migration:** backfill sequence-1 assignment and membership from existing Booking.departure_id/ACTIVE allocation; preflight mismatch stops migration without rewriting historical financial snapshots.
+- **security/frontend:** Admin sees per-participant entitlement/window/balance/deadline and per-participant block reasons; participant code is identifier only and Admin verifies registered WhatsApp; no public participant portal/mutation route.
 
 ### 15.4 Snapshot komersial Booking
 - **Open Trip source snapshot:** saat Open Trip checkout commit, Booking menyimpan product/package, harga efektif, currency, Meeting Point, itinerary, add-on, terms, dan refund-policy snapshot yang berasal dari pilihan/konfigurasi yang tervalidasi pada transaksi tersebut.
