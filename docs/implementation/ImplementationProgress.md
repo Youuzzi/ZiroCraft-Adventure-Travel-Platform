@@ -1263,3 +1263,16 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Preflight kode dan risiko lintas domain ditemukan; implementasi belum selesai.
 - Belum ada test/CI yang dijalankan pada perubahan ini. PR #177 tetap Draft; main tidak diubah.
 - Langkah berikut: tetapkan representasi ledger pelepasan kapasitas parsial yang append-only, implementasikan command Scheduling dan H-3 worker dalam transaksi yang sama, koreksi timestamp pembayaran, sajikan opsi FULL-only pada checkout berdasarkan waktu server, lalu sinkronkan D1/D3/D4/D5/D6/D7/D9/D10 dan tambah unit/PostgreSQL/browser acceptance tests.
+
+
+### 9.281 — Sinkronisasi kontrak Owner H-3 lintas dokumen (2026-12-24)
+- D1 ProductRequirements: menambahkan aturan refund berdasarkan departure date, cutoff DP H-3, dan pengembalian kapasitas forfeiture.
+- D2 BusinessRules: memperbarui §12.2.5, §12.2.7, dan §12.2.9 sebagai sumber keputusan bisnis.
+- D3 DomainModel: membedakan cancellation peserta dari forfeiture H-3 dan menetapkan partial release tanpa mengubah snapshot awal CapacityAllocation.
+- D5 APIContracts: menetapkan server-derived DP eligibility dan command Scheduling internal untuk pelepasan kapasitas.
+- D6 SystemArchitecture: menegaskan Scheduling sebagai pemilik capacity ledger/counter dan pelepasan melalui command port dalam transaksi H-3.
+- D7 FrontendSpecification: menetapkan UI hanya menampilkan DP sebelum cutoff dan FULL-only mulai H-3; jam perangkat bukan otoritas.
+- D9 RuntimeOperations: memperbarui kontrak H-3 worker untuk partial capacity return dan larangan membuka booking window otomatis.
+- D10 TestingAndRelease: mengganti acceptance lama yang melarang pelepasan kapasitas forfeiture dengan skenario unit PARTICIPANT/GROUP, idempotensi, dan booking-window invariants.
+- D4 DatabaseSchema belum diubah: rancangan fisik append-only capacity release ledger dan migration forward-only harus ditetapkan bersamaan dengan implementasi Scheduling, bukan didokumentasikan sebagai tabel yang belum ada.
+- Implementasi frontend/backend dan pengujian belum selesai. Current CI tidak boleh dianggap lulus berdasarkan CI lama. PR tetap Draft; main tidak diubah.
