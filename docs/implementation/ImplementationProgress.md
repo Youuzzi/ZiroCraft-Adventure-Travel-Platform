@@ -1654,3 +1654,16 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Confirmed from CI #4733 logs that migration deployment and all earlier SQL behavior assertions, including `typed_reconciliation_behavior.sql`, passed; the remaining failure was isolated to the concurrency fixture setup.
 - Fresh CI on the new head is required to verify the concurrency test and later build/typecheck/test stages.
 - No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
+
+
+### 9.306 — Align PaymentAttempt persistence assertion with participant-scoped sequence indexes (2026-12-25)
+
+- CI #4735 (run ID 51644016578) on head 4fde4e6c8cf2fb66cd6f99dae8b2dea2ebe4c074 passed Rush install, Prisma validate/generate, PostgreSQL 18.7 migration deployment, schema catalog assertions, reschedule/media preflights, and preceding SQL behavior checks through M3F/FinanceAdjustment.
+- CI failed at `payment_attempt_behavior.sql` because the assertion still expected the pre-scope `payment_attempt_stage_sequence_uq` constraint. Migration `20261224160000_payment_participant_scope` intentionally replaces that single constraint with two partial unique indexes: `payment_attempts_aggregate_stage_sequence_uq` for aggregate attempts and `payment_attempts_participant_stage_sequence_uq` for participant-scoped attempts.
+- Updated the behavior assertion to verify both index names, uniqueness, key columns, and NULL/non-NULL participant predicates. Production schema/migration semantics are unchanged.
+- Test correction commit: 4ad62b9965f46d59291b057b8481a691c4e93b94.
+
+**Validation status:**
+- CI #4735 exposed the stale assertion from the exact head; all listed preceding steps passed. The corrected assertion has not yet been executed by CI.
+- A fresh CI run on the new branch head is required; no passing status is claimed.
+- No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
