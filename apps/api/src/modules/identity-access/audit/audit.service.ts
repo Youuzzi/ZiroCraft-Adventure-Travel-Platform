@@ -7,8 +7,8 @@ type AuditExecutor = Pick<PrismaService, '$executeRaw'>;
 type AuditActor =
   | {
       actorType: 'HUMAN';
-      actorUserId: string;
-      actorReference?: null;
+      actorUserId: string | null;
+      actorReference?: string | null;
     }
   | {
       actorType: 'SYSTEM_WORKER' | 'PROVIDER' | 'BOOTSTRAP';
@@ -75,8 +75,7 @@ export class AuditService {
 
     const actorUserId =
       event.actorType === 'HUMAN' ? event.actorUserId : null;
-    const actorReference =
-      event.actorType === 'HUMAN' ? null : event.actorReference;
+    const actorReference = event.actorReference ?? null;
     if (
       actorReference !== null &&
       (actorReference.trim().length === 0 || actorReference.length > 160)
