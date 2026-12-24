@@ -1752,3 +1752,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Updated only test fixtures/assertions: valid deterministic HMAC test key, explicit Vitest `vi` import, current SQL predicate expectation, and real BookingParticipant + active Departure assignment + capacity allocation membership for the release scenario, including teardown.
 - Finance importer’s changed-payload idempotency conflict is an expected negative test; its command step completed successfully and is not a CI failure.
 - Validation is pending the new exact-head CI run. PR #177 remains OPEN/DRAFT; `main` is untouched; no production data or migrations were changed.
+
+
+### 9.316 — CI #4754 follow-up test corrections
+- CI #4754 passed lint, builds, browser E2E, importer, backup/restore, and typecheck; the only failing step remained `Test all Rush projects`, now with two failing API tests.
+- Booking access compatibility test compared two independently-created `Buffer` instances with Vitest `toBe` (reference identity). The implementation correctly returns equal HMAC bytes; the assertion now uses `toEqual` (value equality).
+- Capacity release integration fixture created an ACTIVE allocation for three participants but inserted only one active allocation membership. The participant-scope invariant correctly rejected that inconsistent fixture. The release idempotency test now reserves one participant, matching its single seeded participant/assignment membership, and asserts the released allocation has zero held capacity units.
+- These are test assertion/fixture corrections only. No production service logic, schema, migrations, or data were changed. Validation pending CI on the updated exact head.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched.
