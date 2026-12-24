@@ -184,37 +184,42 @@ export class PaymentAttemptService {
       );
       if (activeAttempts.length > 0) throw new ConflictException({ code: 'PAYMENT_ATTEMPT_ALREADY_ACTIVE' });
 
-      const transactions = await tx.$queryRawUnsafe<Array<{ payment_stage: string; amount: string }>>(
-        'SELECT payment_stage, amount::text AS amount FROM payment_transactions ' +
-          'WHERE payment_obligation_id = $1::uuid ORDER BY payment_stage FOR UPDATE',
+      const transactions = await tx.$queryRawUnsafe<Array<{ payment_stage: string; amount: string; booking_participant_id: string | null }>>(
+        'SELECT payment_stage, amount::text AS amount, booking_participant_id::text AS booking_participant_id ' +
+          'FROM payment_transactions WHERE payment_obligation_id = $1::uuid ORDER BY payment_stage, booking_participant_id FOR UPDATE',
         obligation.id,
       );
-      const paidStages = new Set(transactions.map(row => row.payment_stage));
+      const hasPaidStage = (stage: string) => transactions.some(row => row.payment_stage === stage);
+      const hasPaidParticipantBalance = participantScopeId !== null && transactions.some(row =>
+        row.payment_stage === 'BALANCE' && (row.booking_participant_id === participantScopeId || row.booking_participant_id === null));
       let amount: string;
 
       if (paymentStage === 'FULL') {
-        if (obligation.payment_plan !== 'FULL' || booking.status !== 'PENDING_PAYMENT' || paidStages.has('FULL')) {
+        if (obligation.payment_plan !== 'FULL' || booking.status !== 'PENDING_PAYMENT' || hasPaidStage('FULL')) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_STAGE_NOT_DUE' });
         }
         amount = obligation.amount_due;
       } else if (paymentStage === 'DEPOSIT') {
         if (obligation.payment_plan !== 'DEPOSIT_AND_BALANCE' || booking.status !== 'PENDING_PAYMENT'
-          || paidStages.has('DEPOSIT') || !obligation.deposit_amount) {
+          || hasPaidStage('DEPOSIT') || !obligation.deposit_amount) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_STAGE_NOT_DUE' });
         }
         amount = obligation.deposit_amount;
       } else {
         if (obligation.payment_plan !== 'DEPOSIT_AND_BALANCE' || booking.status !== 'CONFIRMED'
-          || !paidStages.has('DEPOSIT') || paidStages.has('BALANCE')) {
+          || !hasPaidStage('DEPOSIT') || hasPaidParticipantBalance) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_STAGE_NOT_DUE' });
         }
-        if (!obligation.balance_due_at) {
+        if (!participantBalanceDueAt) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_BALANCE_DEADLINE_UNCONFIGURED' });
         }
-        if (obligation.balance_due_at.getTime() <= Date.now()) {
+        if (participantBalanceDueAt.getTime() <= Date.now()) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_BALANCE_DEADLINE_PASSED' });
         }
-        amount = await this.allocation.calculateBalanceAmount(tx, booking.id);
+        const shares = await this.allocation.getRemainingActiveParticipantShares(tx, booking.id);
+        const participantShare = shares.find(share => share.participantId === participantScopeId);
+        if (!participantShare) throw new UnprocessableEntityException({ code: 'PAYMENT_PARTICIPANT_NOT_ELIGIBLE' });
+        amount = minorUnitsToMoney(participantShare.amountMinor);
       }
 
       if (moneyToMinorUnits(amount) <= 0n) {
