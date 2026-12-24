@@ -20,10 +20,11 @@ import {
 import {
   allocateRefundSourcesFifo,
   type RefundSourceCandidate,
+  type RefundSourceAllocation,
 } from '../refund/refund-source-allocation.js';
 import type { CreateParticipantRefundDto } from './refund-creation.dto.js';
 
-type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
+type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type IdempotencyRow = {
   request_hash: string;
   response_snapshot: Record<string, unknown> | null;
@@ -249,7 +250,7 @@ export class RefundCreationService {
       } catch {
         throw new UnprocessableEntityException({ code: 'REFUND_CANCELLATION_TIME_INVALID' });
       }
-      let rule;
+      let rule: RefundPolicyRuleInput;
       try { rule = selectRefundPolicyRule(daysBeforeDeparture, policyRules); }
       catch { throw new UnprocessableEntityException({ code: 'REFUND_POLICY_RULE_NOT_UNIQUE' }); }
       const eligibleAmount = calculateEligibleRefundAmount(paidShareAmount, rule.refundPercentage);
@@ -257,7 +258,7 @@ export class RefundCreationService {
         throw new UnprocessableEntityException({ code: 'REFUND_NOT_ELIGIBLE' });
       }
 
-      let allocations;
+      let allocations: RefundSourceAllocation[];
       try { allocations = allocateRefundSourcesFifo(eligibleAmount, candidates); }
       catch (error) {
         if (error instanceof Error && error.message === 'REFUND_SOURCE_BALANCE_INSUFFICIENT') {
