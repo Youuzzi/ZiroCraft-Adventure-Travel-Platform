@@ -102,4 +102,76 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     expect(exceptionInsert?.args[10]).toBe('BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE');
     expect(queries.some(query => query.sql.includes('INSERT INTO payment_transactions'))).toBe(false);
   });
+
+  it('closes a BALANCE attempt locally only when H-3 passed and no provider transaction exists', async () => {
+    const attemptId = '00000000-0000-4000-8000-000000000011';
+    const obligationId = '00000000-0000-4000-8000-000000000012';
+    const bookingId = '00000000-0000-4000-8000-000000000013';
+    const departureId = '00000000-0000-4000-8000-000000000014';
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string) => {
+        if (sql.includes('FROM departures WHERE id = $1::uuid FOR UPDATE')) return [{ id: departureId, status: 'PUBLISHED' }];
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) return [{ id: bookingId, status: 'CONFIRMED', departure_id: departureId }];
+        if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) return [{ id: obligationId, is_due: true }];
+        if (sql.includes('FROM payment_attempts WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: attemptId, payment_stage: 'BALANCE', status: 'PENDING', provider_status: null, provider_transaction_reference: null }];
+        }
+        if (sql.includes('UPDATE payment_attempts SET status = \'CANCELLED\'')) return [{ id: attemptId }];
+        return [];
+      }),
+    };
+    const prisma = {
+      $queryRawUnsafe: vi.fn().mockResolvedValue([{
+        payment_obligation_id: obligationId, booking_id: bookingId, departure_id: departureId,
+      }]),
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-1' }) };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      {} as MidtransService,
+      {} as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      audit as unknown as AuditService,
+      outbox as unknown as OutboxService,
+      {} as CapacityAllocationService,
+    );
+
+    await expect(paymentService.closeUninitiatedBalanceAttemptAtDeadline(attemptId, 'request-h3-close')).resolves.toBe(true);
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE payment_attempts SET status = 'CANCELLED'"),
+      attemptId,
+      'PENDING',
+    );
+    expect(outbox.enqueue).toHaveBeenCalledWith(tx, expect.objectContaining({
+      eventType: 'PAYMENT_ATTEMPT_CLOSED_BY_BUSINESS_DEADLINE',
+      aggregateType: 'PAYMENT_ATTEMPT',
+      aggregateId: attemptId,
+    }));
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'PAYMENT_ATTEMPT_CLOSED_AT_BALANCE_DEADLINE',
+      entityId: attemptId,
+      actorType: 'SYSTEM_WORKER',
+    }));
+  });
+
+  it('does not close a BALANCE attempt when provider status or transaction reference already exists', async () => {
+    const prisma = { $queryRawUnsafe: vi.fn().mockResolvedValue([]) };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      {} as MidtransService,
+      {} as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      {} as AuditService,
+      {} as OutboxService,
+      {} as CapacityAllocationService,
+    );
+    await expect(paymentService.closeUninitiatedBalanceAttemptAtDeadline(
+      '00000000-0000-4000-8000-000000000015',
+      'request-h3-guard',
+    )).resolves.toBe(false);
+    expect(prisma.$queryRawUnsafe).toHaveBeenCalledTimes(1);
+  });
+
 });
