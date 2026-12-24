@@ -1336,6 +1336,8 @@ model BookingParticipant {
   rel_booking_reschedule_request_participants_participant_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_participant_id")
   rel_capacity_allocation_participants_participant_id CapacityAllocationParticipant[] @relation("R_capacity_allocation_participants_participant_id")
   rel_payment_transaction_participant_allocations_booking_participant_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_booking_participant_id")
+  rel_payment_attempts_booking_participant_id PaymentAttempt[] @relation("R_payment_attempts_booking_participant_id")
+  rel_payment_transactions_booking_participant_id PaymentTransaction[] @relation("R_payment_transactions_booking_participant_id")
   rel_refunds_booking_participant_id Refund[] @relation("R_refunds_booking_participant_id")
   rel_refund_policy_calculation_snapshots_booking_participant_id RefundPolicyCalculationSnapshot[] @relation("R_refund_policy_calculation_snapshots_booking_participant_id")
   rel_payment_allocation_adjustments_booking_participant_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_booking_participant_id")
@@ -1531,6 +1533,7 @@ model PaymentObligation {
   rel_payment_transactions_payment_obligation_id PaymentTransaction[] @relation("R_payment_transactions_payment_obligation_id")
   rel_payment_attempts_payment_obligation_id PaymentAttempt[] @relation("R_payment_attempts_payment_obligation_id")
   rel_refunds_payment_obligation_id Refund[] @relation("R_refunds_payment_obligation_id")
+  @@unique([id, booking_id])
   @@unique([id, booking_id, currency])
   @@unique([booking_id])
   @@unique([obligation_code])
@@ -1542,6 +1545,8 @@ model PaymentObligation {
 model PaymentAttempt {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   payment_obligation_id String @db.Uuid
+  booking_id String @db.Uuid
+  booking_participant_id String? @db.Uuid
   payment_stage String @db.VarChar(16)
   attempt_number Int
   provider String @db.VarChar(24)
@@ -1557,14 +1562,15 @@ model PaymentAttempt {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  rel_payment_obligation_id PaymentObligation @relation("R_payment_attempts_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_obligation_id PaymentObligation @relation("R_payment_attempts_payment_obligation_id", fields: [payment_obligation_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant? @relation("R_payment_attempts_booking_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_transaction PaymentTransaction? @relation("R_payment_transactions_payment_attempt_id")
   rel_payment_exceptions_payment_attempt_id PaymentException[] @relation("R_payment_exceptions_payment_attempt_id")
 
   @@unique([provider_order_reference])
-  @@unique([payment_obligation_id, payment_stage, attempt_number])
   @@unique([id, payment_obligation_id, currency])
   @@index([payment_obligation_id, payment_stage, status])
+  @@index([booking_id, booking_participant_id, payment_stage, status])
   @@map("payment_attempts")
 }
 
@@ -1624,6 +1630,8 @@ model PaymentTransaction {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   transaction_reference String @db.VarChar(40)
   payment_obligation_id String @db.Uuid
+  booking_id String @db.Uuid
+  booking_participant_id String? @db.Uuid
   payment_attempt_id String? @unique @db.Uuid
   payment_submission_id String? @db.Uuid
   payment_stage String @db.VarChar(16)
@@ -1634,7 +1642,8 @@ model PaymentTransaction {
   recorded_by_user_id String? @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
-  rel_payment_obligation_id PaymentObligation @relation("R_payment_transactions_payment_obligation_id", fields: [payment_obligation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_payment_obligation_id PaymentObligation @relation("R_payment_transactions_payment_obligation_id", fields: [payment_obligation_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant? @relation("R_payment_transactions_booking_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_attempt PaymentAttempt? @relation("R_payment_transactions_payment_attempt_id", fields: [payment_attempt_id, payment_obligation_id, currency], references: [id, payment_obligation_id, currency], onDelete: Restrict, onUpdate: Restrict)
   rel_payment_submission_id PaymentSubmission? @relation("R_payment_transactions_payment_submission_id", fields: [payment_submission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_recorded_by_user_id User? @relation("R_payment_transactions_recorded_by_user_id", fields: [recorded_by_user_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
@@ -1644,7 +1653,6 @@ model PaymentTransaction {
   rel_refund_payment_transaction_sources_payment_transaction_id RefundPaymentTransactionSource[] @relation("R_refund_payment_transaction_sources_payment_transaction_id")
   rel_payment_allocation_adjustments_payment_transaction_id PaymentAllocationAdjustment[] @relation("R_payment_allocation_adjustments_payment_transaction_id")
   rel_reconciliation_records_payment_transaction_id ReconciliationRecord[] @relation("R_reconciliation_records_payment_transaction_id")
-  @@unique([payment_obligation_id, payment_stage])
   @@unique([payment_attempt_id, payment_obligation_id, currency], map: "payment_transactions_attempt_scope_uq")
   @@unique([id, payment_obligation_id, currency])
   @@unique([id, currency])
