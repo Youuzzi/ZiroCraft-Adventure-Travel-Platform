@@ -131,6 +131,12 @@ describe('BookingCancellationService', () => {
       status: 'REJECTED',
       decision: 'REJECTED',
       reviewedAt: reviewedAt.toISOString(),
+      policyEvaluationSnapshot: {
+        version: 1,
+        state: 'REJECTED',
+        decision: 'REJECTED',
+        policy: 'NOT_EVALUATED_FOR_REJECTION',
+      },
     });
     expect(queries.some(sql => sql.includes("SET status = 'REJECTED'"))).toBe(true);
     expect(queries.some(sql => sql.includes('UPDATE bookings'))).toBe(false);
