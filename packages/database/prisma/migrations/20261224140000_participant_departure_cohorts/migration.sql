@@ -266,6 +266,130 @@ JOIN booking_participant_departure_assignments assignment
  AND assignment.departure_id = a.departure_id
  AND assignment.assignment_sequence = 1;
 
+-- A released allocation no longer holds any capacity; participant_count remains the historical snapshot.
+UPDATE capacity_allocations SET capacity_units = 0
+WHERE status = 'RELEASED' AND capacity_units <> 0;
+
+ALTER TABLE capacity_allocations
+  ADD CONSTRAINT capacity_allocations_capacity_units_nonnegative_ck CHECK (capacity_units >= 0),
+  ADD CONSTRAINT capacity_allocations_status_capacity_units_ck
+    CHECK ((status <> 'ACTIVE' OR capacity_units > 0) AND (status <> 'RELEASED' OR capacity_units = 0));
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM capacity_allocations allocation
+    JOIN departures departure ON departure.id = allocation.departure_id
+    WHERE allocation.status = 'ACTIVE'
+      AND (
+        NOT EXISTS (SELECT 1 FROM capacity_allocation_participants member
+          WHERE member.capacity_allocation_id = allocation.id AND member.status = 'ACTIVE')
+        OR (departure.capacity_unit = 'PARTICIPANT' AND allocation.capacity_units <> (
+          SELECT count(*) FROM capacity_allocation_participants member
+          WHERE member.capacity_allocation_id = allocation.id AND member.status = 'ACTIVE'
+        ))
+        OR (departure.capacity_unit = 'GROUP' AND allocation.capacity_units <> 1)
+      )
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: active allocation units do not reconcile to active membership';
+  END IF;
+END;
+$;
+
+CREATE FUNCTION validate_capacity_allocation_participant_assignment() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+  allocation_booking_id UUID;
+  allocation_departure_id UUID;
+  assignment_booking_id UUID;
+  assignment_participant_id UUID;
+  assignment_departure_id UUID;
+  assignment_status VARCHAR(24);
+  allocation_status VARCHAR(24);
+BEGIN
+  SELECT booking_id, departure_id, status
+    INTO allocation_booking_id, allocation_departure_id, allocation_status
+  FROM capacity_allocations WHERE id = NEW.capacity_allocation_id;
+  SELECT booking_id, booking_participant_id, departure_id, status
+    INTO assignment_booking_id, assignment_participant_id, assignment_departure_id, assignment_status
+  FROM booking_participant_departure_assignments WHERE id = NEW.assignment_id;
+
+  IF allocation_booking_id IS NULL OR assignment_booking_id IS NULL
+    OR NEW.booking_id <> allocation_booking_id
+    OR NEW.booking_id <> assignment_booking_id
+    OR NEW.booking_participant_id <> assignment_participant_id
+    OR allocation_departure_id <> assignment_departure_id THEN
+    RAISE EXCEPTION 'capacity membership must match its Booking, participant, assignment, and Departure';
+  END IF;
+  IF NEW.status = 'ACTIVE' AND (allocation_status <> 'ACTIVE' OR assignment_status <> 'ACTIVE') THEN
+    RAISE EXCEPTION 'active capacity membership requires active allocation and assignment';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER capacity_allocation_participants_assignment_guard
+  BEFORE INSERT OR UPDATE ON capacity_allocation_participants
+  FOR EACH ROW EXECUTE FUNCTION validate_capacity_allocation_participant_assignment();
+
+CREATE FUNCTION protect_participant_departure_assignment_identity() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'participant Departure assignment history is append-only';
+  END IF;
+  IF NEW.id <> OLD.id OR NEW.booking_id <> OLD.booking_id
+    OR NEW.booking_participant_id <> OLD.booking_participant_id
+    OR NEW.departure_id <> OLD.departure_id
+    OR NEW.assignment_sequence <> OLD.assignment_sequence
+    OR NEW.balance_due_at IS DISTINCT FROM OLD.balance_due_at
+    OR NEW.reschedule_request_id IS DISTINCT FROM OLD.reschedule_request_id
+    OR NEW.assigned_at <> OLD.assigned_at THEN
+    RAISE EXCEPTION 'participant Departure assignment identity is immutable';
+  END IF;
+  IF OLD.status = 'RELEASED' AND NEW.status <> 'RELEASED' THEN
+    RAISE EXCEPTION 'released participant Departure assignment cannot be reactivated';
+  END IF;
+  IF OLD.status = 'ACTIVE' AND NEW.status = 'RELEASED' AND NEW.released_at IS NULL THEN
+    RAISE EXCEPTION 'released participant Departure assignment requires released_at';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER booking_participant_departure_assignments_identity_guard
+  BEFORE UPDATE OR DELETE ON booking_participant_departure_assignments
+  FOR EACH ROW EXECUTE FUNCTION protect_participant_departure_assignment_identity();
+
+CREATE FUNCTION protect_capacity_allocation_participant_identity() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'capacity allocation participant history is append-only';
+  END IF;
+  IF NEW.id <> OLD.id OR NEW.capacity_allocation_id <> OLD.capacity_allocation_id
+    OR NEW.booking_id <> OLD.booking_id OR NEW.booking_participant_id <> OLD.booking_participant_id
+    OR NEW.assignment_id <> OLD.assignment_id OR NEW.allocated_at <> OLD.allocated_at THEN
+    RAISE EXCEPTION 'capacity allocation participant identity is immutable';
+  END IF;
+  IF OLD.status = 'RELEASED' AND NEW.status <> 'RELEASED' THEN
+    RAISE EXCEPTION 'released capacity membership cannot be reactivated';
+  END IF;
+  IF OLD.status = 'ACTIVE' AND NEW.status = 'RELEASED' AND NEW.released_at IS NULL THEN
+    RAISE EXCEPTION 'released capacity membership requires released_at';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER capacity_allocation_participants_identity_guard
+  BEFORE UPDATE OR DELETE ON capacity_allocation_participants
+  FOR EACH ROW EXECUTE FUNCTION protect_capacity_allocation_participant_identity();
+
+
 COMMENT ON TABLE booking_participant_departure_assignments IS
   'Canonical current Departure per participant; bookings.departure_id remains immutable checkout/original Departure.';
 COMMENT ON TABLE capacity_allocation_participants IS
