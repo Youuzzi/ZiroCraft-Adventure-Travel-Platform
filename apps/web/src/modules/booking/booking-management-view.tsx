@@ -262,7 +262,7 @@ export function BookingManagementView() {
                   <p className="text-sm font-semibold text-slate-800">Peserta yang diminta</p>
                   {rescheduleEligibility.participants.map(participant => (
                     <label key={participant.participantReference} className="flex cursor-pointer items-start gap-3 rounded-md border border-slate-200 p-3">
-                      <input type="checkbox" checked={selectedParticipantReferences.includes(participant.participantReference)} onChange={() => toggleParticipant(participant.participantReference)} className="mt-1" />
+                      <input type="checkbox" checked={selectedParticipantReferences.includes(participant.participantReference)} onChange={() => toggleParticipant(participant.participantReference)} disabled={!participant.eligible} className="mt-1" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-slate-900">{participant.participantReference} · {participant.currentDeparture ?? 'Assignment tidak tersedia'}</span>
                         <span className="mt-1 block text-xs text-slate-500">Sisa {money(participant.remainingAmount)} · {participant.requestWindow === 'ADMIN_EXCEPTION' ? 'Perlu persetujuan pengecualian Admin' : participant.requestWindow === 'NORMAL' ? 'Jalur normal H-7' : 'Tidak eligible'}</span>
@@ -308,7 +308,8 @@ export function BookingManagementView() {
                   <ul className="space-y-1 text-xs text-slate-600">
                     {rescheduleResult.participants.map((participant, index) => <li key={participant.participantReference + index}>{participant.participantReference}: {participant.status}{participant.reason ? ' · ' + participant.reason : ''}</li>)}
                   </ul>
-                  {['READY', 'AWAITING_PAYMENT', 'PARTIALLY_EXECUTED'].includes(rescheduleResult.status) ? (
+                  {['READY', 'AWAITING_PAYMENT', 'PARTIALLY_EXECUTED'].includes(rescheduleResult.status)
+                    && rescheduleResult.participants.some(participant => ['ELIGIBLE', 'AWAITING_PAYMENT'].includes(participant.status)) ? (
                     <button type="button" onClick={() => void executeRescheduleRequest()} disabled={rescheduleBusy} className="rounded-md border border-emerald-700 px-4 py-2 text-sm font-medium text-emerald-800 disabled:opacity-50">
                       {rescheduleBusy ? 'Memproses…' : rescheduleResult.status === 'AWAITING_PAYMENT' ? 'Periksa pembayaran & lanjutkan eksekusi' : 'Eksekusi reschedule peserta eligible'}
                     </button>
