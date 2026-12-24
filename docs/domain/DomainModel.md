@@ -382,10 +382,10 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan Aturan Bisnis §12.2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
 - Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
-- Status dihitung dari total PaymentTransaction yang diakui terhadap satu PaymentObligation agregat per Booking; tidak ada status pembayaran per peserta.
+- Status PaymentObligation tetap agregat terhadap gross amount_due. Status/remainingAmount peserta diturunkan dari PaymentTransactionParticipantAllocation dan adjustment; participant-scoped BALANCE tidak membuat PaymentObligation terpisah.
 - UNPAID → PARTIALLY_PAID setelah pembayaran DEPOSIT agregat diakui.
 - UNPAID → PAID setelah pembayaran FULL diakui.
-- PARTIALLY_PAID → PAID setelah pembayaran BALANCE untuk seluruh sisa kewajiban diakui.
+- PARTIALLY_PAID → PAID setelah seluruh gross amount_due terbayar melalui satu atau beberapa transaksi BALANCE aggregate/scoped yang diakui; status aggregate tidak menggantikan paid/remaining share peserta.
 - PAID terminal.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
 - Status harus direkonsiliasi dari PaymentTransaction dalam transaksi yang sama.
@@ -393,7 +393,7 @@ Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 
 #### 2.3.1 PaymentAttempt
 
-PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu tahap pembayaran. Attempt mempunyai referensi pesanan unik dari penyedia pembayaran, nominal/currency yang dihitung backend, status penyedia pembayaran, dan masa kedaluwarsa dari penyedia pembayaran bila tersedia. Attempt dapat berulang setelah attempt sebelumnya terminal atau statusnya direkonsiliasi; upaya berstatus PENDING/UNKNOWN tidak boleh diduplikasi. PaymentAttempt bukan fakta dana diterima dan tidak menggantikan PaymentTransaction.
+PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu tahap pembayaran. FULL/DEPOSIT tetap aggregate; BALANCE dapat ditujukan ke satu participant atau aggregate. Semua BALANCE attempt pada obligation diserialisasi oleh lock PaymentObligation; attempt PENDING/UNKNOWN/CREATING menahan attempt BALANCE lainnya sampai terminal/reconciled. Attempt mempunyai provider order reference unik, amount/currency backend-calculated, provider status/expiry, dan bukan fakta dana diterima.
 
 #### 2.4 PaymentInstruction
 Allowlist: ACTIVE, SUPERSEDED, REVOKED.
@@ -442,7 +442,7 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - PUBLISHED → CANCELLED sebelum trip dimulai; PUBLISHED → ABORTED jika operasi yang sudah dimulai dihentikan sebelum selesai; PUBLISHED → COMPLETED setelah TripExecution selesai.
 - CANCELLED, ABORTED, COMPLETED terminal.
 - FULL/kapasitas habis dan jendela pemesanan terbuka/tertutup diturunkan dari capacity dan timestamp, bukan status.
-- Allocation ACTIVE harus menunjuk Departure yang sama dengan `Booking.departure_id`; allocation RELEASED boleh mempertahankan Departure historis setelah reschedule.
+- BookingParticipantDepartureAssignment ACTIVE menjadi sumber Departure peserta; CapacityAllocation ACTIVE menunjuk cohort Booking+Departure melalui membership peserta. bookings.departure_id tetap Departure asal checkout dan bukan current Departure setelah split.
 - IN_PROGRESS dimiliki TripExecution, bukan Departure.
 - Legacy/deferred only: PrivateTripOffer acceptance historically membuat Departure dari snapshot Offer. Private Trip katalog V1 memakai Departure dan PricePackage standar; tidak ada Offer conversion.
 
@@ -450,8 +450,8 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 Allowlist: ACTIVE, RELEASED.
 - Alokasi baru dibuat sebagai ACTIVE melalui Scheduling dalam transaksi atomik dengan Booking yang memilikinya. PrivateTripOffer conversion bukan writer V1.
 - ACTIVE → RELEASED hanya melalui operasi Scheduling yang sah dan idempoten, misalnya cancellation atau reschedule; perubahan status dan penghitung capacity berada dalam transaksi yang sama. Forfeiture H-3 dapat melepas sebagian unit melalui ledger pelepasan append-only; allocation tetap ACTIVE selama masih menahan kapasitas peserta ACTIVE dan menjadi RELEASED setelah seluruh unit awal dilepas.
-- Maksimal satu allocation ACTIVE per Booking. `allocation_sequence` bernilai 1 untuk alokasi awal dan 2 untuk satu kali reschedule; tidak ada sequence ketiga.
-- Allocation ACTIVE wajib menunjuk Departure yang sama dengan `Booking.departure_id`; RELEASED boleh mempertahankan Departure historis setelah reschedule. `capacity_units` dan `participant_count` adalah snapshot awal yang tidak ditulis ulang; pelepasan parsial dicatat terpisah pada ledger release.
+- Satu allocation ACTIVE diperbolehkan per pasangan Booking+Departure cohort; satu Booking dapat memiliki beberapa allocation ACTIVE pada Departure berbeda. allocation_sequence dan membership ledger menegakkan riwayat cohort, bukan batas reschedule peserta.
+- CapacityAllocation ACTIVE harus memiliki minimal satu membership peserta ACTIVE yang assignment Departure-nya sama; RELEASED dapat mempertahankan histori cohort. capacity_units/participant_count snapshot awal tidak ditulis ulang; release membership dicatat terpisah.
 - Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest/Offer bukan alur V1; Private Trip katalog publik memakai allocation normal pada Booking standar.
 
 #### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
@@ -476,7 +476,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 
 ##### 2.13.1 BookingReschedule
 
-Booking tidak memperoleh status baru saat reschedule. Jika diizinkan oleh kebijakan Aturan Bisnis, penjadwalan ulang merupakan operasi satu kali yang memindahkan seluruh Booking beserta semua peserta ke Departure kompatibel yang tersedia; tidak ada pemindahan sebagian peserta pada V1. Permintaan pelanggan dicatat dan dijalankan Admin melalui endpoint reschedule; batas waktu, eligibility, harga, dan biaya mengikuti Aturan Bisnis. Pilihan RESCHEDULE pada operator Departure cancellation menggunakan resolution operator tersendiri dan tunduk pada batas satu pemindahan yang sama. Operasi mempertahankan snapshot komersial, PaymentObligation, dan status Booking. Riwayat dibuktikan melalui CapacityAllocation sequence 1 (alokasi awal) dan sequence 2 (satu pemindahan), AuditEvent, serta Outbox event `booking.rescheduled.v1`. Tidak boleh ada sequence ketiga.
+Booking tidak memperoleh status baru saat reschedule. Reschedule adalah operasi satu kali per BookingParticipant, bukan per Booking, yang memindahkan peserta terpilih ke Departure kompatibel. Satu Booking dapat memiliki beberapa cohort Departure aktif. Permintaan dicatat Admin melalui endpoint; jendela normal/khusus, pembayaran, eligibility, target, dan biaya mengikuti Aturan Bisnis. Jalur operator Departure cancellation hanya memindahkan peserta yang berada pada Departure yang dibatalkan dan memenuhi eligibility; hak satu kali tetap per peserta. Operasi mempertahankan snapshot komersial, PaymentObligation agregat, dan status Booking. Riwayat dibuktikan oleh BookingParticipantDepartureAssignment sequence 1/2, CapacityAllocationParticipant membership, AuditEvent, dan Outbox `booking.rescheduled.v1`; tidak ada sequence 3 per peserta.
 
 #### 2.14 Refund
 Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
@@ -701,7 +701,7 @@ Prinsip wajib:
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
-10. Payment plan, DP ratio, deadline pelunasan, refund schedule, forfeiture, dan reschedule adalah keputusan bisnis yang hanya dimiliki [Aturan Bisnis](../business/BusinessRules.md) — [Aturan Bisnis](../business/BusinessRules.md). Dokumen transaksi ini menetapkan cara mengorkestrasi kewajiban agregat, alokasi nominal per peserta, locking, idempotency, dan transisi atomik tanpa membuat ulang nilai policy.
+10. Payment plan, DP ratio, deadline pelunasan, refund schedule, forfeiture, dan reschedule adalah keputusan bisnis yang hanya dimiliki [Aturan Bisnis](../business/BusinessRules.md). Dokumen transaksi ini menetapkan orkestrasi PaymentObligation agregat, alokasi peserta, BALANCE aggregate/scoped, locking, idempotency, dan transisi atomik tanpa membuat ulang nilai policy.
 
 ### Identifier dan pencarian lintas transaksi
 
