@@ -6,7 +6,6 @@ describe('BookingCancellationService', () => {
   it('records a participant-scoped customer request without changing Booking or participant lifecycle', async () => {
     const bookingId = '00000000-0000-4000-8000-000000000101';
     const participantId = '00000000-0000-4000-8000-000000000102';
-    const requestId = '00000000-0000-4000-8000-000000000103';
     const participantReference = 'NUN-P-101';
     const requestedAt = new Date('2026-12-25T08:00:00.000Z');
     const queries: Array<{ sql: string; args: unknown[] }> = [];
