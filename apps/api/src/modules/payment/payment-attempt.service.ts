@@ -643,8 +643,8 @@ export class PaymentAttemptService {
         context.booking_id,
       );
       const booking = bookings[0];
-      const obligations = await tx.$queryRawUnsafe<Array<{ id: string; amount_due: string; status: string }>>(
-        'SELECT id::text AS id, amount_due::text AS amount_due, status FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
+      const obligations = await tx.$queryRawUnsafe<Array<{ id: string; amount_due: string; status: string; balance_due_at: Date | null }>>(
+        'SELECT id::text AS id, amount_due::text AS amount_due, status, balance_due_at FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
         context.payment_obligation_id,
       );
       const obligation = obligations[0];
@@ -701,6 +701,17 @@ export class PaymentAttemptService {
             exceptionCode: 'DUPLICATE_PROVIDER_TRANSACTION_REFERENCE',
           });
           nextStatus = 'EXCEPTION';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if (attempt.payment_stage === 'BALANCE'
+          && (!obligation.balance_due_at || providerReceivedAt.getTime() > obligation.balance_due_at.getTime())) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount,
+            exceptionCode: obligation.balance_due_at
+              ? 'BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE'
+              : 'PAYMENT_BALANCE_DEADLINE_UNCONFIGURED',
+          });
+          nextStatus = 'LATE_SUCCESS';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if (verifiedProviderExpiry && providerTransactionAt.getTime() > verifiedProviderExpiry.getTime()) {
           await this.createPaymentException(tx, {
