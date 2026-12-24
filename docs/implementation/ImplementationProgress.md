@@ -1183,3 +1183,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Kandidat forfeiture kini dibatasi pada Departure berstatus PUBLISHED. Status Departure dibaca ulang setelah row lock; jika berubah menjadi non-published, processor berhenti tanpa mengubah peserta. Booking.departure_id juga harus tetap sama dengan candidate agar reschedule race tidak memproses Departure lama.
 - Ditambahkan regression test untuk Departure CANCELLED yang memastikan tidak ada perubahan peserta, AuditEvent, atau Outbox.
 - Batas rekonsiliasi provider per siklus ditetapkan 10 attempt (maksimum) agar graceful drain 120 detik saat backup/restore tidak dibebani batch serial terlalu besar; Booking batch tetap 25.
+
+### 9.269 — Sinkronisasi H-3 dengan pembatalan Departure oleh NUN
+
+- D2 §12.2.9 diperjelas: forfeiture H-3 hanya berlaku selama Departure tetap PUBLISHED; pembatalan/penutupan Departure oleh NUN mengikuti kebijakan pembatalan atau batas operasional terkait, bukan forfeiture peserta otomatis.
+- Implementasi worker dan D9/D10 sudah memeriksa status PUBLISHED setelah lock Departure, sehingga keputusan bisnis dan guard runtime konsisten.
