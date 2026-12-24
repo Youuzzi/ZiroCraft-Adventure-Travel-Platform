@@ -138,6 +138,7 @@ export class BookingRescheduleService {
   ) {
     if (!this.isUuid(bookingId)) throw new BadRequestException({ code: 'BOOKING_ID_INVALID' });
     const key = this.validateIdempotencyKey(idempotencyKey);
+    if (body.requesterVerified !== true) throw new ForbiddenException({ code: 'RESCHEDULE_REQUESTER_VERIFICATION_REQUIRED' });
     const receivedAt = new Date(body.requestReceivedAt);
     if (!Number.isFinite(receivedAt.getTime()) || receivedAt.getTime() > Date.now()) {
       throw new BadRequestException({ code: 'RESCHEDULE_REQUEST_RECEIVED_AT_INVALID' });
@@ -220,10 +221,10 @@ export class BookingRescheduleService {
         : results.some(r => r.status === 'ELIGIBLE') ? 'READY' : 'REJECTED';
       const createdRequestRows = await tx.$queryRawUnsafe<Array<{ recorded_at: Date }>>(
         'INSERT INTO booking_reschedule_requests (' +
-          'id, booking_id, request_reference, scope_type, channel, request_received_at, target_departure_id, status, reason, ' +
-          'created_by_user_id, approved_by_user_id, approval_reason, approved_at, created_at' +
-        ') VALUES ($1::uuid, $2::uuid, $3, \'PARTICIPANTS\', \'WHATSAPP\', $4::timestamptz, $5::uuid, $6, $7, ' +
-          '$8::uuid, $9::uuid, $10, CASE WHEN $9::uuid IS NULL THEN NULL ELSE clock_timestamp() END, clock_timestamp()) ' +
+          'id, booking_id, request_reference, scope_type, channel, request_received_at, requester_verified_at, requester_verification_method, ' +
+          'target_departure_id, status, reason, created_by_user_id, approved_by_user_id, approval_reason, approved_at, created_at' +
+        ') VALUES ($1::uuid, $2::uuid, $3, \'PARTICIPANTS\', \'WHATSAPP\', $4::timestamptz, clock_timestamp(), \'ADMIN_VERIFIED\', ' +
+          '$5::uuid, $6, $7, $8::uuid, $9::uuid, $10, CASE WHEN $9::uuid IS NULL THEN NULL ELSE clock_timestamp() END, clock_timestamp()) ' +
         'RETURNING recorded_at',
         requestId, bookingId, requestReference, receivedAt, target.id, requestStatus, body.reason.trim(),
         actorUserId, hasException ? actorUserId : null, hasException ? body.specialApproval?.approvalReason?.trim() ?? null : null,
@@ -262,7 +263,7 @@ export class BookingRescheduleService {
         reason: body.reason.trim(),
         metadata: {
           bookingId, targetDepartureId: target.id, participantCount: results.length, status: requestStatus,
-          requestReceivedAt: receivedAt.toISOString(), recordedAt: recordedAt.toISOString(),
+          requestReceivedAt: receivedAt.toISOString(), recordedAt: recordedAt.toISOString(), requesterVerified: true, verificationMethod: 'ADMIN_VERIFIED',
           approvalReason: hasException ? body.specialApproval?.approvalReason?.trim() ?? null : null,
           participantDecisions: results.map(result => ({
             participantReference: result.participant.participant_reference,
