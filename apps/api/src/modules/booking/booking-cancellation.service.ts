@@ -272,6 +272,10 @@ export class BookingCancellationService {
         decision: 'REJECTED',
         policy: 'NOT_EVALUATED_FOR_REJECTION',
       };
+      const policyEvaluationSnapshot = {
+        ...cancellationRequest.policy_evaluation_snapshot,
+        ...decisionSnapshot,
+      };
       const updated = await tx.$queryRawUnsafe<Array<{ reviewed_at: Date }>>(
         'UPDATE booking_cancellation_requests SET status = \'REJECTED\', reviewed_by_user_id = $3::uuid, ' +
           'reviewed_at = clock_timestamp(), decision_reason = $4, ' +
@@ -294,6 +298,7 @@ export class BookingCancellationService {
         decision: 'REJECTED',
         reviewedAt: updated[0].reviewed_at.toISOString(),
         decisionReason,
+        policyEvaluationSnapshot,
       };
       await tx.$executeRawUnsafe(
         'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
