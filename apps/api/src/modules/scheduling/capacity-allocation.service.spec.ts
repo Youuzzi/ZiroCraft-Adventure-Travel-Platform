@@ -106,4 +106,79 @@ describe('CapacityAllocationService', () => {
       allocationSequence: 1,
     })).rejects.toBeInstanceOf(InternalServerErrorException);
   });
+  it('joins an existing GROUP cohort without reserving a second group unit', async () => {
+    const query = vi.fn()
+      .mockResolvedValueOnce([{ id: ALLOCATION_ID, capacity_units: 1 }])
+      .mockResolvedValueOnce([{ id: '44444444-4444-4444-8444-444444444444' }])
+      .mockResolvedValueOnce([{ id: '55555555-5555-4555-8555-555555555555' }]);
+    const service = new CapacityAllocationService();
+    const result = await service.joinCohort({ $queryRawUnsafe: query } as never, {
+      departureId: DEPARTURE_ID,
+      bookingId: BOOKING_ID,
+      capacityUnit: 'GROUP',
+      participants: [
+        { participantId: '66666666-6666-4666-8666-666666666666', assignmentId: '77777777-7777-4777-8777-777777777777' },
+        { participantId: '88888888-8888-4888-8888-888888888888', assignmentId: '99999999-9999-4999-8999-999999999999' },
+      ],
+    });
+    expect(result).toEqual({ allocationId: ALLOCATION_ID, addedCapacityUnits: 0 });
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query.mock.calls[1]?.[0]).toContain('INSERT INTO capacity_allocation_participants');
+  });
+
+  it('creates a new PARTICIPANT cohort and reserves capacity for each selected participant', async () => {
+    const query = vi.fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ allocation_sequence: 2 }])
+      .mockResolvedValueOnce([{ allocation_id: ALLOCATION_ID }])
+      .mockResolvedValueOnce([{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }])
+      .mockResolvedValueOnce([{ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' }]);
+    const service = new CapacityAllocationService();
+    const result = await service.joinCohort({ $queryRawUnsafe: query } as never, {
+      departureId: DEPARTURE_ID,
+      bookingId: BOOKING_ID,
+      capacityUnit: 'PARTICIPANT',
+      participants: [
+        { participantId: '66666666-6666-4666-8666-666666666666', assignmentId: '77777777-7777-4777-8777-777777777777' },
+        { participantId: '88888888-8888-4888-8888-888888888888', assignmentId: '99999999-9999-4999-8999-999999999999' },
+      ],
+    });
+    expect(result).toEqual({ allocationId: ALLOCATION_ID, addedCapacityUnits: 2 });
+    expect(query).toHaveBeenCalledTimes(5);
+    expect(query.mock.calls[2]?.[0]).toContain('capacity_total - capacity_allocated >= $3::integer');
+  });
+
+  it('releases one PARTICIPANT membership and decrements the cohort and Departure counters', async () => {
+    const query = vi.fn()
+      .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', capacity_allocation_id: ALLOCATION_ID }])
+      .mockResolvedValueOnce([{ id: ALLOCATION_ID, capacity_units: 2, status: 'ACTIVE', departure_id: DEPARTURE_ID, capacity_unit: 'PARTICIPANT' }])
+      .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }])
+      .mockResolvedValueOnce([{ count: 1n }])
+      .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }])
+      .mockResolvedValueOnce([{ id: ALLOCATION_ID }])
+      .mockResolvedValueOnce([{ id: DEPARTURE_ID }]);
+    const service = new CapacityAllocationService();
+    await expect(service.releaseParticipantMembership({ $queryRawUnsafe: query } as never, {
+      assignmentId: '77777777-7777-4777-8777-777777777777',
+      participantId: '66666666-6666-4666-8666-666666666666',
+    })).resolves.toEqual({ released: true, capacityUnits: 1 });
+    expect(query).toHaveBeenCalledTimes(7);
+    expect(query.mock.calls[5]?.[0]).toContain('capacity_units = capacity_units - $2::integer');
+  });
+
+  it('keeps the GROUP unit while other ACTIVE memberships remain', async () => {
+    const query = vi.fn()
+      .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', capacity_allocation_id: ALLOCATION_ID }])
+      .mockResolvedValueOnce([{ id: ALLOCATION_ID, capacity_units: 1, status: 'ACTIVE', departure_id: DEPARTURE_ID, capacity_unit: 'GROUP' }])
+      .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }])
+      .mockResolvedValueOnce([{ count: 2n }])
+      .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }]);
+    const service = new CapacityAllocationService();
+    await expect(service.releaseParticipantMembership({ $queryRawUnsafe: query } as never, {
+      assignmentId: '77777777-7777-4777-8777-777777777777',
+      participantId: '66666666-6666-4666-8666-666666666666',
+    })).resolves.toEqual({ released: true, capacityUnits: 0 });
+    expect(query).toHaveBeenCalledTimes(5);
+  });
+
 });
