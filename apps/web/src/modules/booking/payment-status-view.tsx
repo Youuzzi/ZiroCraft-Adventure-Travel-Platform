@@ -15,6 +15,16 @@ type PaymentAttempt = {
   snapToken: string | null;
 };
 
+type BalanceParticipant = {
+  participantReference: string;
+  departureReference: string;
+  departureStartsAt: string;
+  balanceDueAt: string | null;
+  deadlinePassed: boolean;
+  remainingAmount: string;
+  paymentAttempt: PaymentAttempt | null;
+};
+
 type PaymentInstructions = {
   bookingStatus: string;
   paymentPlan: 'FULL' | 'DEPOSIT_AND_BALANCE';
@@ -24,6 +34,7 @@ type PaymentInstructions = {
   currency: string;
   balanceDueAt: string | null;
   balanceDeadlinePassed: boolean;
+  balanceParticipants: BalanceParticipant[];
   paymentStage: 'FULL' | 'DEPOSIT' | 'BALANCE' | null;
   amount: string | null;
   paymentAttempt: PaymentAttempt | null;
@@ -125,8 +136,9 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
     });
   }
 
-  async function createAttempt(): Promise<void> {
-    if (!instructions?.paymentStage) return;
+  async function createAttempt(participantReference?: string): Promise<void> {
+    const paymentStage = participantReference ? 'BALANCE' : instructions?.paymentStage;
+    if (!paymentStage) return;
     setBusy(true);
     setError('');
     try {
@@ -138,7 +150,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
       }>>(`/public/bookings/${encodeURIComponent(bookingReference)}/payment-attempts`, {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
-        body: { paymentStage: instructions.paymentStage },
+        body: { paymentStage, ...(participantReference ? { participantReference } : {}) },
       });
       await refresh();
       if (result.data.snapToken && snapReady) openSnap(result.data.snapToken);
@@ -225,7 +237,55 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
           {instructions.paymentPlan === 'DEPOSIT_AND_BALANCE' && isConfirmed && (
             <div className="border-b border-slate-200 bg-surface p-5">
               <p className="text-sm font-semibold text-ink">Booking telah dikonfirmasi setelah pembayaran DP terverifikasi.</p>
-              <p className="mt-1 text-xs leading-5 text-ink-secondary">Sisa pembayaran mengikuti tenggat H-3: {formatDate(instructions.balanceDueAt)}.</p>
+              <p className="mt-1 text-xs leading-5 text-ink-secondary">Sisa pembayaran dan tenggat H-3 dihitung per peserta mengikuti Departure aktif masing-masing.</p>
+            </div>
+          )}
+
+          {instructions.balanceParticipants.length > 0 && isConfirmed && (
+            <div className="space-y-4 border-b border-slate-200 p-5">
+              <div>
+                <p className="text-sm font-semibold text-ink">Pelunasan per peserta</p>
+                <p className="mt-1 text-xs leading-5 text-ink-secondary">Setiap peserta menyelesaikan sisa kewajibannya sendiri. Tenggat mengikuti Departure aktif peserta tersebut.</p>
+              </div>
+              {instructions.balanceParticipants.map(participant => {
+                const participantAttempt = participant.paymentAttempt;
+                const terminal = ['FAILED', 'CANCELLED', 'DENIED', 'EXPIRED'].includes(participantAttempt?.status ?? '');
+                const canPay = !participant.deadlinePassed && instructions.bookingStatus !== 'EXPIRED'
+                  && (!participantAttempt || terminal);
+                const participantSnapToken = participantAttempt?.status === 'PENDING' ? participantAttempt.snapToken : null;
+                return (
+                  <article key={participant.participantReference} className="border border-slate-200 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-ink">Peserta {participant.participantReference}</p>
+                        <p className="mt-1 text-xs text-ink-secondary">{participant.departureReference} · {formatDate(participant.departureStartsAt)}</p>
+                      </div>
+                      <p className="text-sm font-semibold text-ink">{formatMoney(participant.remainingAmount, instructions.currency)}</p>
+                    </div>
+                    <p className="mt-2 text-xs text-ink-muted">Tenggat pelunasan: {formatDate(participant.balanceDueAt)}</p>
+                    {participant.deadlinePassed ? (
+                      <p className="mt-3 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Tenggat peserta ini telah terlewati. Hubungi Admin untuk tindak lanjut.</p>
+                    ) : null}
+                    {participantAttempt?.status === 'UNKNOWN' || participantAttempt?.status === 'CREATING' ? (
+                      <p className="mt-3 text-xs text-amber-800">Status attempt sedang direkonsiliasi. Jangan membuat pembayaran kedua.</p>
+                    ) : null}
+                    {participantAttempt?.status === 'EXCEPTION' || participantAttempt?.status === 'LATE_SUCCESS' ? (
+                      <p className="mt-3 text-xs text-amber-800">Pembayaran peserta memerlukan pemeriksaan Admin. Jangan melakukan pembayaran ulang.</p>
+                    ) : null}
+                    {participantSnapToken ? (
+                      <button type="button" onClick={() => openSnap(participantSnapToken)} disabled={!snapReady || busy} className="mt-4 min-h-10 w-full bg-forest px-4 text-xs font-semibold text-white disabled:opacity-50">
+                        Lanjutkan pembayaran peserta di Midtrans
+                      </button>
+                    ) : null}
+                    {canPay ? (
+                      <button type="button" onClick={() => void createAttempt(participant.participantReference)} disabled={busy || !snapConfigured || !snapReady} className="mt-4 min-h-10 w-full bg-forest px-4 text-xs font-semibold text-white disabled:opacity-50">
+                        {busy ? 'Menyiapkan pembayaran…' : participantAttempt ? 'Coba pelunasan kembali' : 'Bayar sisa peserta ini'}
+                      </button>
+                    ) : null}
+                  </article>
+                );
+              })}
+              {!snapConfigured ? <p className="text-xs text-ink-muted">Pembayaran Midtrans belum dikonfigurasi pada lingkungan ini.</p> : null}
             </div>
           )}
 
@@ -274,7 +334,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
             </div>
           )}
 
-          {!instructions.paymentStage && !instructions.balanceDeadlinePassed && instructions.bookingStatus !== 'EXPIRED' && (
+          {!instructions.paymentStage && instructions.balanceParticipants.length === 0 && !instructions.balanceDeadlinePassed && instructions.bookingStatus !== 'EXPIRED' && (
             <div className="p-5"><p className="text-sm font-semibold text-ink">{instructions.paymentStatus === 'PAID' ? 'Pembayaran telah lunas.' : 'Tidak ada tahap pembayaran yang dapat dilakukan saat ini.'}</p></div>
           )}
         </section>
