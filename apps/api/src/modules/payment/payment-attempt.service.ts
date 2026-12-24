@@ -1145,7 +1145,7 @@ export class PaymentAttemptService {
             if (!paymentTransactionId) throw new ConflictException({ code: 'PAYMENT_TRANSACTION_CREATE_FAILED' });
             await this.allocation.allocate(tx, {
               paymentTransactionId, bookingId: booking.id, paymentStage: attempt.payment_stage,
-              participantId: attempt.booking_participant_id ?? undefined,
+              ...(attempt.booking_participant_id !== null ? { participantId: attempt.booking_participant_id } : {}),
               amount: attempt.amount, currency: attempt.currency,
             });
             nextStatus = 'SETTLED';
