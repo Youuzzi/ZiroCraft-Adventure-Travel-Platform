@@ -717,7 +717,7 @@ Index `sessions_pending_challenge_expiry_idx` sengaja tidak dibuat: challenge lo
 | `capacity_allocation_participants` | (`capacity_allocation_id, status`), (`booking_participant_id, status`), partial UNIQUE (`booking_participant_id`) WHERE `status = 'ACTIVE'` |
 | `booking_participant_departure_assignments` | (`departure_id, status`), UNIQUE (`booking_participant_id, assignment_sequence`), partial UNIQUE (`booking_participant_id`) WHERE `status = 'ACTIVE'` |
 | `booking_reschedule_requests` | (`booking_id, created_at DESC`), (`target_departure_id, status`)
-| `booking_reschedule_request_participants` | (`request_id, status`), (`booking_participant_id, created_at DESC`), partial UNIQUE participant WHERE status IN ('ELIGIBLE','AWAITING_PAYMENT')
+| `booking_reschedule_request_participants` | (`request_id, status`), (`booking_participant_id, created_at DESC`), partial UNIQUE participant WHERE status IN ('ELIGIBLE','AWAITING_PAYMENT') |
 
 | `bookings` | (`booker_id, created_at DESC`), (`departure_id, status`) for original checkout Departure/history, (`status, created_at DESC`) |
 | `booking_participants` | (`booking_id, status`) |
