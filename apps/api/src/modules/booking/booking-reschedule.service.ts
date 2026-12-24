@@ -156,6 +156,10 @@ export class BookingRescheduleService {
       if (participants.length !== body.participantReferences.length) {
         throw new UnprocessableEntityException({ code: 'RESCHEDULE_PARTICIPANT_SELECTION_INVALID' });
       }
+      const lockedDepartureIds = new Set(targetIds);
+      if (participants.some(participant => !lockedDepartureIds.has(participant.source_departure_id))) {
+        throw new ConflictException({ code: 'RESCHEDULE_SOURCE_CHANGED_RETRY' });
+      }
       const activeRequests = await tx.$queryRawUnsafe<Array<{ booking_participant_id: string }>>(
         'SELECT booking_participant_id::text AS booking_participant_id FROM booking_reschedule_request_participants ' +
           'WHERE booking_participant_id = ANY($1::uuid[]) AND status IN (\'ELIGIBLE\', \'AWAITING_PAYMENT\') LIMIT 1',
