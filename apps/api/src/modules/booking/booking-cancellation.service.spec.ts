@@ -1,0 +1,82 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { PrismaService } from '@zirocraft/database';
+import { BookingCancellationService } from './booking-cancellation.service.js';
+
+describe('BookingCancellationService', () => {
+  it('records a participant-scoped customer request without changing Booking or participant lifecycle', async () => {
+    const bookingId = '00000000-0000-4000-8000-000000000101';
+    const participantId = '00000000-0000-4000-8000-000000000102';
+    const requestId = '00000000-0000-4000-8000-000000000103';
+    const participantReference = 'NUN-P-101';
+    const requestedAt = new Date('2026-12-25T08:00:00.000Z');
+    const queries: Array<{ sql: string; args: unknown[] }> = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        queries.push({ sql, args });
+        if (sql.includes('FROM idempotency_records')) return [];
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: bookingId, booking_reference: 'NUN-B-101', status: 'CONFIRMED' }];
+        }
+        if (sql.includes('FROM booking_participants') && sql.includes('ORDER BY id FOR UPDATE')) {
+          return [{ id: participantId, participant_reference: participantReference, status: 'ACTIVE' }];
+        }
+        if (sql.includes('FROM booking_participant_departure_assignments assignment')) {
+          return [{
+            participant_id: participantId, departure_id: '00000000-0000-4000-8000-000000000104',
+            departure_reference: 'DEP-101', starts_at: new Date('2027-01-20T02:00:00.000Z'),
+          }];
+        }
+        if (sql.includes('FROM booking_cancellation_requests')) return [];
+        if (sql.includes('INSERT INTO booking_cancellation_requests')) return [{ requested_at: requestedAt }];
+        return [];
+      }),
+      $executeRawUnsafe: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-101' }) };
+    const service = new BookingCancellationService(
+      prisma as unknown as PrismaService,
+      audit as never,
+      outbox as never,
+    );
+
+    const result = await service.createRequest(
+      bookingId,
+      {
+        scopeType: 'PARTICIPANT',
+        participantReference,
+        requestedByType: 'CUSTOMER',
+        reasonCategory: 'PERSONAL',
+        reason: 'Customer requested cancellation via official WhatsApp.',
+      },
+      'cancellation-request-key-101',
+      '00000000-0000-4000-8000-000000000105',
+      { requestId: 'request-101' },
+    );
+
+    expect(result).toMatchObject({
+      cancellationRequestId: expect.any(String),
+      bookingReference: 'NUN-B-101',
+      scopeType: 'PARTICIPANT',
+      participantReference,
+      status: 'SUBMITTED',
+      requestedAt: requestedAt.toISOString(),
+    });
+    const insert = queries.find(query => query.sql.includes('INSERT INTO booking_cancellation_requests'));
+    expect(insert?.args[2]).toBe('PARTICIPANT');
+    expect(insert?.args[3]).toBe(participantId);
+    expect(JSON.parse(String(insert?.args[8]))).toMatchObject({
+      version: 1,
+      state: 'PENDING_REVIEW',
+      participantReferences: [participantReference],
+      policy: 'NOT_EVALUATED_UNTIL_ADMIN_REVIEW',
+    });
+    expect(queries.some(query => query.sql.includes('UPDATE bookings'))).toBe(false);
+    expect(queries.some(query => query.sql.includes('UPDATE booking_participants'))).toBe(false);
+    expect(audit.record).toHaveBeenCalledOnce();
+    expect(outbox.enqueue).toHaveBeenCalledOnce();
+  });
+});
