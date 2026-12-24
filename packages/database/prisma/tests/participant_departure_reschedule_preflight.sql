@@ -21,18 +21,27 @@ GROUP BY d.id, d.departure_reference, d.capacity_unit, d.capacity_allocated
 HAVING d.capacity_allocated <> COALESCE(SUM(ca.capacity_units) FILTER (WHERE ca.status = 'ACTIVE'), 0)
 ORDER BY d.departure_reference;
 
--- 3. Current allocation cohorts and participant lifecycle distribution.
-SELECT ca.id AS capacity_allocation_id, ca.booking_id, ca.departure_id,
-       ca.allocation_sequence, ca.capacity_units, ca.participant_count, ca.status AS allocation_status,
+-- 3. Allocation inventory only. The current schema has no participant-to-allocation
+-- membership relation, so participant lifecycle must not be attributed to an allocation.
+SELECT ca.id AS capacity_allocation_id, ca.booking_id, b.booking_reference,
+       ca.departure_id, d.departure_reference,
+       ca.allocation_sequence, ca.capacity_units, ca.participant_count,
+       ca.status AS allocation_status, ca.allocated_at, ca.released_at
+FROM capacity_allocations ca
+JOIN bookings b ON b.id = ca.booking_id
+JOIN departures d ON d.id = ca.departure_id
+ORDER BY ca.booking_id, ca.allocation_sequence;
+
+-- 3b. Participant lifecycle distribution by Booking, independent of allocations.
+SELECT b.id AS booking_id, b.booking_reference,
        COUNT(bp.id)::BIGINT AS participant_rows,
        COUNT(bp.id) FILTER (WHERE bp.status = 'ACTIVE')::BIGINT AS active_participants,
        COUNT(bp.id) FILTER (WHERE bp.status = 'CANCELLED')::BIGINT AS cancelled_participants,
        COUNT(bp.id) FILTER (WHERE bp.status = 'FORFEITED')::BIGINT AS forfeited_participants
-FROM capacity_allocations ca
-LEFT JOIN booking_participants bp ON bp.booking_id = ca.booking_id
-GROUP BY ca.id, ca.booking_id, ca.departure_id, ca.allocation_sequence,
-         ca.capacity_units, ca.participant_count, ca.status
-ORDER BY ca.booking_id, ca.allocation_sequence;
+FROM bookings b
+LEFT JOIN booking_participants bp ON bp.booking_id = b.id
+GROUP BY b.id, b.booking_reference
+ORDER BY b.booking_reference;
 
 -- 4. Confirmed operational Bookings without an active allocation on their current checkout Departure.
 SELECT 'confirmed_booking_without_active_initial_allocation' AS check_name,
