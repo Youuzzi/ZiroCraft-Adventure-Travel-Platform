@@ -43,7 +43,7 @@ export function allocateRefundSourcesFifo(
     };
   }).filter(candidate => candidate.available > 0n)
     .sort((left, right) => left.receivedAt - right.receivedAt
-      || left.paymentTransactionId.localeCompare(right.paymentTransactionId));
+      || (left.paymentTransactionId < right.paymentTransactionId ? -1 : left.paymentTransactionId > right.paymentTransactionId ? 1 : 0));
 
   let remaining = requested;
   const allocations: RefundSourceAllocation[] = [];
