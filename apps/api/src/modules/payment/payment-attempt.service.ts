@@ -588,10 +588,18 @@ export class PaymentAttemptService {
     }>>(
       'SELECT attempt.payment_obligation_id::text AS payment_obligation_id, obligation.booking_id::text AS booking_id, ' +
         'attempt.booking_participant_id::text AS booking_participant_id, ' +
-        'COALESCE((SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
-          'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), booking.departure_id)::text AS departure_id, ' +
-        'COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
-          'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) AS balance_due_at ' +
+        'COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN ' +
+        '(SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
+          'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) ' +
+        'ELSE (SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
+          'WHERE assignment.booking_id = obligation.booking_id AND assignment.status = \'ACTIVE\' ORDER BY assignment.departure_id LIMIT 1) ' +
+        'END, booking.departure_id)::text AS departure_id, ' +
+        'COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN ' +
+          '(SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
+            'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) ' +
+          'ELSE (SELECT min(assignment.balance_due_at) FROM booking_participant_departure_assignments assignment ' +
+            'WHERE assignment.booking_id = obligation.booking_id AND assignment.status = \'ACTIVE\') ' +
+          'END, obligation.balance_due_at) AS balance_due_at ' +
       'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
       'JOIN bookings booking ON booking.id = obligation.booking_id ' +
       'WHERE attempt.id = $1::uuid AND attempt.payment_stage = \'BALANCE\' ' +
@@ -896,10 +904,18 @@ export class PaymentAttemptService {
       }>>(
         'SELECT attempt.id::text AS id, attempt.payment_obligation_id::text AS payment_obligation_id, ' +
           'obligation.booking_id::text AS booking_id, ' +
-          'COALESCE((SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
-            'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), booking.departure_id)::text AS departure_id, ' +
-          'COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
-            'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) AS balance_due_at ' +
+          'COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN ' +
+        '(SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
+          'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) ' +
+        'ELSE (SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
+          'WHERE assignment.booking_id = obligation.booking_id AND assignment.status = \'ACTIVE\' ORDER BY assignment.departure_id LIMIT 1) ' +
+        'END, booking.departure_id)::text AS departure_id, ' +
+          'COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN ' +
+          '(SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
+            'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) ' +
+          'ELSE (SELECT min(assignment.balance_due_at) FROM booking_participant_departure_assignments assignment ' +
+            'WHERE assignment.booking_id = obligation.booking_id AND assignment.status = \'ACTIVE\') ' +
+          'END, obligation.balance_due_at) AS balance_due_at ' +
         'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
         'JOIN bookings booking ON booking.id = obligation.booking_id ' +
         'WHERE attempt.provider_order_reference = $1 LIMIT 1',
