@@ -80,4 +80,80 @@ describe('BookingCancellationService', () => {
     expect(audit.record).toHaveBeenCalledOnce();
     expect(outbox.enqueue).toHaveBeenCalledOnce();
   });
+
+  it('rejects a cancellation request atomically without changing Booking or participant lifecycle', async () => {
+    const bookingId = '00000000-0000-4000-8000-000000000201';
+    const requestId = '00000000-0000-4000-8000-000000000202';
+    const reviewedAt = new Date('2026-12-25T10:00:00.000Z');
+    const queries: string[] = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string) => {
+        queries.push(sql);
+        if (sql.includes('FROM idempotency_records')) return [];
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: bookingId, booking_reference: 'NUN-B-201' }];
+        }
+        if (sql.includes('FROM booking_cancellation_requests WHERE id = $1::uuid')) {
+          return [{
+            id: requestId, status: 'SUBMITTED', scope_type: 'PARTICIPANT',
+            participant_id: '00000000-0000-4000-8000-000000000203',
+            policy_evaluation_snapshot: { version: 1, state: 'PENDING_REVIEW' },
+          }];
+        }
+        if (sql.includes('UPDATE booking_cancellation_requests')) return [{ reviewed_at: reviewedAt }];
+        return [];
+      }),
+      $executeRawUnsafe: vi.fn().mockResolvedValue(1),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-201' }) };
+    const service = new BookingCancellationService(
+      prisma as unknown as PrismaService,
+      audit as never,
+      outbox as never,
+    );
+
+    const result = await service.reviewRequest(
+      bookingId,
+      requestId,
+      { decision: 'REJECTED', decisionReason: 'Customer request does not meet the cancellation requirements.' },
+      'cancellation-review-key-201',
+      '00000000-0000-4000-8000-000000000204',
+      { requestId: 'request-review-201' },
+    );
+
+    expect(result).toMatchObject({
+      cancellationRequestId: requestId,
+      bookingReference: 'NUN-B-201',
+      status: 'REJECTED',
+      decision: 'REJECTED',
+      reviewedAt: reviewedAt.toISOString(),
+    });
+    expect(queries.some(sql => sql.includes("SET status = 'REJECTED'"))).toBe(true);
+    expect(queries.some(sql => sql.includes('UPDATE bookings'))).toBe(false);
+    expect(queries.some(sql => sql.includes('UPDATE booking_participants'))).toBe(false);
+    expect(audit.record).toHaveBeenCalledOnce();
+    expect(outbox.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it('blocks cancellation approval until the refund policy timezone is explicitly configured', async () => {
+    const service = new BookingCancellationService(
+      {} as PrismaService,
+      { record: vi.fn() } as never,
+      { enqueue: vi.fn() } as never,
+    );
+    await expect(service.reviewRequest(
+      '00000000-0000-4000-8000-000000000301',
+      '00000000-0000-4000-8000-000000000302',
+      { decision: 'APPROVED', decisionReason: 'Reviewed and approved under current policy.' },
+      'cancellation-review-key-301',
+      '00000000-0000-4000-8000-000000000303',
+      { requestId: 'request-review-301' },
+    )).rejects.toMatchObject({
+      response: { code: 'CANCELLATION_APPROVAL_BLOCKED_POLICY_TIMEZONE_UNCONFIGURED' },
+    });
+  });
 });
