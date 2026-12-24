@@ -18,6 +18,10 @@ function createService(options: { paidShare?: string; sourceBalance?: string; re
       queries.push({ sql, args });
       if (sql.includes('FROM idempotency_records')) return [];
       if (sql.includes('pg_advisory_xact_lock')) return [];
+      if (sql.includes('FROM booking_participants participant') && sql.includes('booking_participant_departure_assignments')) {
+        return [{ departure_id: '00000000-0000-4000-8000-000000000108' }];
+      }
+      if (sql.includes('FROM departures WHERE id = $1::uuid FOR UPDATE')) return [{ id: '00000000-0000-4000-8000-000000000108' }];
       if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
         return [{ id: bookingId, booking_reference: 'NUN-B-101', status: 'CONFIRMED', currency: 'IDR' }];
       }
