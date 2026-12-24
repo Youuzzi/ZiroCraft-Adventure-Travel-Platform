@@ -1,0 +1,30 @@
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+export class CreateBookingCancellationRequestDto {
+  @IsIn(['BOOKING', 'PARTICIPANT'])
+  scopeType!: 'BOOKING' | 'PARTICIPANT';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  participantReference?: string;
+
+  @IsIn(['CUSTOMER'])
+  requestedByType!: 'CUSTOMER';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  reasonCategory?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export type BookingCancellationRequestFilters = {
+  scopeType?: string;
+  participantReference?: string;
+};
