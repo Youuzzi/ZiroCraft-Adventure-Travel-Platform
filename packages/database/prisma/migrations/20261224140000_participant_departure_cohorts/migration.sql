@@ -274,6 +274,7 @@ SET capacity_units = 0, released_at = COALESCE(released_at, allocated_at, clock_
 WHERE status = 'RELEASED' AND (capacity_units <> 0 OR released_at IS NULL);
 
 ALTER TABLE capacity_allocations
+  ADD CONSTRAINT capacity_allocations_participant_count_positive_ck CHECK (participant_count > 0),
   ADD CONSTRAINT capacity_allocations_capacity_units_nonnegative_ck CHECK (capacity_units >= 0),
   ADD CONSTRAINT capacity_allocations_status_capacity_units_ck
     CHECK ((status <> 'ACTIVE' OR capacity_units > 0) AND (status <> 'RELEASED' OR capacity_units = 0)),
