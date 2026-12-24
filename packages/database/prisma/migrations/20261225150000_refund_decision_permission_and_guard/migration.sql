@@ -9,7 +9,8 @@ WHERE permission_id IN (SELECT id FROM permissions WHERE code = 'payment.refund.
 CREATE OR REPLACE FUNCTION guard_participant_refund_decision()
 RETURNS trigger LANGUAGE plpgsql AS $function$
 BEGIN
-  IF NEW.status IN ('APPROVED', 'REJECTED') AND NEW.booking_participant_id IS NOT NULL THEN
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('APPROVED', 'REJECTED')
+     AND NEW.booking_participant_id IS NOT NULL THEN
     IF OLD.status <> 'REQUESTED' OR NEW.decided_by_user_id IS NULL
        OR NEW.decided_at IS NULL OR NEW.decision_reason IS NULL
        OR LENGTH(BTRIM(NEW.decision_reason)) < 8
