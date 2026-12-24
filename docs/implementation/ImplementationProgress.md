@@ -1383,3 +1383,23 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Migration harus forward-only dan additive: backfill sequence-1 participant assignment + allocation membership dari Booking.departure_id dan allocation ACTIVE; fail closed jika participant/allocation counts atau ownership tidak cocok; pertahankan semua price/payment snapshots dan financial evidence.
 - Implementasi dilakukan bertahap: schema/migration + PostgreSQL tests; backend transaction services/worker/API; Admin + Booker frontend; full integration/concurrency/browser tests. Update tracker pada setiap tahap.
 - PR #177 tetap OPEN/DRAFT, `main` tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
+### 9.287 — Source-level preflight implementasi Booking/Capacity/Payment/H-3 (2026-12-24)
+
+**Evidence dari source branch PR #177**
+- `apps/api/src/modules/booking/create-booking.service.ts`: checkout mengunci satu Departure, membuat Booking dengan `departure_id`, menyimpan BookingParticipant, lalu membuat satu CapacityAllocation. Belum ada insert BookingParticipantDepartureAssignment atau CapacityAllocationParticipant membership.
+- `apps/api/src/modules/scheduling/capacity-allocation.service.ts`: reserve/release bekerja dengan satu bookingId + departureId + allocationSequence; release mengubah satu allocation Booking-level. Belum ada reserve/join/release cohort atau membership participant.
+- `apps/api/src/modules/payment/payment-allocation.service.ts`: sudah menghitung gross share, paid share, remainingAmount, dan collectible balance per peserta dari BookingPriceSnapshot + PaymentTransactionParticipantAllocation. Ini dapat dipertahankan sebagai fondasi participant-scoped BALANCE.
+- `apps/api/src/modules/payment/dto/create-payment-attempt.dto.ts` dan `payment-attempt.service.ts`: DTO hanya menerima paymentStage; create attempt menghitung BALANCE aggregate dan mengunci satu `booking.departure_id`; PaymentAttempt insert belum memiliki participant scope. Settlement/callback juga mengasumsikan Booking departure tunggal dan transaksi unique obligation+stage.
+- `apps/api/src/modules/payment/payment-h3-forfeiture.worker.ts`: candidate, due check, lock/revalidation, dan durable marker masih memakai `bookings.departure_id` + `payment_obligations.balance_due_at`; processor mengambil seluruh active participant rows dalam Booking dan mengubah peserta unpaid. Belum membaca assignment/deadline per peserta atau melepas membership cohort.
+
+**Urutan implementasi yang ditetapkan**
+1. Tambahkan schema Prisma + forward-only migration additive untuk participant departure assignment, allocation membership, reschedule request history, participant scope pada PaymentAttempt/PaymentTransaction, serta partial unique indexes. Backfill sequence-1 assignment/membership dari checkout Departure dan ACTIVE allocation legacy; fail closed pada mismatch.
+2. Perluas checkout agar assignment awal dan membership awal tercipta atomik bersama Booking, peserta, snapshot, obligation, dan allocation.
+3. Perluas Scheduling capacity service menjadi cohort Booking+Departure dan participant membership dengan semantik PARTICIPANT/GROUP; pertahankan API/adapter lama hanya selama migrasi caller selesai.
+4. Perluas PaymentAttempt DTO/service/callback/Get Status untuk participant-scoped BALANCE dan unique transaction scope; serialize semua BALANCE attempt per obligation. Gunakan PaymentAllocationService existing untuk amount/remaining share.
+5. Ubah H-3 processor menjadi assignment-driven dan forfeiture per peserta; capacity release melalui Scheduling command port dalam transaksi yang sama.
+6. Ubah Booking reschedule command/API + operator cancellation path, manifest/read projections, Admin UI, dan Booker payment page; lalu tambahkan PostgreSQL integration, callback race, capacity concurrency, H-3, dan browser tests.
+
+**Status**
+- Belum ada perubahan kode/migration/test dari entry ini. Ini source inspection, bukan test run; tidak ada klaim CI/test lulus.
+- Branch PR #177 tetap terisolasi dan `main` tidak berubah. Implementasi belum dimulai sampai migration/schema preflight dan seluruh callers/constraints terinventarisasi.
