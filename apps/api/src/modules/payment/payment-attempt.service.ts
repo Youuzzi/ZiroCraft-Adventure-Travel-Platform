@@ -76,9 +76,9 @@ export class PaymentAttemptService {
   async createAttempt(
     bookingReference: string,
     paymentStage: PaymentStage,
-    participantReference: string | undefined,
     idempotencyKey: string,
     context: RequestContext,
+    participantReference?: string,
   ): Promise<Record<string, unknown>> {
     if (!IDEMPOTENCY_KEY.test(idempotencyKey)) {
       throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_INVALID' });
