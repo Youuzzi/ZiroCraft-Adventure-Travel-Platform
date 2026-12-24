@@ -764,12 +764,21 @@ export class PaymentAttemptService {
       }
     } else if (booking.payment_plan === 'DEPOSIT_AND_BALANCE' && paidStages.has('DEPOSIT')
       && booking.status === 'CONFIRMED' && !paidStages.has('BALANCE')) {
-      const cohorts = await this.prisma.$queryRawUnsafe<Array<{ cohort_count: number }>>(
-        'SELECT count(DISTINCT departure_id)::integer AS cohort_count ' +
-          'FROM booking_participant_departure_assignments WHERE booking_id = $1::uuid AND status = \'ACTIVE\'',
+      const departureCohorts = await this.prisma.$queryRawUnsafe<Array<{
+        departure_id: string; departure_reference: string; starts_at: Date; participant_count: number;
+      }>>(
+        'SELECT departure.id::text AS departure_id, departure.departure_reference, departure.starts_at, ' +
+          'count(*)::integer AS participant_count ' +
+        'FROM booking_participants participant ' +
+        'JOIN booking_participant_departure_assignments assignment ' +
+          'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+          'AND assignment.status = \'ACTIVE\' ' +
+        'JOIN departures departure ON departure.id = assignment.departure_id ' +
+        'WHERE participant.booking_id = $1::uuid AND participant.status = \'ACTIVE\' ' +
+        'GROUP BY departure.id ORDER BY departure.starts_at, departure.id',
         booking.id,
       );
-      if ((cohorts[0]?.cohort_count ?? 0) > 1) {
+      if (departureCohorts.length > 1) {
         const shares = await this.allocation.getRemainingActiveParticipantShares(this.prisma, booking.id);
         const participants = await this.prisma.$queryRawUnsafe<Array<{
           id: string; participant_reference: string; departure_reference: string;
@@ -867,6 +876,12 @@ export class PaymentAttemptService {
       currency: booking.currency,
       balanceDueAt: booking.balance_due_at?.toISOString() ?? null,
       balanceDeadlinePassed,
+      departureCohorts: departureCohorts.map(cohort => ({
+        departureId: cohort.departure_id,
+        departureReference: cohort.departure_reference,
+        startsAt: cohort.starts_at.toISOString(),
+        participantCount: cohort.participant_count,
+      })),
       balanceParticipants,
       paymentStage,
       amount,
