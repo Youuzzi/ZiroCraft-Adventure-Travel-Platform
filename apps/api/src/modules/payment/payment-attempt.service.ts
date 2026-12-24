@@ -695,7 +695,8 @@ export class PaymentAttemptService {
     let paymentAttempt: Record<string, unknown> | null = null;
     if (paymentStage) {
       const attempts = await this.prisma.$queryRawUnsafe<AttemptRow[]>(
-        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_order_reference, ' +
+        'SELECT id::text AS id, booking_id::text AS booking_id, booking_participant_id::text AS booking_participant_id, ' +
+          'payment_stage, amount::text AS amount, currency, status, provider_order_reference, ' +
           'provider_expires_at, provider_display_data, attempt_number FROM payment_attempts ' +
         'WHERE payment_obligation_id = (SELECT id FROM payment_obligations WHERE booking_id = $1::uuid) ' +
           'AND payment_stage = $2 ORDER BY attempt_number DESC LIMIT 1',
@@ -764,7 +765,9 @@ export class PaymentAttemptService {
         id: string; payment_obligation_id: string; booking_id: string; departure_id: string;
       }>>(
         'SELECT attempt.id::text AS id, attempt.payment_obligation_id::text AS payment_obligation_id, ' +
-          'obligation.booking_id::text AS booking_id, booking.departure_id::text AS departure_id ' +
+          'obligation.booking_id::text AS booking_id, ' +
+          'COALESCE((SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
+            'WHERE assignment.booking_participant_id = attempt.booking_participant_id AND assignment.status = \'ACTIVE\' LIMIT 1), booking.departure_id)::text AS departure_id ' +
         'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
         'JOIN bookings booking ON booking.id = obligation.booking_id ' +
         'WHERE attempt.provider_order_reference = $1 LIMIT 1',
@@ -810,7 +813,8 @@ export class PaymentAttemptService {
         provider_transaction_reference: string | null;
         provider_display_data: Record<string, unknown> | null; provider_expires_at: Date | null;
       }>>(
-        'SELECT id::text AS id, payment_stage, amount::text AS amount, currency, status, provider_transaction_reference, provider_display_data, provider_expires_at ' +
+        'SELECT id::text AS id, booking_id::text AS booking_id, booking_participant_id::text AS booking_participant_id, ' +
+          'payment_stage, amount::text AS amount, currency, status, provider_transaction_reference, provider_display_data, provider_expires_at ' +
         'FROM payment_attempts WHERE id = $1::uuid FOR UPDATE',
         context.id,
       );
@@ -920,8 +924,9 @@ export class PaymentAttemptService {
         } else {
           const stageTransactions = await tx.$queryRawUnsafe<Array<{ id: string; payment_attempt_id: string | null }>>(
             'SELECT id::text AS id, payment_attempt_id::text AS payment_attempt_id FROM payment_transactions ' +
-            'WHERE payment_obligation_id = $1::uuid AND payment_stage = $2 FOR UPDATE',
-            obligation.id, attempt.payment_stage,
+            'WHERE payment_obligation_id = $1::uuid AND payment_stage = $2 ' +
+              'AND booking_participant_id IS NOT DISTINCT FROM $3::uuid FOR UPDATE',
+            obligation.id, attempt.payment_stage, attempt.booking_participant_id,
           );
           if (stageTransactions[0]?.payment_attempt_id === attempt.id) {
             nextStatus = 'SETTLED';
@@ -936,17 +941,18 @@ export class PaymentAttemptService {
             outcome = 'PAYMENT_EXCEPTION_OPENED';
           } else {
             const transactions = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-              'INSERT INTO payment_transactions (transaction_reference, payment_obligation_id, payment_attempt_id, ' +
+              'INSERT INTO payment_transactions (transaction_reference, payment_obligation_id, booking_id, booking_participant_id, payment_attempt_id, ' +
                 'payment_stage, amount, currency, provider_reference, received_at, recorded_by_user_id) ' +
-              'VALUES ($1, $2::uuid, $3::uuid, $4, $5::numeric, $6, $7, $8::timestamptz, NULL) RETURNING id::text AS id',
+              'VALUES ($1, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6, $7::numeric, $8, $9, $10::timestamptz, NULL) RETURNING id::text AS id',
               'PAY-' + randomUUID().replace(/-/g, '').slice(0, 28),
-              obligation.id, attempt.id, attempt.payment_stage, attempt.amount, attempt.currency,
-              status.transaction_id, providerReceivedAt,
+              obligation.id, booking.id, attempt.booking_participant_id, attempt.id,
+              attempt.payment_stage, attempt.amount, attempt.currency, status.transaction_id, providerReceivedAt,
             );
             const paymentTransactionId = transactions[0]?.id;
             if (!paymentTransactionId) throw new ConflictException({ code: 'PAYMENT_TRANSACTION_CREATE_FAILED' });
             await this.allocation.allocate(tx, {
               paymentTransactionId, bookingId: booking.id, paymentStage: attempt.payment_stage,
+              participantId: attempt.booking_participant_id ?? undefined,
               amount: attempt.amount, currency: attempt.currency,
             });
             nextStatus = 'SETTLED';
