@@ -86,6 +86,8 @@ CREATE TABLE booking_reschedule_requests (
   scope_type VARCHAR(24) NOT NULL CHECK (scope_type IN ('PARTICIPANTS', 'BOOKING')),
   channel VARCHAR(24) NOT NULL CHECK (channel = 'WHATSAPP'),
   request_received_at TIMESTAMPTZ(6) NOT NULL,
+  requester_verified_at TIMESTAMPTZ(6) NOT NULL,
+  requester_verification_method VARCHAR(32) NOT NULL DEFAULT 'ADMIN_VERIFIED' CHECK (requester_verification_method = 'ADMIN_VERIFIED'),
   recorded_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   target_departure_id UUID NOT NULL REFERENCES departures(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   status VARCHAR(24) NOT NULL CHECK (status IN ('READY', 'AWAITING_PAYMENT', 'EXECUTED', 'PARTIALLY_EXECUTED', 'REJECTED', 'CANCELLED')),
@@ -429,6 +431,8 @@ BEGIN
   IF NEW.id <> OLD.id OR NEW.booking_id <> OLD.booking_id
     OR NEW.request_reference <> OLD.request_reference OR NEW.scope_type <> OLD.scope_type
     OR NEW.channel <> OLD.channel OR NEW.request_received_at <> OLD.request_received_at
+    OR NEW.requester_verified_at <> OLD.requester_verified_at
+    OR NEW.requester_verification_method <> OLD.requester_verification_method
     OR NEW.recorded_at <> OLD.recorded_at OR NEW.target_departure_id <> OLD.target_departure_id
     OR NEW.reason <> OLD.reason OR NEW.created_by_user_id <> OLD.created_by_user_id
     OR NEW.created_at <> OLD.created_at THEN
