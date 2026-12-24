@@ -1230,3 +1230,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Static source review menemukan dua literal SQL `INTERVAL '30 seconds'` pada method penutupan attempt yang tidak ter-escape sebagai string TypeScript. Keduanya diubah menjadi double-quoted source literals; perilaku database tetap sama.
 - Source syntax telah diperiksa ulang secara tekstual; test/typecheck belum dijalankan.
+
+### 9.278 — Perlakuan sentinel status internal Midtrans
+
+- `MIDTRANS_STATUS_NOT_FOUND` dan `MIDTRANS_STATUS_NOT_SELECTED` adalah sentinel internal hasil pemeriksaan, bukan status transaksi provider. Keduanya tidak membuat Snap-only attempt tampil pada default Admin Payments.
+- H-3 local closure juga menerima kedua sentinel sebagai kondisi tanpa transaksi provider, dengan tetap mensyaratkan tidak ada provider transaction reference dan deadline + grace teknis telah lewat.

@@ -306,7 +306,7 @@ export class PaymentAttemptService {
       '($1::text IS NULL OR booking.booking_reference ILIKE $1 OR attempt.provider_order_reference ILIKE $1)',
       '($2::text IS NULL OR attempt.status = $2)',
       '($1::text IS NOT NULL OR attempt.status IN (\'UNKNOWN\', \'SETTLED\', \'EXPIRED\', \'DENIED\', \'EXCEPTION\', \'LATE_SUCCESS\') ' +
-        'OR (attempt.status IN (\'PENDING\', \'FAILED\', \'CANCELLED\') AND (attempt.provider_status IS NOT NULL OR attempt.provider_transaction_reference IS NOT NULL)) ' +
+        "OR (attempt.status IN ('PENDING', 'FAILED', 'CANCELLED') AND ((attempt.provider_status IS NOT NULL AND attempt.provider_status NOT IN ('MIDTRANS_STATUS_NOT_FOUND', 'MIDTRANS_STATUS_NOT_SELECTED')) OR attempt.provider_transaction_reference IS NOT NULL)) " +
         'OR (attempt.status = \'CREATING\' AND attempt.created_at <= clock_timestamp() - INTERVAL \'30 seconds\'))',
     ].join(' AND ');
     const args = [search, status];
@@ -522,7 +522,7 @@ export class PaymentAttemptService {
       'JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
       'JOIN bookings booking ON booking.id = obligation.booking_id ' +
       'WHERE attempt.id = $1::uuid AND attempt.payment_stage = \'BALANCE\' ' +
-        'AND attempt.status = ANY($2::varchar[]) AND attempt.provider_status IS NULL ' +
+        "AND attempt.status = ANY($2::varchar[]) AND (attempt.provider_status IS NULL OR attempt.provider_status IN ('MIDTRANS_STATUS_NOT_SELECTED', 'MIDTRANS_STATUS_NOT_FOUND')) " +
         'AND attempt.provider_transaction_reference IS NULL ' +
         "AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() - INTERVAL '30 seconds' LIMIT 1",
       attemptId, ['CREATING', 'PENDING', 'UNKNOWN'],
@@ -561,11 +561,12 @@ export class PaymentAttemptService {
       const attempt = attempts[0];
       if (!attempt || attempt.payment_stage !== 'BALANCE'
         || !['CREATING', 'PENDING', 'UNKNOWN'].includes(attempt.status)
-        || attempt.provider_status !== null || attempt.provider_transaction_reference !== null) return false;
+        || (attempt.provider_status !== null && !['MIDTRANS_STATUS_NOT_SELECTED', 'MIDTRANS_STATUS_NOT_FOUND'].includes(attempt.provider_status))
+        || attempt.provider_transaction_reference !== null) return false;
 
       const closed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'UPDATE payment_attempts SET status = \'CANCELLED\', updated_at = clock_timestamp() ' +
-          'WHERE id = $1::uuid AND status = $2 AND provider_status IS NULL ' +
+          "WHERE id = $1::uuid AND status = $2 AND (provider_status IS NULL OR provider_status IN ('MIDTRANS_STATUS_NOT_SELECTED', 'MIDTRANS_STATUS_NOT_FOUND')) " +
           'AND provider_transaction_reference IS NULL RETURNING id::text AS id',
         attemptId, attempt.status,
       );
