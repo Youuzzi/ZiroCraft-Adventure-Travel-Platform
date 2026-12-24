@@ -143,6 +143,48 @@ CREATE INDEX booking_participant_departure_assignments_departure_status_idx
 CREATE INDEX booking_participant_departure_assignments_booking_idx
   ON booking_participant_departure_assignments(booking_id, booking_participant_id);
 
+ALTER TABLE booking_reschedule_requests
+  ADD CONSTRAINT booking_reschedule_requests_id_booking_uq UNIQUE (id, booking_id);
+
+CREATE TABLE booking_reschedule_request_participants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  request_id UUID NOT NULL,
+  booking_id UUID NOT NULL,
+  booking_participant_id UUID NOT NULL,
+  source_assignment_id UUID NOT NULL,
+  target_assignment_id UUID,
+  request_window VARCHAR(24) NOT NULL CHECK (request_window IN ('NORMAL', 'ADMIN_EXCEPTION')),
+  status VARCHAR(24) NOT NULL CHECK (status IN ('ELIGIBLE', 'AWAITING_PAYMENT', 'BLOCKED', 'EXECUTED')),
+  blocked_reason VARCHAR(64),
+  remaining_amount NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (remaining_amount >= 0),
+  executed_at TIMESTAMPTZ(6),
+  created_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT booking_reschedule_request_participants_request_fk
+    FOREIGN KEY (request_id, booking_id)
+    REFERENCES booking_reschedule_requests(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT booking_reschedule_request_participants_participant_fk
+    FOREIGN KEY (booking_participant_id, booking_id)
+    REFERENCES booking_participants(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT booking_reschedule_request_participants_source_assignment_fk
+    FOREIGN KEY (source_assignment_id, booking_participant_id, booking_id)
+    REFERENCES booking_participant_departure_assignments(id, booking_participant_id, booking_id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT booking_reschedule_request_participants_target_assignment_fk
+    FOREIGN KEY (target_assignment_id, booking_participant_id, booking_id)
+    REFERENCES booking_participant_departure_assignments(id, booking_participant_id, booking_id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT booking_reschedule_request_participants_execution_ck
+    CHECK ((status = 'EXECUTED' AND target_assignment_id IS NOT NULL AND executed_at IS NOT NULL)
+        OR (status <> 'EXECUTED' AND target_assignment_id IS NULL AND executed_at IS NULL)),
+  CONSTRAINT booking_reschedule_request_participants_request_participant_uq
+    UNIQUE (request_id, booking_participant_id)
+);
+
+CREATE INDEX booking_reschedule_request_participants_status_idx
+  ON booking_reschedule_request_participants(request_id, status);
+CREATE INDEX booking_reschedule_request_participants_participant_idx
+  ON booking_reschedule_request_participants(booking_participant_id, created_at DESC);
+
 CREATE TABLE capacity_allocation_participants (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   capacity_allocation_id UUID NOT NULL,
