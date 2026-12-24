@@ -1667,3 +1667,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - CI #4735 exposed the stale assertion from the exact head; all listed preceding steps passed. The corrected assertion has not yet been executed by CI.
 - A fresh CI run on the new branch head is required; no passing status is claimed.
 - No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
+
+
+### 9.307 — Repair PaymentAttempt API TypeScript build (2026-12-25)
+
+- CI #4737 (run ID 51644443816) completed with failure at the API/database dependency build. PostgreSQL migrations, schema catalog assertions, all read-only preflights, SQL behavior checks through PaymentAttempt persistence, and lint had passed.
+- The compiler exposed four source-level defects: participant-scoped notification code read `booking_participant_id` without declaring it in the raw-query result type; `departureCohorts` was declared inside a conditional block but returned outside it; the Admin list controller passed explicit `undefined` values under `exactOptionalPropertyTypes`; and the public-booker audit event used a HUMAN actor with a null user ID, which the audit input union did not allow despite the nullable database column.
+- Corrected the raw-query result type to include the selected nullable participant ID; moved the typed departure-cohort collection to the enclosing method scope; omitted absent Admin query fields using conditional object spreads; and allowed a HUMAN audit actor to have a nullable user ID and optional actor reference, preserving the public-booker reference in the audit row. No database schema or migration behavior changed.
+- Fixes committed on the PR branch; fresh CI on the resulting head is required before claiming validation.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no database was mutated.
