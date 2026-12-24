@@ -42,6 +42,7 @@ type CancellationRow = {
   scope_type: string;
   participant_id: string | null;
   status: string;
+  requested_by_type: string;
   requested_at: Date;
 };
 type PolicySnapshotRow = {
@@ -136,18 +137,25 @@ export class RefundCreationService {
       }
 
       const cancellationRows = await tx.$queryRawUnsafe<CancellationRow[]>(
-        'SELECT id::text AS id, scope_type, participant_id::text AS participant_id, status, requested_at ' +
+        'SELECT id::text AS id, scope_type, participant_id::text AS participant_id, status, requested_by_type, requested_at ' +
           'FROM booking_cancellation_requests WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE',
         body.bookingCancellationRequestId, bookingId,
       );
       const cancellation = cancellationRows[0];
       if (!cancellation) throw new NotFoundException({ code: 'CANCELLATION_REQUEST_NOT_FOUND' });
-      if (!['SUBMITTED', 'UNDER_REVIEW'].includes(cancellation.status)
+      if (cancellation.requested_by_type !== 'CUSTOMER'
+        || !['SUBMITTED', 'UNDER_REVIEW'].includes(cancellation.status)
         || (cancellation.scope_type === 'PARTICIPANT' && cancellation.participant_id !== participant.id)
         || !['PARTICIPANT', 'BOOKING'].includes(cancellation.scope_type)) {
         throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_ELIGIBLE' });
       }
 
+      const requestRefunds = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT id::text AS id FROM refunds WHERE booking_participant_id = $1::uuid ' +
+          'AND booking_cancellation_request_id = $2::uuid LIMIT 1',
+        participant.id, cancellation.id,
+      );
+      if (requestRefunds.length > 0) throw new ConflictException({ code: 'REFUND_ALREADY_CREATED_FOR_CANCELLATION' });
       const existingRefunds = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM refunds WHERE booking_participant_id = $1::uuid ' +
           'AND status = ANY($2::varchar[]) LIMIT 1',
