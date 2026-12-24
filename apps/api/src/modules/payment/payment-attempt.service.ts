@@ -944,10 +944,11 @@ export class PaymentAttemptService {
 
     return this.prisma.$transaction(async tx => {
       const contexts = await tx.$queryRawUnsafe<Array<{
-        id: string; payment_obligation_id: string; booking_id: string; departure_id: string; balance_due_at: Date | null;
+        id: string; payment_obligation_id: string; booking_id: string; booking_participant_id: string | null;
+        departure_id: string; balance_due_at: Date | null;
       }>>(
         'SELECT attempt.id::text AS id, attempt.payment_obligation_id::text AS payment_obligation_id, ' +
-          'obligation.booking_id::text AS booking_id, ' +
+          'obligation.booking_id::text AS booking_id, attempt.booking_participant_id::text AS booking_participant_id, ' +
           'COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN ' +
         '(SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
           'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) ' +
@@ -991,6 +992,14 @@ export class PaymentAttemptService {
         context.booking_id,
       );
       const booking = bookings[0];
+      let participantStatus: string | null = null;
+      if (context.booking_participant_id) {
+        const participants = await tx.$queryRawUnsafe<Array<{ status: string }>>(
+          'SELECT status FROM booking_participants WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE',
+          context.booking_participant_id, context.booking_id,
+        );
+        participantStatus = participants[0]?.status ?? null;
+      }
       const obligations = await tx.$queryRawUnsafe<Array<{ id: string; amount_due: string; status: string; balance_due_at: Date | null }>>(
         'SELECT id::text AS id, amount_due::text AS amount_due, status, balance_due_at FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
         context.payment_obligation_id,
@@ -1057,6 +1066,14 @@ export class PaymentAttemptService {
             context, attempt, status, eventReference, requestHash,
             providerOccurredAt: providerReceivedAt, receivedAmount,
             exceptionCode: 'PAYMENT_AMOUNT_OR_CURRENCY_MISMATCH',
+          });
+          nextStatus = 'EXCEPTION';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if (attempt.booking_participant_id !== null && participantStatus !== 'ACTIVE') {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount,
+            exceptionCode: 'PAYMENT_FOR_NON_ACTIVE_PARTICIPANT',
           });
           nextStatus = 'EXCEPTION';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
