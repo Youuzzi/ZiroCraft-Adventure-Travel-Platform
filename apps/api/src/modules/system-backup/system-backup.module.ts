@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { MediaModule } from '../media/media.module.js';
+import { PaymentModule } from '../payment/payment.module.js';
 import { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
 import { RuntimeWorkloadCoordinator } from './runtime-workload-coordinator.service.js';
 import { SystemBackupController } from './system-backup.controller.js';
@@ -9,7 +10,7 @@ import { SystemBackupRestoreController } from './system-backup-restore.controlle
 import { SystemBackupRestoreService } from './system-backup-restore.service.js';
 
 @Module({
-  imports: [IdentityAccessModule, MediaModule],
+  imports: [IdentityAccessModule, MediaModule, PaymentModule],
   controllers: [SystemBackupController, SystemBackupRestoreController],
   providers: [RuntimeMaintenanceService, RuntimeWorkloadCoordinator, SystemBackupService, SystemBackupRestoreService],
   exports: [RuntimeMaintenanceService, RuntimeWorkloadCoordinator, SystemBackupService, SystemBackupRestoreService],
