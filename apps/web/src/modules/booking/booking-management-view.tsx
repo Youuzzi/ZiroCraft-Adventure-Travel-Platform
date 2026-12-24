@@ -244,6 +244,82 @@ export function BookingManagementView() {
 
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
 
+      {rescheduleBooking ? (
+        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <header className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-950">Reschedule peserta</h2>
+              <p className="mt-1 text-sm text-slate-600">{rescheduleBooking.bookingReference} · {rescheduleBooking.tripTitle}</p>
+            </div>
+            <button type="button" onClick={() => setRescheduleBooking(null)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700">Tutup</button>
+          </header>
+          {rescheduleLoading ? <p className="text-sm text-slate-500">Memuat eligibility peserta dan Departure tujuan…</p> : null}
+          {rescheduleError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{rescheduleError}</p> : null}
+          {rescheduleEligibility ? (
+            <>
+              <form onSubmit={submitRescheduleRequest} className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-slate-800">Peserta yang diminta</p>
+                  {rescheduleEligibility.participants.map(participant => (
+                    <label key={participant.participantReference} className="flex cursor-pointer items-start gap-3 rounded-md border border-slate-200 p-3">
+                      <input type="checkbox" checked={selectedParticipantReferences.includes(participant.participantReference)} onChange={() => toggleParticipant(participant.participantReference)} className="mt-1" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-slate-900">{participant.participantReference} · {participant.currentDeparture ?? 'Assignment tidak tersedia'}</span>
+                        <span className="mt-1 block text-xs text-slate-500">Sisa {money(participant.remainingAmount)} · {participant.requestWindow === 'ADMIN_EXCEPTION' ? 'Perlu persetujuan pengecualian Admin' : participant.requestWindow === 'NORMAL' ? 'Jalur normal H-7' : 'Tidak eligible'}</span>
+                        {!participant.eligible ? <span className="mt-1 block text-xs text-red-700">{participant.reasons.join(', ')}</span> : null}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <label className="block text-sm text-slate-700">Departure tujuan
+                    <select value={targetDepartureId} onChange={event => setTargetDepartureId(event.target.value)} required className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                      <option value="">Pilih Departure</option>
+                      {rescheduleEligibility.targetDepartures.map(target => (
+                        <option key={target.departureId} value={target.departureId}>
+                          {target.departureReference} · {date(target.startsAt)} · sisa kapasitas {target.remainingCapacityUnits}{target.existingBookingCohort ? ' · cohort Booking tersedia' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-sm text-slate-700">Waktu pesan WhatsApp diterima
+                    <input type="datetime-local" value={requestReceivedAt} onChange={event => setRequestReceivedAt(event.target.value)} required className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                  </label>
+                </div>
+                <label className="block text-sm text-slate-700">Alasan peserta
+                  <textarea value={rescheduleReason} onChange={event => setRescheduleReason(event.target.value)} minLength={5} maxLength={1000} required rows={3} className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                </label>
+                {needsSpecialApproval ? (
+                  <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+                    <label className="flex items-center gap-2 text-sm font-medium text-amber-950">
+                      <input type="checkbox" checked={specialApproval} onChange={event => setSpecialApproval(event.target.checked)} />
+                      Saya menyetujui pengecualian Admin untuk permintaan WhatsApp ini
+                    </label>
+                    <textarea value={approvalReason} onChange={event => setApprovalReason(event.target.value)} minLength={8} maxLength={500} rows={2} placeholder="Alasan persetujuan Admin" className="block w-full rounded-md border border-amber-300 bg-white px-3 py-2 text-sm" />
+                  </div>
+                ) : null}
+                <button type="submit" disabled={rescheduleBusy || rescheduleLoading || selectedParticipantReferences.length === 0 || !targetDepartureId || rescheduleReason.trim().length < 5 || (needsSpecialApproval && (!specialApproval || approvalReason.trim().length < 8))} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                  {rescheduleBusy ? 'Memproses…' : 'Catat permintaan reschedule'}
+                </button>
+              </form>
+              {rescheduleResult ? (
+                <div className="space-y-3 border-t border-slate-200 pt-4">
+                  <p className="text-sm font-semibold text-slate-900">Request {rescheduleResult.rescheduleRequestReference} · {rescheduleResult.status}</p>
+                  <ul className="space-y-1 text-xs text-slate-600">
+                    {rescheduleResult.participants.map((participant, index) => <li key={participant.participantReference + index}>{participant.participantReference}: {participant.status}{participant.reason ? ' · ' + participant.reason : ''}</li>)}
+                  </ul>
+                  {['READY', 'AWAITING_PAYMENT', 'PARTIALLY_EXECUTED'].includes(rescheduleResult.status) ? (
+                    <button type="button" onClick={() => void executeRescheduleRequest()} disabled={rescheduleBusy} className="rounded-md border border-emerald-700 px-4 py-2 text-sm font-medium text-emerald-800 disabled:opacity-50">
+                      {rescheduleBusy ? 'Memproses…' : rescheduleResult.status === 'AWAITING_PAYMENT' ? 'Periksa pembayaran & lanjutkan eksekusi' : 'Eksekusi reschedule peserta eligible'}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </section>
+      ) : null}
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
@@ -257,11 +333,12 @@ export function BookingManagementView() {
                 <th className="px-4 py-3 text-right font-semibold">Total</th>
                 <th className="px-4 py-3 text-right font-semibold">Terbayar</th>
                 <th className="px-4 py-3 text-right font-semibold">Sisa</th>
+                {canManageReschedule ? <th className="px-4 py-3 font-semibold">Aksi</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">Memuat Booking…</td></tr> : null}
-              {!loading && items.length === 0 ? <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada Booking terkonfirmasi.'}</td></tr> : null}
+              {loading ? <tr><td colSpan={canManageReschedule ? 9 : 8} className="px-4 py-10 text-center text-slate-500">Memuat Booking…</td></tr> : null}
+              {!loading && items.length === 0 ? <tr><td colSpan={canManageReschedule ? 9 : 8} className="px-4 py-10 text-center text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada Booking terkonfirmasi.'}</td></tr> : null}
               {!loading ? items.map(item => (
                 <tr key={item.id} className="align-top">
                   <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-500">Konfirmasi {date(item.confirmedAt)}</div></td>
@@ -272,6 +349,7 @@ export function BookingManagementView() {
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.bookingTotal)}</td>
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.paidAmount)}</td>
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.remainingAmount)}</td>
+                  {canManageReschedule ? <td className="px-4 py-4"><button type="button" onClick={() => void openReschedule(item)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Reschedule</button></td> : null}
                 </tr>
               )) : null}
             </tbody>
