@@ -6,6 +6,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from './payment-allocation.service.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 
 type DueAttempt = { id: string };
 type DueAssignment = {
@@ -35,6 +36,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
     private readonly prisma: PrismaService,
     private readonly attempts: PaymentAttemptService,
     private readonly allocation: PaymentAllocationService,
+    private readonly capacity: CapacityAllocationService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -248,38 +250,6 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         return;
       }
 
-      const memberships = await tx.$queryRawUnsafe<Array<{ id: string; capacity_allocation_id: string }>>(
-        'SELECT id::text AS id, capacity_allocation_id::text AS capacity_allocation_id ' +
-          'FROM capacity_allocation_participants WHERE assignment_id = $1::uuid AND booking_participant_id = $2::uuid ' +
-          'AND status = \'ACTIVE\' LIMIT 1',
-        candidate.assignment_id, candidate.participant_id,
-      );
-      const membership = memberships[0];
-      if (!membership) throw new Error('H3_CAPACITY_MEMBERSHIP_MISSING');
-
-      const allocations = await tx.$queryRawUnsafe<Array<{ id: string; capacity_units: number; status: string }>>(
-        'SELECT id::text AS id, capacity_units, status FROM capacity_allocations WHERE id = $1::uuid FOR UPDATE',
-        membership.capacity_allocation_id,
-      );
-      const allocation = allocations[0];
-      if (!allocation || allocation.status !== 'ACTIVE' || allocation.capacity_units < 1) {
-        throw new Error('H3_CAPACITY_ALLOCATION_INVALID');
-      }
-      const lockedMemberships = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'SELECT id::text AS id FROM capacity_allocation_participants WHERE id = $1::uuid AND status = \'ACTIVE\' FOR UPDATE',
-        membership.id,
-      );
-      if (!lockedMemberships[0]) return;
-
-      const activeOthers = await tx.$queryRawUnsafe<Array<{ count: bigint }>>(
-        'SELECT count(*)::bigint AS count FROM capacity_allocation_participants ' +
-          'WHERE capacity_allocation_id = $1::uuid AND status = \'ACTIVE\' AND id <> $2::uuid',
-        allocation.id, membership.id,
-      );
-      const releaseUnits = departure.capacity_unit === 'PARTICIPANT'
-        ? 1
-        : (activeOthers[0]?.count ?? 0n) === 0n ? 1 : 0;
-
       const changed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'UPDATE booking_participants SET status = \'FORFEITED\', updated_at = clock_timestamp() ' +
           'WHERE id = $1::uuid AND booking_id = $2::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
@@ -292,28 +262,12 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           'WHERE id = $1::uuid AND status = \'ACTIVE\'',
         candidate.assignment_id,
       );
-      await tx.$executeRawUnsafe(
-        'UPDATE capacity_allocation_participants SET status = \'RELEASED\', released_at = clock_timestamp() ' +
-          'WHERE id = $1::uuid AND status = \'ACTIVE\'',
-        membership.id,
-      );
-
-      if (releaseUnits > 0) {
-        const updatedAllocations = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          'UPDATE capacity_allocations SET capacity_units = capacity_units - $2::integer, ' +
-            'status = CASE WHEN capacity_units - $2::integer = 0 THEN \'RELEASED\' ELSE status END, ' +
-            'released_at = CASE WHEN capacity_units - $2::integer = 0 THEN clock_timestamp() ELSE released_at END ' +
-            'WHERE id = $1::uuid AND status = \'ACTIVE\' AND capacity_units >= $2::integer RETURNING id::text AS id',
-          allocation.id, releaseUnits,
-        );
-        if (!updatedAllocations[0]) throw new Error('H3_CAPACITY_ALLOCATION_COUNTER_MISMATCH');
-        const updatedDepartures = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          'UPDATE departures SET capacity_allocated = capacity_allocated - $2::integer ' +
-            'WHERE id = $1::uuid AND capacity_allocated >= $2::integer RETURNING id::text AS id',
-          candidate.departure_id, releaseUnits,
-        );
-        if (!updatedDepartures[0]) throw new Error('H3_DEPARTURE_CAPACITY_COUNTER_MISMATCH');
-      }
+      const capacityRelease = await this.capacity.releaseParticipantMembership(tx, {
+        assignmentId: candidate.assignment_id,
+        participantId: candidate.participant_id,
+      });
+      if (!capacityRelease.released) throw new Error('H3_CAPACITY_MEMBERSHIP_MISSING');
+      const releaseUnits = capacityRelease.capacityUnits;
 
       await this.outbox.enqueue(tx, {
         deduplicationKey: 'booking.participant.forfeited.h3:' + candidate.participant_id,
