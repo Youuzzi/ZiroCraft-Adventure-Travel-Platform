@@ -718,7 +718,7 @@ Index `sessions_pending_challenge_expiry_idx` sengaja tidak dibuat: challenge lo
 | `bookings` | (`booker_id, created_at DESC`), (`departure_id, status`) for original checkout Departure/history, (`status, created_at DESC`) |
 | `booking_participants` | (`booking_id, status`) |
 | `payment_obligations` | (`status, balance_due_at`) for legacy summary/reconciliation only |
-| `payment_attempts` | UNIQUE provider order/transaction references; attempt sequence unique per `(payment_obligation_id, payment_stage, scope)` where scope distinguishes aggregate NULL from participant ID; status index by obligation/stage |
+| `payment_attempts` | UNIQUE provider order/transaction references; partial UNIQUE aggregate `(payment_obligation_id, payment_stage, attempt_number)` WHERE `booking_participant_id IS NULL`; partial UNIQUE scoped `(payment_obligation_id, payment_stage, booking_participant_id, attempt_number)` WHERE `booking_participant_id IS NOT NULL`; status index by obligation/stage |
 | `payment_submissions` | (`status, submitted_at`) |
 | `payment_transactions` | UNIQUE (`transaction_reference`); UNIQUE (`provider_code`, `provider_reference`) target additive; partial UNIQUE aggregate `(payment_obligation_id, payment_stage)` WHERE `booking_participant_id IS NULL`; partial UNIQUE scoped `(payment_obligation_id, payment_stage, booking_participant_id)` WHERE `booking_participant_id IS NOT NULL`; UNIQUE (`payment_attempt_id`) when present; UNIQUE `payment_submission_id` untuk ekstensi manual generik |
 | `refunds` | (`status, requested_at`) |
