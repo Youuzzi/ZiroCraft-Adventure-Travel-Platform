@@ -1436,3 +1436,22 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - H-3 worker saat ini tidak melepas kapasitas; implementation harus memanggil Scheduling membership release atomik untuk participant FORFEITED sesuai policy, dengan GROUP unit hanya saat cohort kosong.
 
 **Belum diimplementasikan**: tidak ada schema, migration, controller/service, worker, UI, atau test code yang diubah. Semua temuan di atas merupakan inspeksi source; test/CI belum dijalankan pada perubahan ini.
+
+### 9.290 — Audit settlement callback, participant allocation, and H-3 source (2026-12-24)
+
+**Evidence dari source pada head branch saat audit**
+- packages/database/prisma/schema.prisma: PaymentAttempt masih hanya memiliki payment_obligation_id, payment_stage, attempt_number, amount/currency/status/provider fields; belum ada booking_id atau booking_participant_id. Unique attempt masih (payment_obligation_id, payment_stage, attempt_number). PaymentTransaction belum memiliki participant scope; relasi Attempt→Transaction masih (payment_attempt_id, payment_obligation_id, currency). Ini belum memenuhi desain participant-scoped BALANCE.
+- apps/api/src/modules/payment/payment-attempt.service.ts: createAttempt menerima hanya paymentStage; request hash tidak memuat participant scope; lock awal mengacu ke satu bookings.departure_id; BALANCE mengambil seluruh remaining share Booking. getInstructions hanya mengembalikan satu aggregate payment stage/amount/deadline untuk Booking.
+- Callback/Get Status applyProviderStatus masih mengambil booking.departure_id, mengunci satu Departure, membandingkan BALANCE provider received time terhadap payment_obligations.balance_due_at, dan melakukan settlement/allocation aggregate. Late success/expiry untuk initial payment juga melepas CapacityAllocation Booking-level sequence 1. Semua ini harus menjadi assignment/participant aware tanpa mengubah fakta provider yang telah diterima.
+- apps/api/src/modules/payment/payment-allocation.service.ts: deterministic gross share, paid share, dan remaining share per peserta sudah tersedia dari immutable BookingPriceSnapshot + PaymentTransactionParticipantAllocation. Namun allocate(BALANCE) hanya menerima bookingId dan mengalokasikan seluruh remaining ACTIVE shares secara aggregate; belum ada participant target input/branch.
+- apps/api/src/modules/payment/payment-h3-forfeiture.worker.ts: reconciliation candidate, deadline, processed marker, dan due check masih berbasis bookings.departure_id + payment_obligations.balance_due_at. Worker memeriksa semua BALANCE attempts dan seluruh unresolved exceptions pada obligation, lalu FORFEITED semua peserta ACTIVE yang memiliki remaining share; belum memfilter assignment/deadline/attempt/exceptions yang relevan per peserta. Worker juga belum memanggil Scheduling untuk release membership/counter.
+- apps/api/src/modules/scheduling/capacity-allocation.service.ts: implementasi tetap reserve/release satu allocation Booking+Departure; belum ada participant membership/cohort join/release.
+- apps/api/src/modules/booking/booking-read.service.ts: projection/list masih harus dialihkan dari satu booking.departure_id ke cohort assignment aktif agar satu Booking dapat muncul pada beberapa Departure tanpa menggandakan total komersial.
+- Refund schema sudah mendukung booking_participant_id nullable dengan FK komposit ke BookingParticipant; RefundPaymentTransactionSource dan participant-level refund snapshot tetap perlu diperiksa saat implementasi agar sumber dana tidak melebihi paid-share peserta. Belum ada perubahan refund source/adjustment pada audit ini.
+
+**Kesimpulan dan batas pekerjaan**
+- D1–D10 telah memuat target desain/kontrak; temuan di atas adalah gap antara target dokumentasi dan source runtime saat ini, bukan implementasi yang sudah selesai.
+- Tidak ada kode, schema, migration, frontend, atau test yang diubah pada audit ini. Tidak ada test/CI baru yang dijalankan atau diklaim.
+- Sebelum migration, lanjutkan audit source untuk seluruh PaymentTransaction unique constraints/indexes, refund payout/source/adjustment constraints, operator DepartureCancellationResolution callers, checkout expiry/capacity release callers, dan seluruh consumer/query yang membaca bookings.departure_id.
+- Setelah audit lengkap, tetapkan migration additive/backfill/fail-closed dan implementasikan dalam batch schema + PostgreSQL tests, lalu service/callback/H-3, Booking/Scheduling/reschedule API, dan Admin/Booker UI.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
