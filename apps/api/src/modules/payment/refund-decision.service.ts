@@ -6,7 +6,6 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 
-type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type IdempotencyRow = { request_hash: string; response_snapshot: Record<string, unknown> | null; expires_at: Date | null };
 type RefundRow = {
   id: string; booking_id: string; booking_reference: string; participant_reference: string;
