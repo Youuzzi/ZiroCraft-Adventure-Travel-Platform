@@ -4,6 +4,7 @@ import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { RefundCreationService } from './refund-creation.service.js';
+import { RefundDecisionService } from './refund-decision.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const ids = {
@@ -28,7 +29,10 @@ const idempotencyKeys = ['refund-fifo-concurrency-001', 'refund-fifo-concurrency
 
 describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
-  const service = new RefundCreationService(db, new AuditService(), new OutboxService());
+  const audit = new AuditService();
+  const outbox = new OutboxService();
+  const service = new RefundCreationService(db, audit, outbox);
+  const decisionService = new RefundDecisionService(db, audit, outbox);
 
   beforeAll(async () => {
     await db.$connect();
@@ -130,6 +134,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       await tx.$executeRawUnsafe('DELETE FROM audit_events WHERE entity_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM outbox_messages WHERE aggregate_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)', ids.booking);
       await tx.$executeRawUnsafe("DELETE FROM idempotency_records WHERE scope = 'payment.refund.create' AND idempotency_key = ANY($1::varchar[])", idempotencyKeys);
+      await tx.$executeRawUnsafe("DELETE FROM idempotency_records WHERE scope = 'payment.refund.decision' AND idempotency_key = 'refund-decision-integration-001'");
       await tx.$executeRawUnsafe('DELETE FROM refunds WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM payment_transaction_participant_allocations WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM payment_transactions WHERE booking_id = $1::uuid', ids.booking);
@@ -194,5 +199,23 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       eligible_amount: '1000000.00',
       departure_id: ids.departure,
     });
+
+    const decision = await decisionService.decide(
+      refunds[0]!.id,
+      { decision: 'APPROVED', decisionReason: 'Policy and participant payment snapshot verified.' },
+      'refund-decision-integration-001',
+      ids.actor,
+      { requestId: 'refund-decision-integration' },
+    );
+    expect(decision).toMatchObject({
+      status: 'APPROVED',
+      requestedAmount: '1000000.00',
+      approvedAmount: '1000000.00',
+    });
+    const approvedRows = await db.$queryRawUnsafe<Array<{ status: string; approved_amount: string }>>(
+      'SELECT status, approved_amount::text AS approved_amount FROM refunds WHERE id = $1::uuid',
+      refunds[0]!.id,
+    );
+    expect(approvedRows[0]).toMatchObject({ status: 'APPROVED', approved_amount: '1000000.00' });
   });
 });
