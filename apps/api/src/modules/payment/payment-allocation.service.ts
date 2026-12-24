@@ -85,6 +85,7 @@ export class PaymentAllocationService {
       paymentTransactionId: string;
       bookingId: string;
       paymentStage: PaymentStage;
+      participantId?: string;
       amount: string;
       currency: string;
     },
@@ -97,7 +98,14 @@ export class PaymentAllocationService {
     const gross = await this.grossParticipantShares(tx, input.bookingId, participants);
     let allocations: ParticipantMinorShare[];
 
-    if (input.paymentStage === 'BALANCE') {
+    if (input.paymentStage === 'BALANCE' && input.participantId) {
+      allocations = await this.remainingActiveShares(tx, input.bookingId, participants, gross);
+      const participantShare = allocations.find(item => item.participantId === input.participantId);
+      if (!participantShare || participantShare.amountMinor !== targetAmount) {
+        throw new Error('PAYMENT_BALANCE_PARTICIPANT_ALLOCATION_MISMATCH');
+      }
+      allocations = [participantShare];
+    } else if (input.paymentStage === 'BALANCE') {
       allocations = await this.remainingActiveShares(tx, input.bookingId, participants, gross);
       const expected = allocations.reduce((sum, item) => sum + item.amountMinor, 0n);
       if (expected !== targetAmount) throw new Error('PAYMENT_BALANCE_ALLOCATION_MISMATCH');
