@@ -54,7 +54,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
       $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
         queries.push({ sql, args });
         if (sql.includes('WHERE attempt.provider_order_reference = $1 LIMIT 1')) {
-          return [{ id: '00000000-0000-4000-8000-000000000001', payment_obligation_id: '00000000-0000-4000-8000-000000000002', booking_id: '00000000-0000-4000-8000-000000000003', departure_id: '00000000-0000-4000-8000-000000000004' }];
+          return [{ id: '00000000-0000-4000-8000-000000000001', payment_obligation_id: '00000000-0000-4000-8000-000000000002', booking_id: '00000000-0000-4000-8000-000000000003', departure_id: '00000000-0000-4000-8000-000000000004', balance_due_at: deadline }];
         }
         if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
           return [{ id: '00000000-0000-4000-8000-000000000003', status: 'CONFIRMED', departure_id: '00000000-0000-4000-8000-000000000004' }];
@@ -63,7 +63,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
           return [{ id: '00000000-0000-4000-8000-000000000002', amount_due: '1000000.00', status: 'PARTIALLY_PAID', balance_due_at: deadline }];
         }
         if (sql.includes('FROM payment_attempts WHERE id = $1::uuid FOR UPDATE')) {
-          return [{ id: '00000000-0000-4000-8000-000000000001', payment_stage: 'BALANCE', amount: '500000.00', currency: 'IDR', status: 'PENDING', provider_transaction_reference: null, provider_display_data: null, provider_expires_at: null }];
+          return [{ id: '00000000-0000-4000-8000-000000000001', booking_id: '00000000-0000-4000-8000-000000000003', booking_participant_id: null, payment_stage: 'BALANCE', amount: '500000.00', currency: 'IDR', status: 'PENDING', provider_transaction_reference: null, provider_display_data: null, provider_expires_at: null }];
         }
         return [];
       }),
@@ -123,6 +123,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     const prisma = {
       $queryRawUnsafe: vi.fn().mockResolvedValue([{
         payment_obligation_id: obligationId, booking_id: bookingId, departure_id: departureId,
+        booking_participant_id: null, balance_due_at: new Date(Date.now() - 60_000),
       }]),
       $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
     };
