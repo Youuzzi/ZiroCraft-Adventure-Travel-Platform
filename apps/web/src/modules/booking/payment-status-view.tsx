@@ -158,7 +158,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
       }>>(`/public/bookings/${encodeURIComponent(bookingReference)}/payment-attempts`, {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
-        body: { paymentStage, ...(participantReference ? { participantReference } : {}) },
+        body: JSON.stringify({ paymentStage, ...(participantReference ? { participantReference } : {}) }),
       });
       await refresh();
       if (result.data.snapToken && snapReady) openSnap(result.data.snapToken);
