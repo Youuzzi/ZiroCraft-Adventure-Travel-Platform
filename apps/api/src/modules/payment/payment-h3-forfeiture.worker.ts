@@ -79,7 +79,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'WHERE attempt.payment_stage = \'BALANCE\' AND attempt.status = ANY($1::varchar[]) ' +
         'AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() ' +
         'AND booking.status = \'CONFIRMED\' ORDER BY attempt.updated_at ASC, attempt.id ASC LIMIT $2::integer',
-      [...RECONCILABLE_ATTEMPT_STATUSES], 20,
+      [...RECONCILABLE_ATTEMPT_STATUSES], 10,
     );
 
     for (const attempt of due) {
