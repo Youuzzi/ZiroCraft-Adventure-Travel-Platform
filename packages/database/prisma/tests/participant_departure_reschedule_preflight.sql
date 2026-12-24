@@ -1,0 +1,117 @@
+-- Read-only data preflight for participant Departure assignment/cohort migration.
+-- Run against a production-like database before writing or applying the additive migration.
+-- This file intentionally performs SELECTs only: no inferred participant attribution and no data mutation.
+
+-- 1. Active capacity allocations whose Departure differs from the immutable checkout Departure.
+SELECT 'active_capacity_allocation_departure_mismatch' AS check_name,
+       COUNT(*)::BIGINT AS affected_rows
+FROM capacity_allocations ca
+JOIN bookings b ON b.id = ca.booking_id
+WHERE ca.status = 'ACTIVE'
+  AND ca.departure_id IS DISTINCT FROM b.departure_id;
+
+-- 2. Departure capacity counters versus active allocation units.
+SELECT d.id, d.departure_reference, d.capacity_unit,
+       d.capacity_allocated AS stored_capacity_allocated,
+       COALESCE(SUM(ca.capacity_units) FILTER (WHERE ca.status = 'ACTIVE'), 0)::INTEGER AS active_allocation_units,
+       d.capacity_allocated - COALESCE(SUM(ca.capacity_units) FILTER (WHERE ca.status = 'ACTIVE'), 0)::INTEGER AS difference
+FROM departures d
+LEFT JOIN capacity_allocations ca ON ca.departure_id = d.id
+GROUP BY d.id, d.departure_reference, d.capacity_unit, d.capacity_allocated
+HAVING d.capacity_allocated <> COALESCE(SUM(ca.capacity_units) FILTER (WHERE ca.status = 'ACTIVE'), 0)
+ORDER BY d.departure_reference;
+
+-- 3. Current allocation cohorts and participant lifecycle distribution.
+SELECT ca.id AS capacity_allocation_id, ca.booking_id, ca.departure_id,
+       ca.allocation_sequence, ca.capacity_units, ca.participant_count, ca.status AS allocation_status,
+       COUNT(bp.id)::BIGINT AS participant_rows,
+       COUNT(bp.id) FILTER (WHERE bp.status = 'ACTIVE')::BIGINT AS active_participants,
+       COUNT(bp.id) FILTER (WHERE bp.status = 'CANCELLED')::BIGINT AS cancelled_participants,
+       COUNT(bp.id) FILTER (WHERE bp.status = 'FORFEITED')::BIGINT AS forfeited_participants
+FROM capacity_allocations ca
+LEFT JOIN booking_participants bp ON bp.booking_id = ca.booking_id
+GROUP BY ca.id, ca.booking_id, ca.departure_id, ca.allocation_sequence,
+         ca.capacity_units, ca.participant_count, ca.status
+ORDER BY ca.booking_id, ca.allocation_sequence;
+
+-- 4. Confirmed operational Bookings without an active allocation on their current checkout Departure.
+SELECT 'confirmed_booking_without_active_initial_allocation' AS check_name,
+       COUNT(*)::BIGINT AS affected_rows
+FROM bookings b
+WHERE b.confirmed_at IS NOT NULL
+  AND b.status = 'CONFIRMED'
+  AND NOT EXISTS (
+    SELECT 1 FROM capacity_allocations ca
+    WHERE ca.booking_id = b.id
+      AND ca.departure_id = b.departure_id
+      AND ca.status = 'ACTIVE'
+  );
+
+-- 5. Booking participant_count versus actual participant rows.
+SELECT b.id, b.booking_reference, b.status,
+       b.participant_count AS snapshot_participant_count,
+       COUNT(bp.id)::INTEGER AS actual_participant_count
+FROM bookings b
+LEFT JOIN booking_participants bp ON bp.booking_id = b.id
+GROUP BY b.id, b.booking_reference, b.status, b.participant_count
+HAVING b.participant_count <> COUNT(bp.id)
+ORDER BY b.created_at, b.booking_reference;
+
+-- 6. Confirmed DEPOSIT bookings with no current aggregate balance deadline.
+SELECT 'confirmed_deposit_booking_missing_balance_due_at' AS check_name,
+       COUNT(*)::BIGINT AS affected_rows
+FROM bookings b
+JOIN payment_obligations po ON po.booking_id = b.id
+WHERE b.status = 'CONFIRMED'
+  AND po.payment_plan = 'DEPOSIT_AND_BALANCE'
+  AND po.balance_due_at IS NULL;
+
+-- 7. Payment transactions without participant allocation rows (also covered by M3A preflight).
+SELECT 'payment_transactions_without_participant_allocations' AS check_name,
+       COUNT(*)::BIGINT AS affected_rows
+FROM payment_transactions pt
+WHERE NOT EXISTS (
+  SELECT 1 FROM payment_transaction_participant_allocations pta
+  WHERE pta.payment_transaction_id = pt.id
+);
+
+-- 8. PaymentAttempt status inventory by obligation and stage.
+-- Open/unknown rows must be reconciled or explicitly preserved before changing scope uniqueness.
+SELECT payment_obligation_id, payment_stage, status, COUNT(*)::BIGINT AS attempt_count,
+       MIN(created_at) AS oldest_created_at, MAX(created_at) AS newest_created_at
+FROM payment_attempts
+GROUP BY payment_obligation_id, payment_stage, status
+ORDER BY payment_obligation_id, payment_stage, status;
+
+-- 9. Recognized PaymentTransaction inventory by obligation and stage.
+-- Existing aggregate transactions remain aggregate; never fabricate participant scope.
+SELECT payment_obligation_id, payment_stage, COUNT(*)::BIGINT AS transaction_count,
+       SUM(amount)::NUMERIC(14,2) AS transaction_amount,
+       MIN(received_at) AS first_received_at, MAX(received_at) AS last_received_at
+FROM payment_transactions
+GROUP BY payment_obligation_id, payment_stage
+ORDER BY payment_obligation_id, payment_stage;
+
+-- 10. Legacy refunds without participant attribution/snapshot.
+-- These rows must remain unchanged; this is a visibility check, not a backfill instruction.
+SELECT 'legacy_refunds_without_participant_policy_snapshot' AS check_name,
+       COUNT(*)::BIGINT AS affected_rows
+FROM refunds
+WHERE booking_participant_id IS NULL
+   OR refund_policy_snapshot_id IS NULL;
+
+-- 11. Departure cancellation resolutions by state and target; no participant mapping is inferred.
+SELECT status, customer_choice, COUNT(*)::BIGINT AS resolution_count,
+       COUNT(target_departure_id)::BIGINT AS rows_with_target_departure
+FROM departure_cancellation_resolutions
+GROUP BY status, customer_choice
+ORDER BY status, customer_choice;
+
+-- 12. PaymentObligation and Booking state inventory to guide safe assignment backfill.
+SELECT b.status AS booking_status, po.payment_plan, po.status AS obligation_status,
+       COUNT(*)::BIGINT AS booking_count,
+       COUNT(*) FILTER (WHERE po.balance_due_at IS NULL)::BIGINT AS missing_legacy_balance_deadline
+FROM bookings b
+LEFT JOIN payment_obligations po ON po.booking_id = b.id
+GROUP BY b.status, po.payment_plan, po.status
+ORDER BY b.status, po.payment_plan, po.status;
