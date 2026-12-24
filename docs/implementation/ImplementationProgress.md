@@ -1572,3 +1572,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - PaymentExceptionApplication cross-attempt rows need preflight review before deciding whether existing rows are legitimate cross-attempt applications or need a stricter new-write guard. Historical rows must not be rewritten.
 - DepartureCancellationResolution remains Booking+event scoped. Its future writer must select only participants whose ACTIVE assignment matches the cancelled Departure event; it must never move participants already assigned elsewhere.
 - No migration, Prisma schema, API/service, worker, or frontend implementation has started in this batch. PR #177 remains OPEN/DRAFT and main remains unchanged.
+
+### 9.300 — Align reschedule policy and cohort-manifest contracts (2026-12-24)
+
+- D1–D10 diselaraskan dengan keputusan Owner terbaru: cutoff normal paling lambat H-7 dari Departure assignment aktif asal; Admin-assisted WhatsApp exception dapat melewati cutoff dengan approval; sisa kewajiban wajib lunas sebelum perpindahan hanya jika Departure target H-3 atau lebih dekat; target lebih jauh mengikuti deadline H-3 target.
+- Booking.departure_id tetap immutable sebagai Departure asal checkout. Manifest dan operasi pasca-checkout memakai BookingParticipantDepartureAssignment ACTIVE serta CapacityAllocationParticipant ACTIVE pada cohort Departure yang sama.
+- D4 tidak diubah karena kontrak skema target sudah menetapkan deadline assignment per peserta dan PaymentObligation.balance_due_at sebagai ringkasan agregat/legacy.
+- Batch ini hanya menyelaraskan dokumen kanonis dan tracker; source code, Prisma schema, migration, dan database belum diubah. Berikutnya audit/implementasi backend + frontend, kemudian additive migration setelah source matang dan preflight data diverifikasi. PR #177 tetap OPEN/DRAFT; main tidak diubah.
