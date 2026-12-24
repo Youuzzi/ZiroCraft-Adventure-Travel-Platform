@@ -9,7 +9,6 @@ import {
   Param,
   Post,
   Req,
-  Header,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
