@@ -1705,3 +1705,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Corrected the checkout-context request to send `JSON.stringify({ checkoutKind, departureId: selectedDeparture.departureId, participantCount })`, consistent with the JSON request contract and the adjacent payment-attempt fix. No endpoint contract or business behavior changed.
 - Fix commit: `b1cd9102d674fd360dedfd56d527dc928d4c0f6f`.
 - A fresh CI run on the new head is required; no passing status is claimed. PR #177 remains OPEN/DRAFT; `main` untouched; no merge/rebase or database mutation.
+
+
+### 9.311 — Serialize public booking submission request body (2026-12-25)
+
+- CI #4743 (run ID 51654270653) ran on exact head `45ee7a9c92a00f689a73affc963c7f86952235f1`. Database migrations, schema/preflight assertions, SQL behavior checks, lint, and API/database build passed. The Next.js web build failed TypeScript validation at `apps/web/src/modules/booking/public-checkout-flow.tsx:360`: the booking submission passed the plain `payload` object as `RequestInit.body`, which must be a `BodyInit` value.
+- Corrected the submission to pass `JSON.stringify(payload)`, consistent with the existing JSON request contract. The payload fields, idempotency key, endpoint, and booking behavior are unchanged.
+- Source fix commit: `1aa2aa2427ad98d41b6fd3442597d5a0e62be3bc`.
+
+**Validation status:**
+- Root cause is confirmed from the failing CI log. The source correction is committed to the PR branch; a new exact-head CI run is required to verify the web build and later stages. No passing status is claimed.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase and no database mutation.
