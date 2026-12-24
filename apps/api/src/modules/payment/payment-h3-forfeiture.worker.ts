@@ -90,6 +90,9 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
         'JOIN bookings booking ON booking.id = obligation.booking_id ' +
         'JOIN booking_participant_departure_assignments assignment ON assignment.booking_id = booking.id ' +
+        'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+          'AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id ' +
         'JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
           'AND participant.booking_id = assignment.booking_id ' +
         'WHERE attempt.payment_stage = \'BALANCE\' AND attempt.status = ANY($1::varchar[]) ' +
@@ -120,6 +123,9 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'FROM booking_participant_departure_assignments assignment ' +
         'JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
           'AND participant.booking_id = assignment.booking_id ' +
+        'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+          'AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id ' +
         'JOIN bookings booking ON booking.id = assignment.booking_id ' +
         'JOIN payment_obligations obligation ON obligation.booking_id = booking.id ' +
         'JOIN departures departure ON departure.id = assignment.departure_id ' +
