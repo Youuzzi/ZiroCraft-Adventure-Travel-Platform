@@ -48,6 +48,24 @@ BEGIN
   END IF;
 
   IF EXISTS (
+    SELECT 1 FROM capacity_allocations a
+    JOIN bookings b ON b.id = a.booking_id
+    WHERE a.status = 'ACTIVE' AND a.participant_count <> b.participant_count
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: active allocation participant_count does not match Booking snapshot';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM departures d
+    WHERE d.capacity_allocated <> COALESCE((
+      SELECT sum(a.capacity_units) FROM capacity_allocations a
+      WHERE a.departure_id = d.id AND a.status = 'ACTIVE'
+    ), 0)
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: Departure capacity counter does not reconcile to active allocations';
+  END IF;
+
+  IF EXISTS (
     SELECT 1 FROM bookings b
     WHERE b.status = 'CONFIRMED'
       AND EXISTS (SELECT 1 FROM booking_participants p WHERE p.booking_id = b.id)
@@ -68,14 +86,14 @@ CREATE TABLE booking_reschedule_requests (
   scope_type VARCHAR(24) NOT NULL CHECK (scope_type IN ('PARTICIPANTS', 'BOOKING')),
   channel VARCHAR(24) NOT NULL CHECK (channel = 'WHATSAPP'),
   request_received_at TIMESTAMPTZ(6) NOT NULL,
-  recorded_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  recorded_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   target_departure_id UUID NOT NULL REFERENCES departures(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   status VARCHAR(24) NOT NULL CHECK (status IN ('READY', 'AWAITING_PAYMENT', 'EXECUTED', 'PARTIALLY_EXECUTED', 'REJECTED', 'CANCELLED')),
   reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
   created_by_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   approved_by_user_id UUID REFERENCES users(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   approved_at TIMESTAMPTZ(6),
-  created_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  created_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT booking_reschedule_request_approval_pair_ck
     CHECK ((approved_by_user_id IS NULL) = (approved_at IS NULL))
 );
@@ -101,7 +119,7 @@ CREATE TABLE booking_participant_departure_assignments (
   status VARCHAR(24) NOT NULL CHECK (status IN ('ACTIVE', 'RELEASED')),
   balance_due_at TIMESTAMPTZ(6),
   reschedule_request_id UUID REFERENCES booking_reschedule_requests(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  assigned_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  assigned_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   released_at TIMESTAMPTZ(6),
   CONSTRAINT booking_participant_departure_assignments_participant_fk
     FOREIGN KEY (booking_participant_id, booking_id)
@@ -132,7 +150,7 @@ CREATE TABLE capacity_allocation_participants (
   booking_participant_id UUID NOT NULL,
   assignment_id UUID NOT NULL,
   status VARCHAR(24) NOT NULL CHECK (status IN ('ACTIVE', 'RELEASED')),
-  allocated_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  allocated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   released_at TIMESTAMPTZ(6),
   CONSTRAINT capacity_allocation_participants_allocation_fk
     FOREIGN KEY (capacity_allocation_id, booking_id)
