@@ -1532,3 +1532,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Audit source, frontend, schema, migration, SQL behavior tests, dan kontrak dokumen; tidak ada kode/schema/migration/test runtime yang diubah atau dijalankan.
 - PR #177 tetap OPEN/DRAFT; main tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
 - Berikutnya: koreksi kontradiksi D3/D5 (dan deskripsi alokasi terkait pada D4) sebagai dokumentasi kontrak; lalu buat migration plan additive/backfill/fail-closed berbasis preflight data aktual. Implementasi baru dimulai setelah preflight/DDL plan jelas.
+
+### 9.296 — Correct canonical contract contradictions for cohort reschedule and scoped BALANCE (2026-12-24)
+
+- D3 DomainModel diperbaiki: CapacityAllocation ACTIVE berlaku per cohort Booking+Departure sehingga satu Booking boleh memiliki beberapa cohort ACTIVE; Booking.departure_id tetap Departure asal checkout; manifest memakai participant assignment ACTIVE + capacity membership; reschedule mengubah assignment/membership/counter, bukan Booking.departure_id; payment transaction dibedakan aggregate dan participant-scoped BALANCE.
+- D4 DatabaseSchema diperbaiki agar PaymentTransactionParticipantAllocation menjelaskan dua bentuk alokasi: aggregate transaction didistribusikan deterministik ke peserta, sedangkan participant-scoped BALANCE dialokasikan 100% kepada peserta sasaran.
+- D5 APIContracts diperbaiki: FULL/DEPOSIT aggregate; BALANCE aggregate atau participant-scoped; uniqueness mengikuti scope; aggregate dan participant-scoped BALANCE tidak boleh memiliki attempt payable non-terminal bersamaan untuk satu PaymentObligation; nominal participant-scoped harus tepat sama dengan remainingAmount peserta target.
+- Perubahan hanya menyelaraskan teks terhadap keputusan Owner yang sudah disetujui dan target schema/API yang sudah tercatat; tidak menambahkan keputusan produk baru atau mengubah angka kebijakan.
+- Tidak ada source code, Prisma schema, migration, atau test code yang diubah/dijalankan pada batch ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.
