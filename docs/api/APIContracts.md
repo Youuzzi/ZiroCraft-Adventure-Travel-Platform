@@ -715,6 +715,15 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 | `PAYMENT_EVIDENCE_NOT_PRIVATE_OR_CLEAN` | 422 | Evidence cannot be accepted |
 | `PAYMENT_AMOUNT_MISMATCH` | 409 | Claimed/verified amount differs from expected stage; exception review required |
 | `REFUND_EXCEEDS_RECEIVED` | 409 | Refund exceeds source recognized funds/remaining ceiling |
+| `REFUND_CANCELLATION_REQUEST_NOT_ELIGIBLE` | 409 | Cancellation request is not customer-originated, not pending review, or does not cover the selected participant |
+| `REFUND_ACTIVE_DEPARTURE_CHANGED_RETRY` | 409 | Participant's active Departure changed between preflight and locked validation; retry with current state |
+| `REFUND_ALREADY_CREATED_FOR_CANCELLATION` | 409 | A Refund already exists for this participant and cancellation request |
+| `REFUND_ALREADY_RESERVED_FOR_PARTICIPANT` | 409 | Participant already has another active Refund reservation |
+| `REFUND_SOURCE_BALANCE_INSUFFICIENT` | 409 | Verified participant source allocations cannot cover the full policy-eligible amount after active reservations |
+| `REFUND_NOT_ELIGIBLE` | 422 | Policy percentage produces no positive Refund entitlement; no zero-value Refund is created |
+| `REFUND_POLICY_SNAPSHOT_MISSING` / `REFUND_POLICY_SNAPSHOT_INVALID` | 422 | Booking has no usable accepted policy/version snapshot |
+| `REFUND_NO_RECOGNIZED_PARTICIPANT_PAYMENT` | 422 | Participant has no positive net payment allocation recognized by the payment ledger |
+| `REFUND_BOOKING_NOT_CONFIRMED` / `REFUND_PARTICIPANT_NOT_ACTIVE` | 422 | Booking or participant is not eligible for a participant cancellation Refund |
 | `REFUND_NOT_APPROVED` | 409 | Payout attempted before approval |
 | `REFUND_PROOF_REQUIRED` | 422 | Success cannot be recorded without proof/reference |
 
