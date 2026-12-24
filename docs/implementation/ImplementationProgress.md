@@ -1725,3 +1725,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Source fix commit: `b5ea787e52f79655cfc4fce5b1bc5e6431010194`.
 
 **Validation status:** The failure is confirmed from the #4745 job log. This fixture correction is committed to PR #177; the new exact-head CI run must validate the importer setup and subsequent finance reconciliation/backup/restore/typecheck/test stages. No passing status is claimed. PR remains OPEN/DRAFT; `main` untouched; no database mutation outside CI fixtures.
+
+
+### 9.313 — Fix PaymentAllocationService unit-test mock typing (2026-12-25)
+
+- CI #4747 (run ID 51658607435) ran on exact head `b2016d79179b7260d15c5e6ae9c6cd454edecdae`. PostgreSQL migrations, schema catalog/preflight checks, all SQL behavior assertions, lint, API/database build, web build, Owner CMS backup/restore browser E2E, Finance reconciliation importer (including idempotent replay/conflict behavior), encrypted backup runtime, and isolated restore/rollback/finalization all passed.
+- The only failing step was `Typecheck all Rush projects`: `payment-allocation.service.spec.ts:88-90` indexed mock call arguments 1, 3, and 5, but the mocked `$queryRawUnsafe` function declared only a single `sql: string` parameter. Vitest therefore inferred a one-element call tuple and TypeScript reported TS2493.
+- Updated both test query mocks to accept variadic `..._values: unknown[]`, accurately reflecting the SQL query plus bound parameter arguments used by the service. This is test typing only; production allocation logic and SQL remain unchanged.
+- Fix commit: `854f24f4964b2dbbca127e755be1fa7f7720e0a0`.
+
+**Validation status:** The root cause is confirmed from the #4747 typecheck log. A fresh exact-head CI run is required to verify typecheck and the full Rush test suite. PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or database mutation.
