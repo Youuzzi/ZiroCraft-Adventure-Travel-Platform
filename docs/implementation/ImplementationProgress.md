@@ -1676,3 +1676,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Corrected the raw-query result type to include the selected nullable participant ID; moved the typed departure-cohort collection to the enclosing method scope; omitted absent Admin query fields using conditional object spreads; and allowed a HUMAN audit actor to have a nullable user ID and optional actor reference, preserving the public-booker reference in the audit row. No database schema or migration behavior changed.
 - Fixes committed on the PR branch; fresh CI on the resulting head is required before claiming validation.
 - PR #177 remains OPEN/DRAFT; `main` remains untouched; no database was mutated.
+
+
+### 9.308 — Fix exact-optional participant allocation call (2026-12-25)
+
+- CI #4738 on head `18fa473d7552f26a619747b1253811ff4d9a2ce5` passed migrations, read-only preflights, SQL behavior checks through PaymentAttempt persistence, and lint, but failed the API build on one remaining `exactOptionalPropertyTypes` error.
+- The webhook passed `participantId: undefined` for aggregate attempts. The allocation contract intentionally models the property as optional, so the caller now conditionally includes `participantId` only for participant-scoped attempts. Aggregate allocation behavior remains unchanged; participant-scoped allocation continues to pass its participant UUID.
+- No schema, migration, or allocation policy changed. A fresh CI run on the new PR head is required.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no database was mutated.
