@@ -1225,3 +1225,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Attempt BALANCE yang ditutup lokal sebagai CANCELLED karena Get Status 404 dan tidak pernah memiliki provider status/reference tetap tercatat untuk audit/retensi, tetapi tidak memenuhi default Admin Payments. CANCELLED hanya tampil default jika ada sinyal provider atau provider transaction reference; pencarian Booking tetap dapat membukanya.
 - Filter visibility default kini konsisten untuk PENDING/FAILED/CANCELLED Snap-only, provider-backed terminal status, UNKNOWN, dan stale CREATING.
+
+### 9.277 — Koreksi quoting SQL pada H-3 local attempt closure
+
+- Static source review menemukan dua literal SQL `INTERVAL '30 seconds'` pada method penutupan attempt yang tidak ter-escape sebagai string TypeScript. Keduanya diubah menjadi double-quoted source literals; perilaku database tetap sama.
+- Source syntax telah diperiksa ulang secara tekstual; test/typecheck belum dijalankan.

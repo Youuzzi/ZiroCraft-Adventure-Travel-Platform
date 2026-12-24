@@ -524,7 +524,7 @@ export class PaymentAttemptService {
       'WHERE attempt.id = $1::uuid AND attempt.payment_stage = \'BALANCE\' ' +
         'AND attempt.status = ANY($2::varchar[]) AND attempt.provider_status IS NULL ' +
         'AND attempt.provider_transaction_reference IS NULL ' +
-        'AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() - INTERVAL '30 seconds' LIMIT 1',
+        "AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() - INTERVAL '30 seconds' LIMIT 1",
       attemptId, ['CREATING', 'PENDING', 'UNKNOWN'],
     );
     const reference = references[0];
@@ -544,7 +544,7 @@ export class PaymentAttemptService {
       if (!bookings[0] || bookings[0].status !== 'CONFIRMED' || bookings[0].departure_id !== reference.departure_id) return false;
 
       const obligations = await tx.$queryRawUnsafe<Array<{ id: string; is_due: boolean }>>(
-        'SELECT id::text AS id, (balance_due_at IS NOT NULL AND balance_due_at <= clock_timestamp() - INTERVAL '30 seconds') AS is_due ' +
+        "SELECT id::text AS id, (balance_due_at IS NOT NULL AND balance_due_at <= clock_timestamp() - INTERVAL '30 seconds') AS is_due " +
           'FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
         reference.payment_obligation_id,
       );
