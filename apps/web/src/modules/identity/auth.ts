@@ -9,6 +9,7 @@ export type AuthUser = {
 export type AuthSession = {
   user: AuthUser;
   permissions: string[];
+  isOwner: boolean;
   mfaEnabled: boolean;
   csrfToken: string;
 };

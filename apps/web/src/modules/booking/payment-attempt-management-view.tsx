@@ -31,7 +31,7 @@ const reconcilable = new Set(['CREATING', 'PENDING', 'UNKNOWN', 'EXCEPTION']);
 
 export function PaymentAttemptManagementView() {
   const session = useAuthSession();
-  const canReconcile = session.permissions.includes('payment.attempt.reconcile');
+  const canReconcile = (session.isOwner && session.mfaEnabled) || session.permissions.includes('payment.attempt.reconcile');
   const [items, setItems] = useState<Attempt[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);

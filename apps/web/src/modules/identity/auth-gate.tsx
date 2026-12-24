@@ -22,7 +22,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     getCurrentSession()
       .then((session) => {
         if (!active) return;
-        if (session.permissions.length === 0) {
+        if (session.permissions.length === 0 && !(session.isOwner && session.mfaEnabled)) {
           router.replace('/admin');
           return;
         }

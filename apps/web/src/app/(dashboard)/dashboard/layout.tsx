@@ -75,8 +75,9 @@ function navigationClass(active: boolean): string {
 function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
   const session = useAuthSession();
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+  const ownerBypass = session.isOwner && session.mfaEnabled;
   const visibleNavigation = navigation.filter((item) =>
-    (!item.permission || session.permissions.includes(item.permission)) && (!item.demoOnly || !apiMode),
+    (!item.permission || ownerBypass || session.permissions.includes(item.permission)) && (!item.demoOnly || !apiMode),
   );
   const router = useRouter();
   const pathname = usePathname();

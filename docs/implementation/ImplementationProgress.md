@@ -1126,7 +1126,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 ### 9.261 — Perbaikan Owner system permission bypass
 
 - Review migration `20261224120000_payment_attempt_reconcile_permission` menemukan permission `payment.attempt.reconcile` sengaja tidak diberikan melalui role-wide grant dan mengandalkan system bypass Owner. Namun `PermissionsGuard` sebelumnya hanya memeriksa daftar permission sehingga Owner dengan MFA aktif juga tertolak.
-- `AuthenticatedUser` kini membawa `isOwner` dari hasil query sesi `AuthService`; `PermissionsGuard` mengizinkan bypass hanya bila `isOwner=true` dan `mfaEnabled=true`. Autentikasi sesi tetap menolak Owner yang belum menyelesaikan challenge MFA atau belum mendaftarkan MFA sesuai bootstrap policy.
+- `AuthenticatedUser` kini membawa `isOwner` dari hasil query sesi `AuthService`; `PermissionsGuard` mengizinkan bypass hanya bila `isOwner=true` dan `mfaEnabled=true`. Autentikasi sesi tetap menolak Owner yang belum menyelesaikan challenge MFA atau belum mendaftarkan MFA sesuai bootstrap policy. Frontend `/auth/me` juga mengembalikan `isOwner`; AuthGate, navigasi dashboard, dan workspace PaymentAttempt menghormati system authority Owner setelah MFA, sehingga Owner tidak tersembunyi dari menu hanya karena permission itu sengaja tidak diberi role-wide grant.
 - Admin non-Owner tetap memerlukan per-user grant; tidak ada perubahan role-wide ADMIN. Regression tests ditambahkan untuk seluruh tiga kondisi.
 - CI/local validation exact-head belum dijalankan; PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
 

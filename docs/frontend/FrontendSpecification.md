@@ -701,3 +701,8 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 - Daftar mendukung pencarian reference/Booker/Trip dan pagination. Loading, empty, error, dan permission-denied state harus jelas; angka total/paid/remaining selalu berasal dari backend dan tidak dihitung ulang sebagai fakta finansial di browser.
 - Akses daftar memerlukan effective permission booking.read. Response list hanya mengembalikan nama tampilan Booker dan ringkasan transaksi; Booker email/phone dan seluruh PII peserta (termasuk NIK, alamat, kesehatan, kontak darurat, serta kode izin) tidak ditampilkan melalui list ini. Detail peserta dan permit dikerjakan melalui workspace/use case dengan permission dan scope tersendiri.
 - Booking yang pernah dikonfirmasi tetap dapat ditemukan pada riwayat setelah perubahan status berikutnya, termasuk pembatalan/penyelesaian. Jangan menghapusnya dari riwayat hanya karena status operasionalnya berubah.
+
+
+### Sesi Admin dan Owner system authority
+
+- `/auth/me` menyediakan `isOwner` bersama permission efektif dan status MFA. Dashboard menampilkan menu permissioned bagi Admin berdasarkan permission per-user; Owner hanya memperoleh system bypass dan seluruh menu Admin setelah MFA aktif serta sesi MFA terverifikasi. Owner tanpa MFA tidak dapat memasuki Admin workspace.
