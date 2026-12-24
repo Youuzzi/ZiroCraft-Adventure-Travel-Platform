@@ -13,11 +13,13 @@ import { CheckoutContextService } from './checkout-context.service.js';
 import { BookingPriceCalculator } from './booking-price-calculator.js';
 import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
+import { BookingRescheduleController } from './booking-reschedule.controller.js';
+import { BookingRescheduleService } from './booking-reschedule.service.js';
 
 @Module({
   imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule, PublicAccessModule],
-  controllers: [CheckoutContextController, CreateBookingController, BookingReadController],
-  providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
+  controllers: [CheckoutContextController, CreateBookingController, BookingReadController, BookingRescheduleController],
+  providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingRescheduleService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
   exports: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
 })
 export class BookingModule {}
