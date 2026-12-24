@@ -191,8 +191,6 @@ export class BookingRescheduleService {
       const hasException = booking.status === 'CONFIRMED' && capacityAvailable && participants.some(p =>
         p.participant_status === 'ACTIVE' && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used
         && p.source_departure_id !== target.id && p.source_starts_at.getTime() > Date.now() && !targetReason
-        && !this.hasUnresolvedPayment(paymentStates, p.id)
-        && !(targetNearDeadline && (remaining.get(p.id) ?? 0n) > 0n)
         && classifyRescheduleRequestWindow(receivedAt, p.source_starts_at) === 'ADMIN_EXCEPTION');
       if (hasException && (!body.specialApproval?.approved || !body.specialApproval.approvalReason?.trim())) {
         throw new ForbiddenException({ code: 'RESCHEDULE_ADMIN_EXCEPTION_APPROVAL_REQUIRED' });
