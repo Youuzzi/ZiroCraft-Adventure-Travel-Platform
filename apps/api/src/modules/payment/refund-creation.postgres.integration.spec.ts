@@ -11,6 +11,7 @@ const ids = {
   booker: randomUUID(),
   product: randomUUID(),
   departure: randomUUID(),
+  activeDeparture: randomUUID(),
   booking: randomUUID(),
   participant: randomUUID(),
   assignment: randomUUID(),
@@ -46,8 +47,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) " +
-          "VALUES ($1::uuid, $2, $3::uuid, NULL, '2027-01-20T02:00:00Z', '2027-01-21T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-19T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 1)",
-        ids.departure, reference('REFUND-DEP'), ids.product,
+          "VALUES ($1::uuid, $2, $3::uuid, NULL, '2027-01-25T02:00:00Z', '2027-01-26T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-24T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 0), " +
+          "($4::uuid, $5, $3::uuid, NULL, '2027-01-20T02:00:00Z', '2027-01-21T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-19T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 1)",
+        ids.departure, reference('REFUND-ORIGINAL-DEP'), ids.product,
+        ids.activeDeparture, reference('REFUND-ACTIVE-DEP'),
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total, checkout_intake_version, data_attested_by_booker, data_attested_at, attestation_text_version, confirmed_at) " +
@@ -61,7 +64,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       await tx.$executeRawUnsafe(
         "INSERT INTO booking_participant_departure_assignments (id, booking_id, booking_participant_id, departure_id, assignment_sequence, status, assigned_at) " +
           "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, 'ACTIVE', NOW())",
-        ids.assignment, ids.booking, ids.participant, ids.departure,
+        ids.assignment, ids.booking, ids.participant, ids.activeDeparture,
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO payment_obligations (id, booking_id, obligation_code, currency, amount_due, payment_plan, deposit_amount, balance_due_at, status) " +
@@ -112,10 +115,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe('DELETE FROM refund_payment_transaction_sources WHERE refund_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM refund_policy_calculation_snapshots WHERE booking_id = $1::uuid', ids.booking);
-      await tx.$executeRawUnsafe('DELETE FROM refunds WHERE booking_id = $1::uuid', ids.booking);
-      await tx.$executeRawUnsafe("DELETE FROM idempotency_records WHERE scope = 'payment.refund.create' AND idempotency_key = ANY($1::varchar[])", idempotencyKeys);
-      await tx.$executeRawUnsafe('DELETE FROM audit_events WHERE entity_id IN (SELECT id::text FROM refunds WHERE booking_id = $1::uuid)', ids.booking);
+      await tx.$executeRawUnsafe('DELETE FROM audit_events WHERE entity_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM outbox_messages WHERE aggregate_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)', ids.booking);
+      await tx.$executeRawUnsafe("DELETE FROM idempotency_records WHERE scope = 'payment.refund.create' AND idempotency_key = ANY($1::varchar[])", idempotencyKeys);
+      await tx.$executeRawUnsafe('DELETE FROM refunds WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM payment_transaction_participant_allocations WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM payment_transactions WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM booking_cancellation_requests WHERE booking_id = $1::uuid', ids.booking);
@@ -125,7 +128,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       await tx.$executeRawUnsafe('DELETE FROM booking_participants WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM bookings WHERE id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM refund_policies WHERE id = $1::uuid', ids.policy);
-      await tx.$executeRawUnsafe('DELETE FROM departures WHERE id = $1::uuid', ids.departure);
+      await tx.$executeRawUnsafe('DELETE FROM departures WHERE id = ANY($1::uuid[])', [ids.departure, ids.activeDeparture]);
       await tx.$executeRawUnsafe('DELETE FROM travel_products WHERE id = $1::uuid', ids.product);
       await tx.$executeRawUnsafe('DELETE FROM bookers WHERE id = $1::uuid', ids.booker);
       await tx.$executeRawUnsafe('DELETE FROM users WHERE id = $1::uuid', ids.actor);
@@ -176,7 +179,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       refund_percentage: '50.0000',
       paid_share_amount: '2000000.00',
       eligible_amount: '1000000.00',
-      departure_id: ids.departure,
+      departure_id: ids.activeDeparture,
     });
   });
 });
