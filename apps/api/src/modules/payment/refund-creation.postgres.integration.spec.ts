@@ -15,6 +15,8 @@ const ids = {
   booking: randomUUID(),
   participant: randomUUID(),
   assignment: randomUUID(),
+  activeAssignment: randomUUID(),
+  rescheduleRequest: randomUUID(),
   obligation: randomUUID(),
   dpTransaction: randomUUID(),
   balanceTransaction: randomUUID(),
@@ -62,9 +64,19 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         ids.participant, reference('NUN-P'), ids.booking,
       );
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_participant_departure_assignments (id, booking_id, booking_participant_id, departure_id, assignment_sequence, status, assigned_at) " +
-          "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, 'ACTIVE', NOW())",
-        ids.assignment, ids.booking, ids.participant, ids.activeDeparture,
+        "INSERT INTO booking_reschedule_requests (id, booking_id, request_reference, scope_type, channel, request_received_at, requester_verified_at, target_departure_id, status, reason, created_by_user_id, approved_by_user_id, approval_reason, approved_at) " +
+          "VALUES ($1::uuid, $2::uuid, $3, 'PARTICIPANTS', 'WHATSAPP', '2027-01-05T02:00:00Z', '2027-01-05T02:01:00Z', $4::uuid, 'EXECUTED', 'Fixture reschedule for active departure validation', $5::uuid, $5::uuid, 'Approved fixture reschedule for active departure.', NOW())",
+        ids.rescheduleRequest, ids.booking, reference('RESCHED'), ids.activeDeparture, ids.actor,
+      );
+      await tx.$executeRawUnsafe(
+        "INSERT INTO booking_participant_departure_assignments (id, booking_id, booking_participant_id, departure_id, assignment_sequence, status, assigned_at, released_at) " +
+          "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, 'RELEASED', '2026-12-01T00:00:00Z', '2027-01-05T02:00:00Z')",
+        ids.assignment, ids.booking, ids.participant, ids.departure,
+      );
+      await tx.$executeRawUnsafe(
+        "INSERT INTO booking_participant_departure_assignments (id, booking_id, booking_participant_id, departure_id, assignment_sequence, status, reschedule_request_id, assigned_at) " +
+          "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 2, 'ACTIVE', $5::uuid, '2027-01-05T02:00:00Z')",
+        ids.activeAssignment, ids.booking, ids.participant, ids.activeDeparture, ids.rescheduleRequest,
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO payment_obligations (id, booking_id, obligation_code, currency, amount_due, payment_plan, deposit_amount, balance_due_at, status) " +
@@ -124,6 +136,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       await tx.$executeRawUnsafe('DELETE FROM booking_cancellation_requests WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM booking_refund_policy_snapshots WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM booking_participant_departure_assignments WHERE booking_id = $1::uuid', ids.booking);
+      await tx.$executeRawUnsafe('DELETE FROM booking_reschedule_requests WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM payment_obligations WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM booking_participants WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM bookings WHERE id = $1::uuid', ids.booking);
