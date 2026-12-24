@@ -92,6 +92,7 @@ CREATE TABLE booking_reschedule_requests (
   reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
   created_by_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   approved_by_user_id UUID REFERENCES users(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  approval_reason TEXT,
   approved_at TIMESTAMPTZ(6),
   created_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT booking_reschedule_request_approval_pair_ck
