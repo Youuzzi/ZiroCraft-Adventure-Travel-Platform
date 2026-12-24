@@ -115,3 +115,32 @@ FROM bookings b
 LEFT JOIN payment_obligations po ON po.booking_id = b.id
 GROUP BY b.status, po.payment_plan, po.status
 ORDER BY b.status, po.payment_plan, po.status;
+
+-- 13. PaymentException receipt scope inventory.
+-- A linked PaymentAttempt is the only current way to derive a receipt's payment scope.
+SELECT status, payment_obligation_id,
+       COUNT(*)::BIGINT AS exception_count,
+       COUNT(*) FILTER (WHERE payment_attempt_id IS NULL)::BIGINT AS unmatched_attempt_count,
+       COUNT(*) FILTER (WHERE payment_attempt_id IS NOT NULL)::BIGINT AS attempt_bound_count
+FROM payment_exceptions
+GROUP BY status, payment_obligation_id
+ORDER BY status, payment_obligation_id;
+
+-- 14. Exception applications whose receipt and recognized transaction reference different attempts.
+-- Report only; review business intent before deciding whether a scoped BALANCE migration needs a guard.
+SELECT COUNT(*)::BIGINT AS applications_with_different_attempts
+FROM payment_exception_applications pea
+JOIN payment_exceptions pe ON pe.id = pea.payment_exception_id
+JOIN payment_transactions pt ON pt.id = pea.payment_transaction_id
+WHERE pe.payment_attempt_id IS NOT NULL
+  AND pt.payment_attempt_id IS DISTINCT FROM pe.payment_attempt_id;
+
+-- 15. Unresolved obligation-level exceptions without a PaymentAttempt binding.
+-- These cannot be safely attributed to one participant and must remain fail-closed at obligation scope.
+SELECT payment_obligation_id, COUNT(*)::BIGINT AS unresolved_unmatched_exception_count
+FROM payment_exceptions
+WHERE status IN ('OPEN', 'UNDER_REVIEW')
+  AND payment_obligation_id IS NOT NULL
+  AND payment_attempt_id IS NULL
+GROUP BY payment_obligation_id
+ORDER BY payment_obligation_id;
