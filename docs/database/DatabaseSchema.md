@@ -712,9 +712,13 @@ Index `sessions_pending_challenge_expiry_idx` sengaja tidak dibuat: challenge lo
 | `itinerary_items` | (`itinerary_day_id, sort_order`) |
 | `departures` | (`travel_product_id, starts_at, status`), (`status, booking_closes_at`) |
 | `capacity_allocations` | (`departure_id, status`) |
-| `bookings` | (`booker_id, created_at DESC`), (`departure_id, status`), (`status, created_at DESC`) |
+| `capacity_allocation_participants` | (`capacity_allocation_id, status`), (`booking_participant_id, status`), partial UNIQUE (`booking_participant_id`) WHERE `status = 'ACTIVE'` |
+| `booking_participant_departure_assignments` | (`departure_id, status`), UNIQUE (`booking_participant_id, assignment_sequence`), partial UNIQUE (`booking_participant_id`) WHERE `status = 'ACTIVE'` |
+| `booking_reschedule_requests` | (`booking_id, created_at DESC`), (`status, request_received_at`) |
+| `bookings` | (`booker_id, created_at DESC`), (`departure_id, status`) for original checkout Departure/history, (`status, created_at DESC`) |
 | `booking_participants` | (`booking_id, status`) |
-| `payment_obligations` | (`status, balance_due_at`) |
+| `payment_obligations` | (`status, balance_due_at`) for legacy summary/reconciliation only |
+| `payment_attempts` | UNIQUE provider order/transaction references; attempt sequence unique per `(payment_obligation_id, payment_stage, scope)` where scope distinguishes aggregate NULL from participant ID; status index by obligation/stage |
 | `payment_submissions` | (`status, submitted_at`) |
 | `payment_transactions` | UNIQUE (`transaction_reference`); UNIQUE (`provider_code`, `provider_reference`) target additive; partial UNIQUE aggregate `(payment_obligation_id, payment_stage)` WHERE `booking_participant_id IS NULL`; partial UNIQUE scoped `(payment_obligation_id, payment_stage, booking_participant_id)` WHERE `booking_participant_id IS NOT NULL`; UNIQUE (`payment_attempt_id`) when present; UNIQUE `payment_submission_id` untuk ekstensi manual generik |
 | `refunds` | (`status, requested_at`) |
