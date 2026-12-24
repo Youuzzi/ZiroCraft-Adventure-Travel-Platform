@@ -1878,3 +1878,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - D2 policy remains unchanged: H-14+ 100%, H-13..H-7 50%, H-6..H-0 0%; all date boundaries use Asia/Jakarta calendar dates. FIFO is source attribution only.
 - Remaining before cancellation approval can be enabled: complete Refund decision/approve/reject, payout attempt/success, and integrate approval atomically with participant/Booking lifecycle and capacity; run and inspect PostgreSQL integration/concurrency CI on exact latest HEAD. Admin frontend integration remains pending until the full decision/payout API lifecycle exists. Cancellation APPROVED remains fail-closed.
 - CI #4817 (run ID `51683313592`) was queued on code head `bf1e7df427766f4902be78be26e5ab1ff770a3b3`; subsequent D4/progress commits trigger a newer run. Only the exact latest HEAD result may be called current validation. PR #177 remains OPEN/DRAFT; `main` untouched.
+
+### 9.168 — Refund approve/reject decision vertical slice
+
+- Implemented `POST /admin/refunds/{refundId}/decision` with `payment.refund.approve`, fresh MFA step-up 300 seconds, CSRF, Idempotency-Key, AuditEvent, and Outbox in the same database transaction.
+- Decision is only accepted from `REQUESTED`; duplicate/late decisions fail closed. Approval always sets `approved_amount = requested_amount` from the immutable policy calculation snapshot. Rejection leaves `approved_amount = NULL`; no client-supplied amount is accepted.
+- Booking row lock serializes decisions with Refund creation and future payout operations; Refund row is then locked before transition.
+- Added a DB transition guard requiring the REQUESTED → APPROVED/REJECTED transition to include actor, timestamp, reason, and exact approved amount; no role-wide permission grant is created.
+- Added unit coverage for approve, reject, and repeat-decision rejection, plus PostgreSQL integration coverage for approval of the actual created Refund and exact approved amount.
+- Remaining: GET Refund list/detail, payout-attempt lifecycle, proof upload/complete, payout success/failure/unknown resolution, Admin UI, and final PostgreSQL CI evidence. Cancellation APPROVED remains fail-closed.
