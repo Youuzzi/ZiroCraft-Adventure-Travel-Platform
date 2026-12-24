@@ -28,6 +28,18 @@ function errorText(error: unknown) {
   return 'Terjadi kendala saat menghubungi backend.';
 }
 const reconcilable = new Set(['CREATING', 'PENDING', 'UNKNOWN', 'EXCEPTION']);
+const statusGroups = [
+  { key: 'settled', title: 'Pembayaran berhasil', description: 'Transaksi yang sudah diverifikasi dan diakui backend.', statuses: ['SETTLED'] },
+  { key: 'in-progress', title: 'Dalam proses / perlu pemeriksaan', description: 'Transaksi yang masih dibuat, menunggu, atau membutuhkan sinkronisasi status provider.', statuses: ['CREATING', 'PENDING', 'UNKNOWN'] },
+  { key: 'unsuccessful', title: 'Tidak berhasil', description: 'Transaksi gagal, kedaluwarsa, dibatalkan, atau ditolak provider.', statuses: ['FAILED', 'EXPIRED', 'CANCELLED', 'DENIED'] },
+  { key: 'exceptions', title: 'Pengecualian pembayaran', description: 'Pembayaran terlambat atau kondisi yang membutuhkan pemeriksaan khusus; tidak otomatis mengonfirmasi Booking.', statuses: ['EXCEPTION', 'LATE_SUCCESS'] },
+] as const;
+function statusTone(status: string) {
+  if (status === 'SETTLED') return 'inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800';
+  if (['CREATING', 'PENDING', 'UNKNOWN'].includes(status)) return 'inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800';
+  if (['FAILED', 'EXPIRED', 'CANCELLED', 'DENIED'].includes(status)) return 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700';
+  return 'inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800';
+}
 
 export function PaymentAttemptManagementView() {
   const session = useAuthSession();
@@ -83,6 +95,11 @@ export function PaymentAttemptManagementView() {
     finally { setBusyId(null); }
   }
 
+  const groups = statusGroups.map(group => ({
+    ...group,
+    items: items.filter(item => (group.statuses as readonly string[]).includes(item.status)),
+  }));
+
   if (!canReconcile) return <section className="rounded-xl border border-slate-200 bg-white p-6"><h1 className="text-lg font-semibold text-slate-950">Pembayaran</h1><p className="mt-2 text-sm text-slate-600">Akun ini belum memiliki izin payment.attempt.reconcile.</p></section>;
 
   return (
@@ -100,33 +117,48 @@ export function PaymentAttemptManagementView() {
       </form>
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p> : null}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3 font-semibold">Booking / Trip</th><th className="px-4 py-3 font-semibold">Tahap</th><th className="px-4 py-3 text-right font-semibold">Nominal</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 font-semibold">Dibuat</th><th className="px-4 py-3 font-semibold">Rekonsiliasi</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">Memuat PaymentAttempt…</td></tr> : null}
-              {!loading && items.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada PaymentAttempt.'}</td></tr> : null}
-              {!loading ? items.map(item => <tr key={item.id} className="align-top">
-                <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-600">{item.tripTitle} · {item.departureReference}</div><div className="mt-1 text-[11px] text-slate-500">{item.providerOrderReference}</div></td>
-                <td className="px-4 py-4"><span className="font-medium text-slate-900">{item.paymentStage}</span><div className="mt-1 text-xs text-slate-500">{item.currency}</div></td>
-                <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.amount, item.currency)}</td>
-                <td className="px-4 py-4"><span className="font-medium text-slate-900">{item.status}</span><div className="mt-1 text-xs text-slate-500">{item.providerStatus ?? 'Belum ada status provider'}</div><div className="mt-1 text-xs text-slate-500">Berlaku sampai {date(item.providerExpiresAt)}</div></td>
-                <td className="px-4 py-4 text-xs text-slate-600">{date(item.createdAt)}</td>
-                <td className="px-4 py-4">{reconcilable.has(item.status) ? <form onSubmit={event => void reconcile(event, item.id)} className="min-w-[230px] space-y-2">
-                  <label className="sr-only" htmlFor={'reason-' + item.id}>Alasan rekonsiliasi</label>
-                  <input id={'reason-' + item.id} value={reasons[item.id] ?? ''} onChange={event => setReasons(current => ({ ...current, [item.id]: event.target.value }))} minLength={8} maxLength={500} placeholder="Alasan rekonsiliasi (min. 8 karakter)" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs" />
-                  <button type="submit" disabled={busyId !== null || (reasons[item.id]?.trim().length ?? 0) < 8} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">{busyId === item.id ? 'Memeriksa…' : 'Cek status Midtrans'}</button>
-                </form> : <span className="text-xs text-slate-500">Status terminal</span>}</td>
-              </tr>) : null}
-            </tbody>
-          </table>
-        </div>
-        <footer className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm text-slate-600"><span>Menampilkan {total === 0 ? 0 : offset + 1}–{Math.min(offset + PAGE_SIZE, total)} dari {total}</span><div className="flex gap-2">
-          <button type="button" onClick={() => void load(Math.max(0, offset - PAGE_SIZE), appliedQuery, statusFilter)} disabled={loading || offset === 0} className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40">Sebelumnya</button>
-          <button type="button" onClick={() => void load(offset + PAGE_SIZE, appliedQuery, statusFilter)} disabled={loading || offset + PAGE_SIZE >= total} className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40">Berikutnya</button>
-        </div></footer>
+      <div className="space-y-4">
+        {loading ? <div role="status" className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Memuat PaymentAttempt…</div> : null}
+        {!loading && items.length === 0 ? <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada PaymentAttempt pada filter ini.'}</div> : null}
+        {!loading ? groups.map(group => (
+          <section key={group.key} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <header className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">{group.title}</h2>
+                <p className="mt-1 text-xs text-slate-600">{group.description}</p>
+              </div>
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600">{group.items.length} transaksi di halaman ini</span>
+            </header>
+            {group.items.length === 0 ? (
+              <p className="px-4 py-5 text-sm text-slate-500">Tidak ada transaksi pada kelompok ini di halaman/filter saat ini.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
+                  <thead className="bg-white text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3 font-semibold">Booking / Trip</th><th className="px-4 py-3 font-semibold">Tahap</th><th className="px-4 py-3 text-right font-semibold">Nominal</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 font-semibold">Dibuat</th><th className="px-4 py-3 font-semibold">Rekonsiliasi</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {group.items.map(item => <tr key={item.id} className="align-top">
+                      <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-600">{item.tripTitle} · {item.departureReference}</div><div className="mt-1 text-[11px] text-slate-500">{item.providerOrderReference}</div></td>
+                      <td className="px-4 py-4"><span className="font-medium text-slate-900">{item.paymentStage}</span><div className="mt-1 text-xs text-slate-500">{item.currency}</div></td>
+                      <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.amount, item.currency)}</td>
+                      <td className="px-4 py-4"><span className={statusTone(item.status)}>{item.status}</span><div className="mt-1 text-xs text-slate-500">{item.providerStatus ?? 'Belum ada status provider'}</div><div className="mt-1 text-xs text-slate-500">Berlaku sampai {date(item.providerExpiresAt)}</div></td>
+                      <td className="px-4 py-4 text-xs text-slate-600">{date(item.createdAt)}</td>
+                      <td className="px-4 py-4">{reconcilable.has(item.status) ? <form onSubmit={event => void reconcile(event, item.id)} className="min-w-[230px] space-y-2">
+                        <label className="sr-only" htmlFor={'reason-' + item.id}>Alasan rekonsiliasi</label>
+                        <input id={'reason-' + item.id} value={reasons[item.id] ?? ''} onChange={event => setReasons(current => ({ ...current, [item.id]: event.target.value }))} minLength={8} maxLength={500} placeholder="Alasan rekonsiliasi (min. 8 karakter)" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs" />
+                        <button type="submit" disabled={busyId !== null || (reasons[item.id]?.trim().length ?? 0) < 8} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">{busyId === item.id ? 'Memeriksa…' : 'Cek status Midtrans'}</button>
+                      </form> : <span className="text-xs text-slate-500">Status terminal</span>}</td>
+                    </tr>)}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )) : null}
       </div>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 text-sm text-slate-600"><span>Menampilkan {total === 0 ? 0 : offset + 1}–{Math.min(offset + PAGE_SIZE, total)} dari {total} attempt</span><div className="flex gap-2">
+        <button type="button" onClick={() => void load(Math.max(0, offset - PAGE_SIZE), appliedQuery, statusFilter)} disabled={loading || offset === 0} className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40">Sebelumnya</button>
+        <button type="button" onClick={() => void load(offset + PAGE_SIZE, appliedQuery, statusFilter)} disabled={loading || offset + PAGE_SIZE >= total} className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40">Berikutnya</button>
+      </div></footer>
     </section>
   );
 }
