@@ -497,6 +497,18 @@ export class PaymentAttemptService {
     });
   }
 
+  async reconcileAttemptFromWorker(attemptId: string, requestId: string): Promise<Record<string, unknown>> {
+    const references = await this.prisma.$queryRawUnsafe<Array<{ provider_order_reference: string }>>(
+      'SELECT provider_order_reference FROM payment_attempts WHERE id = $1::uuid LIMIT 1',
+      attemptId,
+    );
+    const orderReference = references[0]?.provider_order_reference;
+    if (!orderReference) throw new NotFoundException({ code: 'PAYMENT_ATTEMPT_NOT_FOUND' });
+    const status = await this.midtrans.getTransactionStatus(orderReference);
+    if (!status) return { accepted: true, outcome: 'STATUS_NOT_AVAILABLE' };
+    return this.applyProviderStatus(status, requestId);
+  }
+
   async getInstructions(bookingReference: string): Promise<Record<string, unknown>> {
     const bookings = await this.prisma.$queryRawUnsafe<Array<{
       id: string; status: string; payment_plan: string; amount_due: string; currency: string;
@@ -756,7 +768,7 @@ export class PaymentAttemptService {
           outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if ((attempt.payment_stage === 'BALANCE' && booking.status !== 'CONFIRMED')
           || (attempt.payment_stage !== 'BALANCE' && booking.status !== 'PENDING_PAYMENT')
-          || ['EXPIRED', 'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status)) {
+          || ['FAILED', 'EXPIRED', 'CANCELLED', 'DENIED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status)) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
             providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
@@ -898,6 +910,8 @@ export class PaymentAttemptService {
         nextStatus = 'CANCELLED';
       } else if (status.transaction_status === 'deny') {
         nextStatus = 'DENIED';
+      } else if (status.transaction_status === 'failure') {
+        nextStatus = 'FAILED';
       }
 
       if (['SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'FAILED', 'EXCEPTION', 'LATE_SUCCESS'].includes(attempt.status) && !isSuccessful) {
