@@ -268,7 +268,7 @@ export function BookingManagementView() {
                       <input type="checkbox" checked={selectedParticipantReferences.includes(participant.participantReference)} onChange={() => toggleParticipant(participant.participantReference)} disabled={!participant.eligible} className="mt-1" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-slate-900">{participant.participantReference} · {participant.currentDeparture ?? 'Assignment tidak tersedia'}</span>
-                        <span className="mt-1 block text-xs text-slate-500">Sisa {money(participant.remainingAmount)} · {!participant.eligible ? 'Tidak eligible' : requestReceivedAt && participant.currentDepartureStartsAt && new Date(requestReceivedAt).getTime() > new Date(participant.currentDepartureStartsAt).getTime() - 7 * 86_400_000 ? 'Perlu persetujuan pengecualian Admin' : 'Jalur normal H-7'}</span>
+                        <span className="mt-1 block text-xs text-slate-500">Sisa {money(participant.remainingAmount)} · {Number(participant.remainingAmount) <= 0 ? 'Lunas' : 'Belum lunas'} · Deadline H-3 {participant.balanceDueAt ? date(participant.balanceDueAt) : '—'} · {!participant.eligible ? 'Tidak eligible' : requestReceivedAt && participant.currentDepartureStartsAt && new Date(requestReceivedAt).getTime() > new Date(participant.currentDepartureStartsAt).getTime() - 7 * 86_400_000 ? 'Perlu persetujuan pengecualian Admin' : 'Jalur normal H-7'}</span>
                         {!participant.eligible ? <span className="mt-1 block text-xs text-red-700">{participant.reasons.join(', ')}</span> : null}
                       </span>
                     </label>
