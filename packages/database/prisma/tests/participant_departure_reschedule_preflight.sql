@@ -2,8 +2,11 @@
 -- Run against a production-like database before writing or applying the additive migration.
 -- This file intentionally performs SELECTs only: no inferred participant attribution and no data mutation.
 
--- 1. Active capacity allocations whose Departure differs from the immutable checkout Departure.
-SELECT 'active_capacity_allocation_departure_mismatch' AS check_name,
+-- 1. Review active allocations on a Departure different from the Booking's immutable
+-- checkout Departure. This is inventory, NOT automatically an inconsistency: a valid
+-- reschedule may place participants on another Departure. Participant-level assignment
+-- data is not yet present to determine whether each row is expected.
+SELECT 'active_capacity_allocation_on_departure_other_than_original_review' AS check_name,
        COUNT(*)::BIGINT AS affected_rows
 FROM capacity_allocations ca
 JOIN bookings b ON b.id = ca.booking_id
@@ -43,8 +46,10 @@ LEFT JOIN booking_participants bp ON bp.booking_id = b.id
 GROUP BY b.id, b.booking_reference
 ORDER BY b.booking_reference;
 
--- 4. Confirmed operational Bookings without an active allocation on their current checkout Departure.
-SELECT 'confirmed_booking_without_active_initial_allocation' AS check_name,
+-- 4. Review confirmed Bookings without an active allocation on their immutable original
+-- checkout Departure. This may be valid after reschedule; do not classify as an error
+-- until participant assignment and allocation membership have been reconciled.
+SELECT 'confirmed_booking_without_active_allocation_on_original_review' AS check_name,
        COUNT(*)::BIGINT AS affected_rows
 FROM bookings b
 WHERE b.confirmed_at IS NOT NULL
