@@ -172,6 +172,7 @@ export class BookingRescheduleService {
       const shares = await this.payments.getRemainingActiveParticipantShares(tx as never, bookingId);
       const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
       const paymentStates = await this.loadPaymentStates(tx, obligation.payment_obligation_id, participants.map(p => p.id));
+      const paymentReferences = await this.loadParticipantPaymentReferences(tx, bookingId, participants.map(p => p.id));
       const targetReason = this.targetIneligibility(booking, target);
       const targetNearDeadline = isRescheduleTargetAtOrWithinH3(target.starts_at, new Date());
       const eligibleCount = participants.filter(p => p.participant_status === 'ACTIVE'
@@ -217,15 +218,17 @@ export class BookingRescheduleService {
       const requestReference = 'RSR' + randomBytes(6).toString('hex').toUpperCase();
       const requestStatus = results.some(r => r.status === 'AWAITING_PAYMENT') ? 'AWAITING_PAYMENT'
         : results.some(r => r.status === 'ELIGIBLE') ? 'READY' : 'REJECTED';
-      await tx.$executeRawUnsafe(
+      const createdRequestRows = await tx.$queryRawUnsafe<Array<{ recorded_at: Date }>>(
         'INSERT INTO booking_reschedule_requests (' +
           'id, booking_id, request_reference, scope_type, channel, request_received_at, target_departure_id, status, reason, ' +
           'created_by_user_id, approved_by_user_id, approval_reason, approved_at, created_at' +
         ') VALUES ($1::uuid, $2::uuid, $3, \'PARTICIPANTS\', \'WHATSAPP\', $4::timestamptz, $5::uuid, $6, $7, ' +
-          '$8::uuid, $9::uuid, $10, CASE WHEN $9::uuid IS NULL THEN NULL ELSE clock_timestamp() END, clock_timestamp())',
+          '$8::uuid, $9::uuid, $10, CASE WHEN $9::uuid IS NULL THEN NULL ELSE clock_timestamp() END, clock_timestamp()) ' +
+        'RETURNING recorded_at',
         requestId, bookingId, requestReference, receivedAt, target.id, requestStatus, body.reason.trim(),
         actorUserId, hasException ? actorUserId : null, hasException ? body.specialApproval?.approvalReason?.trim() ?? null : null,
       );
+      const recordedAt = createdRequestRows[0]?.recorded_at ?? new Date();
       for (const result of results) {
         await tx.$executeRawUnsafe(
           'INSERT INTO booking_reschedule_request_participants (' +
@@ -257,7 +260,17 @@ export class BookingRescheduleService {
         entityType: 'BOOKING_RESCHEDULE_REQUEST', entityId: requestId, outcome: 'SUCCESS',
         requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
         reason: body.reason.trim(),
-        metadata: { bookingId, targetDepartureId: target.id, participantCount: results.length, status: requestStatus, requestReceivedAt: receivedAt.toISOString() },
+        metadata: {
+          bookingId, targetDepartureId: target.id, participantCount: results.length, status: requestStatus,
+          requestReceivedAt: receivedAt.toISOString(), recordedAt: recordedAt.toISOString(),
+          approvalReason: hasException ? body.specialApproval?.approvalReason?.trim() ?? null : null,
+          participantDecisions: results.map(result => ({
+            participantReference: result.participant.participant_reference,
+            requestWindow: result.window, status: result.status, blockedReason: result.blockedReason,
+            remainingAmount: minorUnitsToMoney(result.remainingMinor),
+            paymentTransactionReferences: paymentReferences.get(result.participant.id) ?? [],
+          })),
+        },
       });
       return response;
     });
@@ -324,9 +337,10 @@ export class BookingRescheduleService {
       );
       const lockedRequests = await tx.$queryRawUnsafe<Array<{
         id: string; target_departure_id: string; status: string; approved_by_user_id: string | null;
+        request_received_at: Date; recorded_at: Date;
       }>>(
         'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status, ' +
-          'approved_by_user_id::text AS approved_by_user_id ' +
+          'approved_by_user_id::text AS approved_by_user_id, request_received_at, recorded_at ' +
         'FROM booking_reschedule_requests WHERE id = $1::uuid FOR UPDATE',
         request.id,
       );
@@ -337,6 +351,7 @@ export class BookingRescheduleService {
       const shares = await this.payments.getRemainingActiveParticipantShares(tx as never, bookingId);
       const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
       const paymentStates = await this.loadPaymentStates(tx, obligation.payment_obligation_id, rows.map(row => row.participant_id));
+      const paymentReferences = await this.loadParticipantPaymentReferences(tx, bookingId, rows.map(row => row.participant_id));
       const targetReason = this.targetIneligibility(booking, target);
       const nearDeadline = isRescheduleTargetAtOrWithinH3(target.starts_at, new Date());
       const executable: Array<{ row: typeof rows[number]; remainingMinor: bigint; assignmentId: string; balanceDueAt: Date | null }> = [];
@@ -446,6 +461,10 @@ export class BookingRescheduleService {
               bookingId, participantReference: item.row.participant_reference,
               sourceDepartureId: item.row.source_departure_id, targetDepartureId: target.id,
               assignmentId: item.assignmentId, rescheduleRequestId: request.id,
+              requestWindow: item.row.request_window,
+              requestReceivedAt: lockedRequest.request_received_at.toISOString(),
+              recordedAt: lockedRequest.recorded_at.toISOString(),
+              paymentTransactionReferences: paymentReferences.get(item.row.participant_id) ?? [],
             },
           });
           results.push({ participantReference: item.row.participant_reference, status: 'EXECUTED', targetDepartureId: target.id });
@@ -478,7 +497,11 @@ export class BookingRescheduleService {
         actorType: 'HUMAN', actorUserId, action: 'BOOKING_RESCHEDULE_EXECUTED',
         entityType: 'BOOKING_RESCHEDULE_REQUEST', entityId: request.id, outcome: 'SUCCESS',
         requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        metadata: { bookingId, requestReference, status: requestStatus, executedCount },
+        metadata: {
+          bookingId, requestReference, status: requestStatus, executedCount,
+          requestReceivedAt: lockedRequest.request_received_at.toISOString(),
+          recordedAt: lockedRequest.recorded_at.toISOString(),
+        },
       });
       return response;
     });
@@ -549,6 +572,19 @@ export class BookingRescheduleService {
     );
     if (!rows[0]) throw new NotFoundException({ code: 'PAYMENT_OBLIGATION_NOT_FOUND' });
     return rows[0];
+  }
+
+  private async loadParticipantPaymentReferences(tx: Tx, bookingId: string, participantIds: string[]): Promise<Map<string, string[]>> {
+    const rows = await tx.$queryRawUnsafe<Array<{ participant_id: string; transaction_references: string[] }>>(
+      'SELECT allocation.booking_participant_id::text AS participant_id, ' +
+        'array_agg(DISTINCT transaction.transaction_reference ORDER BY transaction.transaction_reference) AS transaction_references ' +
+      'FROM payment_transaction_participant_allocations allocation ' +
+      'JOIN payment_transactions transaction ON transaction.id = allocation.payment_transaction_id ' +
+      'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = ANY($2::uuid[]) ' +
+      'GROUP BY allocation.booking_participant_id',
+      bookingId, participantIds,
+    );
+    return new Map(rows.map(row => [row.participant_id, row.transaction_references]));
   }
 
   private async loadPaymentStates(tx: Tx, obligationId: string, participantIds: string[]): Promise<PaymentStateRow[]> {
