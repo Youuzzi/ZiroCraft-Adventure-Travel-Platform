@@ -379,6 +379,21 @@ export class BookingRescheduleService {
               'WHERE id = $1::uuid AND status <> \'EXECUTED\'',
             row.request_participant_id, status, blockedReason, minorUnitsToMoney(remainingMinor),
           );
+          await this.audit.record(tx, {
+            actorType: 'HUMAN', actorUserId, action: 'BOOKING_PARTICIPANT_RESCHEDULE_BLOCKED',
+            entityType: 'BOOKING_PARTICIPANT', entityId: row.participant_id, outcome: 'DENIED',
+            requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+            reason: blockedReason,
+            metadata: {
+              bookingId, participantReference: row.participant_reference,
+              sourceDepartureId: row.source_departure_id, targetDepartureId: target.id,
+              rescheduleRequestReference: requestReference, requestWindow: row.request_window,
+              remainingAmount: minorUnitsToMoney(remainingMinor),
+              paymentTransactionReferences: paymentReferences.get(row.participant_id) ?? [],
+              requestReceivedAt: lockedRequest.request_received_at.toISOString(),
+              recordedAt: lockedRequest.recorded_at.toISOString(),
+            },
+          });
           results.push({ participantReference: row.participant_reference, status, reason: blockedReason });
           continue;
         }
@@ -406,6 +421,21 @@ export class BookingRescheduleService {
                 'WHERE id = $1::uuid AND status <> \'EXECUTED\'',
               item.row.request_participant_id,
             );
+            await this.audit.record(tx, {
+              actorType: 'HUMAN', actorUserId, action: 'BOOKING_PARTICIPANT_RESCHEDULE_BLOCKED',
+              entityType: 'BOOKING_PARTICIPANT', entityId: item.row.participant_id, outcome: 'DENIED',
+              requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+              reason: 'TARGET_CAPACITY_UNAVAILABLE',
+              metadata: {
+                bookingId, participantReference: item.row.participant_reference,
+                sourceDepartureId: item.row.source_departure_id, targetDepartureId: target.id,
+                rescheduleRequestReference: requestReference, requestWindow: item.row.request_window,
+                remainingAmount: minorUnitsToMoney(item.remainingMinor),
+                paymentTransactionReferences: paymentReferences.get(item.row.participant_id) ?? [],
+                requestReceivedAt: lockedRequest.request_received_at.toISOString(),
+                recordedAt: lockedRequest.recorded_at.toISOString(),
+              },
+            });
             results.push({ participantReference: item.row.participant_reference, status: 'BLOCKED', reason: 'TARGET_CAPACITY_UNAVAILABLE' });
           }
           executable.length = 0;
