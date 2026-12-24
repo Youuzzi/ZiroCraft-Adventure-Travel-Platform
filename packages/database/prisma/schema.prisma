@@ -1659,6 +1659,8 @@ model PaymentTransaction {
   @@unique([id, currency])
   @@unique([transaction_reference])
   @@unique([payment_submission_id])
+  @@index([payment_obligation_id, payment_stage, received_at])
+  @@index([booking_id, booking_participant_id, payment_stage])
   @@map("payment_transactions")
   rel_payment_exception_applications_payment_transaction_id PaymentExceptionApplication[] @relation("R_payment_exception_applications_payment_transaction_id")
 }
