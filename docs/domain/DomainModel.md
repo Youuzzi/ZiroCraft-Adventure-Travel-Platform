@@ -298,7 +298,7 @@ PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasi
 Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.md) adalah satu-satunya sumber kebijakan NUN. Dokumen ini hanya menetapkan konsekuensi struktural/domain dari keputusan tersebut; angka policy, batas waktu, dan prosedur komersial tidak didefinisikan ulang di sini.
 
 - Open Trip dan Private Trip tetap merupakan model partisipasi yang berbeda dari format pengalaman seperti Camping dan One Day Trip.
-- Satu Booking V1 memiliki satu produk utama, satu Departure, satu PricePackage publik, satu BookingPriceSnapshot, satu PaymentObligation agregat, dan banyak BookingParticipant. PrivateTripOffer adalah legacy/deferred, bukan sumber harga Booking V1.
+- Satu Booking V1 memiliki satu produk utama dan Departure asal checkout; Departure aktif setiap peserta dibaca dari assignment aktif. Satu Booking dapat memiliki beberapa cohort Departure setelah reschedule parsial.
 - PrivateTripRequest/Offer adalah legacy/deferred dan tidak menahan kapasitas pada V1. Private Trip katalog publik membuat Booking langsung melalui Departure dan PricePackage, lalu memakai aturan capacity allocation standar; tidak ada Offer conversion.
 - Pembayaran provider dan PaymentObligation tetap agregat per Booking. Atribusi paid-share, remaining balance, refund, dan forfeiture per peserta direpresentasikan melalui ledger internal tidak dapat diubah, bukan transaksi provider per peserta.
 - Manifest adalah model baca dari Booking dan CapacityAllocation yang eligible; bukan aggregate attendance/check-in. PRE_TRIP coordination tetap di luar Core V1.
@@ -1314,3 +1314,5 @@ TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Seti
 
 TravelProduct memiliki publication state (DRAFT/PUBLISHED/UNPUBLISHED) dan availability state (ON/OFF) yang independen. OFF wajib menyimpan reason, changed_at, changed_by; OFF tidak mengubah published_revision_id/current_draft_revision_id. Public eligibility memerlukan publication PUBLISHED dan availability ON. Revision baru dapat dibuat, di-review, dan dipublish saat OFF tanpa mengubah availability.
 
+
+**Koreksi lintas-lifecycle reschedule:** setiap referensi historis yang menyebut satu allocation aktif, satu Departure aktif, satu reschedule per Booking, atau satu BALANCE transaction aggregate harus dibaca sesuai model terbaru pada §6, §7, dan §9: assignment/membership per peserta, allocation per cohort Booking+Departure, satu reschedule per peserta, dan BALANCE aggregate atau participant-scoped di bawah satu PaymentObligation.
