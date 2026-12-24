@@ -132,6 +132,12 @@ export class BookingRescheduleService {
       if (participants.length !== body.participantReferences.length) {
         throw new UnprocessableEntityException({ code: 'RESCHEDULE_PARTICIPANT_SELECTION_INVALID' });
       }
+      const activeRequests = await tx.$queryRawUnsafe<Array<{ booking_participant_id: string }>>(
+        'SELECT booking_participant_id::text AS booking_participant_id FROM booking_reschedule_request_participants ' +
+          'WHERE booking_participant_id = ANY($1::uuid[]) AND status IN (\'ELIGIBLE\', \'AWAITING_PAYMENT\') LIMIT 1',
+        participants.map(item => item.id),
+      );
+      if (activeRequests.length > 0) throw new ConflictException({ code: 'RESCHEDULE_REQUEST_ALREADY_ACTIVE' });
       if (receivedAt < booking.created_at) throw new BadRequestException({ code: 'RESCHEDULE_REQUEST_RECEIVED_AT_INVALID' });
       const target = await this.loadTarget(tx, body.targetDepartureId, booking.meeting_point_id);
       const obligation = await this.lockObligation(tx, bookingId);
@@ -283,7 +289,7 @@ export class BookingRescheduleService {
         'JOIN booking_participants participant ON participant.id = item.booking_participant_id AND participant.booking_id = item.booking_id ' +
         'JOIN booking_participant_departure_assignments source ON source.id = item.source_assignment_id ' +
         'JOIN departures source_departure ON source_departure.id = source.departure_id ' +
-        'WHERE item.request_id = $1::uuid AND item.status <> \'EXECUTED\' ' +
+        'WHERE item.request_id = $1::uuid AND item.status IN (\'ELIGIBLE\', \'AWAITING_PAYMENT\') ' +
         'ORDER BY source.departure_id, participant.id FOR UPDATE OF item, participant, source',
         request.id,
       );
