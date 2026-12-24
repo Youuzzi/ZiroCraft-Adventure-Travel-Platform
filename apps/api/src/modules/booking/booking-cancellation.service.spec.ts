@@ -15,7 +15,7 @@ describe('BookingCancellationService', () => {
         queries.push({ sql, args });
         if (sql.includes('FROM idempotency_records')) return [];
         if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
-          return [{ id: bookingId, booking_reference: 'NUN-B-101', status: 'CONFIRMED' }];
+          return [{ id: bookingId, booking_reference: 'NUN-B-101', status: 'CONFIRMED', created_at: new Date('2026-12-20T00:00:00.000Z') }];
         }
         if (sql.includes('FROM booking_participants') && sql.includes('ORDER BY id FOR UPDATE')) {
           return [{ id: participantId, participant_reference: participantReference, status: 'ACTIVE' }];
@@ -49,6 +49,7 @@ describe('BookingCancellationService', () => {
         scopeType: 'PARTICIPANT',
         participantReference,
         requestedByType: 'CUSTOMER',
+        requestReceivedAt: '2026-12-25T08:00:00.000Z',
         reasonCategory: 'PERSONAL',
         reason: 'Customer requested cancellation via official WhatsApp.',
       },
@@ -68,7 +69,7 @@ describe('BookingCancellationService', () => {
     const insert = queries.find(query => query.sql.includes('INSERT INTO booking_cancellation_requests'));
     expect(insert?.args[2]).toBe('PARTICIPANT');
     expect(insert?.args[3]).toBe(participantId);
-    expect(JSON.parse(String(insert?.args[8]))).toMatchObject({
+    expect(JSON.parse(String(insert?.args[9]))).toMatchObject({
       version: 1,
       state: 'PENDING_REVIEW',
       participantReferences: [participantReference],
