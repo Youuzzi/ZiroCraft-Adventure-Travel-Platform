@@ -1570,8 +1570,8 @@ model PaymentAttempt {
 
   @@unique([provider_order_reference])
   @@unique([id, payment_obligation_id, currency])
-  @@index([payment_obligation_id, payment_stage, status])
-  @@index([booking_id, booking_participant_id, payment_stage, status])
+  @@index([payment_obligation_id, payment_stage, status], map: "payment_attempt_obligation_stage_status_idx")
+  @@index([booking_id, booking_participant_id, payment_stage, status], map: "payment_attempts_booking_participant_stage_status_idx")
   @@map("payment_attempts")
 }
 
