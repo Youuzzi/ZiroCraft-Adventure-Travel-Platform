@@ -683,15 +683,17 @@ export class PaymentAttemptService {
     const booking = bookings[0];
     if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
 
-    const transactions = await this.prisma.$queryRawUnsafe<Array<{ payment_stage: string }>>(
-      'SELECT payment_stage FROM payment_transactions WHERE payment_obligation_id = ' +
-      '(SELECT id FROM payment_obligations WHERE booking_id = $1::uuid)',
+    const transactions = await this.prisma.$queryRawUnsafe<Array<{ payment_stage: string; booking_participant_id: string | null }>>(
+      'SELECT payment_stage, booking_participant_id::text AS booking_participant_id FROM payment_transactions ' +
+      'WHERE payment_obligation_id = (SELECT id FROM payment_obligations WHERE booking_id = $1::uuid)',
       booking.id,
     );
-    const paidStages = new Set(transactions.map(item => item.payment_stage));
+    const paidStages = new Set(transactions.filter(item => item.booking_participant_id === null).map(item => item.payment_stage));
     let paymentStage: PaymentStage | null = null;
     let amount: string | null = null;
     let balanceDeadlinePassed = false;
+    let paymentAttempt: Record<string, unknown> | null = null;
+    let balanceParticipants: Array<Record<string, unknown>> = [];
 
     if (booking.payment_plan === 'FULL' && !paidStages.has('FULL') && booking.status === 'PENDING_PAYMENT') {
       paymentStage = 'FULL';
@@ -699,24 +701,15 @@ export class PaymentAttemptService {
     } else if (booking.payment_plan === 'DEPOSIT_AND_BALANCE' && !paidStages.has('DEPOSIT') && booking.status === 'PENDING_PAYMENT') {
       paymentStage = 'DEPOSIT';
       amount = booking.deposit_amount;
-    } else if (booking.payment_plan === 'DEPOSIT_AND_BALANCE' && paidStages.has('DEPOSIT')
-      && !paidStages.has('BALANCE') && booking.status === 'CONFIRMED') {
-      if (!booking.balance_due_at || booking.balance_due_at.getTime() <= Date.now()) {
-        balanceDeadlinePassed = true;
-      } else {
-        paymentStage = 'BALANCE';
-        amount = await this.allocation.calculateBalanceAmount(this.prisma, booking.id);
-      }
     }
 
-    let paymentAttempt: Record<string, unknown> | null = null;
     if (paymentStage) {
       const attempts = await this.prisma.$queryRawUnsafe<AttemptRow[]>(
         'SELECT id::text AS id, booking_id::text AS booking_id, booking_participant_id::text AS booking_participant_id, ' +
           'payment_stage, amount::text AS amount, currency, status, provider_order_reference, ' +
           'provider_expires_at, provider_display_data, attempt_number FROM payment_attempts ' +
         'WHERE payment_obligation_id = (SELECT id FROM payment_obligations WHERE booking_id = $1::uuid) ' +
-          'AND payment_stage = $2 ORDER BY attempt_number DESC LIMIT 1',
+          'AND payment_stage = $2 AND booking_participant_id IS NULL ORDER BY attempt_number DESC LIMIT 1',
         booking.id, paymentStage,
       );
       const attempt = attempts[0];
@@ -728,6 +721,60 @@ export class PaymentAttemptService {
           snapToken: attempt.status === 'PENDING' ? attempt.provider_display_data?.['snapToken'] ?? null : null,
         };
       }
+    } else if (booking.payment_plan === 'DEPOSIT_AND_BALANCE' && paidStages.has('DEPOSIT')
+      && booking.status === 'CONFIRMED' && !paidStages.has('BALANCE')) {
+      const shares = await this.allocation.getRemainingActiveParticipantShares(this.prisma, booking.id);
+      const participants = await this.prisma.$queryRawUnsafe<Array<{
+        id: string; participant_reference: string; departure_reference: string;
+        starts_at: Date; balance_due_at: Date | null;
+      }>>(
+        'SELECT participant.id::text AS id, participant.participant_reference, departure.departure_reference, ' +
+          'departure.starts_at, assignment.balance_due_at ' +
+        'FROM booking_participants participant ' +
+        'JOIN booking_participant_departure_assignments assignment ' +
+          'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+          'AND assignment.status = \'ACTIVE\' ' +
+        'JOIN departures departure ON departure.id = assignment.departure_id ' +
+        'WHERE participant.booking_id = $1::uuid AND participant.status = \'ACTIVE\' ' +
+        'ORDER BY departure.starts_at, participant.participant_reference',
+        booking.id,
+      );
+      const attempts = await this.prisma.$queryRawUnsafe<AttemptRow[]>(
+        'SELECT id::text AS id, booking_id::text AS booking_id, booking_participant_id::text AS booking_participant_id, ' +
+          'payment_stage, amount::text AS amount, currency, status, provider_order_reference, ' +
+          'provider_expires_at, provider_display_data, attempt_number FROM payment_attempts ' +
+        'WHERE payment_obligation_id = (SELECT id FROM payment_obligations WHERE booking_id = $1::uuid) ' +
+          'AND payment_stage = \'BALANCE\' AND booking_participant_id IS NOT NULL ' +
+        'ORDER BY attempt_number DESC, created_at DESC',
+        booking.id,
+      );
+      const latestAttempt = new Map<string, AttemptRow>();
+      for (const attempt of attempts) {
+        if (attempt.booking_participant_id && !latestAttempt.has(attempt.booking_participant_id)) {
+          latestAttempt.set(attempt.booking_participant_id, attempt);
+        }
+      }
+      const remainingByParticipant = new Map(shares.map(share => [share.participantId, share.amountMinor]));
+      balanceParticipants = participants.flatMap(participant => {
+        const remaining = remainingByParticipant.get(participant.id) ?? 0n;
+        if (remaining <= 0n) return [];
+        const attempt = latestAttempt.get(participant.id);
+        return [{
+          participantReference: participant.participant_reference,
+          departureReference: participant.departure_reference,
+          departureStartsAt: participant.starts_at.toISOString(),
+          balanceDueAt: participant.balance_due_at?.toISOString() ?? null,
+          deadlinePassed: !participant.balance_due_at || participant.balance_due_at.getTime() <= Date.now(),
+          remainingAmount: minorUnitsToMoney(remaining),
+          paymentAttempt: attempt ? {
+            id: attempt.id, paymentStage: attempt.payment_stage, amount: attempt.amount,
+            currency: attempt.currency, status: attempt.status, providerOrderReference: attempt.provider_order_reference,
+            providerExpiresAt: attempt.provider_expires_at?.toISOString() ?? null,
+            snapToken: attempt.status === 'PENDING' ? attempt.provider_display_data?.['snapToken'] ?? null : null,
+          } : null,
+        }];
+      });
+      balanceDeadlinePassed = balanceParticipants.length > 0 && balanceParticipants.every(item => item['deadlinePassed'] === true);
     }
 
     return {
@@ -739,6 +786,7 @@ export class PaymentAttemptService {
       currency: booking.currency,
       balanceDueAt: booking.balance_due_at?.toISOString() ?? null,
       balanceDeadlinePassed,
+      balanceParticipants,
       paymentStage,
       amount,
       paymentAttempt,
