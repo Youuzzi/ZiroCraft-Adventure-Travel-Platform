@@ -183,6 +183,9 @@ CREATE TABLE booking_reschedule_request_participants (
 
 CREATE INDEX booking_reschedule_request_participants_status_idx
   ON booking_reschedule_request_participants(request_id, status);
+CREATE UNIQUE INDEX booking_reschedule_request_participants_active_participant_uq
+  ON booking_reschedule_request_participants(booking_participant_id)
+  WHERE status IN ('ELIGIBLE', 'AWAITING_PAYMENT');
 CREATE INDEX booking_reschedule_request_participants_participant_idx
   ON booking_reschedule_request_participants(booking_participant_id, created_at DESC);
 
