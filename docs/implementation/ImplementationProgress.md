@@ -1412,3 +1412,27 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - H-3 reconciliation untuk participant-scoped BALANCE hanya memblokir peserta yang terkait dengan attempt tersebut; aggregate BALANCE memengaruhi seluruh peserta. Attempt scoped milik peserta lain tidak boleh menahan forfeiture peserta ini.
 - D3/D4/D9/D10 dikoreksi untuk live capacity units, H-3 capacity return, dan per-participant operator reschedule. Commit terbaru: D3 `7c8798fc83c4efa20e79d21eb1399522a3b1322f`; D4 `8da88ea650d1f3c3f818aeecc1dc86e282fcb17a`; D9 `b868ede504e63c440edf6c03aad3b44ece806299`; D10 `40e5a37311bfcc6717cbb5d862221880c55eefed`.
 - Tidak ada kode/migration/test yang diubah dan tidak ada test run baru. Berikutnya sebelum schema implementation: audit full PaymentAttempt callback/Get Status/late success and expiry paths, operator DepartureCancellationResolution, manifest/read model, refund source/adjustment constraints, and all capacity reserve/release callers.
+### 9.289 — Preflight schema dan provider settlement scope (2026-12-24)
+
+**Schema baseline yang diperiksa**
+- Prisma `Booking` mempunyai satu `departure_id` FK; `BookingParticipant` mempunyai participant_reference UNIQUE tetapi belum mempunyai relation assignment.
+- `CapacityAllocation` UNIQUE `(booking_id, allocation_sequence)` dan hanya relasi Booking/Departure; belum ada participant membership.
+- `PaymentAttempt` belum memiliki booking_id/participant_id; UNIQUE `(payment_obligation_id,payment_stage,attempt_number)`.
+- `PaymentTransaction` belum memiliki booking_id/participant_id; UNIQUE `(payment_obligation_id,payment_stage)` menegakkan satu transaksi per stage dan perlu diganti dengan partial unique scope aggregate/participant. Composite relation attempt saat ini `(payment_attempt_id,payment_obligation_id,currency)` perlu diperluas agar participant scope tidak dapat mismatch.
+- `PaymentTransactionParticipantAllocation` sudah memiliki FK komposit participant+Booking dan exact per transaction allocation; dapat dipertahankan sebagai ledger dasar.
+- Migration terbaru pada branch sebelum reschedule batch: `20261224130000_trip_participant_address_requirement`; migration reschedule baru harus menjadi forward-only migration sesudahnya dan mempertahankan urutan migration yang ada.
+
+**Source path yang belum tersedia**
+- Tree `apps/api/src/modules/booking` hanya memiliki checkout/create/read/price snapshot; belum ada reschedule controller/service, Booking cancellation workflow, atau participant Departure assignment writer.
+- Scheduling saat ini hanya capacity allocation reserve/release Booking-level; belum ada cohort membership service.
+- Operations module tree saat ini berisi CrewProfile/CrewRoster; manifest participant query dan operator DepartureCancellationResolution workflow belum ditemukan sebagai implementasi pada path module yang diperiksa. Jangan mengklaim endpoint yang hanya tercantum di D5 sudah tersedia.
+- BookingReadService saat ini filter/join satu `booking.departure_id`; setelah split cohort, read list/detail harus menjadi Departure-cohort aware dan menghindari duplikasi Booking/financial totals saat satu Booking muncul di beberapa Departure.
+
+**Konsekuensi provider/payment yang perlu implementasi**
+- PaymentAttempt creation mengunci satu `booking.departure_id`, menghitung satu aggregate BALANCE, dan insert tanpa participant scope; create DTO hanya paymentStage.
+- Settlement callback memeriksa satu transaksi per obligation+stage dan memanggil PaymentAllocationService aggregate. Late success membandingkan provider received time dengan obligation.balance_due_at; setelah split, comparison harus memakai assignment deadline participant scope atau seluruh participant deadlines untuk aggregate attempt.
+- Existing expired initial Booking path memanggil capacity.release sequence 1; perlu diselaraskan dengan allocation cohort + membership supaya checkout expiry tidak meninggalkan capacity counter atau melepas cohort yang salah.
+- PaymentAllocationService sudah memiliki deterministic largest-remainder gross/paid/remaining per peserta, tetapi allocate(BALANCE) hanya mendistribusikan aggregate remaining shares; perlu participant-scoped branch yang menghasilkan satu allocation 100% kepada target participant.
+- H-3 worker saat ini tidak melepas kapasitas; implementation harus memanggil Scheduling membership release atomik untuk participant FORFEITED sesuai policy, dengan GROUP unit hanya saat cohort kosong.
+
+**Belum diimplementasikan**: tidak ada schema, migration, controller/service, worker, UI, atau test code yang diubah. Semua temuan di atas merupakan inspeksi source; test/CI belum dijalankan pada perubahan ini.
