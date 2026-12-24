@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from 'vitest';
+import { BadRequestException } from '@nestjs/common';
+import type { PrismaService } from '@zirocraft/database';
+import { PaymentAttemptService } from './payment-attempt.service.js';
+import { MidtransService } from './midtrans.service.js';
+import { PaymentAllocationService } from './payment-allocation.service.js';
+import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
+import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
+
+describe('PaymentAttemptService admin listing', () => {
+  function createService(queryRaw: ReturnType<typeof vi.fn>) {
+    return new PaymentAttemptService(
+      { $queryRawUnsafe: queryRaw } as unknown as PrismaService,
+      {} as MidtransService, {} as PaymentAllocationService, {} as PublicAccessGrantService,
+      {} as AuditService, {} as OutboxService, {} as CapacityAllocationService,
+    );
+  }
+  it('returns a paginated non-PII attempt projection with Booking and Trip references', async () => {
+    const queryRaw = vi.fn()
+      .mockResolvedValueOnce([{
+        id: 'attempt-1', booking_reference: 'NUN-BOOK-1', trip_title: 'Gunung A',
+        departure_reference: 'DEP-1', payment_stage: 'DEPOSIT', amount: '500000.00',
+        currency: 'IDR', status: 'PENDING', provider_status: 'pending',
+        provider_order_reference: 'NUN-ORDER-1', created_at: new Date('2026-12-24T00:00:00Z'),
+        provider_expires_at: null,
+      }])
+      .mockResolvedValueOnce([{ total: 1n }]);
+    const result = await createService(queryRaw).listAttempts({ q: 'NUN-BOOK', status: 'pending', limit: '10', offset: '0' });
+    expect(result.meta).toEqual({ limit: 10, offset: 0, total: 1 });
+    expect(result.data[0]).toMatchObject({ id: 'attempt-1', bookingReference: 'NUN-BOOK-1', tripTitle: 'Gunung A', paymentStage: 'DEPOSIT', status: 'PENDING' });
+    expect(queryRaw).toHaveBeenCalledTimes(2);
+    expect(queryRaw.mock.calls[0]?.[1]).toBe('%NUN-BOOK%');
+    expect(queryRaw.mock.calls[0]?.[2]).toBe('PENDING');
+  });
+  it('rejects unsupported status filters and unsafe pagination', async () => {
+    const service = createService(vi.fn());
+    await expect(service.listAttempts({ status: 'NOT_A_STATUS' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.listAttempts({ limit: '101' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

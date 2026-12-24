@@ -1111,3 +1111,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Pengaturan alamat merupakan kebutuhan operasional NUN per Trip (misalnya untuk penjemputan), bukan pemeriksaan atau penegakan peraturan destinasi. NUN menjelaskan kebutuhan peserta di deskripsi Trip.
 - Migration `20261224100000_destination_registered_address_policy` tetap immutable sebagai sejarah. Migration korektif forward-only `20261224130000_trip_participant_address_requirement` menghapus kolom/constraint Destination dan mengganti deferred guard agar membaca boolean dari immutable BookingPriceSnapshot. Tidak ada penghapusan ciphertext alamat, perubahan data Booking lama, atau pelemahan enkripsi/authorization PII. Intake version 1 historis tetap mewajibkan alamat.
 - Implementasi backend, database, frontend Admin, frontend Checkout, dan dokumen kontrak telah diperbarui pada batch ini. Status validasi CI exact-head dan regression tests masih harus diverifikasi setelah seluruh perubahan selesai.
+
+
+### 9.260 — Admin PaymentAttempt monitoring dan rekonsiliasi UI
+
+- Audit lanjutan menemukan backend `POST /admin/payments/attempts/{attemptId}/reconcile` tersedia tetapi belum ada endpoint daftar PaymentAttempt dan workspace Admin. Admin belum memiliki jalur operasional untuk menemukan attempt UNKNOWN/PENDING yang memerlukan pemeriksaan.
+- Ditambahkan `GET /admin/payments/attempts` dengan permission eksplisit `payment.attempt.reconcile`, filter pencarian/status, pagination 1–100, `no-store`, dan projection non-PII tanpa provider secret/raw payload.
+- Ditambahkan workspace `/dashboard/payments` untuk memantau attempt, melihat status/provider status dan expiry dari backend, serta memanggil Get Status Midtrans dengan alasan wajib, CSRF, Idempotency-Key baru, lalu refresh hasil server.
+- Tidak ada aksi manual untuk mengubah nominal atau menandai pembayaran sebagai paid. Status terminal tidak menyediakan tombol rekonsiliasi.
+- Unit tests ditambahkan untuk projection/pagination/filter allowlist. CI dan local test exact-head belum dijalankan; user akan melakukan fetch/pull lokal nanti, sehingga hasil CI belum diklaim.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.

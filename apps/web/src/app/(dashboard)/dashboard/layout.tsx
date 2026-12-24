@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import {
   Bell,
   CalendarDays,
+  CreditCard,
   CircleHelp,
   Compass,
   FileText,
@@ -41,6 +42,7 @@ const navigation: NavigationItem[] = [
   { label: 'Jadwal', href: '/dashboard/schedules', icon: CalendarDays, permission: 'scheduling.departure.read' },
   { label: 'Kelola Trip', href: '/dashboard/trips', icon: Plane, permission: 'catalog.product.read' },
   { label: 'Trip Availability', href: '/dashboard/trip-availability', icon: CalendarDays, permission: 'catalog.product.read' },
+  { label: 'Pembayaran', href: '/dashboard/payments', icon: CreditCard, permission: 'payment.attempt.reconcile' },
   { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet, permission: 'finance.expense.read' },
   { label: 'Konten homepage', href: '/dashboard/content', icon: FileText, demoOnly: true },
   { label: 'CMS Website', href: '/dashboard/cms', icon: FileText, permission: 'cms.page.read' },

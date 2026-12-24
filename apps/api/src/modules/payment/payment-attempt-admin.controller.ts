@@ -1,6 +1,6 @@
 import {
-  Body, Controller, ForbiddenException, Header, Headers, HttpCode, HttpStatus,
-  Param, Post, Req, UseGuards,
+  Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, HttpStatus,
+  Param, Post, Query, Req, UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -19,6 +19,21 @@ export class PaymentAttemptAdminController {
     private readonly attempts: PaymentAttemptService,
     private readonly csrf: CsrfTokenService,
   ) {}
+
+  @Get()
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie, Origin')
+  @RequirePermissions('payment.attempt.reconcile')
+  async list(
+    @Query('q') q: string | undefined,
+    @Query('status') status: string | undefined,
+    @Query('limit') limit: string | undefined,
+    @Query('offset') offset: string | undefined,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.attempts.listAttempts({ q, status, limit, offset });
+    return { ...data, meta: { ...data.meta, requestId: request.requestId } };
+  }
 
   @Post(':attemptId/reconcile')
   @HttpCode(HttpStatus.OK)

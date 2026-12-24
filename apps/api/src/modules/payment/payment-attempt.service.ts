@@ -282,6 +282,64 @@ export class PaymentAttemptService {
     }
   }
 
+  async listAttempts(input: { q?: string; status?: string; limit?: string; offset?: string }) {
+    const q = input.q?.trim() || null;
+    if (q !== null && q.length > 120) throw new BadRequestException({ code: 'PAYMENT_ATTEMPT_FILTER_QUERY_INVALID' });
+    const status = input.status?.trim().toUpperCase() || null;
+    const allowedStatuses = ['CREATING', 'PENDING', 'UNKNOWN', 'SETTLED', 'EXPIRED', 'CANCELLED', 'DENIED', 'FAILED', 'EXCEPTION', 'LATE_SUCCESS'];
+    if (status !== null && !allowedStatuses.includes(status)) throw new BadRequestException({ code: 'PAYMENT_ATTEMPT_FILTER_STATUS_INVALID' });
+    const limit = input.limit === undefined ? 25 : Number(input.limit);
+    const offset = input.offset === undefined ? 0 : Number(input.offset);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
+      throw new BadRequestException({ code: 'PAYMENT_ATTEMPT_FILTER_PAGINATION_INVALID' });
+    }
+    const search = q === null ? null : '%' + q.replace(/[\\%_]/g, value => '\\' + value) + '%';
+    const joins = [
+      'FROM payment_attempts attempt',
+      'INNER JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id',
+      'INNER JOIN bookings booking ON booking.id = obligation.booking_id',
+      'INNER JOIN departures departure ON departure.id = booking.departure_id',
+      'INNER JOIN travel_products product ON product.id = booking.travel_product_id',
+      "LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'",
+    ].join(' ');
+    const where = [
+      '($1::text IS NULL OR booking.booking_reference ILIKE $1 OR attempt.provider_order_reference ILIKE $1)',
+      '($2::text IS NULL OR attempt.status = $2)',
+    ].join(' AND ');
+    const args = [search, status];
+    const [rows, totals] = await Promise.all([
+      this.prisma.$queryRawUnsafe<Array<{
+        id: string; booking_reference: string; trip_title: string; departure_reference: string;
+        payment_stage: string; amount: string; currency: string; status: string;
+        provider_status: string | null; provider_order_reference: string; created_at: Date;
+        provider_expires_at: Date | null;
+      }>>(
+        [
+          'SELECT attempt.id::text AS id, booking.booking_reference,',
+          "COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS trip_title,",
+          'departure.departure_reference, attempt.payment_stage, attempt.amount::text AS amount, attempt.currency,',
+          'attempt.status, attempt.provider_status, attempt.provider_order_reference, attempt.created_at, attempt.provider_expires_at',
+          joins, 'WHERE ' + where,
+          'ORDER BY attempt.created_at DESC, attempt.id DESC LIMIT $3::integer OFFSET $4::integer',
+        ].join(' '),
+        ...args, limit, offset,
+      ),
+      this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(
+        ['SELECT count(*)::bigint AS total', joins, 'WHERE ' + where].join(' '), ...args,
+      ),
+    ]);
+    return {
+      data: rows.map(row => ({
+        id: row.id, bookingReference: row.booking_reference, tripTitle: row.trip_title,
+        departureReference: row.departure_reference, paymentStage: row.payment_stage,
+        amount: row.amount, currency: row.currency, status: row.status,
+        providerStatus: row.provider_status, providerOrderReference: row.provider_order_reference,
+        createdAt: row.created_at, providerExpiresAt: row.provider_expires_at,
+      })),
+      meta: { limit, offset, total: Number(totals[0]?.total ?? 0n) },
+    };
+  }
+
   async reconcileAttempt(
     attemptId: string,
     reason: string,

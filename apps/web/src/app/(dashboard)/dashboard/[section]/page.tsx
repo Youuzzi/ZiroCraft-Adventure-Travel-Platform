@@ -19,6 +19,7 @@ import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manag
 import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-management-view';
 import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
 import { BookingManagementView } from '@/modules/booking/booking-management-view';
+import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-management-view';
 
 const sections = {
   bookings: {
@@ -73,6 +74,11 @@ const sections = {
     title: 'Audit Log',
     description: 'Riwayat tindakan akun Owner dan Admin yang terotorisasi.',
     emptyMessage: 'Belum ada event audit.',
+  },
+  payments: {
+    title: 'Pembayaran',
+    description: 'Pantau PaymentAttempt dan rekonsiliasi status Midtrans.',
+    emptyMessage: 'Belum ada PaymentAttempt.',
   },
   finance: {
     title: 'Finance',
@@ -135,6 +141,7 @@ export default async function DashboardSectionPage({
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   if (sectionKey === 'content') return <CmsLandingPageEditor />;
   if (apiMode && sectionKey === 'bookings') return <BookingManagementView />;
+  if (apiMode && sectionKey === 'payments') return <PaymentAttemptManagementView />;
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
   if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;

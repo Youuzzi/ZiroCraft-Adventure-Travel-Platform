@@ -1089,6 +1089,10 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **full reversal only:** append one immutable reversal for the exact original amount under source/original-match locks; partial, duplicate, stale-scope, or missing reason/evidence/idempotency reversal is rejected.
 - **statement-line identity remains reserved:** reversal does not free provider/account/line tuple; rematch requires a new statement-line identity and cannot mutate/delete original.
 
+### Pembayaran dan Rekonsiliasi Midtrans
+- **Admin payment attempt listing:** hanya pengguna dengan `payment.attempt.reconcile` atau OWNER dapat membaca daftar PaymentAttempt; response hanya berisi referensi Booking/Trip, tahap, nominal/currency, status, dan timestamps, tanpa PII/provider secret. Filter status ditolak bila tidak termasuk allowlist; pagination dibatasi 1–100.
+- **Admin Get Status:** rekonsiliasi membutuhkan CSRF, Idempotency-Key, alasan 8–500 karakter, authorization, dan AuditEvent; UI tidak dapat mengubah nominal atau memaksa status paid.
+
 ### Rekonsiliasi Keuangan
 - **source coverage:** reconciliation list/report distinguishes PaymentTransaction inflows, successful RefundPayout outflows, VERIFIED RefundPayoutException exceptional refund cash-outs, and finalized PaymentException RETURN_FUNDS outflows without treating ReconciliationRecord as cash.
 - **exact source binding:** every record binds one and only one canonical source and inherits/validates source currency.
