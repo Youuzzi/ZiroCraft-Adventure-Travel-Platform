@@ -607,12 +607,15 @@ export class BookingRescheduleService {
 
   private async loadParticipantPaymentReferences(tx: Tx, bookingId: string, participantIds: string[]): Promise<Map<string, string[]>> {
     const rows = await tx.$queryRawUnsafe<Array<{ participant_id: string; transaction_references: string[] }>>(
-      'SELECT allocation.booking_participant_id::text AS participant_id, ' +
-        'array_agg(DISTINCT transaction.transaction_reference ORDER BY transaction.transaction_reference) AS transaction_references ' +
-      'FROM payment_transaction_participant_allocations allocation ' +
-      'JOIN payment_transactions transaction ON transaction.id = allocation.payment_transaction_id ' +
-      'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = ANY($2::uuid[]) ' +
-      'GROUP BY allocation.booking_participant_id',
+      'SELECT ranked.participant_id::text AS participant_id, ' +
+        'array_agg(ranked.transaction_reference ORDER BY ranked.received_at DESC) AS transaction_references ' +
+      'FROM (' +
+        'SELECT allocation.booking_participant_id AS participant_id, transaction.transaction_reference, transaction.received_at, ' +
+          'row_number() OVER (PARTITION BY allocation.booking_participant_id ORDER BY transaction.received_at DESC) AS row_number ' +
+        'FROM payment_transaction_participant_allocations allocation ' +
+        'JOIN payment_transactions transaction ON transaction.id = allocation.payment_transaction_id ' +
+        'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = ANY($2::uuid[])' +
+      ') ranked WHERE ranked.row_number <= 5 GROUP BY ranked.participant_id',
       bookingId, participantIds,
     );
     return new Map(rows.map(row => [row.participant_id, row.transaction_references]));
