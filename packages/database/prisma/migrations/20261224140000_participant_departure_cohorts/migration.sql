@@ -273,7 +273,9 @@ WHERE status = 'RELEASED' AND capacity_units <> 0;
 ALTER TABLE capacity_allocations
   ADD CONSTRAINT capacity_allocations_capacity_units_nonnegative_ck CHECK (capacity_units >= 0),
   ADD CONSTRAINT capacity_allocations_status_capacity_units_ck
-    CHECK ((status <> 'ACTIVE' OR capacity_units > 0) AND (status <> 'RELEASED' OR capacity_units = 0));
+    CHECK ((status <> 'ACTIVE' OR capacity_units > 0) AND (status <> 'RELEASED' OR capacity_units = 0)),
+  ADD CONSTRAINT capacity_allocations_status_released_at_ck
+    CHECK ((status = 'ACTIVE' AND released_at IS NULL) OR (status = 'RELEASED' AND released_at IS NOT NULL) OR status NOT IN ('ACTIVE', 'RELEASED'));
 
 DO $
 BEGIN
@@ -332,6 +334,33 @@ $;
 CREATE TRIGGER capacity_allocation_participants_assignment_guard
   BEFORE INSERT OR UPDATE ON capacity_allocation_participants
   FOR EACH ROW EXECUTE FUNCTION validate_capacity_allocation_participant_assignment();
+
+CREATE FUNCTION protect_capacity_allocation_identity() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'capacity allocation history is append-only';
+  END IF;
+  IF NEW.id <> OLD.id OR NEW.booking_id <> OLD.booking_id OR NEW.departure_id <> OLD.departure_id
+    OR NEW.allocation_sequence <> OLD.allocation_sequence OR NEW.participant_count <> OLD.participant_count
+    OR NEW.allocated_at <> OLD.allocated_at THEN
+    RAISE EXCEPTION 'capacity allocation identity is immutable';
+  END IF;
+  IF OLD.status = 'RELEASED' AND (NEW.status <> 'RELEASED' OR NEW.capacity_units <> 0
+    OR NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
+    RAISE EXCEPTION 'released capacity allocation cannot be reactivated or rewritten';
+  END IF;
+  IF OLD.status = 'ACTIVE' AND NEW.status = 'RELEASED' AND (NEW.capacity_units <> 0 OR NEW.released_at IS NULL) THEN
+    RAISE EXCEPTION 'released capacity allocation must clear held units and set released_at';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER capacity_allocations_identity_guard
+  BEFORE UPDATE OR DELETE ON capacity_allocations
+  FOR EACH ROW EXECUTE FUNCTION protect_capacity_allocation_identity();
 
 CREATE FUNCTION protect_participant_departure_assignment_identity() RETURNS trigger
 LANGUAGE plpgsql
