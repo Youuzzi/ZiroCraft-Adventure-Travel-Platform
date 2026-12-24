@@ -397,7 +397,7 @@ export class BookingCancellationService {
     const rows = await tx.$queryRawUnsafe<IdempotencyRow[]>(
       'SELECT request_hash, response_snapshot, expires_at FROM idempotency_records ' +
         'WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
-      CREATE_SCOPE, key,
+      scope, key,
     );
     if (!rows[0]) return null;
     if (rows[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
