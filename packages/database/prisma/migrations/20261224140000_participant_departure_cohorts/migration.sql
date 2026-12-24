@@ -295,6 +295,10 @@ BEGIN
       AND (
         NOT EXISTS (SELECT 1 FROM capacity_allocation_participants member
           WHERE member.capacity_allocation_id = allocation.id AND member.status = 'ACTIVE')
+        OR allocation.participant_count <> (
+          SELECT count(*) FROM capacity_allocation_participants member
+          WHERE member.capacity_allocation_id = allocation.id AND member.status = 'ACTIVE'
+        )
         OR (departure.capacity_unit = 'PARTICIPANT' AND allocation.capacity_units <> (
           SELECT count(*) FROM capacity_allocation_participants member
           WHERE member.capacity_allocation_id = allocation.id AND member.status = 'ACTIVE'
