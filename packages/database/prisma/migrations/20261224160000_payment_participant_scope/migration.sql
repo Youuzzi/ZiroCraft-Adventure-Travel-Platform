@@ -68,6 +68,34 @@ CREATE UNIQUE INDEX payment_transactions_participant_stage_uq
 CREATE INDEX payment_transactions_booking_participant_stage_idx
   ON payment_transactions(booking_id, booking_participant_id, payment_stage);
 
+CREATE FUNCTION set_payment_record_booking_scope() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+  obligation_booking_id UUID;
+BEGIN
+  SELECT booking_id INTO obligation_booking_id
+  FROM payment_obligations
+  WHERE id = NEW.payment_obligation_id;
+  IF obligation_booking_id IS NULL THEN
+    RAISE EXCEPTION 'payment obligation not found for payment record';
+  END IF;
+  IF NEW.booking_id IS NULL THEN
+    NEW.booking_id := obligation_booking_id;
+  ELSIF NEW.booking_id <> obligation_booking_id THEN
+    RAISE EXCEPTION 'payment record booking scope does not match its PaymentObligation';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER payment_attempts_set_booking_scope
+  BEFORE INSERT ON payment_attempts
+  FOR EACH ROW EXECUTE FUNCTION set_payment_record_booking_scope();
+CREATE TRIGGER payment_transactions_set_booking_scope
+  BEFORE INSERT ON payment_transactions
+  FOR EACH ROW EXECUTE FUNCTION set_payment_record_booking_scope();
+
 COMMENT ON COLUMN payment_attempts.booking_participant_id IS
   'NULL for aggregate FULL/DEPOSIT and legacy aggregate BALANCE attempts; set for participant-scoped BALANCE.';
 COMMENT ON COLUMN payment_transactions.booking_participant_id IS
