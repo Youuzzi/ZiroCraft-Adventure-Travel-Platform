@@ -673,7 +673,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `booking.private_trip.close` | Warisan/ditunda; tidak digunakan pada NUN V1 | — |
 | `booking.cancellation.create` | Mencatat permintaan pembatalan customer yang disampaikan melalui kanal resmi | Admin merekam contact; tidak otomatis cancel/release/refund |
 | `booking.cancellation.review` | Approve/reject cancellation request | Actor, reason, kebijakan snapshot wajib; bukan izin payout |
-| `booking.reschedule.manage` | Memindahkan seluruh Booking ke Departure lain atas permintaan pelanggan yang dicatat Admin | Fresh MFA step-up, satu kali per Booking, batas H-7, target product/participation type kompatibel, kapasitas tujuan tersedia, harga/snapshot dan PaymentObligation tidak berubah, tanpa biaya tambahan, idempotency dan audit |
+| `booking.reschedule.manage` | Membuat, menyetujui jalur khusus, dan mengeksekusi reschedule peserta terpilih dalam satu Booking | Fresh MFA step-up, resource scope Booking + participantReference, maksimal satu kali per peserta, jalur normal H-14..H-7, jalur khusus H-6..H-0 dengan approval Admin dan pelunasan peserta terverifikasi sebelum execute, target Trip/format/package kompatibel dan capacity tersedia, snapshot/obligation tidak berubah, Idempotency-Key dan AuditEvent |
 | `payment.obligation.read` | Membaca PaymentObligation agregat | Read-only; tidak mengubah Booking |
 | `payment.allocation.read` | Membaca atribusi nominal pembayaran per peserta | Scope wajib pada Booking; tidak menampilkan NIK; read-only |
 | `payment.allocation.adjust` | Mengoreksi ledger alokasi peserta melalui batch adjustment append-only zero-sum | Fresh step-up, alasan dan `sourceReference` wajib, minimal dua peserta berbeda pada Booking/transaksi yang sama, total delta batch wajib nol, saldo net peserta tidak negatif, idempotency dan audit; tidak dapat mengubah allocation sumber |
@@ -1569,3 +1569,10 @@ Security acceptance: no application route or database application principal may 
 - Akun dengan role sistem `OWNER` memiliki kewenangan sistem penuh setelah autentikasi MFA berhasil. `PermissionsGuard` menghormati status Owner yang berasal dari `AuthService`, bukan dari request body/header atau klaim client.
 - Owner tanpa MFA aktif tidak memperoleh bypass; kebijakan bootstrap Owner tetap menolak seluruh permission sampai MFA terdaftar dan sesi terverifikasi. Jika MFA aktif, `AuthService` hanya mengautentikasi sesi setelah challenge MFA selesai.
 - Admin non-Owner tetap hanya memperoleh permission yang diberikan secara eksplisit per pengguna. Tidak ada role-wide ADMIN grant untuk `payment.attempt.reconcile`.
+
+### Reschedule participant scope dan settlement guard
+
+- `booking.reschedule.manage` selalu membatasi peserta pada Booking yang sama; Kode Peserta hanya identifier, bukan autentikasi. Admin wajib memverifikasi permintaan melalui nomor WhatsApp terdaftar atau prosedur setara.
+- Backend menghitung jalur dari request_received_at yang dicatat Admin dan Departure assignment aktif per peserta; browser tidak dapat menetapkan jalur, rescheduleUsed, payment status, atau deadline.
+- Participant-scoped BALANCE tetap menggunakan PublicBookingAccessGrant Booker dan tidak membuka endpoint pembayaran publik tanpa grant. PaymentAttempt/Transaction hanya boleh scoped ke participant dari obligation Booking yang sama; cross-booking/currency mismatch ditolak.
+- Audit menyimpan actor, Booking/participant reference, requestReceivedAt dan recordedAt, source/target Departure, classification, approval/reason, payment transaction reference, serta outcome; tidak menyimpan chat body WhatsApp, NIK, nomor telepon mentah, Snap token, atau provider secret.
