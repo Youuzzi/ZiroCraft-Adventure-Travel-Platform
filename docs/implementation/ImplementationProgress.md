@@ -1697,3 +1697,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Root cause is confirmed from the CI Next.js type-check output. API/database build and preceding SQL/lint checks passed on the prior head; the web build has not yet been rerun on this fix.
 - A fresh CI run on the new PR head is required. No passing status is claimed.
 - PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase and no database mutation.
+
+
+### 9.310 — Serialize public checkout context request body (2026-12-25)
+
+- CI #4741 (run ID 51651954980) ran on head `862bc13d56c8df3d381ee4a58f86efd98d783086`. All database migrations, schema/preflight assertions, SQL behavior checks, lint, and API/database build passed. The Next.js web build then failed TypeScript validation at `apps/web/src/modules/booking/public-checkout-flow.tsx:295`: a plain object was supplied to `RequestInit.body`.
+- Corrected the checkout-context request to send `JSON.stringify({ checkoutKind, departureId: selectedDeparture.departureId, participantCount })`, consistent with the JSON request contract and the adjacent payment-attempt fix. No endpoint contract or business behavior changed.
+- Fix commit: `b1cd9102d674fd360dedfd56d527dc928d4c0f6f`.
+- A fresh CI run on the new head is required; no passing status is claimed. PR #177 remains OPEN/DRAFT; `main` untouched; no merge/rebase or database mutation.
