@@ -1579,3 +1579,23 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Booking.departure_id tetap immutable sebagai Departure asal checkout. Manifest dan operasi pasca-checkout memakai BookingParticipantDepartureAssignment ACTIVE serta CapacityAllocationParticipant ACTIVE pada cohort Departure yang sama.
 - D4 tidak diubah karena kontrak skema target sudah menetapkan deadline assignment per peserta dan PaymentObligation.balance_due_at sebagai ringkasan agregat/legacy.
 - Batch ini hanya menyelaraskan dokumen kanonis dan tracker; source code, Prisma schema, migration, dan database belum diubah. Berikutnya audit/implementasi backend + frontend, kemudian additive migration setelah source matang dan preflight data diverifikasi. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+### 9.301 — Implement participant reschedule/cohort workflow and scoped BALANCE (2026-12-24)
+
+**Perubahan pada branch PR #177 (belum merge dan belum tervalidasi CI/local):**
+- Backend: menambahkan BookingRescheduleController, DTO, service, serta policy helper H-7/H-3. GET eligibility menilai peserta dan Departure target; POST request mencatat waktu pesan WhatsApp, attestation verifikasi Admin, alasan, klasifikasi backend, approval khusus, serta hasil per peserta; POST execute memindahkan hanya peserta eligible.
+- Security/audit: endpoint memakai session auth, permission booking.reschedule.manage, fresh step-up MFA, CSRF, Idempotency-Key, dan audit per peserta. Audit mencatat requestReceivedAt, recordedAt, requester verification, approval/reason, serta maksimum lima referensi transaksi terakhir per peserta; tidak menyimpan isi chat WhatsApp.
+- Database: menambahkan migration cohort/assignment dan request ledger per peserta; backfill sequence-1 assignment dan membership dari allocation historis; partial unique indexes, composite FKs, status/capacity checks, immutable identity triggers, serta guard yang memastikan assignment sequence-2 cocok dengan Booking/Trip/package/Meeting Point/request target. RELEASED allocation wajib capacity_units=0 dan released_at terisi.
+- Scheduling: CapacityAllocationService sekarang join cohort target dan release membership peserta/seluruh cohort secara atomik bersama counter Departure. GROUP tetap satu unit selama masih ada membership aktif; PARTICIPANT mengikuti jumlah membership aktif.
+- Payment: PaymentAttempt/PaymentTransaction mendapat booking_id dan nullable participant scope; BALANCE aggregate hanya untuk satu active Departure cohort, sedangkan Booking split wajib participantReference. Allocation scoped hanya ke peserta target; callback/Get Status dan expiry memakai Departure assignment yang relevan; H-3 worker hanya memproses membership aktif serta attempt/exception relevan per peserta.
+- Read model/frontend: Admin Booking list mengelompokkan Departure cohort aktif; Admin dapat mencatat dan mengeksekusi reschedule peserta, dengan verifikasi pemohon dan approval khusus; payment status menampilkan Departure cohort dan BALANCE peserta/deadline.
+- Tests/docs: menambahkan unit test batas H-7/H-3, memperbarui capacity release tests, menyelaraskan D3–D10 terkait participant cohort, request verification, manifest, dan scoped BALANCE. D1/D2 sudah sesuai keputusan Owner saat audit.
+
+**Validation yang belum dilakukan:**
+- Belum menjalankan Prisma validate/generate, TypeScript build/typecheck, lint, Vitest, PostgreSQL migration deploy, SQL behavior tests, CI pada head terbaru, atau E2E browser. Tidak ada migration/database yang dijalankan.
+- Preflight SQL yang sebelumnya dijalankan pada local DB menghasilkan nol row, tetapi DB hampir kosong (1 Departure dan 0 Booking/participant/payment/capacity allocation); hasil itu tidak membuktikan integritas data historis atau keberhasilan backfill.
+- H-3/H-7 boundary: implementasi saat ini mengikuti pola timestamp elapsed yang sudah dipakai CreateBookingService (72 jam untuk H-3 dan 168 jam untuk H-7). D9 masih menyebut policy timezone; belum ditemukan keputusan Owner yang menetapkan elapsed-hours vs kalender lokal/timezone. Jangan menganggap semantik timezone telah final sebelum dikonfirmasi.
+- Workflow core Booking cancellation/refund/payout dan operator DepartureCancellationResolution masih perlu audit/implementasi tersendiri; worker cleanup PII abandoned checkout 7 hari juga belum ditemukan.
+- Konflik main yang menyentuh apps/web/src/app/(public)/check-order/page.tsx tetap belum diselesaikan. Tidak ada merge/rebase dan main tidak diubah.
+
+**Status:** PR #177 tetap OPEN/DRAFT. Semua perubahan hanya berada pada branch remediation/audit-findings-2026-12-20; belum ada klaim build/test/CI lulus.
