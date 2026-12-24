@@ -286,7 +286,7 @@ ALTER TABLE capacity_allocations
   ADD CONSTRAINT capacity_allocations_status_released_at_ck
     CHECK ((status = 'ACTIVE' AND released_at IS NULL) OR (status = 'RELEASED' AND released_at IS NOT NULL) OR status NOT IN ('ACTIVE', 'RELEASED'));
 
-DO $
+DO $function$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM capacity_allocations allocation
@@ -309,11 +309,11 @@ BEGIN
     RAISE EXCEPTION 'participant cohort migration blocked: active allocation units do not reconcile to active membership';
   END IF;
 END;
-$;
+$function$;
 
 CREATE FUNCTION validate_capacity_allocation_participant_assignment() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 DECLARE
   allocation_booking_id UUID;
   allocation_departure_id UUID;
@@ -342,7 +342,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER capacity_allocation_participants_assignment_guard
   BEFORE INSERT OR UPDATE ON capacity_allocation_participants
@@ -350,7 +350,7 @@ CREATE TRIGGER capacity_allocation_participants_assignment_guard
 
 CREATE FUNCTION validate_reschedule_assignment_target() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 DECLARE
   booking_product_id UUID;
   booking_package_id UUID;
@@ -430,7 +430,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER booking_participant_departure_assignments_reschedule_target_guard
   BEFORE INSERT ON booking_participant_departure_assignments
@@ -438,7 +438,7 @@ CREATE TRIGGER booking_participant_departure_assignments_reschedule_target_guard
 
 CREATE FUNCTION validate_reschedule_request_participant_execution() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 DECLARE
   request_target_departure_id UUID;
   target_assignment_departure_id UUID;
@@ -463,7 +463,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER booking_reschedule_request_participants_execution_guard
   BEFORE INSERT OR UPDATE ON booking_reschedule_request_participants
@@ -471,7 +471,7 @@ CREATE TRIGGER booking_reschedule_request_participants_execution_guard
 
 CREATE FUNCTION protect_capacity_allocation_identity() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'capacity allocation history is append-only';
@@ -490,7 +490,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER capacity_allocations_identity_guard
   BEFORE UPDATE OR DELETE ON capacity_allocations
@@ -498,7 +498,7 @@ CREATE TRIGGER capacity_allocations_identity_guard
 
 CREATE FUNCTION protect_participant_departure_assignment_identity() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'participant Departure assignment history is append-only';
@@ -520,7 +520,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER booking_participant_departure_assignments_identity_guard
   BEFORE UPDATE OR DELETE ON booking_participant_departure_assignments
@@ -528,7 +528,7 @@ CREATE TRIGGER booking_participant_departure_assignments_identity_guard
 
 CREATE FUNCTION protect_capacity_allocation_participant_identity() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'capacity allocation participant history is append-only';
@@ -546,7 +546,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER capacity_allocation_participants_identity_guard
   BEFORE UPDATE OR DELETE ON capacity_allocation_participants
@@ -554,7 +554,7 @@ CREATE TRIGGER capacity_allocation_participants_identity_guard
 
 CREATE FUNCTION protect_booking_reschedule_request_identity() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Booking reschedule request history is append-only';
@@ -580,7 +580,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER booking_reschedule_requests_identity_guard
   BEFORE UPDATE OR DELETE ON booking_reschedule_requests
@@ -588,7 +588,7 @@ CREATE TRIGGER booking_reschedule_requests_identity_guard
 
 CREATE FUNCTION protect_booking_reschedule_request_participant_identity() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Booking reschedule request participant history is append-only';
@@ -609,7 +609,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER booking_reschedule_request_participants_identity_guard
   BEFORE UPDATE OR DELETE ON booking_reschedule_request_participants
