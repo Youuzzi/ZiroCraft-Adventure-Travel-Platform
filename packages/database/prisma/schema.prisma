@@ -1064,6 +1064,8 @@ model BookingRescheduleRequest {
   scope_type String @db.VarChar(24)
   channel String @db.VarChar(24)
   request_received_at DateTime @db.Timestamptz(6)
+  requester_verified_at DateTime @db.Timestamptz(6)
+  requester_verification_method String @default("ADMIN_VERIFIED") @db.VarChar(32)
   recorded_at DateTime @default(now()) @db.Timestamptz(6)
   target_departure_id String @db.Uuid
   status String @db.VarChar(24)
