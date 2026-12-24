@@ -214,7 +214,9 @@ export class BookingRescheduleService {
           participant,
           window,
           remainingMinor,
-          status: blockedReason ? 'BLOCKED' : awaitingPayment ? 'AWAITING_PAYMENT' : 'ELIGIBLE',
+          status: blockedReason
+            ? blockedReason === 'PAYMENT_ATTEMPT_UNRESOLVED' ? 'AWAITING_PAYMENT' : 'BLOCKED'
+            : awaitingPayment ? 'AWAITING_PAYMENT' : 'ELIGIBLE',
           blockedReason: blockedReason ?? (awaitingPayment ? 'BALANCE_PAYMENT_REQUIRED' : null),
         };
       });
@@ -376,7 +378,7 @@ export class BookingRescheduleService {
         else if (nearDeadline && remainingMinor > 0n) blockedReason = 'BALANCE_PAYMENT_REQUIRED';
 
         if (blockedReason) {
-          const status = blockedReason === 'BALANCE_PAYMENT_REQUIRED' ? 'AWAITING_PAYMENT' : 'BLOCKED';
+          const status = ['BALANCE_PAYMENT_REQUIRED', 'PAYMENT_ATTEMPT_UNRESOLVED'].includes(blockedReason) ? 'AWAITING_PAYMENT' : 'BLOCKED';
           await tx.$executeRawUnsafe(
             'UPDATE booking_reschedule_request_participants SET status = $2, blocked_reason = $3, remaining_amount = $4::numeric ' +
               'WHERE id = $1::uuid AND status <> \'EXECUTED\'',
