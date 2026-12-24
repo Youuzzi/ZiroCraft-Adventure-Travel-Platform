@@ -99,32 +99,54 @@ export class CapacityAllocationService {
     );
     if (!departures[0]) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
 
-    const allocations = await tx.$queryRawUnsafe<Array<{ capacity_units: number }>>(
-      'UPDATE capacity_allocations '
-        + 'SET status = \'RELEASED\', released_at = clock_timestamp() '
-        + 'WHERE departure_id = $1::uuid AND booking_id = $2::uuid '
-        + 'AND allocation_sequence = $3::integer AND status = \'ACTIVE\' '
-        + 'RETURNING capacity_units',
-      input.departureId,
-      input.bookingId,
-      input.allocationSequence,
+    const allocations = await tx.$queryRawUnsafe<Array<{ id: string; capacity_units: number }>>(
+      'SELECT id::text AS id, capacity_units FROM capacity_allocations ' +
+        'WHERE departure_id = $1::uuid AND booking_id = $2::uuid ' +
+        'AND allocation_sequence = $3::integer AND status = \'ACTIVE\' FOR UPDATE',
+      input.departureId, input.bookingId, input.allocationSequence,
     );
-    if (!allocations[0]) return { released: false, capacityUnits: 0 };
+    const allocation = allocations[0];
+    if (!allocation) return { released: false, capacityUnits: 0 };
 
-    const capacityUnits = allocations[0].capacity_units;
-    const updated = await tx.$queryRawUnsafe<CapacityRow[]>(
-      'UPDATE departures '
-        + 'SET capacity_allocated = capacity_allocated - $2::integer '
-        + 'WHERE id = $1::uuid AND capacity_allocated >= $2::integer '
-        + 'RETURNING id::text AS id',
-      input.departureId,
-      capacityUnits,
+    const memberships = await tx.$queryRawUnsafe<Array<{ id: string; assignment_id: string }>>(
+      'SELECT id::text AS id, assignment_id::text AS assignment_id FROM capacity_allocation_participants ' +
+        'WHERE capacity_allocation_id = $1::uuid AND status = \'ACTIVE\' ORDER BY booking_participant_id FOR UPDATE',
+      allocation.id,
     );
-    if (!updated[0]) {
-      throw new InternalServerErrorException({ code: 'CAPACITY_COUNTER_INVARIANT_VIOLATION' });
+    if (memberships.length === 0) throw new InternalServerErrorException({ code: 'CAPACITY_ALLOCATION_MEMBERSHIP_MISSING' });
+
+    const releasedAssignments = await tx.$queryRawUnsafe<CapacityRow[]>(
+      'UPDATE booking_participant_departure_assignments SET status = \'RELEASED\', released_at = clock_timestamp() ' +
+        'WHERE id = ANY($1::uuid[]) AND status = \'ACTIVE\' RETURNING id::text AS id',
+      memberships.map(item => item.assignment_id),
+    );
+    if (releasedAssignments.length !== memberships.length) {
+      throw new InternalServerErrorException({ code: 'CAPACITY_ASSIGNMENT_RELEASE_INVARIANT_VIOLATION' });
+    }
+    const releasedMemberships = await tx.$queryRawUnsafe<CapacityRow[]>(
+      'UPDATE capacity_allocation_participants SET status = \'RELEASED\', released_at = clock_timestamp() ' +
+        'WHERE capacity_allocation_id = $1::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
+      allocation.id,
+    );
+    if (releasedMemberships.length !== memberships.length) {
+      throw new InternalServerErrorException({ code: 'CAPACITY_MEMBERSHIP_RELEASE_INVARIANT_VIOLATION' });
     }
 
-    return { released: true, capacityUnits };
+    const releasedAllocation = await tx.$queryRawUnsafe<CapacityRow[]>(
+      'UPDATE capacity_allocations SET status = \'RELEASED\', capacity_units = 0, released_at = clock_timestamp() ' +
+        'WHERE id = $1::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
+      allocation.id,
+    );
+    if (!releasedAllocation[0]) throw new InternalServerErrorException({ code: 'CAPACITY_ALLOCATION_RELEASE_FAILED' });
+
+    const updated = await tx.$queryRawUnsafe<CapacityRow[]>(
+      'UPDATE departures SET capacity_allocated = capacity_allocated - $2::integer ' +
+        'WHERE id = $1::uuid AND capacity_allocated >= $2::integer RETURNING id::text AS id',
+      input.departureId, allocation.capacity_units,
+    );
+    if (!updated[0]) throw new InternalServerErrorException({ code: 'CAPACITY_COUNTER_INVARIANT_VIOLATION' });
+
+    return { released: true, capacityUnits: allocation.capacity_units };
   }
 
   async joinCohort(
