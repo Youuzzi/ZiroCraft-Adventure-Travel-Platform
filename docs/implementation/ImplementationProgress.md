@@ -1760,3 +1760,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Capacity release integration fixture created an ACTIVE allocation for three participants but inserted only one active allocation membership. The participant-scope invariant correctly rejected that inconsistent fixture. The release idempotency test now reserves one participant, matching its single seeded participant/assignment membership, and asserts the released allocation has zero held capacity units.
 - These are test assertion/fixture corrections only. No production service logic, schema, migrations, or data were changed. Validation pending CI on the updated exact head.
 - PR #177 remains OPEN/DRAFT; `main` remains untouched.
+
+
+### 9.317 — Replace legacy positive-capacity constraint for released allocations
+
+- CI #4756 (run ID 51664507822) on exact head `34b8277f0452c6ba35299e620ae8d0826aa10248` passed all preceding pipeline stages; the only failing step was `Test all Rush projects`. The PostgreSQL integration test for capacity release failed with SQLSTATE 23514 on legacy constraint `capacity_allocations_units_ck`.
+- Deeper migration audit traced the mismatch across migrations: `20261205090000_integrity_constraints` created `capacity_allocations_units_ck` requiring `capacity_units > 0`; later migration `20261224140000_participant_departure_cohorts` intentionally changed the domain invariant so RELEASED allocations retain historical `participant_count` but hold `capacity_units = 0`. The later migration added the new status-aware checks but forgot to remove the older positive-units constraint. Therefore the test exposed a real migration defect, not merely a fixture/assertion problem.
+- Updated the cohort migration to drop the obsolete `capacity_allocations_units_ck` before adding the replacement checks: participant count remains positive, capacity units remain nonnegative, ACTIVE allocations require positive held units, and RELEASED allocations require zero held units. The release service behavior and historical participant snapshot are unchanged.
+- The Finance importer log also contains an expected negative idempotency-conflict invocation; it is not the failing workflow step. The actual failing workflow step is the Rush test suite.
+- Validation pending fresh CI on the resulting exact head. No production database was modified; PR #177 remains OPEN/DRAFT; `main` remains untouched, with no merge/rebase.
