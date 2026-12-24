@@ -45,6 +45,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
       accepted: true,
       outcome: 'STATUS_NOT_AVAILABLE',
     });
+  });
 
   it('routes a BALANCE settlement received after the H-3 deadline to PaymentException', async () => {
     const deadline = new Date('2026-12-24T12:00:00+07:00');
@@ -100,6 +101,5 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     const exceptionInsert = queries.find(query => query.sql.includes('INSERT INTO payment_exceptions'));
     expect(exceptionInsert?.args[10]).toBe('BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE');
     expect(queries.some(query => query.sql.includes('INSERT INTO payment_transactions'))).toBe(false);
-  });
   });
 });
