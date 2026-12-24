@@ -1356,3 +1356,30 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Pilihan desain harus mempertahankan satu Booking komersial dan satu PaymentObligation agregat, mencegah kewajiban peserta lain berubah, serta memberi bukti transaksi yang dapat dialokasikan tepat kepada peserta yang reschedule. Kapasitas GROUP/PARTICIPANT dan partial forfeiture release harus mendukung peserta Booking yang tersebar di beberapa Departure.
 - Belum ada migration, perubahan backend/frontend, atau test reschedule pada entry ini. Tidak ada klaim CI/test baru.
 - PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Branch masih tertinggal satu commit dari `main`; tidak dilakukan merge/rebase/fetch lokal.
+### 9.286 — Desain reschedule lintas-Departure dan BALANCE participant-scoped disetujui Owner (2026-12-24)
+
+**Persetujuan desain dari Owner**
+- Satu Booking tetap satu aggregate komersial dan satu PaymentObligation; peserta dapat berada pada Departure berbeda setelah reschedule parsial.
+- BALANCE dapat dibayar aggregate atau scoped ke satu BookingParticipant. Participant-scoped BALANCE = remainingAmount peserta tersebut, tetap menunjuk PaymentObligation Booking yang sama, dan alokasi PaymentTransaction hanya kepada peserta target. FULL/DEPOSIT tetap aggregate.
+- Seluruh BALANCE attempt pada satu PaymentObligation diserialisasi; satu PENDING/UNKNOWN/CREATING attempt memblokir attempt BALANCE aggregate/scoped lainnya sampai terminal/reconciled.
+- Jadwal aktif, hak satu kali reschedule, dan deadline H-3 adalah per participant_reference melalui assignment aktif. bookings.departure_id dipertahankan sebagai Departure asal checkout/historical snapshot, bukan current Departure setelah split.
+- CapacityAllocation dimodelkan per cohort Booking+Departure dengan membership peserta; PARTICIPANT unit dihitung per member, GROUP unit satu per cohort selama ada minimal satu peserta ACTIVE.
+- Jalur normal H-14 atau lebih awal sampai H-7 tidak mewajibkan pelunasan saat perpindahan; deadline remaining balance mengikuti H-3 Departure target. Jalur khusus H-6 sampai H-0 memerlukan approval Admin dan pelunasan peserta sasaran terverifikasi sebelum perpindahan. Kedua jalur boleh memilih Departure mendatang mana pun yang memenuhi syarat.
+
+**Dokumen kanonis yang disinkronkan pada branch PR #177**
+- D1 ProductRequirements + D2 BusinessRules: keputusan produk dan bisnis sebelumnya sudah diselaraskan; lihat entry 9.284.
+- D3 DomainModel: assignment peserta, cohort capacity, payment scope, transaksi reschedule, dan koreksi referensi lifecycle. Commit terbaru `e318dad639792ada87302b951c959f3e440e0f22`.
+- D4 DatabaseSchema: target additive assignment/membership/request, participant-scoped PaymentAttempt/Transaction, unique scopes, migration backfill/preflight. Commit `fcff3645955389e3949053ba9d5985c3d10b30b8`.
+- D5 APIContracts: eligibility, create/execute reschedule, participantReference-scoped BALANCE, error codes. Commit `51adecdccde74ca1caaacd8025d941e9aa000e4c`.
+- D6 SystemArchitecture: module ownership, transaction/lock boundaries, manifest projection, reschedule/operator path. Commit `fd4515ba8bb8ae1e7e41dae6413406f619e070ef`.
+- D7 FrontendSpecification: Admin cohort/participant status, reschedule panel, Booker participant-scoped balance UI. Commit `ad11c5f2317bba179d9b2b92e8faa761bf31347a`.
+- D8 SecuritySpecification: participant-scoped permission, identity verification, audit and Booker grant boundaries. Commit `32ccfead25a89e008edaa1d44e93a72fe53e0115`.
+- D9 RuntimeOperations: participant assignment H-3 worker and BALANCE scope handling. Commit `3923480f7f7de5bdc9bf8ec2cc00df9648e56057`.
+- D10 TestingAndRelease: acceptance matrix for windows, payment gates, split cohorts, capacity GROUP/PARTICIPANT, callbacks and migration. Commit `c6c7b17d16bc149acd37f6c81e6dd16a631b9031`.
+
+**Status dan langkah berikut**
+- Ini adalah design/documentation sync saja; belum ada Prisma schema/migration, service/controller, worker, frontend code, atau test implementation yang diubah. Tidak ada klaim test/CI baru.
+- Sebelum migration, lakukan source-level preflight lengkap terhadap checkout creation, capacity reserve/release, PaymentAttempt creation/callback/Get Status, PaymentTransaction unique constraints, PaymentAllocationService, H-3 processor, manifest, operator cancellation resolution, refund source/adjustment, serta API/frontend consumers yang masih memakai bookings.departure_id.
+- Migration harus forward-only dan additive: backfill sequence-1 participant assignment + allocation membership dari Booking.departure_id dan allocation ACTIVE; fail closed jika participant/allocation counts atau ownership tidak cocok; pertahankan semua price/payment snapshots dan financial evidence.
+- Implementasi dilakukan bertahap: schema/migration + PostgreSQL tests; backend transaction services/worker/API; Admin + Booker frontend; full integration/concurrency/browser tests. Update tracker pada setiap tahap.
+- PR #177 tetap OPEN/DRAFT, `main` tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
