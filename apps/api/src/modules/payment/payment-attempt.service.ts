@@ -31,6 +31,7 @@ type AttemptRow = {
   id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
   provider_order_reference: string; provider_expires_at: Date | null;
   provider_display_data: Record<string, unknown> | null; attempt_number: number;
+  booking_participant_id: string | null; booking_id: string;
 };
 type RequestContext = { requestId: string; sourceIp: string | null; userAgent: string | null };
 
@@ -75,13 +76,20 @@ export class PaymentAttemptService {
   async createAttempt(
     bookingReference: string,
     paymentStage: PaymentStage,
+    participantReference: string | undefined,
     idempotencyKey: string,
     context: RequestContext,
   ): Promise<Record<string, unknown>> {
     if (!IDEMPOTENCY_KEY.test(idempotencyKey)) {
       throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_INVALID' });
     }
-    const requestHash = hash(JSON.stringify({ bookingReference, paymentStage }));
+    if (paymentStage === 'BALANCE' && !participantReference) {
+      throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
+    }
+    if (paymentStage !== 'BALANCE' && participantReference !== undefined) {
+      throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_SCOPE_NOT_ALLOWED' });
+    }
+    const requestHash = hash(JSON.stringify({ bookingReference, paymentStage, participantReference: participantReference ?? null }));
     const prepared = await this.prisma.$transaction(async tx => {
       const scopeKey = IDEMPOTENCY_SCOPE + ':' + idempotencyKey;
       await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scopeKey);
@@ -122,13 +130,43 @@ export class PaymentAttemptService {
       const reference = references[0];
       if (!reference) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
 
-      await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', reference.departure_id);
+      let participantScopeId: string | null = null;
+      let participantDepartureId: string | null = null;
+      if (paymentStage === 'BALANCE') {
+        const scoped = await tx.$queryRawUnsafe<Array<{ participant_id: string; departure_id: string }>>(
+          'SELECT participant.id::text AS participant_id, assignment.departure_id::text AS departure_id ' +
+            'FROM booking_participants participant ' +
+            'JOIN booking_participant_departure_assignments assignment ' +
+              'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+            'WHERE participant.booking_id = $1::uuid AND participant.participant_reference = $2 ' +
+              'AND participant.status = \'ACTIVE\' AND assignment.status = \'ACTIVE\' LIMIT 1',
+          reference.id, participantReference,
+        );
+        if (!scoped[0]) throw new UnprocessableEntityException({ code: 'PAYMENT_PARTICIPANT_NOT_ELIGIBLE' });
+        participantScopeId = scoped[0].participant_id;
+        participantDepartureId = scoped[0].departure_id;
+      }
+      const lockDepartureId = participantDepartureId ?? reference.departure_id;
+      await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', lockDepartureId);
       const bookings = await tx.$queryRawUnsafe<BookingRow[]>(
         'SELECT id::text AS id, departure_id::text AS departure_id, status FROM bookings WHERE id = $1::uuid FOR UPDATE',
         reference.id,
       );
       const booking = bookings[0];
       if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+
+      let participantBalanceDueAt: Date | null = null;
+      if (participantScopeId) {
+        const assignments = await tx.$queryRawUnsafe<Array<{ departure_id: string; balance_due_at: Date | null }>>(
+          'SELECT departure_id::text AS departure_id, balance_due_at FROM booking_participant_departure_assignments ' +
+            'WHERE booking_participant_id = $1::uuid AND booking_id = $2::uuid AND status = \'ACTIVE\' FOR UPDATE',
+          participantScopeId, booking.id,
+        );
+        if (!assignments[0] || assignments[0].departure_id !== lockDepartureId) {
+          throw new ConflictException({ code: 'PAYMENT_PARTICIPANT_ASSIGNMENT_CHANGED' });
+        }
+        participantBalanceDueAt = assignments[0].balance_due_at;
+      }
 
       const obligations = await tx.$queryRawUnsafe<ObligationRow[]>(
         'SELECT id::text AS id, booking_id::text AS booking_id, currency, amount_due::text AS amount_due, ' +
