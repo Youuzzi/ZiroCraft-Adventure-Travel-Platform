@@ -1235,3 +1235,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - `MIDTRANS_STATUS_NOT_FOUND` dan `MIDTRANS_STATUS_NOT_SELECTED` adalah sentinel internal hasil pemeriksaan, bukan status transaksi provider. Keduanya tidak membuat Snap-only attempt tampil pada default Admin Payments.
 - H-3 local closure juga menerima kedua sentinel sebagai kondisi tanpa transaksi provider, dengan tetap mensyaratkan tidak ada provider transaction reference dan deadline + grace teknis telah lewat.
+
+### 9.279 — H-3 setelah PaymentException diselesaikan
+
+- H-3 worker kini membaca semua PaymentException pada PaymentObligation. OPEN/UNDER_REVIEW memblokir forfeiture, kecuali late-receipt BALANCE yang terikat pada attempt LATE_SUCCESS; CLOSED/RETURNED dianggap resolved dan tidak memblokir.
+- Attempt EXCEPTION/LATE_SUCCESS tanpa PaymentException yang cocok tetap fail-closed sebagai inkonsistensi finansial. Ditambahkan test agar EXCEPTION OPEN menunda, sedangkan EXCEPTION CLOSED memungkinkan forfeiture bila remaining share masih unpaid.

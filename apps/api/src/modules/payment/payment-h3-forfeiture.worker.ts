@@ -11,7 +11,7 @@ type DueAttempt = { id: string };
 type DueBooking = { payment_obligation_id: string; booking_id: string; departure_id: string };
 
 const RECONCILABLE_ATTEMPT_STATUSES = ['CREATING', 'PENDING', 'UNKNOWN'] as const;
-const UNRESOLVED_ATTEMPT_STATUSES = ['CREATING', 'PENDING', 'UNKNOWN', 'EXCEPTION'] as const;
+const UNRESOLVED_ATTEMPT_STATUSES = ['CREATING', 'PENDING', 'UNKNOWN'] as const;
 
 @Injectable()
 export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy {
@@ -176,15 +176,23 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (attempts.some(attempt => (UNRESOLVED_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status))) return;
 
-      const exceptions = await tx.$queryRawUnsafe<Array<{ payment_attempt_id: string; exception_code: string }>>(
-        'SELECT payment_attempt_id::text AS payment_attempt_id, exception_code FROM payment_exceptions ' +
-          'WHERE payment_obligation_id = $1::uuid AND payment_stage = \'BALANCE\' AND status IN (\'OPEN\', \'UNDER_REVIEW\') FOR UPDATE',
+      const exceptions = await tx.$queryRawUnsafe<Array<{
+        payment_attempt_id: string; payment_stage: string; exception_code: string; status: string;
+      }>>(
+        'SELECT payment_attempt_id::text AS payment_attempt_id, payment_stage, exception_code, status ' +
+          'FROM payment_exceptions WHERE payment_obligation_id = $1::uuid FOR UPDATE',
         obligation.id,
       );
-      const knownLateAttemptIds = new Set(attempts.filter(attempt => attempt.status === 'LATE_SUCCESS').map(attempt => attempt.id));
       const knownLateExceptionCodes = ['BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE', 'PAYMENT_RECEIVED_AFTER_PROVIDER_EXPIRY'];
-      if (exceptions.some(exception => !knownLateAttemptIds.has(exception.payment_attempt_id)
-        || !knownLateExceptionCodes.includes(exception.exception_code))) return;
+      const exceptionalAttempts = attempts.filter(attempt => attempt.status === 'EXCEPTION' || attempt.status === 'LATE_SUCCESS');
+      if (exceptionalAttempts.some(attempt => !exceptions.some(exception => exception.payment_attempt_id === attempt.id))) return;
+      const unresolvedExceptions = exceptions.filter(exception => exception.status === 'OPEN' || exception.status === 'UNDER_REVIEW');
+      if (unresolvedExceptions.some(exception => {
+        const attempt = attempts.find(item => item.id === exception.payment_attempt_id);
+        return !(exception.payment_stage === 'BALANCE'
+          && attempt?.status === 'LATE_SUCCESS'
+          && knownLateExceptionCodes.includes(exception.exception_code));
+      })) return;
 
       // Lock participant rows before deriving the remaining shares. Forfeited slots are not released or reassigned.
       await tx.$queryRawUnsafe(
