@@ -1572,7 +1572,7 @@ Security acceptance: no application route or database application principal may 
 
 ### Reschedule participant scope dan settlement guard
 
-- `booking.reschedule.manage` selalu membatasi peserta pada Booking yang sama; Kode Peserta hanya identifier, bukan autentikasi. Admin wajib memverifikasi permintaan melalui nomor WhatsApp terdaftar atau prosedur setara.
+- `booking.reschedule.manage` selalu membatasi peserta pada Booking yang sama; Kode Peserta hanya identifier, bukan autentikasi. Admin wajib memverifikasi permintaan melalui nomor WhatsApp terdaftar atau prosedur setara; API mewajibkan attestation requesterVerified dan menyimpan requester_verified_at/requester_verification_method.
 - Backend menghitung jalur dari request_received_at yang dicatat Admin dan Departure assignment aktif per peserta; browser tidak dapat menetapkan jalur, rescheduleUsed, payment status, atau deadline.
 - Participant-scoped BALANCE tetap menggunakan PublicBookingAccessGrant Booker dan tidak membuka endpoint pembayaran publik tanpa grant. PaymentAttempt/Transaction hanya boleh scoped ke participant dari obligation Booking yang sama; cross-booking/currency mismatch ditolak.
 - Audit menyimpan actor, Booking/participant reference, requestReceivedAt dan recordedAt, source/target Departure, classification, approval/reason, payment transaction reference, serta outcome; tidak menyimpan chat body WhatsApp, NIK, nomor telepon mentah, Snap token, atau provider secret.
