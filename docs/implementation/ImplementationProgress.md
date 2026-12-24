@@ -1630,3 +1630,15 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Root cause terkonfirmasi dari log job; perubahan nama telah diverifikasi pada schema dan migration branch.
 - Belum ada CI run pada exact head setelah perbaikan; Prisma validate, Rush install, migration deploy, SQL assertions, build, typecheck, dan test masih menunggu CI ulang.
 - Tidak ada perubahan pada `main`, tidak ada merge/rebase, dan tidak ada mutasi database lokal/produksi.
+
+### 9.304 — Repair M3C PostgreSQL reconciliation fixture booking scope (2026-12-25)
+
+- CI #4731 (run ID 51639771434) ran on exact head c3d57f8c7a284118da5d75048cbf13d4af77a17b. Rush install, Prisma validate/generate, PostgreSQL 18.7 migration deploy, schema catalog assertions, reschedule preflight, and preceding SQL behavior assertions all passed.
+- CI then failed at `typed_reconciliation_behavior.sql` line 402: the M3C fixture inserted a PaymentTransaction without required `booking_id`, producing PostgreSQL NOT NULL violation. This was a fixture defect, not a production schema or reconciliation guard failure.
+- Corrected the fixture to seed a matching PaymentObligation (booking scope, amount, currency, payment plan/status) and provide the same booking_id on its PaymentTransaction. Existing reconciliation constraints/triggers remain enabled for behavior assertions; no constraints were bypassed or relaxed beyond the fixture's existing FK-ancestry setup.
+- Fix commit: 78b308f60c61015cdf0b99216582b5301cd788e3.
+
+**Validation status:**
+- The failure and root cause are confirmed from CI job logs. The fixture correction is committed to the PR branch.
+- A fresh CI run on the corrected head is still required; no passing result is claimed yet.
+- No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
