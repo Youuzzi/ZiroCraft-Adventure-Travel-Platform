@@ -208,6 +208,7 @@ export class BookingRescheduleService {
         if (booking.status !== 'CONFIRMED') blockedReason = 'BOOKING_NOT_CONFIRMED';
         else if (participant.participant_status !== 'ACTIVE') blockedReason = 'PARTICIPANT_NOT_ACTIVE';
         else if (participant.source_assignment_status !== 'ACTIVE') blockedReason = 'SOURCE_ASSIGNMENT_NOT_ACTIVE';
+        else if (!participant.source_membership_active) blockedReason = 'CAPACITY_MEMBERSHIP_MISSING';
         else if (participant.reschedule_used) blockedReason = 'RESCHEDULE_ALREADY_USED';
         else if (participant.source_starts_at.getTime() <= Date.now()) blockedReason = 'SOURCE_DEPARTURE_PASSED';
         else if (participant.source_departure_id === target.id) blockedReason = 'ALREADY_ON_TARGET_DEPARTURE';
@@ -378,6 +379,7 @@ export class BookingRescheduleService {
         if (booking.status !== 'CONFIRMED') blockedReason = 'BOOKING_NOT_CONFIRMED';
         else if (row.participant_status !== 'ACTIVE') blockedReason = 'PARTICIPANT_NOT_ACTIVE';
         else if (row.source_assignment_status !== 'ACTIVE') blockedReason = 'SOURCE_ASSIGNMENT_NOT_ACTIVE';
+        else if (!row.source_membership_active) blockedReason = 'CAPACITY_MEMBERSHIP_MISSING';
         else if (row.reschedule_used) blockedReason = 'RESCHEDULE_ALREADY_USED';
         else if (row.source_starts_at.getTime() <= Date.now()) blockedReason = 'SOURCE_DEPARTURE_PASSED';
         else if (row.source_departure_id === target.id) blockedReason = 'ALREADY_ON_TARGET_DEPARTURE';
