@@ -1599,3 +1599,20 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Konflik main yang menyentuh apps/web/src/app/(public)/check-order/page.tsx tetap belum diselesaikan. Tidak ada merge/rebase dan main tidak diubah.
 
 **Status:** PR #177 tetap OPEN/DRAFT. Semua perubahan hanya berada pada branch remediation/audit-findings-2026-12-20; belum ada klaim build/test/CI lulus.
+
+
+### 9.302 — Repair cohort migration DDL, wire preflight CI, and close public Booking lookup drift (2026-12-25)
+
+- CI evidence review: CI #4177 (run ID 50847752050) SUCCESS pada SHA 7dbf64d926514d6596b3d4e93e0f18c135106df1 (2026-12-21). PostgreSQL 18.7, Prisma validate/generate/migrate deploy, schema catalog assertions, pre-existing SQL behavior checks, lint, API/database build, web build, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh Rush tests pada workflow revision saat itu berhasil.
+- Batas bukti: #4177 bukan exact head saat ini dan dibuat sebelum migration 20261224140000_participant_departure_cohorts serta 20261224160000_payment_participant_scope. Run tersebut juga tidak menjalankan langkah browser Backup/Restore dan reschedule preflight yang ada pada workflow branch saat ini. Tidak boleh dipakai sebagai bukti validasi migration cohort/scoped BALANCE terbaru.
+- Audit migration cohort menemukan deklarasi constraint booking_reschedule_request_participants_execution_ck dua kali pada CREATE TABLE yang sama. Duplikasi kedua dihapus pada commit e445c595159b4f1ceee01c15a872631d6f083d08; satu deklarasi tetap dipertahankan.
+- Workflow .github/workflows/ci.yml kini menjalankan participant_departure_reschedule_preflight.sql setelah migration deploy dan preflight legacy allocation pada commit 528c999d221ec579d4ca29d962b1dd1cd57e3ba6. Preflight tetap read-only; pada database CI yang baru dibuat tanpa Booking/Participant, hasil nol hanya membuktikan query dapat dieksekusi, bukan membuktikan backfill historis.
+- Main commit ff4ee2efd802a05a21f4b024871d58338d86c7a2 menghapus OrderLookupDemo dari /check-order karena Booking reference bukan credential. Branch PR #177 masih memakai demo lookup, sehingga halaman diganti dengan pesan akses privat dan tidak lagi mengimpor OrderLookupDemo pada commit 8e3662880f55250df217cf4c94dbb406b65b7ba7.
+- PR #177 tetap OPEN/DRAFT. Pada pemeriksaan terakhir head adalah 8e3662880f55250df217cf4c94dbb406b65b7ba7, ahead 1419 / behind 1 dari main, GitHub melaporkan mergeable=true. Tidak ada merge/rebase dan main tidak diubah.
+
+**Validation status saat pencatatan:**
+- Belum ada workflow run atau combined status untuk exact head 8e3662880f55250df217cf4c94dbb406b65b7ba7. Status CI exact-head adalah NOT RUN / UNKNOWN, bukan SUCCESS atau FAILURE.
+- CI workflow branch sudah memuat reschedule preflight, tetapi belum ada bukti bahwa workflow berjalan setelah commit melalui integrasi GitHub yang tersedia.
+- Belum ada fixture PostgreSQL historis yang menguji backfill assignment/membership, split cohort, GROUP/PARTICIPANT capacity, scoped BALANCE, concurrency, rollback, atau H-3 forfeiture end-to-end. Preflight tidak menggantikan fixture tersebut.
+- Source audit awal menunjukkan Booking Admin dan Payment Status frontend kini sudah memiliki consumer cohort/reschedule dan participant BALANCE. Namun BookingRescheduleService belum memiliki unit/PostgreSQL integration test khusus yang ditemukan pada file test PR; hanya policy unit test tersedia. Ini menjadi gap prioritas sebelum acceptance.
+- Tidak ada database lokal/produksi yang dimutasi. Tidak ada merge, rebase, atau perubahan pada main.
