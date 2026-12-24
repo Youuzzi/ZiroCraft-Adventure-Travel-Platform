@@ -9,6 +9,8 @@ import {
   Param,
   Post,
   Req,
+  Header,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
@@ -24,17 +26,18 @@ import { BookingRescheduleService } from './booking-reschedule.service.js';
 
 @Controller('admin/bookings/:bookingId')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
-@Header('Cache-Control', 'private, no-store')
 export class BookingRescheduleController {
   constructor(private readonly reschedules: BookingRescheduleService) {}
 
   @Get('reschedule-eligibility')
+  @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('booking.read')
   getEligibility(@Param('bookingId') bookingId: string) {
     return this.reschedules.getEligibility(bookingId);
   }
 
   @Post('reschedules')
+  @Header('Cache-Control', 'private, no-store')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(StepUpGuard, CsrfGuard)
   @RequirePermissions('booking.reschedule.manage')
@@ -45,13 +48,14 @@ export class BookingRescheduleController {
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Req() request: ApiRequest,
   ) {
-    if (!request.auth?.userId) throw new Error('AUTHENTICATED_ADMIN_REQUIRED');
+    if (!request.auth?.userId) throw new UnauthorizedException('Authentication required');
     return this.reschedules.createRequest(
       bookingId, body, idempotencyKey, request.auth.userId, auditRequestContext(request),
     );
   }
 
   @Post('reschedules/:requestReference/execute')
+  @Header('Cache-Control', 'private, no-store')
   @HttpCode(HttpStatus.OK)
   @UseGuards(StepUpGuard, CsrfGuard)
   @RequirePermissions('booking.reschedule.manage')
