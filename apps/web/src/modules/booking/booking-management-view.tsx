@@ -31,6 +31,26 @@ type BookingResponse = {
   meta: { limit: number; offset: number; total: number };
 };
 
+type RescheduleParticipant = {
+  participantReference: string; participantStatus: string; currentDeparture: string | null;
+  currentDepartureStartsAt: string | null; balanceDueAt: string | null; remainingAmount: string;
+  rescheduleUsed: boolean; requestWindow: 'NORMAL' | 'ADMIN_EXCEPTION' | 'REJECTED';
+  eligible: boolean; reasons: string[];
+};
+type RescheduleTarget = {
+  departureId: string; departureReference: string; startsAt: string; capacityUnit: 'PARTICIPANT' | 'GROUP';
+  remainingCapacityUnits: number; existingBookingCohort: boolean;
+};
+type RescheduleEligibility = { bookingStatus: string; participants: RescheduleParticipant[]; targetDepartures: RescheduleTarget[] };
+type RescheduleResult = {
+  rescheduleRequestId?: string; rescheduleRequestReference: string; status: string;
+  participants: Array<{ participantReference: string; status: string; reason?: string | null; targetDepartureId?: string }>;
+};
+function dateTimeInput(value: Date): string {
+  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
 const PAGE_SIZE = 25;
 
 function money(value: string): string {
@@ -64,6 +84,7 @@ function errorMessage(error: unknown): string {
 export function BookingManagementView() {
   const session = useAuthSession();
   const canRead = session.permissions.includes('booking.read');
+  const canManageReschedule = session.permissions.includes('booking.reschedule.manage');
   const [items, setItems] = useState<Booking[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -71,6 +92,100 @@ export function BookingManagementView() {
   const [appliedQuery, setAppliedQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
+  const [rescheduleEligibility, setRescheduleEligibility] = useState<RescheduleEligibility | null>(null);
+  const [rescheduleLoading, setRescheduleLoading] = useState(false);
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState('');
+  const [rescheduleResult, setRescheduleResult] = useState<RescheduleResult | null>(null);
+  const [selectedParticipantReferences, setSelectedParticipantReferences] = useState<string[]>([]);
+  const [targetDepartureId, setTargetDepartureId] = useState('');
+  const [requestReceivedAt, setRequestReceivedAt] = useState('');
+  const [rescheduleReason, setRescheduleReason] = useState('');
+  const [specialApproval, setSpecialApproval] = useState(false);
+  const [approvalReason, setApprovalReason] = useState('');
+
+  async function openReschedule(item: Booking) {
+    setRescheduleBooking(item);
+    setRescheduleEligibility(null);
+    setRescheduleResult(null);
+    setRescheduleError('');
+    setSelectedParticipantReferences([]);
+    setTargetDepartureId('');
+    setRequestReceivedAt(dateTimeInput(new Date()));
+    setRescheduleReason('');
+    setSpecialApproval(false);
+    setApprovalReason('');
+    setRescheduleLoading(true);
+    try {
+      const result = await apiRequest<RescheduleEligibility>(
+        '/admin/bookings/' + encodeURIComponent(item.id) + '/reschedule-eligibility',
+      );
+      setRescheduleEligibility(result);
+      setSelectedParticipantReferences(result.participants.filter(p => p.eligible).map(p => p.participantReference));
+      setTargetDepartureId(result.targetDepartures[0]?.departureId ?? '');
+    } catch (cause) {
+      setRescheduleError(cause instanceof ApiError ? 'Gagal memuat eligibility (' + cause.code + ').' : 'Gagal memuat data reschedule.');
+    } finally {
+      setRescheduleLoading(false);
+    }
+  }
+
+  function toggleParticipant(reference: string) {
+    setSelectedParticipantReferences(current => current.includes(reference)
+      ? current.filter(item => item !== reference)
+      : [...current, reference]);
+  }
+
+  const selectedParticipants = rescheduleEligibility?.participants.filter(p =>
+    selectedParticipantReferences.includes(p.participantReference)) ?? [];
+  const needsSpecialApproval = Boolean(requestReceivedAt) && selectedParticipants.some(participant =>
+    participant.currentDepartureStartsAt !== null
+      && new Date(requestReceivedAt).getTime() > new Date(participant.currentDepartureStartsAt).getTime() - 7 * 86_400_000);
+
+  async function submitRescheduleRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!rescheduleBooking || !targetDepartureId || selectedParticipantReferences.length === 0) return;
+    setRescheduleBusy(true);
+    setRescheduleError('');
+    try {
+      const body = {
+        participantReferences: selectedParticipantReferences,
+        targetDepartureId,
+        requestReceivedAt: new Date(requestReceivedAt).toISOString(),
+        reason: rescheduleReason.trim(),
+        ...(needsSpecialApproval ? { specialApproval: { approved: specialApproval, approvalReason: approvalReason.trim() } } : {}),
+      };
+      const result = await apiRequest<RescheduleResult>(
+        '/admin/bookings/' + encodeURIComponent(rescheduleBooking.id) + '/reschedules',
+        { method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify(body) },
+      );
+      setRescheduleResult(result);
+    } catch (cause) {
+      setRescheduleError(cause instanceof ApiError ? 'Permintaan reschedule gagal (' + cause.code + '). Periksa izin dan MFA terbaru.' : 'Permintaan reschedule gagal.');
+    } finally {
+      setRescheduleBusy(false);
+    }
+  }
+
+  async function executeRescheduleRequest() {
+    if (!rescheduleBooking || !rescheduleResult?.rescheduleRequestReference) return;
+    setRescheduleBusy(true);
+    setRescheduleError('');
+    try {
+      const result = await apiRequest<RescheduleResult>(
+        '/admin/bookings/' + encodeURIComponent(rescheduleBooking.id) + '/reschedules/' +
+          encodeURIComponent(rescheduleResult.rescheduleRequestReference) + '/execute',
+        { method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({}) },
+      );
+      setRescheduleResult(result);
+      await load(offset, appliedQuery);
+    } catch (cause) {
+      setRescheduleError(cause instanceof ApiError ? 'Eksekusi reschedule gagal (' + cause.code + '). Periksa izin dan MFA terbaru.' : 'Eksekusi reschedule gagal.');
+    } finally {
+      setRescheduleBusy(false);
+    }
+  }
 
   async function load(nextOffset: number, search: string) {
     setLoading(true);
