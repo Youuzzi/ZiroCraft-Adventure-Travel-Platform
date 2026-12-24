@@ -240,3 +240,9 @@ Setiap perubahan data sumber yang memengaruhi konten atau penawaran TravelProduc
 
 Setiap TravelProduct memiliki status operasional ON/OFF yang terpisah dari status publikasi revision. Trip OFF tidak boleh terlihat atau dapat dimasuki melalui website publik maupun jalur Booking baru. CMS tetap mempertahankan konten dan revision; Owner/Admin berizin dapat mengedit, Preview, Review, dan Publish revision baru saat Trip OFF. ON mengaktifkan visibilitas published revision terbaru tanpa auto-publish draft. Website publik tidak menampilkan label status CMS.
 
+
+
+## Keputusan Owner — Pembayaran H-3 dan kapasitas FORFEITED (2026-12-24)
+- Refund peserta mengikuti tanggal keberangkatan yang dipilih: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-6 sampai H-0 0%, terlepas dari kapan Booking dibuat.
+- DP 50% hanya tersedia untuk Booking yang dibuat sebelum tenggat pelunasan H-3; Booking pada H-3 atau lebih dekat hanya menerima FULL 100% selama pendaftaran Departure masih dibuka.
+- Peserta DP yang gagal melunasi sampai H-3 menjadi FORFEITED; paid-share tidak direfund dan unpaid remainder tidak ditagih. Kapasitasnya dikembalikan sesuai unit Departure tanpa mengubah booking window atau membuka pendaftaran otomatis.
