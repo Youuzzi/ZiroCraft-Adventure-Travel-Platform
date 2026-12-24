@@ -294,12 +294,30 @@ export class CreateBookingService {
         balanceDueAt,
       });
 
-      await this.capacity.reserve(tx, {
+      const capacityAllocation = await this.capacity.reserve(tx, {
         departureId: departure.id,
         bookingId,
         participantCount: body.participantCount,
         capacityUnit: departure.capacity_unit,
       });
+      await tx.$executeRawUnsafe(
+        'INSERT INTO booking_participant_departure_assignments (' +
+          'booking_id, booking_participant_id, departure_id, assignment_sequence, status, balance_due_at, assigned_at' +
+          ') SELECT $1::uuid, participant.id, $2::uuid, 1, \'ACTIVE\', $3::timestamptz, clock_timestamp() ' +
+          'FROM booking_participants participant WHERE participant.booking_id = $1::uuid',
+        bookingId, departure.id, balanceDueAt,
+      );
+      await tx.$executeRawUnsafe(
+        'INSERT INTO capacity_allocation_participants (' +
+          'capacity_allocation_id, booking_id, booking_participant_id, assignment_id, status, allocated_at' +
+          ') SELECT $1::uuid, participant.booking_id, participant.id, assignment.id, \'ACTIVE\', clock_timestamp() ' +
+          'FROM booking_participants participant ' +
+          'JOIN booking_participant_departure_assignments assignment ' +
+            'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+            'AND assignment.assignment_sequence = 1 AND assignment.status = \'ACTIVE\' ' +
+          'WHERE participant.booking_id = $2::uuid',
+        capacityAllocation.allocationId, bookingId,
+      );
 
       const accessToken = randomBytes(32).toString('base64url');
       const accessHash = this.hashAccessToken(accessToken);
