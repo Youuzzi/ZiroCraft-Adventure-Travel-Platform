@@ -181,6 +181,81 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     expect(obligationLockIndex).toBeGreaterThan(participantLockIndex);
   });
 
+  it('keeps an already-recognized participant settlement idempotent after later cancellation', async () => {
+    const attemptId = '00000000-0000-4000-8000-000000000031';
+    const obligationId = '00000000-0000-4000-8000-000000000032';
+    const bookingId = '00000000-0000-4000-8000-000000000033';
+    const departureId = '00000000-0000-4000-8000-000000000034';
+    const participantId = '00000000-0000-4000-8000-000000000035';
+    const queries: string[] = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string) => {
+        queries.push(sql);
+        if (sql.includes('WHERE attempt.provider_order_reference = $1 LIMIT 1')) {
+          return [{
+            id: attemptId, payment_obligation_id: obligationId, booking_id: bookingId,
+            booking_participant_id: participantId, departure_id: departureId,
+            balance_due_at: new Date('2026-12-24T12:00:00+07:00'),
+          }];
+        }
+        if (sql.includes('FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE')) return [];
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: bookingId, status: 'CONFIRMED', departure_id: departureId }];
+        }
+        if (sql.includes('FROM booking_participants WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE')) {
+          return [{ status: 'CANCELLED' }];
+        }
+        if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: obligationId, amount_due: '1000000.00', status: 'PARTIALLY_PAID', balance_due_at: new Date('2026-12-24T12:00:00+07:00') }];
+        }
+        if (sql.includes('FROM payment_attempts WHERE id = $1::uuid FOR UPDATE')) {
+          return [{
+            id: attemptId, booking_id: bookingId, booking_participant_id: participantId,
+            payment_stage: 'BALANCE', amount: '500000.00', currency: 'IDR',
+            status: 'SETTLED', provider_transaction_reference: 'MIDTRANS-TX-ALREADY-SETTLED',
+            provider_display_data: null, provider_expires_at: null,
+          }];
+        }
+        if (sql.includes('FROM payment_transactions WHERE payment_obligation_id = $1::uuid AND payment_stage = $2')) {
+          return [{ id: 'payment-transaction-1', payment_attempt_id: attemptId }];
+        }
+        return [];
+      }),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const provider = {
+      verifyNotificationSignature: vi.fn().mockReturnValue(true),
+      getTransactionStatus: vi.fn().mockResolvedValue({
+        order_id: 'NUN-BALANCE-ALREADY-SETTLED',
+        transaction_id: 'MIDTRANS-TX-ALREADY-SETTLED',
+        transaction_status: 'settlement',
+        status_code: '200',
+        gross_amount: '500000.00',
+        currency: 'IDR',
+        transaction_time: '2026-12-24 11:58:00',
+        settlement_time: '2026-12-24 11:59:00',
+      }),
+    };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      provider as unknown as MidtransService,
+      {} as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      audit as unknown as AuditService,
+      {} as OutboxService,
+      {} as CapacityAllocationService,
+    );
+
+    const result = await paymentService.handleNotification({ order_id: 'NUN-BALANCE-ALREADY-SETTLED' } as never, 'request-already-settled');
+
+    expect(result).toMatchObject({ outcome: 'ALREADY_SETTLED', status: 'SETTLED' });
+    expect(queries.some(sql => sql.includes('INSERT INTO payment_exceptions'))).toBe(false);
+    expect(queries.some(sql => sql.includes('INSERT INTO payment_transactions'))).toBe(false);
+  });
+
   it('closes a BALANCE attempt locally only when H-3 passed and no provider transaction exists', async () => {
     const attemptId = '00000000-0000-4000-8000-000000000011';
     const obligationId = '00000000-0000-4000-8000-000000000012';
