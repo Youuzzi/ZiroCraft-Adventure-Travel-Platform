@@ -1210,3 +1210,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Jika Get Status Midtrans mengembalikan not-found (404), dan attempt BALANCE masih CREATING/PENDING/UNKNOWN tanpa provider_status serta tanpa provider transaction reference, PaymentAttemptService menutup attempt lokal sebagai CANCELLED setelah memverifikasi balance_due_at telah lewat, Booking masih CONFIRMED, dan Departure masih PUBLISHED.
 - Penutupan lokal dicatat dengan AuditEvent SYSTEM_WORKER dan OutboxMessage atomik. Ini bukan provider cancellation; jika provider kemudian melaporkan dana diterima setelah H-3, status akan menjadi LATE_SUCCESS/PaymentException dan tidak mengaktifkan peserta kembali. Timeout/network error atau provider PENDING tetap menunda forfeiture.
 - H3 worker menginvokasi penutupan hanya pada hasil STATUS_NOT_AVAILABLE; test worker membedakan status provider PENDING (defer) dan not-found (close lalu forfeit). Test belum dijalankan.
+
+### 9.274 — Grace teknis provider, bukan perpanjangan tenggat peserta
+
+- Penutupan Snap-only BALANCE attempt setelah Get Status 404 kini menunggu 30 detik pasca `balance_due_at` dan mengulang pemeriksaan pada siklus worker berikutnya. Ini mengurangi race dengan webhook/status propagation yang tiba tepat di sekitar H-3.
+- Tenggat bisnis peserta tetap `balance_due_at`; grace 30 detik hanya menahan finalisasi teknis. Status PENDING provider, timeout, atau network error tetap tidak dianggap gagal dan menunda forfeiture.

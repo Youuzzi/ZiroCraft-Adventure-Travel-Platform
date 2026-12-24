@@ -139,6 +139,7 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     );
 
     await expect(paymentService.closeUninitiatedBalanceAttemptAtDeadline(attemptId, 'request-h3-close')).resolves.toBe(true);
+    expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(expect.stringContaining("clock_timestamp() - INTERVAL '30 seconds'"), attemptId, ['CREATING', 'PENDING', 'UNKNOWN']);
     expect(tx.$queryRawUnsafe).toHaveBeenCalledWith(
       expect.stringContaining("UPDATE payment_attempts SET status = 'CANCELLED'"),
       attemptId,
