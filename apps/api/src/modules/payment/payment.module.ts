@@ -14,11 +14,13 @@ import { PaymentAllocationService } from './payment-allocation.service.js';
 import { PaymentObligationService } from './payment-obligation.service.js';
 import { RefundCreationController } from './refund-creation.controller.js';
 import { RefundCreationService } from './refund-creation.service.js';
+import { RefundDecisionController } from './refund-decision.controller.js';
+import { RefundDecisionService } from './refund-decision.service.js';
 
 @Module({
   imports: [DatabaseModule, IdentityAccessModule, OutboxModule, PublicAccessModule, SchedulingModule],
-  controllers: [PaymentAttemptController, PaymentAttemptAdminController, MidtransWebhookController, RefundCreationController],
-  providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker, RefundCreationService],
+  controllers: [PaymentAttemptController, PaymentAttemptAdminController, MidtransWebhookController, RefundCreationController, RefundDecisionController],
+  providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker, RefundCreationService, RefundDecisionService],
   exports: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker],
 })
 export class PaymentModule {}
