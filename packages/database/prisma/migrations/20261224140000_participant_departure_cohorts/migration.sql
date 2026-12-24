@@ -395,15 +395,16 @@ BEGIN
     AND request_participant.booking_id = NEW.booking_id
     AND request_participant.status IN ('ELIGIBLE', 'AWAITING_PAYMENT');
 
-  IF booking_status <> 'CONFIRMED' OR request_target_departure_id IS DISTINCT FROM NEW.departure_id
-    OR request_status NOT IN ('READY', 'AWAITING_PAYMENT', 'PARTIALLY_EXECUTED')
-    OR source_assignment_sequence <> 1 OR source_assignment_status <> 'ACTIVE'
+  IF booking_status IS DISTINCT FROM 'CONFIRMED' OR request_target_departure_id IS DISTINCT FROM NEW.departure_id
+    OR request_status IS NULL OR request_status NOT IN ('READY', 'AWAITING_PAYMENT', 'PARTIALLY_EXECUTED')
+    OR source_assignment_sequence IS DISTINCT FROM 1 OR source_assignment_status IS DISTINCT FROM 'ACTIVE'
     OR request_window IS NULL
     OR target_product_id IS DISTINCT FROM booking_product_id
     OR target_package_id IS DISTINCT FROM booking_package_id
-    OR target_status <> 'PUBLISHED' OR product_status <> 'PUBLISHED' OR product_availability_status <> 'ON'
-    OR target_starts_at <= clock_timestamp()
-    OR target_booking_opens_at > clock_timestamp() OR target_booking_closes_at <= clock_timestamp()
+    OR target_status IS DISTINCT FROM 'PUBLISHED' OR product_status IS DISTINCT FROM 'PUBLISHED' OR product_availability_status IS DISTINCT FROM 'ON'
+    OR target_starts_at IS NULL OR target_starts_at <= clock_timestamp()
+    OR target_booking_opens_at IS NULL OR target_booking_opens_at > clock_timestamp()
+    OR target_booking_closes_at IS NULL OR target_booking_closes_at <= clock_timestamp()
     OR NOT EXISTS (
       SELECT 1 FROM departure_meeting_points meeting
       WHERE meeting.departure_id = NEW.departure_id
