@@ -1078,7 +1078,9 @@ model BookingRescheduleRequest {
   rel_created_by_user_id User @relation("R_booking_reschedule_requests_created_by_user_id", fields: [created_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_approved_by_user_id User? @relation("R_booking_reschedule_requests_approved_by_user_id", fields: [approved_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_booking_participant_departure_assignments_reschedule_request_id BookingParticipantDepartureAssignment[] @relation("R_booking_participant_departure_assignments_reschedule_request_id")
+  rel_booking_reschedule_request_participants_request_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_request_id")
 
+  @@unique([id, booking_id])
   @@index([booking_id, created_at])
   @@index([target_departure_id, status])
   @@map("booking_reschedule_requests")
@@ -1101,12 +1103,39 @@ model BookingParticipantDepartureAssignment {
   rel_departure_id Departure @relation("R_booking_participant_departure_assignments_departure_id", fields: [departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_reschedule_request_id BookingRescheduleRequest? @relation("R_booking_participant_departure_assignments_reschedule_request_id", fields: [reschedule_request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rel_capacity_allocation_participants_assignment_id CapacityAllocationParticipant[] @relation("R_capacity_allocation_participants_assignment_id")
+  rel_booking_reschedule_request_participants_source_assignment_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_source_assignment_id")
+  rel_booking_reschedule_request_participants_target_assignment_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_target_assignment_id")
 
   @@unique([id, booking_participant_id, booking_id])
   @@unique([booking_participant_id, assignment_sequence])
   @@index([departure_id, status])
   @@index([booking_id, booking_participant_id])
   @@map("booking_participant_departure_assignments")
+}
+
+model BookingRescheduleRequestParticipant {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id String @db.Uuid
+  booking_id String @db.Uuid
+  booking_participant_id String @db.Uuid
+  source_assignment_id String @db.Uuid
+  target_assignment_id String? @db.Uuid
+  request_window String @db.VarChar(24)
+  status String @db.VarChar(24)
+  blocked_reason String? @db.VarChar(64)
+  remaining_amount Decimal @default(0) @db.Decimal(14, 2)
+  executed_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  rel_request_id BookingRescheduleRequest @relation("R_booking_reschedule_request_participants_request_id", fields: [request_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_booking_participant_id BookingParticipant @relation("R_booking_reschedule_request_participants_participant_id", fields: [booking_participant_id, booking_id], references: [id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_source_assignment_id BookingParticipantDepartureAssignment @relation("R_booking_reschedule_request_participants_source_assignment_id", fields: [source_assignment_id, booking_participant_id, booking_id], references: [id, booking_participant_id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+  rel_target_assignment_id BookingParticipantDepartureAssignment? @relation("R_booking_reschedule_request_participants_target_assignment_id", fields: [target_assignment_id, booking_participant_id, booking_id], references: [id, booking_participant_id, booking_id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([request_id, booking_participant_id])
+  @@index([request_id, status])
+  @@index([booking_participant_id, created_at])
+  @@map("booking_reschedule_request_participants")
 }
 
 model CapacityAllocationParticipant {
@@ -1304,6 +1333,7 @@ model BookingParticipant {
   rel_restricted_evidence_records_participant_id RestrictedEvidenceRecord[] @relation("R_restricted_evidence_records_participant_id")
   rel_booking_cancellation_requests_participant_id BookingCancellationRequest[] @relation("R_booking_cancellation_requests_participant_id")
   rel_booking_participant_departure_assignments_participant_id BookingParticipantDepartureAssignment[] @relation("R_booking_participant_departure_assignments_participant_id")
+  rel_booking_reschedule_request_participants_participant_id BookingRescheduleRequestParticipant[] @relation("R_booking_reschedule_request_participants_participant_id")
   rel_capacity_allocation_participants_participant_id CapacityAllocationParticipant[] @relation("R_capacity_allocation_participants_participant_id")
   rel_payment_transaction_participant_allocations_booking_participant_id PaymentTransactionParticipantAllocation[] @relation("R_payment_transaction_participant_allocations_booking_participant_id")
   rel_refunds_booking_participant_id Refund[] @relation("R_refunds_booking_participant_id")
