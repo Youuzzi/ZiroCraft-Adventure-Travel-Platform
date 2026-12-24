@@ -1069,14 +1069,6 @@ export class PaymentAttemptService {
           });
           nextStatus = 'EXCEPTION';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
-        } else if (attempt.booking_participant_id !== null && participantStatus !== 'ACTIVE') {
-          await this.createPaymentException(tx, {
-            context, attempt, status, eventReference, requestHash,
-            providerOccurredAt: providerReceivedAt, receivedAmount,
-            exceptionCode: 'PAYMENT_FOR_NON_ACTIVE_PARTICIPANT',
-          });
-          nextStatus = 'EXCEPTION';
-          outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if (attempt.payment_stage === 'BALANCE'
           && (!context.balance_due_at || providerReceivedAt.getTime() > context.balance_due_at.getTime())) {
           await this.createPaymentException(tx, {
@@ -1146,6 +1138,14 @@ export class PaymentAttemptService {
               context, attempt, status, eventReference, requestHash,
               providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
               exceptionCode: 'DUPLICATE_STAGE_PAYMENT',
+            });
+            nextStatus = 'EXCEPTION';
+            outcome = 'PAYMENT_EXCEPTION_OPENED';
+          } else if (attempt.booking_participant_id !== null && participantStatus !== 'ACTIVE') {
+            await this.createPaymentException(tx, {
+              context, attempt, status, eventReference, requestHash,
+              providerOccurredAt: providerReceivedAt, receivedAmount: receivedAmount!,
+              exceptionCode: 'PAYMENT_FOR_NON_ACTIVE_PARTICIPANT',
             });
             nextStatus = 'EXCEPTION';
             outcome = 'PAYMENT_EXCEPTION_OPENED';
