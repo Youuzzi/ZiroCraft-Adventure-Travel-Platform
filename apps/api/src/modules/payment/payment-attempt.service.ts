@@ -305,6 +305,9 @@ export class PaymentAttemptService {
     const where = [
       '($1::text IS NULL OR booking.booking_reference ILIKE $1 OR attempt.provider_order_reference ILIKE $1)',
       '($2::text IS NULL OR attempt.status = $2)',
+      '($1::text IS NOT NULL OR attempt.status IN (\'UNKNOWN\', \'SETTLED\', \'EXPIRED\', \'CANCELLED\', \'DENIED\', \'EXCEPTION\', \'LATE_SUCCESS\') ' +
+        'OR (attempt.status IN (\'PENDING\', \'FAILED\') AND attempt.provider_status IS NOT NULL) ' +
+        'OR (attempt.status = \'CREATING\' AND attempt.created_at <= clock_timestamp() - INTERVAL \'30 seconds\'))',
     ].join(' AND ');
     const args = [search, status];
     const [rows, totals] = await Promise.all([

@@ -1198,3 +1198,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Guard H-3 kini menunda forfeiture untuk PaymentException BALANCE berstatus OPEN maupun UNDER_REVIEW; hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang dikecualikan.
 - Batch serial provider dibatasi 5 attempt dan 10 Booking per siklus agar worker lebih mudah drain dalam batas 120 detik pada backup/restore; siklus berikutnya melanjutkan backlog.
+
+### 9.272 — Menyaring PaymentAttempt yang belum actionable dari default Admin list
+
+- GET /admin/payments/attempts kini menyaring default list agar Snap-only PENDING/FAILED tanpa provider_status dan CREATING yang masih baru tidak membebani Admin; UNKNOWN, stale CREATING, status provider yang nyata, dan exception tetap terlihat.
+- Pencarian Booking/order reference tetap dapat menampilkan attempt tersembunyi untuk investigasi; filter status tidak mengubah sumber kebenaran backend. Semua PaymentAttempt tetap tersimpan di database untuk rekonsiliasi/retensi, hanya default presentation yang disaring.
+- D5, D7, dan test SQL projection diperbarui. Test belum dijalankan.

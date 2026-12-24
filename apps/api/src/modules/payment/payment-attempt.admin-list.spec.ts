@@ -34,6 +34,18 @@ describe('PaymentAttemptService admin listing', () => {
     expect(queryRaw.mock.calls[0]?.[1]).toBe('%NUN-BOOK%');
     expect(queryRaw.mock.calls[0]?.[2]).toBe('PENDING');
   });
+  it('hides non-actionable Snap-only attempts from the default list but keeps targeted Booking search available', async () => {
+    const queryRaw = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+    await createService(queryRaw).listAttempts({});
+    const defaultQuery = String(queryRaw.mock.calls[0]?.[0] ?? '');
+    expect(defaultQuery).toContain("attempt.provider_status IS NOT NULL");
+    expect(defaultQuery).toContain("attempt.created_at <= clock_timestamp() - INTERVAL '30 seconds'");
+    expect(defaultQuery).toContain("$1::text IS NOT NULL");
+
+    const searchedQuery = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+    await createService(searchedQuery).listAttempts({ q: 'NUN-BOOK-1' });
+    expect(String(searchedQuery.mock.calls[0]?.[0] ?? '')).toContain("$1::text IS NOT NULL");
+  });
   it('rejects unsupported status filters and unsafe pagination', async () => {
     const service = createService(vi.fn());
     await expect(service.listAttempts({ status: 'NOT_A_STATUS' })).rejects.toBeInstanceOf(BadRequestException);
