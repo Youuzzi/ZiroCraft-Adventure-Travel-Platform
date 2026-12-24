@@ -858,3 +858,10 @@ Catalog/Pricing/Itinerary/Media memakai satu pola aplikasi untuk mutasi yang mem
 
 Public eligibility harus selalu menggunakan dua kondisi independen: TravelProduct publication status PUBLISHED dan availability_status ON. Gate diterapkan pada list/search/detail TravelProduct dan public Departure query; checkout context memakai Departure public eligibility yang sama. OFF tidak mengubah revision pointer. Draft edit/Preview/Review/Publish tetap berjalan saat OFF, tetapi public response tetap tersembunyi sampai availability diubah ON secara eksplisit.
 
+
+
+## Keputusan Owner — Orkestrasi DP cutoff dan kapasitas forfeiture (2026-12-24)
+- Booking memiliki satu PaymentObligation agregat; PaymentAllocation tetap mengatribusikan pembayaran ke peserta individual. H-3 worker hanya mengubah peserta yang masih memiliki unpaid remaining share.
+- Scheduling tetap satu-satunya pemilik CapacityAllocation dan counter Departure. Payment/H-3 processor meminta pelepasan kapasitas parsial melalui command port Scheduling dalam transaksi yang sama; tidak melakukan direct write ke tabel Scheduling.
+- Pelepasan unit PARTICIPANT dilakukan per peserta FORFEITED; unit GROUP baru dilepas ketika tidak ada peserta ACTIVE tersisa. Ledger release harus append-only/idempoten dan mempertahankan snapshot allocation awal.
+- Capacity available tidak membuka booking window. Departure status, availability ON/OFF, booking_opens_at, dan booking_closes_at tetap menjadi gerbang penerimaan Booking.
