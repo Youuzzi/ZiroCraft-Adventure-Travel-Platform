@@ -1276,3 +1276,29 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - D10 TestingAndRelease: mengganti acceptance lama yang melarang pelepasan kapasitas forfeiture dengan skenario unit PARTICIPANT/GROUP, idempotensi, dan booking-window invariants.
 - D4 DatabaseSchema belum diubah: rancangan fisik append-only capacity release ledger dan migration forward-only harus ditetapkan bersamaan dengan implementasi Scheduling, bukan didokumentasikan sebagai tabel yang belum ada.
 - Implementasi frontend/backend dan pengujian belum selesai. Current CI tidak boleh dianggap lulus berdasarkan CI lama. PR tetap Draft; main tidak diubah.
+
+
+### 9.282 — Keputusan Owner: dua metode reschedule peserta dan preflight model (2026-12-24)
+
+**Keputusan bisnis disetujui Owner; D2 menjadi sumber aturan**
+- Reschedule tersedia melalui dua metode: per peserta (satu atau beberapa peserta terpilih) dan per Booking/rombongan (seluruh peserta yang masih berada pada Booking dan masih memenuhi syarat).
+- Maksimal satu kali per peserta secara total, baik melalui metode individu maupun rombongan. Peserta yang sudah pernah reschedule tidak ikut dipindahkan lagi; peserta yang tidak dipindahkan tetap pada Departure-nya.
+- Batas permintaan H-7 dihitung dari Departure asal peserta; H-6 sampai H-0 ditolak.
+- Target wajib Trip/TravelProduct (gunung/tujuan), format/jenis perjalanan, dan PricePackage yang sama; target harus PUBLISHED, availability ON, booking window terbuka, serta kapasitas cukup.
+- Harga dan kewajiban tiap peserta tetap memakai snapshot harga Booking awal. Harga katalog target tidak mengubah nominal; tidak ada biaya atau refund selisih.
+- FULL dan DP yang belum FORFEITED dapat reschedule. Tenggat pelunasan mengikuti Departure tujuan; jika target H-3 atau lebih dekat, sisa kewajiban peserta dilunasi saat konfirmasi reschedule. Peserta FORFEITED tidak dapat diaktifkan kembali.
+- Perpindahan, histori, jatah reschedule, snapshot harga, alokasi pembayaran, deadline, dan kapasitas harus konsisten, atomik, serta idempoten.
+- D2 §12.2.7 diperbarui pada commit `1260d4e699963a981f16461c753ed3c096493a17`.
+
+**Temuan preflight lintas domain**
+- D3 saat ini mendeskripsikan reschedule pada tingkat Booking: satu `Booking.departure_id`, maksimal satu CapacityAllocation ACTIVE per Booking, dan aplikasi membatasi allocation_sequence ke 1 (awal) serta 2 (satu kali reschedule). Ini tidak mendukung peserta dari Booking yang sama berada pada Departure berbeda.
+- D4 `capacity_allocations` saat ini terikat ke Booking dan model alokasi mengasumsikan satu Departure aktif per Booking. Perlu desain allocation per peserta/kelompok peserta yang tetap menjaga unit PARTICIPANT dan GROUP serta partial release forfeiture.
+- PaymentObligation saat ini satu aggregate per Booking dengan satu `balance_due_at`, sementara PaymentAllocation/ledger mengatribusikan pembayaran ke peserta. Keputusan deadline H-3 per peserta setelah reschedule membutuhkan desain agar satu peserta dapat memiliki deadline berbeda tanpa mengubah atau menggandakan pembayaran peserta lain.
+- Booking price snapshot memiliki baris peserta dan booking-shared Add-on. Reschedule harus mempertahankan snapshot harga peserta; biaya bersama perlu aturan alokasi yang tidak mengubah kewajiban komersial awal.
+- D5/D6/D7/D9/D10, API/UI, worker H-3, capacity counter, dan integration tests perlu diselaraskan setelah model domain/payment/capacity dipilih. D8 hanya diubah jika audit menemukan dampak security/privacy.
+- Jangan mengimplementasikan split Booking atau child Booking secara ad hoc: itu berisiko memecah PaymentObligation/provider facts dan membuat rekonsiliasi pembayaran ganda. Tetapkan dahulu apakah Booking tetap menjadi aggregate komersial dengan penempatan peserta per Departure, atau desain alternatif yang setara dan menjaga satu sumber kebenaran pembayaran.
+
+**Status**
+- D2 telah diperbarui; D1 dan dokumen teknis belum diubah karena desain aggregate peserta–Departure–capacity–payment masih perlu ditetapkan.
+- Belum ada implementasi atau test untuk keputusan reschedule baru.
+- PR #177 tetap OPEN/DRAFT pada branch remediation; `main` tidak disentuh. Local fetch/pull tetap menunggu instruksi Owner.
