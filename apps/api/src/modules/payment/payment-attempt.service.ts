@@ -558,17 +558,25 @@ export class PaymentAttemptService {
 
   async closeUninitiatedBalanceAttemptAtDeadline(attemptId: string, requestId: string): Promise<boolean> {
     const references = await this.prisma.$queryRawUnsafe<Array<{
-      payment_obligation_id: string; booking_id: string; departure_id: string;
+      payment_obligation_id: string; booking_id: string; departure_id: string; booking_participant_id: string | null;
+      balance_due_at: Date;
     }>>(
-      'SELECT attempt.payment_obligation_id::text AS payment_obligation_id, ' +
-        'obligation.booking_id::text AS booking_id, booking.departure_id::text AS departure_id ' +
-      'FROM payment_attempts attempt ' +
-      'JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
+      'SELECT attempt.payment_obligation_id::text AS payment_obligation_id, obligation.booking_id::text AS booking_id, ' +
+        'attempt.booking_participant_id::text AS booking_participant_id, ' +
+        'COALESCE((SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
+          'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), booking.departure_id)::text AS departure_id, ' +
+        'COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
+          'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) AS balance_due_at ' +
+      'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
       'JOIN bookings booking ON booking.id = obligation.booking_id ' +
       'WHERE attempt.id = $1::uuid AND attempt.payment_stage = \'BALANCE\' ' +
         "AND attempt.status = ANY($2::varchar[]) AND (attempt.provider_status IS NULL OR attempt.provider_status IN ('MIDTRANS_STATUS_NOT_SELECTED', 'MIDTRANS_STATUS_NOT_FOUND')) " +
         'AND attempt.provider_transaction_reference IS NULL ' +
-        "AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() - INTERVAL '30 seconds' LIMIT 1",
+        "AND COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment " +
+          "WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) " +
+          "IS NOT NULL AND COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment " +
+          "WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) " +
+          "<= clock_timestamp() - INTERVAL '30 seconds' LIMIT 1",
       attemptId, ['CREATING', 'PENDING', 'UNKNOWN'],
     );
     const reference = references[0];
@@ -585,12 +593,21 @@ export class PaymentAttemptService {
         'SELECT id::text AS id, status, departure_id::text AS departure_id FROM bookings WHERE id = $1::uuid FOR UPDATE',
         reference.booking_id,
       );
-      if (!bookings[0] || bookings[0].status !== 'CONFIRMED' || bookings[0].departure_id !== reference.departure_id) return false;
+      if (!bookings[0] || bookings[0].status !== 'CONFIRMED') return false;
+      if (reference.booking_participant_id) {
+        const assignments = await tx.$queryRawUnsafe<Array<{ id: string; status: string; balance_due_at: Date | null }>>(
+          'SELECT id::text AS id, status, balance_due_at FROM booking_participant_departure_assignments ' +
+            'WHERE booking_participant_id = $1::uuid ORDER BY assignment_sequence DESC LIMIT 1 FOR UPDATE',
+          reference.booking_participant_id,
+        );
+        if (!assignments[0] || assignments[0].status !== 'ACTIVE'
+          || !assignments[0].balance_due_at || assignments[0].balance_due_at.getTime() > Date.now() - 30_000) return false;
+      }
 
       const obligations = await tx.$queryRawUnsafe<Array<{ id: string; is_due: boolean }>>(
-        "SELECT id::text AS id, (balance_due_at IS NOT NULL AND balance_due_at <= clock_timestamp() - INTERVAL '30 seconds') AS is_due " +
+        "SELECT id::text AS id, ($2::timestamptz <= clock_timestamp() - INTERVAL '30 seconds') AS is_due " +
           'FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
-        reference.payment_obligation_id,
+        reference.payment_obligation_id, reference.balance_due_at,
       );
       if (!obligations[0]?.is_due) return false;
 
@@ -762,12 +779,14 @@ export class PaymentAttemptService {
 
     return this.prisma.$transaction(async tx => {
       const contexts = await tx.$queryRawUnsafe<Array<{
-        id: string; payment_obligation_id: string; booking_id: string; departure_id: string;
+        id: string; payment_obligation_id: string; booking_id: string; departure_id: string; balance_due_at: Date | null;
       }>>(
         'SELECT attempt.id::text AS id, attempt.payment_obligation_id::text AS payment_obligation_id, ' +
           'obligation.booking_id::text AS booking_id, ' +
           'COALESCE((SELECT assignment.departure_id FROM booking_participant_departure_assignments assignment ' +
-            'WHERE assignment.booking_participant_id = attempt.booking_participant_id AND assignment.status = \'ACTIVE\' LIMIT 1), booking.departure_id)::text AS departure_id ' +
+            'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), booking.departure_id)::text AS departure_id, ' +
+          'COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
+            'WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) AS balance_due_at ' +
         'FROM payment_attempts attempt JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
         'JOIN bookings booking ON booking.id = obligation.booking_id ' +
         'WHERE attempt.provider_order_reference = $1 LIMIT 1',
@@ -868,11 +887,11 @@ export class PaymentAttemptService {
           nextStatus = 'EXCEPTION';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if (attempt.payment_stage === 'BALANCE'
-          && (!obligation.balance_due_at || providerReceivedAt.getTime() > obligation.balance_due_at.getTime())) {
+          && (!context.balance_due_at || providerReceivedAt.getTime() > context.balance_due_at.getTime())) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
             providerOccurredAt: providerReceivedAt, receivedAmount,
-            exceptionCode: obligation.balance_due_at
+            exceptionCode: context.balance_due_at
               ? 'BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE'
               : 'PAYMENT_BALANCE_DEADLINE_UNCONFIGURED',
           });
