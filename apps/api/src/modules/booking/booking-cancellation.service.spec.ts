@@ -68,6 +68,7 @@ describe('BookingCancellationService', () => {
     const insert = queries.find(query => query.sql.includes('INSERT INTO booking_cancellation_requests'));
     expect(insert?.args[2]).toBe('PARTICIPANT');
     expect(insert?.args[3]).toBe(participantId);
+    expect(insert?.args[5]).toBeNull(); // Customer has no public User account; Admin actor is audited separately.
     expect(JSON.parse(String(insert?.args[9]))).toMatchObject({
       version: 1,
       state: 'PENDING_REVIEW',
