@@ -95,6 +95,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'WHERE attempt.payment_stage = \'BALANCE\' AND attempt.status = ANY($1::varchar[]) ' +
         'AND assignment.status = \'ACTIVE\' AND participant.status = \'ACTIVE\' ' +
         'AND assignment.balance_due_at IS NOT NULL AND assignment.balance_due_at <= clock_timestamp() ' +
+        'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = assignment.booking_participant_id) ' +
         'AND booking.status = \'CONFIRMED\' ORDER BY attempt.id ASC LIMIT $2::integer',
       [...RECONCILABLE_ATTEMPT_STATUSES], 10,
     );
