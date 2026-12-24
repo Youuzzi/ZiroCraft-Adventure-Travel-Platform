@@ -701,9 +701,9 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 | `DEPARTURE_CAPACITY_UNIT_INVALID` | 422 | Capacity unit does not match the TravelProduct participation type |
 | `TRAVEL_PRODUCT_NOT_PUBLISHED` | 422 | Departure cannot be published until its TravelProduct has a published revision |
 | `CAPACITY_UNAVAILABLE` | 409 | Atomic allocation fails |
-| `RESCHEDULE_LIMIT_REACHED` | 409 | Booking has already used its one permitted reschedule |
-| `RESCHEDULE_WINDOW_CLOSED` | 409 | Customer-requested reschedule received outside the policy window defined in [Aturan Bisnis](../business/BusinessRules.md) |
-| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Departure tujuan tidak cocok dengan produk/jenis partisipasi atau tidak memenuhi syarat |
+| `RESCHEDULE_LIMIT_REACHED` | 409 | One or more targeted participants have already used their one permitted reschedule |
+| `RESCHEDULE_WINDOW_CLOSED` | 409 | Participant request timestamp falls outside the normal/special policy windows for that participant's active Departure |
+| `RESCHEDULE_TARGET_INCOMPATIBLE` | 422 | Target Departure incompatible with the same Trip/format/package or not published/bookable |\n| `RESCHEDULE_PAYMENT_REQUIRED` | 409 | Special-window participant still has an unpaid remainingAmount or an ambiguous/non-terminal payment attempt |\n| `RESCHEDULE_PARTICIPANT_INELIGIBLE` | 409 | Participant is terminal, has no active assignment, or has already used the one-time reschedule entitlement |
 | `PACKAGE_NOT_BOOKABLE` | 422 | Package inactive/unpublished/out of validity |
 | `MEETING_POINT_NOT_ALLOWED` | 422 | Meeting Point not valid for package/Departure |
 | `PRICE_CHANGED` | 409 | Client quote no longer matches authoritative server price |
