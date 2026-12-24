@@ -129,9 +129,10 @@ export class RefundCreationService {
         bookingId, participantReference, body.bookingCancellationRequestId,
       );
       if (departurePreflight.length !== 1) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
+      const preflightDepartureId = departurePreflight[0]!.departure_id;
       const lockedDeparture = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM departures WHERE id = $1::uuid FOR UPDATE',
-        departurePreflight[0].departure_id,
+        preflightDepartureId,
       );
       if (!lockedDeparture[0]) throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_NOT_FOUND' });
 
@@ -181,7 +182,7 @@ export class RefundCreationService {
       );
       if (assignments.length !== 1) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
       const assignment = assignments[0]!;
-      if (assignment.departure_id !== departurePreflight[0].departure_id) {
+      if (assignment.departure_id !== preflightDepartureId) {
         throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_CHANGED_RETRY' });
       }
 
