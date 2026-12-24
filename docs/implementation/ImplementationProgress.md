@@ -1504,3 +1504,31 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 **Batas pekerjaan**
 - Audit dan koreksi dokumentasi saja; tidak ada kode/schema/migration/test yang diubah atau dijalankan. PR #177 tetap OPEN/DRAFT; `main` tidak berubah.
+### 9.295 — Cross-workspace consumer, SQL guard, and contract consistency audit (2026-12-24)
+
+**Consumer yang telah diperiksa pada source branch**
+- apps/web/src/modules/booking/booking-management-view.tsx masih menerima satu departureReference, departureStartsAt, participantCount, dan ringkasan payment per Booking. UI ini belum dapat menampilkan Booking yang peserta aktifnya berada pada beberapa Departure.
+- apps/web/src/modules/booking/payment-attempt-management-view.tsx menampilkan Booking/Trip/Departure dan payment stage tanpa identitas participant scope. payment-status-view.tsx hanya mengenal satu paymentStage, satu amount, dan satu balanceDueAt untuk seluruh Booking. Kedua view perlu dikembangkan agar BALANCE participant-scoped dan kebutuhan pelunasan khusus reschedule dapat ditampilkan secara aman; jangan mengekspos data peserta lain.
+- apps/web/src/modules/scheduling/departure-management-view.tsx hanya mengelola Departure dan Meeting Point; belum ada manifest/cohort assignment atau Admin reschedule workflow pada source path yang diperiksa.
+- CreatePaymentAttemptDto dan public PaymentAttemptController hanya menerima paymentStage; belum menerima participantReference untuk BALANCE sebagaimana target API contract. Admin reconcile endpoint hanya melakukan Get Status terhadap attempt yang ada.
+- DeparturePublicService dan CheckoutContextService memakai Departure yang dipilih pada checkout. Perilaku ini tetap valid untuk pembuatan Booking baru; setelah Booking confirmed, manifest/current Departure harus dibaca dari assignment peserta, bukan mengubah fakta checkout.
+- Repository tree pada head audit tidak menunjukkan reschedule controller/service, participant assignment writer, operator DepartureCancellationResolution workflow, atau refund core writer. RefundPayoutExceptionsService bukan refund creation/calculation owner. Jangan menambahkan service duplikat sebelum pemilik domain dan workflow diputuskan.
+- BookingParticipant lifecycle database M2D bersifat terminal satu arah: ACTIVE dapat menjadi CANCELLED/FORFEITED dan tidak dapat diaktifkan kembali. Reschedule harus memindahkan assignment tanpa mengubah status peserta atau membuat participant row baru.
+
+**Migration dan SQL behavior yang telah diperiksa**
+- M1C 20261212120000_m1c_capacity_allocation_history sengaja melepas composite FK CapacityAllocation ke Booking.current Departure agar allocation RELEASED dapat menyimpan Departure historis. FK Booking dan Departure independen tetap ada. Jangan menghidupkan kembali constraint yang menghalangi histori reschedule.
+- M2D 20261212160000_m2d_participant_lifecycle menegakkan status terminal peserta dan scope exclusivity untuk cancellation request. Assignment reschedule harus menjadi lifecycle terpisah; bukan reactivation BookingParticipant.
+- M3A 20261212180000_m3a_participant_payment_allocation menegakkan total transaksi = total alokasi peserta, immutable allocation/adjustment, serta refund source reservation terhadap net paid-share peserta. SQL behavior test saat ini memeriksa trigger/catalog guards; preflight hanya menghitung row tanpa menebak atribusi.
+- PaymentAttempt persistence/lifecycle migrations menegakkan unique provider order/transaction references, attempt sequence per obligation+stage, dan exact Attempt↔Transaction binding. SQL behavior test saat ini mengharapkan constraint sequence lama; harus diubah bersama migration baru untuk aggregate vs participant scope dan tidak boleh melemahkan exact Attempt binding.
+- participant_lifecycle_behavior.sql, participant_payment_allocation_behavior.sql, payment_attempt_behavior.sql, dan participant_payment_allocation_preflight.sql adalah SQL test/preflight yang relevan. Preflight lama yang memeriksa Booking/price snapshot/refund tetap harus dijalankan; tambahkan preflight khusus assignment/membership dan scoped BALANCE tanpa mengubah/menebak histori.
+
+**Kontradiksi dokumen yang perlu dikoreksi sebelum implementation**
+- D3 §Payment sudah menyebut BALANCE dan PaymentTransaction participant-scoped, tetapi paragraf penjelas dan bullet implikasi masih menyatakan provider hanya aggregate dan bukan transaksi provider per peserta. Ini bertentangan dengan keputusan Owner terbaru dan D5 endpoint participantReference untuk BALANCE.
+- D3 tabel batas transaksi reschedule masih menyebut Booking.departure_id sebagai nilai yang diperbarui; kontrak domain yang benar mempertahankan Booking.departure_id sebagai immutable checkout/original Departure dan memakai assignment ACTIVE per peserta.
+- D5 §4.1 masih menyatakan satu nominal provider agregat untuk setiap tahap dan unique (payment_obligation_id,payment_stage), sedangkan D5 endpoint dan D4 target schema sudah mendukung BALANCE participant-scoped. Narasi, uniqueness, dan ledger allocation descriptions harus diselaraskan.
+- D4 target table sudah menguraikan participant assignment, capacity membership, reschedule request, PaymentAttempt scope, PaymentTransaction scope, dan active cohort capacity. Schema Prisma/runtime belum mengimplementasikan target ini. D4 juga harus konsisten bahwa transaction BALANCE scoped hanya dialokasikan kepada participant yang dituju, sementara FULL/DEPOSIT dan aggregate BALANCE tetap deterministic aggregate allocations.
+
+**Batas pekerjaan**
+- Audit source, frontend, schema, migration, SQL behavior tests, dan kontrak dokumen; tidak ada kode/schema/migration/test runtime yang diubah atau dijalankan.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
+- Berikutnya: koreksi kontradiksi D3/D5 (dan deskripsi alokasi terkait pada D4) sebagai dokumentasi kontrak; lalu buat migration plan additive/backfill/fail-closed berbasis preflight data aktual. Implementasi baru dimulai setelah preflight/DDL plan jelas.
