@@ -83,7 +83,7 @@ CREATE TABLE booking_reschedule_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   request_reference VARCHAR(40) NOT NULL UNIQUE,
-  scope_type VARCHAR(24) NOT NULL CHECK (scope_type IN ('PARTICIPANTS', 'BOOKING')),
+  scope_type VARCHAR(24) NOT NULL CHECK (scope_type = 'PARTICIPANTS'),
   channel VARCHAR(24) NOT NULL CHECK (channel = 'WHATSAPP'),
   request_received_at TIMESTAMPTZ(6) NOT NULL,
   requester_verified_at TIMESTAMPTZ(6) NOT NULL,
@@ -98,7 +98,9 @@ CREATE TABLE booking_reschedule_requests (
   approved_at TIMESTAMPTZ(6),
   created_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT booking_reschedule_request_approval_pair_ck
-    CHECK ((approved_by_user_id IS NULL) = (approved_at IS NULL))
+    CHECK ((approved_by_user_id IS NULL AND approval_reason IS NULL AND approved_at IS NULL)
+      OR (approved_by_user_id IS NOT NULL AND approval_reason IS NOT NULL
+        AND length(btrim(approval_reason)) >= 8 AND approved_at IS NOT NULL))
 );
 
 CREATE INDEX booking_reschedule_requests_booking_created_idx
@@ -172,6 +174,9 @@ CREATE TABLE booking_reschedule_request_participants (
     FOREIGN KEY (source_assignment_id, booking_participant_id, booking_id)
     REFERENCES booking_participant_departure_assignments(id, booking_participant_id, booking_id)
     ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT booking_reschedule_request_participants_execution_ck
+    CHECK ((status = 'EXECUTED' AND target_assignment_id IS NOT NULL AND executed_at IS NOT NULL)
+      OR (status <> 'EXECUTED' AND target_assignment_id IS NULL AND executed_at IS NULL)),
   CONSTRAINT booking_reschedule_request_participants_target_assignment_fk
     FOREIGN KEY (target_assignment_id, booking_participant_id, booking_id)
     REFERENCES booking_participant_departure_assignments(id, booking_participant_id, booking_id)
