@@ -7,7 +7,7 @@ describe('Booking public access grant compatibility', () => {
   const accessService = Object.create(PublicAccessGrantService.prototype) as PublicAccessGrantService;
 
   beforeEach(() => {
-    process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = 'booking-access-test-key-at-least-32-bytes';
+    process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = Buffer.alloc(32, 7).toString('base64');
   });
 
   afterEach(() => {
