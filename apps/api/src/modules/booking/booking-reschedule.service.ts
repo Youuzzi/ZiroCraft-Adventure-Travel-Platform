@@ -38,7 +38,7 @@ type PaymentStateRow = { booking_participant_id: string | null; status: string; 
 const DAY_MS = 86_400_000;
 const CREATE_SCOPE = 'admin.booking.reschedule.create';
 const EXECUTE_SCOPE = 'admin.booking.reschedule.execute';
-const UNRESOLVED_ATTEMPTS = new Set(['CREATING', 'PENDING', 'UNKNOWN', 'EXCEPTION', 'LATE_SUCCESS']);
+const UNRESOLVED_ATTEMPTS = new Set(['CREATING', 'PENDING', 'UNKNOWN']);
 
 @Injectable()
 export class BookingRescheduleService {
@@ -123,7 +123,7 @@ export class BookingRescheduleService {
       const replay = await this.lockIdempotency(tx, CREATE_SCOPE, key, requestHash);
       if (replay) return replay;
 
-      const bookingPreview = await this.loadBooking(tx, bookingId, false);
+      await this.loadBooking(tx, bookingId, false);
       const participantPreview = await this.loadSelectedParticipants(tx, bookingId, body.participantReferences, false);
       const targetIds = [...new Set([...participantPreview.map(p => p.source_departure_id), body.targetDepartureId])].sort();
       await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', targetIds);
@@ -133,7 +133,7 @@ export class BookingRescheduleService {
         throw new UnprocessableEntityException({ code: 'RESCHEDULE_PARTICIPANT_SELECTION_INVALID' });
       }
       if (receivedAt < booking.created_at) throw new BadRequestException({ code: 'RESCHEDULE_REQUEST_RECEIVED_AT_INVALID' });
-      const target = await this.loadTarget(tx, body.targetDepartureId);
+      const target = await this.loadTarget(tx, body.targetDepartureId, booking.meeting_point_id);
       const obligation = await this.lockObligation(tx, bookingId);
       const shares = await this.payments.getRemainingActiveParticipantShares(tx as never, bookingId);
       const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
@@ -141,7 +141,8 @@ export class BookingRescheduleService {
       const targetReason = this.targetIneligibility(booking, target);
       const targetNearDeadline = target.starts_at.getTime() - Date.now() <= 3 * DAY_MS;
       const eligibleCount = participants.filter(p => p.participant_status === 'ACTIVE'
-        && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used && p.source_departure_id !== target.id).length;
+        && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used && p.source_departure_id !== target.id
+        && p.source_starts_at.getTime() > Date.now() && !targetReason).length;
       const existingTarget = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM capacity_allocations WHERE booking_id = $1::uuid AND departure_id = $2::uuid AND status = \'ACTIVE\' LIMIT 1',
         bookingId, target.id,
@@ -259,7 +260,7 @@ export class BookingRescheduleService {
       const departureIds = [...new Set([...selectedPreview.map(row => row.departure_id), request.target_departure_id])].sort();
       await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', departureIds);
       const booking = await this.loadBooking(tx, bookingId, true);
-      const lockedRequests = await tx.$queryRawUnsafe<Array<{
+      const rows = await tx.$queryRawUnsafe<Array<{
         id: string; target_departure_id: string; status: string; approved_by_user_id: string | null;
       }>>(
         'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status, approved_by_user_id::text AS approved_by_user_id ' +
@@ -289,6 +290,17 @@ export class BookingRescheduleService {
         'ORDER BY participant.id FOR UPDATE OF item, participant, source',
         request.id,
       );
+      const lockedRequests = await tx.$queryRawUnsafe<Array<{
+        id: string; target_departure_id: string; status: string; approved_by_user_id: string | null;
+      }>>(
+        'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status, approved_by_user_id::text AS approved_by_user_id ' +
+          'FROM booking_reschedule_requests WHERE id = $1::uuid FOR UPDATE',
+        request.id,
+      );
+      const lockedRequest = lockedRequests[0];
+      if (!lockedRequest) throw new NotFoundException({ code: 'RESCHEDULE_REQUEST_NOT_FOUND' });
+      const target = await this.loadTarget(tx, lockedRequest.target_departure_id, booking.meeting_point_id);
+      const obligation = await this.lockObligation(tx, bookingId);
       const shares = await this.payments.getRemainingActiveParticipantShares(tx as never, bookingId);
       const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
       const paymentStates = await this.loadPaymentStates(tx, obligation.payment_obligation_id, rows.map(row => row.participant_id));
@@ -421,7 +433,7 @@ export class BookingRescheduleService {
         'booking.price_package_id::text AS price_package_id, booking.meeting_point_id::text AS meeting_point_id, ' +
         'booking.currency, booking.created_at, obligation.payment_plan, obligation.id::text AS payment_obligation_id ' +
       'FROM bookings booking JOIN payment_obligations obligation ON obligation.booking_id = booking.id ' +
-      'WHERE booking.id = $1::uuid ' + (lock ? 'FOR UPDATE OF booking, obligation' : 'LIMIT 1'),
+      'WHERE booking.id = $1::uuid ' + (lock ? 'FOR UPDATE OF booking' : 'LIMIT 1'),
       bookingId,
     );
     if (!rows[0]) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
@@ -446,7 +458,7 @@ export class BookingRescheduleService {
     );
   }
 
-  private async loadTarget(tx: Tx, departureId: string): Promise<DepartureRow> {
+  private async loadTarget(tx: Tx, departureId: string, meetingPointId: string): Promise<DepartureRow> {
     const rows = await tx.$queryRawUnsafe<DepartureRow[]>(
       'SELECT departure.id::text AS id, departure.travel_product_id::text AS travel_product_id, ' +
         'departure.price_package_id::text AS price_package_id, departure.starts_at, departure.status, ' +
@@ -456,11 +468,8 @@ export class BookingRescheduleService {
           'AND meeting.meeting_point_id = $2::uuid AND meeting.travel_product_id = departure.travel_product_id ' +
           'AND meeting.price_package_id = departure.price_package_id) AS meeting_point_compatible ' +
       'FROM departures departure JOIN travel_products product ON product.id = departure.travel_product_id ' +
-      'JOIN bookings booking ON booking.id = $3::uuid ' +
       'WHERE departure.id = $1::uuid LIMIT 1',
-      departureId, (await this.prisma.$queryRawUnsafe<Array<{ meeting_point_id: string }>>(
-        'SELECT meeting_point_id::text AS meeting_point_id FROM bookings WHERE id = $1::uuid', '00000000-0000-4000-8000-000000000000',
-      ))[0]?.meeting_point_id ?? '00000000-0000-4000-8000-000000000000', '00000000-0000-4000-8000-000000000000',
+      departureId, meetingPointId,
     );
     if (!rows[0]) throw new NotFoundException({ code: 'TARGET_DEPARTURE_NOT_FOUND' });
     return rows[0];
