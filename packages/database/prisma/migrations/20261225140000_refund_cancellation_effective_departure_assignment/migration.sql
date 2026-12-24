@@ -9,8 +9,10 @@ DECLARE
   accepted_policy_id UUID;
   accepted_policy_version INTEGER;
   participant_paid_share NUMERIC(14,2);
+  effective_assignment_count INTEGER;
 BEGIN
-  SELECT d.starts_at INTO actual_departure_at
+  SELECT COUNT(*)::integer, MIN(d.starts_at)
+    INTO effective_assignment_count, actual_departure_at
   FROM booking_participant_departure_assignments assignment
   JOIN departures d ON d.id = assignment.departure_id
   WHERE assignment.booking_id = NEW.booking_id
@@ -19,7 +21,7 @@ BEGIN
     AND assignment.assigned_at <= NEW.cancellation_effective_at
     AND (assignment.released_at IS NULL OR assignment.released_at > NEW.cancellation_effective_at);
 
-  IF actual_departure_at IS NULL OR actual_departure_at <> NEW.departure_at THEN
+  IF effective_assignment_count <> 1 OR actual_departure_at IS NULL OR actual_departure_at <> NEW.departure_at THEN
     RAISE EXCEPTION USING ERRCODE = '23514',
       MESSAGE = 'Refund policy snapshot Departure must match participant assignment effective at cancellation receipt time';
   END IF;
