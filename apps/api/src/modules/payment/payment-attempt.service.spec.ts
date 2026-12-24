@@ -103,6 +103,84 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     expect(queries.some(query => query.sql.includes('INSERT INTO payment_transactions'))).toBe(false);
   });
 
+  it('routes a participant-scoped BALANCE settlement to PaymentException after that participant is cancelled', async () => {
+    const attemptId = '00000000-0000-4000-8000-000000000021';
+    const obligationId = '00000000-0000-4000-8000-000000000022';
+    const bookingId = '00000000-0000-4000-8000-000000000023';
+    const departureId = '00000000-0000-4000-8000-000000000024';
+    const participantId = '00000000-0000-4000-8000-000000000025';
+    const queries: Array<{ sql: string; args: unknown[] }> = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        queries.push({ sql, args });
+        if (sql.includes('WHERE attempt.provider_order_reference = $1 LIMIT 1')) {
+          return [{
+            id: attemptId, payment_obligation_id: obligationId, booking_id: bookingId,
+            booking_participant_id: participantId, departure_id: departureId,
+            balance_due_at: new Date('2026-12-24T12:00:00+07:00'),
+          }];
+        }
+        if (sql.includes('FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE')) return [];
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: bookingId, status: 'CONFIRMED', departure_id: departureId }];
+        }
+        if (sql.includes('FROM booking_participants WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE')) {
+          return [{ status: 'CANCELLED' }];
+        }
+        if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: obligationId, amount_due: '1000000.00', status: 'PARTIALLY_PAID', balance_due_at: new Date('2026-12-24T12:00:00+07:00') }];
+        }
+        if (sql.includes('FROM payment_attempts WHERE id = $1::uuid FOR UPDATE')) {
+          return [{
+            id: attemptId, booking_id: bookingId, booking_participant_id: participantId,
+            payment_stage: 'BALANCE', amount: '500000.00', currency: 'IDR',
+            status: 'PENDING', provider_transaction_reference: null,
+            provider_display_data: null, provider_expires_at: null,
+          }];
+        }
+        return [];
+      }),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const provider = {
+      verifyNotificationSignature: vi.fn().mockReturnValue(true),
+      getTransactionStatus: vi.fn().mockResolvedValue({
+        order_id: 'NUN-BALANCE-CANCELLED-1',
+        transaction_id: 'MIDTRANS-TX-CANCELLED-1',
+        transaction_status: 'settlement',
+        status_code: '200',
+        gross_amount: '500000.00',
+        currency: 'IDR',
+        transaction_time: '2026-12-24 11:58:00',
+        settlement_time: '2026-12-24 11:59:00',
+      }),
+    };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      provider as unknown as MidtransService,
+      {} as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      audit as unknown as AuditService,
+      {} as OutboxService,
+      {} as CapacityAllocationService,
+    );
+
+    const result = await paymentService.handleNotification({ order_id: 'NUN-BALANCE-CANCELLED-1' } as never, 'request-cancelled-balance');
+
+    expect(result).toMatchObject({ outcome: 'PAYMENT_EXCEPTION_OPENED', status: 'EXCEPTION' });
+    const exceptionInsert = queries.find(query => query.sql.includes('INSERT INTO payment_exceptions'));
+    expect(exceptionInsert?.args[10]).toBe('PAYMENT_FOR_NON_ACTIVE_PARTICIPANT');
+    expect(queries.some(query => query.sql.includes('INSERT INTO payment_transactions'))).toBe(false);
+    expect(queries.some(query => query.sql.includes('UPDATE bookings SET status = \'CONFIRMED\''))).toBe(false);
+    const participantLockIndex = queries.findIndex(query => query.sql.includes('FROM booking_participants WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE'));
+    const obligationLockIndex = queries.findIndex(query => query.sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE'));
+    expect(participantLockIndex).toBeGreaterThan(-1);
+    expect(obligationLockIndex).toBeGreaterThan(participantLockIndex);
+  });
+
   it('closes a BALANCE attempt locally only when H-3 passed and no provider transaction exists', async () => {
     const attemptId = '00000000-0000-4000-8000-000000000011';
     const obligationId = '00000000-0000-4000-8000-000000000012';
