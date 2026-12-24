@@ -31,7 +31,12 @@ export class PaymentAttemptAdminController {
     @Query('offset') offset: string | undefined,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.attempts.listAttempts({ q, status, limit, offset });
+    const data = await this.attempts.listAttempts({
+      ...(q !== undefined ? { q } : {}),
+      ...(status !== undefined ? { status } : {}),
+      ...(limit !== undefined ? { limit } : {}),
+      ...(offset !== undefined ? { offset } : {}),
+    });
     return { ...data, meta: { ...data.meta, requestId: request.requestId } };
   }
 
