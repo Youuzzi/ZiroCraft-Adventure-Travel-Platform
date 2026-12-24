@@ -52,11 +52,7 @@ export class BookingRescheduleService {
 
   async getEligibility(bookingId: string) {
     if (!this.isUuid(bookingId)) throw new BadRequestException({ code: 'BOOKING_ID_INVALID' });
-    const bookings = await this.prisma.$queryRawUnsafe<Array<{ id: string; status: string }>>(
-      'SELECT id::text AS id, status FROM bookings WHERE id = $1::uuid LIMIT 1',
-      bookingId,
-    );
-    if (!bookings[0]) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+    const booking = await this.loadBooking(this.prisma as unknown as Tx, bookingId, false);
     const shares = await this.payments.getRemainingActiveParticipantShares(this.prisma, bookingId);
     const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
     const rows = await this.prisma.$queryRawUnsafe<Array<{
@@ -76,15 +72,42 @@ export class BookingRescheduleService {
       bookingId,
     );
     const now = Date.now();
+    const targetDepartures = await this.prisma.$queryRawUnsafe<Array<{
+      id: string; departure_reference: string; starts_at: Date; capacity_unit: string;
+      capacity_total: number; capacity_allocated: number; existing_booking_allocation: boolean;
+    }>>(
+      'SELECT departure.id::text AS id, departure.departure_reference, departure.starts_at, departure.capacity_unit, ' +
+        'departure.capacity_total, departure.capacity_allocated, ' +
+        'EXISTS (SELECT 1 FROM capacity_allocations allocation WHERE allocation.booking_id = $1::uuid ' +
+          'AND allocation.departure_id = departure.id AND allocation.status = \'ACTIVE\') AS existing_booking_allocation ' +
+      'FROM departures departure JOIN travel_products product ON product.id = departure.travel_product_id ' +
+      'WHERE departure.travel_product_id = $2::uuid AND departure.price_package_id IS NOT DISTINCT FROM $3::uuid ' +
+        'AND departure.status = \'PUBLISHED\' AND product.status = \'PUBLISHED\' AND product.availability_status = \'ON\' ' +
+        'AND departure.booking_opens_at <= clock_timestamp() AND departure.booking_closes_at > clock_timestamp() ' +
+        'AND departure.starts_at > clock_timestamp() ' +
+        'AND EXISTS (SELECT 1 FROM departure_meeting_points meeting WHERE meeting.departure_id = departure.id ' +
+          'AND meeting.meeting_point_id = $4::uuid AND meeting.travel_product_id = departure.travel_product_id ' +
+          'AND meeting.price_package_id = departure.price_package_id) ' +
+      'ORDER BY departure.starts_at, departure.id',
+      bookingId, booking.travel_product_id, booking.price_package_id, booking.meeting_point_id,
+    );
     return {
-      bookingStatus: bookings[0].status,
+      bookingStatus: booking.status,
+      targetDepartures: targetDepartures.map(departure => ({
+        departureId: departure.id,
+        departureReference: departure.departure_reference,
+        startsAt: departure.starts_at.toISOString(),
+        capacityUnit: departure.capacity_unit,
+        remainingCapacityUnits: departure.capacity_total - departure.capacity_allocated,
+        existingBookingCohort: departure.existing_booking_allocation,
+      })),
       participants: rows.map(row => {
         const remainingMinor = remaining.get(row.id) ?? 0n;
         const requestWindow = !row.starts_at || row.starts_at.getTime() <= now
           ? 'REJECTED'
           : now <= row.starts_at.getTime() - 7 * DAY_MS ? 'NORMAL' : 'ADMIN_EXCEPTION';
         const reasons: string[] = [];
-        if (bookings[0].status !== 'CONFIRMED') reasons.push('BOOKING_NOT_CONFIRMED');
+        if (booking.status !== 'CONFIRMED') reasons.push('BOOKING_NOT_CONFIRMED');
         if (row.participant_status !== 'ACTIVE') reasons.push('PARTICIPANT_NOT_ACTIVE');
         if (!row.departure_id) reasons.push('ACTIVE_ASSIGNMENT_MISSING');
         if (row.reschedule_used) reasons.push('RESCHEDULE_ALREADY_USED');
