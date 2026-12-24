@@ -120,11 +120,13 @@ export class RefundCreationService {
       // subsequent locked read must match this value; otherwise retry after reschedule.
       const departurePreflight = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
         'SELECT assignment.departure_id::text AS departure_id FROM booking_participants participant ' +
+          'JOIN booking_cancellation_requests cancellation ON cancellation.booking_id = participant.booking_id ' +
           'JOIN booking_participant_departure_assignments assignment ' +
           'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
           'WHERE participant.booking_id = $1::uuid AND participant.participant_reference = $2 ' +
-          'AND assignment.status = \'ACTIVE\'',
-        bookingId, participantReference,
+          'AND cancellation.id = $3::uuid AND assignment.assigned_at <= cancellation.requested_at ' +
+          'AND (assignment.released_at IS NULL OR assignment.released_at > cancellation.requested_at)',
+        bookingId, participantReference, body.bookingCancellationRequestId,
       );
       if (!departurePreflight[0]) throw new NotFoundException({ code: 'REFUND_PARTICIPANT_OR_ACTIVE_DEPARTURE_NOT_FOUND' });
       const lockedDeparture = await tx.$queryRawUnsafe<Array<{ id: string }>>(
@@ -171,14 +173,16 @@ export class RefundCreationService {
         'SELECT assignment.departure_id::text AS departure_id, departure.starts_at ' +
           'FROM booking_participant_departure_assignments assignment ' +
           'JOIN departures departure ON departure.id = assignment.departure_id ' +
+          'JOIN booking_cancellation_requests cancellation ON cancellation.id = $3::uuid AND cancellation.booking_id = assignment.booking_id ' +
           'WHERE assignment.booking_id = $1::uuid AND assignment.booking_participant_id = $2::uuid ' +
-          'AND assignment.status = \'ACTIVE\' FOR UPDATE OF assignment',
-        bookingId, participant.id,
+          'AND assignment.assigned_at <= cancellation.requested_at ' +
+          'AND (assignment.released_at IS NULL OR assignment.released_at > cancellation.requested_at) FOR UPDATE OF assignment',
+        bookingId, participant.id, cancellation.id,
       );
       const assignment = assignments[0];
-      if (!assignment) throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_ASSIGNMENT_MISSING' });
+      if (!assignment) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AT_CANCELLATION_TIME_MISSING' });
       if (assignment.departure_id !== departurePreflight[0].departure_id) {
-        throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_CHANGED_RETRY' });
+        throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_CHANGED_RETRY' });
       }
 
       const policySnapshots = await tx.$queryRawUnsafe<PolicySnapshotRow[]>(
