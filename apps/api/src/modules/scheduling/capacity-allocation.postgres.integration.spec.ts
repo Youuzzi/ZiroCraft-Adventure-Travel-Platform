@@ -13,6 +13,8 @@ const departureRollbackId = randomUUID();
 const bookingRaceOneId = randomUUID();
 const bookingRaceTwoId = randomUUID();
 const bookingReleaseId = randomUUID();
+const releaseParticipantId = randomUUID();
+const releaseAssignmentId = randomUUID();
 const bookingRollbackId = randomUUID();
 
 describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', () => {
@@ -52,6 +54,14 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
         bookingRollbackId, 'BKG-ROLL-' + productId.slice(0, 8), randomUUID(),
         departureRollbackId,
       );
+      await tx.$executeRawUnsafe(
+        'INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, $4, \'ACTIVE\')',
+        releaseParticipantId, 'PAX-CAP-' + productId.slice(0, 8), bookingReleaseId, 'Capacity Release Participant',
+      );
+      await tx.$executeRawUnsafe(
+        'INSERT INTO booking_participant_departure_assignments (id, booking_id, booking_participant_id, departure_id, assignment_sequence, status) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, \'ACTIVE\')',
+        releaseAssignmentId, bookingReleaseId, releaseParticipantId, departureReleaseId,
+      );
     });
   });
 
@@ -62,6 +72,9 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
         'DELETE FROM capacity_allocations WHERE booking_id = ANY($1::uuid[])',
         [bookingRaceOneId, bookingRaceTwoId, bookingReleaseId, bookingRollbackId],
       );
+      await tx.$executeRawUnsafe('DELETE FROM capacity_allocation_participants WHERE booking_id = $1::uuid', bookingReleaseId);
+      await tx.$executeRawUnsafe('DELETE FROM booking_participant_departure_assignments WHERE booking_id = $1::uuid', bookingReleaseId);
+      await tx.$executeRawUnsafe('DELETE FROM booking_participants WHERE booking_id = $1::uuid', bookingReleaseId);
       await tx.$executeRawUnsafe(
         'DELETE FROM bookings WHERE id = ANY($1::uuid[])',
         [bookingRaceOneId, bookingRaceTwoId, bookingReleaseId, bookingRollbackId],
@@ -117,6 +130,10 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
       capacityUnit: 'PARTICIPANT',
     }));
     expect(reserved.capacityUnits).toBe(3);
+    await db.$executeRawUnsafe(
+      'INSERT INTO capacity_allocation_participants (capacity_allocation_id, booking_id, booking_participant_id, assignment_id, status, allocated_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, \'ACTIVE\', clock_timestamp())',
+      reserved.allocationId, bookingReleaseId, releaseParticipantId, releaseAssignmentId,
+    );
 
     await expect(db.$transaction(tx => service.release(tx, {
       departureId: departureReleaseId,
