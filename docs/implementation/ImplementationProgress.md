@@ -1240,3 +1240,26 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - H-3 worker kini membaca semua PaymentException pada PaymentObligation. OPEN/UNDER_REVIEW memblokir forfeiture, kecuali late-receipt BALANCE yang terikat pada attempt LATE_SUCCESS; CLOSED/RETURNED dianggap resolved dan tidak memblokir.
 - Attempt EXCEPTION/LATE_SUCCESS tanpa PaymentException yang cocok tetap fail-closed sebagai inkonsistensi finansial. Ditambahkan test agar EXCEPTION OPEN menunda, sedangkan EXCEPTION CLOSED memungkinkan forfeiture bila remaining share masih unpaid.
+
+
+### 9.280 — Keputusan Owner: refund, DP cutoff H-3, dan pengembalian kapasitas forfeiture (2026-12-24)
+
+**Keputusan bisnis disetujui Owner**
+- Refund pembatalan peserta tetap dihitung terhadap tanggal Departure yang dipilih: H-14 atau lebih awal 100%; H-13 sampai H-7 50%; H-6 sampai H-0 0%. Tanggal booking tidak mengubah rentang refund.
+- DP tepat 50% atau FULL 100% tersedia hanya jika Booking dibuat sebelum tenggat pelunasan H-3. Booking pada H-3 atau lebih dekat ke keberangkatan hanya menerima FULL 100%, selama Departure masih menerima booking.
+- Peserta DP yang belum melunasi sisa kewajibannya sampai H-3 menjadi FORFEITED; paid-share tidak direfund dan unpaid remainder tidak lagi ditagih. Peserta lain dalam Booking agregat tetap diperlakukan berdasarkan paid-share masing-masing.
+- Forfeiture mengembalikan kapasitas secara atomik/idempoten: unit PARTICIPANT dikurangi sejumlah peserta yang FORFEITED; unit GROUP dikembalikan hanya ketika tidak ada peserta ACTIVE tersisa dalam Booking. Alokasi historis tetap terlacak.
+- Ketersediaan kapasitas tidak membuka pendaftaran. Status Departure, availability ON/OFF, dan booking_closes_at tetap mengendalikan penerimaan Booking baru. Pembayaran terlambat setelah forfeiture tetap PaymentException dan tidak mengaktifkan peserta/Booking otomatis.
+
+**Preflight implementasi pada PR #177 head 527cb2ac5676c73c6f5be3ee5d9de9d0befe636e**
+- D2 BusinessRules.md telah diperbarui untuk aturan di atas pada §12.2.5, §12.2.7, dan §12.2.9. Commit: 014f3f472c29042ed8263e62ccd3092058750aee.
+- Backend CreateBookingService sudah menolak payment plan DP ketika balanceDueAt (Departure.starts_at - 3 hari) telah lewat. Frontend checkout saat ini masih selalu menampilkan DP dan FULL; perlu menyajikan opsi berdasarkan kelayakan server dan tetap tunduk pada validasi backend.
+- Midtrans status reconciliation saat ini mengklasifikasikan BALANCE terlambat menggunakan providerReceivedAt (settlement_time fallback transaction_time), sedangkan providerTransactionAt berasal dari transaction_time. Perlu verifikasi kontrak timestamp provider dan gunakan waktu transaksi yang otoritatif untuk membedakan transaksi sebelum tenggat dengan callback/notifikasi yang terlambat.
+- H-3 worker saat ini menandai peserta FORFEITED tetapi secara eksplisit tidak melepas CapacityAllocation. Satu CapacityAllocation per Booking dapat mencakup beberapa peserta; release seluruh alokasi akan salah jika masih ada peserta ACTIVE. Implementasi kapasitas parsial harus mempertahankan ledger historis, idempotensi, unit GROUP/PARTICIPANT, dan konsistensi departures.capacity_allocated.
+- D3/D4/D5/D6/D7/D9/D10 harus disinkronkan sesuai kepemilikan masing-masing setelah kontrak ledger/command dan perubahan frontend/backend ditetapkan. D4/migration tidak boleh diklaim selesai sebelum rancangan fisik partial release disepakati dan diuji.
+
+**Status**
+- Dokumentasi bisnis D2 diperbarui.
+- Preflight kode dan risiko lintas domain ditemukan; implementasi belum selesai.
+- Belum ada test/CI yang dijalankan pada perubahan ini. PR #177 tetap Draft; main tidak diubah.
+- Langkah berikut: tetapkan representasi ledger pelepasan kapasitas parsial yang append-only, implementasikan command Scheduling dan H-3 worker dalam transaksi yang sama, koreksi timestamp pembayaran, sajikan opsi FULL-only pada checkout berdasarkan waktu server, lalu sinkronkan D1/D3/D4/D5/D6/D7/D9/D10 dan tambah unit/PostgreSQL/browser acceptance tests.
