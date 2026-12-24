@@ -5,6 +5,7 @@ import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from './payment-allocation.service.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
 
 type DueAttempt = { id: string };
 type DueBooking = { payment_obligation_id: string; booking_id: string; departure_id: string };
@@ -24,6 +25,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
     private readonly attempts: PaymentAttemptService,
     private readonly allocation: PaymentAllocationService,
     private readonly audit: AuditService,
+    private readonly outbox: OutboxService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -116,6 +118,12 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
   private async forfeitBooking(candidate: DueBooking): Promise<void> {
     const requestId = randomUUID();
     await this.prisma.$transaction(async tx => {
+      const claimed = await tx.$queryRawUnsafe<Array<{ acquired: boolean }>>(
+        'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired',
+        'payment-h3-forfeiture:' + candidate.payment_obligation_id,
+      );
+      if (!claimed[0]?.acquired) return;
+
       const departures = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM departures WHERE id = $1::uuid FOR UPDATE',
         candidate.departure_id,
@@ -160,6 +168,20 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           share.participantId, candidate.booking_id,
         );
         if (!updated[0]) continue;
+        await this.outbox.enqueue(tx, {
+          deduplicationKey: 'booking.participant.forfeited.h3:' + share.participantId,
+          eventType: 'booking.participant.forfeited.v1',
+          eventVersion: 1,
+          aggregateType: 'BOOKING_PARTICIPANT',
+          aggregateId: share.participantId,
+          payload: {
+            bookingId: candidate.booking_id,
+            participantId: share.participantId,
+            unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
+            currency: obligation.currency,
+            reason: 'H3_BALANCE_DEADLINE_UNPAID',
+          },
+        });
         await this.audit.record(tx, {
           actorType: 'SYSTEM_WORKER',
           actorReference: 'payment-h3-forfeiture',
