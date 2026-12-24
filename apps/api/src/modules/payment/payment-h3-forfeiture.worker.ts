@@ -97,7 +97,8 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'booking.departure_id::text AS departure_id ' +
         'FROM payment_obligations obligation ' +
         'JOIN bookings booking ON booking.id = obligation.booking_id ' +
-        'WHERE obligation.payment_plan = \'DEPOSIT_AND_BALANCE\' ' +
+        'JOIN departures departure ON departure.id = booking.departure_id ' +
+        'WHERE departure.status = \'PUBLISHED\' AND obligation.payment_plan = \'DEPOSIT_AND_BALANCE\' ' +
         'AND obligation.balance_due_at IS NOT NULL AND obligation.balance_due_at <= clock_timestamp() ' +
         'AND booking.status = \'CONFIRMED\' ' +
         'AND EXISTS (SELECT 1 FROM booking_participants participant ' +
@@ -127,11 +128,11 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (!claimed[0]?.acquired) return;
 
-      const departures = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'SELECT id::text AS id FROM departures WHERE id = $1::uuid FOR UPDATE',
+      const departures = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+        'SELECT id::text AS id, status FROM departures WHERE id = $1::uuid FOR UPDATE',
         candidate.departure_id,
       );
-      if (!departures[0]) return;
+      if (!departures[0] || departures[0].status !== 'PUBLISHED') return;
 
       const bookings = await tx.$queryRawUnsafe<Array<{ id: string; status: string; departure_id: string }>>(
         'SELECT id::text AS id, status, departure_id::text AS departure_id FROM bookings WHERE id = $1::uuid FOR UPDATE',

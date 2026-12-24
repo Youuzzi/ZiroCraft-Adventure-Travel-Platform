@@ -13,13 +13,13 @@ const candidate = {
 };
 const participantId = '00000000-0000-4000-8000-000000000005';
 
-function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ id?: string; status: string }>; exceptions?: Array<{ payment_attempt_id: string; exception_code: string }>; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
+function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ id?: string; status: string }>; exceptions?: Array<{ payment_attempt_id: string; exception_code: string }>; departureStatus?: string; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
   const transactionQueries: string[] = [];
   const tx = {
     $queryRawUnsafe: vi.fn(async (sql: string) => {
       transactionQueries.push(sql);
       if (sql.includes('pg_try_advisory_xact_lock')) return [{ acquired: true }];
-      if (sql.includes('FROM departures WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.departure_id }];
+      if (sql.includes('FROM departures WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.departure_id, status: options?.departureStatus ?? 'PUBLISHED' }];
       if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.booking_id, status: 'CONFIRMED', departure_id: candidate.departure_id }];
       if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) {
         return [{ id: candidate.payment_obligation_id, payment_plan: 'DEPOSIT_AND_BALANCE', balance_due_at: new Date('2026-12-20T00:00:00Z'), currency: 'IDR', is_due: true }];
@@ -154,6 +154,15 @@ describe('PaymentH3ForfeitureWorker', () => {
       attemptStatuses: [{ id: '00000000-0000-4000-8000-000000000001', status: 'SETTLED' }],
       exceptions: [{ payment_attempt_id: '00000000-0000-4000-8000-000000000001', exception_code: 'MIDTRANS_REVERSAL_REVIEW' }],
     });
+    await fixture.worker.processBatch();
+
+    expect(fixture.allocation.getRemainingActiveParticipantShares).not.toHaveBeenCalled();
+    expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
+    expect(fixture.audit.record).not.toHaveBeenCalled();
+  });
+
+  it('does not forfeit participants when the Departure is no longer PUBLISHED', async () => {
+    const fixture = workerFixture({ departureStatus: 'CANCELLED' });
     await fixture.worker.processBatch();
 
     expect(fixture.allocation.getRemainingActiveParticipantShares).not.toHaveBeenCalled();

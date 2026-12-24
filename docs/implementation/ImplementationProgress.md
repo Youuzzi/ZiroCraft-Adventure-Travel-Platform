@@ -1177,3 +1177,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Processor kini memeriksa PaymentException BALANCE berstatus OPEN di dalam transaksi. Hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang boleh tetap terbuka ketika peserta diforfeit; reversal, collision, mismatch, atau exception belum terklasifikasi menunda proses.
 - Setelah lock Booking, processor memastikan Departure yang dikunci masih merupakan Departure aktif pada Booking; candidate yang berubah akibat reschedule dilepas untuk diproses ulang pada siklus berikutnya.
 - Ditambahkan regression test untuk open PaymentException non-late yang menunda forfeiture. D9/D10 diselaraskan. Test belum dijalankan.
+
+### 9.268 — Guard lifecycle Departure pada forfeiture H-3
+
+- Kandidat forfeiture kini dibatasi pada Departure berstatus PUBLISHED. Status Departure dibaca ulang setelah row lock; jika berubah menjadi non-published, processor berhenti tanpa mengubah peserta. Booking.departure_id juga harus tetap sama dengan candidate agar reschedule race tidak memproses Departure lama.
+- Ditambahkan regression test untuk Departure CANCELLED yang memastikan tidak ada perubahan peserta, AuditEvent, atau Outbox.
+- Batas rekonsiliasi provider per siklus ditetapkan 10 attempt (maksimum) agar graceful drain 120 detik saat backup/restore tidak dibebani batch serial terlalu besar; Booking batch tetap 25.
