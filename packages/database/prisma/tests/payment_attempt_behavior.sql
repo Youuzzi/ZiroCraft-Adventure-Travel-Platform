@@ -9,11 +9,21 @@ BEGIN
     RAISE EXCEPTION 'PaymentAttempt provider order reference must be unique';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'payment_attempts'::regclass
-      AND conname = 'payment_attempt_stage_sequence_uq'
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'payment_attempts'
+      AND indexname = 'payment_attempts_aggregate_stage_sequence_uq'
+      AND indexdef ILIKE '%UNIQUE%'
+      AND indexdef ILIKE '%payment_obligation_id, payment_stage, attempt_number%'
+      AND indexdef ILIKE '%booking_participant_id IS NULL%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'payment_attempts'
+      AND indexname = 'payment_attempts_participant_stage_sequence_uq'
+      AND indexdef ILIKE '%UNIQUE%'
+      AND indexdef ILIKE '%payment_obligation_id, payment_stage, booking_participant_id, attempt_number%'
+      AND indexdef ILIKE '%booking_participant_id IS NOT NULL%'
   ) THEN
-    RAISE EXCEPTION 'PaymentAttempt sequence must be unique per obligation and stage';
+    RAISE EXCEPTION 'PaymentAttempt aggregate and participant stage sequences must each be unique';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
