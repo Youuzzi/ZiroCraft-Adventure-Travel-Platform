@@ -5,6 +5,7 @@ import { MediaCacheInvalidationWorker } from '../media/media-cache-invalidation.
 import { MediaCleanupWorker } from '../media/media-cleanup.worker.js';
 import { MediaScanWorker } from '../media/media-scan.worker.js';
 import { MediaVariantWorker } from '../media/media-variant.worker.js';
+import { PaymentH3ForfeitureWorker } from '../payment/payment-h3-forfeiture.worker.js';
 
 @Injectable()
 export class RuntimeWorkloadCoordinator {
@@ -17,8 +18,9 @@ export class RuntimeWorkloadCoordinator {
     mediaCleanup: MediaCleanupWorker,
     mediaVariant: MediaVariantWorker,
     mediaCache: MediaCacheInvalidationWorker,
+    paymentH3: PaymentH3ForfeitureWorker,
   ) {
-    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache];
+    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3];
   }
 
   async pauseWorkers(): Promise<void> {
