@@ -181,9 +181,6 @@ CREATE TABLE booking_reschedule_request_participants (
     FOREIGN KEY (target_assignment_id, booking_participant_id, booking_id)
     REFERENCES booking_participant_departure_assignments(id, booking_participant_id, booking_id)
     ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT booking_reschedule_request_participants_execution_ck
-    CHECK ((status = 'EXECUTED' AND target_assignment_id IS NOT NULL AND executed_at IS NOT NULL)
-        OR (status <> 'EXECUTED' AND target_assignment_id IS NULL AND executed_at IS NULL)),
   CONSTRAINT booking_reschedule_request_participants_request_participant_uq
     UNIQUE (request_id, booking_participant_id)
 );
