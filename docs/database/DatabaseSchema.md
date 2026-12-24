@@ -716,7 +716,7 @@ Index `sessions_pending_challenge_expiry_idx` sengaja tidak dibuat: challenge lo
 | `booking_participants` | (`booking_id, status`) |
 | `payment_obligations` | (`status, balance_due_at`) |
 | `payment_submissions` | (`status, submitted_at`) |
-| `payment_transactions` | UNIQUE (`transaction_reference`); UNIQUE (`provider_code`, `provider_reference`) target additive; UNIQUE (`payment_obligation_id`, `payment_stage`); UNIQUE (`payment_attempt_id`) when present; UNIQUE `payment_submission_id` untuk ekstensi manual generik |
+| `payment_transactions` | UNIQUE (`transaction_reference`); UNIQUE (`provider_code`, `provider_reference`) target additive; partial UNIQUE aggregate `(payment_obligation_id, payment_stage)` WHERE `booking_participant_id IS NULL`; partial UNIQUE scoped `(payment_obligation_id, payment_stage, booking_participant_id)` WHERE `booking_participant_id IS NOT NULL`; UNIQUE (`payment_attempt_id`) when present; UNIQUE `payment_submission_id` untuk ekstensi manual generik |
 | `refunds` | (`status, requested_at`) |
 | `booking_cancellation_requests` | (`booking_id, requested_at DESC`), partial index status menunggu review |
 | `refund_payouts` | (`refund_id, paid_at`) |
