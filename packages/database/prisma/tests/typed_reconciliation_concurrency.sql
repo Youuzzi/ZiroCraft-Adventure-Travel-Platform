@@ -2,6 +2,7 @@
 CREATE EXTENSION IF NOT EXISTS dblink;
 
 SELECT gen_random_uuid() AS actor_id,
+       gen_random_uuid() AS booking_id,
        gen_random_uuid() AS obligation_id,
        gen_random_uuid() AS source_id,
        gen_random_uuid() AS record_a,
@@ -11,11 +12,11 @@ SELECT gen_random_uuid() AS actor_id,
 \gset
 
 CREATE TEMP TABLE m3c_concurrency_fixture (
-  actor_id UUID, obligation_id UUID, source_id UUID,
+  actor_id UUID, booking_id UUID, obligation_id UUID, source_id UUID,
   record_a UUID, record_b UUID, idem_a UUID, idem_b UUID
 );
 INSERT INTO m3c_concurrency_fixture VALUES (
-  :'actor_id'::uuid, :'obligation_id'::uuid, :'source_id'::uuid,
+  :'actor_id'::uuid, :'booking_id'::uuid, :'obligation_id'::uuid, :'source_id'::uuid,
   :'record_a'::uuid, :'record_b'::uuid, :'idem_a'::uuid, :'idem_b'::uuid
 );
 
@@ -27,12 +28,18 @@ VALUES (
   'm3c-concurrency-' || :'actor_id' || '@example.invalid',
   'M3C Concurrency Actor', 'fixture-password-hash', 'ACTIVE'
 );
+INSERT INTO payment_obligations(
+  id, booking_id, obligation_code, currency, amount_due, payment_plan, status
+) VALUES (
+  :'obligation_id'::uuid, :'booking_id'::uuid,
+  'M3C-CONCURRENT-' || left(:'obligation_id', 8), 'IDR', 100.00, 'FULL', 'PAID'
+);
 INSERT INTO payment_transactions(
-  id, transaction_reference, payment_obligation_id, payment_stage,
+  id, transaction_reference, payment_obligation_id, booking_id, payment_stage,
   amount, currency, received_at, recorded_by_user_id
 ) VALUES (
   :'source_id'::uuid, 'M3C-CONCURRENT-' || left(:'source_id', 20),
-  :'obligation_id'::uuid, 'FULL', 100.00, 'IDR', NOW(), :'actor_id'::uuid
+  :'obligation_id'::uuid, :'booking_id'::uuid, 'FULL', 100.00, 'IDR', NOW(), :'actor_id'::uuid
 );
 SET session_replication_role = origin;
 
