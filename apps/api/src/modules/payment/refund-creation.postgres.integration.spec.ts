@@ -49,8 +49,8 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) " +
-          "VALUES ($1::uuid, $2, $3::uuid, NULL, '2027-01-25T02:00:00Z', '2027-01-26T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-24T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 0), " +
-          "($4::uuid, $5, $3::uuid, NULL, '2027-01-20T02:00:00Z', '2027-01-21T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-19T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 1)",
+          "VALUES ($1::uuid, $2, $3::uuid, NULL, '2027-01-20T02:00:00Z', '2027-01-21T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-19T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 0), " +
+          "($4::uuid, $5, $3::uuid, NULL, '2027-01-25T02:00:00Z', '2027-01-26T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-24T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 10, 1)",
         ids.departure, reference('REFUND-ORIGINAL-DEP'), ids.product,
         ids.activeDeparture, reference('REFUND-ACTIVE-DEP'),
       );
