@@ -83,10 +83,7 @@ export class PaymentAttemptService {
     if (!IDEMPOTENCY_KEY.test(idempotencyKey)) {
       throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_INVALID' });
     }
-    if (paymentStage === 'BALANCE' && !participantReference) {
-      throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
-    }
-    if (paymentStage !== 'BALANCE' && participantReference !== undefined) {
+     if (paymentStage !== 'BALANCE' && participantReference !== undefined) {
       throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_SCOPE_NOT_ALLOWED' });
     }
     const requestHash = hash(JSON.stringify({ bookingReference, paymentStage, participantReference: participantReference ?? null }));
@@ -132,7 +129,7 @@ export class PaymentAttemptService {
 
       let participantScopeId: string | null = null;
       let participantDepartureId: string | null = null;
-      if (paymentStage === 'BALANCE') {
+      if (paymentStage === 'BALANCE' && participantReference) {
         const scoped = await tx.$queryRawUnsafe<Array<{ participant_id: string; departure_id: string }>>(
           'SELECT participant.id::text AS participant_id, assignment.departure_id::text AS departure_id ' +
             'FROM booking_participants participant ' +
@@ -145,6 +142,15 @@ export class PaymentAttemptService {
         if (!scoped[0]) throw new UnprocessableEntityException({ code: 'PAYMENT_PARTICIPANT_NOT_ELIGIBLE' });
         participantScopeId = scoped[0].participant_id;
         participantDepartureId = scoped[0].departure_id;
+      } else if (paymentStage === 'BALANCE') {
+        const cohorts = await tx.$queryRawUnsafe<Array<{ cohort_count: number }>>(
+          'SELECT count(DISTINCT departure_id)::integer AS cohort_count ' +
+            'FROM booking_participant_departure_assignments WHERE booking_id = $1::uuid AND status = \'ACTIVE\'',
+          reference.id,
+        );
+        if ((cohorts[0]?.cohort_count ?? 0) > 1) {
+          throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
+        }
       }
       const lockDepartureId = participantDepartureId ?? reference.departure_id;
       await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', lockDepartureId);
@@ -166,6 +172,18 @@ export class PaymentAttemptService {
           throw new ConflictException({ code: 'PAYMENT_PARTICIPANT_ASSIGNMENT_CHANGED' });
         }
         participantBalanceDueAt = assignments[0].balance_due_at;
+      } else if (paymentStage === 'BALANCE') {
+        const assignments = await tx.$queryRawUnsafe<Array<{ departure_id: string; balance_due_at: Date | null }>>(
+          'SELECT departure_id::text AS departure_id, balance_due_at FROM booking_participant_departure_assignments ' +
+            'WHERE booking_id = $1::uuid AND status = \'ACTIVE\' ORDER BY booking_participant_id FOR UPDATE',
+          booking.id,
+        );
+        if (new Set(assignments.map(item => item.departure_id)).size > 1) {
+          throw new ConflictException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
+        }
+        participantBalanceDueAt = assignments.reduce<Date | null>((earliest, item) =>
+          !item.balance_due_at ? earliest
+            : !earliest || item.balance_due_at.getTime() < earliest.getTime() ? item.balance_due_at : earliest, null);
       }
 
       const obligations = await tx.$queryRawUnsafe<ObligationRow[]>(
@@ -190,6 +208,8 @@ export class PaymentAttemptService {
         obligation.id,
       );
       const hasPaidStage = (stage: string) => transactions.some(row => row.payment_stage === stage);
+      const hasPaidAggregateBalance = transactions.some(row =>
+        row.payment_stage === 'BALANCE' && row.booking_participant_id === null);
       const hasPaidParticipantBalance = participantScopeId !== null && transactions.some(row =>
         row.payment_stage === 'BALANCE' && (row.booking_participant_id === participantScopeId || row.booking_participant_id === null));
       let amount: string;
@@ -207,7 +227,7 @@ export class PaymentAttemptService {
         amount = obligation.deposit_amount;
       } else {
         if (obligation.payment_plan !== 'DEPOSIT_AND_BALANCE' || booking.status !== 'CONFIRMED'
-          || !hasPaidStage('DEPOSIT') || hasPaidParticipantBalance) {
+          || !hasPaidStage('DEPOSIT') || (participantScopeId ? hasPaidParticipantBalance : hasPaidAggregateBalance)) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_STAGE_NOT_DUE' });
         }
         if (!participantBalanceDueAt) {
@@ -216,10 +236,14 @@ export class PaymentAttemptService {
         if (participantBalanceDueAt.getTime() <= Date.now()) {
           throw new UnprocessableEntityException({ code: 'PAYMENT_BALANCE_DEADLINE_PASSED' });
         }
-        const shares = await this.allocation.getRemainingActiveParticipantShares(tx, booking.id);
-        const participantShare = shares.find(share => share.participantId === participantScopeId);
-        if (!participantShare) throw new UnprocessableEntityException({ code: 'PAYMENT_PARTICIPANT_NOT_ELIGIBLE' });
-        amount = minorUnitsToMoney(participantShare.amountMinor);
+        if (participantScopeId) {
+          const shares = await this.allocation.getRemainingActiveParticipantShares(tx, booking.id);
+          const participantShare = shares.find(share => share.participantId === participantScopeId);
+          if (!participantShare) throw new UnprocessableEntityException({ code: 'PAYMENT_PARTICIPANT_NOT_ELIGIBLE' });
+          amount = minorUnitsToMoney(participantShare.amountMinor);
+        } else {
+          amount = await this.allocation.calculateBalanceAmount(tx, booking.id);
+        }
       }
 
       if (moneyToMinorUnits(amount) <= 0n) {
