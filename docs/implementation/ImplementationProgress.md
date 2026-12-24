@@ -1138,3 +1138,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - `registeredAddressPolicy` masih diizinkan secara inert oleh snapshot registry dan satu regression test agar published snapshot historis tetap dapat dibaca; field tersebut tidak ditulis oleh snapshot baru dan tidak dipakai untuk keputusan publish/checkout. Data Booking/snapshot lama tidak diubah.
 - Referensi SIMAKSI pada D2 yang tampak dalam diff merupakan baris lama yang dihapus; konten D2 saat ini sudah memakai pengaturan alamat operasional per Trip dan menyatakan Core tidak menegakkan peraturan destinasi.
 - Ini merupakan hasil pemindaian patch PR; CI exact-head masih belum berjalan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+### 9.263 — Pemisahan visual Workspace Admin Pembayaran
+
+- Workspace /dashboard/payments kini memisahkan PaymentAttempt menjadi empat kelompok yang tidak dicampur: berhasil (SETTLED), dalam proses/perlu pemeriksaan (CREATING, PENDING, UNKNOWN), tidak berhasil (FAILED, EXPIRED, CANCELLED, DENIED), dan pengecualian (EXCEPTION, LATE_SUCCESS).
+- Setiap kelompok memiliki keterangan dan jumlah yang secara eksplisit dihitung hanya dari halaman/filter aktif; pagination global tetap berlaku sehingga UI tidak mengklaim jumlah per kelompok sebagai total seluruh database.
+- Rekonsiliasi tetap tersedia hanya pada status yang memang dapat diperiksa; tidak ada tombol manual untuk menandai lunas. Projection backend tetap non-PII dan sumber kebenaran status tetap backend/Midtrans.
+- Checkout/biodata tanpa PaymentAttempt tidak termasuk dalam daftar Payments. Pemisahan kelompok tidak mengubah aturan bahwa hanya Booking dengan pembayaran awal DP 50% atau FULL 100% terverifikasi yang masuk workspace Booking operasional.
+- D7 diperbarui sesuai keputusan Owner. Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan; perubahan belum dinyatakan tervalidasi.
+- PR #177 tetap OPEN/DRAFT; main tidak disentuh.
