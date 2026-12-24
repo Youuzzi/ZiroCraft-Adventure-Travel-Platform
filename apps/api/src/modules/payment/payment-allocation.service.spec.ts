@@ -53,7 +53,7 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
     const participantTwo = ids[1];
     const transactionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const bookingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-    const query = vi.fn(async (sql: string) => {
+    const query = vi.fn(async (sql: string, ..._values: unknown[]) => {
       if (sql.includes('FROM booking_participants WHERE')) {
         return [{ id: participantOne, status: 'ACTIVE' }, { id: participantTwo, status: 'ACTIVE' }];
       }
