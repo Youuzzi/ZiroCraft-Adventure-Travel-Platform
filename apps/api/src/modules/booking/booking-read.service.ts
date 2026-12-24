@@ -42,9 +42,19 @@ export class BookingReadService {
       'booking.confirmed_at IS NOT NULL',
       '($1::text IS NULL OR booking.booking_reference ILIKE $1 OR booker.full_name ILIKE $1 OR product.slug ILIKE $1)',
       '($2::uuid IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments filter_assignment ' +
+        'JOIN capacity_allocation_participants filter_membership ON filter_membership.assignment_id = filter_assignment.id AND filter_membership.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocations filter_allocation ON filter_allocation.id = filter_membership.capacity_allocation_id AND filter_allocation.status = \'ACTIVE\' ' +
         'WHERE filter_assignment.booking_id = booking.id AND filter_assignment.departure_id = $2::uuid AND filter_assignment.status = \'ACTIVE\'))',
-      '($3::timestamptz IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments date_assignment JOIN departures date_departure ON date_departure.id = date_assignment.departure_id WHERE date_assignment.booking_id = booking.id AND date_assignment.status = \'ACTIVE\' AND date_departure.starts_at >= $3::timestamptz))',
-      '($4::timestamptz IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments date_assignment JOIN departures date_departure ON date_departure.id = date_assignment.departure_id WHERE date_assignment.booking_id = booking.id AND date_assignment.status = \'ACTIVE\' AND date_departure.starts_at <= $4::timestamptz))',
+      '($3::timestamptz IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments date_assignment ' +
+        'JOIN capacity_allocation_participants date_membership ON date_membership.assignment_id = date_assignment.id AND date_membership.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocations date_allocation ON date_allocation.id = date_membership.capacity_allocation_id AND date_allocation.status = \'ACTIVE\' ' +
+        'JOIN departures date_departure ON date_departure.id = date_assignment.departure_id ' +
+        'WHERE date_assignment.booking_id = booking.id AND date_assignment.status = \'ACTIVE\' AND date_departure.starts_at >= $3::timestamptz))',
+      '($4::timestamptz IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments date_assignment ' +
+        'JOIN capacity_allocation_participants date_membership ON date_membership.assignment_id = date_assignment.id AND date_membership.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocations date_allocation ON date_allocation.id = date_membership.capacity_allocation_id AND date_allocation.status = \'ACTIVE\' ' +
+        'JOIN departures date_departure ON date_departure.id = date_assignment.departure_id ' +
+        'WHERE date_assignment.booking_id = booking.id AND date_assignment.status = \'ACTIVE\' AND date_departure.starts_at <= $4::timestamptz))',
     ].join(' AND ');
     const joins = [
       'FROM bookings booking',
