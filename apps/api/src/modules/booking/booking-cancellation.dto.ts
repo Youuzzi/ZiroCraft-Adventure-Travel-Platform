@@ -13,7 +13,7 @@ export class CreateBookingCancellationRequestDto {
   requestedByType!: 'CUSTOMER';
 
   @IsDateString()
-  @Matches(/(?:Z|[+-]\\d{2}:\\d{2})$/i)
+  @Matches(/(?:Z|[+-]\d{2}:\d{2})$/i)
   requestReceivedAt!: string;
 
   @IsOptional()
