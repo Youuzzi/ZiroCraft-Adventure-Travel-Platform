@@ -605,10 +605,18 @@ export class PaymentAttemptService {
       'WHERE attempt.id = $1::uuid AND attempt.payment_stage = \'BALANCE\' ' +
         "AND attempt.status = ANY($2::varchar[]) AND (attempt.provider_status IS NULL OR attempt.provider_status IN ('MIDTRANS_STATUS_NOT_SELECTED', 'MIDTRANS_STATUS_NOT_FOUND')) " +
         'AND attempt.provider_transaction_reference IS NULL ' +
-        "AND COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment " +
-          "WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) " +
-          "IS NOT NULL AND COALESCE((SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment " +
-          "WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1), obligation.balance_due_at) " +
+        "AND COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN " +
+          "(SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment " +
+            "WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) " +
+          "ELSE (SELECT min(assignment.balance_due_at) FROM booking_participant_departure_assignments assignment " +
+            "WHERE assignment.booking_id = obligation.booking_id AND assignment.status = 'ACTIVE') " +
+          "END, obligation.balance_due_at) " +
+          "IS NOT NULL AND COALESCE(CASE WHEN attempt.booking_participant_id IS NOT NULL THEN " +
+          "(SELECT assignment.balance_due_at FROM booking_participant_departure_assignments assignment " +
+            "WHERE assignment.booking_participant_id = attempt.booking_participant_id ORDER BY assignment.assignment_sequence DESC LIMIT 1) " +
+          "ELSE (SELECT min(assignment.balance_due_at) FROM booking_participant_departure_assignments assignment " +
+            "WHERE assignment.booking_id = obligation.booking_id AND assignment.status = 'ACTIVE') " +
+          "END, obligation.balance_due_at) " +
           "<= clock_timestamp() - INTERVAL '30 seconds' LIMIT 1",
       attemptId, ['CREATING', 'PENDING', 'UNKNOWN'],
     );
