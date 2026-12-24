@@ -64,12 +64,12 @@ describe('refund policy rule selection', () => {
   ] as const;
 
   it.each([
-    [14, '100.0000'],
-    [13, '50.0000'],
-    [7, '50.0000'],
-    [6, '0.0000'],
-    [0, '0.0000'],
-  ])('selects exactly one matching rule at H-%s', (days, percentage) => {
+    { days: 14, percentage: '100.0000' },
+    { days: 13, percentage: '50.0000' },
+    { days: 7, percentage: '50.0000' },
+    { days: 6, percentage: '0.0000' },
+    { days: 0, percentage: '0.0000' },
+  ])('selects exactly one matching rule at H-$days', ({ days, percentage }) => {
     expect(selectRefundPolicyRule(days, rules).refundPercentage).toBe(percentage);
   });
 
