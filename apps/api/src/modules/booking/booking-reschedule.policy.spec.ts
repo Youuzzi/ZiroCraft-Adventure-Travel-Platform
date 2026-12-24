@@ -21,6 +21,7 @@ describe('Booking reschedule cutoff policy', () => {
     const now = new Date('2027-01-10T08:00:00.000Z');
     expect(isRescheduleTargetAtOrWithinH3(new Date(now.getTime() + 3 * 86_400_000), now)).toBe(true);
     expect(isRescheduleTargetAtOrWithinH3(new Date(now.getTime() + 3 * 86_400_000 - 1), now)).toBe(true);
+    expect(isRescheduleTargetAtOrWithinH3(new Date(now.getTime() + 3 * 86_400_000 + 1), now)).toBe(false);
   });
 
   it('does not require full settlement when target Departure is farther than H-3', () => {
