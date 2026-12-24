@@ -52,6 +52,9 @@ export class BookingCancellationController {
     @Query('scopeType') scopeType?: string,
     @Query('participantReference') participantReference?: string,
   ) {
-    return this.cancellations.listRequests(bookingId, { scopeType, participantReference });
+    return this.cancellations.listRequests(bookingId, {
+      ...(scopeType !== undefined ? { scopeType } : {}),
+      ...(participantReference !== undefined ? { participantReference } : {}),
+    });
   }
 }
