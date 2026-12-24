@@ -207,17 +207,22 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
 
       const attempts = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
         'SELECT id::text AS id, status FROM payment_attempts WHERE payment_obligation_id = $1::uuid ' +
-          'AND payment_stage = \'BALANCE\' ORDER BY attempt_number FOR UPDATE',
-        obligation.id,
+          'AND payment_stage = \'BALANCE\' AND (booking_participant_id IS NULL OR booking_participant_id = $2::uuid) ' +
+          'ORDER BY attempt_number FOR UPDATE',
+        obligation.id, candidate.participant_id,
       );
       if (attempts.some(attempt => (UNRESOLVED_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status))) return;
 
       const exceptions = await tx.$queryRawUnsafe<Array<{
         payment_attempt_id: string | null; payment_stage: string; exception_code: string; status: string;
       }>>(
-        'SELECT payment_attempt_id::text AS payment_attempt_id, payment_stage, exception_code, status ' +
-          'FROM payment_exceptions WHERE payment_obligation_id = $1::uuid FOR UPDATE',
-        obligation.id,
+        'SELECT exception.payment_attempt_id::text AS payment_attempt_id, exception.payment_stage, exception.exception_code, exception.status ' +
+          'FROM payment_exceptions exception ' +
+          'LEFT JOIN payment_attempts attempt ON attempt.id = exception.payment_attempt_id ' +
+          'WHERE exception.payment_obligation_id = $1::uuid ' +
+            'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = $2::uuid) ' +
+          'FOR UPDATE OF exception',
+        obligation.id, candidate.participant_id,
       );
       const exceptionalAttempts = attempts.filter(attempt => attempt.status === 'EXCEPTION' || attempt.status === 'LATE_SUCCESS');
       if (exceptionalAttempts.some(attempt => !exceptions.some(exception => exception.payment_attempt_id === attempt.id))) return;
