@@ -235,51 +235,48 @@ export class BookingRescheduleService {
     actorUserId: string,
     context: AuditRequestContext,
   ) {
-    if (!this.isUuid(bookingId) || !requestReference.trim()) throw new BadRequestException({ code: 'RESCHEDULE_REQUEST_REFERENCE_INVALID' });
+    if (!this.isUuid(bookingId) || !requestReference.trim()) {
+      throw new BadRequestException({ code: 'RESCHEDULE_REQUEST_REFERENCE_INVALID' });
+    }
     const key = this.validateIdempotencyKey(idempotencyKey);
     const requestHash = this.hash({ bookingId, requestReference });
     return this.prisma.$transaction(async tx => {
       const replay = await this.lockIdempotency(tx, EXECUTE_SCOPE, key, requestHash);
       if (replay) return replay;
-      const requestPreview = await tx.$queryRawUnsafe<Array<{ id: string; target_departure_id: string; status: string }>>(
+      const previews = await tx.$queryRawUnsafe<Array<{ id: string; target_departure_id: string; status: string }>>(
         'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status ' +
           'FROM booking_reschedule_requests WHERE booking_id = $1::uuid AND request_reference = $2 LIMIT 1',
         bookingId, requestReference,
       );
-      const request = requestPreview[0];
+      const request = previews[0];
       if (!request) throw new NotFoundException({ code: 'RESCHEDULE_REQUEST_NOT_FOUND' });
-      if (request.status === 'EXECUTED' || request.status === 'REJECTED' || request.status === 'CANCELLED') {
+      if (['EXECUTED', 'REJECTED', 'CANCELLED'].includes(request.status)) {
         throw new ConflictException({ code: 'RESCHEDULE_REQUEST_NOT_EXECUTABLE' });
       }
-      const selectedPreview = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
-        'SELECT source.departure_id::text AS departure_id FROM booking_reschedule_request_participants item ' +
+
+      const sourcePreviews = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
+        'SELECT source.departure_id::text AS departure_id ' +
+          'FROM booking_reschedule_request_participants item ' +
           'JOIN booking_participant_departure_assignments source ON source.id = item.source_assignment_id ' +
           'WHERE item.request_id = $1::uuid AND item.status <> \'EXECUTED\'',
         request.id,
       );
-      const departureIds = [...new Set([...selectedPreview.map(row => row.departure_id), request.target_departure_id])].sort();
-      await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', departureIds);
+      const departureIds = [...new Set([...sourcePreviews.map(row => row.departure_id), request.target_departure_id])].sort();
+      await tx.$queryRawUnsafe(
+        'SELECT id FROM departures WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+        departureIds,
+      );
       const booking = await this.loadBooking(tx, bookingId, true);
       const rows = await tx.$queryRawUnsafe<Array<{
-        id: string; target_departure_id: string; status: string; approved_by_user_id: string | null;
+        request_participant_id: string; participant_id: string; participant_reference: string;
+        participant_status: string; source_assignment_id: string; source_departure_id: string;
+        source_starts_at: Date; source_assignment_status: string; reschedule_used: boolean;
+        request_window: string;
       }>>(
-        'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status, approved_by_user_id::text AS approved_by_user_id ' +
-          'FROM booking_reschedule_requests WHERE id = $1::uuid FOR UPDATE',
-        request.id,
-      );
-      const lockedRequest = lockedRequests[0];
-      if (!lockedRequest) throw new NotFoundException({ code: 'RESCHEDULE_REQUEST_NOT_FOUND' });
-      const target = await this.loadTarget(tx, lockedRequest.target_departure_id);
-      const obligation = await this.lockObligation(tx, bookingId);
-      const rows = await tx.$queryRawUnsafe<Array<{
-        request_participant_id: string; participant_id: string; participant_reference: string; participant_status: string;
-        source_assignment_id: string; source_departure_id: string; source_starts_at: Date;
-        source_assignment_status: string; reschedule_used: boolean; request_window: string;
-      }>>(
-        'SELECT item.id::text AS request_participant_id, participant.id::text AS participant_id, participant.participant_reference, ' +
-          'participant.status AS participant_status, item.source_assignment_id::text AS source_assignment_id, ' +
-          'source.departure_id::text AS source_departure_id, source_departure.starts_at AS source_starts_at, ' +
-          'source.status AS source_assignment_status, item.request_window, ' +
+        'SELECT item.id::text AS request_participant_id, participant.id::text AS participant_id, ' +
+          'participant.participant_reference, participant.status AS participant_status, ' +
+          'item.source_assignment_id::text AS source_assignment_id, source.departure_id::text AS source_departure_id, ' +
+          'source_departure.starts_at AS source_starts_at, source.status AS source_assignment_status, item.request_window, ' +
           'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
             'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
         'FROM booking_reschedule_request_participants item ' +
@@ -287,14 +284,15 @@ export class BookingRescheduleService {
         'JOIN booking_participant_departure_assignments source ON source.id = item.source_assignment_id ' +
         'JOIN departures source_departure ON source_departure.id = source.departure_id ' +
         'WHERE item.request_id = $1::uuid AND item.status <> \'EXECUTED\' ' +
-        'ORDER BY participant.id FOR UPDATE OF item, participant, source',
+        'ORDER BY source.departure_id, participant.id FOR UPDATE OF item, participant, source',
         request.id,
       );
       const lockedRequests = await tx.$queryRawUnsafe<Array<{
         id: string; target_departure_id: string; status: string; approved_by_user_id: string | null;
       }>>(
-        'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status, approved_by_user_id::text AS approved_by_user_id ' +
-          'FROM booking_reschedule_requests WHERE id = $1::uuid FOR UPDATE',
+        'SELECT id::text AS id, target_departure_id::text AS target_departure_id, status, ' +
+          'approved_by_user_id::text AS approved_by_user_id ' +
+        'FROM booking_reschedule_requests WHERE id = $1::uuid FOR UPDATE',
         request.id,
       );
       const lockedRequest = lockedRequests[0];
@@ -333,10 +331,34 @@ export class BookingRescheduleService {
           results.push({ participantReference: row.participant_reference, status, reason: blockedReason });
           continue;
         }
-        const assignmentId = randomUUID();
-        const balanceDueAt = booking.payment_plan === 'DEPOSIT_AND_BALANCE'
-          ? new Date(target.starts_at.getTime() - 3 * DAY_MS) : null;
-        executable.push({ row, remainingMinor, assignmentId, balanceDueAt });
+        executable.push({
+          row,
+          remainingMinor,
+          assignmentId: randomUUID(),
+          balanceDueAt: booking.payment_plan === 'DEPOSIT_AND_BALANCE'
+            ? new Date(target.starts_at.getTime() - 3 * DAY_MS) : null,
+        });
+      }
+
+      if (executable.length > 0) {
+        const existingTarget = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT id::text AS id FROM capacity_allocations WHERE booking_id = $1::uuid ' +
+            'AND departure_id = $2::uuid AND status = \'ACTIVE\' LIMIT 1',
+          bookingId, target.id,
+        );
+        const requiredUnits = target.capacity_unit === 'PARTICIPANT'
+          ? executable.length : existingTarget.length > 0 ? 0 : 1;
+        if (target.capacity_total - target.capacity_allocated < requiredUnits) {
+          for (const item of executable) {
+            await tx.$executeRawUnsafe(
+              'UPDATE booking_reschedule_request_participants SET status = \'BLOCKED\', blocked_reason = \'TARGET_CAPACITY_UNAVAILABLE\' ' +
+                'WHERE id = $1::uuid AND status <> \'EXECUTED\'',
+              item.row.request_participant_id,
+            );
+            results.push({ participantReference: item.row.participant_reference, status: 'BLOCKED', reason: 'TARGET_CAPACITY_UNAVAILABLE' });
+          }
+          executable.length = 0;
+        }
       }
 
       if (executable.length > 0) {
@@ -388,7 +410,7 @@ export class BookingRescheduleService {
             metadata: {
               bookingId, participantReference: item.row.participant_reference,
               sourceDepartureId: item.row.source_departure_id, targetDepartureId: target.id,
-              assignmentId: item.assignmentId, requestId: request.id,
+              assignmentId: item.assignmentId, rescheduleRequestId: request.id,
             },
           });
           results.push({ participantReference: item.row.participant_reference, status: 'EXECUTED', targetDepartureId: target.id });
