@@ -116,6 +116,23 @@ export class RefundCreationService {
       const replay = await this.lockIdempotency(tx, key, requestHash);
       if (replay) return replay;
 
+      // Resolve the participant's current Departure before taking locks. The
+      // subsequent locked read must match this value; otherwise retry after reschedule.
+      const departurePreflight = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
+        'SELECT assignment.departure_id::text AS departure_id FROM booking_participants participant ' +
+          'JOIN booking_participant_departure_assignments assignment ' +
+          'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+          'WHERE participant.booking_id = $1::uuid AND participant.participant_reference = $2 ' +
+          'AND assignment.status = \'ACTIVE\'',
+        bookingId, participantReference,
+      );
+      if (!departurePreflight[0]) throw new NotFoundException({ code: 'REFUND_PARTICIPANT_OR_ACTIVE_DEPARTURE_NOT_FOUND' });
+      const lockedDeparture = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT id::text AS id FROM departures WHERE id = $1::uuid FOR UPDATE',
+        departurePreflight[0].departure_id,
+      );
+      if (!lockedDeparture[0]) throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_NOT_FOUND' });
+
       const bookings = await tx.$queryRawUnsafe<BookingRow[]>(
         'SELECT id::text AS id, booking_reference, status, currency FROM bookings WHERE id = $1::uuid FOR UPDATE',
         bookingId,
@@ -150,19 +167,6 @@ export class RefundCreationService {
         throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_ELIGIBLE' });
       }
 
-      const requestRefunds = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'SELECT id::text AS id FROM refunds WHERE booking_participant_id = $1::uuid ' +
-          'AND booking_cancellation_request_id = $2::uuid LIMIT 1',
-        participant.id, cancellation.id,
-      );
-      if (requestRefunds.length > 0) throw new ConflictException({ code: 'REFUND_ALREADY_CREATED_FOR_CANCELLATION' });
-      const existingRefunds = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'SELECT id::text AS id FROM refunds WHERE booking_participant_id = $1::uuid ' +
-          'AND status = ANY($2::varchar[]) LIMIT 1',
-        participant.id, ACTIVE_REFUND_STATUSES,
-      );
-      if (existingRefunds.length > 0) throw new ConflictException({ code: 'REFUND_ALREADY_RESERVED_FOR_PARTICIPANT' });
-
       const assignments = await tx.$queryRawUnsafe<AssignmentRow[]>(
         'SELECT assignment.departure_id::text AS departure_id, departure.starts_at ' +
           'FROM booking_participant_departure_assignments assignment ' +
@@ -173,6 +177,9 @@ export class RefundCreationService {
       );
       const assignment = assignments[0];
       if (!assignment) throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_ASSIGNMENT_MISSING' });
+      if (assignment.departure_id !== departurePreflight[0].departure_id) {
+        throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_CHANGED_RETRY' });
+      }
 
       const policySnapshots = await tx.$queryRawUnsafe<PolicySnapshotRow[]>(
         'SELECT refund_policy_id::text AS refund_policy_id, policy_version_snapshot, rules_snapshot ' +
@@ -194,7 +201,9 @@ export class RefundCreationService {
       const obligation = obligations[0];
       if (!obligation) throw new ConflictException({ code: 'PAYMENT_OBLIGATION_NOT_FOUND' });
 
-      // Lock all eligible source transactions in UUID order, then read FIFO order separately.
+      // Financial lock order: PaymentObligation → PaymentTransaction UUID →
+      // allocation UUID → Refund UUID → source-row UUID → adjustment UUID.
+      // Booking/Departure are already locked before entering this sequence.
       await tx.$queryRawUnsafe(
         'SELECT pt.id FROM payment_transactions pt ' +
           'JOIN payment_transaction_participant_allocations allocation ' +
@@ -203,6 +212,38 @@ export class RefundCreationService {
           'ORDER BY pt.id FOR UPDATE OF pt',
         bookingId, participant.id,
       );
+      await tx.$queryRawUnsafe(
+        'SELECT allocation.id FROM payment_transaction_participant_allocations allocation ' +
+          'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
+          'ORDER BY allocation.id FOR UPDATE',
+        bookingId, participant.id,
+      );
+      const refundRows = await tx.$queryRawUnsafe<Array<{
+        id: string; status: string; booking_cancellation_request_id: string | null;
+      }>>(
+        'SELECT id::text AS id, status, booking_cancellation_request_id::text AS booking_cancellation_request_id ' +
+          'FROM refunds WHERE booking_participant_id = $1::uuid ORDER BY id FOR UPDATE',
+        participant.id,
+      );
+      await tx.$queryRawUnsafe(
+        'SELECT source.id FROM refund_payment_transaction_sources source ' +
+          'JOIN refunds refund_row ON refund_row.id = source.refund_id ' +
+          'WHERE refund_row.booking_participant_id = $1::uuid ORDER BY source.id FOR UPDATE OF source',
+        participant.id,
+      );
+      await tx.$queryRawUnsafe(
+        'SELECT adjustment.id FROM payment_allocation_adjustments adjustment ' +
+          'JOIN payment_transaction_participant_allocations allocation ON allocation.id = adjustment.allocation_id ' +
+          'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
+          'ORDER BY adjustment.id FOR UPDATE OF adjustment',
+        bookingId, participant.id,
+      );
+      if (refundRows.some(row => row.booking_cancellation_request_id === cancellation.id)) {
+        throw new ConflictException({ code: 'REFUND_ALREADY_CREATED_FOR_CANCELLATION' });
+      }
+      if (refundRows.some(row => ACTIVE_REFUND_STATUSES.includes(row.status))) {
+        throw new ConflictException({ code: 'REFUND_ALREADY_RESERVED_FOR_PARTICIPANT' });
+      }
 
       const paidRows = await tx.$queryRawUnsafe<Array<{ paid_share_amount: string }>>(
         'SELECT COALESCE(SUM(allocation.allocated_amount + COALESCE(adjustments.net_delta, 0)), 0)::numeric(14,2)::text AS paid_share_amount ' +
