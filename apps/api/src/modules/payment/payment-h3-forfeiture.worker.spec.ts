@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../identity-access/audit/audit.service.js';
-import { OutboxService } from '../outbox/outbox.service.js';
-import { PaymentAllocationService } from './payment-allocation.service.js';
-import { PaymentAttemptService } from './payment-attempt.service.js';
+import type { PrismaService } from '@zirocraft/database';
+import type { AuditService } from '../identity-access/audit/audit.service.js';
+import type { OutboxService } from '../outbox/outbox.service.js';
+import type { PaymentAllocationService } from './payment-allocation.service.js';
+import type { PaymentAttemptService } from './payment-attempt.service.js';
 import { PaymentH3ForfeitureWorker } from './payment-h3-forfeiture.worker.js';
 
 const candidate = {
