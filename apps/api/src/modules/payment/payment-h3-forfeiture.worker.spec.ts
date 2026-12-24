@@ -13,18 +13,19 @@ const candidate = {
 };
 const participantId = '00000000-0000-4000-8000-000000000005';
 
-function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ status: string }>; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
+function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ id?: string; status: string }>; exceptions?: Array<{ payment_attempt_id: string; exception_code: string }>; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
   const transactionQueries: string[] = [];
   const tx = {
     $queryRawUnsafe: vi.fn(async (sql: string) => {
       transactionQueries.push(sql);
       if (sql.includes('pg_try_advisory_xact_lock')) return [{ acquired: true }];
       if (sql.includes('FROM departures WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.departure_id }];
-      if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.booking_id, status: 'CONFIRMED' }];
+      if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.booking_id, status: 'CONFIRMED', departure_id: candidate.departure_id }];
       if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) {
         return [{ id: candidate.payment_obligation_id, payment_plan: 'DEPOSIT_AND_BALANCE', balance_due_at: new Date('2026-12-20T00:00:00Z'), currency: 'IDR', is_due: true }];
       }
-      if (sql.includes('FROM payment_attempts WHERE payment_obligation_id = $1::uuid')) return options?.attemptStatuses ?? [];
+      if (sql.includes('FROM payment_attempts WHERE payment_obligation_id = $1::uuid')) return (options?.attemptStatuses ?? []).map((attempt, index) => ({ id: attempt.id ?? (index === 0 ? '00000000-0000-4000-8000-000000000001' : '00000000-0000-4000-8000-000000000008'), status: attempt.status }));
+      if (sql.includes('FROM payment_exceptions')) return options?.exceptions ?? [];
       if (sql.includes('SELECT id FROM booking_participants')) return [];
       if (sql.includes('UPDATE booking_participants SET status')) return [{ id: participantId }];
       return [];
@@ -112,7 +113,10 @@ describe('PaymentH3ForfeitureWorker', () => {
   });
 
   it('keeps a known LATE_SUCCESS as a financial exception while forfeiting the unpaid participant', async () => {
-    const fixture = workerFixture({ attemptStatuses: [{ status: 'LATE_SUCCESS' }] });
+    const fixture = workerFixture({
+      attemptStatuses: [{ id: '00000000-0000-4000-8000-000000000001', status: 'LATE_SUCCESS' }],
+      exceptions: [{ payment_attempt_id: '00000000-0000-4000-8000-000000000001', exception_code: 'BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE' }],
+    });
     await fixture.worker.processBatch();
 
     expect(fixture.tx.$queryRawUnsafe).toHaveBeenCalledWith(
@@ -143,5 +147,17 @@ describe('PaymentH3ForfeitureWorker', () => {
       entityType: 'PAYMENT_OBLIGATION',
     }));
     expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('defers forfeiture when an open BALANCE PaymentException is not a known late receipt', async () => {
+    const fixture = workerFixture({
+      attemptStatuses: [{ id: '00000000-0000-4000-8000-000000000001', status: 'SETTLED' }],
+      exceptions: [{ payment_attempt_id: '00000000-0000-4000-8000-000000000001', exception_code: 'MIDTRANS_REVERSAL_REVIEW' }],
+    });
+    await fixture.worker.processBatch();
+
+    expect(fixture.allocation.getRemainingActiveParticipantShares).not.toHaveBeenCalled();
+    expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
+    expect(fixture.audit.record).not.toHaveBeenCalled();
   });
 });

@@ -133,11 +133,11 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (!departures[0]) return;
 
-      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
-        'SELECT id::text AS id, status FROM bookings WHERE id = $1::uuid FOR UPDATE',
+      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; status: string; departure_id: string }>>(
+        'SELECT id::text AS id, status, departure_id::text AS departure_id FROM bookings WHERE id = $1::uuid FOR UPDATE',
         candidate.booking_id,
       );
-      if (!bookings[0] || bookings[0].status !== 'CONFIRMED') return;
+      if (!bookings[0] || bookings[0].status !== 'CONFIRMED' || bookings[0].departure_id !== candidate.departure_id) return;
 
       const obligations = await tx.$queryRawUnsafe<Array<{
         id: string; payment_plan: string; balance_due_at: Date | null; currency: string; is_due: boolean;
@@ -158,12 +158,22 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (processed.length > 0) return;
 
-      const attempts = await tx.$queryRawUnsafe<Array<{ status: string }>>(
-        'SELECT status FROM payment_attempts WHERE payment_obligation_id = $1::uuid ' +
+      const attempts = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+        'SELECT id::text AS id, status FROM payment_attempts WHERE payment_obligation_id = $1::uuid ' +
           'AND payment_stage = \'BALANCE\' ORDER BY attempt_number FOR UPDATE',
         obligation.id,
       );
       if (attempts.some(attempt => (UNRESOLVED_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status))) return;
+
+      const exceptions = await tx.$queryRawUnsafe<Array<{ payment_attempt_id: string; exception_code: string }>>(
+        'SELECT payment_attempt_id::text AS payment_attempt_id, exception_code FROM payment_exceptions ' +
+          'WHERE payment_obligation_id = $1::uuid AND payment_stage = \'BALANCE\' AND status = \'OPEN\' FOR UPDATE',
+        obligation.id,
+      );
+      const knownLateAttemptIds = new Set(attempts.filter(attempt => attempt.status === 'LATE_SUCCESS').map(attempt => attempt.id));
+      const knownLateExceptionCodes = ['BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE', 'PAYMENT_RECEIVED_AFTER_PROVIDER_EXPIRY'];
+      if (exceptions.some(exception => !knownLateAttemptIds.has(exception.payment_attempt_id)
+        || !knownLateExceptionCodes.includes(exception.exception_code))) return;
 
       // Lock participant rows before deriving the remaining shares. Forfeited slots are not released or reassigned.
       await tx.$queryRawUnsafe(

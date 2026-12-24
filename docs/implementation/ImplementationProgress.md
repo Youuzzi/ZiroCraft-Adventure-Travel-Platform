@@ -1171,3 +1171,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Test worker diperluas untuk memastikan `LATE_SUCCESS` tetap menjadi exception finansial sambil peserta unpaid diforfeit, serta obligation tanpa unpaid balance ditandai selesai tanpa Outbox/perubahan peserta.
 - Catatan pemulihan Git: satu commit helper test (`27e837be7c18df153259dd8c0199d6f13496f68a`) sempat masuk ke ref `main` akibat parameter branch pada satu operasi connector. Ref `main` langsung dipulihkan dengan expected-head guard ke parent persis sebelum operasi tersebut (`ff4ee2efd802a05a21f4b024871d58338d86c7a2`). Verifikasi ulang menunjukkan `main` kembali pada SHA tersebut dan PR #177 tetap pada branch remediation; commit helper tidak lagi menjadi head `main`.
 - Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan. PR #177 tetap OPEN/DRAFT; tidak ada perubahan yang tertinggal pada `main`.
+
+### 9.267 — Guard H-3 untuk exception BALANCE dan reschedule race
+
+- Processor kini memeriksa PaymentException BALANCE berstatus OPEN di dalam transaksi. Hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang boleh tetap terbuka ketika peserta diforfeit; reversal, collision, mismatch, atau exception belum terklasifikasi menunda proses.
+- Setelah lock Booking, processor memastikan Departure yang dikunci masih merupakan Departure aktif pada Booking; candidate yang berubah akibat reschedule dilepas untuk diproses ulang pada siklus berikutnya.
+- Ditambahkan regression test untuk open PaymentException non-late yang menunda forfeiture. D9/D10 diselaraskan. Test belum dijalankan.
