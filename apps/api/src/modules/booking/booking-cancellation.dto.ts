@@ -32,3 +32,13 @@ export type BookingCancellationRequestFilters = {
   scopeType?: string;
   participantReference?: string;
 };
+
+export class ReviewBookingCancellationRequestDto {
+  @IsIn(['APPROVED', 'REJECTED'])
+  decision!: 'APPROVED' | 'REJECTED';
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(240)
+  decisionReason!: string;
+}
