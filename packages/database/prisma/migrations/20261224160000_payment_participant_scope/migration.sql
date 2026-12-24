@@ -17,8 +17,6 @@ ALTER TABLE payment_attempts
   ADD CONSTRAINT payment_attempts_obligation_booking_fk
     FOREIGN KEY (payment_obligation_id, booking_id)
     REFERENCES payment_obligations(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT payment_attempts_booking_fk
-    FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT payment_attempts_participant_booking_fk
     FOREIGN KEY (booking_participant_id, booking_id)
     REFERENCES booking_participants(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -51,8 +49,6 @@ ALTER TABLE payment_transactions
   ADD CONSTRAINT payment_transactions_obligation_booking_fk
     FOREIGN KEY (payment_obligation_id, booking_id)
     REFERENCES payment_obligations(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT payment_transactions_booking_fk
-    FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT payment_transactions_participant_booking_fk
     FOREIGN KEY (booking_participant_id, booking_id)
     REFERENCES booking_participants(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
