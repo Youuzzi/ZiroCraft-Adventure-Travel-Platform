@@ -1716,3 +1716,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 **Validation status:**
 - Root cause is confirmed from the failing CI log. The source correction is committed to the PR branch; a new exact-head CI run is required to verify the web build and later stages. No passing status is claimed.
 - PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase and no database mutation.
+
+
+### 9.312 — Restore required Booking ancestry in finance importer fixture (2026-12-25)
+
+- CI #4745 (run ID 51655159721) passed the database/schema/preflight and SQL behavior checks, lint, API/database dependency build, web build, and Owner CMS backup/restore browser E2E. It failed at `Prepare trusted Finance reconciliation importer fixture` while inserting its canonical `PaymentTransaction`: the fixture omitted required non-null `booking_id` (PostgreSQL error 23502 at `finance_reconciliation_import_setup.sql:61`).
+- Corrected the CI-only fixture to seed a matching `PaymentObligation` with a stable fixture Booking ID and supply that same `booking_id` on the PaymentTransaction. Fixture ancestry inserts remain inside the existing `session_replication_role = replica` setup window; the test's application-level permissions and reconciliation behavior are not weakened or changed.
+- Source fix commit: `b5ea787e52f79655cfc4fce5b1bc5e6431010194`.
+
+**Validation status:** The failure is confirmed from the #4745 job log. This fixture correction is committed to PR #177; the new exact-head CI run must validate the importer setup and subsequent finance reconciliation/backup/restore/typecheck/test stages. No passing status is claimed. PR remains OPEN/DRAFT; `main` untouched; no database mutation outside CI fixtures.
