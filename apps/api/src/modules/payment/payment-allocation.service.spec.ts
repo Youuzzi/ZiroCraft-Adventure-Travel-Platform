@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PaymentAllocationService, moneyToMinorUnits, minorUnitsToMoney, splitByLargestRemainder } from './payment-allocation.service.js';
 
 const ids = [
