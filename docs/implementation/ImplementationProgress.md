@@ -1791,3 +1791,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Added a regression test proving a provider settlement received before the balance deadline, with exact amount/currency, is still routed to PaymentException when the targeted participant is CANCELLED; the test also asserts participant locking occurs before PaymentObligation locking.
 - Source fix commit: `6d901ab17e25fd47401ffacc94a907201113b55c`. Regression test commit: `fb548eef00b55e490ca6cb23edb7dd21dff810a5`.
 - Validation pending fresh CI on the resulting exact PR HEAD. This correction does not alter refund policy, participant cancellation policy, capacity release, or Booking aggregate status. No production database was changed; PR #177 remains OPEN/DRAFT; `main` untouched; no merge/rebase.
+
+
+### 9.320 — Preserve idempotent replay for already-settled participant payments
+
+- Follow-up review of §9.319 found an ordering requirement: the inactive-participant guard must not turn a later provider status update for an already-recognized PaymentTransaction into a new PaymentException. Midtrans may send a subsequent successful status for the same transaction (for example, capture followed by settlement).
+- Moved the non-ACTIVE participant check inside the no-existing-stage-transaction branch. The handler first recognizes the same attempt's already-existing PaymentTransaction as `ALREADY_SETTLED`, then checks participant lifecycle before creating a new transaction. A new successful BALANCE settlement for a CANCELLED/FORFEITED/missing participant still becomes PaymentException; a repeated event for a previously settled attempt remains idempotent.
+- Added a regression test for the already-settled callback after the participant later becomes CANCELLED, asserting no duplicate PaymentTransaction or PaymentException.
+- Follow-up source commit: `d1d74cda3e2a28527852420d9ac99c1d0f245837`; regression test commit: `9dd90be047f47479ec94603054fd3e20934eadf4`.
+- Validation pending CI on the final exact PR HEAD. No production database changes; PR #177 remains OPEN/DRAFT; `main` untouched.
