@@ -102,6 +102,9 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'AND booking.status = \'CONFIRMED\' ' +
         'AND EXISTS (SELECT 1 FROM booking_participants participant ' +
           'WHERE participant.booking_id = booking.id AND participant.status = \'ACTIVE\') ' +
+        'AND NOT EXISTS (SELECT 1 FROM audit_events evaluated ' +
+          'WHERE evaluated.entity_type = \'PAYMENT_OBLIGATION\' AND evaluated.entity_id = obligation.id ' +
+          'AND evaluated.action IN (\'PAYMENT_H3_FORFEITURE_COMPLETED\', \'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE\')) ' +
         'ORDER BY obligation.balance_due_at ASC, obligation.id ASC LIMIT $1::integer',
       25,
     );
@@ -147,6 +150,14 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       const obligation = obligations[0];
       if (!obligation || obligation.payment_plan !== 'DEPOSIT_AND_BALANCE' || !obligation.is_due || !obligation.balance_due_at) return;
 
+      const processed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT id::text AS id FROM audit_events WHERE entity_type = \'PAYMENT_OBLIGATION\' ' +
+          'AND entity_id = $1::uuid AND action = ANY($2::varchar[]) LIMIT 1',
+        obligation.id,
+        ['PAYMENT_H3_FORFEITURE_COMPLETED', 'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE'],
+      );
+      if (processed.length > 0) return;
+
       const attempts = await tx.$queryRawUnsafe<Array<{ status: string }>>(
         'SELECT status FROM payment_attempts WHERE payment_obligation_id = $1::uuid ' +
           'AND payment_stage = \'BALANCE\' ORDER BY attempt_number FOR UPDATE',
@@ -160,8 +171,25 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         candidate.booking_id,
       );
       const remaining = await this.allocation.getRemainingActiveParticipantShares(tx, candidate.booking_id);
-      for (const share of remaining) {
-        if (share.amountMinor <= 0n) continue;
+      const unpaid = remaining.filter(share => share.amountMinor > 0n);
+      if (unpaid.length === 0) {
+        await this.audit.record(tx, {
+          actorType: 'SYSTEM_WORKER',
+          actorReference: 'payment-h3-forfeiture',
+          action: 'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE',
+          entityType: 'PAYMENT_OBLIGATION',
+          entityId: obligation.id,
+          outcome: 'SUCCESS',
+          requestId,
+          reason: 'H-3 deadline evaluated; no active participant has an unpaid remaining amount',
+          metadata: { bookingId: candidate.booking_id, balanceDueAt: obligation.balance_due_at.toISOString() },
+        });
+        return;
+      }
+
+      let forfeitedCount = 0;
+      let forfeitedTotal = 0n;
+      for (const share of unpaid) {
         const updated = await tx.$queryRawUnsafe<Array<{ id: string }>>(
           'UPDATE booking_participants SET status = \'FORFEITED\', updated_at = clock_timestamp() ' +
             'WHERE id = $1::uuid AND booking_id = $2::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
@@ -197,6 +225,27 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
             unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
             currency: obligation.currency,
             reason: 'H3_BALANCE_DEADLINE_UNPAID',
+          },
+        });
+        forfeitedCount += 1;
+        forfeitedTotal += share.amountMinor;
+      }
+      if (forfeitedCount > 0) {
+        await this.audit.record(tx, {
+          actorType: 'SYSTEM_WORKER',
+          actorReference: 'payment-h3-forfeiture',
+          action: 'PAYMENT_H3_FORFEITURE_COMPLETED',
+          entityType: 'PAYMENT_OBLIGATION',
+          entityId: obligation.id,
+          outcome: 'SUCCESS',
+          requestId,
+          reason: 'H-3 unpaid participant shares were forfeited',
+          metadata: {
+            bookingId: candidate.booking_id,
+            balanceDueAt: obligation.balance_due_at.toISOString(),
+            forfeitedParticipantCount: forfeitedCount,
+            forfeitedUnpaidAmount: minorUnitsToMoney(forfeitedTotal),
+            currency: obligation.currency,
           },
         });
       }
