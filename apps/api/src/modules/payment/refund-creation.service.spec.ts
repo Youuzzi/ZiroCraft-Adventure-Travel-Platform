@@ -8,7 +8,6 @@ const requestId = '00000000-0000-4000-8000-000000000103';
 const actorId = '00000000-0000-4000-8000-000000000104';
 const dpId = '00000000-0000-4000-8000-000000000105';
 const balanceId = '00000000-0000-4000-8000-000000000106';
-const refundId = '00000000-0000-4000-8000-000000000107';
 
 function createService(options: { paidShare?: string; sourceBalance?: string; requesterType?: string } = {}) {
   const queries: Array<{ sql: string; args: unknown[] }> = [];
