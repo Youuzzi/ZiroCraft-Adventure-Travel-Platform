@@ -566,6 +566,9 @@ BEGIN
     OR NEW.requester_verification_method <> OLD.requester_verification_method
     OR NEW.recorded_at <> OLD.recorded_at OR NEW.target_departure_id <> OLD.target_departure_id
     OR NEW.reason <> OLD.reason OR NEW.created_by_user_id <> OLD.created_by_user_id
+    OR NEW.approved_by_user_id IS DISTINCT FROM OLD.approved_by_user_id
+    OR NEW.approval_reason IS DISTINCT FROM OLD.approval_reason
+    OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
     OR NEW.created_at <> OLD.created_at THEN
     RAISE EXCEPTION 'Booking reschedule request identity is immutable';
   END IF;
@@ -596,7 +599,8 @@ BEGIN
   IF NEW.id <> OLD.id OR NEW.request_id <> OLD.request_id OR NEW.booking_id <> OLD.booking_id
     OR NEW.booking_participant_id <> OLD.booking_participant_id
     OR NEW.source_assignment_id <> OLD.source_assignment_id
-    OR NEW.request_window <> OLD.request_window OR NEW.created_at <> OLD.created_at THEN
+    OR NEW.request_window <> OLD.request_window OR NEW.remaining_amount <> OLD.remaining_amount
+    OR NEW.created_at <> OLD.created_at THEN
     RAISE EXCEPTION 'Booking reschedule request participant identity is immutable';
   END IF;
   IF OLD.status IN ('BLOCKED', 'EXECUTED') AND NEW.status <> OLD.status THEN
