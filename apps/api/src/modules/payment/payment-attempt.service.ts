@@ -228,18 +228,19 @@ export class PaymentAttemptService {
 
       const sequence = await tx.$queryRawUnsafe<Array<{ attempt_number: number }>>(
         'SELECT COALESCE(MAX(attempt_number), 0)::integer + 1 AS attempt_number FROM payment_attempts ' +
-          'WHERE payment_obligation_id = $1::uuid AND payment_stage = $2',
-        obligation.id, paymentStage,
+          'WHERE payment_obligation_id = $1::uuid AND payment_stage = $2 ' +
+          'AND booking_participant_id IS NOT DISTINCT FROM $3::uuid',
+        obligation.id, paymentStage, participantScopeId,
       );
       const attemptNumber = sequence[0]?.attempt_number ?? 1;
       const attemptId = randomUUID();
-      const orderReference = 'NUN' + booking.id.replace(/-/g, '').slice(0, 20) + '-' + paymentStage + '-' + attemptNumber;
+      const orderReference = 'NUN' + booking.id.replace(/-/g, '').slice(0, 16) + '-' + paymentStage + '-' + (participantScopeId ? participantScopeId.replace(/-/g, '').slice(0, 8) : 'ALL') + '-' + attemptNumber;
 
       await tx.$queryRawUnsafe(
-        'INSERT INTO payment_attempts (id, payment_obligation_id, payment_stage, attempt_number, provider, ' +
+        'INSERT INTO payment_attempts (id, payment_obligation_id, booking_id, booking_participant_id, payment_stage, attempt_number, provider, ' +
           'provider_order_reference, amount, currency, status) ' +
-        "VALUES ($1::uuid, $2::uuid, $3, $4, 'MIDTRANS', $5, $6::numeric, $7, 'CREATING')",
-        attemptId, obligation.id, paymentStage, attemptNumber, orderReference, amount, obligation.currency,
+        "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, 'MIDTRANS', $7, $8::numeric, $9, 'CREATING')",
+        attemptId, obligation.id, booking.id, participantScopeId, paymentStage, attemptNumber, orderReference, amount, obligation.currency,
       );
       await tx.$queryRawUnsafe(
         'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
@@ -249,7 +250,7 @@ export class PaymentAttemptService {
       return {
         replay: null,
         attempt: {
-          id: attemptId, bookingId: booking.id, obligationId: obligation.id,
+          id: attemptId, bookingId: booking.id, bookingParticipantId: participantScopeId, obligationId: obligation.id,
           paymentStage, amount, currency: obligation.currency, providerOrderReference: orderReference,
           attemptNumber,
         },
