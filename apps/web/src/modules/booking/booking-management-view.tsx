@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
 
+type DepartureCohort = { departureId: string; departureReference: string; startsAt: string; activeParticipantCount: number };
+
 type Booking = {
   id: string;
   bookingReference: string;
@@ -15,6 +17,7 @@ type Booking = {
   departureReference: string;
   departureStartsAt: string;
   departureEndsAt: string;
+  departureCohorts: DepartureCohort[] | null;
   participantCount: number;
   paymentType: 'DP' | 'FULL';
   paymentStatus: 'PAID' | 'DEPOSIT_PAID' | 'PAYMENT_REVIEW';
@@ -147,7 +150,7 @@ export function BookingManagementView() {
               {!loading ? items.map(item => (
                 <tr key={item.id} className="align-top">
                   <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-500">Konfirmasi {date(item.confirmedAt)}</div></td>
-                  <td className="px-4 py-4"><div className="font-medium text-slate-900">{item.tripTitle}</div><div className="mt-1 text-xs text-slate-500">{item.departureReference} · {date(item.departureStartsAt)}</div></td>
+                  <td className="px-4 py-4"><div className="font-medium text-slate-900">{item.tripTitle}</div><div className="mt-1 space-y-1 text-xs text-slate-600">{item.departureCohorts?.length ? item.departureCohorts.map(cohort => <div key={cohort.departureId}>{cohort.departureReference} · {date(cohort.startsAt)} · {cohort.activeParticipantCount} peserta aktif</div>) : <div>{item.departureReference} · {date(item.departureStartsAt)} · Departure checkout</div>}</div></td>
                   <td className="px-4 py-4 text-slate-800">{item.bookerName}</td>
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{item.participantCount}</td>
                   <td className="px-4 py-4"><div className="font-medium text-slate-900">{item.paymentType}</div><div className="mt-1 max-w-[210px] text-xs text-slate-600">{paymentLabel(item.paymentStatus)}</div></td>
