@@ -292,7 +292,7 @@ export function PublicCheckoutFlow({
       const context = await apiRequest<CheckoutContextResponse>('/public/checkout/contexts', {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
-        body: { checkoutKind, departureId: selectedDeparture.departureId, participantCount },
+        body: JSON.stringify({ checkoutKind, departureId: selectedDeparture.departureId, participantCount }),
       });
       setCheckoutContext(context);
       setParticipants(context.participantSlots.map(slot => newParticipant(slot.checkoutParticipantSlotId)));
