@@ -14,6 +14,7 @@ import { OutboxService } from '../outbox/outbox.service.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/payment-allocation.service.js';
 import type { CreateBookingRescheduleDto } from './booking-reschedule.dto.js';
+import { classifyRescheduleRequestWindow, isRescheduleTargetAtOrWithinH3 } from './booking-reschedule.policy.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type IdempotencyRow = { request_hash: string; response_reference: string; response_snapshot: Record<string, unknown> | null; expires_at: Date | null };
@@ -105,7 +106,7 @@ export class BookingRescheduleService {
         const remainingMinor = remaining.get(row.id) ?? 0n;
         const requestWindow = !row.starts_at || row.starts_at.getTime() <= now
           ? 'REJECTED'
-          : now <= row.starts_at.getTime() - 7 * DAY_MS ? 'NORMAL' : 'ADMIN_EXCEPTION';
+          : classifyRescheduleRequestWindow(new Date(now), row.starts_at);
         const reasons: string[] = [];
         if (booking.status !== 'CONFIRMED') reasons.push('BOOKING_NOT_CONFIRMED');
         if (row.participant_status !== 'ACTIVE') reasons.push('PARTICIPANT_NOT_ACTIVE');
@@ -168,7 +169,7 @@ export class BookingRescheduleService {
       const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
       const paymentStates = await this.loadPaymentStates(tx, obligation.payment_obligation_id, participants.map(p => p.id));
       const targetReason = this.targetIneligibility(booking, target);
-      const targetNearDeadline = target.starts_at.getTime() - Date.now() <= 3 * DAY_MS;
+      const targetNearDeadline = isRescheduleTargetAtOrWithinH3(target.starts_at, new Date());
       const eligibleCount = participants.filter(p => p.participant_status === 'ACTIVE'
         && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used && p.source_departure_id !== target.id
         && p.source_starts_at.getTime() > Date.now() && !targetReason
@@ -181,14 +182,13 @@ export class BookingRescheduleService {
       const requiredCapacity = target.capacity_unit === 'PARTICIPANT' ? eligibleCount
         : existingTarget.length > 0 ? 0 : eligibleCount > 0 ? 1 : 0;
       const capacityAvailable = target.capacity_total - target.capacity_allocated >= requiredCapacity;
-      const hasException = participants.some(p => receivedAt.getTime() > p.source_starts_at.getTime() - 7 * DAY_MS);
+      const hasException = participants.some(p => classifyRescheduleRequestWindow(receivedAt, p.source_starts_at) === 'ADMIN_EXCEPTION');
       if (hasException && (!body.specialApproval?.approved || !body.specialApproval.approvalReason?.trim())) {
         throw new ForbiddenException({ code: 'RESCHEDULE_ADMIN_EXCEPTION_APPROVAL_REQUIRED' });
       }
 
       const results = participants.map(participant => {
-        const window = receivedAt.getTime() <= participant.source_starts_at.getTime() - 7 * DAY_MS
-          ? 'NORMAL' : 'ADMIN_EXCEPTION';
+        const window = classifyRescheduleRequestWindow(receivedAt, participant.source_starts_at);
         const remainingMinor = remaining.get(participant.id) ?? 0n;
         let blockedReason: string | null = null;
         if (booking.status !== 'CONFIRMED') blockedReason = 'BOOKING_NOT_CONFIRMED';
@@ -334,7 +334,7 @@ export class BookingRescheduleService {
       const remaining = new Map(shares.map(item => [item.participantId, item.amountMinor]));
       const paymentStates = await this.loadPaymentStates(tx, obligation.payment_obligation_id, rows.map(row => row.participant_id));
       const targetReason = this.targetIneligibility(booking, target);
-      const nearDeadline = target.starts_at.getTime() - Date.now() <= 3 * DAY_MS;
+      const nearDeadline = isRescheduleTargetAtOrWithinH3(target.starts_at, new Date());
       const executable: Array<{ row: typeof rows[number]; remainingMinor: bigint; assignmentId: string; balanceDueAt: Date | null }> = [];
       const results: Array<Record<string, unknown>> = [];
 
