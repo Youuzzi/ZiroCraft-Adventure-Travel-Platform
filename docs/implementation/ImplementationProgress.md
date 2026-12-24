@@ -1494,3 +1494,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 **Batas pekerjaan**
 - Source/schema audit only; no schema, migration, service, frontend, or test code changed. No tests/CI were run.
 - PR #177 remains OPEN/DRAFT; `main` remains unchanged. Next: inspect migrations and SQL behavior tests for these exact tables/constraints, then produce the additive/backfill/fail-closed migration plan.
+### 9.294 — Correction: refund source attribution is already guarded by M3A database triggers (2026-12-24)
+
+- Koreksi atas catatan 9.293: walaupun `RefundPaymentTransactionSource` tidak menyimpan `booking_participant_id` secara langsung, migration `20261212180000_m3a_participant_payment_allocation` sudah menegakkan atribusi peserta melalui deferred constraint trigger `validate_refund_participant_source_reservations()`.
+- Trigger tersebut mewajibkan Refund baru memiliki participant + immutable policy snapshot; memverifikasi total source sama dengan requested amount; memastikan setiap source transaction mempunyai net `PaymentTransactionParticipantAllocation` untuk BookingParticipant yang sama; dan membatasi seluruh reservation aktif agar tidak melebihi net allocation peserta. `PaymentAllocationAdjustment` juga menolak pengurangan net allocation di bawah komitmen Refund aktif. Jadi jangan menambahkan participant FK/source column hanya karena relasi tidak eksplisit—guard database yang ada harus dipertahankan dan diuji.
+- Refund historis yang participant/snapshot-nya NULL sengaja dipertahankan tanpa atribusi buatan. Preflight `participant_payment_allocation_preflight.sql` secara eksplisit menghitung legacy Refund tanpa snapshot dan active participant Refund tanpa source. Migration baru tidak boleh menebak participant untuk row legacy.
+- `participant_payment_allocation_behavior.sql` memeriksa katalog/function definitions dan keberadaan constraint trigger; preflight SQL menyediakan pemeriksaan data read-only. Ini belum membuktikan seluruh jalur operasional refund/payout karena refund core writer belum ditemukan pada tree API.
+- Kesimpulan yang benar: refund source ledger sudah punya database-level participant backing guard untuk Refund participant-scoped baru. Sisa audit adalah menemukan runtime owner/writer dan memastikan workflow payout memakai Refund/source rows tersebut, bukan mendesain ulang guard yang sudah ada.
+
+**Batas pekerjaan**
+- Audit dan koreksi dokumentasi saja; tidak ada kode/schema/migration/test yang diubah atau dijalankan. PR #177 tetap OPEN/DRAFT; `main` tidak berubah.
