@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   ArrayUnique,
+  Equals,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -39,6 +40,9 @@ export class CreateBookingRescheduleDto {
 
   @IsDateString()
   requestReceivedAt!: string;
+
+  @Equals(true)
+  requesterVerified!: true;
 
   @IsString()
   @MinLength(5)
