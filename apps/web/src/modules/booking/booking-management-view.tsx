@@ -102,6 +102,7 @@ export function BookingManagementView() {
   const [targetDepartureId, setTargetDepartureId] = useState('');
   const [requestReceivedAt, setRequestReceivedAt] = useState('');
   const [rescheduleReason, setRescheduleReason] = useState('');
+  const [requesterVerified, setRequesterVerified] = useState(false);
   const [specialApproval, setSpecialApproval] = useState(false);
   const [approvalReason, setApprovalReason] = useState('');
 
@@ -114,6 +115,7 @@ export function BookingManagementView() {
     setTargetDepartureId('');
     setRequestReceivedAt(dateTimeInput(new Date()));
     setRescheduleReason('');
+    setRequesterVerified(false);
     setSpecialApproval(false);
     setApprovalReason('');
     setRescheduleLoading(true);
@@ -153,6 +155,7 @@ export function BookingManagementView() {
         participantReferences: selectedParticipantReferences,
         targetDepartureId,
         requestReceivedAt: new Date(requestReceivedAt).toISOString(),
+        requesterVerified,
         reason: rescheduleReason.trim(),
         ...(needsSpecialApproval ? { specialApproval: { approved: specialApproval, approvalReason: approvalReason.trim() } } : {}),
       };
@@ -289,6 +292,10 @@ export function BookingManagementView() {
                 <label className="block text-sm text-slate-700">Alasan peserta
                   <textarea value={rescheduleReason} onChange={event => setRescheduleReason(event.target.value)} minLength={5} maxLength={1000} required rows={3} className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
                 </label>
+                <label className="flex items-start gap-2 rounded-md border border-slate-200 p-3 text-sm text-slate-700">
+                  <input type="checkbox" checked={requesterVerified} onChange={event => setRequesterVerified(event.target.checked)} required className="mt-1" />
+                  Saya sudah memverifikasi pemohon melalui nomor WhatsApp terdaftar atau prosedur operasional setara.
+                </label>
                 {needsSpecialApproval ? (
                   <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
                     <label className="flex items-center gap-2 text-sm font-medium text-amber-950">
@@ -298,7 +305,7 @@ export function BookingManagementView() {
                     <textarea value={approvalReason} onChange={event => setApprovalReason(event.target.value)} minLength={8} maxLength={500} rows={2} placeholder="Alasan persetujuan Admin" className="block w-full rounded-md border border-amber-300 bg-white px-3 py-2 text-sm" />
                   </div>
                 ) : null}
-                <button type="submit" disabled={rescheduleBusy || rescheduleLoading || selectedParticipantReferences.length === 0 || !targetDepartureId || rescheduleReason.trim().length < 5 || (needsSpecialApproval && (!specialApproval || approvalReason.trim().length < 8))} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                <button type="submit" disabled={rescheduleBusy || rescheduleLoading || selectedParticipantReferences.length === 0 || !targetDepartureId || !requesterVerified || rescheduleReason.trim().length < 5 || (needsSpecialApproval && (!specialApproval || approvalReason.trim().length < 8))} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                   {rescheduleBusy ? 'Memproses…' : 'Catat permintaan reschedule'}
                 </button>
               </form>
