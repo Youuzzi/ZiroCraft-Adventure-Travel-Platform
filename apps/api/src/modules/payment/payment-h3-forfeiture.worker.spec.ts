@@ -170,6 +170,13 @@ describe('PaymentH3ForfeitureWorker', () => {
       action: 'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE',
       entityType: 'PAYMENT_OBLIGATION',
     }));
+    expect(fixture.tx.$queryRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining("metadata->>'departureId'"),
+      candidate.payment_obligation_id,
+      ['PAYMENT_H3_FORFEITURE_COMPLETED', 'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE'],
+      candidate.departure_id,
+      new Date('2026-12-20T00:00:00Z').getTime(),
+    );
     expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
   });
 
@@ -183,6 +190,8 @@ describe('PaymentH3ForfeitureWorker', () => {
     expect(fixture.allocation.getRemainingActiveParticipantShares).not.toHaveBeenCalled();
     expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
     expect(fixture.audit.record).not.toHaveBeenCalled();
+    const exceptionQuery = fixture.transactionQueries.find(sql => sql.includes('FROM payment_exceptions'));
+    expect(exceptionQuery).toContain("status IN ('OPEN', 'UNDER_REVIEW')");
   });
 
   it('does not forfeit participants when the Departure is no longer PUBLISHED', async () => {
