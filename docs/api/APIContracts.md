@@ -519,8 +519,8 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 
 - Satu PaymentObligation untuk setiap Booking; pembayaran dinilai terhadap grand total agregat Booking, bukan per BookingParticipant.
 - Untuk `DEPOSIT_AND_BALANCE`, request hanya memilih `paymentPlan=DEPOSIT_AND_BALANCE`; backend menghitung `depositAmount` sesuai rasio policy [Aturan Bisnis](../business/BusinessRules.md). Client tidak mengirim `depositPercentage` atau `depositAmount`. Untuk `FULL`, `depositPercentage` tidak dikirim.
-- Provider menerima satu nominal agregat per tahap pada tingkat Booking. Setelah transaksi terverifikasi, sistem membuat alokasi internal nominal transaksi tersebut ke setiap peserta berdasarkan snapshot komponen harga dan jadwal pembayaran peserta. Alokasi harus deterministik, menggunakan satuan minor mata uang, aturan pembulatan largest-remainder dengan urutan peserta stabil, serta menjaga jumlah seluruh alokasi sama persis dengan nominal transaksi agregat. Alokasi bukan transaksi provider individual dan tidak mencatat siapa yang mengirim uang.
-- PaymentTransaction memiliki keunikan pada pasangan `(payment_obligation_id, payment_stage)`.
+- Provider menerima nominal aggregate untuk FULL dan DEPOSIT. BALANCE dapat berupa satu nominal aggregate collectible balance atau nominal remaining balance satu peserta untuk participant-scoped settlement. Setelah transaksi aggregate terverifikasi, sistem mengalokasikan nominal transaksi ke peserta berdasarkan snapshot komponen harga dan jadwal pembayaran dengan satuan minor mata uang serta largest-remainder dan urutan peserta stabil; total alokasi harus sama persis dengan nominal transaksi. BALANCE participant-scoped dialokasikan 100% kepada peserta yang dituju. Scope pembayaran tidak mengidentifikasi siapa yang mengirim uang.
+- PaymentTransaction memiliki keunikan per scope: satu aggregate transaction untuk `(payment_obligation_id, payment_stage)` saat `booking_participant_id IS NULL`, atau satu transaction per `(payment_obligation_id, payment_stage, booking_participant_id)` untuk participant-scoped BALANCE. FULL/DEPOSIT hanya aggregate. Aggregate BALANCE dan participant-scoped BALANCE tidak boleh memiliki attempt payable non-terminal bersamaan untuk satu obligation; backend mengunci PaymentObligation saat membuat attempt.
 - FULL bersifat eksklusif terhadap DEPOSIT/BALANCE.
 - Tidak ada cicilan tahap ketiga.
 - Masa berlaku transaksi Midtrans awal FULL/DEPOSIT/BALANCE mengikuti masa berlaku yang dikonfigurasi dan dikembalikan provider setelah merchant onboarding. Runtime masa berlaku dan field provider-specific dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md) `RuntimeOperations.md); API hanya mengekspos masa berlaku yang sudah diverifikasi. Jangan mengarang TTL lokal.
@@ -531,11 +531,11 @@ PaymentObligation dibuat oleh orkestrasi Booking; client tidak dapat membuat ata
 
 #### 4.1.1 Gross obligation vs saldo yang masih dapat ditagih
 
-`PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti kebijakan refund snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal instruksi dan transaksi BALANCE harus sama persis dengan collectibleBalance saat ini. Instruksi lama harus direvoke/supersede bila nilai berubah.
+`PaymentObligation.amount_due` tetap merupakan gross Booking snapshot. Untuk collection setelah lifecycle peserta berubah, backend menghitung aggregate `collectibleBalance = SUM(remainingAmount)` hanya bagi peserta ACTIVE. Peserta CANCELLED dan FORFEITED tidak lagi ditagih; unpaid remainingAmount peserta CANCELLED tidak dialihkan ke peserta lain, sedangkan paid-share mengikuti kebijakan refund snapshot. Status PaymentObligation tetap menunjukkan coverage pembayaran terhadap gross amount_due, bukan collectibleBalance. Nominal BALANCE aggregate harus sama dengan collectibleBalance; BALANCE participant-scoped harus sama dengan remainingAmount peserta yang dituju. Instruksi/attempt lama tidak boleh dipakai ulang bila nominal atau scope berubah.
 
 #### 4.2 Membaca alokasi pembayaran per peserta
 
-Ledger alokasi adalah proyeksi internal dari transaksi provider agregat. Endpoint ini tidak membuka atau mengubah transaksi provider dan hanya tersedia bagi staf yang memiliki permission khusus.
+Ledger alokasi adalah proyeksi internal dari PaymentTransaction aggregate maupun participant-scoped BALANCE. Endpoint ini tidak membuka atau mengubah transaksi provider dan hanya tersedia bagi staf yang memiliki permission khusus.
 
 | Metode & path | Permission | Response | Aturan |
 |---|---|---|---|
@@ -543,12 +543,12 @@ Ledger alokasi adalah proyeksi internal dari transaksi provider agregat. Endpoin
 | POST `/admin/bookings/{bookingId}/payment-allocation-adjustments` | `payment.allocation.adjust` + fresh MFA step-up | `Idempotency-Key`; `paymentTransactionReference`, `sourceReference`, `reason`, `adjustments[]` berisi minimal dua `participantReference` berbeda dan `amountDelta` bertanda | Hanya untuk menyelesaikan exception rekonsiliasi; server membuat `adjustmentBatchId`; total delta dalam satu batch wajib nol, seluruh peserta harus berasal dari transaksi/Booking yang sama, saldo net tidak negatif dan tidak boleh turun di bawah source_amount Refund aktif yang telah dikomitmenkan; append-only, atomik, idempoten, wajib audit |
 
 Aturan ledger:
-- Satu transaksi provider terverifikasi menghasilkan satu set alokasi internal peserta yang jumlahnya sama persis dengan nominal transaksi sumber.
+- Satu transaksi provider aggregate terverifikasi menghasilkan set alokasi internal peserta yang jumlahnya sama persis dengan nominal transaksi sumber; transaksi BALANCE participant-scoped menghasilkan satu alokasi 100% kepada peserta target.
 - Komponen harga yang melekat pada peserta dialokasikan langsung. Komponen bersama tingkat Booking dibagi proporsional berdasarkan subtotal peserta sebelum pembulatan.
 - Perhitungan memakai satuan minor mata uang dan largest-remainder; tie-breaker stabil menggunakan `BookingParticipant.id`.
 - Underpayment/overpayment yang belum diakui tidak menghasilkan alokasi. Dana dicatat sebagai exception/unapplied receipt sampai Admin menyelesaikan rekonsiliasi.
 - Koreksi hanya melalui batch adjustment append-only yang memindahkan nominal antar peserta pada transaksi yang sama; jumlah delta satu batch wajib nol sehingga total alokasi tetap sama dengan transaksi sumber. Batch memerlukan aktor, alasan, source reference, permission, step-up, idempotency, dan audit; saldo net peserta tidak boleh negatif.
-- Ledger ini tidak berarti provider menerima pembayaran terpisah dari setiap peserta dan tidak mengidentifikasi siapa yang mengirim dana.
+- Scope participant-scoped BALANCE menentukan kewajiban peserta yang dilunasi, bukan identitas pengirim dana. Provider tidak digunakan untuk memverifikasi siapa yang melakukan pembayaran.
 
 #### 4.3 Menampilkan instruksi transaksi Midtrans
 
