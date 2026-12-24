@@ -344,6 +344,126 @@ CREATE TRIGGER capacity_allocation_participants_assignment_guard
   BEFORE INSERT OR UPDATE ON capacity_allocation_participants
   FOR EACH ROW EXECUTE FUNCTION validate_capacity_allocation_participant_assignment();
 
+CREATE FUNCTION validate_reschedule_assignment_target() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+  booking_product_id UUID;
+  booking_package_id UUID;
+  booking_meeting_point_id UUID;
+  booking_status VARCHAR(24);
+  target_product_id UUID;
+  target_package_id UUID;
+  target_status VARCHAR(24);
+  product_status VARCHAR(24);
+  availability_status VARCHAR(3);
+  target_starts_at TIMESTAMPTZ(6);
+  target_booking_opens_at TIMESTAMPTZ(6);
+  target_booking_closes_at TIMESTAMPTZ(6);
+  request_target_departure_id UUID;
+  request_status VARCHAR(24);
+  request_approved_by_user_id UUID;
+  request_received_at TIMESTAMPTZ(6);
+  request_window VARCHAR(24);
+  source_assignment_sequence SMALLINT;
+  source_assignment_status VARCHAR(24);
+  source_departure_starts_at TIMESTAMPTZ(6);
+BEGIN
+  IF NEW.assignment_sequence <> 2 THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT travel_product_id, price_package_id, meeting_point_id, status
+    INTO booking_product_id, booking_package_id, booking_meeting_point_id, booking_status
+  FROM bookings WHERE id = NEW.booking_id;
+  SELECT travel_product_id, price_package_id, status, starts_at, booking_opens_at, booking_closes_at
+    INTO target_product_id, target_package_id, target_status, target_starts_at, target_booking_opens_at, target_booking_closes_at
+  FROM departures WHERE id = NEW.departure_id;
+  SELECT status, availability_status INTO product_status, availability_status
+  FROM travel_products WHERE id = target_product_id;
+  SELECT target_departure_id, status, approved_by_user_id, request_received_at
+    INTO request_target_departure_id, request_status, request_approved_by_user_id, request_received_at
+  FROM booking_reschedule_requests WHERE id = NEW.reschedule_request_id AND booking_id = NEW.booking_id;
+  SELECT request_participant.request_window, source.assignment_sequence, source.status, source_departure.starts_at
+    INTO request_window, source_assignment_sequence, source_assignment_status, source_departure_starts_at
+  FROM booking_reschedule_request_participants request_participant
+  JOIN booking_participant_departure_assignments source
+    ON source.id = request_participant.source_assignment_id
+  JOIN departures source_departure ON source_departure.id = source.departure_id
+  WHERE request_participant.request_id = NEW.reschedule_request_id
+    AND request_participant.booking_participant_id = NEW.booking_participant_id
+    AND request_participant.booking_id = NEW.booking_id
+    AND request_participant.status IN ('ELIGIBLE', 'AWAITING_PAYMENT');
+
+  IF booking_status <> 'CONFIRMED' OR request_target_departure_id IS DISTINCT FROM NEW.departure_id
+    OR request_status NOT IN ('READY', 'AWAITING_PAYMENT', 'PARTIALLY_EXECUTED')
+    OR source_assignment_sequence <> 1 OR source_assignment_status <> 'ACTIVE'
+    OR request_window IS NULL
+    OR target_product_id IS DISTINCT FROM booking_product_id
+    OR target_package_id IS DISTINCT FROM booking_package_id
+    OR target_status <> 'PUBLISHED' OR product_status <> 'PUBLISHED' OR availability_status <> 'ON'
+    OR target_starts_at <= clock_timestamp()
+    OR target_booking_opens_at > clock_timestamp() OR target_booking_closes_at <= clock_timestamp()
+    OR NOT EXISTS (
+      SELECT 1 FROM departure_meeting_points meeting
+      WHERE meeting.departure_id = NEW.departure_id
+        AND meeting.meeting_point_id = booking_meeting_point_id
+        AND meeting.travel_product_id = booking_product_id
+        AND meeting.price_package_id IS NOT DISTINCT FROM booking_package_id
+    ) THEN
+    RAISE EXCEPTION 'reschedule assignment target violates Booking, Trip, package, Meeting Point, publication, or booking-window rules';
+  END IF;
+
+  IF request_window = 'ADMIN_EXCEPTION' AND request_approved_by_user_id IS NULL THEN
+    RAISE EXCEPTION 'Admin exception reschedule assignment requires approval';
+  END IF;
+  IF request_window = 'NORMAL' AND request_received_at > source_departure_starts_at - INTERVAL '7 days' THEN
+    RAISE EXCEPTION 'normal reschedule request was received after H-7';
+  END IF;
+  IF request_window = 'ADMIN_EXCEPTION' AND request_received_at <= source_departure_starts_at - INTERVAL '7 days' THEN
+    RAISE EXCEPTION 'Admin exception classification does not match request receipt time';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER booking_participant_departure_assignments_reschedule_target_guard
+  BEFORE INSERT ON booking_participant_departure_assignments
+  FOR EACH ROW EXECUTE FUNCTION validate_reschedule_assignment_target();
+
+CREATE FUNCTION validate_reschedule_request_participant_execution() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+  target_departure_id UUID;
+  target_assignment_departure_id UUID;
+  target_assignment_request_id UUID;
+  target_assignment_sequence SMALLINT;
+BEGIN
+  IF NEW.status <> 'EXECUTED' THEN
+    RETURN NEW;
+  END IF;
+  SELECT target_departure_id INTO target_departure_id
+  FROM booking_reschedule_requests WHERE id = NEW.request_id AND booking_id = NEW.booking_id;
+  SELECT departure_id, reschedule_request_id, assignment_sequence
+    INTO target_assignment_departure_id, target_assignment_request_id, target_assignment_sequence
+  FROM booking_participant_departure_assignments
+  WHERE id = NEW.target_assignment_id
+    AND booking_participant_id = NEW.booking_participant_id
+    AND booking_id = NEW.booking_id;
+  IF target_assignment_departure_id IS DISTINCT FROM target_departure_id
+    OR target_assignment_request_id IS DISTINCT FROM NEW.request_id
+    OR target_assignment_sequence <> 2 THEN
+    RAISE EXCEPTION 'executed reschedule participant must reference its request target assignment';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER booking_reschedule_request_participants_execution_guard
+  BEFORE INSERT OR UPDATE ON booking_reschedule_request_participants
+  FOR EACH ROW EXECUTE FUNCTION validate_reschedule_request_participant_execution();
+
 CREATE FUNCTION protect_capacity_allocation_identity() RETURNS trigger
 LANGUAGE plpgsql
 AS $
