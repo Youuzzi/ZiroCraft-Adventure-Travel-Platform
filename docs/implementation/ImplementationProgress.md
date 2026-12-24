@@ -1325,3 +1325,19 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Belum ada implementasi kode atau test untuk reschedule multi-Departure dan WhatsApp confirmation pada entry ini. Jangan menganggap fitur telah tersedia.
 - Langkah berikut: tetapkan desain aggregate Booking + participant Departure assignment/cohort + CapacityAllocation membership/release ledger; selesaikan cara pembayaran BALANCE per participant yang tetap mempertahankan satu PaymentObligation agregat dan kebijakan pembayaran V1; lalu sinkronkan D3–D10 sesuai ownership, buat migration forward-only, implementasikan backend/frontend/Admin serta WhatsApp adapter, dan tambah unit/PostgreSQL/browser/provider tests.
 - PR #177 tetap OPEN/DRAFT. main tidak diubah. Compare saat preflight menunjukkan branch PR tertinggal satu commit dari main; tidak dilakukan merge/rebase otomatis. Local fetch/pull tetap menunggu instruksi Owner.
+
+### 9.284 — Keputusan Owner: jendela normal/khusus, pembayaran, dan hak reschedule per Kode Peserta (2026-12-24)
+
+**Keputusan bisnis disetujui Owner**
+- Hak reschedule dan batas satu kali dicatat serta divalidasi per `BookingParticipant.participant_reference` (Kode Peserta), di bawah satu `booking_reference`; bukan satu flag untuk seluruh Booking.
+- Jalur normal: permintaan H-14 atau lebih awal sampai H-7 sebelum Departure asal; tidak wajib melunasi saat perpindahan. Sisa pembayaran mengikuti H-3 Departure pengganti.
+- Jalur khusus: permintaan H-6 sampai H-0 sebelum Departure asal; memerlukan persetujuan Admin dan sisa kewajiban peserta wajib lunas serta terverifikasi sebelum perpindahan, walaupun Departure pengganti masih jauh.
+- Kedua jalur boleh memilih Departure mendatang mana pun yang memenuhi syarat; tidak ada pembatasan target harus dekat atau jauh.
+- Kedua jalur mempertahankan harga/snapshot Booking awal, tanpa biaya reschedule atau selisih harga; peserta FORFEITED atau yang telah menggunakan hak reschedule tidak dapat dipindahkan lagi.
+- Admin memproses permintaan melalui WhatsApp resmi dan Admin Dashboard; kode peserta hanya identifier, verifikasi pemohon tetap melalui nomor WhatsApp terdaftar atau proses setara.
+
+**Status dan langkah teknis**
+- D1 ProductRequirements dan D2 BusinessRules diselaraskan dengan keputusan terbaru. D3–D10 belum diubah dan implementasi belum dimulai.
+- Preflight sebelumnya masih menunjukkan blocker domain: Booking memiliki satu Departure; capacity allocation dan H-3 worker mengasumsikan satu Departure per Booking; PaymentObligation agregat memiliki satu balance_due_at. Ini belum mendukung peserta satu Booking berada di Departure berbeda dengan deadline berbeda.
+- Langkah berikut: desain Booking aggregate + participant-to-Departure assignment/cohort + capacity membership/release ledger; tentukan settlement sisa kewajiban per peserta tanpa memecah PaymentObligation/provider facts; sinkronkan D3–D10; baru migration, backend, Admin/frontend, dan tests.
+- PR #177 tetap OPEN/DRAFT pada branch remediation; `main` tidak diubah. Tidak dilakukan fetch/pull lokal, merge, atau rebase.
