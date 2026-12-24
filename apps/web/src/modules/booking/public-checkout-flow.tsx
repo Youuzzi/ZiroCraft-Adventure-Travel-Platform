@@ -357,7 +357,7 @@ export function PublicCheckoutFlow({
       const result = await apiRequest<{ data: { bookingReference: string } }>('/public/bookings', {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey },
-        body: payload,
+        body: JSON.stringify(payload),
       });
       bookingIdempotencyKey.current = null;
       setSubmissionUncertain(false);
