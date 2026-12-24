@@ -143,14 +143,14 @@ export class PaymentAttemptService {
         participantScopeId = scoped[0].participant_id;
         participantDepartureId = scoped[0].departure_id;
       } else if (paymentStage === 'BALANCE') {
-        const cohorts = await tx.$queryRawUnsafe<Array<{ cohort_count: number }>>(
-          'SELECT count(DISTINCT departure_id)::integer AS cohort_count ' +
-            'FROM booking_participant_departure_assignments WHERE booking_id = $1::uuid AND status = \'ACTIVE\'',
+        const cohorts = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
+          'SELECT DISTINCT departure_id::text AS departure_id FROM booking_participant_departure_assignments ' +
+            'WHERE booking_id = $1::uuid AND status = \'ACTIVE\' ORDER BY departure_id',
           reference.id,
         );
-        if ((cohorts[0]?.cohort_count ?? 0) > 1) {
-          throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
-        }
+        if (cohorts.length > 1) throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
+        if (!cohorts[0]) throw new UnprocessableEntityException({ code: 'PAYMENT_PARTICIPANT_ASSIGNMENT_MISSING' });
+        participantDepartureId = cohorts[0].departure_id;
       }
       const lockDepartureId = participantDepartureId ?? reference.departure_id;
       await tx.$queryRawUnsafe('SELECT id FROM departures WHERE id = $1::uuid FOR UPDATE', lockDepartureId);
@@ -178,8 +178,9 @@ export class PaymentAttemptService {
             'WHERE booking_id = $1::uuid AND status = \'ACTIVE\' ORDER BY booking_participant_id FOR UPDATE',
           booking.id,
         );
-        if (new Set(assignments.map(item => item.departure_id)).size > 1) {
-          throw new ConflictException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
+        if (assignments.length === 0 || new Set(assignments.map(item => item.departure_id)).size !== 1
+          || assignments[0]?.departure_id !== lockDepartureId) {
+          throw new ConflictException({ code: 'PAYMENT_PARTICIPANT_ASSIGNMENT_CHANGED' });
         }
         participantBalanceDueAt = assignments.reduce<Date | null>((earliest, item) =>
           !item.balance_due_at ? earliest
