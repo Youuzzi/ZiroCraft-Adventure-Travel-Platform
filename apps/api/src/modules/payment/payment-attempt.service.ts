@@ -743,6 +743,9 @@ export class PaymentAttemptService {
     let balanceDeadlinePassed = false;
     let paymentAttempt: Record<string, unknown> | null = null;
     let balanceParticipants: Array<Record<string, unknown>> = [];
+    let departureCohorts: Array<{
+      departure_id: string; departure_reference: string; starts_at: Date; participant_count: number;
+    }> = [];
 
     if (booking.payment_plan === 'FULL' && !paidStages.has('FULL') && booking.status === 'PENDING_PAYMENT') {
       paymentStage = 'FULL';
@@ -772,7 +775,7 @@ export class PaymentAttemptService {
       }
     } else if (booking.payment_plan === 'DEPOSIT_AND_BALANCE' && paidStages.has('DEPOSIT')
       && booking.status === 'CONFIRMED' && !paidStages.has('BALANCE')) {
-      const departureCohorts = await this.prisma.$queryRawUnsafe<Array<{
+      departureCohorts = await this.prisma.$queryRawUnsafe<Array<{
         departure_id: string; departure_reference: string; starts_at: Date; participant_count: number;
       }>>(
         'SELECT departure.id::text AS departure_id, departure.departure_reference, departure.starts_at, ' +
@@ -1001,6 +1004,7 @@ export class PaymentAttemptService {
         id: string; payment_stage: PaymentStage; amount: string; currency: string; status: string;
         provider_transaction_reference: string | null;
         provider_display_data: Record<string, unknown> | null; provider_expires_at: Date | null;
+        booking_participant_id: string | null;
       }>>(
         'SELECT id::text AS id, booking_id::text AS booking_id, booking_participant_id::text AS booking_participant_id, ' +
           'payment_stage, amount::text AS amount, currency, status, provider_transaction_reference, provider_display_data, provider_expires_at ' +
