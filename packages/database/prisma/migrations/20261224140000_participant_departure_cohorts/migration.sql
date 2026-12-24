@@ -1,0 +1,208 @@
+-- Introduce participant-scoped Departure assignments and cohort capacity membership.
+-- This migration is additive. It refuses to infer inconsistent legacy capacity or payment state.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM bookings b
+    WHERE b.participant_count <> (
+      SELECT count(*) FROM booking_participants p WHERE p.booking_id = b.id
+    )
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: Booking participant_count does not match participant rows';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM capacity_allocations a
+    JOIN bookings b ON b.id = a.booking_id
+    WHERE a.status = 'ACTIVE' AND a.departure_id <> b.departure_id
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: active legacy allocation does not match immutable checkout Departure';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM capacity_allocations a
+    JOIN bookings b ON b.id = a.booking_id
+    JOIN departures d ON d.id = a.departure_id
+    WHERE a.status = 'ACTIVE'
+      AND a.capacity_units <> CASE WHEN d.capacity_unit = 'PARTICIPANT' THEN a.participant_count ELSE 1 END
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: active legacy allocation units require reconciliation';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM bookings b
+    LEFT JOIN payment_obligations o ON o.booking_id = b.id
+    WHERE b.status IN ('PENDING_PAYMENT', 'CONFIRMED')
+      AND o.payment_plan = 'DEPOSIT_AND_BALANCE'
+      AND o.balance_due_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: DEPOSIT booking has no authoritative legacy balance deadline';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM booking_participants p
+    JOIN capacity_allocations a ON a.booking_id = p.booking_id AND a.status = 'ACTIVE'
+    WHERE p.status = 'FORFEITED'
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: legacy FORFEITED participant still occupies an active allocation; reconcile capacity before retry';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM bookings b
+    WHERE b.status = 'CONFIRMED'
+      AND EXISTS (SELECT 1 FROM booking_participants p WHERE p.booking_id = b.id)
+      AND NOT EXISTS (
+        SELECT 1 FROM capacity_allocations a
+        WHERE a.booking_id = b.id AND a.departure_id = b.departure_id AND a.status = 'ACTIVE'
+      )
+  ) THEN
+    RAISE EXCEPTION 'participant cohort migration blocked: confirmed Booking has no active original Departure allocation';
+  END IF;
+END;
+$$;
+
+CREATE TABLE booking_reschedule_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  request_reference VARCHAR(40) NOT NULL UNIQUE,
+  scope_type VARCHAR(24) NOT NULL CHECK (scope_type IN ('PARTICIPANTS', 'BOOKING')),
+  channel VARCHAR(24) NOT NULL CHECK (channel = 'WHATSAPP'),
+  request_received_at TIMESTAMPTZ(6) NOT NULL,
+  recorded_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  target_departure_id UUID NOT NULL REFERENCES departures(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  status VARCHAR(24) NOT NULL CHECK (status IN ('READY', 'AWAITING_PAYMENT', 'EXECUTED', 'PARTIALLY_EXECUTED', 'REJECTED', 'CANCELLED')),
+  reason TEXT NOT NULL CHECK (length(trim(reason)) > 0),
+  created_by_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  approved_by_user_id UUID REFERENCES users(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  approved_at TIMESTAMPTZ(6),
+  created_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  CONSTRAINT booking_reschedule_request_approval_pair_ck
+    CHECK ((approved_by_user_id IS NULL) = (approved_at IS NULL))
+);
+
+CREATE INDEX booking_reschedule_requests_booking_created_idx
+  ON booking_reschedule_requests(booking_id, created_at DESC);
+CREATE INDEX booking_reschedule_requests_target_status_idx
+  ON booking_reschedule_requests(target_departure_id, status);
+
+ALTER TABLE capacity_allocations
+  ADD CONSTRAINT capacity_allocations_id_booking_uq UNIQUE (id, booking_id);
+
+CREATE UNIQUE INDEX capacity_allocations_active_booking_departure_uq
+  ON capacity_allocations(booking_id, departure_id)
+  WHERE status = 'ACTIVE';
+
+CREATE TABLE booking_participant_departure_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id UUID NOT NULL,
+  booking_participant_id UUID NOT NULL,
+  departure_id UUID NOT NULL REFERENCES departures(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  assignment_sequence SMALLINT NOT NULL CHECK (assignment_sequence IN (1, 2)),
+  status VARCHAR(24) NOT NULL CHECK (status IN ('ACTIVE', 'RELEASED')),
+  balance_due_at TIMESTAMPTZ(6),
+  reschedule_request_id UUID REFERENCES booking_reschedule_requests(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  assigned_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  released_at TIMESTAMPTZ(6),
+  CONSTRAINT booking_participant_departure_assignments_participant_fk
+    FOREIGN KEY (booking_participant_id, booking_id)
+    REFERENCES booking_participants(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT booking_participant_departure_assignments_request_ck
+    CHECK ((assignment_sequence = 1 AND reschedule_request_id IS NULL) OR
+           (assignment_sequence = 2 AND reschedule_request_id IS NOT NULL)),
+  CONSTRAINT booking_participant_departure_assignments_status_ck
+    CHECK ((status = 'ACTIVE' AND released_at IS NULL) OR (status = 'RELEASED' AND released_at IS NOT NULL)),
+  CONSTRAINT booking_participant_departure_assignments_identity_uq
+    UNIQUE (id, booking_participant_id, booking_id),
+  CONSTRAINT booking_participant_departure_assignments_sequence_uq
+    UNIQUE (booking_participant_id, assignment_sequence)
+);
+
+CREATE UNIQUE INDEX booking_participant_departure_assignments_active_participant_uq
+  ON booking_participant_departure_assignments(booking_participant_id)
+  WHERE status = 'ACTIVE';
+CREATE INDEX booking_participant_departure_assignments_departure_status_idx
+  ON booking_participant_departure_assignments(departure_id, status);
+CREATE INDEX booking_participant_departure_assignments_booking_idx
+  ON booking_participant_departure_assignments(booking_id, booking_participant_id);
+
+CREATE TABLE capacity_allocation_participants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  capacity_allocation_id UUID NOT NULL,
+  booking_id UUID NOT NULL,
+  booking_participant_id UUID NOT NULL,
+  assignment_id UUID NOT NULL,
+  status VARCHAR(24) NOT NULL CHECK (status IN ('ACTIVE', 'RELEASED')),
+  allocated_at TIMESTAMPTZ(6) NOT NULL DEFAULT clock_timestamp(),
+  released_at TIMESTAMPTZ(6),
+  CONSTRAINT capacity_allocation_participants_allocation_fk
+    FOREIGN KEY (capacity_allocation_id, booking_id)
+    REFERENCES capacity_allocations(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT capacity_allocation_participants_participant_fk
+    FOREIGN KEY (booking_participant_id, booking_id)
+    REFERENCES booking_participants(id, booking_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT capacity_allocation_participants_assignment_fk
+    FOREIGN KEY (assignment_id, booking_participant_id, booking_id)
+    REFERENCES booking_participant_departure_assignments(id, booking_participant_id, booking_id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT capacity_allocation_participants_status_ck
+    CHECK ((status = 'ACTIVE' AND released_at IS NULL) OR (status = 'RELEASED' AND released_at IS NOT NULL)),
+  CONSTRAINT capacity_allocation_participants_allocation_participant_uq
+    UNIQUE (capacity_allocation_id, booking_participant_id)
+);
+
+CREATE UNIQUE INDEX capacity_allocation_participants_active_participant_uq
+  ON capacity_allocation_participants(booking_participant_id)
+  WHERE status = 'ACTIVE';
+CREATE INDEX capacity_allocation_participants_allocation_status_idx
+  ON capacity_allocation_participants(capacity_allocation_id, status);
+
+-- Preserve the original checkout Departure and create one sequence-1 assignment per participant.
+INSERT INTO booking_participant_departure_assignments (
+  booking_id, booking_participant_id, departure_id, assignment_sequence, status,
+  balance_due_at, assigned_at, released_at
+)
+SELECT
+  p.booking_id,
+  p.id,
+  b.departure_id,
+  1,
+  CASE WHEN EXISTS (
+    SELECT 1 FROM capacity_allocations a
+    WHERE a.booking_id = b.id AND a.departure_id = b.departure_id AND a.status = 'ACTIVE'
+  ) THEN 'ACTIVE' ELSE 'RELEASED' END,
+  CASE WHEN o.payment_plan = 'DEPOSIT_AND_BALANCE' THEN o.balance_due_at ELSE NULL END,
+  p.created_at,
+  CASE WHEN EXISTS (
+    SELECT 1 FROM capacity_allocations a
+    WHERE a.booking_id = b.id AND a.departure_id = b.departure_id AND a.status = 'ACTIVE'
+  ) THEN NULL ELSE COALESCE(p.updated_at, clock_timestamp()) END
+FROM booking_participants p
+JOIN bookings b ON b.id = p.booking_id
+LEFT JOIN payment_obligations o ON o.booking_id = b.id;
+
+-- Existing cancelled participants retain their held slot; only an already-released
+-- allocation yields a RELEASED membership. FORFEITED legacy rows are blocked above.
+INSERT INTO capacity_allocation_participants (
+  capacity_allocation_id, booking_id, booking_participant_id, assignment_id,
+  status, allocated_at, released_at
+)
+SELECT
+  a.id,
+  a.booking_id,
+  p.id,
+  assignment.id,
+  CASE WHEN a.status = 'ACTIVE' THEN 'ACTIVE' ELSE 'RELEASED' END,
+  a.allocated_at,
+  CASE WHEN a.status = 'ACTIVE' THEN NULL ELSE COALESCE(a.released_at, p.updated_at, clock_timestamp()) END
+FROM capacity_allocations a
+JOIN booking_participants p ON p.booking_id = a.booking_id
+JOIN booking_participant_departure_assignments assignment
+  ON assignment.booking_participant_id = p.id
+ AND assignment.booking_id = p.booking_id
+ AND assignment.departure_id = a.departure_id
+ AND assignment.assignment_sequence = 1;
+
+COMMENT ON TABLE booking_participant_departure_assignments IS
+  'Canonical current Departure per participant; bookings.departure_id remains immutable checkout/original Departure.';
+COMMENT ON TABLE capacity_allocation_participants IS
+  'Participant membership ledger for Booking+Departure capacity cohorts; GROUP unit is held while any membership remains ACTIVE.';
