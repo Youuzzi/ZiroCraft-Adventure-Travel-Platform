@@ -1341,3 +1341,18 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Preflight sebelumnya masih menunjukkan blocker domain: Booking memiliki satu Departure; capacity allocation dan H-3 worker mengasumsikan satu Departure per Booking; PaymentObligation agregat memiliki satu balance_due_at. Ini belum mendukung peserta satu Booking berada di Departure berbeda dengan deadline berbeda.
 - Langkah berikut: desain Booking aggregate + participant-to-Departure assignment/cohort + capacity membership/release ledger; tentukan settlement sisa kewajiban per peserta tanpa memecah PaymentObligation/provider facts; sinkronkan D3–D10; baru migration, backend, Admin/frontend, dan tests.
 - PR #177 tetap OPEN/DRAFT pada branch remediation; `main` tidak diubah. Tidak dilakukan fetch/pull lokal, merge, atau rebase.
+
+### 9.285 — Preflight teknis reschedule multi-Departure dan settlement peserta (2026-12-24)
+
+**Evidence pada branch head `802c276eeaf09acd4b7b1730a068061d8b0a9268`**
+- `packages/database/prisma/schema.prisma`: `Booking.departure_id` masih singular; `BookingParticipant` memiliki `participant_reference` UNIQUE tetapi belum memiliki assignment Departure aktif atau counter reschedule; `CapacityAllocation` masih terikat Booking dengan UNIQUE `(booking_id, allocation_sequence)`; `PaymentObligation` UNIQUE per Booking dengan satu `balance_due_at`; `PaymentTransactionParticipantAllocation` mencatat alokasi per peserta untuk setiap transaksi agregat.
+- `apps/api/src/modules/scheduling/capacity-allocation.service.ts`: reserve/release menerima `bookingId`, `departureId`, dan `allocationSequence`; allocation tidak menerima daftar/membership peserta dan release mengembalikan seluruh `capacity_units` pada allocation yang dilepas.
+- `apps/api/src/modules/payment/payment-allocation.service.ts`: ledger menghitung gross/paid/remaining share peserta dari snapshot dan transaksi yang diakui; mekanisme ini merupakan dasar atribusi peserta, tetapi tidak dengan sendirinya membuat transaksi BALANCE parsial per peserta.
+- `apps/api/src/modules/payment/payment-obligation.service.ts`: satu PaymentObligation menyimpan `balance_due_at` tunggal; validasi FULL/DEPOSIT_AND_BALANCE mengikat deadline agregat.
+- D3 §Booking dan D4 §capacity_allocations/§payment_obligations masih menyatakan satu Departure per Booking, satu allocation aktif per Booking, dan satu transaksi provider agregat per tahap. H-3 worker juga harus diubah agar mengevaluasi participant assignment/deadline aktif, bukan hanya `Booking.departure_id`.
+
+**Design blocker yang wajib diselesaikan sebelum migration**
+- Kebijakan khusus mewajibkan sisa kewajiban peserta yang dipindahkan lunas sebelum perpindahan, sedangkan kontrak pembayaran V1 sekarang mengunci satu PaymentObligation dan satu transaksi provider agregat untuk tahap BALANCE. Pembayaran satu peserta secara terpisah akan membutuhkan perubahan kontrak BALANCE/PaymentAttempt/PaymentTransaction dan unique constraint tahap; jangan menerapkannya diam-diam atau mengubahnya menjadi cicilan umum.
+- Pilihan desain harus mempertahankan satu Booking komersial dan satu PaymentObligation agregat, mencegah kewajiban peserta lain berubah, serta memberi bukti transaksi yang dapat dialokasikan tepat kepada peserta yang reschedule. Kapasitas GROUP/PARTICIPANT dan partial forfeiture release harus mendukung peserta Booking yang tersebar di beberapa Departure.
+- Belum ada migration, perubahan backend/frontend, atau test reschedule pada entry ini. Tidak ada klaim CI/test baru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Branch masih tertinggal satu commit dari `main`; tidak dilakukan merge/rebase/fetch lokal.
