@@ -1616,3 +1616,17 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Belum ada fixture PostgreSQL historis yang menguji backfill assignment/membership, split cohort, GROUP/PARTICIPANT capacity, scoped BALANCE, concurrency, rollback, atau H-3 forfeiture end-to-end. Preflight tidak menggantikan fixture tersebut.
 - Source audit awal menunjukkan Booking Admin dan Payment Status frontend kini sudah memiliki consumer cohort/reschedule dan participant BALANCE. Namun BookingRescheduleService belum memiliki unit/PostgreSQL integration test khusus yang ditemukan pada file test PR; hanya policy unit test tersedia. Ini menjadi gap prioritas sebelum acceptance.
 - Tidak ada database lokal/produksi yang dimutasi. Tidak ada merge, rebase, atau perubahan pada main.
+
+
+### 9.303 — Fix CI Prisma index-name validation failure (2026-12-25)
+
+- CI run #4729 (run ID 51639092227) pada head 94d7203c53fe83de10559dcc7f6b216768ea69c4 gagal di langkah `rush install`, sebelum Prisma validate/migration maupun seluruh test/build. Log menunjukkan Prisma P1012 pada model PaymentTransaction: mapped index name `payment_transactions_payment_obligation_id_payment_stage_received_at_idx` melebihi batas PostgreSQL 63 byte.
+- Nama index dipendekkan menjadi `payment_transactions_obligation_stage_received_idx` (50 karakter) secara konsisten pada `packages/database/prisma/schema.prisma` dan migration `20261224160000_payment_participant_scope/migration.sql`. Kolom, urutan key, dan semantik index tidak berubah.
+- Audit seluruh atribut Prisma `map:` pada schema saat ini tidak menemukan nama lain yang melebihi 63 karakter.
+- Commit perbaikan schema: 40f6e3d4fd5fe52005aca265fd1c024a3ae81c58. Commit penyelarasan migration: 6d5cfb7ce11291d68140bddf2674fbc1278629ba.
+- Migration belum pernah berhasil diterapkan pada CI karena instalasi dependency gagal lebih dahulu pada head sebelumnya; mengubah migration ini belum mengubah database mana pun.
+
+**Validation status:**
+- Root cause terkonfirmasi dari log job; perubahan nama telah diverifikasi pada schema dan migration branch.
+- Belum ada CI run pada exact head setelah perbaikan; Prisma validate, Rush install, migration deploy, SQL assertions, build, typecheck, dan test masih menunggu CI ulang.
+- Tidak ada perubahan pada `main`, tidak ada merge/rebase, dan tidak ada mutasi database lokal/produksi.
