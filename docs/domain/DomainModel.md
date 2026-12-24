@@ -960,6 +960,44 @@ Untuk unit PARTICIPANT, capacity_units sama dengan jumlah membership ACTIVE. Unt
 
 Semua Departure sumber dan tujuan dikunci dengan UUID menaik, kemudian Booking, peserta, PaymentObligation, allocation, dan membership sesuai urutan lock kanonis. Target capacity di-reserve sebelum source membership dilepas; kegagalan apa pun rollback seluruh mutasi. H-3 forfeiture dan reschedule memanggil Scheduling command port untuk melepas membership peserta. Rekonsiliasi membandingkan counter Departure dengan SUM capacity_units allocation ACTIVE dan memeriksa membership peserta tepat satu assignment/allocation aktif. Tidak ada auto-correction.
 
+### 7. Pembayaran FULL atau DP + BALANCE
+
+#### 7.1 Kewajiban agregat dan alokasi peserta
+
+Satu Booking memiliki tepat satu PaymentObligation agregat yang amount_due-nya berasal dari BookingPriceSnapshot. FULL dan DEPOSIT 50% tetap dibayar sebagai transaksi provider aggregate per Booking. Setelah DP diakui, BALANCE dapat dibayar dengan dua scope: (a) aggregate sebesar SUM remainingAmount peserta ACTIVE; atau (b) participant-scoped sebesar remainingAmount satu BookingParticipant. Kedua scope tetap menunjuk PaymentObligation yang sama; tidak membuat child obligation/Booking/provider account.
+
+Nominal participantAmountDue berasal dari BookingPriceSnapshot dan pembagian komponen/add-on yang sudah ditetapkan. paidAmount berasal dari PaymentTransactionParticipantAllocation setelah adjustment yang sah; remainingAmount = max(participantAmountDue - paidAmount, 0). Participant-scoped BALANCE membuat satu PaymentTransaction dan allocation 100% kepada peserta target. Aggregate BALANCE membagi amount secara deterministik ke seluruh peserta ACTIVE menggunakan largest-remainder/tie-breaker yang sudah berlaku. Pengirim dana tidak disimpulkan dari participant scope.
+
+Status PaymentObligation tetap agregat terhadap gross amount_due. Status dan remainingAmount peserta adalah proyeksi ledger individual; PaymentObligation PAID hanya bila gross obligation telah dibayar seluruhnya, sementara collectibleBalance dapat nol setelah peserta FORFEITED/CANCELLED tanpa mengubah gross snapshot atau transaksi historis. `balance_due_at` pada PaymentObligation tidak menjadi deadline otoritatif setelah peserta tersebar pada Departure berbeda; deadline H-3 dibaca dari BookingParticipantDepartureAssignment aktif.
+
+#### 7.2 Ekstensi umum pembayaran manual
+
+PaymentSubmission/PaymentVerification tetap generic extension untuk instalasi lain dan tidak digunakan pada NUN V1 Midtrans. Tidak ada unggah bukti transfer manual.
+
+#### 7.3 Pengakuan otomatis Midtrans
+
+Setiap attempt memiliki provider order reference unik. Webhook signature/merchant/environment/order/amount/currency/status/timestamp divalidasi sebelum pengakuan. Dalam transaksi, lock scope yang relevan dengan urutan Departure UUID menaik → Booking → BookingParticipant/assignment → PaymentObligation → PaymentAttempt. Participant-scoped BALANCE mengunci assignment/participant target; aggregate BALANCE mengunci seluruh active participant assignments terkait sebelum obligation. Provider I/O/Get Status tidak dilakukan saat row lock ditahan. PaymentTransaction, exact participant allocations, obligation status, idempotency, AuditEvent, dan Outbox disimpan atomik.
+
+PaymentTransaction hanya dibuat dari provider success terverifikasi dan harus terikat ke PaymentAttempt yang tepat. Callback duplikat identik idempotent; collision payload/reference atau late/ambiguous status masuk PaymentException/reconciliation. PaymentException tidak membuat transaksi atau alokasi otomatis.
+
+#### 7.4 Invariant tahap dan scope
+
+- FULL eksklusif dengan DEPOSIT/BALANCE dan selalu aggregate.
+- DEPOSIT hanya satu transaksi aggregate dan tepat 50% sesuai policy.
+- BALANCE hanya setelah DP diakui; amount aggregate = collectibleBalance; amount participant-scoped = remainingAmount peserta yang dituju.
+- Satu BALANCE attempt non-terminal pada satu PaymentObligation memblokir attempt BALANCE aggregate maupun participant-scoped lain. Ini mencegah dua Snap order mengklaim saldo yang sama. Retry hanya setelah attempt terminal atau direkonsiliasi.
+- Database unique scope: satu PaymentTransaction aggregate per obligation/stage saat booking_participant_id NULL; satu transaksi participant-scoped per obligation/stage/participant saat booking_participant_id terisi. FULL/DEPOSIT tidak boleh memiliki participant scope.
+- Semua transaksi mempunyai participant allocation exact-total; participant-scoped transaction hanya boleh memiliki allocation untuk participant yang dituju.
+- Under/overpayment, amount mismatch, provider late success, dan unresolved status ditangani sebagai PaymentException; tidak ada pelunasan otomatis berdasarkan UI/browser.
+
+#### 7.5 Dana aktual yang belum dapat diakui
+
+Setiap dana yang diterima provider secara sah tetapi tidak memenuhi obligation/stage/scope/amount/timestamp masuk PaymentException. Receipt tidak membuat PaymentTransaction atau mengonfirmasi pelunasan sampai direkonsiliasi melalui proses yang sah. Untuk participant-scoped BALANCE, exception harus tetap membawa scope participant yang dapat diverifikasi dari attempt; jangan mengalokasikan dana ke peserta lain.
+
+#### 7.6 Saldo setelah lifecycle peserta dan reschedule
+
+collectibleBalance = SUM remainingAmount peserta ACTIVE. Peserta CANCELLED/FORFEITED dikeluarkan dari collectibleBalance; unpaid share tidak dialihkan ke peserta lain. Reschedule normal mengubah assignment Departure dan deadline H-3 peserta tanpa mengubah price snapshot/remainingAmount. Reschedule khusus hanya dieksekusi setelah remainingAmount peserta sasaran nol dan pembayaran scoped/aggregate yang mendukung peserta itu sudah terverifikasi. Deadline worker memakai assignment aktif, bukan Booking.departure_id atau satu balance_due_at agregat.
+
 ### 8. Pembatalan dan refund
 
 #### 8.1 Pembatalan Booking
