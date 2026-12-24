@@ -159,7 +159,7 @@ export class BookingCancellationService {
         body.scopeType,
         body.scopeType === 'PARTICIPANT' ? selected[0]!.id : null,
         body.requestedByType,
-        actorUserId,
+        null,
         body.reasonCategory?.trim() || null,
         body.reason?.trim() || null,
         requestReceivedAt,
