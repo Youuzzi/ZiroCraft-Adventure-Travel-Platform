@@ -25,6 +25,13 @@ type BalanceParticipant = {
   paymentAttempt: PaymentAttempt | null;
 };
 
+type PaymentDepartureCohort = {
+  departureId: string;
+  departureReference: string;
+  startsAt: string;
+  participantCount: number;
+};
+
 type PaymentInstructions = {
   bookingStatus: string;
   paymentPlan: 'FULL' | 'DEPOSIT_AND_BALANCE';
@@ -34,6 +41,7 @@ type PaymentInstructions = {
   currency: string;
   balanceDueAt: string | null;
   balanceDeadlinePassed: boolean;
+  departureCohorts: PaymentDepartureCohort[];
   balanceParticipants: BalanceParticipant[];
   paymentStage: 'FULL' | 'DEPOSIT' | 'BALANCE' | null;
   amount: string | null;
@@ -233,6 +241,20 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
             <div><p className="text-xs text-ink-muted">Total kewajiban</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.amountDue, instructions.currency)}</p></div>
             <div><p className="text-xs text-ink-muted">Sudah dibayar dan diverifikasi</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.paidAmount, instructions.currency)}</p></div>
           </div>
+
+          {instructions.departureCohorts.length > 0 ? (
+            <div className="space-y-3 border-b border-slate-200 p-5">
+              <p className="text-sm font-semibold text-ink">Departure aktif peserta</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {instructions.departureCohorts.map(cohort => (
+                  <div key={cohort.departureId} className="border border-slate-200 p-3">
+                    <p className="text-sm font-semibold text-ink">{cohort.departureReference}</p>
+                    <p className="mt-1 text-xs text-ink-secondary">{formatDate(cohort.startsAt)} · {cohort.participantCount} peserta</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {instructions.paymentPlan === 'DEPOSIT_AND_BALANCE' && isConfirmed && (
             <div className="border-b border-slate-200 bg-surface p-5">
