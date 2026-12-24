@@ -56,7 +56,7 @@ function createService(options: { paidShare?: string; sourceBalance?: string; re
           {
             payment_transaction_id: balanceId, transaction_reference: 'PT-BAL-101',
             received_at: new Date('2026-12-10T03:00:00.000Z'),
-            net_allocated_amount: '1000000.00', reserved_amount: '0.00',
+            net_allocated_amount: options.sourceBalance ?? '1000000.00', reserved_amount: '0.00',
           },
         ];
       }
