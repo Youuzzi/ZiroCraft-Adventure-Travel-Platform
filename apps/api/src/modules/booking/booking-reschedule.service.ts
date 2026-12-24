@@ -148,7 +148,9 @@ export class BookingRescheduleService {
       const targetNearDeadline = target.starts_at.getTime() - Date.now() <= 3 * DAY_MS;
       const eligibleCount = participants.filter(p => p.participant_status === 'ACTIVE'
         && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used && p.source_departure_id !== target.id
-        && p.source_starts_at.getTime() > Date.now() && !targetReason).length;
+        && p.source_starts_at.getTime() > Date.now() && !targetReason
+        && !this.hasUnresolvedPayment(paymentStates, p.id)
+        && !(targetNearDeadline && (remaining.get(p.id) ?? 0n) > 0n)).length;
       const existingTarget = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM capacity_allocations WHERE booking_id = $1::uuid AND departure_id = $2::uuid AND status = \'ACTIVE\' LIMIT 1',
         bookingId, target.id,
