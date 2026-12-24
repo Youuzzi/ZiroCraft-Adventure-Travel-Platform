@@ -60,7 +60,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
     await this.pauseForMaintenance();
   }
 
-  private async processBatch(): Promise<void> {
+  async processBatch(): Promise<void> {
     if (this.paused || this.running) return;
     this.running = true;
     try {
