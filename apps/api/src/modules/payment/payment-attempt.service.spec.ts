@@ -45,5 +45,61 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
       accepted: true,
       outcome: 'STATUS_NOT_AVAILABLE',
     });
+
+  it('routes a BALANCE settlement received after the H-3 deadline to PaymentException', async () => {
+    const deadline = new Date('2026-12-24T12:00:00+07:00');
+    const queries: Array<{ sql: string; args: unknown[] }> = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        queries.push({ sql, args });
+        if (sql.includes('WHERE attempt.provider_order_reference = $1 LIMIT 1')) {
+          return [{ id: '00000000-0000-4000-8000-000000000001', payment_obligation_id: '00000000-0000-4000-8000-000000000002', booking_id: '00000000-0000-4000-8000-000000000003', departure_id: '00000000-0000-4000-8000-000000000004' }];
+        }
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: '00000000-0000-4000-8000-000000000003', status: 'CONFIRMED', departure_id: '00000000-0000-4000-8000-000000000004' }];
+        }
+        if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: '00000000-0000-4000-8000-000000000002', amount_due: '1000000.00', status: 'PARTIALLY_PAID', balance_due_at: deadline }];
+        }
+        if (sql.includes('FROM payment_attempts WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: '00000000-0000-4000-8000-000000000001', payment_stage: 'BALANCE', amount: '500000.00', currency: 'IDR', status: 'PENDING', provider_transaction_reference: null, provider_display_data: null, provider_expires_at: null }];
+        }
+        return [];
+      }),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const provider = {
+      verifyNotificationSignature: vi.fn().mockReturnValue(true),
+      getTransactionStatus: vi.fn().mockResolvedValue({
+        order_id: 'NUN-BALANCE-1',
+        transaction_id: 'MIDTRANS-TX-1',
+        transaction_status: 'settlement',
+        status_code: '200',
+        gross_amount: '500000.00',
+        currency: 'IDR',
+        transaction_time: '2026-12-24 11:59:00',
+        settlement_time: '2026-12-24 12:01:00',
+      }),
+    };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      provider as unknown as MidtransService,
+      {} as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      audit as unknown as AuditService,
+      {} as OutboxService,
+      {} as CapacityAllocationService,
+    );
+
+    const result = await paymentService.handleNotification({ order_id: 'NUN-BALANCE-1' } as never, 'request-late-balance');
+
+    expect(result).toMatchObject({ outcome: 'PAYMENT_EXCEPTION_OPENED', status: 'LATE_SUCCESS' });
+    const exceptionInsert = queries.find(query => query.sql.includes('INSERT INTO payment_exceptions'));
+    expect(exceptionInsert?.args[10]).toBe('BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE');
+    expect(queries.some(query => query.sql.includes('INSERT INTO payment_transactions'))).toBe(false);
+  });
   });
 });
