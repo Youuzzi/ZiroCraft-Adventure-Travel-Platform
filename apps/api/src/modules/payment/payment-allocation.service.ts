@@ -90,7 +90,8 @@ export class PaymentAllocationService {
       currency: string;
     },
   ): Promise<void> {
-    if (!UUID.test(input.paymentTransactionId) || !UUID.test(input.bookingId) || !/^[A-Z]{3}$/.test(input.currency)) {
+    if (!UUID.test(input.paymentTransactionId) || !UUID.test(input.bookingId) || !/^[A-Z]{3}$/.test(input.currency)
+      || (input.participantId !== undefined && (!UUID.test(input.participantId) || input.paymentStage !== 'BALANCE'))) {
       throw new Error('PAYMENT_ALLOCATION_INPUT_INVALID');
     }
     const targetAmount = moneyToMinorUnits(input.amount);
