@@ -75,7 +75,7 @@ CREATE INDEX payment_transactions_payment_obligation_id_payment_stage_received_a
 
 CREATE FUNCTION set_payment_record_booking_scope() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $function$
 DECLARE
   obligation_booking_id UUID;
 BEGIN
@@ -92,7 +92,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE TRIGGER payment_attempts_set_booking_scope
   BEFORE INSERT ON payment_attempts
