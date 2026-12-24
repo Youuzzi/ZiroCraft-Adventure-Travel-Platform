@@ -1070,6 +1070,7 @@ model BookingRescheduleRequest {
   reason String @db.Text
   created_by_user_id String @db.Uuid
   approved_by_user_id String? @db.Uuid
+  approval_reason String? @db.Text
   approved_at DateTime? @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
 
