@@ -23,6 +23,10 @@ export class PermissionsGuard implements CanActivate {
       throw new UnauthorizedException('Authentication required');
     }
 
+    // OWNER is the system authority, but the first-owner MFA bootstrap policy still applies.
+    // AuthService only authenticates an MFA-enabled Owner after a verified MFA challenge.
+    if (request.auth.isOwner === true && request.auth.mfaEnabled) return true;
+
     const granted = new Set(request.auth.permissions);
     if (!required.every((permission) => granted.has(permission))) {
       throw new ForbiddenException('Insufficient permission');

@@ -216,6 +216,7 @@ export class AuthService {
       userId: session.user_id,
       email: session.email,
       displayName: session.display_name,
+      isOwner: session.is_owner,
       // First Owner bootstrap policy: no privileged permissions before TOTP enrollment is verified.
       permissions: session.is_owner && !session.mfa_enabled
         ? []

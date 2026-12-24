@@ -1961,3 +1961,8 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 - CMS test wajib mencakup multipart upload limit, malformed archive, preflight unavailable, idempotency replay/conflict, fresh MFA/CSRF, exact confirmation phrase, recovery cookie flags/scope/expiry, same-origin recovery endpoints, checklist incomplete, restored Owner/MFA missing, rollback, and successful release.
 - Interrupted restore before maintenance marker/journal must be recovered as a safe pre-swap failure, audited, and retryable only after a new Owner confirmation with fresh MFA/reason/idempotency key; a prior terminal journal from another restore must not be mistaken for the current job, while a non-terminal journal without its marker must fail startup closed.
 - Interrupted backup maintenance test wajib membuktikan Owner-only + fresh MFA recovery, artifact verification, audit-before-release, and no traffic/worker resume when audit or verification fails.
+
+
+### Owner system permission guard
+- Owner dengan MFA aktif dapat menjalankan permission yang tidak diberikan sebagai user grant karena Owner adalah system authority; Owner tanpa MFA tidak mendapat bypass. Admin non-Owner tetap memerlukan permission eksplisit per user.
+- Unit tests harus mencakup Owner MFA aktif, Owner tanpa MFA, dan Admin non-Owner dengan/tanpa grant.

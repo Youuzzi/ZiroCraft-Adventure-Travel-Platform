@@ -1562,3 +1562,10 @@ Security acceptance: no application route or database application principal may 
 - Koreksi fakta keuangan dilakukan sebagai adjustment/reversal melalui workflow sumber yang sah, dengan actor/reason/reference/audit; bukan dengan mengubah hasil laporan.
 - Hak export tidak memberi hak mengubah sumber atau laporan. Export mencatat actor, waktu, filter/scope, format, dan outcome.
 - Semua mutasi Owner/Admin yang berdampak pada data penting wajib audit atomik. Audit failure menggagalkan mutasi yang mensyaratkan audit.
+
+
+### 3.4 Owner system permission bypass
+
+- Akun dengan role sistem `OWNER` memiliki kewenangan sistem penuh setelah autentikasi MFA berhasil. `PermissionsGuard` menghormati status Owner yang berasal dari `AuthService`, bukan dari request body/header atau klaim client.
+- Owner tanpa MFA aktif tidak memperoleh bypass; kebijakan bootstrap Owner tetap menolak seluruh permission sampai MFA terdaftar dan sesi terverifikasi. Jika MFA aktif, `AuthService` hanya mengautentikasi sesi setelah challenge MFA selesai.
+- Admin non-Owner tetap hanya memperoleh permission yang diberikan secara eksplisit per pengguna. Tidak ada role-wide ADMIN grant untuk `payment.attempt.reconcile`.
