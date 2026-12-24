@@ -267,8 +267,9 @@ JOIN booking_participant_departure_assignments assignment
  AND assignment.assignment_sequence = 1;
 
 -- A released allocation no longer holds any capacity; participant_count remains the historical snapshot.
-UPDATE capacity_allocations SET capacity_units = 0
-WHERE status = 'RELEASED' AND capacity_units <> 0;
+UPDATE capacity_allocations
+SET capacity_units = 0, released_at = COALESCE(released_at, allocated_at, clock_timestamp())
+WHERE status = 'RELEASED' AND (capacity_units <> 0 OR released_at IS NULL);
 
 ALTER TABLE capacity_allocations
   ADD CONSTRAINT capacity_allocations_capacity_units_nonnegative_ck CHECK (capacity_units >= 0),
