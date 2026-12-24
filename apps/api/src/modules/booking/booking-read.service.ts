@@ -43,8 +43,8 @@ export class BookingReadService {
       '($1::text IS NULL OR booking.booking_reference ILIKE $1 OR booker.full_name ILIKE $1 OR product.slug ILIKE $1)',
       '($2::uuid IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments filter_assignment ' +
         'WHERE filter_assignment.booking_id = booking.id AND filter_assignment.departure_id = $2::uuid AND filter_assignment.status = \'ACTIVE\'))',
-      '($3::timestamptz IS NULL OR departure.starts_at >= $3::timestamptz)',
-      '($4::timestamptz IS NULL OR departure.starts_at <= $4::timestamptz)',
+      '($3::timestamptz IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments date_assignment JOIN departures date_departure ON date_departure.id = date_assignment.departure_id WHERE date_assignment.booking_id = booking.id AND date_assignment.status = \'ACTIVE\' AND date_departure.starts_at >= $3::timestamptz))',
+      '($4::timestamptz IS NULL OR EXISTS (SELECT 1 FROM booking_participant_departure_assignments date_assignment JOIN departures date_departure ON date_departure.id = date_assignment.departure_id WHERE date_assignment.booking_id = booking.id AND date_assignment.status = \'ACTIVE\' AND date_departure.starts_at <= $4::timestamptz))',
     ].join(' AND ');
     const joins = [
       'FROM bookings booking',
