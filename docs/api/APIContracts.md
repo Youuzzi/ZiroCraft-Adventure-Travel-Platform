@@ -716,6 +716,7 @@ Katalog permission, resource scope, step-up, serta role mapping dimiliki [Spesif
 | `PAYMENT_AMOUNT_MISMATCH` | 409 | Claimed/verified amount differs from expected stage; exception review required |
 | `REFUND_EXCEEDS_RECEIVED` | 409 | Refund exceeds source recognized funds/remaining ceiling |
 | `REFUND_CANCELLATION_REQUEST_NOT_ELIGIBLE` | 409 | Cancellation request is not customer-originated, not pending review, or does not cover the selected participant |
+| `REFUND_NOT_DECISION_PENDING` | 409 | Refund is not in REQUESTED state; approve/reject decision is already closed |
 | `REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING` | 409 | No unique participant Departure assignment covers the recorded cancellation receipt timestamp |
 | `REFUND_DEPARTURE_ASSIGNMENT_CHANGED_RETRY` | 409 | Participant's Departure assignment changed between preflight and locked validation; retry with current state |
 | `REFUND_ALREADY_CREATED_FOR_CANCELLATION` | 409 | A Refund already exists for this participant and cancellation request |
