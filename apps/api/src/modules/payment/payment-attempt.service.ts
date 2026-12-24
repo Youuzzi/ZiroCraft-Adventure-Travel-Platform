@@ -802,6 +802,10 @@ export class PaymentAttemptService {
           'JOIN booking_participant_departure_assignments assignment ' +
             'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
             'AND assignment.status = \'ACTIVE\' ' +
+          'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
+            'AND membership.booking_id = participant.booking_id AND membership.booking_participant_id = participant.id AND membership.status = \'ACTIVE\' ' +
+          'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+            'AND allocation.booking_id = participant.booking_id AND allocation.departure_id = assignment.departure_id AND allocation.status = \'ACTIVE\' ' +
           'JOIN departures departure ON departure.id = assignment.departure_id ' +
           'WHERE participant.booking_id = $1::uuid AND participant.status = \'ACTIVE\' ' +
           'ORDER BY departure.starts_at, participant.participant_reference',
@@ -845,8 +849,10 @@ export class PaymentAttemptService {
         balanceDeadlinePassed = balanceParticipants.length > 0 && balanceParticipants.every(item => item['deadlinePassed'] === true);
       } else {
         const deadlines = await this.prisma.$queryRawUnsafe<Array<{ balance_due_at: Date | null }>>(
-          'SELECT min(balance_due_at) AS balance_due_at FROM booking_participant_departure_assignments ' +
-            'WHERE booking_id = $1::uuid AND status = \'ACTIVE\'',
+          'SELECT min(assignment.balance_due_at) AS balance_due_at FROM booking_participant_departure_assignments assignment ' +
+            'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+            'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id AND allocation.status = \'ACTIVE\' ' +
+            'WHERE assignment.booking_id = $1::uuid AND assignment.status = \'ACTIVE\'',
           booking.id,
         );
         const balanceDueAt = deadlines[0]?.balance_due_at ?? booking.balance_due_at;
