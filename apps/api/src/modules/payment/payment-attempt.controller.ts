@@ -63,7 +63,7 @@ export class PaymentAttemptController {
       sourceIp: auditContext.sourceIp ?? null,
       userAgent: auditContext.userAgent ?? null,
     };
-    const data = await this.attempts.createAttempt(bookingReference, body.paymentStage, body.participantReference, idempotencyKey ?? '', requestContext);
+    const data = await this.attempts.createAttempt(bookingReference, body.paymentStage, idempotencyKey ?? '', requestContext, body.participantReference);
     return { data, meta: { requestId: request.requestId } };
   }
 
