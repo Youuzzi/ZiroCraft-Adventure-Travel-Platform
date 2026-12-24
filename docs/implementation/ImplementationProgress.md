@@ -1403,3 +1403,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 **Status**
 - Belum ada perubahan kode/migration/test dari entry ini. Ini source inspection, bukan test run; tidak ada klaim CI/test lulus.
 - Branch PR #177 tetap terisolasi dan `main` tidak berubah. Implementasi belum dimulai sampai migration/schema preflight dan seluruh callers/constraints terinventarisasi.
+### 9.288 — Koreksi semantik capacity cohort dan H-3 setelah source review (2026-12-24)
+
+- Source review penuh `capacity-allocation.service.ts` menunjukkan reserve membuat satu allocation Booking-level dan release hanya melepas seluruh allocation; belum ada membership join/release per peserta.
+- Source review penuh `payment-h3-forfeiture.worker.ts` menunjukkan H-3 saat ini hanya mengubah BookingParticipant menjadi FORFEITED dan mencatat Audit/Outbox; belum memanggil Scheduling untuk mengembalikan kapasitas. Ini adalah implementation gap terhadap keputusan Owner H-3 capacity return.
+- Desain cohort diperjelas: CapacityAllocation ACTIVE per Booking+Departure; capacity_units adalah unit yang sedang ditahan dan berubah atomik saat participant membership join/release; participant_count adalah snapshot awal; membership table menjadi sumber anggota saat ini. PARTICIPANT unit per membership; GROUP satu unit per cohort selama masih ada peserta ACTIVE.
+- Pembatalan peserta CANCELLED tidak otomatis melepas kapasitas; H-3 FORFEITED otomatis melepas membership peserta sasaran. GROUP unit dilepas hanya saat cohort tidak memiliki peserta ACTIVE. Ini menjaga perbedaan antara participant cancellation dan H-3 forfeiture yang telah disetujui.
+- H-3 reconciliation untuk participant-scoped BALANCE hanya memblokir peserta yang terkait dengan attempt tersebut; aggregate BALANCE memengaruhi seluruh peserta. Attempt scoped milik peserta lain tidak boleh menahan forfeiture peserta ini.
+- D3/D4/D9/D10 dikoreksi untuk live capacity units, H-3 capacity return, dan per-participant operator reschedule. Commit terbaru: D3 `7c8798fc83c4efa20e79d21eb1399522a3b1322f`; D4 `8da88ea650d1f3c3f818aeecc1dc86e282fcb17a`; D9 `b868ede504e63c440edf6c03aad3b44ece806299`; D10 `40e5a37311bfcc6717cbb5d862221880c55eefed`.
+- Tidak ada kode/migration/test yang diubah dan tidak ada test run baru. Berikutnya sebelum schema implementation: audit full PaymentAttempt callback/Get Status/late success and expiry paths, operator DepartureCancellationResolution, manifest/read model, refund source/adjustment constraints, and all capacity reserve/release callers.
