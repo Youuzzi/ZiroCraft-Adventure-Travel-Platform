@@ -108,7 +108,10 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           'WHERE participant.booking_id = booking.id AND participant.status = \'ACTIVE\') ' +
         'AND NOT EXISTS (SELECT 1 FROM audit_events evaluated ' +
           'WHERE evaluated.entity_type = \'PAYMENT_OBLIGATION\' AND evaluated.entity_id = obligation.id ' +
-          'AND evaluated.action IN (\'PAYMENT_H3_FORFEITURE_COMPLETED\', \'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE\')) ' +
+          'AND evaluated.action IN (\'PAYMENT_H3_FORFEITURE_COMPLETED\', \'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE\') ' +
+          'AND evaluated.metadata->>\'departureId\' = booking.departure_id::text ' +
+          'AND COALESCE((evaluated.metadata->>\'balanceDueAtEpochMs\')::bigint, -1) = ' +
+            'floor(extract(epoch from obligation.balance_due_at) * 1000)::bigint) ' +
         'ORDER BY obligation.balance_due_at ASC, obligation.id ASC LIMIT $1::integer',
       10,
     );
@@ -156,9 +159,13 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
 
       const processed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM audit_events WHERE entity_type = \'PAYMENT_OBLIGATION\' ' +
-          'AND entity_id = $1::uuid AND action = ANY($2::varchar[]) LIMIT 1',
+          'AND entity_id = $1::uuid AND action = ANY($2::varchar[]) ' +
+          'AND metadata->>\'departureId\' = $3::text ' +
+          'AND COALESCE((metadata->>\'balanceDueAtEpochMs\')::bigint, -1) = $4::bigint LIMIT 1',
         obligation.id,
         ['PAYMENT_H3_FORFEITURE_COMPLETED', 'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE'],
+        candidate.departure_id,
+        obligation.balance_due_at.getTime(),
       );
       if (processed.length > 0) return;
 
@@ -196,7 +203,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           outcome: 'SUCCESS',
           requestId,
           reason: 'H-3 deadline evaluated; no active participant has an unpaid remaining amount',
-          metadata: { bookingId: candidate.booking_id, balanceDueAt: obligation.balance_due_at.toISOString() },
+          metadata: { bookingId: candidate.booking_id, departureId: candidate.departure_id, balanceDueAt: obligation.balance_due_at.toISOString(), balanceDueAtEpochMs: obligation.balance_due_at.getTime() },
         });
         return;
       }
@@ -256,7 +263,9 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           reason: 'H-3 unpaid participant shares were forfeited',
           metadata: {
             bookingId: candidate.booking_id,
+            departureId: candidate.departure_id,
             balanceDueAt: obligation.balance_due_at.toISOString(),
+            balanceDueAtEpochMs: obligation.balance_due_at.getTime(),
             forfeitedParticipantCount: forfeitedCount,
             forfeitedUnpaidAmount: minorUnitsToMoney(forfeitedTotal),
             currency: obligation.currency,

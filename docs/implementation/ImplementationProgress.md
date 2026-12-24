@@ -1215,3 +1215,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Penutupan Snap-only BALANCE attempt setelah Get Status 404 kini menunggu 30 detik pasca `balance_due_at` dan mengulang pemeriksaan pada siklus worker berikutnya. Ini mengurangi race dengan webhook/status propagation yang tiba tepat di sekitar H-3.
 - Tenggat bisnis peserta tetap `balance_due_at`; grace 30 detik hanya menahan finalisasi teknis. Status PENDING provider, timeout, atau network error tetap tidak dianggap gagal dan menunda forfeiture.
+
+### 9.275 — Marker H-3 mengikuti Departure/deadline aktif setelah reschedule
+
+- Marker evaluasi H-3 kini mencatat `departureId` dan `balanceDueAtEpochMs`; query kandidat hanya mengecualikan marker untuk pasangan Departure/deadline yang sama. Reschedule ke Departure atau deadline baru tidak terblokir oleh marker H-3 lama.
+- Guard yang sama diterapkan di dalam transaksi setelah row lock, sehingga race reschedule tidak dapat memakai marker milik Departure lama.
