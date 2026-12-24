@@ -17,7 +17,7 @@ describe('Booking public access grant compatibility', () => {
   it('uses the same HMAC digest for booking creation and subsequent public access validation', () => {
     const createHash = Reflect.get(bookingService, 'hashAccessToken') as (token: string) => string;
     const digest = Reflect.get(accessService, 'digest') as (token: string, scope: string) => string;
-    expect(createHash.call(bookingService, 'booking-access-token')).toBe(
+    expect(createHash.call(bookingService, 'booking-access-token')).toEqual(
       digest.call(accessService, 'booking-access-token', 'booking'),
     );
   });
