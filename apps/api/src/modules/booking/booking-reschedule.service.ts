@@ -32,7 +32,7 @@ type DepartureRow = {
 type ParticipantRow = {
   id: string; participant_reference: string; participant_status: string; source_assignment_id: string;
   source_departure_id: string; source_departure_reference: string; source_starts_at: Date;
-  source_balance_due_at: Date | null; source_assignment_status: string; reschedule_used: boolean;
+  source_balance_due_at: Date | null; source_assignment_status: string; source_membership_active: boolean; reschedule_used: boolean;
 };
 type PaymentStateRow = { booking_participant_id: string | null; status: string; exception_status: string | null };
 
@@ -59,10 +59,14 @@ export class BookingRescheduleService {
     const rows = await this.prisma.$queryRawUnsafe<Array<{
       id: string; participant_reference: string; participant_status: string;
       departure_reference: string | null; departure_id: string | null; starts_at: Date | null;
-      balance_due_at: Date | null; reschedule_used: boolean;
+      balance_due_at: Date | null; source_membership_active: boolean; reschedule_used: boolean;
     }>>(
       'SELECT participant.id::text AS id, participant.participant_reference, participant.status AS participant_status, ' +
         'departure.id::text AS departure_id, departure.departure_reference, departure.starts_at, assignment.balance_due_at, ' +
+        'EXISTS (SELECT 1 FROM capacity_allocation_participants membership ' +
+          'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+          'WHERE membership.assignment_id = assignment.id AND membership.booking_participant_id = participant.id ' +
+            'AND membership.status = \'ACTIVE\' AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id) AS source_membership_active, ' +
         'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
           'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
       'FROM booking_participants participant ' +
@@ -110,6 +114,7 @@ export class BookingRescheduleService {
         const reasons: string[] = [];
         if (booking.status !== 'CONFIRMED') reasons.push('BOOKING_NOT_CONFIRMED');
         if (row.participant_status !== 'ACTIVE') reasons.push('PARTICIPANT_NOT_ACTIVE');
+        if (row.departure_id && !row.source_membership_active) reasons.push('CAPACITY_MEMBERSHIP_MISSING');
         if (!row.departure_id) reasons.push('ACTIVE_ASSIGNMENT_MISSING');
         if (row.reschedule_used) reasons.push('RESCHEDULE_ALREADY_USED');
         if (requestWindow === 'REJECTED') reasons.push('SOURCE_DEPARTURE_PASSED');
@@ -177,7 +182,7 @@ export class BookingRescheduleService {
       const targetReason = this.targetIneligibility(booking, target);
       const targetNearDeadline = isRescheduleTargetAtOrWithinH3(target.starts_at, new Date());
       const eligibleCount = participants.filter(p => p.participant_status === 'ACTIVE'
-        && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used && p.source_departure_id !== target.id
+        && p.source_assignment_status === 'ACTIVE' && p.source_membership_active && !p.reschedule_used && p.source_departure_id !== target.id
         && p.source_starts_at.getTime() > Date.now() && !targetReason
         && !this.hasUnresolvedPayment(paymentStates, p.id)
         && !(targetNearDeadline && (remaining.get(p.id) ?? 0n) > 0n)).length;
@@ -189,7 +194,7 @@ export class BookingRescheduleService {
         : existingTarget.length > 0 ? 0 : eligibleCount > 0 ? 1 : 0;
       const capacityAvailable = target.capacity_total - target.capacity_allocated >= requiredCapacity;
       const hasException = booking.status === 'CONFIRMED' && capacityAvailable && participants.some(p =>
-        p.participant_status === 'ACTIVE' && p.source_assignment_status === 'ACTIVE' && !p.reschedule_used
+        p.participant_status === 'ACTIVE' && p.source_assignment_status === 'ACTIVE' && p.source_membership_active && !p.reschedule_used
         && p.source_departure_id !== target.id && p.source_starts_at.getTime() > Date.now() && !targetReason
         && classifyRescheduleRequestWindow(receivedAt, p.source_starts_at) === 'ADMIN_EXCEPTION');
       if (hasException && (!body.specialApproval?.approved || !body.specialApproval.approvalReason?.trim())) {
@@ -324,13 +329,17 @@ export class BookingRescheduleService {
       const rows = await tx.$queryRawUnsafe<Array<{
         request_participant_id: string; participant_id: string; participant_reference: string;
         participant_status: string; source_assignment_id: string; source_departure_id: string;
-        source_starts_at: Date; source_assignment_status: string; reschedule_used: boolean;
+        source_starts_at: Date; source_assignment_status: string; source_membership_active: boolean; reschedule_used: boolean;
         request_window: string;
       }>>(
         'SELECT item.id::text AS request_participant_id, participant.id::text AS participant_id, ' +
           'participant.participant_reference, participant.status AS participant_status, ' +
           'item.source_assignment_id::text AS source_assignment_id, source.departure_id::text AS source_departure_id, ' +
           'source_departure.starts_at AS source_starts_at, source.status AS source_assignment_status, item.request_window, ' +
+          'EXISTS (SELECT 1 FROM capacity_allocation_participants membership ' +
+            'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+            'WHERE membership.assignment_id = source.id AND membership.booking_participant_id = participant.id ' +
+              'AND membership.status = \'ACTIVE\' AND allocation.status = \'ACTIVE\' AND allocation.departure_id = source.departure_id) AS source_membership_active, ' +
           'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
             'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
         'FROM booking_reschedule_request_participants item ' +
@@ -562,6 +571,10 @@ export class BookingRescheduleService {
         'assignment.id::text AS source_assignment_id, assignment.departure_id::text AS source_departure_id, ' +
         'departure.departure_reference AS source_departure_reference, departure.starts_at AS source_starts_at, ' +
         'assignment.balance_due_at AS source_balance_due_at, assignment.status AS source_assignment_status, ' +
+        'EXISTS (SELECT 1 FROM capacity_allocation_participants membership ' +
+          'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+          'WHERE membership.assignment_id = assignment.id AND membership.booking_participant_id = participant.id ' +
+            'AND membership.status = \'ACTIVE\' AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id) AS source_membership_active, ' +
         'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
           'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
       'FROM booking_participants participant ' +
