@@ -1188,3 +1188,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - D2 §12.2.9 diperjelas: forfeiture H-3 hanya berlaku selama Departure tetap PUBLISHED; pembatalan/penutupan Departure oleh NUN mengikuti kebijakan pembatalan atau batas operasional terkait, bukan forfeiture peserta otomatis.
 - Implementasi worker dan D9/D10 sudah memeriksa status PUBLISHED setelah lock Departure, sehingga keputusan bisnis dan guard runtime konsisten.
+
+### 9.270 — Prioritas validasi amount/currency sebelum klasifikasi late success
+
+- Review ulang cabang provider settlement memastikan amount dan currency harus cocok terlebih dahulu sebelum transaksi diklasifikasikan sebagai late balance receipt. Mismatch tetap menghasilkan PaymentException EXCEPTION untuk review; hanya nominal/currency valid yang dapat menjadi LATE_SUCCESS karena melewati balance_due_at.
+- Ini mencegah pembayaran dengan nominal/currency salah tersamarkan sebagai late receipt. Perubahan belum dijalankan pada test suite.

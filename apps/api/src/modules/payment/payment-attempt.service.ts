@@ -714,6 +714,14 @@ export class PaymentAttemptService {
           });
           nextStatus = 'EXCEPTION';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
+        } else if (!amountMatches || !currencyMatches) {
+          await this.createPaymentException(tx, {
+            context, attempt, status, eventReference, requestHash,
+            providerOccurredAt: providerReceivedAt, receivedAmount,
+            exceptionCode: 'PAYMENT_AMOUNT_OR_CURRENCY_MISMATCH',
+          });
+          nextStatus = 'EXCEPTION';
+          outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if (attempt.payment_stage === 'BALANCE'
           && (!obligation.balance_due_at || providerReceivedAt.getTime() > obligation.balance_due_at.getTime())) {
           await this.createPaymentException(tx, {
@@ -750,14 +758,6 @@ export class PaymentAttemptService {
               payload: { bookingId: booking.id, paymentAttemptId: attempt.id, reason: 'MIDTRANS_PAYMENT_AFTER_PROVIDER_EXPIRY' },
             });
           }
-        } else if (!amountMatches || !currencyMatches) {
-          await this.createPaymentException(tx, {
-            context, attempt, status, eventReference, requestHash,
-            providerOccurredAt: providerReceivedAt, receivedAmount,
-            exceptionCode: 'PAYMENT_AMOUNT_OR_CURRENCY_MISMATCH',
-          });
-          nextStatus = 'EXCEPTION';
-          outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if (booking.status !== 'PENDING_PAYMENT' && booking.status !== 'CONFIRMED') {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
