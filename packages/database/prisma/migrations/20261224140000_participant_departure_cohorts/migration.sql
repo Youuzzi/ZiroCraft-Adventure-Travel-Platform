@@ -356,14 +356,14 @@ DECLARE
   target_package_id UUID;
   target_status VARCHAR(24);
   product_status VARCHAR(24);
-  availability_status VARCHAR(3);
+  product_availability_status VARCHAR(3);
   target_starts_at TIMESTAMPTZ(6);
   target_booking_opens_at TIMESTAMPTZ(6);
   target_booking_closes_at TIMESTAMPTZ(6);
   request_target_departure_id UUID;
   request_status VARCHAR(24);
   request_approved_by_user_id UUID;
-  request_received_at TIMESTAMPTZ(6);
+  request_received_at_value TIMESTAMPTZ(6);
   request_window VARCHAR(24);
   source_assignment_sequence SMALLINT;
   source_assignment_status VARCHAR(24);
@@ -379,11 +379,11 @@ BEGIN
   SELECT travel_product_id, price_package_id, status, starts_at, booking_opens_at, booking_closes_at
     INTO target_product_id, target_package_id, target_status, target_starts_at, target_booking_opens_at, target_booking_closes_at
   FROM departures WHERE id = NEW.departure_id;
-  SELECT status, availability_status INTO product_status, availability_status
-  FROM travel_products WHERE id = target_product_id;
-  SELECT target_departure_id, status, approved_by_user_id, request_received_at
-    INTO request_target_departure_id, request_status, request_approved_by_user_id, request_received_at
-  FROM booking_reschedule_requests WHERE id = NEW.reschedule_request_id AND booking_id = NEW.booking_id;
+  SELECT product.status, product.availability_status INTO product_status, product_availability_status
+  FROM travel_products product WHERE product.id = target_product_id;
+  SELECT request.target_departure_id, request.status, request.approved_by_user_id, request.request_received_at
+    INTO request_target_departure_id, request_status, request_approved_by_user_id, request_received_at_value
+  FROM booking_reschedule_requests request WHERE request.id = NEW.reschedule_request_id AND request.booking_id = NEW.booking_id;
   SELECT request_participant.request_window, source.assignment_sequence, source.status, source_departure.starts_at
     INTO request_window, source_assignment_sequence, source_assignment_status, source_departure_starts_at
   FROM booking_reschedule_request_participants request_participant
@@ -401,7 +401,7 @@ BEGIN
     OR request_window IS NULL
     OR target_product_id IS DISTINCT FROM booking_product_id
     OR target_package_id IS DISTINCT FROM booking_package_id
-    OR target_status <> 'PUBLISHED' OR product_status <> 'PUBLISHED' OR availability_status <> 'ON'
+    OR target_status <> 'PUBLISHED' OR product_status <> 'PUBLISHED' OR product_availability_status <> 'ON'
     OR target_starts_at <= clock_timestamp()
     OR target_booking_opens_at > clock_timestamp() OR target_booking_closes_at <= clock_timestamp()
     OR NOT EXISTS (
@@ -417,10 +417,10 @@ BEGIN
   IF request_window = 'ADMIN_EXCEPTION' AND request_approved_by_user_id IS NULL THEN
     RAISE EXCEPTION 'Admin exception reschedule assignment requires approval';
   END IF;
-  IF request_window = 'NORMAL' AND request_received_at > source_departure_starts_at - INTERVAL '7 days' THEN
+  IF request_window = 'NORMAL' AND request_received_at_value > source_departure_starts_at - INTERVAL '7 days' THEN
     RAISE EXCEPTION 'normal reschedule request was received after H-7';
   END IF;
-  IF request_window = 'ADMIN_EXCEPTION' AND request_received_at <= source_departure_starts_at - INTERVAL '7 days' THEN
+  IF request_window = 'ADMIN_EXCEPTION' AND request_received_at_value <= source_departure_starts_at - INTERVAL '7 days' THEN
     RAISE EXCEPTION 'Admin exception classification does not match request receipt time';
   END IF;
   RETURN NEW;
@@ -435,7 +435,7 @@ CREATE FUNCTION validate_reschedule_request_participant_execution() RETURNS trig
 LANGUAGE plpgsql
 AS $
 DECLARE
-  target_departure_id UUID;
+  request_target_departure_id UUID;
   target_assignment_departure_id UUID;
   target_assignment_request_id UUID;
   target_assignment_sequence SMALLINT;
@@ -443,15 +443,15 @@ BEGIN
   IF NEW.status <> 'EXECUTED' THEN
     RETURN NEW;
   END IF;
-  SELECT target_departure_id INTO target_departure_id
-  FROM booking_reschedule_requests WHERE id = NEW.request_id AND booking_id = NEW.booking_id;
+  SELECT request.target_departure_id INTO request_target_departure_id
+  FROM booking_reschedule_requests request WHERE request.id = NEW.request_id AND request.booking_id = NEW.booking_id;
   SELECT departure_id, reschedule_request_id, assignment_sequence
     INTO target_assignment_departure_id, target_assignment_request_id, target_assignment_sequence
   FROM booking_participant_departure_assignments
   WHERE id = NEW.target_assignment_id
     AND booking_participant_id = NEW.booking_participant_id
     AND booking_id = NEW.booking_id;
-  IF target_assignment_departure_id IS DISTINCT FROM target_departure_id
+  IF target_assignment_departure_id IS DISTINCT FROM request_target_departure_id
     OR target_assignment_request_id IS DISTINCT FROM NEW.request_id
     OR target_assignment_sequence <> 2 THEN
     RAISE EXCEPTION 'executed reschedule participant must reference its request target assignment';
