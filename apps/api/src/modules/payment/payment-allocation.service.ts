@@ -69,6 +69,10 @@ export function splitByLargestRemainder(totalMinor: bigint, weights: readonly Pa
 
 @Injectable()
 export class PaymentAllocationService {
+  async getRemainingActiveParticipantShares(tx: PaymentAllocationTransaction, bookingId: string): Promise<ParticipantMinorShare[]> {
+    return this.remainingActiveShares(tx, bookingId);
+  }
+
   async calculateBalanceAmount(tx: PaymentAllocationTransaction, bookingId: string): Promise<string> {
     const shares = await this.remainingActiveShares(tx, bookingId);
     const total = shares.reduce((sum, share) => sum + share.amountMinor, 0n);
