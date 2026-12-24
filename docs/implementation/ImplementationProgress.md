@@ -1147,3 +1147,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Checkout/biodata tanpa PaymentAttempt tidak termasuk dalam daftar Payments. Pemisahan kelompok tidak mengubah aturan bahwa hanya Booking dengan pembayaran awal DP 50% atau FULL 100% terverifikasi yang masuk workspace Booking operasional.
 - D7 diperbarui sesuai keputusan Owner. Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan; perubahan belum dinyatakan tervalidasi.
 - PR #177 tetap OPEN/DRAFT; main tidak disentuh.
+
+### 9.264 — Penanganan BALANCE yang diterima setelah deadline H-3
+
+- Review alur provider menemukan bahwa pengakuan sukses PaymentAttempt BALANCE sebelumnya belum membandingkan waktu dana diterima provider dengan `PaymentObligation.balance_due_at`; callback sukses setelah deadline berpotensi diproses sebagai pelunasan normal.
+- Payment reconciliation kini membaca `balance_due_at` dalam transaksi terkunci. Untuk status sukses yang amount/currency-nya cocok, waktu penerimaan provider terautentikasi (`settlement_time`, fallback `transaction_time`) yang melewati deadline H-3 menghasilkan PaymentException `BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE` dan PaymentAttempt `LATE_SUCCESS`; tidak membuat PaymentTransaction, alokasi, atau pengakuan pelunasan otomatis.
+- Ditambahkan regression test service yang mensimulasikan transaction_time sebelum H-3 tetapi settlement_time setelah H-3, serta memeriksa bahwa exception dibuat dan PaymentTransaction tidak dibuat. Test belum dijalankan.
+- D10 menambahkan acceptance bahwa H-3 forfeiture harus menunda peserta bila PaymentAttempt BALANCE masih CREATING/PENDING/UNKNOWN atau PaymentException belum terselesaikan; status provider yang ambigu tidak boleh dianggap tidak dibayar. Runtime H-3 forfeiture processor sendiri masih belum tersedia.
+- Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan. PR #177 tetap OPEN/DRAFT; main tidak disentuh.
