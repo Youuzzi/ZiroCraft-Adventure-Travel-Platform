@@ -70,7 +70,7 @@ CREATE UNIQUE INDEX payment_transactions_participant_stage_uq
   WHERE booking_participant_id IS NOT NULL;
 CREATE INDEX payment_transactions_booking_participant_stage_idx
   ON payment_transactions(booking_id, booking_participant_id, payment_stage);
-CREATE INDEX payment_transactions_payment_obligation_id_payment_stage_received_at_idx
+CREATE INDEX payment_transactions_obligation_stage_received_idx
   ON payment_transactions(payment_obligation_id, payment_stage, received_at);
 
 CREATE FUNCTION set_payment_record_booking_scope() RETURNS trigger
