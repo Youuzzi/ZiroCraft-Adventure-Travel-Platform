@@ -1699,3 +1699,9 @@ Audit Log hanya read. Tidak ada endpoint create/update/delete untuk AuditEvent. 
 
 PUT /api/v1/admin/catalog/travel-products/{productId}/draft menerima contentSnapshot sebagai patch. Field content dan seo di-merge satu tingkat terhadap current draft revision (atau published revision jika belum ada draft); field yang tidak dikirim dipertahankan. Array yang dikirim menggantikan array tersebut secara utuh. Patch tetap divalidasi terhadap schema/template version. Update selalu membuat revision baru dan menginvalidasi Review untuk revision sebelumnya; tidak pernah mengubah published revision secara langsung.
 
+
+
+## Keputusan Owner — Kelayakan payment plan dan forfeiture capacity (2026-12-24)
+- POST /public/bookings tetap menerima paymentPlan FULL atau DEPOSIT_AND_BALANCE; server wajib menolak DEPOSIT_AND_BALANCE jika waktu database telah mencapai atau melewati Departure.starts_at - 3 hari. Nominal DP tetap tepat 50% dan dihitung server-side.
+- Public checkout/departure projection harus menyediakan indikator kelayakan DP yang dihitung server-side agar frontend menampilkan DP 50% hanya sebelum cutoff; setelah cutoff hanya FULL 100% yang dapat dipilih. Validasi saat create Booking tetap otoritatif untuk menutup race antara pembacaan katalog dan submit.
+- H-3 forfeiture mengembalikan kapasitas melalui Scheduling command/ledger idempoten dalam transaksi yang sama dengan status FORFEITED, tanpa mengubah booking_closes_at atau status/availability Departure. Detail DTO/route ledger mengikuti implementasi Scheduling; tidak ada endpoint publik untuk pelepasan kapasitas.
