@@ -1534,7 +1534,7 @@ model PaymentObligation {
   rel_payment_transactions_payment_obligation_id PaymentTransaction[] @relation("R_payment_transactions_payment_obligation_id")
   rel_payment_attempts_payment_obligation_id PaymentAttempt[] @relation("R_payment_attempts_payment_obligation_id")
   rel_refunds_payment_obligation_id Refund[] @relation("R_refunds_payment_obligation_id")
-  @@unique([id, booking_id])
+  @@unique([id, booking_id], map: "payment_obligations_id_booking_uq")
   @@unique([id, booking_id, currency])
   @@unique([booking_id])
   @@unique([obligation_code])
