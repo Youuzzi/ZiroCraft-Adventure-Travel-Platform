@@ -1642,3 +1642,15 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - The failure and root cause are confirmed from CI job logs. The fixture correction is committed to the PR branch.
 - A fresh CI run on the corrected head is still required; no passing result is claimed yet.
 - No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
+
+### 9.305 — Repair M3C concurrency fixture booking scope (2026-12-25)
+
+- CI #4733 (run ID 51640722025) ran automatically on exact head f9494e6b6e29410637b57128334b8d0f1d27e1c8. This confirms the earlier concern about triggering CI was resolved by the PR workflow event; no local PowerShell push was required for this run.
+- The M3C sequential behavior test now passes, including its source ceiling, full reversal, duplicate statement identity, typed-source eligibility, and append-only assertions. CI then failed in the separate `typed_reconciliation_concurrency.sql` fixture at line 36 because its PaymentTransaction omitted required booking_id.
+- Updated the concurrency fixture to generate and persist a booking scope, seed a matching PaymentObligation, and set the same booking_id on PaymentTransaction. The test still exercises two independent PostgreSQL sessions and retains canonical source row-lock/cumulative ceiling assertions.
+- Fix commit: 296e8d2503eb2acf7385c8b21779e7ff80264fde.
+
+**Validation status:**
+- Confirmed from CI #4733 logs that migration deployment and all earlier SQL behavior assertions, including `typed_reconciliation_behavior.sql`, passed; the remaining failure was isolated to the concurrency fixture setup.
+- Fresh CI on the new head is required to verify the concurrency test and later build/typecheck/test stages.
+- No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
