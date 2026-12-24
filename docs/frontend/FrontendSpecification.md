@@ -712,3 +712,13 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 - Pilihan pembayaran mengambil kelayakan dari indikator server pada Departure yang dipilih. Sebelum H-3, tampilkan DP 50% dan FULL 100%; pada H-3 atau lebih dekat, tampilkan hanya FULL 100% beserta keterangan bahwa pelunasan penuh diperlukan karena keberangkatan sudah dekat.
 - Jangan menjadikan jam perangkat sebagai otoritas. Jika kelayakan berubah sebelum submit, backend menolak DP dan frontend memuat ulang Departure/checkout state lalu meminta Booker meninjau opsi yang masih tersedia.
 - Refund policy tetap ditampilkan/dihitung terhadap tanggal keberangkatan, bukan tanggal booking.
+
+## Reschedule peserta dan pembayaran per peserta — Admin/Booker UI
+
+- Admin Booking detail menampilkan Booking Reference sebagai identitas rombongan dan daftar peserta menggunakan Participant Reference masing-masing. Daftar dikelompokkan menurut Departure assignment aktif; satu Booking boleh tampil pada beberapa cohort Departure.
+- Setiap peserta menampilkan current Departure, status ACTIVE/CANCELLED/FORFEITED, hak reschedule (BELUM DIGUNAKAN/SUDAH DIGUNAKAN/TIDAK ELIGIBLE), saldo remainingAmount, paid status, dan deadline H-3 dari assignment aktif. Kode Peserta tidak menjadi credential dan tidak membuka akses mandiri.
+- Panel reschedule menerima peserta terpilih, target Departure, waktu pesan WhatsApp diterima, dan alasan. UI menampilkan hasil klasifikasi backend per peserta: NORMAL, SPECIAL, atau REJECTED. UI tidak menghitung atau mengirim flag jalur otoritatif.
+- Jalur normal (H-14 atau lebih awal sampai H-7) menampilkan bahwa pelunasan tidak wajib saat perpindahan dan sisa mengikuti H-3 Departure pengganti. Jalur khusus (H-6 sampai H-0) menampilkan kebutuhan persetujuan Admin dan status wajib lunas/terverifikasi sebelum execute. Tombol execute dinonaktifkan bila backend menyatakan masih ada syarat yang belum terpenuhi.
+- Reschedule rombongan menampilkan daftar peserta yang akan dipindahkan dan peserta yang tertahan beserta alasan; jangan menampilkan hasil seolah seluruh Booking berpindah jika hanya subset eligible yang berhasil.
+- Booker payment page tetap berada di balik PublicBookingAccessGrant. Untuk BALANCE, Booker dapat memilih aggregate collectible balance atau participantReference tertentu; nominal selalu berasal dari backend. Tidak ada participant portal/login/public access grant baru.
+- Setelah execute, UI refresh cohort Departure, assignment history, saldo/deadline, kapasitas, dan audit status dari API. UI tidak melakukan optimistic mutation atas data finansial/kapasitas.
