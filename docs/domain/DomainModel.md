@@ -957,10 +957,11 @@ Counter `departures.capacity_allocated` dan ledger `capacity_allocations` wajib 
 Pelepasan dilakukan dengan transisi bersyarat ACTIVE → RELEASED:
 - Kunci Departure lalu Booking mengikuti urutan lock.
 - Ubah allocation hanya jika status masih ACTIVE.
-- Kurangi counter hanya jika transisi ACTIVE → RELEASED benar-benar terjadi.
-- Jika sudah RELEASED, kembalikan hasil idempoten tanpa mengurangi counter lagi.
-- Counter tidak boleh menjadi negatif.
-- Simpan alasan, aktor, waktu, history, audit, dan outbox sesuai use case.
+- Pelepasan penuh mengurangi sisa unit yang belum dilepas; forfeiture parsial menulis release ledger per peserta/unit dan mengurangi counter sebesar unit baru yang dilepas.
+- Pelepasan parsial tidak mengubah snapshot capacity_units/participant_count awal. Allocation menjadi RELEASED setelah seluruh unit awal dilepas.
+- Unique/idempotency key pada release ledger mencegah peserta atau unit yang sama dilepas dua kali.
+- Retry mengembalikan hasil idempoten tanpa mengurangi counter lagi.
+- Counter tidak boleh negatif. Simpan alasan, aktor, waktu, history, audit, dan outbox sesuai use case.
 
 #### 6.3 Imutabilitas jumlah peserta setelah Booking dibuat
 
