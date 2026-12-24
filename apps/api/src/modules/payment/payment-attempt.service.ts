@@ -135,6 +135,10 @@ export class PaymentAttemptService {
             'FROM booking_participants participant ' +
             'JOIN booking_participant_departure_assignments assignment ' +
               'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+            'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
+              'AND membership.booking_id = participant.booking_id AND membership.booking_participant_id = participant.id AND membership.status = \'ACTIVE\' ' +
+            'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+              'AND allocation.booking_id = participant.booking_id AND allocation.departure_id = assignment.departure_id AND allocation.status = \'ACTIVE\' ' +
             'WHERE participant.booking_id = $1::uuid AND participant.participant_reference = $2 ' +
               'AND participant.status = \'ACTIVE\' AND assignment.status = \'ACTIVE\' LIMIT 1',
           reference.id, participantReference,
@@ -144,8 +148,10 @@ export class PaymentAttemptService {
         participantDepartureId = scoped[0].departure_id;
       } else if (paymentStage === 'BALANCE') {
         const cohorts = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
-          'SELECT DISTINCT departure_id::text AS departure_id FROM booking_participant_departure_assignments ' +
-            'WHERE booking_id = $1::uuid AND status = \'ACTIVE\' ORDER BY departure_id',
+          'SELECT DISTINCT assignment.departure_id::text AS departure_id FROM booking_participant_departure_assignments assignment ' +
+            'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+            'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id AND allocation.status = \'ACTIVE\' ' +
+            'WHERE assignment.booking_id = $1::uuid AND assignment.status = \'ACTIVE\' ORDER BY assignment.departure_id',
           reference.id,
         );
         if (cohorts.length > 1) throw new BadRequestException({ code: 'PAYMENT_PARTICIPANT_REQUIRED' });
@@ -174,8 +180,10 @@ export class PaymentAttemptService {
         participantBalanceDueAt = assignments[0].balance_due_at;
       } else if (paymentStage === 'BALANCE') {
         const assignments = await tx.$queryRawUnsafe<Array<{ departure_id: string; balance_due_at: Date | null }>>(
-          'SELECT departure_id::text AS departure_id, balance_due_at FROM booking_participant_departure_assignments ' +
-            'WHERE booking_id = $1::uuid AND status = \'ACTIVE\' ORDER BY booking_participant_id FOR UPDATE',
+          'SELECT assignment.departure_id::text AS departure_id, assignment.balance_due_at FROM booking_participant_departure_assignments assignment ' +
+            'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+            'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id AND allocation.status = \'ACTIVE\' ' +
+            'WHERE assignment.booking_id = $1::uuid AND assignment.status = \'ACTIVE\' ORDER BY assignment.booking_participant_id FOR UPDATE OF assignment',
           booking.id,
         );
         if (assignments.length === 0 || new Set(assignments.map(item => item.departure_id)).size !== 1
@@ -773,6 +781,10 @@ export class PaymentAttemptService {
         'JOIN booking_participant_departure_assignments assignment ' +
           'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
           'AND assignment.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
+          'AND membership.booking_id = participant.booking_id AND membership.booking_participant_id = participant.id AND membership.status = \'ACTIVE\' ' +
+        'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+          'AND allocation.booking_id = participant.booking_id AND allocation.departure_id = assignment.departure_id AND allocation.status = \'ACTIVE\' ' +
         'JOIN departures departure ON departure.id = assignment.departure_id ' +
         'WHERE participant.booking_id = $1::uuid AND participant.status = \'ACTIVE\' ' +
         'GROUP BY departure.id ORDER BY departure.starts_at, departure.id',
