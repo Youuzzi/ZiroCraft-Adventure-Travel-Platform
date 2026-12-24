@@ -59,10 +59,15 @@ export class BookingCancellationService {
     if (body.scopeType === 'BOOKING' && body.participantReference !== undefined) {
       throw new BadRequestException({ code: 'CANCELLATION_PARTICIPANT_REFERENCE_NOT_ALLOWED' });
     }
+    const requestReceivedAt = new Date(body.requestReceivedAt);
+    if (!Number.isFinite(requestReceivedAt.getTime()) || requestReceivedAt.getTime() > Date.now()) {
+      throw new BadRequestException({ code: 'CANCELLATION_REQUEST_RECEIVED_AT_INVALID' });
+    }
     const requestHash = this.hash({ bookingId, body: {
       scopeType: body.scopeType,
       participantReference: body.participantReference?.trim() ?? null,
       requestedByType: body.requestedByType,
+      requestReceivedAt: requestReceivedAt.toISOString(),
       reasonCategory: body.reasonCategory?.trim() || null,
       reason: body.reason?.trim() || null,
     } });
@@ -71,14 +76,17 @@ export class BookingCancellationService {
       const replay = await this.lockIdempotency(tx, key, requestHash);
       if (replay) return replay;
 
-      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; booking_reference: string; status: string }>>(
-        'SELECT id::text AS id, booking_reference, status FROM bookings WHERE id = $1::uuid FOR UPDATE',
+      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; booking_reference: string; status: string; created_at: Date }>>(
+        'SELECT id::text AS id, booking_reference, status, created_at FROM bookings WHERE id = $1::uuid FOR UPDATE',
         bookingId,
       );
       const booking = bookings[0];
       if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
       if (booking.status !== 'CONFIRMED') {
         throw new UnprocessableEntityException({ code: 'CANCELLATION_BOOKING_NOT_CONFIRMED' });
+      }
+      if (requestReceivedAt < booking.created_at) {
+        throw new BadRequestException({ code: 'CANCELLATION_REQUEST_RECEIVED_AT_INVALID' });
       }
 
       const participants = await tx.$queryRawUnsafe<ParticipantRow[]>(
@@ -137,13 +145,14 @@ export class BookingCancellationService {
           departureReference: item.departure_reference,
           startsAt: item.starts_at.toISOString(),
         })),
+        requestReceivedAt: requestReceivedAt.toISOString(),
         policy: 'NOT_EVALUATED_UNTIL_ADMIN_REVIEW',
       };
       const rows = await tx.$queryRawUnsafe<Array<{ requested_at: Date }>>(
         'INSERT INTO booking_cancellation_requests (' +
           'id, booking_id, scope_type, participant_id, requested_by_type, requested_by_user_id, ' +
           'reason_category, reason, status, requested_at, policy_evaluation_snapshot' +
-        ') VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6::uuid, $7, $8, \'SUBMITTED\', clock_timestamp(), $9::jsonb) ' +
+        ') VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6::uuid, $7, $8, \'SUBMITTED\', $9::timestamptz, $10::jsonb) ' +
         'RETURNING requested_at',
         requestId,
         bookingId,
@@ -153,6 +162,7 @@ export class BookingCancellationService {
         actorUserId,
         body.reasonCategory?.trim() || null,
         body.reason?.trim() || null,
+        requestReceivedAt,
         JSON.stringify(snapshot),
       );
       if (!rows[0]) throw new Error('CANCELLATION_REQUEST_CREATE_FAILED');
