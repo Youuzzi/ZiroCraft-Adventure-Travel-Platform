@@ -965,7 +965,7 @@ Pelepasan dilakukan dengan transisi bersyarat ACTIVE → RELEASED:
 
 #### 6.3 Imutabilitas jumlah peserta setelah Booking dibuat
 
-NUN ADVENTURE V1 tidak mendukung penambahan, penggantian, atau penghapusan peserta setelah Booking dibuat. `Booking.participant_count` dan snapshot `CapacityAllocation.participant_count` tetap mencatat jumlah saat checkout standar (Offer acceptance hanya legacy/deferred); perubahan status peserta menjadi CANCELLED/FORFEITED tidak mengubah keduanya dan tidak otomatis mengubah `capacity_units` maupun counter Departure. Tidak ada transfer slot kepada peserta lain.
+NUN ADVENTURE V1 tidak mendukung penambahan, penggantian, atau penghapusan peserta setelah Booking dibuat. `Booking.participant_count` dan snapshot awal `CapacityAllocation.participant_count` tetap mencatat jumlah saat checkout standar (Offer acceptance hanya legacy/deferred). Pembatalan atas permintaan peserta tidak mengembalikan kapasitas otomatis. FORFEITED H-3 mengembalikan kapasitas sesuai unit Departure: unit PARTICIPANT sebanyak peserta yang FORFEITED; unit GROUP hanya ketika tidak ada peserta ACTIVE tersisa. Snapshot awal allocation tidak ditulis ulang.
 
 Jika kebutuhan operasional mengharuskan perubahan unit kapasitas yang ditahan, tindakan itu merupakan use case Admin Scheduling terpisah: wajib authorization, reason, optimistic concurrency, idempotency, audit, lock Departure → Booking → CapacityAllocation, conditional counter update, dan perubahan counter/ledger dalam satu transaksi. Aksi tersebut tidak menambah/mengganti BookingParticipant dan tidak menulis ulang snapshot participant_count. Perubahan peserta di luar lifecycle cancellation/forfeiture bukan bagian V1.
 
