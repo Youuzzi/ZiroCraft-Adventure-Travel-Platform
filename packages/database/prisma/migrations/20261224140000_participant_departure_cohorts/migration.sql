@@ -42,9 +42,9 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM booking_participants p
     JOIN capacity_allocations a ON a.booking_id = p.booking_id AND a.status = 'ACTIVE'
-    WHERE p.status = 'FORFEITED'
+    WHERE p.status IN ('CANCELLED', 'FORFEITED')
   ) THEN
-    RAISE EXCEPTION 'participant cohort migration blocked: legacy FORFEITED participant still occupies an active allocation; reconcile capacity before retry';
+    RAISE EXCEPTION 'participant cohort migration blocked: legacy CANCELLED/FORFEITED participant still occupies an active allocation; reconcile capacity before retry';
   END IF;
 
   IF EXISTS (
@@ -349,8 +349,8 @@ BEGIN
     OR NEW.assigned_at <> OLD.assigned_at THEN
     RAISE EXCEPTION 'participant Departure assignment identity is immutable';
   END IF;
-  IF OLD.status = 'RELEASED' AND NEW.status <> 'RELEASED' THEN
-    RAISE EXCEPTION 'released participant Departure assignment cannot be reactivated';
+  IF OLD.status = 'RELEASED' AND (NEW.status <> 'RELEASED' OR NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
+    RAISE EXCEPTION 'released participant Departure assignment cannot be reactivated or rewritten';
   END IF;
   IF OLD.status = 'ACTIVE' AND NEW.status = 'RELEASED' AND NEW.released_at IS NULL THEN
     RAISE EXCEPTION 'released participant Departure assignment requires released_at';
@@ -375,8 +375,8 @@ BEGIN
     OR NEW.assignment_id <> OLD.assignment_id OR NEW.allocated_at <> OLD.allocated_at THEN
     RAISE EXCEPTION 'capacity allocation participant identity is immutable';
   END IF;
-  IF OLD.status = 'RELEASED' AND NEW.status <> 'RELEASED' THEN
-    RAISE EXCEPTION 'released capacity membership cannot be reactivated';
+  IF OLD.status = 'RELEASED' AND (NEW.status <> 'RELEASED' OR NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
+    RAISE EXCEPTION 'released capacity membership cannot be reactivated or rewritten';
   END IF;
   IF OLD.status = 'ACTIVE' AND NEW.status = 'RELEASED' AND NEW.released_at IS NULL THEN
     RAISE EXCEPTION 'released capacity membership requires released_at';
@@ -388,6 +388,67 @@ $;
 CREATE TRIGGER capacity_allocation_participants_identity_guard
   BEFORE UPDATE OR DELETE ON capacity_allocation_participants
   FOR EACH ROW EXECUTE FUNCTION protect_capacity_allocation_participant_identity();
+
+CREATE FUNCTION protect_booking_reschedule_request_identity() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Booking reschedule request history is append-only';
+  END IF;
+  IF NEW.id <> OLD.id OR NEW.booking_id <> OLD.booking_id
+    OR NEW.request_reference <> OLD.request_reference OR NEW.scope_type <> OLD.scope_type
+    OR NEW.channel <> OLD.channel OR NEW.request_received_at <> OLD.request_received_at
+    OR NEW.recorded_at <> OLD.recorded_at OR NEW.target_departure_id <> OLD.target_departure_id
+    OR NEW.reason <> OLD.reason OR NEW.created_by_user_id <> OLD.created_by_user_id
+    OR NEW.created_at <> OLD.created_at THEN
+    RAISE EXCEPTION 'Booking reschedule request identity is immutable';
+  END IF;
+  IF OLD.approved_by_user_id IS NOT NULL
+    AND (NEW.approved_by_user_id IS DISTINCT FROM OLD.approved_by_user_id
+      OR NEW.approval_reason IS DISTINCT FROM OLD.approval_reason
+      OR NEW.approved_at IS DISTINCT FROM OLD.approved_at) THEN
+    RAISE EXCEPTION 'Admin exception approval is immutable once recorded';
+  END IF;
+  IF OLD.status IN ('EXECUTED', 'REJECTED', 'CANCELLED') AND NEW.status <> OLD.status THEN
+    RAISE EXCEPTION 'terminal reschedule request cannot be reopened';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER booking_reschedule_requests_identity_guard
+  BEFORE UPDATE OR DELETE ON booking_reschedule_requests
+  FOR EACH ROW EXECUTE FUNCTION protect_booking_reschedule_request_identity();
+
+CREATE FUNCTION protect_booking_reschedule_request_participant_identity() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Booking reschedule request participant history is append-only';
+  END IF;
+  IF NEW.id <> OLD.id OR NEW.request_id <> OLD.request_id OR NEW.booking_id <> OLD.booking_id
+    OR NEW.booking_participant_id <> OLD.booking_participant_id
+    OR NEW.source_assignment_id <> OLD.source_assignment_id
+    OR NEW.request_window <> OLD.request_window OR NEW.created_at <> OLD.created_at THEN
+    RAISE EXCEPTION 'Booking reschedule request participant identity is immutable';
+  END IF;
+  IF OLD.status IN ('BLOCKED', 'EXECUTED') AND NEW.status <> OLD.status THEN
+    RAISE EXCEPTION 'blocked or executed request participant cannot be reopened';
+  END IF;
+  IF OLD.target_assignment_id IS NOT NULL
+    AND (NEW.target_assignment_id IS DISTINCT FROM OLD.target_assignment_id
+      OR NEW.executed_at IS DISTINCT FROM OLD.executed_at) THEN
+    RAISE EXCEPTION 'executed target assignment is immutable';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER booking_reschedule_request_participants_identity_guard
+  BEFORE UPDATE OR DELETE ON booking_reschedule_request_participants
+  FOR EACH ROW EXECUTE FUNCTION protect_booking_reschedule_request_participant_identity();
 
 
 COMMENT ON TABLE booking_participant_departure_assignments IS
