@@ -188,9 +188,9 @@ export class BookingCancellationService {
         entityId: requestId,
         outcome: 'SUCCESS',
         requestId: context.requestId,
-        sourceIp: context.sourceIp,
-        userAgent: context.userAgent,
-        reason: body.reason?.trim(),
+        ...(context.sourceIp !== undefined ? { sourceIp: context.sourceIp } : {}),
+        ...(context.userAgent !== undefined ? { userAgent: context.userAgent } : {}),
+        ...(body.reason?.trim() ? { reason: body.reason.trim() } : {}),
         metadata: {
           bookingReference: booking.booking_reference,
           scopeType: body.scopeType,
