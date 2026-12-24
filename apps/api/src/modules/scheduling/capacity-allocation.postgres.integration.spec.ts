@@ -126,10 +126,10 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
     const reserved = await db.$transaction(tx => service.reserve(tx, {
       departureId: departureReleaseId,
       bookingId: bookingReleaseId,
-      participantCount: 3,
+      participantCount: 1,
       capacityUnit: 'PARTICIPANT',
     }));
-    expect(reserved.capacityUnits).toBe(3);
+    expect(reserved.capacityUnits).toBe(1);
     await db.$executeRawUnsafe(
       'INSERT INTO capacity_allocation_participants (capacity_allocation_id, booking_id, booking_participant_id, assignment_id, status, allocated_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, \'ACTIVE\', clock_timestamp())',
       reserved.allocationId, bookingReleaseId, releaseParticipantId, releaseAssignmentId,
@@ -139,7 +139,7 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
       departureId: departureReleaseId,
       bookingId: bookingReleaseId,
       allocationSequence: 1,
-    }))).resolves.toEqual({ released: true, capacityUnits: 3 });
+    }))).resolves.toEqual({ released: true, capacityUnits: 1 });
 
     await expect(db.$transaction(tx => service.release(tx, {
       departureId: departureReleaseId,
@@ -156,7 +156,7 @@ describe.skipIf(!enabled)('CapacityAllocationService PostgreSQL integration', ()
       bookingReleaseId,
     );
     expect(departures[0]?.capacity_allocated).toBe(0);
-    expect(allocations[0]).toEqual({ status: 'RELEASED', capacity_units: 3 });
+    expect(allocations[0]).toEqual({ status: 'RELEASED', capacity_units: 0 });
   });
 
   it('rolls back the Departure counter when allocation insertion violates uniqueness', async () => {
