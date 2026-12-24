@@ -13,7 +13,7 @@ const candidate = {
 };
 const participantId = '00000000-0000-4000-8000-000000000005';
 
-function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ status: string }> }) {
+function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptStatuses?: Array<{ status: string }>; remainingShares?: Array<{ participantId: string; amountMinor: bigint }> }) {
   const transactionQueries: string[] = [];
   const tx = {
     $queryRawUnsafe: vi.fn(async (sql: string) => {
@@ -40,7 +40,7 @@ function workerFixture(options?: { dueAttempts?: Array<{ id: string }>; attemptS
   };
   const attempts = { reconcileAttemptFromWorker: vi.fn().mockResolvedValue({ outcome: 'STATUS_NOT_AVAILABLE' }) };
   const allocation = {
-    getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
+    getRemainingActiveParticipantShares: vi.fn().mockResolvedValue(options?.remainingShares ?? [
       { participantId, amountMinor: 500_000n },
       { participantId: '00000000-0000-4000-8000-000000000006', amountMinor: 0n },
     ]),
@@ -109,5 +109,39 @@ describe('PaymentH3ForfeitureWorker', () => {
     expect(fixture.allocation.getRemainingActiveParticipantShares).not.toHaveBeenCalled();
     expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
     expect(fixture.audit.record).not.toHaveBeenCalled();
+  });
+
+  it('keeps a known LATE_SUCCESS as a financial exception while forfeiting the unpaid participant', async () => {
+    const fixture = workerFixture({ attemptStatuses: [{ status: 'LATE_SUCCESS' }] });
+    await fixture.worker.processBatch();
+
+    expect(fixture.tx.$queryRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE booking_participants SET status = 'FORFEITED'"),
+      participantId,
+      candidate.booking_id,
+    );
+    expect(fixture.outbox.enqueue).toHaveBeenCalled();
+    expect(fixture.audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_H3_FORFEITURE_COMPLETED',
+      entityType: 'PAYMENT_OBLIGATION',
+    }));
+  });
+
+  it('records a durable no-unpaid-balance evaluation instead of rescanning the Booking every minute', async () => {
+    const fixture = workerFixture({
+      remainingShares: [{ participantId, amountMinor: 0n }],
+    });
+    await fixture.worker.processBatch();
+
+    expect(fixture.tx.$queryRawUnsafe).not.toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE booking_participants SET status = 'FORFEITED'"),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(fixture.audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE',
+      entityType: 'PAYMENT_OBLIGATION',
+    }));
+    expect(fixture.outbox.enqueue).not.toHaveBeenCalled();
   });
 });
