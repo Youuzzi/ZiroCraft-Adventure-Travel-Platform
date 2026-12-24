@@ -1129,3 +1129,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - `AuthenticatedUser` kini membawa `isOwner` dari hasil query sesi `AuthService`; `PermissionsGuard` mengizinkan bypass hanya bila `isOwner=true` dan `mfaEnabled=true`. Autentikasi sesi tetap menolak Owner yang belum menyelesaikan challenge MFA atau belum mendaftarkan MFA sesuai bootstrap policy.
 - Admin non-Owner tetap memerlukan per-user grant; tidak ada perubahan role-wide ADMIN. Regression tests ditambahkan untuk seluruh tiga kondisi.
 - CI/local validation exact-head belum dijalankan; PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
+
+
+### 9.262 — Verifikasi residual Destination address-policy references
+
+- Pemindaian seluruh patch PR #177 (291 file berubah) menemukan tidak ada lagi penggunaan aktif policy Destination pada Catalog Admin DTO/service/UI, publish validation, snapshot builder, atau Booking checkout service.
+- Referensi `registered_address_policy` yang tersisa adalah migration historis `20261224100000_destination_registered_address_policy` (dipertahankan immutable), migration korektif `20261224130000_trip_participant_address_requirement` (menghapus kolom/constraint), dan schema catalog assertion yang memastikan kolom/constraint tidak ada.
+- `registeredAddressPolicy` masih diizinkan secara inert oleh snapshot registry dan satu regression test agar published snapshot historis tetap dapat dibaca; field tersebut tidak ditulis oleh snapshot baru dan tidak dipakai untuk keputusan publish/checkout. Data Booking/snapshot lama tidak diubah.
+- Referensi SIMAKSI pada D2 yang tampak dalam diff merupakan baris lama yang dihapus; konten D2 saat ini sudah memakai pengaturan alamat operasional per Trip dan menyatakan Core tidak menegakkan peraturan destinasi.
+- Ini merupakan hasil pemindaian patch PR; CI exact-head masih belum berjalan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
