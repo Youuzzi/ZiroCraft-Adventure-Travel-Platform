@@ -13,6 +13,7 @@ import { OutboxService } from '../outbox/outbox.service.js';
 import type {
   BookingCancellationRequestFilters,
   CreateBookingCancellationRequestDto,
+  ReviewBookingCancellationRequestDto,
 } from './booking-cancellation.dto.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
@@ -34,6 +35,7 @@ type AssignmentRow = {
 };
 
 const CREATE_SCOPE = 'admin.booking.cancellation.create';
+const REVIEW_SCOPE = 'admin.booking.cancellation.review';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
@@ -178,7 +180,7 @@ export class BookingCancellationService {
       await tx.$executeRawUnsafe(
         'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
           'VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL \'24 hours\')',
-        CREATE_SCOPE, key, requestHash, requestId, JSON.stringify(response),
+        scope, key, requestHash, requestId, JSON.stringify(response),
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN',
@@ -210,6 +212,123 @@ export class BookingCancellationService {
           cancellationRequestId: requestId,
           scopeType: body.scopeType,
           participantCount: selected.length,
+        },
+      });
+      return response;
+    });
+  }
+
+  async reviewRequest(
+    bookingId: string,
+    requestId: string,
+    body: ReviewBookingCancellationRequestDto,
+    idempotencyKey: string | undefined,
+    actorUserId: string,
+    context: AuditRequestContext,
+  ) {
+    this.assertUuid(bookingId, 'BOOKING_ID_INVALID');
+    this.assertUuid(requestId, 'CANCELLATION_REQUEST_ID_INVALID');
+    const key = this.validateIdempotencyKey(idempotencyKey);
+    const decisionReason = body.decisionReason.trim();
+    if (body.decision === 'APPROVED') {
+      throw new UnprocessableEntityException({
+        code: 'CANCELLATION_APPROVAL_BLOCKED_POLICY_TIMEZONE_UNCONFIGURED',
+      });
+    }
+    const requestHash = this.hash({ bookingId, requestId, decision: body.decision, decisionReason });
+
+    return this.prisma.$transaction(async tx => {
+      const replay = await this.lockIdempotency(tx, key, requestHash, REVIEW_SCOPE);
+      if (replay) return replay;
+
+      const bookings = await tx.$queryRawUnsafe<Array<{ id: string; booking_reference: string }>>(
+        'SELECT id::text AS id, booking_reference FROM bookings WHERE id = $1::uuid FOR UPDATE',
+        bookingId,
+      );
+      const booking = bookings[0];
+      if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+
+      const requests = await tx.$queryRawUnsafe<Array<{
+        id: string;
+        status: string;
+        scope_type: string;
+        participant_id: string | null;
+        policy_evaluation_snapshot: Record<string, unknown>;
+      }>>(
+        'SELECT id::text AS id, status, scope_type, participant_id::text AS participant_id, policy_evaluation_snapshot ' +
+          'FROM booking_cancellation_requests WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE',
+        requestId,
+        bookingId,
+      );
+      const cancellationRequest = requests[0];
+      if (!cancellationRequest) throw new NotFoundException({ code: 'CANCELLATION_REQUEST_NOT_FOUND' });
+      if (!['SUBMITTED', 'UNDER_REVIEW'].includes(cancellationRequest.status)) {
+        throw new ConflictException({ code: 'CANCELLATION_REQUEST_NOT_REVIEWABLE' });
+      }
+
+      const decisionSnapshot = {
+        version: 1,
+        state: 'REJECTED',
+        decision: 'REJECTED',
+        policy: 'NOT_EVALUATED_FOR_REJECTION',
+      };
+      const updated = await tx.$queryRawUnsafe<Array<{ reviewed_at: Date }>>(
+        'UPDATE booking_cancellation_requests SET status = \'REJECTED\', reviewed_by_user_id = $3::uuid, ' +
+          'reviewed_at = clock_timestamp(), decision_reason = $4, ' +
+          'policy_evaluation_snapshot = policy_evaluation_snapshot || $5::jsonb, updated_at = clock_timestamp() ' +
+          'WHERE id = $1::uuid AND booking_id = $2::uuid AND status IN (\'SUBMITTED\', \'UNDER_REVIEW\') ' +
+          'RETURNING reviewed_at',
+        requestId,
+        bookingId,
+        actorUserId,
+        decisionReason,
+        JSON.stringify(decisionSnapshot),
+      );
+      if (!updated[0]) throw new ConflictException({ code: 'CANCELLATION_REQUEST_NOT_REVIEWABLE' });
+
+      const response = {
+        cancellationRequestId: requestId,
+        bookingReference: booking.booking_reference,
+        scopeType: cancellationRequest.scope_type,
+        status: 'REJECTED',
+        decision: 'REJECTED',
+        reviewedAt: updated[0].reviewed_at.toISOString(),
+        decisionReason,
+      };
+      await tx.$executeRawUnsafe(
+        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
+          'VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL \'24 hours\')',
+        REVIEW_SCOPE, key, requestHash, requestId, JSON.stringify(response),
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId,
+        action: 'BOOKING_CANCELLATION_REQUEST_REJECTED',
+        entityType: 'BOOKING_CANCELLATION_REQUEST',
+        entityId: requestId,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        ...(context.sourceIp !== undefined ? { sourceIp: context.sourceIp } : {}),
+        ...(context.userAgent !== undefined ? { userAgent: context.userAgent } : {}),
+        reason: decisionReason,
+        metadata: {
+          bookingReference: booking.booking_reference,
+          scopeType: cancellationRequest.scope_type,
+          participantId: cancellationRequest.participant_id,
+        },
+      });
+      await this.outbox.enqueue(tx, {
+        deduplicationKey: 'booking.cancellation.request.rejected:' + requestId,
+        eventType: 'booking.cancellation.request.rejected.v1',
+        eventVersion: 1,
+        aggregateType: 'BOOKING_CANCELLATION_REQUEST',
+        aggregateId: requestId,
+        payload: {
+          bookingId,
+          bookingReference: booking.booking_reference,
+          cancellationRequestId: requestId,
+          scopeType: cancellationRequest.scope_type,
+          decision: 'REJECTED',
         },
       });
       return response;
@@ -273,8 +392,8 @@ export class BookingCancellationService {
     };
   }
 
-  private async lockIdempotency(tx: Tx, key: string, requestHash: string) {
-    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', CREATE_SCOPE + ':' + key);
+  private async lockIdempotency(tx: Tx, key: string, requestHash: string, scope = CREATE_SCOPE) {
+    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scope + ':' + key);
     const rows = await tx.$queryRawUnsafe<IdempotencyRow[]>(
       'SELECT request_hash, response_snapshot, expires_at FROM idempotency_records ' +
         'WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
