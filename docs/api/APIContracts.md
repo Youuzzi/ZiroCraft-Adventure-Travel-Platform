@@ -1405,7 +1405,7 @@ Semua cookie-authenticated mutation wajib mengikuti kontrak token CSRF synchroni
 | GET `/admin/operations/departures/{departureId}/manifest` | `operations.manifest.read` + `participant.pii.read` | Departure scope | Departure summary, Booking reference, participant reference, participant full name, masked participant phone (last 4 digits only), registered count, intake completeness |
 
 Aturan manifest:
-- Manifest mengagregasi hanya Booking `CONFIRMED` pada Departure terkait, CapacityAllocation `ACTIVE` yang `departure_id`-nya sama dengan `Booking.departure_id`, dan BookingParticipant berstatus `ACTIVE`.
+- Manifest mengagregasi Booking `CONFIRMED`, BookingParticipant `ACTIVE`, BookingParticipantDepartureAssignment `ACTIVE`, serta CapacityAllocationParticipant `ACTIVE` yang terhubung ke CapacityAllocation `ACTIVE` pada Departure yang sama dengan assignment. `Booking.departure_id` tetap checkout Departure dan bukan current Departure setelah reschedule parsial.
 - Booking `PENDING_PAYMENT`, `CANCELLED`, `EXPIRED`, atau allocation `RELEASED` tidak masuk manifest aktif.
 - Manifest adalah daftar peserta terdaftar, bukan absensi atau bukti kehadiran fisik.
 - Core V1 tidak menyediakan check-in, hadir/tidak hadir, actual-departure status, QR/GPS attendance, atau attendance correction.
