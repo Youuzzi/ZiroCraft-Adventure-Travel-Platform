@@ -1989,3 +1989,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Remediated the production fallback identified in 9.178: `getDataRepositories()` now rejects production execution unless `NEXT_PUBLIC_DATA_MODE=api`; localStorage-backed Mock repositories remain available only outside production.
 - The Admin Dashboard layout independently rejects production mode without the API adapter, preventing preview/demo navigation and synthetic dashboard rows from appearing if the public build variable is omitted or misspelled.
 - The production web build must set `NEXT_PUBLIC_DATA_MODE=api` at build time and configure `NEXT_PUBLIC_API_BASE_URL`; CI already supplies API mode for its web build. Exact-head CI pending.
+
+
+### 9.180 — Revoke delegated Admin permissions when the ADMIN role is removed (2026-12-25)
+
+- Confirmed authorization gap: `revokeRole()` deleted the `ADMIN` role assignment but left active `user_permission_grants`; `AuthService.authenticateSession()` previously loaded those grants without checking current ADMIN membership. A former Admin could therefore retain effective permissions, and a later ADMIN re-grant could reactivate stale grants.
+- Fix: role revocation now atomically revokes all active per-user grants with Owner actor provenance and one AuditEvent per grant. Session permission resolution also requires current system ADMIN membership before applying per-user grants.
+- Regression coverage: AuthService verifies the query's ADMIN membership boundary; PostgreSQL behavior test covers effective-permission loss and ensures a subsequent ADMIN re-grant does not reactivate old grants.
+- This does not alter the approved Owner-only delegation policy; it closes stale authorization after role revocation. Exact-head CI pending.
