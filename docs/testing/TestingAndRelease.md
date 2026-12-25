@@ -901,7 +901,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 | API + PostgreSQL | Create/update requires `notification.template.manage` and `Idempotency-Key`; `(code, channel)` uniqueness and channel/content allowlist enforced; PUT requires `expectedUpdatedAt`, stale value conflicts; exact replay does not duplicate AuditEvent |
 | API + PostgreSQL | One NotificationDelivery per OutboxMessage/normalized recipient/channel; attempt number unique and append-only; retry never overwrites prior attempt |
 | API/security | Delivery list exposes recipient hash/masked value only; provider credentials and raw response payload are never returned; `notification.delivery.read` is separate from template permissions |
-| Integration | EMAIL/IN_APP are initial automatic channels; WHATSAPP/SMS are disabled unless separately implemented/configured; NUN WhatsApp coordination remains manual |
+| Integration | WhatsApp Automation default OFF; when OFF no new WhatsApp delivery is sent or accumulated for later bulk replay; booking/payment success remains independent; manual Admin fallback remains available |
 | Integration + PostgreSQL | Provider failure/dead-letter/replay never rolls back or mutates committed Booking/Payment/Operations source facts; retry/replay changes only delivery/outbox state and audit metadata |
 | Worker + PostgreSQL | Expired lease is reclaimable; stale worker cannot complete/update after lease ownership changes; DB time is authoritative |
 | Worker | Transient failure uses bounded exponential backoff + jitter; default 12 attempts (configurable per adapter) leads to DEAD_LETTER and alert; no unbounded retry loop |
@@ -913,6 +913,16 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - Worker claim/lease/reclaim, backoff, max attempts, dead-letter dan alert diuji.
 - At-least-once duplicate delivery tidak menghasilkan duplicate business effect.
 - Notification/provider outage tidak membatalkan source transaction yang telah commit.
+- Meta credential hanya dibaca dari secret store/environment; tidak pernah masuk database, CMS response, AuditEvent, Outbox payload, log, backup plaintext, atau error response.
+- Owner CMS tidak meminta token/ID teknis; tanpa konfigurasi developer yang valid, UI menjelaskan status belum siap dan menolak enable.
+- WhatsApp ON/OFF memerlukan Owner + MFA step-up; OFF menghentikan pengiriman baru dan tidak menyebabkan backlog blast ketika ON kembali.
+- Konfirmasi pembayaran dibuat per peserta, dikirim ke nomor peserta, dan Booker menerima ringkasan tanpa kode peserta lain; nomor sama dideduplikasi tanpa membocorkan data peserta lain.
+- H-7/H-3 hanya dikirim kepada peserta ACTIVE yang memiliki sisa pembayaran pada window Asia/Jakarta; H-2 hanya setelah status FORFEITED final dan rekonsiliasi attempt/provider selesai.
+- Template WhatsApp hanya dikirim setelah status template approved pada Meta; template draft/rejected/paused tidak dapat digunakan.
+- Webhook memverifikasi challenge/signature, menolak signature invalid/replay/cross-installation, dan memproses delivery status idempoten.
+- Provider timeout/5xx retry bounded; attempt append-only; delivery status delivered/read/failed dipetakan aman; duplicate webhook tidak menggandakan perubahan.
+- Test send memakai nomor yang diizinkan/nomor Owner dan menampilkan peringatan biaya produksi; environment test tidak menghubungi peserta nyata.
+- Participants workspace memisahkan `participant.read` dari `participant.pii.read`; NIK/full identity tidak ikut list/detail umum dan memerlukan permission/step-up khusus.
 
 ## 10. Rangkaian pengujian Operations, Riwayat Departure, dan Restricted Evidence
 
