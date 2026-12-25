@@ -1,9 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const envKeys = ['WHATSAPP_API_VERSION', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'] as const;
+const previousEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
+afterEach(() => { for (const key of envKeys) { const value = previousEnv[key]; if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
 import { WhatsAppAutomationSettingsService } from './whatsapp-automation-settings.service.js';
 
 describe('WhatsAppAutomationSettingsService', () => {
   it('defaults automation to OFF when no AppSetting exists', async () => {
+    delete process.env.WHATSAPP_API_VERSION; delete process.env.WHATSAPP_ACCESS_TOKEN; delete process.env.WHATSAPP_PHONE_NUMBER_ID;
     const prisma = { $queryRaw: vi.fn().mockResolvedValue([]) };
     const service = new WhatsAppAutomationSettingsService(prisma as never, {} as never);
     await expect(service.getSettings()).resolves.toMatchObject({ automationEnabled: false, connectionStatus: 'NOT_CONFIGURED' });
