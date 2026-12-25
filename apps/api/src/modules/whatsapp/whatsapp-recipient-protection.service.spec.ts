@@ -24,7 +24,7 @@ describe('WhatsAppRecipientProtectionService', () => {
     expect(first.ciphertext).not.toContain('+6281234567890');
     expect(first.lookupHash).toMatch(/^[a-f0-9]{64}$/);
     expect(first.lookupHash).toBe(second.lookupHash);
-    expect(first.masked).toBe('+62********90');
+    expect(first.masked).toBe('+62*********90');
     expect(service.reveal(first.ciphertext)).toBe('+6281234567890');
   });
 
