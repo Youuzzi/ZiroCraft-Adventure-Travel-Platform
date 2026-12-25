@@ -459,6 +459,21 @@ export class BookingRescheduleService {
       }
 
       if (executable.length > 0) {
+        // The database enforces one ACTIVE assignment and one ACTIVE capacity membership
+        // per participant. Release the source first; the surrounding transaction keeps
+        // the move atomic and rolls the release back if target allocation fails.
+        for (const item of executable) {
+          const released = await this.capacity.releaseParticipantMembership(tx as never, {
+            assignmentId: item.row.source_assignment_id, participantId: item.row.participant_id,
+          });
+          if (!released.released) throw new ConflictException({ code: 'RESCHEDULE_SOURCE_CAPACITY_MEMBERSHIP_MISSING' });
+          const sourceAssignment = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+            'UPDATE booking_participant_departure_assignments SET status = \'RELEASED\', released_at = clock_timestamp() ' +
+              'WHERE id = $1::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
+            item.row.source_assignment_id,
+          );
+          if (!sourceAssignment[0]) throw new ConflictException({ code: 'RESCHEDULE_SOURCE_ASSIGNMENT_CHANGED' });
+        }
         for (const item of executable) {
           await tx.$executeRawUnsafe(
             'INSERT INTO booking_participant_departure_assignments (' +
@@ -474,15 +489,6 @@ export class BookingRescheduleService {
           participants: executable.map(item => ({ participantId: item.row.participant_id, assignmentId: item.assignmentId })),
         });
         for (const item of executable) {
-          await tx.$executeRawUnsafe(
-            'UPDATE booking_participant_departure_assignments SET status = \'RELEASED\', released_at = clock_timestamp() ' +
-              'WHERE id = $1::uuid AND status = \'ACTIVE\'',
-            item.row.source_assignment_id,
-          );
-          const released = await this.capacity.releaseParticipantMembership(tx as never, {
-            assignmentId: item.row.source_assignment_id, participantId: item.row.participant_id,
-          });
-          if (!released.released) throw new ConflictException({ code: 'RESCHEDULE_SOURCE_CAPACITY_MEMBERSHIP_MISSING' });
           await tx.$executeRawUnsafe(
             'UPDATE booking_reschedule_request_participants SET status = \'EXECUTED\', target_assignment_id = $2::uuid, ' +
               'blocked_reason = NULL, remaining_amount = $3::numeric, executed_at = clock_timestamp() WHERE id = $1::uuid',
