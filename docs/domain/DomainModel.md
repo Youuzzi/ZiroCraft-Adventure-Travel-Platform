@@ -231,6 +231,8 @@ Finance membaca fakta pembayaran melalui kontrak Payment. ReconciliationRecord m
 | NotificationDeliveryAttempt | Riwayat append-only setiap percobaan pengiriman, termasuk referensi pesan provider dan error code yang telah disanitasi |
 | AuditEvent | Aktor, tindakan, objek, waktu, request ID, dan metadata perubahan yang aman |
 
+**Participants workspace bukan domain baru:** Booking tetap memiliki `BookingParticipant`, data Booker, assignment peserta, dan relasi pembayaran. `/dashboard/participants` adalah read projection lintas Booking/Departure/Payment untuk pencarian dan operasi Admin; tidak membuat salinan participant master atau customer account. `participant.read` memberi data operasional minimum, sedangkan `participant.pii.read` membuka nama/kontak untuk purpose terdefinisi dan diaudit. NIK/full identity tetap berada pada use case terpisah.
+
 AuditEvent berbeda dari log teknis. Data sensitif seperti password, token, bukti pembayaran mentah, dan rahasia tidak boleh disimpan dalam audit payload.
 
 ## Relasi inti antardomain
