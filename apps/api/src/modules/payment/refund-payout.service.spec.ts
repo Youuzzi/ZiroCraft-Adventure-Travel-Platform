@@ -159,7 +159,9 @@ describe('RefundPayoutService', () => {
     expect(h.writes.some(write => write.sql.includes('INSERT INTO refund_payouts'))).toBe(true);
     expect(h.writes.some(write => write.sql.includes("SET status = 'SUCCEEDED'"))).toBe(true);
     expect(h.writes.some(write => write.sql.includes("UPDATE refunds SET status = 'PAID'"))).toBe(true);
-    expect(h.writes.some(write => write.sql.includes("SET status = 'CLAIMED'"))).toBe(true);
+    expect(h.tx.$queryRawUnsafe).toHaveBeenCalledWith(
+      'SELECT status FROM media_asset_upload_intents WHERE id = $1::uuid FOR UPDATE', uploadIntentId,
+    );
     expect(h.audit.record).toHaveBeenCalledOnce();
     expect(h.outbox.enqueue).toHaveBeenCalledOnce();
   });
