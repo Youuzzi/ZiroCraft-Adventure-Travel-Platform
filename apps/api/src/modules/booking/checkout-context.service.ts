@@ -423,15 +423,16 @@ export class CheckoutContextService {
   private async assertDepartureEligible(body: CreateCheckoutContextDto): Promise<void> {
     const result = await this.departures.get(body.departureId);
     const expectedType = body.checkoutKind === 'OPEN_TRIP_BOOKING' ? 'OPEN_TRIP' : 'PRIVATE_TRIP';
-    const expectedCapacityUnit = body.checkoutKind === 'OPEN_TRIP_BOOKING' ? 'PARTICIPANT' : 'GROUP';
+    const expectedCapacityUnit = 'PARTICIPANT';
     if (
+      jakartaCalendarDaysBeforeDeparture(new Date(), new Date(result.data.startsAt)) < 3 ||
       result.data.participationType !== expectedType ||
       result.data.capacityUnit !== expectedCapacityUnit ||
       result.data.packages.length === 0
     ) {
       throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
     }
-    const requiredCapacityUnits = body.checkoutKind === 'OPEN_TRIP_BOOKING' ? body.participantCount : 1;
+    const requiredCapacityUnits = body.participantCount;
     if (result.data.capacityAvailable < requiredCapacityUnits) {
       throw new ConflictException({ code: 'DEPARTURE_CAPACITY_INSUFFICIENT' });
     }
