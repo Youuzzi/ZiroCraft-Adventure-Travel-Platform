@@ -11,6 +11,7 @@ import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import { h3PaymentDeadlineJakarta } from './payment-deadline.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/payment-allocation.service.js';
 import type { CreateBookingRescheduleDto } from './booking-reschedule.dto.js';
@@ -418,7 +419,7 @@ export class BookingRescheduleService {
           remainingMinor,
           assignmentId: randomUUID(),
           balanceDueAt: booking.payment_plan === 'DEPOSIT_AND_BALANCE'
-            ? new Date(target.starts_at.getTime() - 3 * DAY_MS) : null,
+            ? h3PaymentDeadlineJakarta(target.starts_at) : null,
         });
       }
 
