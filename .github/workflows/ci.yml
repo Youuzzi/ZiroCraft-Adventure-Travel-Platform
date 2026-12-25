@@ -171,6 +171,9 @@ jobs:
       - name: Assert per-user Admin permission grant and revoke behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/user_permission_grants_behavior.sql
 
+      - name: Assert participant PII reminder permission is per-user only
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_pii_read_permission_behavior.sql
+
       - name: Assert Trip ON/OFF availability behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/travel_product_availability_behavior.sql
 
