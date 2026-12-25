@@ -6,7 +6,7 @@ describe('Jakarta payment deadline', () => {
 
   it('uses Jakarta calendar dates for the H-7/H-3 booking windows', () => {
     expect(jakartaCalendarDaysBeforeDeparture(new Date('2027-01-03T16:59:59.999Z'), departure)).toBe(7);
-    expect(jakartaCalendarDaysBeforeDeparture(new Date('2027-01-07T17:00:00.000Z'), departure)).toBe(3);
+    expect(jakartaCalendarDaysBeforeDeparture(new Date('2027-01-06T17:00:00.000Z'), departure)).toBe(3);
     expect(jakartaCalendarDaysBeforeDeparture(new Date('2027-01-08T00:00:00.000Z'), departure)).toBe(2);
   });
 
