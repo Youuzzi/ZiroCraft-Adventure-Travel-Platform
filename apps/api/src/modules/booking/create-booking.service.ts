@@ -470,6 +470,7 @@ export class CreateBookingService {
     const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(new Date(now), departure.starts_at);
     if (
       daysBeforeDeparture < 3 ||
+      departure.capacity_unit !== 'PARTICIPANT' ||
       departure.departure_status !== 'PUBLISHED' ||
       departure.product_status !== 'PUBLISHED' ||
       departure.availability_status !== 'ON' ||
