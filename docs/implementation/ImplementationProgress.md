@@ -2063,8 +2063,19 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - This prevents future migration, query, and reschedule work from treating a FORFEITED participant's active capacity membership as an orphan or automatically releasing it.
 
 
-### 9.189 — OWNER DECISION REQUIRED: H-3 forfeiture capacity release policy conflict (2026-12-25)
+### 9.189 — OWNER DECISION RESOLVED: H-3 forfeiture capacity release policy conflict (2026-12-25)
 
 - Audit found a direct conflict between canonical docs: D2 §12.2.9 and D3 §2.12/D6's explicit "Keputusan Owner — Orkestrasi DP cutoff dan kapasitas forfeiture (2026-12-24)" say H-3 FORFEITED releases PARTICIPANT capacity per participant and releases a GROUP unit only when no ACTIVE participant remains. A later saved user constraint says not to auto-release/transfer a slot without an approved policy.
 - The H-3 worker/test change and D2/D4/D9/D10 edits in 9.186–9.188 currently implement the capacity-retained interpretation, but this is provisional and must not be treated as final until Owner confirms which decision supersedes the other.
 - Keep PR #177 Draft and do not merge. After Owner confirmation, align worker, regression tests, D2/D3/D4/D6/D9/D10, and ImplementationProgress in one consistent direction. Do not introduce any manual release/re-sale UI before that decision.
+
+
+### 9.190 — Owner decisions: H-7 warning, H-3 payment cutoff, per-participant slot return, and Departure authority (2026-12-25)
+
+- Owner confirmed H-3 is the final normal payment day, not immediate forfeiture at the start of H-3. From H-7, participants with DP and outstanding balance receive a warning and Admin communicates the deadline; participants may settle any time before cutoff.
+- More than H-7 before Departure, new Booking may choose DP 50% or FULL 100%. From H-7 through H-3 inclusive, new Booking must pay FULL 100%; DP is unavailable. Existing DP participants remain eligible to settle through H-3 23:59 Asia/Jakarta. Payment must be verified by that cutoff. From H-2 00:00 Asia/Jakarta, normal payment and booking window are closed.
+- Starting H-2 00:00, an unpaid participant is processed as FORFEITED after provider status and ambiguous attempts are reconciled. A verified provider receipt after cutoff is LATE_SUCCESS/PaymentException and does not reactivate the participant automatically.
+- Owner confirmed capacity is returned per participant, not deferred until an entire Booking/group is forfeited. Each FORFEITED participant releases exactly one slot back to the original Departure; other participants in the same Booking remain allocated. The returned slot is visible in Departure availability but does not reopen booking after H-3.
+- Admin-configured Departure capacity is a maximum slot count, not a minimum departure threshold or promise to depart. There is no minimum-participant configuration, no system decision whether a trip departs, and no automatic cancellation/abort based on participant count. Owner/NUN alone decides whether to depart and how many participants are sufficient.
+- Refund policy remains unchanged: Asia/Jakarta calendar days; H-14+ 100%, H-13..H-7 50%, H-6..H-0 0% of participant net paid share. H-3 forfeiture creates no automatic refund; refund policy and forfeiture are distinct.
+- D2/D3/D4/D6/D9/D10 and worker/service/test changes are being aligned. Exact-head CI and PostgreSQL concurrency/idempotency validation remain pending. PR #177 remains Draft; main untouched; no merge.
