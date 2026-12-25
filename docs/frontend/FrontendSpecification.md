@@ -500,34 +500,33 @@ Finance adalah modul sejajar di dalam Admin Dashboard, bukan submenu CMS dan buk
 
 Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau dikonfigurasi. Website publik tidak perlu menampilkan tombol login admin. Staf mengakses portal internal secara langsung. Menu portal mengikuti izin, tetapi backend tetap memeriksa izin pada setiap endpoint. Checklist Operations hanya ON_TRIP/POST_TRIP; tidak ada PRE_TRIP readiness atau attendance/check-in.
 
-### 13.2 Sitemap situs web publik
+### 13.2 Sitemap situs web publik — route aktual Next.js
 
-| URL | Halaman | Sumber data |
+| URL aktual | Halaman | Sumber data/perilaku |
 |---|---|---|
-| / | Beranda | Published HOME CMS, Destination publik, shortcut kategori/pengalaman, dan media Momen Petualangan |
-| /destinations | Daftar destinasi | Katalog destinasi |
-| /destinations/:slug | Detail destinasi | Destination aktif, cover media publik, dan TravelProduct published + ON terkait |
-| /trips | Katalog perjalanan | Produk, kategori, jadwal, filter |
-| /trip/:slug | Detail perjalanan | Produk, paket, harga, jadwal, fasilitas |
-| /trip/open-trip | Eksplorasi Open Trip | Katalog yang difilter berdasarkan participationType=OPEN_TRIP; menampilkan Destination dan TravelProduct terkait |
-| /trip/private-trip | Eksplorasi Private Trip | Katalog yang difilter berdasarkan participationType=PRIVATE_TRIP; menampilkan Destination dan TravelProduct terkait |
-| /experience/:slug | Eksplorasi kategori pengalaman | Katalog yang difilter berdasarkan ExperienceCategory; menampilkan Destination dan TravelProduct terkait |
-| /about | Tentang perusahaan | CMS |
-| /team | Direktori Tim dan Pemandu | TeamMemberProfile published; filter kategori dan urutan CMS |
-| /team/:slug | Detail profil anggota tim/pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
-| /gallery | Galeri lengkap (bila ditautkan) | Page CMS yang dipublikasikan dengan snapshot/relasi galeri tertanam; bukan endpoint Gallery mandiri |
-| /contact | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
-| /faq | Pertanyaan umum | CMS |
-| /terms | Syarat dan ketentuan | CMS |
-| /privacy | Kebijakan privasi | CMS |
-| /refund | Kebijakan pembatalan/refund | CMS |
-| /booking | Ringkasan atau langkah pemesanan | Pemesanan |
-| /booking/success | Hasil pembuatan Booking (belum otomatis berarti CONFIRMED) | Pemesanan |
-| /booking/check | Pemeriksaan status pemesanan | Pemesanan dan verifikasi |
-| /booking/:reference | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya penunjuk |
-| /private-trip/permintaan | Legacy/deferred — tidak digunakan pada NUN V1 | — |
-| /private-trip/permintaan/:permintaanReference | Legacy/deferred — tidak digunakan pada NUN V1 | — |
-| /private-trip/offer/:offerCode | Legacy/deferred — tidak digunakan pada NUN V1 | — |
+| `/` | Beranda | Published HOME CMS, Destination publik, shortcut kategori/pengalaman, dan media Momen Petualangan |
+| `/packages` | Katalog perjalanan | TravelProduct published, kategori, paket, harga, dan Departure tersedia |
+| `/packages/[slug]` | Detail TravelProduct | Published revision, paket A/B/C, tier, itinerary, Meeting Point, fasilitas, persyaratan, keselamatan, add-on, dan Departure |
+| `/packages/open-trip/camping` | Eksplorasi Open Trip Camping | Katalog yang difilter menurut participationType dan kategori Camping |
+| `/packages/open-trip/one-day-trip` | Eksplorasi Open Trip One Day Trip | Katalog yang difilter menurut participationType dan kategori One Day Trip |
+| `/packages/private-trip` | Eksplorasi Private Trip | Produk Private Trip yang tersedia di katalog dan jalur konsultasi custom |
+| `/private-trip/request` | Penyusun pesan konsultasi custom | Form lokal browser untuk merangkum kebutuhan dan membuka WhatsApp resmi atau menyalin pesan; tidak membuat record PrivateTripRequest atau Booking |
+| `/destinations` | Daftar destinasi | Katalog Destination publik |
+| `/destinations/[slug]` | Detail destinasi | Destination aktif, cover media publik, dan TravelProduct published + ON terkait |
+| `/team` | Direktori Tim/Pemandu | TeamMemberProfile published |
+| `/team/[slug]` | Detail profil anggota Tim/Pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
+| `/gallery` | Galeri | Media/album yang dipublikasikan melalui CMS |
+| `/about` | Tentang perusahaan | CMS |
+| `/contact` | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
+| `/faq` | Pertanyaan umum | CMS |
+| `/terms` | Syarat dan ketentuan | CMS |
+| `/privacy` | Kebijakan privasi | CMS |
+| `/refund` | Kebijakan pembatalan/refund | CMS |
+| `/checkout` | Checkout | Checkout context, validasi peserta, dan pembuatan Booking melalui API |
+| `/check-order` | Pemeriksaan status pesanan | Public booking access dan verifikasi status |
+| `/booking/[reference]` | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya penunjuk, bukan kredensial |
+
+Path lama seperti `/trips`, `/trip/[slug]`, `/booking/success`, `/booking/check`, dan `/private-trip/permintaan` bukan route aktual pada frontend saat ini. Route `/private-trip/request` hanya menyusun pesan konsultasi lokal; konsultasi custom tetap di luar sistem Booking dan tidak mengaktifkan alur PrivateTripRequest/Offer legacy.
 
 #### 13.2.1 Kerangka konten dan eksplorasi Beranda V1
 
@@ -543,38 +542,44 @@ Beranda menampilkan section dalam urutan: Hero, Destinasi Pilihan, Pilih Petuala
 
 Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terikat pada satu Booking; reference hanya penunjuk dan bukan kredensial. Halaman pemeriksaan status menampilkan Booking siklus hidup dan status pembayaran agregat secara terpisah; pembayaran tidak dirinci per peserta. Route Private Trip Request/Offer lama tidak termasuk alur pelanggan V1; konsultasi perjalanan khusus ditangani melalui kanal resmi NUN di luar sistem.
 
-### 13.3 Sitemap portal internal
+### 13.3 Sitemap portal internal — route aktual dan target navigasi V1
 
-| URL | Area | Cakupan |
+Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite`. Dashboard menggunakan route aktual `/dashboard` dan `/dashboard/[section]`; route section bukan kontrak otorisasi dan setiap API tetap memeriksa permission di backend.
+
+| Route aktual | Area | Status/cakupan saat ini |
 |---|---|---|
-| /login | Autentikasi | Login dan aktivasi/pemulihan yang diizinkan |
-| / | Dashboard | Ringkasan sesuai izin |
-| /bookings | Pemesanan | Daftar, detail, peserta, pembatalan, ringkasan total pembayaran/saldo pada tingkat Booking |
-| /payments | Pembayaran | Kewajiban agregat per Booking, transaksi provider, saldo, PaymentException/unapplied receipt, refund, dan payout; tanpa customer payment-proof upload atau status pembayaran per peserta |
-| /destinations | Destinasi | Pengelolaan destinasi |
-| /trips | Produk perjalanan | Produk, tipe, kategori pengalaman |
-| /schedules | Jadwal | Keberangkatan dan kapasitas |
-| /operations | Operasional | Manifest, checklist, pelaksanaan |
-| /crew | Kru | CrewProfile dan roster sederhana per Departure; konfirmasi/availability offline, tanpa siklus hidup planned-to-actual |
-| /cms/pages | CMS | Halaman |
-| /cms/media | CMS | Media |
-| /cms/navigation | CMS | Navigasi |
-| /cms/team-members | CMS | Direktori profil Tim/Pemandu: draft, media, detail, preview terotorisasi, publikasi, arsip, kategori, dan urutan |
-| /finance/dashboard | Finance | Ringkasan keuangan |
-| /finance/transactions | Finance | Referensi transaksi dan pembayaran yang diakui |
-| /finance/income | Finance | Pemasukan dan klasifikasi laporan |
-| /finance/expenses | Finance | Biaya |
-| /finance/refunds | Finance | Pemantauan refund dan payout |
-| /finance/reports | Finance | Laporan periode/kategori |
-| /finance/reconciliation | Finance | Rekonsiliasi transaksi dan kas/bank |
-| /team/users | Pengguna | Akun pengguna |
-| /team/roles | Akses | Peran dan izin |
-| /system/backup | Sistem | Backup & Pemulihan; Owner-only |
-| /settings | Pengaturan | Konfigurasi instalasi |
-| /security | Keamanan | MFA dan sesi |
-| /audit-log | Audit | Jejak aktivitas |
+| `/dashboard` | Dashboard | Ringkasan workspace |
+| `/dashboard/bookings` | Bookings | Booking terkonfirmasi, ringkasan pembayaran, cohort Departure, dan review pembatalan |
+| `/dashboard/trips` | Trips | TravelProduct, draft revision, review, preview, dan publikasi sesuai API yang tersedia |
+| `/dashboard/packages` | Trips / Pricing | Paket, tier harga, MeetingPoint, add-on, dan konfigurasi pricing |
+| `/dashboard/destinations` | Trips / Destinasi | Sumber Destination dan kategori pengalaman |
+| `/dashboard/trip-availability` | Trips | Status operasional Trip ON/OFF |
+| `/dashboard/schedules` | Departures | Departure dan kapasitas |
+| `/dashboard/payments` | Bookings / Payments | PaymentAttempt dan rekonsiliasi status provider |
+| `/dashboard/refunds` | Bookings / Refunds | Keputusan Refund, payout, dan bukti restricted |
+| `/dashboard/team` | Pages & Content | Direktori editorial TeamMemberProfile; bukan CrewProfile/Roster |
+| `/dashboard/content` | Pages & Content | Editor landing page HOME, ABOUT, CONTACT |
+| `/dashboard/cms` | Pages & Content | FAQ dan halaman kebijakan |
+| `/dashboard/navigation` | Pages & Content | Header/Footer navigation |
+| `/dashboard/gallery` | Pages & Content | Sumber Gallery CMS |
+| `/dashboard/media` | Media Library | Aset media, scan, visibility, dan delivery |
+| `/dashboard/finance` | Finance | Saat ini hanya Expense workspace; Finance overview, adjustment/reconciliation UI, laporan, dan export belum lengkap |
+| `/dashboard/access` | Settings | Akses Admin dan permission per akun |
+| `/dashboard/audit` | Settings | Audit Log read-only |
+| `/dashboard/system-backup` | Settings | Backup dan pemulihan; Owner-only |
+| `/dashboard/settings` | Settings | Route placeholder; konfigurasi operasional belum tersedia |
 
-Rute portal bukan kontrak otorisasi. Semua operasi tetap diperiksa backend.
+Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, Settings**. Route yang sudah tersedia di atas merupakan implementasi bertahap dan belum seluruhnya dikonsolidasikan ke target navigasi tersebut. Jangan menambah top-level menu baru untuk setiap subfitur ketika konsolidasi dilakukan.
+
+Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
+- Workspace/API Participants dan pembacaan PII peserta terotorisasi belum tersedia.
+- Permit tracking belum memiliki domain/module UI/API tersendiri; data kode izin opsional tidak boleh menjadi departure gate.
+- Departure Manifest belum memiliki controller/module/UI runtime walaupun kontrak baca manifest sudah tercantum di D5.
+- TripExecution/checklist/DepartureHistory sudah memiliki sebagian model database tetapi belum memiliki workflow API/UI runtime.
+- CrewProfile/CrewRoster backend belum memiliki workspace operasional; `/dashboard/team` hanya mengelola TeamMemberProfile editorial.
+- Finance workspace belum menyediakan keseluruhan overview, adjustment, reconciliation, reports, dan export sesuai kontrak.
+
+Rute portal bukan kontrak otorisasi. Menu disaring berdasarkan effective permission dan setiap operasi tetap diperiksa backend.
 
 ### 13.4 Aturan URL
 - Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
