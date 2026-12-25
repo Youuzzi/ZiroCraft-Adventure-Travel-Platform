@@ -54,6 +54,9 @@ export function ParticipantManagementView() {
   const pageSize = 50;
 
   useEffect(() => {
+    setLoading(true);
+    setError('');
+    setItems([]);
     if (!canRead) {
       setLoading(false);
       return;
