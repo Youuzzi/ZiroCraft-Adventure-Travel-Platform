@@ -52,6 +52,10 @@ describe('RefundDecisionService', () => {
       refundId, status: 'APPROVED', approvedAmount: '500000.00', requestedAmount: '500000.00',
     });
     expect(h.tx.$queryRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining('SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock'),
+      'payment.refund.decision:refund-decision-key-0001',
+    );
+    expect(h.tx.$queryRawUnsafe).toHaveBeenCalledWith(
       expect.stringContaining('approved_amount = CASE WHEN $2 = \'APPROVED\' THEN requested_amount'),
       refundId, 'APPROVED', actorId, 'Policy verified against the immutable snapshot.',
     );
