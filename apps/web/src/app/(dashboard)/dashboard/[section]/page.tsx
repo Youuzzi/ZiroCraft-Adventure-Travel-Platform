@@ -21,6 +21,7 @@ import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
 import { BookingManagementView } from '@/modules/booking/booking-management-view';
 import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-management-view';
 import { RefundManagementView } from '@/modules/booking/refund-management-view';
+import { ParticipantPaymentReminderView } from '@/modules/booking/participant-payment-reminder-view';
 
 const sections = {
   bookings: {
@@ -147,7 +148,7 @@ export default async function DashboardSectionPage({
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
   if (sectionKey === 'content') return <CmsLandingPageEditor />;
   if (apiMode && sectionKey === 'bookings') return <BookingManagementView />;
-  if (apiMode && sectionKey === 'payments') return <PaymentAttemptManagementView />;
+  if (apiMode && sectionKey === 'payments') return <PaymentAttemptManagementView />;\n  if (apiMode && sectionKey === 'payment-reminders') return <ParticipantPaymentReminderView />;
   if (apiMode && sectionKey === 'refunds') return <RefundManagementView />;
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
