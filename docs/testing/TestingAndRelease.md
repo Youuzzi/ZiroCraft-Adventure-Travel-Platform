@@ -1194,9 +1194,9 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 
 ### Scheduling, capacity, reschedule, dan operator cancellation
 - **active assignment ownership:** setiap BookingParticipant ACTIVE tepat satu assignment Departure ACTIVE; assignment dan membership menunjuk Departure yang sama; bookings.departure_id tetap Departure asal checkout.
-- **cohort capacity:** satu Booking boleh memiliki allocation ACTIVE pada beberapa Departure; maksimal satu allocation ACTIVE per Booking+Departure. PARTICIPANT unit per membership; GROUP satu unit per cohort selama ada minimal satu peserta ACTIVE.
+- **cohort capacity:** satu Booking boleh memiliki allocation ACTIVE pada beberapa Departure; maksimal satu allocation ACTIVE per Booking+Departure. Seluruh Departure V1 memakai satu unit kapasitas per peserta; GROUP legacy/deferred tidak boleh digunakan untuk Departure V1 baru.
 - **counter/ledger atomicity:** assignment, membership, reserve/release, dan departures.capacity_allocated diperbarui dalam satu transaksi; forced failure me-rollback semuanya.
-- **participant cancellation vs H-3 forfeiture:** pembatalan peserta CANCELLED tidak otomatis melepas kapasitas dan memerlukan penyesuaian Admin; H-3 FORFEITED otomatis melepas membership peserta sasaran; GROUP unit dilepas hanya saat tidak ada peserta ACTIVE tersisa pada cohort.
+- **participant cancellation vs H-3 forfeiture:** pembatalan peserta CANCELLED tidak otomatis melepas kapasitas dan memerlukan penyesuaian Admin; H-3 FORFEITED otomatis melepas tepat satu slot peserta sasaran. Tidak ada group-unit release pada Departure V1.
 - **capacity reconciliation:** counter dibandingkan dengan allocation ACTIVE dan membership aktif per Departure; mismatch menghasilkan alert/AuditEvent, bukan auto-correction.
 - **request cutoff:** requestReceivedAt paling lambat H-7 dari Departure assignment aktif asal = NORMAL; setelah cutoff hanya dapat diproses sebagai Admin-assisted WhatsApp exception dengan approval dan seluruh guard exception. recordedAt server time terpisah; backend mengklasifikasi per peserta terhadap active assignment.
 - **exception settlement:** remainingAmount peserta wajib lunas/terverifikasi sebelum execute hanya bila Departure target H-3 atau lebih dekat; target lebih dari H-3 boleh menyisakan saldo dan deadline berpindah ke H-3 target. Attempt/PaymentException yang relevan dan ambigu memblokir sampai direkonsiliasi; peserta lain tidak dipaksa melunasi.
@@ -1217,7 +1217,7 @@ Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 den
 - **acceptance vs expiry:** acceptance mengevaluasi `valid_until` menggunakan database time di dalam transaksi yang mengunci Request → access grant (bila dipakai) → Offer. Tidak diperlukan expiry worker untuk menandai Offer expired; Offer yang melewati `valid_until` ditolak dan tidak dapat dikonversi. Hanya satu hasil terminal.
 - **accepted atomicity:** Departure, Booking, participants, snapshots, PaymentObligation, allocation GROUP, Request CONVERTED, Offer ACCEPTED/accepted_at, access-grant revocation, AuditEvent, dan Outbox commit bersama atau seluruhnya rollback.
 - **request scope race:** dua Offer revisions dari Request sama diterima bersamaan; tepat satu accepted/Booking dan partial unique index tetap menjadi pertahanan terakhir.
-- **capacity group race:** dua Offer yang berbeda mencoba mengalokasikan unit terakhir pada Departure GROUP yang sama; tepat satu berhasil.
+- **capacity legacy:** GROUP capacity race hanya menjadi regression coverage untuk data/flow legacy-deferred dan tidak boleh dipakai untuk Departure V1 baru.
 - **immutable commercial snapshot:** perubahan master product/Meeting Point/itinerary setelah SENT tidak mengubah Offer; Booking mengambil nilai persis dari Offer accepted.
 - **request closure:** close/cancel Request mencabut grant aktif dan menolak acceptance bersamaan tanpa Booking atau alokasi kapasitas parsial.
 
@@ -1425,7 +1425,7 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Accept hanya untuk Offer SENT yang belum expired dan Request masih OPEN.:**
 - **Offer package/price/Meeting Point/itinerary/currency/participant count dibaca dari immutable Offer snapshot.:**
 - **Accept memvalidasi semua participant forms dan satu Booker attestation:** tidak ada upload KTP.
-- **Target Departure/resource compatibility dan GROUP capacity diperiksa di dalam transaction dengan row lock.:**
+- **Target Departure/resource compatibility dan kapasitas per peserta diperiksa di dalam transaction dengan row lock.:**
 - **Concurrent acceptance Offer yang sama menghasilkan tepat satu Booking dan satu allocation GROUP.:**
 - **Concurrent acceptance dua Offer yang berebut kapasitas tidak dapat oversell:** loser menerima conflict/domain rejection.
 - **Accept commit Booking, participants, snapshots, obligation, allocation, status history, grant state, idempotency, audit, dan outbox atomik.:**
