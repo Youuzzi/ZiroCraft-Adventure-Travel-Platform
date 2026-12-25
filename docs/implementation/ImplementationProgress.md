@@ -2174,3 +2174,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Unit test memastikan route provider WhatsApp hanya dikecualikan pada path dan metode POST yang persis.
 - Route WhatsApp tetap belum aktif sampai controller mengikat raw body, verifier HMAC, payload validation, dan penyimpanan status delivery secara idempotent.
 - CI exact-head belum terkonfirmasi untuk rangkaian commit WhatsApp 9.330–9.332; status check pada SHA terakhir sebelumnya kosong. Periksa workflow PR sebelum menganggap perubahan lolos. Otomasi tetap OFF; PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
+
+
+### 9.333 — Proteksi nomor penerima WhatsApp sebelum delivery persistence (2026-12-26)
+
+- Menambahkan `WHATSAPP_RECIPIENT` sebagai purpose terpisah pada enkripsi AES-256-GCM PII peserta yang sudah ada. Associated data mengikat ciphertext ke purpose sehingga ciphertext nomor WhatsApp tidak dapat diperlakukan sebagai NIK/alamat.
+- Menambahkan `WhatsAppRecipientProtectionService`: validasi E.164, enkripsi recipient, keyed HMAC-SHA256 untuk lookup/deduplikasi stabil, masking nomor, dan dekripsi hanya untuk kebutuhan pengiriman.
+- Lookup HMAC memakai secret terpisah `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY` (base64 32 byte); tidak menggunakan nomor mentah sebagai kunci deduplikasi. `.env.example` hanya memuat nama variabel kosong.
+- Unit test mencakup ciphertext tidak mengandung nomor mentah, hash stabil, masking, round-trip dekripsi, purpose separation, invalid E.164, serta secret HMAC hilang/salah ukuran.
+- Proteksi ini belum dihubungkan ke `NotificationDelivery` atau worker. Sebelum delivery persistence diaktifkan, schema/migrasi berikutnya harus menyimpan ciphertext + keyed lookup hash + masked display saja; jangan menulis `recipient`/`recipient_normalized` plaintext ke delivery atau Outbox payload.
+- CI #4994 (run ID `51849332787`) pada head `ee144d13e62d36ea10851eec3fe65557125d2297` selesai SUCCESS; validasi Prisma, migrasi PostgreSQL, lint, API/database build, web build, typecheck, dan seluruh test Rush lulus. CI untuk increment 9.333 menunggu workflow baru.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
