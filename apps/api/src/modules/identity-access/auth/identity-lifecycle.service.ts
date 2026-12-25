@@ -163,6 +163,24 @@ export class IdentityLifecycleService {
         RETURNING user_id
       `;
       if (!deleted[0]) throw new ConflictException({ code: 'IDENTITY_ROLE_GRANT_NOT_FOUND' });
+      const revokedPermissionGrants = await tx.$queryRaw<Array<{ id: string; permission_code: string }>>`
+        UPDATE user_permission_grants grant_row
+        SET revoked_at = NOW(), revoked_by_user_id = ${actorId}::uuid
+        FROM permissions permission
+        WHERE grant_row.user_id = ${userId}::uuid
+          AND grant_row.permission_id = permission.id
+          AND grant_row.revoked_at IS NULL
+        RETURNING grant_row.id::text AS id, permission.code AS permission_code
+      `;
+      for (const grant of revokedPermissionGrants) {
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_REVOKED',
+          entityType: 'USER_PERMISSION_GRANT', entityId: grant.id, outcome: 'SUCCESS',
+          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          reason: normalizedReason,
+          metadata: { targetUserId: userId, permissionCode: grant.permission_code, roleCode: code },
+        });
+      }
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_REVOKED',
         entityType: 'USER', entityId: userId, outcome: 'SUCCESS',
