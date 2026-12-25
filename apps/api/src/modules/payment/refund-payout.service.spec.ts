@@ -8,7 +8,6 @@ const attemptId = '00000000-0000-4000-8000-000000000303';
 const actorId = '00000000-0000-4000-8000-000000000304';
 const uploadIntentId = '00000000-0000-4000-8000-000000000305';
 const mediaAssetId = '00000000-0000-4000-8000-000000000306';
-const payoutId = '00000000-0000-4000-8000-000000000307';
 const attemptedAt = new Date(Date.now() - 60_000);
 
 function harness(options: { refundStatus?: string; attemptStatus?: string; approvedAmount?: string } = {}) {
