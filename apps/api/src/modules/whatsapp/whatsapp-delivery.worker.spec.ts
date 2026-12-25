@@ -19,6 +19,7 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const tx = { $queryRawUnsafe: txQuery, $executeRawUnsafe: txExecute };
   const query = vi.fn(async (sql: string) => {
     if (sql.includes('WITH candidate AS')) {
+      if (options.enabled === false && eventType === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1') return [];
       return query.mock.calls.filter(call => call[0].includes('WITH candidate AS')).length === 1
         ? [{ id: messageId, attempt_count: 1 }]
         : [];
