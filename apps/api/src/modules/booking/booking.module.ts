@@ -19,11 +19,13 @@ import { BookingCancellationController } from './booking-cancellation.controller
 import { BookingCancellationService } from './booking-cancellation.service.js';
 import { ParticipantPaymentReminderController } from './participant-payment-reminder.controller.js';
 import { ParticipantPaymentReminderService } from './participant-payment-reminder.service.js';
+import { ParticipantReadController } from './participant-read.controller.js';
+import { ParticipantReadService } from './participant-read.service.js';
 
 @Module({
   imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule, PublicAccessModule],
-  controllers: [CheckoutContextController, CreateBookingController, BookingReadController, BookingRescheduleController, BookingCancellationController, ParticipantPaymentReminderController],
-  providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingRescheduleService, BookingCancellationService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService, ParticipantPaymentReminderService],
+  controllers: [CheckoutContextController, CreateBookingController, BookingReadController, BookingRescheduleController, BookingCancellationController, ParticipantPaymentReminderController, ParticipantReadController],
+  providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingRescheduleService, BookingCancellationService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService, ParticipantPaymentReminderService, ParticipantReadService],
   exports: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
 })
 export class BookingModule {}
