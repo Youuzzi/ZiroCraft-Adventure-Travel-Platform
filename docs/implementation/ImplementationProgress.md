@@ -2165,3 +2165,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Unit test mencakup challenge valid/tidak valid, signature tepat dan body yang telah berubah, konfigurasi secret hilang, signature malformed, dan batas ukuran body.
 - Belum ada route webhook yang dipublikasikan: integrasi route menunggu konfigurasi raw-body parser, pengecualian origin policy yang spesifik, serta penyimpanan status delivery idempotent. Verifier ini tidak boleh dianggap sebagai webhook aktif.
 - CI exact-head belum terkonfirmasi. Otomasi WhatsApp tetap OFF; belum ada pengiriman produksi. PR #177 tetap OPEN/DRAFT, `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.332 — Persiapan raw-body dan origin boundary webhook provider (2026-12-26)
+
+- Nest API mengaktifkan `rawBody: true` agar verifier WhatsApp dapat memeriksa HMAC terhadap byte request asli, bukan hasil serialisasi ulang JSON.
+- Origin policy sekarang memiliki pengecualian provider webhook yang sangat spesifik: hanya POST `/api/v1/public/payments/midtrans/notifications` dan POST `/api/v1/public/whatsapp/webhook`. Route WhatsApp belum dibuat; pengecualian ini tidak membuka route lain atau metode GET.
+- Unit test memastikan route provider WhatsApp hanya dikecualikan pada path dan metode POST yang persis.
+- Route WhatsApp tetap belum aktif sampai controller mengikat raw body, verifier HMAC, payload validation, dan penyimpanan status delivery secara idempotent.
+- CI exact-head belum terkonfirmasi untuk rangkaian commit WhatsApp 9.330–9.332; status check pada SHA terakhir sebelumnya kosong. Periksa workflow PR sebelum menganggap perubahan lolos. Otomasi tetap OFF; PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
