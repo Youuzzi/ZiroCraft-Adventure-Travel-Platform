@@ -550,6 +550,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 |---|---|---|
 | `/dashboard` | Dashboard | Ringkasan workspace |
 | `/dashboard/bookings` | Bookings | Booking terkonfirmasi, ringkasan pembayaran, cohort Departure, dan review pembatalan |
+| `/dashboard/participants` | Participants | Workspace daftar/detail peserta; field operasional memakai `participant.read`, kontak/nama memakai `participant.pii.read`, identitas penuh tetap terpisah |
 | `/dashboard/trips` | Trips | TravelProduct, draft revision, review, preview, dan publikasi sesuai API yang tersedia |
 | `/dashboard/packages` | Trips / Pricing | Paket, tier harga, MeetingPoint, add-on, dan konfigurasi pricing |
 | `/dashboard/destinations` | Trips / Destinasi | Sumber Destination dan kategori pengalaman |
@@ -567,12 +568,12 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 | `/dashboard/access` | Settings | Akses Admin dan permission per akun |
 | `/dashboard/audit` | Settings | Audit Log read-only |
 | `/dashboard/system-backup` | Settings | Backup dan pemulihan; Owner-only |
-| `/dashboard/settings` | Settings | Route placeholder; konfigurasi operasional belum tersedia |
+| `/dashboard/settings` | Settings | Pengaturan operasional, termasuk WhatsApp NUN yang opsional dan OFF secara default |
 
 Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, Settings**. Route yang sudah tersedia di atas merupakan implementasi bertahap dan belum seluruhnya dikonsolidasikan ke target navigasi tersebut. Jangan menambah top-level menu baru untuk setiap subfitur ketika konsolidasi dilakukan.
 
 Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
-- Workspace/API Participants dan pembacaan PII peserta terotorisasi belum tersedia.
+- Workspace/API Participants belum tersedia. Targetnya adalah daftar/detail peserta terpaginasikan dengan filter Booking/Departure/status/reference; `participant.read` menampilkan data operasional minimum, `participant.pii.read` menambahkan nama/kontak sesuai purpose, sedangkan NIK/full identity, alamat lengkap, data darurat, dan data sensitif lain tidak ikut dalam list umum.
 - Permit tracking belum memiliki domain/module UI/API tersendiri; data kode izin opsional tidak boleh menjadi departure gate.
 - Departure Manifest belum memiliki controller/module/UI runtime walaupun kontrak baca manifest sudah tercantum di D5.
 - TripExecution/checklist/DepartureHistory sudah memiliki sebagian model database tetapi belum memiliki workflow API/UI runtime.
@@ -580,6 +581,14 @@ Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
 - Finance workspace belum menyediakan keseluruhan overview, adjustment, reconciliation, reports, dan export sesuai kontrak.
 
 Rute portal bukan kontrak otorisasi. Menu disaring berdasarkan effective permission dan setiap operasi tetap diperiksa backend.
+
+### Settings — WhatsApp NUN (Owner workspace)
+
+- UI tidak menampilkan istilah/API Token, App Secret, WABA ID, Phone Number ID, webhook, atau input kredensial. Kredensial Meta dipasang pengembang pada secret store/environment; Owner tidak perlu mengambil atau menyalinnya.
+- Panel menampilkan status: Belum disiapkan, Siap dihubungkan oleh pengembang, Terhubung, Perlu tindakan, atau Dinonaktifkan; nomor bisnis hanya ditampilkan termasking. Jika credential belum dipasang, jelaskan bahwa Owner perlu menghubungi pengelola teknis NUN, bukan meminta Owner mencari token.
+- Owner dapat melihat template dan status persetujuan, mengaktifkan/menonaktifkan otomatisasi, menguji pengiriman ke nomor miliknya sendiri, dan melihat ringkasan biaya/peringatan sebelum test. ON hanya tersedia jika credential, webhook, nomor, dan template yang dibutuhkan siap. Default OFF.
+- Tombol OFF menghentikan enqueue/pengiriman WhatsApp baru. Event yang terjadi selama OFF tidak dikirim massal setelah ON kembali; Admin memakai komunikasi manual untuk event yang terlewat. Booking dan Payment tidak bergantung pada kanal WhatsApp.
+- Template transaksional ditampilkan dalam bahasa operasional yang mudah dipahami. Perubahan isi yang memerlukan persetujuan Meta tidak boleh dipakai sebelum status approved; CMS tidak boleh mengklaim template aktif hanya karena tersimpan sebagai draft.
 
 ### 13.4 Aturan URL
 - Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
