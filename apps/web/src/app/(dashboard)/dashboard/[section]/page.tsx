@@ -22,6 +22,7 @@ import { BookingManagementView } from '@/modules/booking/booking-management-view
 import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-management-view';
 import { RefundManagementView } from '@/modules/booking/refund-management-view';
 import { ParticipantPaymentReminderView } from '@/modules/booking/participant-payment-reminder-view';
+import { ParticipantManagementView } from '@/modules/booking/participant-management-view';
 
 const sections = {
   bookings: {
@@ -81,6 +82,11 @@ const sections = {
     title: 'Refund',
     description: 'Kelola keputusan dan payout Refund peserta dengan bukti transfer restricted.',
     emptyMessage: 'Belum ada Refund.',
+  },
+  participants: {
+    title: 'Participants',
+    description: 'Daftar dan detail operasional peserta dari Booking terkonfirmasi.',
+    emptyMessage: 'Belum ada peserta terkonfirmasi.',
   },
   'payment-reminders': {
     title: 'Pengingat Pelunasan H-7',
@@ -155,6 +161,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'bookings') return <BookingManagementView />;
   if (apiMode && sectionKey === 'payments') return <PaymentAttemptManagementView />;
   if (apiMode && sectionKey === 'payment-reminders') return <ParticipantPaymentReminderView />;
+  if (apiMode && sectionKey === 'participants') return <ParticipantManagementView />;
   if (apiMode && sectionKey === 'refunds') return <RefundManagementView />;
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
