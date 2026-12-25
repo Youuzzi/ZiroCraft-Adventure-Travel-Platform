@@ -99,7 +99,7 @@ export function ParticipantPaymentReminderView() {
         </p>
       </header>
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        **Batas pembayaran:** pelunasan normal paling lambat H-3 pukul 23.59 WIB. Mulai H-2 pukul 00.00 WIB, peserta yang belum lunas otomatis berstatus FORFEITED dan satu slotnya dilepas. Tidak ada aktivasi ulang atau pembayaran manual setelah FORFEITED.
+        <strong>Batas pembayaran:</strong> pelunasan normal paling lambat H-3 pukul 23.59 WIB. Mulai H-2 pukul 00.00 WIB, peserta yang belum lunas otomatis berstatus FORFEITED dan satu slotnya dilepas. Tidak ada aktivasi ulang atau pembayaran manual setelah FORFEITED.
       </div>
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
       {truncated ? <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Daftar dibatasi sampai 1.000 peserta. Periksa hasil ini bersama filter operasional Departure bila jumlahnya besar.</p> : null}
