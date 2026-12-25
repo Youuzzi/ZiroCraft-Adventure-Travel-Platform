@@ -156,7 +156,7 @@ describe('CapacityAllocationService', () => {
       ],
     });
     expect(result).toEqual({ allocationId: ALLOCATION_ID, addedCapacityUnits: 2 });
-    expect(query).toHaveBeenCalledTimes(5);
+    expect(query).toHaveBeenCalledTimes(6);
     expect(query.mock.calls[2]?.[0]).toContain('capacity_total - capacity_allocated >= $3::integer');
   });
 
@@ -164,6 +164,7 @@ describe('CapacityAllocationService', () => {
     const query = vi.fn()
       .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', capacity_allocation_id: ALLOCATION_ID }])
       .mockResolvedValueOnce([{ id: ALLOCATION_ID, capacity_units: 2, status: 'ACTIVE', departure_id: DEPARTURE_ID, capacity_unit: 'PARTICIPANT' }])
+      .mockResolvedValueOnce([{ id: '77777777-7777-4777-8777-777777777777' }])
       .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }])
       .mockResolvedValueOnce([{ count: 1n }])
       .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }])
@@ -174,14 +175,16 @@ describe('CapacityAllocationService', () => {
       assignmentId: '77777777-7777-4777-8777-777777777777',
       participantId: '66666666-6666-4666-8666-666666666666',
     })).resolves.toEqual({ released: true, capacityUnits: 1 });
-    expect(query).toHaveBeenCalledTimes(7);
-    expect(query.mock.calls[5]?.[0]).toContain('capacity_units = capacity_units - $2::integer');
+    expect(query).toHaveBeenCalledTimes(8);
+    expect(query.mock.calls[2]?.[0]).toContain('UPDATE booking_participant_departure_assignments');
+    expect(query.mock.calls[6]?.[0]).toContain('capacity_units = capacity_units - $2::integer');
   });
 
   it('keeps the GROUP unit while other ACTIVE memberships remain', async () => {
     const query = vi.fn()
       .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', capacity_allocation_id: ALLOCATION_ID }])
       .mockResolvedValueOnce([{ id: ALLOCATION_ID, capacity_units: 1, status: 'ACTIVE', departure_id: DEPARTURE_ID, capacity_unit: 'GROUP' }])
+      .mockResolvedValueOnce([{ id: '77777777-7777-4777-8777-777777777777' }])
       .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }])
       .mockResolvedValueOnce([{ count: 2n }])
       .mockResolvedValueOnce([{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }]);
