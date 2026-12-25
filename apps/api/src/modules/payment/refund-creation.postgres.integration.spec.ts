@@ -60,7 +60,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total, checkout_intake_version, data_attested_by_booker, data_attested_at, attestation_text_version, confirmed_at) " +
-          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, 'CONFIRMED', 'OPEN_TRIP', 1, 'IDR', 2000000.00, 2, TRUE, NOW(), 'REFUND-TEST', NOW())",
+          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, 'CONFIRMED', 'OPEN_TRIP', 1, 'IDR', 2000000.00, 0, FALSE, NULL, NULL)",
         ids.booking, reference('NUN-B'), ids.booker, ids.product, ids.departure, randomUUID(), randomUUID(),
       );
       await tx.$executeRawUnsafe(
