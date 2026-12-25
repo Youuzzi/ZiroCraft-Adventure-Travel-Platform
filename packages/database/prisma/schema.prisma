@@ -2319,11 +2319,17 @@ model NotificationTemplate {
   @@map("notification_templates")
 }
 
+/// WhatsApp recipient uniqueness is enforced by the partial PostgreSQL index
+/// notification_deliveries_whatsapp_recipient_key; non-WhatsApp channels retain the
+/// existing normalized-recipient uniqueness constraint.
 model NotificationDelivery {
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   outbox_message_id String @db.Uuid
-  recipient String @db.VarChar(320)
-  recipient_normalized String @db.VarChar(320)
+  recipient String? @db.VarChar(320)
+  recipient_normalized String? @db.VarChar(320)
+  recipient_ciphertext String? @db.Text
+  recipient_lookup_hash String? @db.VarChar(64)
+  recipient_masked String? @db.VarChar(32)
   channel String @db.VarChar(24)
   status String @db.VarChar(24)
   provider_reference String? @db.VarChar(180)
