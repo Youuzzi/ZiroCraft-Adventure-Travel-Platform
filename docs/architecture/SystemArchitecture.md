@@ -66,7 +66,7 @@ CMS TeamMemberProfile, CrewProfile/CrewRoster, dan Identity User adalah tiga kon
 - Finance membaca fakta sumber Booking/Payment dan menulis Expense/Adjustment/Reconciliation dalam kepemilikan Finance; Finance tidak mengubah Booking, Payment, atau Refund.
 - CMS mengelola publikasi konten; Media mengelola asset lifecycle. CMS/Catalog/Payment/Finance menggunakan Media melalui port relasi/unggah/baca bertipe, bukan akses storage langsung.
 - Identity & Access memutuskan autentikasi/otorisasi; setiap domain tetap memiliki aturan bisnisnya sendiri.
-- Notification/Outbox menangani efek samping setelah commit. Provider call/email tidak dijalankan saat penguncian transaksi utama masih terbuka.
+- Notification/Outbox menangani efek samping setelah commit. Provider call/email/WhatsApp tidak dijalankan saat penguncian transaksi utama masih terbuka. WhatsApp adapter menggunakan Meta Cloud API langsung; credential diambil dari secret store/environment per instalasi, bukan dari browser atau database. CMS tidak mengumpulkan token; Owner hanya mengelola status ON/OFF dan operasi yang aman.
 
 Rincian antarmuka aplikasi, port perintah/kueri, dan orkestrasi lintas domain berada pada [Kontrak Integrasi Antar Modul Backend V1](./SystemArchitecture.md). Katalog use case stabil berada pada [Katalog Use Case Backend V1](./SystemArchitecture.md); batas transaksi/lock order dimiliki [Model Domain](../domain/DomainModel.md), runtime Outbox/worker [Operasional Runtime](../runtime/RuntimeOperations.md), dan kriteria penerimaan/bukti rilis [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
@@ -384,7 +384,7 @@ Urutan internal pembuatan Booking dan alokasi counter boleh mengikuti implementa
 
 Konfirmasi Booking tidak membuat row attendance dan tidak memanggil Operations attendance port. Setelah Booking menjadi `CONFIRMED`, row peserta menjadi eligible untuk manifest Departure selama CapacityAllocation terkait masih memenuhi syarat. Operations membaca data tersebut melalui manifest query/read interface; Operations tidak menyalin row peserta ke aggregate attendance.
 
-Konfirmasi kehadiran personal, pengingat, penanganan keterlambatan, dan koordinasi peserta menjadi tanggung jawab NUN melalui kanal operasionalnya (misalnya WhatsApp). Core V1 tidak menyimpan check-in, status hadir/tidak hadir, atau hasil keberangkatan aktual.
+Konfirmasi kehadiran personal, penanganan keterlambatan, dan koordinasi PRE_TRIP bebas tetap menjadi tanggung jawab NUN; Core V1 tidak menyimpan check-in, status hadir/tidak hadir, atau hasil keberangkatan aktual. Namun Notification/Outbox dapat mengirim template transaksi yang disetujui: konfirmasi pembayaran per peserta, pengingat H-7/H-3 untuk saldo belum lunas, pemberitahuan FORFEITED final H-2, dan informasi keberangkatan yang disetujui Owner. WhatsApp Automation bersifat opsional dan OFF secara default.
 
 
 
