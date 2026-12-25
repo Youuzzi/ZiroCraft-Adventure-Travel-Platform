@@ -1941,3 +1941,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - The existing PostgreSQL integration test exercises the full move and concurrent same-key replay, and asserts one released source assignment, one active target assignment, and matching source/target capacity membership/counters. The test fixture also creates a real PUBLISHED TravelProductRevision and valid published pointer; the database lifecycle constraints remain enabled.
 - Audit of CI #4873 found no additional failing test suites or failed steps. PostgreSQL ERROR log entries for invalid IP, reconciliation over-allocation, and duplicate-key behavior came from intentional negative-case assertions. A separate restore-test cleanup emitted a role-drop error because an old restored database still owned objects; its workflow step did not fail, but this cleanup path remains a follow-up audit item and is not being misreported as green acceptance evidence.
 - Fix commit: `fc1dbb493f3b4b4c9e49df648347d29a6f77a361`. Exact-head CI result is pending; do not treat earlier CI #4873 as validation of this fix.
+
+
+### 9.174 — Make Backup/Restore CI cleanup fail visibly and remove owned databases first (2026-12-25)
+
+- Audit lanjutan CI #4873 menemukan test cleanup menelan kegagalan `dropdb` (stderr/stdout dibuang dan exit code diabaikan), lalu tetap menjalankan `DROP ROLE`. Log PostgreSQL menunjukkan role test masih memiliki database hasil restore yang di-rename sebagai database lama; ini merupakan cleanup anomaly, bukan failed workflow step.
+- Script `.github/scripts/test-backup-restore.sh` sekarang menggunakan `dropdb --force` untuk setiap database ber-prefix unik milik test, memeriksa bahwa tidak ada database sementara tersisa, dan hanya menghapus role setelah pemeriksaan itu berhasil. Error cleanup ditampilkan; bila skenario test sebenarnya sukses tetapi cleanup gagal, job kini ikut gagal. Bila skenario test sudah gagal, status gagal aslinya tetap dipertahankan sambil melaporkan cleanup failure.
+- Workflow memakai PostgreSQL 18.7, sehingga opsi `dropdb --force` tersedia. Tidak ada perubahan pada runtime Backup/Restore produksi, privilege database, atau kebijakan restore.
+- Script fix commit: `7c3a6f22f73995ef776344b8ea4bb93f13707a90`. Exact-head CI pending; perubahan belum tervalidasi oleh workflow.
