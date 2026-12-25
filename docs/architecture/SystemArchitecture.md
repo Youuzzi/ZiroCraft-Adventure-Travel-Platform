@@ -864,6 +864,6 @@ Public eligibility harus selalu menggunakan dua kondisi independen: TravelProduc
 
 ## Keputusan Owner — Orkestrasi DP cutoff dan kapasitas forfeiture (2026-12-24)
 - Booking memiliki satu PaymentObligation agregat; PaymentAllocation tetap mengatribusikan pembayaran ke peserta individual. H-3 worker hanya mengubah peserta yang masih memiliki unpaid remaining share.
-- Scheduling tetap satu-satunya pemilik CapacityAllocation dan counter Departure. Payment/H-3 processor meminta pelepasan tepat satu slot per peserta FORFEITED melalui command port Scheduling dalam transaksi yang sama; tidak melakukan direct write ke tabel Scheduling.
+- Scheduling tetap satu-satunya pemilik CapacityAllocation dan counter Departure. Payment/H-3 processor meminta pelepasan tepat satu slot per peserta FORFEITED melalui command port Scheduling dalam transaksi yang sama; tidak melakukan direct write ke tabel Scheduling. Departure V1 hanya memakai capacity_unit PARTICIPANT.
 - Pelepasan unit PARTICIPANT dilakukan per peserta FORFEITED; unit GROUP baru dilepas ketika tidak ada peserta ACTIVE tersisa. Ledger release harus append-only/idempoten dan mempertahankan snapshot allocation awal.
 - Capacity available tidak membuka booking window. Departure status, availability ON/OFF, booking_opens_at, dan booking_closes_at tetap menjadi gerbang penerimaan Booking.
