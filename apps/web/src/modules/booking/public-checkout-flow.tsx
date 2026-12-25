@@ -276,7 +276,7 @@ export function PublicCheckoutFlow({
   const currency = selectedPackage?.currency ?? 'IDR';
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
-      && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !privacyNoticeLoading && privacyNoticeSlug,
+      && normalBookingAllowed && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !privacyNoticeLoading && privacyNoticeSlug,
   );
 
   function setAddOnQuantity(addOnId: string, quantity: number): void {
