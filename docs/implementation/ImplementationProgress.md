@@ -1910,3 +1910,6 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Admin with `booking.cancellation.review` can reject only `SUBMITTED`/`UNDER_REVIEW` requests with a required 8–240 character reason, fresh MFA step-up 300 seconds, CSRF, and Idempotency-Key. Backend remains the source of truth; rejection changes only the cancellation request and does not mutate Booking, participants, Departure capacity, PaymentObligation, or Refund.
 - No APPROVE action or new cancellation-request creation UI is exposed. Approval remains fail-closed because no approved Owner/NUN decision yet defines cancellation scope and the Booking/participant/capacity/payment/refund lifecycle effects. No policy is inferred by the frontend.
 - Updated D7 only; API contracts and backend are unchanged. CI #4865 succeeded on the documentation-recording HEAD `bd786e3ae3e201a021959667a24eed455cb352de`. Validation for this new UI slice is pending.
+
+
+- **Validation update:** CI #4866 completed SUCCESS on exact Booking cancellation review UI SHA `d114182f007459d21654151679e14dcc2681187c`. Every workflow step passed, including migrations, all PostgreSQL behavior scripts, lint, API/web builds, Owner CMS browser E2E, Finance importer, encrypted backup/restore exercises, typecheck, and all Rush tests. No approval behavior was introduced.
