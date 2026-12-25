@@ -2189,6 +2189,8 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.334 — Sakelar otomatisasi WhatsApp terpisah dari koneksi Meta (2026-12-26)
 
+- Perbaikan pasca-review: registrasi provider Nest module dirapikan dan test default mengisolasi environment secret. Head increment 9.334 saat ini `4a13a6eabadd180eb4d32c8feb6c92fdf59b9205`; CI #4999 pada head lebih awal `0a68724d4edec0e7232942b71ff8899398fa10c5` dibatalkan ketika commit berikutnya masuk, sehingga hasilnya tidak mewakili head saat ini. CI exact-head menunggu workflow berikutnya.
+
 - Menambahkan endpoint Owner-only `GET /api/v1/admin/whatsapp/settings` dan `PUT /api/v1/admin/whatsapp/settings/automation`.
 - Nilai `whatsapp.automation.enabled` disimpan pada `app_settings`; bila belum ada, otomatisasi dibaca OFF. Status konfigurasi Cloud API dibaca terpisah dari environment secret dan tidak pernah mengembalikan token/secret.
 - Toggle ON/OFF tidak mengubah credential, phone number ID, webhook configuration, atau koneksi Meta. ON ditolak bila konfigurasi Cloud API dasar belum tersedia. Route membutuhkan session Owner dengan MFA; perubahan juga dilindungi CSRF dan dicatat sebagai AuditEvent.
