@@ -12,7 +12,7 @@ describe('ParticipantPaymentReminderService', () => {
         bookingReference: 'NUN-ONE',
         departureReference: 'DEP-ONE',
         departureStartsAt: new Date('2027-01-10T01:00:00.000Z'),
-        balanceDueAt: new Date('2027-01-08T17:00:00.000Z'),
+        balanceDueAt: new Date('2027-01-07T16:59:00.000Z'),
         currency: 'IDR',
       },
       {
@@ -23,7 +23,7 @@ describe('ParticipantPaymentReminderService', () => {
         bookingReference: 'NUN-ONE',
         departureReference: 'DEP-ONE',
         departureStartsAt: new Date('2027-01-10T01:00:00.000Z'),
-        balanceDueAt: new Date('2027-01-08T17:00:00.000Z'),
+        balanceDueAt: new Date('2027-01-07T16:59:00.000Z'),
         currency: 'IDR',
       },
     ];
