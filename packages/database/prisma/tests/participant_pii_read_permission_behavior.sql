@@ -21,7 +21,7 @@ BEGIN
     (v_admin_id,'admin-participant-pii-test@example.test','admin-participant-pii-test@example.test','Admin PII test','!','ACTIVE');
   INSERT INTO user_roles (user_id,role_id) VALUES
     (v_owner_id,(SELECT id FROM roles WHERE code = 'OWNER' AND is_system = true)),
-    (v_admin_id,admin_role_id);
+    (v_admin_id,v_admin_role_id);
 
   IF EXISTS (
     SELECT 1 FROM user_permission_grants
