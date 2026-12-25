@@ -2220,5 +2220,5 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Idempotensi memakai partial unique index database dan lookup ulang ID delivery yang sudah ada bila event/penerima yang sama di-enqueue ulang.
 - revealForActiveLease hanya mengambil ciphertext untuk delivery WHATSAPP berstatus PROCESSING ketika Outbox masih PROCESSING, pemilik lease cocok, dan lease belum kedaluwarsa. Nomor baru didekripsi setelah kondisi tersebut lolos.
 - Menambahkan unit test untuk redaksi plaintext pada parameter SQL, idempotensi, lease aktif/kedaluwarsa, dan validasi input. Service terdaftar/terekspor melalui WhatsAppModule; belum ada scheduler atau worker WhatsApp yang memanggilnya.
-- CI exact-head untuk migration, PostgreSQL behavior test, Prisma, unit test, lint/build/typecheck masih menunggu hasil run terbaru.
+- CI #5014 (run ID `51853846492`) pada exact head `4f9926084654a3e4e34ac87fc90be3a42fefa812` selesai SUCCESS. Seluruh 59 langkah utama lulus, termasuk migration PostgreSQL, encrypted WhatsApp recipient storage behavior, lint, API/database build, web build, Owner CMS backup/restore browser E2E, encrypted backup/restore runtime, typecheck, dan seluruh test Rush. Tidak ada failed step.
 - PR #177 tetap OPEN/DRAFT; main tidak disentuh dan tidak ada merge.
