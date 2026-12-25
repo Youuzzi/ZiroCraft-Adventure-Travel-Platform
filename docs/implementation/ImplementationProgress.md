@@ -2031,3 +2031,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Clarified that `/private-trip/request` is a local-only WhatsApp message composer; it does not persist a PrivateTripRequest or create a Booking, preserving the agreed custom consultation-outside-system boundary.
 - Reconciled D7 Admin routes to `/admin`, `/login`, `/invite`, `/dashboard`, and `/dashboard/[section]`. Recorded the approved top-level navigation and the current implementation gaps for Participants, Permits, Manifest, operational CrewRoster, and full Finance UI.
 - This is documentation reconciliation against the approved V1 information architecture and current route tree; no new business rule or external provider was selected.
+
+
+### 9.185 — Checkout and failed PaymentAttempt retention cleanup gap (2026-12-25)
+
+- Confirmed `CheckoutContextService` enforces sliding/absolute expiry during access and capacity queries can ignore expired contexts, but no scheduled cleanup worker is registered in `BookingModule`/root `AppModule`.
+- Confirmed the runtime worker inventory contains Payment H-3 forfeiture, identity email, and media workers, but no cleanup worker for abandoned checkout contexts or terminal failed/expired PaymentAttempt records. Therefore the approved 7-day cleanup target is not currently enforced as a background retention lifecycle.
+- Do not delete confirmed Booking, successful PaymentAttempt, PaymentTransaction, PaymentObligation, Refund, PaymentException, AuditEvent, or unresolved provider outcomes. Any cleanup must be narrowly scoped and auditable, and must not release capacity for paid/active participants.
+- Decision needed before implementing destructive cleanup: should the 7-day policy hard-delete only expired unconverted checkout contexts and terminal failed/expired attempts, or should PII be anonymized while minimal technical/audit records remain? Also confirm whether an unpaid unconfirmed Booking created from a checkout context is included in the same 7-day purge scope. No retention cleanup code has been added pending this scope confirmation.
