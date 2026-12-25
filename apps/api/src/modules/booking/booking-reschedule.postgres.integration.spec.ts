@@ -186,10 +186,13 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
     if (typeof requestReference !== 'string' || requestReference.length === 0) {
       throw new Error('Reschedule create response did not include a valid request reference.');
     }
-    const executions = await Promise.all([
+    const executionResults = await Promise.allSettled([
       service.executeRequest(ids.booking, requestReference, executeKey, ids.actor, { requestId: 'reschedule-execute-integration-1' }),
       service.executeRequest(ids.booking, requestReference, executeKey, ids.actor, { requestId: 'reschedule-execute-integration-2' }),
     ]);
+    expect(executionResults.map(result => result.status)).toEqual(['fulfilled', 'fulfilled']);
+    if (executionResults[0].status !== 'fulfilled' || executionResults[1].status !== 'fulfilled') return;
+    const executions = [executionResults[0].value, executionResults[1].value];
     expect(executions[0]).toEqual(executions[1]);
     expect(executions[0]).toMatchObject({
       status: 'EXECUTED',
