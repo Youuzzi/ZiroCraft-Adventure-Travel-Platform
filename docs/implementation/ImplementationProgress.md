@@ -2156,3 +2156,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan unit test untuk profil nomor bisnis, bentuk request template, validasi input, konfigurasi tidak lengkap, dan redaksi error provider.
 - Tahap ini hanya fondasi transport; belum ada scheduler, dispatcher Outbox, delivery persistence, webhook, pengaturan Owner, template approval sync, maupun pengiriman produksi. Otomasi tetap OFF dan belum bisa mengirim pesan sampai tahapan tersebut selesai dan secret/nomor/template Meta dikonfigurasi.
 - CI exact-head untuk implementasi ini belum terkonfirmasi pada saat pencatatan; hasil validasi akan dicatat setelah workflow selesai. CI #4988 pada head dokumentasi sebelumnya lulus seluruh 62 langkah. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.331 — Verifikasi keamanan webhook WhatsApp (2026-12-26)
+
+- Menambahkan `WhatsAppWebhookSecurity` untuk memverifikasi challenge subscription menggunakan `WHATSAPP_VERIFY_TOKEN` dan signature `X-Hub-Signature-256` menggunakan HMAC-SHA256 atas raw request body serta perbandingan constant-time.
+- Verifier gagal tertutup bila secret/token tidak tersedia, signature salah format, body kosong, atau body melebihi 1 MiB. Tidak ada payload, token, maupun signature yang ditulis ke log.
+- Unit test mencakup challenge valid/tidak valid, signature tepat dan body yang telah berubah, konfigurasi secret hilang, signature malformed, dan batas ukuran body.
+- Belum ada route webhook yang dipublikasikan: integrasi route menunggu konfigurasi raw-body parser, pengecualian origin policy yang spesifik, serta penyimpanan status delivery idempotent. Verifier ini tidak boleh dianggap sebagai webhook aktif.
+- CI exact-head belum terkonfirmasi. Otomasi WhatsApp tetap OFF; belum ada pengiriman produksi. PR #177 tetap OPEN/DRAFT, `main` tidak disentuh dan tidak ada merge.
