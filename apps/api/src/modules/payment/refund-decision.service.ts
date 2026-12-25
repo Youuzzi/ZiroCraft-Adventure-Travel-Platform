@@ -89,7 +89,7 @@ export class RefundDecisionService {
       }
 
       const updated = await tx.$queryRawUnsafe<Array<{ decided_at: Date }>>(
-        'UPDATE refunds SET status = $2, approved_amount = CASE WHEN $2 = \'APPROVED\' THEN requested_amount ELSE NULL END, ' +
+        'UPDATE refunds SET status = $2::varchar, approved_amount = CASE WHEN $2::varchar = \'APPROVED\' THEN requested_amount ELSE NULL END, ' +
           'decided_by_user_id = $3::uuid, decided_at = clock_timestamp(), decision_reason = $4 ' +
           'WHERE id = $1::uuid AND status = \'REQUESTED\' RETURNING decided_at',
         refundId, input.decision, actorUserId, reason,
