@@ -1924,3 +1924,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 
 - **Validation update:** CI #4868 completed SUCCESS on exact webhook-idempotency implementation SHA `3aa58bf18c2e54f4168b1cb42367dbd7e4e86de4`. Every workflow step passed, including the new PaymentAttempt unit and PostgreSQL concurrency/idempotency coverage. The expected negative-case Finance importer/constraint errors in logs were handled by their tests; the workflow had zero failed steps.
+
+
+### 9.172 — Booking reschedule PostgreSQL integration coverage
+
+- Added a real PostgreSQL integration test for the existing participant-scoped reschedule flow. It creates a valid Booking/participant/source assignment/capacity cohort, records a WhatsApp request within the normal H-7 window, and executes the move to another Departure for the same Trip/package/Meeting Point.
+- The test executes the same request concurrently with the same Idempotency-Key and verifies replay without duplicate assignment; source capacity/membership is released exactly once, target capacity/membership is reserved exactly once, participant remains ACTIVE, and request ends EXECUTED.
+- Uses the real `CapacityAllocationService`; payment remaining-share lookup, AuditEvent, and Outbox are stubbed only because this test targets assignment/capacity transaction behavior. No product policy or runtime behavior changed.
+- Exact-head CI pending.
