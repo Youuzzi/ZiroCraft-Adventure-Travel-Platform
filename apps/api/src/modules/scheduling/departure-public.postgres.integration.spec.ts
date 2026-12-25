@@ -99,7 +99,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
           booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated
         ) VALUES (
           ${departureId}::uuid, ${reference}, ${productId}::uuid, NULL,
-          clock_timestamp() + INTERVAL '2 days', clock_timestamp() + INTERVAL '3 days',
+          clock_timestamp() + INTERVAL '10 days', clock_timestamp() + INTERVAL '11 days',
           clock_timestamp() - INTERVAL '1 day', clock_timestamp() + INTERVAL '1 day',
           'PUBLISHED', 'PARTICIPANT', 10, 2
         )
@@ -162,8 +162,8 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
     const result = await service.list({
       travelProductId: productId,
       packageId,
-      from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      to: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+      from: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
+      to: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
     });
     expect(result.data.map(row => row.departureId)).toContain(departureId);
   });
