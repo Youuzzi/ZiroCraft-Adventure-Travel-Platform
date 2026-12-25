@@ -443,7 +443,7 @@ export class RefundCreationService {
   }
 
   private async lockIdempotency(tx: Tx, key: string, requestHash: string) {
-    await tx.$queryRawUnsafe(
+    await tx.$executeRawUnsafe(
       'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
       IDEMPOTENCY_SCOPE + ':' + key,
     );
