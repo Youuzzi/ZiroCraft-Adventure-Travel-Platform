@@ -29,6 +29,8 @@ ALTER TABLE notification_deliveries
       AND recipient IS NULL
       AND recipient_normalized IS NULL
       AND recipient_ciphertext IS NOT NULL
+      AND length(recipient_ciphertext) > 0
+      AND recipient_lookup_hash IS NOT NULL
       AND recipient_lookup_hash ~ '^[0-9a-f]{64}$'
       AND recipient_masked IS NOT NULL
     )
