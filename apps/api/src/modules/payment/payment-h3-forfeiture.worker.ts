@@ -319,7 +319,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         entityId: candidate.assignment_id,
         outcome: 'SUCCESS',
         requestId,
-        reason: 'Participant forfeited at the active assignment H-3 deadline; assignment and capacity membership remain reserved pending operational decision',
+        reason: 'Participant forfeited at the active assignment H-3 deadline; exactly one capacity unit was released to the original Departure.',
         metadata: {
           bookingId: candidate.booking_id, participantId: candidate.participant_id,
           departureId: candidate.departure_id, balanceDueAt: participant.balance_due_at.toISOString(),
