@@ -2015,3 +2015,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - No API or web Dockerfile, production Compose definition, production start/release script, or deployment-specific runbook is present in the repository at this audit point. Existing `apps/api/README` is absent; web README only states that deployment must use API data mode.
 - The project is therefore not yet a one-ZIP-and-start production package for Hostinger VPS. Source can be transferred as one ZIP, but production dependencies/build, PostgreSQL provisioning, persistent media/backup volumes, secrets, migration ordering, API/web process supervision, health checks, reverse proxy/TLS, and rollback still need explicit production artifacts and rehearsal.
 - Keep the user's preferred workflow: one source ZIP uploaded/extracted on VPS; do not require GitHub-connected production deployment. GitHub remains development/CI source only. No Hostinger plan or provider is assumed by this tracker entry.
+
+
+### 9.183 — Restore live Booking and Homepage CMS navigation in API mode (2026-12-25)
+
+- Confirmed `/dashboard/bookings` renders the real `BookingManagementView` in API mode, but its sidebar entry was still marked `demoOnly` and labeled "Booking demo"; it was therefore hidden from production Admin navigation. Changed it to "Bookings" and bound visibility to the actual `booking.read` permission.
+- Confirmed `/dashboard/content` renders the live `CmsLandingPageEditor` but its sidebar entry was also marked `demoOnly`; changed it to use `cms.page.read` so authorized Owner/Admin accounts can reach the live HOME/ABOUT/CONTACT CMS editor in API mode.
+- Renamed the CMS TeamMemberProfile menu from "Tim dan crew" to "Direktori Tim" to avoid conflating editorial TeamMemberProfile with operational CrewProfile/CrewRoster.
+- These are navigation/permission wiring corrections only; no business workflow or role delegation policy changed. Exact-head CI pending.
