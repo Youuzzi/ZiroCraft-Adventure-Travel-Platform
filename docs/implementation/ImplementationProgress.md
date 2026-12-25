@@ -2302,3 +2302,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Perbaikan fixture sudah didorong pada commit `ff7f5f7fa75542baf270ff2c57892eac9ca53d34`; CI exact-head baru masih berjalan/menunggu hasil.
 - Log PostgreSQL yang memuat unique/check constraint errors adalah bagian dari negative assertions pada SQL behavior suite; seluruh langkah SQL terkait berstatus SUCCESS. Bukan penyebab kegagalan CI.
 - PR #177 tetap OPEN/DRAFT, branch remediation yang sama; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.344 — Koreksi mock callback asing pada unit test webhook WhatsApp (2026-12-26)
+
+- CI #5037 (run ID `51864400813`, head `3fdb862`) luluskan migration PostgreSQL 18.7, schema catalog, seluruh SQL behavior assertions, lint, build API/database, build web, Owner CMS browser E2E, backup/restore runtime, dan typecheck. Satu-satunya kegagalan adalah satu unit test webhook pada tahap `rush test`.
+- Penyebabnya bukan perilaku produksi: mock `$executeRawUnsafe` mengembalikan `1` untuk setiap provider reference, termasuk ID pesan asing yang tidak ada pada database. Karena itu test memodelkan baris asing seolah-olah ditemukan dan mengharapkan hasil yang bertentangan dengan mock-nya sendiri.
+- Mengubah mock agar reference asing `wamid.foreign-01` mengembalikan jumlah baris `0`, sedangkan dua reference yang dikenal mengembalikan `1`. Assertion tetap mengharapkan hanya dua update dan dua callback diabaikan; aturan service produksi tidak dilonggarkan.
+- Log PostgreSQL dari test Finance, audit, dan constraint lain berisi pelanggaran yang memang dipicu oleh negative assertions; seluruh step SQL terkait berstatus SUCCESS. Tidak ditemukan kegagalan kedua pada job CI #5037.
+- Perbaikan mock telah dikomit; exact-head CI berikutnya wajib memvalidasi ulang keseluruhan pipeline. Belum mengklaim CI berhasil.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
