@@ -37,7 +37,6 @@ type ParticipantRow = {
 };
 type PaymentStateRow = { booking_participant_id: string | null; status: string; exception_status: string | null };
 
-const DAY_MS = 86_400_000;
 const CREATE_SCOPE = 'admin.booking.reschedule.create';
 const EXECUTE_SCOPE = 'admin.booking.reschedule.execute';
 const UNRESOLVED_ATTEMPTS = new Set(['CREATING', 'PENDING', 'UNKNOWN']);
