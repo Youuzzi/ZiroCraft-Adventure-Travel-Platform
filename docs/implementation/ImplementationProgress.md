@@ -2061,3 +2061,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 - Added the approved distinction to D3/D4: participant eligibility/manifest/collectible balance becomes terminal at FORFEITED, while the active assignment and capacity membership remain reserved. Active membership is a capacity hold, not proof that a participant remains eligible to attend.
 - This prevents future migration, query, and reschedule work from treating a FORFEITED participant's active capacity membership as an orphan or automatically releasing it.
+
+
+### 9.189 — OWNER DECISION REQUIRED: H-3 forfeiture capacity release policy conflict (2026-12-25)
+
+- Audit found a direct conflict between canonical docs: D2 §12.2.9 and D3 §2.12/D6's explicit "Keputusan Owner — Orkestrasi DP cutoff dan kapasitas forfeiture (2026-12-24)" say H-3 FORFEITED releases PARTICIPANT capacity per participant and releases a GROUP unit only when no ACTIVE participant remains. A later saved user constraint says not to auto-release/transfer a slot without an approved policy.
+- The H-3 worker/test change and D2/D4/D9/D10 edits in 9.186–9.188 currently implement the capacity-retained interpretation, but this is provisional and must not be treated as final until Owner confirms which decision supersedes the other.
+- Keep PR #177 Draft and do not merge. After Owner confirmation, align worker, regression tests, D2/D3/D4/D6/D9/D10, and ImplementationProgress in one consistent direction. Do not introduce any manual release/re-sale UI before that decision.
