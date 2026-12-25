@@ -143,6 +143,9 @@ jobs:
       - name: Assert M3B2 RefundPayoutException behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/refund_payout_exception_behavior.sql
 
+      - name: Assert canonical Refund payout lifecycle behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/refund_payout_lifecycle_behavior.sql
+
       - name: Assert M3C typed Finance reconciliation behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/typed_reconciliation_behavior.sql
 

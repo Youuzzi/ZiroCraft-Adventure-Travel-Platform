@@ -20,6 +20,7 @@ import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-
 import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
 import { BookingManagementView } from '@/modules/booking/booking-management-view';
 import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-management-view';
+import { RefundManagementView } from '@/modules/booking/refund-management-view';
 
 const sections = {
   bookings: {
@@ -74,6 +75,11 @@ const sections = {
     title: 'Audit Log',
     description: 'Riwayat tindakan akun Owner dan Admin yang terotorisasi.',
     emptyMessage: 'Belum ada event audit.',
+  },
+  refunds: {
+    title: 'Refund',
+    description: 'Kelola keputusan dan payout Refund peserta dengan bukti transfer restricted.',
+    emptyMessage: 'Belum ada Refund.',
   },
   payments: {
     title: 'Pembayaran',
@@ -142,6 +148,7 @@ export default async function DashboardSectionPage({
   if (sectionKey === 'content') return <CmsLandingPageEditor />;
   if (apiMode && sectionKey === 'bookings') return <BookingManagementView />;
   if (apiMode && sectionKey === 'payments') return <PaymentAttemptManagementView />;
+  if (apiMode && sectionKey === 'refunds') return <RefundManagementView />;
   if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
   if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
   if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;

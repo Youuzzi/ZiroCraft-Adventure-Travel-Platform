@@ -43,6 +43,7 @@ const navigation: NavigationItem[] = [
   { label: 'Kelola Trip', href: '/dashboard/trips', icon: Plane, permission: 'catalog.product.read' },
   { label: 'Trip Availability', href: '/dashboard/trip-availability', icon: CalendarDays, permission: 'catalog.product.read' },
   { label: 'Pembayaran', href: '/dashboard/payments', icon: CreditCard, permission: 'payment.attempt.reconcile' },
+  { label: 'Refund', href: '/dashboard/refunds', icon: Wallet, permission: 'payment.refund.read' },
   { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet, permission: 'finance.expense.read' },
   { label: 'Konten homepage', href: '/dashboard/content', icon: FileText, demoOnly: true },
   { label: 'CMS Website', href: '/dashboard/cms', icon: FileText, permission: 'cms.page.read' },

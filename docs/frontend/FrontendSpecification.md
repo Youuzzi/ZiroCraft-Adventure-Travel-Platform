@@ -150,6 +150,16 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Jangan memperkenalkan pengalihan ke halaman pembayaran terkelola, tautan pembayaran eksternal, atau tautan pengisian data peserta.
 - Refund peserta dan penjadwalan ulang tidak memakai portal peserta. Permintaan diterima melalui kanal resmi NUN dan dicatat Admin. UI Admin hanya menampilkan nominal refund hasil kalkulasi backend; Admin hanya dapat menyetujui nominal itu atau menolak, tanpa edit nominal. Kebijakan dan kelayakan refund/reschedule ditentukan [Aturan Bisnis](../business/BusinessRules.md) §12.2.6–§12.2.7.
 
+### 4.1 Admin Refund workspace
+
+- Workspace Admin tersedia pada `/dashboard/refunds` untuk akun yang memiliki `payment.refund.read`; aksi payout memerlukan `payment.refund.payout`, dan binary proof memerlukan permission terpisah `payment.refund.payout.proof.read`.
+- Daftar menampilkan referensi Booking/peserta, requested_amount, approved_amount, status, dan waktu permintaan. Detail menampilkan riwayat payout attempt dan status upload/scan proof. Data dibaca dari API backend; tidak ada nilai/sample refund yang dibuat frontend.
+- Saat Refund APPROVED, Admin dapat membuat payout attempt dengan nominal approved_amount yang ditampilkan read-only dan externalReference. Transfer dilakukan di luar sistem; UI tidak menghubungkan rekening, tidak mengirim transfer, dan tidak menganggap pembuatan attempt sebagai cash-out.
+- Untuk attempt PENDING/UNKNOWN, Admin dapat mengunggah bukti transfer JPEG/PNG maksimal 10 MiB. Upload memakai capability URL/headers berumur pendek dari backend, lalu complete endpoint memverifikasi object; UI menunggu status scan CLEAN sebelum mengaktifkan konfirmasi SUCCEEDED. Bukti tetap REFUND_PROOF + RESTRICTED dan tidak pernah disajikan melalui URL publik.
+- Konfirmasi SUCCEEDED mengirim amount dari intendedAmount, payoutReference, proofUploadIntentId, dan paidAt; amount tidak dapat diedit. FAILED membutuhkan failureCode/failureReason. UNKNOWN membutuhkan verificationReference eksternal sebelum dapat difinalisasi; UI menonaktifkan retry selama UNKNOWN. Setelah FAILED, UI mengizinkan attempt baru dan tetap menampilkan riwayat attempt lama.
+- Semua aksi create/mark-unknown/complete/proof-read yang dilindungi melakukan fresh MFA step-up, mengirim CSRF dan Idempotency-Key sesuai kontrak, serta menampilkan state otoritatif backend. Jangan menyimpulkan payout sukses dari upload bukti, referensi yang diketik, atau perubahan UI lokal.
+
+
 ## 5. Penanganan Kesalahan dan Pemulihan Checkout
 
 | Hasil API/domain | Perilaku UI |
