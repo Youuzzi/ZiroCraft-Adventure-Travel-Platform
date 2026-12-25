@@ -38,7 +38,7 @@ function date(value: string, withTime = false) {
     : '—';
 }
 function whatsAppUrl(phone: string, item: Reminder) {
-  const number = phone.replace(/\\D/g, '');
+  const number = phone.replace(/\D/g, '');
   const message = [
     'Halo ' + item.participantName + ',',
     '',
@@ -48,7 +48,7 @@ function whatsAppUrl(phone: string, item: Reminder) {
     'Batas pelunasan: ' + date(item.balanceDueAt, true) + ' WIB (H-3, pukul 23.59 WIB).',
     '',
     'Mohon lakukan pelunasan sebelum batas waktu tersebut. Terima kasih.',
-  ].join('\\n');
+  ].join('\n');
   return 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
 }
 
