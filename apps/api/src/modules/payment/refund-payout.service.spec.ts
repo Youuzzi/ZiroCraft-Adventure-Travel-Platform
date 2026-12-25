@@ -38,6 +38,9 @@ function harness(options: { refundStatus?: string; attemptStatus?: string; appro
         writes.push({ sql, args });
         return [{ expires_at: new Date(Date.now() + 15 * 60_000) }];
       }
+      if (sql.includes('SELECT status FROM media_asset_upload_intents WHERE id = $1::uuid FOR UPDATE')) {
+        return [{ status: 'CLAIMED' }];
+      }
       if (sql.includes('FROM media_asset_upload_intents')) {
         return [{ id: uploadIntentId, media_asset_id: mediaAssetId, status: 'UPLOADED', purpose: 'REFUND_PROOF' }];
       }
@@ -114,9 +117,18 @@ describe('RefundPayoutService', () => {
       'refund-proof-intent-key-0001', actorId, { requestId: 'refund-payout-proof-301' },
     );
     expect(result).toMatchObject({
-      mediaAssetId, uploadIntentId, purpose: 'REFUND_PROOF', visibility: 'RESTRICTED',
+      purpose: 'REFUND_PROOF', visibility: 'RESTRICTED',
       uploadMethod: 'PUT', uploadUrl: 'https://upload.invalid/target',
     });
+    expect(result.mediaAssetId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(result.uploadIntentId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(h.mediaRuntime.issueRefundPayoutAttemptProofUploadTarget).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mediaAssetId: result.mediaAssetId, uploadIntentId: result.uploadIntentId, attemptId,
+      }),
+      actorId,
+      { requestId: 'refund-payout-proof-301' },
+    );
     expect(h.writes.some(write => write.sql.includes('INSERT INTO media_asset_upload_intents'))).toBe(true);
     expect(h.writes.some(write => write.sql.includes('INSERT INTO idempotency_records'))).toBe(true);
     expect(h.mediaRuntime.issueRefundPayoutAttemptProofUploadTarget).toHaveBeenCalledOnce();
