@@ -1578,3 +1578,10 @@ Security acceptance: no application route or database application principal may 
 - Backend menghitung jalur dari request_received_at yang dicatat Admin dan Departure assignment aktif per peserta; browser tidak dapat menetapkan jalur, rescheduleUsed, payment status, atau deadline.
 - Participant-scoped BALANCE tetap menggunakan PublicBookingAccessGrant Booker dan tidak membuka endpoint pembayaran publik tanpa grant. PaymentAttempt/Transaction hanya boleh scoped ke participant dari obligation Booking yang sama; cross-booking/currency mismatch ditolak.
 - Audit menyimpan actor, Booking/participant reference, requestReceivedAt dan recordedAt, source/target Departure, classification, approval/reason, payment transaction reference, serta outcome; tidak menyimpan chat body WhatsApp, NIK, nomor telepon mentah, Snap token, atau provider secret.
+
+## Keputusan Owner — WhatsApp Automation dan pengelolaan kredensial (2026-12-26)
+
+- WhatsApp Automation bersifat opsional dan OFF secara default. Perubahan ON/OFF hanya dapat dilakukan Owner dengan MFA step-up; Admin tidak memperoleh akses integrasi atau credential secara implisit.
+- Meta Cloud API digunakan langsung oleh backend NUN. Access token, App Secret, verify token, Phone Number ID, dan WABA ID hanya berada pada secret store/environment per instalasi; tidak boleh masuk PostgreSQL, AppSetting, CMS response, AuditEvent, Outbox payload, log, atau backup plaintext.
+- V1 hanya untuk satu bisnis NUN sendiri. Pengembang menyiapkan Meta App dan System User access token. Owner tidak mengisi token/API key di CMS. Embedded Signup tidak digunakan pada V1 single-business; jalur tersebut baru relevan untuk Tech Provider/Solution Partner yang meng-onboard bisnis pelanggan dan memerlukan App Review/Advanced Access.
+- Test message hanya boleh dikirim ke nomor penguji yang diizinkan, memerlukan Owner + MFA step-up, dan harus memperingatkan bahwa pesan produksi dapat dikenakan biaya.
