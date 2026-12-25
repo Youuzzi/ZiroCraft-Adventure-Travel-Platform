@@ -6,6 +6,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from './payment-allocation.service.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 
 type DueAttempt = { id: string };
 type DueAssignment = {
@@ -37,6 +38,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
     private readonly allocation: PaymentAllocationService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly capacity: CapacityAllocationService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -267,8 +269,13 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (!changed[0]) return;
 
-      // Forfeiture changes participant eligibility only. The assignment and capacity membership remain ACTIVE
-      // until an explicit Owner/Admin operational decision; H-3 must not release or transfer the slot.
+      const capacityRelease = await this.capacity.releaseParticipantMembership(tx, {
+        assignmentId: candidate.assignment_id,
+        participantId: candidate.participant_id,
+      });
+      if (!capacityRelease.released || capacityRelease.capacityUnits !== 1) {
+        throw new Error('H3_CAPACITY_RELEASE_INVARIANT_VIOLATION');
+      }
       await this.outbox.enqueue(tx, {
         deduplicationKey: 'booking.participant.forfeited.h3:' + candidate.participant_id,
         eventType: 'booking.participant.forfeited.v1',
@@ -282,8 +289,9 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
           currency: obligation.currency,
           reason: 'H3_BALANCE_DEADLINE_UNPAID',
-          capacityRetained: true,
-          capacityReleased: false,
+          capacityRetained: false,
+          capacityReleased: true,
+          releasedCapacityUnits: capacityRelease.capacityUnits,
         },
       });
       await this.audit.record(tx, {
@@ -299,7 +307,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           paymentObligationId: obligation.id, departureId: candidate.departure_id,
           balanceDueAt: participant.balance_due_at.toISOString(),
           unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
-          releasedCapacityUnits: 0, capacityRetained: true, currency: obligation.currency,
+          releasedCapacityUnits: capacityRelease.capacityUnits, capacityRetained: false, currency: obligation.currency,
           reason: 'H3_BALANCE_DEADLINE_UNPAID',
         },
       });
@@ -316,7 +324,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           bookingId: candidate.booking_id, participantId: candidate.participant_id,
           departureId: candidate.departure_id, balanceDueAt: participant.balance_due_at.toISOString(),
           balanceDueAtEpochMs: participant.balance_due_at.getTime(),
-          releasedCapacityUnits: 0, capacityRetained: true,
+          releasedCapacityUnits: capacityRelease.capacityUnits, capacityRetained: false,
         },
       });
     });
