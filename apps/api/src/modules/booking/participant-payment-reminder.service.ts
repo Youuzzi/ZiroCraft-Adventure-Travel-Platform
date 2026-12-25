@@ -9,8 +9,6 @@ type ReminderCandidate = {
   bookingId: string;
   departureId: string;
   participantReference: string;
-  participantName: string;
-  phone: string | null;
   bookingReference: string;
   departureReference: string;
   departureStartsAt: Date;
@@ -31,9 +29,10 @@ export class ParticipantPaymentReminderService {
       const candidates = await tx.$queryRawUnsafe<ReminderCandidate[]>(
         'SELECT participant.id::text AS "participantId", booking.id::text AS "bookingId", ' +
           'departure.id::text AS "departureId", participant.participant_reference AS "participantReference", ' +
-          'participant.full_name AS "participantName", participant.phone AS phone, ' +
           'booking.booking_reference AS "bookingReference", departure.departure_reference AS "departureReference", ' +
-          'departure.starts_at AS "departureStartsAt", assignment.balance_due_at AS "balanceDueAt", obligation.currency AS currency ' +
+          'departure.starts_at AS "departureStartsAt", ' +
+          '(((assignment.balance_due_at AT TIME ZONE \'Asia/Jakarta\')::date - 1)::timestamp + time \'23:59\') ' +
+            'AT TIME ZONE \'Asia/Jakarta\' AS "balanceDueAt", obligation.currency AS currency ' +
         'FROM booking_participant_departure_assignments assignment ' +
         'INNER JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
           'AND participant.booking_id = assignment.booking_id AND participant.status = \'ACTIVE\' ' +
@@ -59,14 +58,27 @@ export class ParticipantPaymentReminderService {
         }
       }
 
-      const data = candidates.flatMap(candidate => {
+      const payableCandidates = candidates.filter(candidate =>
+        (remainingByBooking.get(candidate.bookingId)?.get(candidate.participantId) ?? 0n) > 0n,
+      );
+      const piiRows = payableCandidates.length > 0
+        ? await tx.$queryRawUnsafe<Array<{ participantId: string; participantName: string; phone: string | null }>>(
+            'SELECT id::text AS "participantId", full_name AS "participantName", phone ' +
+              'FROM booking_participants WHERE id = ANY($1::uuid[]) AND status = \'ACTIVE\'',
+            payableCandidates.map(candidate => candidate.participantId),
+          )
+        : [];
+      const piiByParticipant = new Map(piiRows.map(row => [row.participantId, row]));
+
+      const data = payableCandidates.flatMap(candidate => {
         const remaining = remainingByBooking.get(candidate.bookingId)?.get(candidate.participantId) ?? 0n;
-        if (remaining <= 0n) return [];
+        const pii = piiByParticipant.get(candidate.participantId);
+        if (remaining <= 0n || !pii) return [];
         return [{
           participantId: candidate.participantId,
           participantReference: candidate.participantReference,
-          participantName: candidate.participantName,
-          phone: candidate.phone,
+          participantName: pii.participantName,
+          phone: pii.phone,
           bookingReference: candidate.bookingReference,
           departureReference: candidate.departureReference,
           departureStartsAt: candidate.departureStartsAt,
