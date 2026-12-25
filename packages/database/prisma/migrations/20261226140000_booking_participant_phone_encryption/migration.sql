@@ -81,61 +81,7 @@ BEGIN
       OR checkout_participant_slot_id IS NULL
       OR identity_reference_ciphertext IS NULL OR octet_length(identity_reference_ciphertext) = 0
       OR phone IS NOT NULL OR phone_ciphertext IS NULL OR length(trim(phone_ciphertext)) = 0
-      OR phone_lookup_hash IS NULL OR phone_lookup_hash !~ '^[0-9a-f]{64}
-      OR date_of_birth IS NULL
-      OR gender_code IS NULL OR gender_code NOT IN ('MALE', 'FEMALE')
-      OR (intake_version = 1 AND
-        (registered_address_ciphertext IS NULL OR octet_length(registered_address_ciphertext) = 0))
-      OR (intake_version = 2 AND registered_address_ciphertext IS NOT NULL
-        AND octet_length(registered_address_ciphertext) = 0)
-      OR emergency_contact_name IS NULL OR length(trim(emergency_contact_name)) = 0
-      OR emergency_contact_relationship IS NULL OR length(trim(emergency_contact_relationship)) = 0
-      OR emergency_contact_phone IS NULL OR length(trim(emergency_contact_phone)) = 0
-    )
-  ) THEN RAISE EXCEPTION 'V1 checkout Booking requires exactly % complete participant records', expected_participants; END IF;
-
-  IF intake_version = 2 THEN
-    SELECT snapshot.snapshot_data #> '{sourceSnapshot,travelProduct,participantRequirements}'
-      INTO participant_requirements
-    FROM booking_price_snapshots snapshot
-    WHERE snapshot.booking_id = target_booking_id;
-
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'V1 checkout Booking requires an immutable participant requirements snapshot';
-    END IF;
-
-    IF participant_requirements IS NOT NULL
-       AND jsonb_typeof(participant_requirements) <> 'object' THEN
-      RAISE EXCEPTION 'V1 checkout participant requirements snapshot is invalid';
-    END IF;
-
-    IF participant_requirements ? 'registeredAddressRequired'
-       AND jsonb_typeof(participant_requirements->'registeredAddressRequired') <> 'boolean' THEN
-      RAISE EXCEPTION 'V1 checkout registered-address requirement must be boolean';
-    END IF;
-
-    address_required := COALESCE((participant_requirements->>'registeredAddressRequired')::boolean, FALSE);
-
-    IF address_required AND EXISTS (
-      SELECT 1 FROM booking_participants
-      WHERE booking_id = target_booking_id
-        AND (registered_address_ciphertext IS NULL OR octet_length(registered_address_ciphertext) = 0)
-    ) THEN
-      RAISE EXCEPTION 'V1 checkout requires participant address for this Trip';
-    END IF;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM booking_participants bp
-    JOIN checkout_participant_slots s ON s.id = bp.checkout_participant_slot_id
-    JOIN public_checkout_contexts c ON c.id = s.checkout_context_id
-    WHERE bp.booking_id = target_booking_id
-      AND (c.booking_id IS DISTINCT FROM target_booking_id OR c.status <> 'COMPLETED' OR c.completed_at IS NULL)
-  ) THEN RAISE EXCEPTION 'V1 participant checkout slot must belong to the same completed Booking context'; END IF;
-
-  RETURN NULL;
-END;
-$function$; OR phone_masked IS NULL
+      OR phone_lookup_hash IS NULL OR phone_lookup_hash !~ '^[0-9a-f]{64}$' OR phone_masked IS NULL
       OR date_of_birth IS NULL
       OR gender_code IS NULL OR gender_code NOT IN ('MALE', 'FEMALE')
       OR (intake_version = 1 AND
