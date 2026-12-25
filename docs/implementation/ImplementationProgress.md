@@ -2199,3 +2199,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Implementasi UI CMS dan enforcement pada scheduler/Outbox worker belum selesai; sakelar API ini belum dengan sendirinya menghentikan worker sampai gating worker ditambahkan.
 - CI #4998 (run ID `51849933398`) pada head `01f13c02bfae6bca9eeb525014a0e66879386984` selesai SUCCESS. Increment 9.334 memerlukan CI baru.
 - PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.335 — Batas penyimpanan terenkripsi nomor penerima WhatsApp (2026-12-26)
+
+- Memeriksa model aktual NotificationDelivery: sebelumnya semua channel menyimpan recipient dan recipient_normalized sebagai teks biasa. Pola generik tersebut tidak aman untuk nomor peserta WhatsApp.
+- Menambahkan migration forward-only 20261226130000_whatsapp_recipient_encryption: dua kolom plaintext dibuat nullable; ditambahkan recipient_ciphertext, recipient_lookup_hash, dan recipient_masked; CHECK constraint mewajibkan WhatsApp menyimpan ciphertext + HMAC SHA-256 64 karakter + nomor masked serta melarang kedua kolom plaintext. Channel non-WhatsApp tetap menggunakan kolom penerima lama.
+- Menambahkan partial unique index untuk idempotensi WhatsApp berdasarkan (outbox_message_id, recipient_lookup_hash, channel) tanpa menyimpan nomor mentah. UNIQUE lama atas recipient_normalized tetap tersedia untuk channel lain.
+- Migration sengaja gagal tertutup bila sudah ada baris WHATSAPP legacy: tidak menghapus atau membiarkan plaintext lama secara diam-diam. Jika data seperti itu ditemukan pada lingkungan yang sudah berjalan, diperlukan backfill aplikasi memakai key PII dan HMAC yang benar sebelum migration dijalankan.
+- Prisma schema dan D4 DatabaseSchema.md diselaraskan. WhatsAppRecipientProtectionService sudah menyediakan enkripsi/dekripsi, masking, dan keyed lookup hash, tetapi belum ada repository delivery yang mengikat hasil proteksi tersebut ke operasi tulis database; worker/pengiriman tetap belum aktif.
+- CI #5002 (run ID 51852862121) pada head sebelumnya 988fc3efe8638b36db6ffdbae7da7c4f40c5cdbc SUCCESS. Migration, Prisma validation/generate, PostgreSQL behavior assertion, lint/build/typecheck/test untuk perubahan baru ini masih menunggu exact-head CI.
+- PR #177 tetap OPEN/DRAFT pada branch remediation/audit-findings-2026-12-20; main tidak disentuh dan tidak ada merge.
