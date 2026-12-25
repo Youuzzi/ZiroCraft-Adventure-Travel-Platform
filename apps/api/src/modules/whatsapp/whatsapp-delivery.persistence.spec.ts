@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { BadRequestException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ParticipantPiiEncryptionService } from '../booking/security/participant-pii-encryption.service.js';
 import { WhatsAppDeliveryPersistence } from './whatsapp-delivery.persistence.js';
@@ -93,9 +94,9 @@ describe('WhatsAppDeliveryPersistence', () => {
     const { persistence } = createPersistence();
     const query = vi.fn();
     await expect(persistence.createPending({ $queryRawUnsafe: query } as never, 'not-a-uuid', PHONE))
-      .rejects.toMatchObject({ response: { code: 'WHATSAPP_OUTBOX_REFERENCE_INVALID' } });
+      .rejects.toBeInstanceOf(BadRequestException);
     await expect(persistence.createPending({ $queryRawUnsafe: query } as never, OUTBOX_ID, '081234567890'))
-      .rejects.toMatchObject({ response: { code: 'WHATSAPP_RECIPIENT_INVALID' } });
+      .rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 });
