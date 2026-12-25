@@ -1027,7 +1027,7 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 8. Simpan status history, audit, outbox, lalu commit.
 
-Untuk pembatalan peserta yang disetujui, peserta terkait menjadi `CANCELLED`; pada business deadline [Aturan Bisnis](../business/BusinessRules.md) status menjadi `FORFEITED`. Peserta lain dalam Booking tetap aktif bila kewajiban mereka terpenuhi. Slot peserta yang dibatalkan/forfeited tidak dialihkan otomatis dan CapacityAllocation tidak dilepas otomatis; NUN menentukan apakah kapasitas tersisa dijual kembali, lalu Admin melakukan penyesuaian kapasitas melalui aksi terotorisasi dan audit. Pelepasan kapasitas tidak menunggu payout refund. Kegagalan payout tidak mengembalikan peserta/Booking menjadi aktif.
+Untuk pembatalan peserta yang disetujui, peserta terkait menjadi `CANCELLED`; pada business deadline [Aturan Bisnis](../business/BusinessRules.md) status menjadi `FORFEITED`. Peserta lain dalam Booking tetap aktif bila kewajiban mereka terpenuhi. Slot peserta yang CANCELLED atas permintaan peserta tidak dilepas otomatis dan memerlukan penyesuaian Admin terotorisasi. Sebaliknya, peserta FORFEITED pada H-3 melepas tepat satu slot secara otomatis melalui Scheduling. Keduanya tidak memengaruhi slot peserta lain. Pelepasan kapasitas tidak menunggu payout refund. Kegagalan payout tidak mengembalikan peserta/Booking menjadi aktif.
 
 #### 8.2 Kebijakan refund
 
