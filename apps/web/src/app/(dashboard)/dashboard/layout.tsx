@@ -36,6 +36,7 @@ type NavigationItem = { label: string; href: string; icon: LucideIcon; permissio
 const navigation: NavigationItem[] = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Bookings', href: '/dashboard/bookings', icon: CalendarDays, permission: 'booking.read' },
+  { label: 'Participants', href: '/dashboard/participants', icon: Users, permission: 'participant.read' },
   { label: 'Paket', href: '/dashboard/packages', icon: Compass, permission: 'catalog.product.read' },
   { label: 'Destinasi & kategori', href: '/dashboard/destinations', icon: MapPinned, permission: 'catalog.destination.read' },
   { label: 'Pelanggan demo', href: '/dashboard/customers', icon: Users, demoOnly: true },
