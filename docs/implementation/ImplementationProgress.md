@@ -2134,3 +2134,15 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Dokumen kanonis D1–D10 diselaraskan untuk kebutuhan, aturan bisnis, kepemilikan domain, schema/security boundary, API, arsitektur, CMS UX, runtime secret handling, dan acceptance. Credential provider tidak disimpan di database, CMS, AuditEvent, Outbox payload, atau log. Default OFF dan OFF tidak boleh menahan event untuk dikirim sebagai blast setelah ON kembali.
 - Belum ada provider production credential, Meta App, nomor bisnis, atau template approved yang dikonfigurasi. Dokumentasi/kontrak tidak menyatakan integrasi sudah aktif. Implementasi backend/frontend, migrasi tambahan jika diperlukan, test PostgreSQL/browser/provider sandbox, dan exact-head CI masih menjadi pekerjaan berikutnya.
 - PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.329 — Implement read-only Participants workspace with separated PII permission (2026-12-26)
+
+- Added `participant.read` as a dedicated per-user permission; migration removes any role-wide ADMIN mapping. Added a PostgreSQL behavior script and explicit CI step to verify that Admin access requires an Owner-issued user grant.
+- Added `GET /admin/participants` in BookingModule. It lists only participants belonging to Bookings with a verified `confirmed_at`, supports bounded search/filter/pagination, and reads the latest participant Departure assignment without creating a second participant master.
+- Operational response contains participant reference/status, Booking reference, latest Departure, participant-scoped remaining balance and payment status. It does not expose identity number, address, emergency contact, health notes, or full identity.
+- Name and phone are fetched only when the authenticated Owner (with MFA) or Admin with explicit `participant.pii.read` grant requests the workspace. Each returned PII row produces a purpose-bound AuditEvent; audit metadata excludes the name and phone. Response is private/no-store.
+- Added the initial `/dashboard/participants` UI and navigation entry. It shows operational data to `participant.read` users and reveals name/contact only when the backend confirms PII permission. It has clear loading/empty/error states and pagination.
+- Added unit tests for non-PII response isolation, participant remaining balance projection, PII permission gating, and PII audit redaction.
+- This is a read-only workspace increment. Participant data editing, NIK/full identity, registered address, emergency contact, health notes, permit tracking, and Manifest remain separate scoped work; no customer login or public participant portal is introduced.
+- Exact-head CI for the implementation, PostgreSQL migration/behavior script, lint/build/typecheck, and Rush tests is pending. PR #177 remains OPEN/DRAFT; `main` untouched; no merge.
