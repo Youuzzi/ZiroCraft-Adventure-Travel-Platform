@@ -59,7 +59,8 @@ BEGIN
     WHERE intent.refund_payout_attempt_id = v_attempt_id
       AND intent.media_asset_id = NEW.proof_media_asset_id
       AND intent.purpose = 'REFUND_PROOF'
-      AND intent.status = 'UPLOADED'
+      AND intent.status IN ('UPLOADED', 'CLAIMED')
+      AND (intent.status <> 'CLAIMED' OR intent.claimed_at IS NOT NULL)
       AND asset.purpose = 'REFUND_PROOF'
       AND asset.visibility = 'RESTRICTED'
       AND asset.scan_status = 'CLEAN'
@@ -85,6 +86,81 @@ CREATE TRIGGER canonical_refund_payout_insert_guard
 BEFORE INSERT ON refund_payouts
 FOR EACH ROW EXECUTE FUNCTION guard_canonical_refund_payout_insert();
 
+-- The legacy proof-claim trigger runs BEFORE RefundPayout insertion and owns
+-- the UPLOADED -> CLAIMED transition. Permit a verified UNKNOWN attempt to
+-- complete only after the application supplies external verification.
+CREATE OR REPLACE FUNCTION claim_refund_payout_proof_intent()
+RETURNS trigger LANGUAGE plpgsql AS $func$
+DECLARE
+  v_attempt_id uuid;
+  v_attempt_refund_id uuid;
+  v_attempt_status text;
+  v_attempt_payout_id uuid;
+  v_attempt_amount numeric(14,2);
+  v_attempt_currency char(3);
+  v_intent_id uuid;
+  v_intent_purpose text;
+  v_intent_status text;
+  v_intent_attempt_id uuid;
+  v_asset_purpose text;
+  v_visibility text;
+  v_scan_status text;
+BEGIN
+  SELECT refund_payout_attempt_id INTO v_attempt_id
+  FROM media_asset_upload_intents
+  WHERE media_asset_id = NEW.proof_media_asset_id;
+
+  IF NOT FOUND OR v_attempt_id IS NULL THEN
+    RAISE EXCEPTION 'Refund payout proof requires an intent bound to a RefundPayoutAttempt';
+  END IF;
+
+  SELECT refund_id, status, payout_id, intended_amount, currency
+    INTO v_attempt_refund_id, v_attempt_status, v_attempt_payout_id, v_attempt_amount, v_attempt_currency
+  FROM refund_payout_attempts
+  WHERE id = v_attempt_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_attempt_refund_id IS DISTINCT FROM NEW.refund_id
+     OR v_attempt_status NOT IN ('PENDING', 'UNKNOWN') OR v_attempt_payout_id IS NOT NULL
+     OR v_attempt_amount <> NEW.amount OR v_attempt_currency <> NEW.currency THEN
+    RAISE EXCEPTION 'Refund proof target must be the active exact-amount payout attempt for the same Refund';
+  END IF;
+
+  SELECT id, purpose, status, refund_payout_attempt_id
+    INTO v_intent_id, v_intent_purpose, v_intent_status, v_intent_attempt_id
+  FROM media_asset_upload_intents
+  WHERE media_asset_id = NEW.proof_media_asset_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_intent_purpose <> 'REFUND_PROOF'
+     OR v_intent_status <> 'UPLOADED'
+     OR v_intent_attempt_id IS DISTINCT FROM v_attempt_id THEN
+    RAISE EXCEPTION 'Refund proof requires an UPLOADED REFUND_PROOF intent bound to this exact payout attempt';
+  END IF;
+
+  SELECT purpose, visibility, scan_status
+    INTO v_asset_purpose, v_visibility, v_scan_status
+  FROM media_assets
+  WHERE id = NEW.proof_media_asset_id
+  FOR SHARE;
+
+  IF NOT FOUND OR v_asset_purpose <> 'REFUND_PROOF'
+     OR v_visibility <> 'RESTRICTED' OR v_scan_status <> 'CLEAN' THEN
+    RAISE EXCEPTION 'Refund proof asset must be REFUND_PROOF, RESTRICTED, and CLEAN';
+  END IF;
+
+  UPDATE media_asset_upload_intents
+  SET status = 'CLAIMED', claimed_at = clock_timestamp(), updated_at = clock_timestamp()
+  WHERE id = v_intent_id AND status = 'UPLOADED';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Refund proof upload intent has already been claimed or revoked';
+  END IF;
+
+  RETURN NEW;
+END;
+$func$;
+
+
 CREATE OR REPLACE FUNCTION guard_refund_payout_status_lifecycle()
 RETURNS trigger LANGUAGE plpgsql AS $function$
 DECLARE
@@ -92,6 +168,7 @@ DECLARE
   v_payout_count integer;
   v_payout_amount numeric(14,2);
   v_attempt_count integer;
+  v_failed_attempts integer;
 BEGIN
   IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
     RETURN NEW;
@@ -110,12 +187,14 @@ BEGIN
   END IF;
 
   IF OLD.status = 'PROCESSING' AND NEW.status = 'APPROVED' THEN
-    SELECT count(*)::integer INTO v_active_attempts
+    SELECT count(*) FILTER (WHERE status IN ('PENDING', 'UNKNOWN'))::integer,
+           count(*) FILTER (WHERE status = 'FAILED')::integer
+      INTO v_active_attempts, v_failed_attempts
     FROM refund_payout_attempts
-    WHERE refund_id = NEW.id AND status IN ('PENDING', 'UNKNOWN');
+    WHERE refund_id = NEW.id;
     SELECT count(*)::integer INTO v_payout_count
     FROM refund_payouts WHERE refund_id = NEW.id;
-    IF v_active_attempts <> 0 OR v_payout_count <> 0 THEN
+    IF v_active_attempts <> 0 OR v_payout_count <> 0 OR v_failed_attempts = 0 THEN
       RAISE EXCEPTION USING ERRCODE = '23514',
         MESSAGE = 'Refund may return to APPROVED only after all payout attempts are terminal and no payout exists';
     END IF;

@@ -515,11 +515,13 @@ export class RefundPayoutService {
         refundId,
       );
       if (paid !== 1) throw new ConflictException({ code: 'REFUND_STATE_CONFLICT' });
-      const claimed = await tx.$executeRawUnsafe(
-        "UPDATE media_asset_upload_intents SET status = 'CLAIMED', claimed_at = clock_timestamp(), updated_at = clock_timestamp() WHERE id = $1::uuid AND status = 'UPLOADED'",
+      const claimed = await tx.$queryRawUnsafe<Array<{ status: string }>>(
+        'SELECT status FROM media_asset_upload_intents WHERE id = $1::uuid FOR UPDATE',
         uploadIntentId,
       );
-      if (claimed !== 1) throw new ConflictException({ code: 'REFUND_PAYOUT_PROOF_CLAIM_FAILED' });
+      if (claimed[0]?.status !== 'CLAIMED') {
+        throw new ConflictException({ code: 'REFUND_PAYOUT_PROOF_CLAIM_FAILED' });
+      }
       const response = {
         refundId, attemptId, payoutId, status: 'SUCCEEDED',
         amount: amountText(amount), currency: refund.currency.trim(),

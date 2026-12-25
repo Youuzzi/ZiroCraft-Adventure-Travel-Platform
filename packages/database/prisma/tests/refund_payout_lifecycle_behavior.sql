@@ -25,6 +25,7 @@ BEGIN
   IF refund_guard NOT ILIKE '%PENDING%'
      OR refund_guard NOT ILIKE '%UNKNOWN%'
      OR refund_guard NOT ILIKE '%APPROVED%'
+     OR refund_guard NOT ILIKE '%FAILED%'
      OR refund_guard NOT ILIKE '%SUCCEEDED%'
      OR refund_guard NOT ILIKE '%PAID%' THEN
     RAISE EXCEPTION 'Refund payout status guard does not enforce the canonical lifecycle';
@@ -52,11 +53,20 @@ DECLARE
   v_obligation UUID := gen_random_uuid();
   v_refund_success UUID := gen_random_uuid();
   v_refund_failure UUID := gen_random_uuid();
+  v_refund_mismatch UUID := gen_random_uuid();
+  v_refund_unknown UUID := gen_random_uuid();
   v_attempt_success UUID := gen_random_uuid();
   v_attempt_failure UUID := gen_random_uuid();
+  v_attempt_mismatch UUID := gen_random_uuid();
+  v_attempt_unknown UUID := gen_random_uuid();
   v_asset UUID := gen_random_uuid();
+  v_asset_mismatch UUID := gen_random_uuid();
+  v_asset_unknown UUID := gen_random_uuid();
   v_intent UUID := gen_random_uuid();
+  v_intent_mismatch UUID := gen_random_uuid();
+  v_intent_unknown UUID := gen_random_uuid();
   v_payout UUID := gen_random_uuid();
+  v_payout_unknown UUID := gen_random_uuid();
   v_caught BOOLEAN;
   v_status TEXT;
 BEGIN
@@ -89,13 +99,19 @@ BEGIN
     (v_refund_success, v_booking, v_obligation, 'BOOKER', v_actor, 500.00, 500.00, 'IDR',
      'Canonical payout success fixture', 'APPROVED', NOW(), v_actor, NOW(), 'Approved test refund'),
     (v_refund_failure, v_booking, v_obligation, 'BOOKER', v_actor, 250.00, 250.00, 'IDR',
-     'Canonical payout failure fixture', 'APPROVED', NOW(), v_actor, NOW(), 'Approved test refund');
+     'Canonical payout failure fixture', 'APPROVED', NOW(), v_actor, NOW(), 'Approved test refund'),
+    (v_refund_mismatch, v_booking, v_obligation, 'BOOKER', v_actor, 250.00, 250.00, 'IDR',
+     'Canonical payout mismatch fixture', 'APPROVED', NOW(), v_actor, NOW(), 'Approved test refund'),
+    (v_refund_unknown, v_booking, v_obligation, 'BOOKER', v_actor, 100.00, 100.00, 'IDR',
+     'Canonical payout unknown fixture', 'APPROVED', NOW(), v_actor, NOW(), 'Approved test refund');
 
   INSERT INTO refund_payout_attempts(
     id, refund_id, attempt_number, intended_amount, currency, status, attempted_at, external_reference, initiated_by_user_id
   ) VALUES
     (v_attempt_success, v_refund_success, 1, 500.00, 'IDR', 'PENDING', NOW() - INTERVAL '2 minutes', 'RFP-SUCCESS-ATTEMPT', v_actor),
-    (v_attempt_failure, v_refund_failure, 1, 250.00, 'IDR', 'PENDING', NOW() - INTERVAL '2 minutes', 'RFP-FAILURE-ATTEMPT', v_actor);
+    (v_attempt_failure, v_refund_failure, 1, 250.00, 'IDR', 'PENDING', NOW() - INTERVAL '2 minutes', 'RFP-FAILURE-ATTEMPT', v_actor),
+    (v_attempt_mismatch, v_refund_mismatch, 1, 250.00, 'IDR', 'PENDING', NOW() - INTERVAL '2 minutes', 'RFP-MISMATCH-ATTEMPT', v_actor),
+    (v_attempt_unknown, v_refund_unknown, 1, 100.00, 'IDR', 'UNKNOWN', NOW() - INTERVAL '2 minutes', 'RFP-UNKNOWN-ATTEMPT', v_actor);
 
   INSERT INTO media_assets(
     id, storage_key, original_filename, mime_type, size_bytes, checksum,
@@ -113,6 +129,38 @@ BEGIN
     NOW(), v_actor, NOW(), NOW()
   );
 
+  INSERT INTO media_assets(
+    id, storage_key, original_filename, mime_type, size_bytes, checksum,
+    purpose, visibility, scan_status, uploaded_by_user_id, storage_object_version
+  ) VALUES (
+    v_asset_mismatch, 'private/refund-payout/' || v_asset_mismatch::text, 'refund-proof-mismatch.png', 'image/png', 128, repeat('b', 64),
+    'REFUND_PROOF', 'RESTRICTED', 'CLEAN', v_actor, 'fixture-version-mismatch'
+  );
+
+  INSERT INTO media_asset_upload_intents(
+    id, media_asset_id, purpose, refund_payout_attempt_id, status, expires_at,
+    uploaded_at, created_by_user_id, created_at, updated_at
+  ) VALUES (
+    v_intent_mismatch, v_asset_mismatch, 'REFUND_PROOF', v_attempt_mismatch, 'UPLOADED', NOW() + INTERVAL '15 minutes',
+    NOW(), v_actor, NOW(), NOW()
+  );
+
+  INSERT INTO media_assets(
+    id, storage_key, original_filename, mime_type, size_bytes, checksum,
+    purpose, visibility, scan_status, uploaded_by_user_id, storage_object_version
+  ) VALUES (
+    v_asset_unknown, 'private/refund-payout/' || v_asset_unknown::text, 'refund-proof-unknown.png', 'image/png', 128, repeat('c', 64),
+    'REFUND_PROOF', 'RESTRICTED', 'CLEAN', v_actor, 'fixture-version-unknown'
+  );
+
+  INSERT INTO media_asset_upload_intents(
+    id, media_asset_id, purpose, refund_payout_attempt_id, status, expires_at,
+    uploaded_at, created_by_user_id, created_at, updated_at
+  ) VALUES (
+    v_intent_unknown, v_asset_unknown, 'REFUND_PROOF', v_attempt_unknown, 'UPLOADED', NOW() + INTERVAL '15 minutes',
+    NOW(), v_actor, NOW(), NOW()
+  );
+
   PERFORM set_config('session_replication_role', 'origin', true);
 
   UPDATE refunds SET status = 'PROCESSING' WHERE id = v_refund_success;
@@ -123,10 +171,23 @@ BEGIN
   );
   UPDATE refund_payout_attempts SET status = 'SUCCEEDED', payout_id = v_payout WHERE id = v_attempt_success;
   UPDATE refunds SET status = 'PAID' WHERE id = v_refund_success;
-  UPDATE media_asset_upload_intents SET status = 'CLAIMED', claimed_at = NOW(), updated_at = NOW() WHERE id = v_intent;
+  SELECT status INTO v_status FROM media_asset_upload_intents WHERE id = v_intent;
+  IF v_status <> 'CLAIMED' THEN RAISE EXCEPTION 'RefundPayout insert trigger must claim its exact proof intent'; END IF;
 
   SELECT status INTO v_status FROM refunds WHERE id = v_refund_success;
   IF v_status <> 'PAID' THEN RAISE EXCEPTION 'Exact evidenced payout did not transition Refund to PAID'; END IF;
+
+  UPDATE refunds SET status = 'PROCESSING' WHERE id = v_refund_unknown;
+  INSERT INTO refund_payouts(
+    id, refund_id, payout_sequence, amount, currency, payout_reference, proof_media_asset_id, paid_at, recorded_by_user_id
+  ) VALUES (
+    v_payout_unknown, v_refund_unknown, 1, 100.00, 'IDR', 'RFP-UNKNOWN-PAID-' || left(v_payout_unknown::text, 8),
+    v_asset_unknown, NOW(), v_actor
+  );
+  UPDATE refund_payout_attempts SET status = 'SUCCEEDED', payout_id = v_payout_unknown WHERE id = v_attempt_unknown;
+  UPDATE refunds SET status = 'PAID' WHERE id = v_refund_unknown;
+  SELECT status INTO v_status FROM media_asset_upload_intents WHERE id = v_intent_unknown;
+  IF v_status <> 'CLAIMED' THEN RAISE EXCEPTION 'Verified UNKNOWN attempt must claim its proof when payout succeeds'; END IF;
 
   v_caught := false;
   BEGIN
@@ -145,12 +206,13 @@ BEGIN
   SELECT status INTO v_status FROM refunds WHERE id = v_refund_failure;
   IF v_status <> 'APPROVED' THEN RAISE EXCEPTION 'Confirmed failed attempt must return Refund to APPROVED for a new attempt'; END IF;
 
+  UPDATE refunds SET status = 'PROCESSING' WHERE id = v_refund_mismatch;
   v_caught := false;
   BEGIN
     INSERT INTO refund_payouts(
       refund_id, payout_sequence, amount, currency, payout_reference, proof_media_asset_id, paid_at
     ) VALUES (
-      v_refund_failure, 1, 249.99, 'IDR', 'RFP-WRONG-AMOUNT', v_asset, NOW()
+      v_refund_mismatch, 1, 249.99, 'IDR', 'RFP-WRONG-AMOUNT', v_asset_mismatch, NOW()
     );
   EXCEPTION WHEN check_violation THEN
     v_caught := true;

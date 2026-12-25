@@ -243,7 +243,7 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 | Proof upload diselesaikan | Storage object diverifikasi berdasarkan MIME/size/checksum dan pinned version; upload intent menjadi UPLOADED; payout tetap PROCESSING sampai scan CLEAN dan complete payout |
 | RefundPayout insert dengan amount/currency berbeda dari approved_amount atau tanpa proof clean restricted yang terikat pada attempt aktif | Database guard menolak; tidak ada payout atau status PAID parsial |
 | Refund status lifecycle | APPROVED→PROCESSING hanya dengan satu attempt PENDING/UNKNOWN; PROCESSING→APPROVED hanya setelah attempt FAILED tanpa payout; PROCESSING→PAID hanya dengan satu RefundPayout exact amount + attempt SUCCEEDED; PAID terminal |
-| Refund payout behavior SQL test | `refund_payout_lifecycle_behavior.sql` memverifikasi permission tanpa role-wide grant, proof source binding, exact amount, one-success, status transitions, retry setelah FAILED, dan PAID terminal |
+| Refund payout behavior SQL test | `refund_payout_lifecycle_behavior.sql` memverifikasi permission tanpa role-wide grant, proof source binding dan auto-claim, exact amount, one-success, PENDING/UNKNOWN success, retry setelah FAILED, dan PAID terminal |
 | RefundPayoutService unit tests | Mencakup create attempt exact approved amount, amount mismatch fail-closed, proof intent idempotent dan source-bound, UNKNOWN menahan PROCESSING, SUCCEEDED hanya dengan clean restricted proof, UNKNOWN wajib external verification, dan FAILED mengembalikan Refund ke APPROVED |
 
 

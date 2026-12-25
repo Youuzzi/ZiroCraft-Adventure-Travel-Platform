@@ -21,6 +21,7 @@ export class CompleteRefundPayoutAttemptDto {
 
   @IsOptional()
   @IsISO8601({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/)
   paidAt?: string;
 
   @IsOptional()

@@ -153,6 +153,21 @@ describe('RefundPayoutService', () => {
     expect(h.outbox.enqueue).toHaveBeenCalledOnce();
   });
 
+  it('allows UNKNOWN success only with external verification and the exact clean proof', async () => {
+    const h = harness({ refundStatus: 'PROCESSING', attemptStatus: 'UNKNOWN' });
+    const result = await h.service.completeAttempt(
+      refundId, attemptId,
+      {
+        decision: 'SUCCEEDED', amount: '500000.00', payoutReference: 'BANK-PAID-UNKNOWN-301',
+        proofUploadIntentId: uploadIntentId, paidAt: new Date().toISOString(),
+        verificationReference: 'BANK-STATUS-VERIFIED-301',
+      },
+      'refund-payout-complete-key-unknown-01', actorId, { requestId: 'refund-payout-unknown-301' },
+    );
+    expect(result).toMatchObject({ refundId, attemptId, status: 'SUCCEEDED', amount: '500000.00' });
+    expect(h.writes.some(write => write.sql.includes("external_reference = COALESCE($4::varchar, external_reference)"))).toBe(true);
+  });
+
   it('requires an external verification reference before finalizing UNKNOWN', async () => {
     const h = harness({ refundStatus: 'PROCESSING', attemptStatus: 'UNKNOWN' });
     await expect(h.service.completeAttempt(
