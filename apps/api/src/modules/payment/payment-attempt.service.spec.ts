@@ -38,6 +38,48 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     expect(midtrans.getTransactionStatus).not.toHaveBeenCalled();
   });
 
+  it('takes a transaction-scoped event lock before reading the webhook idempotency row', async () => {
+    const queries: Array<{ sql: string; args: unknown[] }> = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        queries.push({ sql, args });
+        if (sql.includes('pg_advisory_xact_lock')) return [{ locked: 1 }];
+        return [];
+      }),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const provider = {
+      verifyNotificationSignature: vi.fn().mockReturnValue(true),
+      getTransactionStatus: vi.fn().mockResolvedValue({
+        order_id: 'NUN-CONCURRENT-EVENT',
+        transaction_id: 'MIDTRANS-CONCURRENT-EVENT',
+        transaction_status: 'settlement',
+        status_code: '200',
+        gross_amount: '500000.00',
+        currency: 'IDR',
+        transaction_time: '2026-12-25 10:00:00',
+        settlement_time: '2026-12-25 10:01:00',
+      }),
+    };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      provider as unknown as MidtransService,
+      {} as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      { record: vi.fn() } as unknown as AuditService,
+      {} as OutboxService,
+      {} as CapacityAllocationService,
+    );
+
+    await expect(paymentService.handleNotification({ order_id: 'NUN-CONCURRENT-EVENT' } as never, 'request-concurrent-event'))
+      .rejects.toMatchObject({ response: { code: 'PAYMENT_ATTEMPT_NOT_FOUND' } });
+    expect(queries[0]?.sql).toContain('pg_advisory_xact_lock');
+    expect(queries[0]?.args[0]).toMatch(/^midtrans\.notification:/);
+    expect(queries[1]?.sql).toContain('WHERE attempt.provider_order_reference = $1 LIMIT 1');
+  });
+
   it('acknowledges a signed notification when Midtrans has no transaction status yet', async () => {
     midtrans.verifyNotificationSignature.mockReturnValue(true);
     midtrans.getTransactionStatus.mockResolvedValue(null);

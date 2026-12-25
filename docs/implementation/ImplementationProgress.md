@@ -1913,3 +1913,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 
 - **Validation update:** CI #4866 completed SUCCESS on exact Booking cancellation review UI SHA `d114182f007459d21654151679e14dcc2681187c`. Every workflow step passed, including migrations, all PostgreSQL behavior scripts, lint, API/web builds, Owner CMS browser E2E, Finance importer, encrypted backup/restore exercises, typecheck, and all Rush tests. No approval behavior was introduced.
+
+
+### 9.171 — Serialize concurrent Midtrans webhook event idempotency
+
+- Audit menemukan `SELECT ... FOR UPDATE` pada `idempotency_records` tidak mengunci key yang belum memiliki row; dua callback identik dapat sama-sama lolos lookup lalu berebut INSERT.
+- `PaymentAttemptService.applyProviderStatus` sekarang mengambil transaction-scoped advisory lock `midtrans.notification:{eventReference}` dengan scalar integer result sebelum membaca idempotency row. Lock hanya menserialisasi event yang sama dan tidak mengubah aturan validasi/provider status.
+- Added unit assertion for lock-before-lookup and PostgreSQL integration coverage for concurrent duplicate event delivery (one CREATED, one DUPLICATE), same-key payload conflict, and exactly one stored idempotency row.
+- Updated D10 webhook acceptance criterion. Exact-head CI pending.

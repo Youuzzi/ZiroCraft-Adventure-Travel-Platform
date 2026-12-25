@@ -183,7 +183,7 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 | Snap create ditolak sebelum request provider karena config/input lokal invalid | Attempt menjadi FAILED, tidak dianggap pembayaran, dan retry hanya dapat dibuat dengan Idempotency-Key baru setelah penyebab diperbaiki |
 | Snap create outcome tidak diketahui karena timeout/response ambigu | Attempt menjadi UNKNOWN; tidak ada attempt payable kedua; Admin hanya dapat Get Status dengan permission per-user, reason, Idempotency-Key, dan AuditEvent |
 | Webhook Midtrans signature/merchant tidak valid | HTTP ditolak, Security AuditEvent dicatat, tidak ada PaymentTransaction/PaymentException/Booking confirmation |
-| Webhook valid berulang untuk event provider yang sama | Satu hasil idempotensi; tidak ada PaymentTransaction/alokasi/konfirmasi ganda |
+| Webhook valid berulang atau concurrent untuk event provider yang sama | Transaction-scoped advisory lock menserialisasi event key sebelum idempotency lookup; satu hasil idempotensi; tidak ada PaymentTransaction/alokasi/konfirmasi ganda |
 | Provider event key sama tetapi normalized payload berbeda | Ditolak sebagai idempotency conflict dan tidak mengubah PaymentAttempt/Booking/ledger |
 | Midtrans settlement atau capture fraud_status=accept dengan order/amount/currency/stage cocok | Satu PaymentTransaction append-only, unique provider transaction reference, participant allocations exact-total, PaymentObligation dihitung ulang, Booking dikonfirmasi atomik hanya untuk FULL/DEPOSIT |
 | Midtrans capture fraud_status=challenge atau status pending/authorize | PaymentAttempt tetap PENDING; tidak membuat PaymentTransaction dan Booking tidak dikonfirmasi |

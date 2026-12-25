@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { PaymentObligationService } from './payment-obligation.service.js';
@@ -131,6 +131,51 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       "INSERT INTO payment_attempts (id, payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, provider_transaction_reference, amount, currency, status) VALUES ($1::uuid, $2::uuid, 'BALANCE', 41, 'MIDTRANS', $3, $4, 500000.00, 'IDR', 'PENDING')",
       secondId, paymentObligationId, 'NUN-TX-' + secondId.replaceAll('-', ''), transactionReference,
     )).rejects.toBeTruthy();
+  });
+
+
+  it('serializes concurrent duplicate Midtrans event keys and rejects payload conflicts', async () => {
+    const scope = 'midtrans.notification';
+    const eventKey = createHash('sha256').update('midtrans-event-' + randomUUID()).digest('hex');
+    const requestHash = createHash('sha256').update('same-normalized-provider-payload').digest('hex');
+    const conflictHash = createHash('sha256').update('different-normalized-provider-payload').digest('hex');
+
+    async function processEvent(payloadHash: string): Promise<'CREATED' | 'DUPLICATE' | 'CONFLICT'> {
+      return db.$transaction(async tx => {
+        await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+          'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
+          scope + ':' + eventKey,
+        );
+        const existing = await tx.$queryRawUnsafe<Array<{ request_hash: string }>>(
+          'SELECT request_hash FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+          scope, eventKey,
+        );
+        if (existing[0]) return existing[0].request_hash === payloadHash ? 'DUPLICATE' : 'CONFLICT';
+        await tx.$executeRawUnsafe(
+          'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
+            'VALUES ($1, $2, $3, $4::uuid, NULL, NULL)',
+          scope, eventKey, payloadHash, bookingId,
+        );
+        await new Promise(resolve => setTimeout(resolve, 75));
+        return 'CREATED';
+      });
+    }
+
+    try {
+      const results = await Promise.all([processEvent(requestHash), processEvent(requestHash)]);
+      expect(results.sort()).toEqual(['CREATED', 'DUPLICATE']);
+      await expect(processEvent(conflictHash)).resolves.toBe('CONFLICT');
+      const rows = await db.$queryRawUnsafe<Array<{ count: number }>>(
+        'SELECT count(*)::integer AS count FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
+        scope, eventKey,
+      );
+      expect(rows[0]?.count).toBe(1);
+    } finally {
+      await db.$executeRawUnsafe(
+        'DELETE FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
+        scope, eventKey,
+      );
+    }
   });
 
   it('rejects unknown attempt lifecycle statuses and non-allowlisted provider display data', async () => {

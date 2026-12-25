@@ -949,6 +949,10 @@ export class PaymentAttemptService {
     const providerExpiresAt = this.providerDate(status.expiry_time);
 
     return this.prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+        'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
+        'midtrans.notification:' + eventReference,
+      );
       const contexts = await tx.$queryRawUnsafe<Array<{
         id: string; payment_obligation_id: string; booking_id: string; booking_participant_id: string | null;
         departure_id: string; balance_due_at: Date | null;
