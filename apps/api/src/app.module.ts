@@ -17,6 +17,7 @@ import { ExpenseReadModule } from './modules/expense-read/expense-read.module.js
 import { ExpenseCreateModule } from './modules/expense-create/expense-create.module.js';
 import { BookingModule } from './modules/booking/booking.module.js';
 import { SystemBackupModule } from './modules/system-backup/system-backup.module.js';
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { SystemBackupModule } from './modules/system-backup/system-backup.module
     ExpenseCreateModule,
     BookingModule,
     SystemBackupModule,
+    WhatsAppModule,
   ],
 })
 export class AppModule {}
