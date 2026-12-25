@@ -3,8 +3,8 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const VERSIONS = ['v1', 'v2'] as const;
 type KeyVersion = (typeof VERSIONS)[number];
-export type ParticipantPiiPurpose = 'NIK' | 'REGISTERED_ADDRESS' | 'HEALTH_NOTES';
-const PURPOSES: readonly ParticipantPiiPurpose[] = ['NIK', 'REGISTERED_ADDRESS', 'HEALTH_NOTES'];
+export type ParticipantPiiPurpose = 'NIK' | 'REGISTERED_ADDRESS' | 'HEALTH_NOTES' | 'WHATSAPP_RECIPIENT';
+const PURPOSES: readonly ParticipantPiiPurpose[] = ['NIK', 'REGISTERED_ADDRESS', 'HEALTH_NOTES', 'WHATSAPP_RECIPIENT'];
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 const KEY_LENGTH = 32;
