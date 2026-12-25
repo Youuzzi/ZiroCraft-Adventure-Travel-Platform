@@ -34,7 +34,12 @@ export class RefundPayoutController {
     @Req() request: ApiRequest,
   ) {
     return this.payouts.listRefunds(
-      { status, q, limit: limit === undefined ? undefined : Number(limit), offset: offset === undefined ? undefined : Number(offset) },
+      {
+        ...(status !== undefined ? { status } : {}),
+        ...(q !== undefined ? { q } : {}),
+        ...(limit !== undefined ? { limit: Number(limit) } : {}),
+        ...(offset !== undefined ? { offset: Number(offset) } : {}),
+      },
       user.userId, auditRequestContext(request),
     ).then(result => ({ ...result, meta: { ...result.meta, requestId: request.requestId } }));
   }
