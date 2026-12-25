@@ -48,6 +48,21 @@ describe('WhatsAppWebhookService', () => {
     expect(JSON.stringify(execute.mock.calls)).not.toContain('Private provider detail');
   });
 
+  it('ignores a failed callback when no delivery row is returned', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+    const execute = vi.fn();
+    const prisma = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
+    const service = new WhatsAppWebhookService(prisma as unknown as PrismaService);
+    const result = await service.applyDeliveryStatuses({
+      entry: [{ changes: [{ value: {
+        metadata: { phone_number_id: '123456789012345' },
+        statuses: [{ id: 'wamid.missing-001', status: 'failed' }],
+      } }] }],
+    });
+    expect(result).toEqual({ received: 1, updated: 0, ignored: 1 });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('ignores malformed callback structures and fails closed without a configured sender', async () => {
     const execute = vi.fn();
     const prisma = { $executeRawUnsafe: execute, $queryRawUnsafe: vi.fn() };
