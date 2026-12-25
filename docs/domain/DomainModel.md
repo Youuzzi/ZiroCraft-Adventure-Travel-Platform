@@ -226,9 +226,9 @@ Finance membaca fakta pembayaran melalui kontrak Payment. ReconciliationRecord m
 | Entitas | Fungsi dan relasi utama |
 |---|---|
 | OutboxMessage | Pesan kejadian yang ditulis bersama transaksi domain untuk diproses setelah commit |
-| NotificationTemplate | Template pesan email atau notifikasi portal |
+| NotificationTemplate | Template pesan kanal email/WhatsApp/in-app, termasuk identitas template eksternal dan status persetujuan provider yang aman untuk ditampilkan; rahasia autentikasi tidak disimpan di template |
 | NotificationDelivery | Satu delivery logis per pesan, penerima, dan kanal; menyimpan status terkini |
-| NotificationDeliveryAttempt | Riwayat hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) setiap percobaan pengiriman |
+| NotificationDeliveryAttempt | Riwayat append-only setiap percobaan pengiriman, termasuk referensi pesan provider dan error code yang telah disanitasi |
 | AuditEvent | Aktor, tindakan, objek, waktu, request ID, dan metadata perubahan yang aman |
 
 AuditEvent berbeda dari log teknis. Data sensitif seperti password, token, bukti pembayaran mentah, dan rahasia tidak boleh disimpan dalam audit payload.
