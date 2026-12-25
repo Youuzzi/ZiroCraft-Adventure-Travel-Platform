@@ -1,0 +1,223 @@
+import { Injectable, Logger } from '@nestjs/common';
+import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
+import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
+import { WhatsAppDeliveryPersistence } from './whatsapp-delivery.persistence.js';
+
+type ClaimedMessage = { id: string; attempt_count: number };
+type Envelope = { templateName: string; languageCode: string; bodyParameters?: string[] };
+
+const AUTOMATIC_EVENT = 'WHATSAPP_AUTOMATIC_TEMPLATE_V1';
+const MANUAL_EVENT = 'WHATSAPP_MANUAL_TEMPLATE_V1';
+const SETTING_KEY = 'whatsapp.automation.enabled';
+
+function parseEnvelope(value: unknown): Envelope {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('WHATSAPP_EVENT_PAYLOAD_INVALID');
+  const row = value as Record<string, unknown>;
+  if (typeof row.templateName !== 'string' || !/^[a-z][a-z0-9_]{0,511}$/.test(row.templateName)
+    || typeof row.languageCode !== 'string' || !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(row.languageCode)
+    || (row.bodyParameters !== undefined && (!Array.isArray(row.bodyParameters)
+      || row.bodyParameters.length > 20
+      || row.bodyParameters.some(item => typeof item !== 'string' || item.length > 1_024)))) {
+    throw new Error('WHATSAPP_EVENT_PAYLOAD_INVALID');
+  }
+  return { templateName: row.templateName, languageCode: row.languageCode, bodyParameters: row.bodyParameters as string[] | undefined };
+}
+
+@Injectable()
+export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(WhatsAppDeliveryWorker.name);
+  private timer: NodeJS.Timeout | undefined;
+  private running = false;
+  private paused = false;
+  private readonly workerId = 'whatsapp:' + randomUUID();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly client: WhatsAppCloudApiClient,
+    private readonly deliveries: WhatsAppDeliveryPersistence,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    if (this.paused || await isRuntimeMaintenanceActive()) { this.paused = true; return; }
+    this.timer = setInterval(() => { void this.processBatch().catch(() => this.logger.error('WhatsApp delivery batch failed')); }, 5_000);
+    this.timer.unref();
+    void this.processBatch().catch(() => this.logger.error('WhatsApp delivery initial batch failed'));
+  }
+
+  async pauseForMaintenance(): Promise<void> {
+    this.paused = true;
+    if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+    const deadline = Date.now() + 120_000;
+    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    if (this.running) throw new Error('WHATSAPP_WORKER_DRAIN_TIMEOUT');
+  }
+
+  async resumeAfterMaintenance(): Promise<void> { this.paused = false; await this.onModuleInit(); }
+  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
+
+  async processBatch(): Promise<void> {
+    if (this.paused || this.running || await isRuntimeMaintenanceActive()) return;
+    this.running = true;
+    try {
+      await this.cancelDisabledAutomaticMessages();
+      for (let count = 0; count < 10 && !this.paused; count += 1) {
+        const claimed = await this.prisma.$queryRawUnsafe<ClaimedMessage[]>(
+          'WITH candidate AS (SELECT id FROM outbox_messages WHERE event_type = ANY($1::varchar[]) ' +
+          'AND status IN (\'PENDING\', \'RETRY_WAIT\') AND available_at <= NOW() ' +
+          'AND (lease_until IS NULL OR lease_until <= NOW()) ORDER BY available_at, created_at ' +
+          'FOR UPDATE SKIP LOCKED LIMIT 1) ' +
+          'UPDATE outbox_messages message SET status = \'PROCESSING\', lease_owner = $2, ' +
+          'lease_until = NOW() + INTERVAL \'45 seconds\', attempt_count = message.attempt_count + 1 ' +
+          'FROM candidate WHERE message.id = candidate.id RETURNING message.id::text AS id, message.attempt_count',
+          [AUTOMATIC_EVENT, MANUAL_EVENT], this.workerId,
+        );
+        const message = claimed[0];
+        if (!message) break;
+        const deliveryClaimed = await this.prisma.$executeRawUnsafe(
+          'UPDATE notification_deliveries SET status = \'PROCESSING\', updated_at = NOW() ' +
+          'WHERE outbox_message_id = $1::uuid AND channel = \'WHATSAPP\' AND status IN (\'PENDING\', \'RETRY_WAIT\') ' +
+          'AND EXISTS (SELECT 1 FROM outbox_messages WHERE id = $1::uuid AND status = \'PROCESSING\' ' +
+          'AND lease_owner = $2 AND lease_until > NOW())',
+          message.id, this.workerId,
+        );
+        if (deliveryClaimed !== 1) { await this.finishWithoutDelivery(message.id); continue; }
+        await this.deliver(message);
+      }
+    } finally { this.running = false; }
+  }
+
+  private async cancelDisabledAutomaticMessages(): Promise<void> {
+    await this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        'UPDATE outbox_messages message SET status = \'PROCESSED\', processed_at = NOW(), last_error = \'AUTOMATION_DISABLED\' ' +
+        'WHERE message.event_type = $1 AND message.status IN (\'PENDING\', \'RETRY_WAIT\') ' +
+        'AND NOT EXISTS (SELECT 1 FROM app_settings setting WHERE setting.setting_key = $2 AND setting.setting_value = \'true\'::jsonb) ' +
+        'RETURNING message.id::text AS id',
+        AUTOMATIC_EVENT, SETTING_KEY,
+      );
+      if (rows.length) await tx.$executeRawUnsafe(
+        'UPDATE notification_deliveries SET status = \'CANCELLED\', updated_at = NOW() ' +
+        'WHERE channel = \'WHATSAPP\' AND status IN (\'PENDING\', \'RETRY_WAIT\') ' +
+        'AND outbox_message_id = ANY($1::uuid[])',
+        rows.map(row => row.id),
+      );
+    });
+  }
+
+  private async deliver(message: ClaimedMessage): Promise<void> {
+    let deliveryId: string | undefined;
+    try {
+      const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string; payload: unknown; event_type: string }>>(
+        'SELECT message.event_type, message.payload, delivery.id::text AS id FROM outbox_messages message ' +
+        'JOIN notification_deliveries delivery ON delivery.outbox_message_id = message.id ' +
+        'WHERE message.id = $1::uuid AND message.status = \'PROCESSING\' AND message.lease_owner = $2 ' +
+        'AND message.lease_until > NOW() AND delivery.channel = \'WHATSAPP\' AND delivery.status = \'PROCESSING\' LIMIT 1',
+        message.id, this.workerId,
+      );
+      const row = rows[0];
+      deliveryId = row?.id;
+      if (!row || !deliveryId) throw new Error('WHATSAPP_DELIVERY_RECORD_MISSING');
+      if (row.event_type === AUTOMATIC_EVENT && !(await this.automationEnabled())) {
+        await this.cancelClaimed(message.id, deliveryId);
+        return;
+      }
+      const envelope = parseEnvelope(row.payload);
+      const recipient = await this.deliveries.revealForActiveLease(this.prisma, deliveryId, this.workerId);
+      if (!recipient) throw new Error('WHATSAPP_RECIPIENT_LEASE_UNAVAILABLE');
+      if (row.event_type === AUTOMATIC_EVENT && !(await this.automationEnabled())) {
+        await this.cancelClaimed(message.id, deliveryId);
+        return;
+      }
+      const result = await this.client.sendTemplate({
+        recipient, templateName: envelope.templateName,
+        languageCode: envelope.languageCode, bodyParameters: envelope.bodyParameters,
+      });
+      await this.prisma.$transaction(async tx => {
+        const completed = await tx.$executeRawUnsafe(
+          'UPDATE outbox_messages SET status = \'PROCESSED\', processed_at = NOW(), lease_owner = NULL, ' +
+          'lease_until = NULL, last_error = NULL WHERE id = $1::uuid AND status = \'PROCESSING\' ' +
+          'AND lease_owner = $2 AND lease_until > NOW()',
+          message.id, this.workerId,
+        );
+        if (completed !== 1) return;
+        const updated = await tx.$executeRawUnsafe(
+          'UPDATE notification_deliveries SET status = \'DELIVERED\', provider_reference = $2, ' +
+          'delivered_at = NOW(), updated_at = NOW() WHERE id = $1::uuid AND status = \'PROCESSING\'',
+          deliveryId, result.providerMessageId,
+        );
+        if (updated !== 1) throw new Error('WHATSAPP_DELIVERY_STATE_CONFLICT');
+        await tx.$executeRawUnsafe(
+          'INSERT INTO notification_delivery_attempts (notification_delivery_id, attempt_number, status, provider_reference, attempted_at) ' +
+          'VALUES ($1::uuid, $2, \'SUCCEEDED\', $3, NOW())',
+          deliveryId, message.attempt_count, result.providerMessageId,
+        );
+      });
+    } catch (error) {
+      const code = error instanceof Error && /^WHATSAPP_[A-Z0-9_]{1,100}$/.test(error.message)
+        ? error.message : 'WHATSAPP_DELIVERY_FAILED';
+      await this.recordFailure(message, deliveryId, code);
+      this.logger.warn('WhatsApp delivery attempt failed; message=' + message.id + '; code=' + code);
+    }
+  }
+
+  private async automationEnabled(): Promise<boolean> {
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ enabled: boolean }>>(
+      'SELECT COALESCE((SELECT setting_value = \'true\'::jsonb FROM app_settings WHERE setting_key = $1), FALSE) AS enabled',
+      SETTING_KEY,
+    );
+    return rows[0]?.enabled === true;
+  }
+
+  private async cancelClaimed(messageId: string, deliveryId: string): Promise<void> {
+    await this.prisma.$transaction(async tx => {
+      const released = await tx.$executeRawUnsafe(
+        'UPDATE outbox_messages SET status = \'PROCESSED\', processed_at = NOW(), lease_owner = NULL, ' +
+        'lease_until = NULL, last_error = \'AUTOMATION_DISABLED\' WHERE id = $1::uuid AND status = \'PROCESSING\' ' +
+        'AND lease_owner = $2 AND lease_until > NOW()',
+        messageId, this.workerId,
+      );
+      if (released !== 1) return;
+      const cancelled = await tx.$executeRawUnsafe(
+        'UPDATE notification_deliveries SET status = \'CANCELLED\', updated_at = NOW() WHERE id = $1::uuid AND status = \'PROCESSING\'',
+        deliveryId,
+      );
+      if (cancelled !== 1) throw new Error('WHATSAPP_DELIVERY_STATE_CONFLICT');
+    });
+  }
+
+  private async finishWithoutDelivery(messageId: string): Promise<void> {
+    await this.prisma.$executeRawUnsafe(
+      'UPDATE outbox_messages SET status = \'PROCESSED\', processed_at = NOW(), lease_owner = NULL, ' +
+      'lease_until = NULL, last_error = \'WHATSAPP_DELIVERY_RECORD_MISSING\' WHERE id = $1::uuid ' +
+      'AND status = \'PROCESSING\' AND lease_owner = $2 AND lease_until > NOW()',
+      messageId, this.workerId,
+    );
+  }
+
+  private async recordFailure(message: ClaimedMessage, deliveryId: string | undefined, code: string): Promise<void> {
+    await this.prisma.$transaction(async tx => {
+      const dead = message.attempt_count >= 8;
+      const delay = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
+      const released = await tx.$executeRawUnsafe(
+        'UPDATE outbox_messages SET status = $3, available_at = NOW() + ($4 * INTERVAL \'1 second\'), ' +
+        'lease_owner = NULL, lease_until = NULL, last_error = $5, dead_lettered_at = CASE WHEN $6 THEN NOW() ELSE NULL END ' +
+        'WHERE id = $1::uuid AND status = \'PROCESSING\' AND lease_owner = $2 AND lease_until > NOW()',
+        message.id, this.workerId, dead ? 'DEAD_LETTER' : 'RETRY_WAIT', delay, code, dead,
+      );
+      if (released !== 1 || !deliveryId) return;
+      const updated = await tx.$executeRawUnsafe(
+        'UPDATE notification_deliveries SET status = $2, updated_at = NOW() WHERE id = $1::uuid AND status = \'PROCESSING\'',
+        deliveryId, dead ? 'FAILED' : 'RETRY_WAIT',
+      );
+      if (updated !== 1) throw new Error('WHATSAPP_DELIVERY_STATE_CONFLICT');
+      await tx.$executeRawUnsafe(
+        'INSERT INTO notification_delivery_attempts (notification_delivery_id, attempt_number, status, error_code, attempted_at, next_attempt_at) ' +
+        'VALUES ($1::uuid, $2, \'FAILED\', $3, NOW(), CASE WHEN $4 THEN NULL ELSE NOW() + ($5 * INTERVAL \'1 second\') END)',
+        deliveryId, message.attempt_count, code, dead, delay,
+      );
+    });
+  }
+}
