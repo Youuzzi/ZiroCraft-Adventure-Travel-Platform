@@ -216,7 +216,7 @@ Setiap pengujian konkurensi harus menggunakan setidaknya dua koneksi/transaksi y
 | Semua peserta ACTIVE tanpa cancellation/forfeiture | collectibleBalance sama dengan gross amount_due dikurangi DP/recognized payments; BALANCE tepat sama dengan collectibleBalance |
 | H-3 worker menemukan peserta ACTIVE dengan remainingAmount > 0 | Hanya peserta tersebut menjadi FORFEITED; paid-share hangus tanpa refund, unpaid remainder tidak lagi ditagih, peserta yang telah lunas tetap ACTIVE; assignment dan capacity membership peserta FORFEITED dilepas atomik, satu slot kembali ke kapasitas Departure, peserta lain tetap ACTIVE, dan booking window tidak dibuka kembali |
 | H-7 sampai H-3 untuk Booking baru | Checkout hanya menawarkan FULL 100%; backend menolak DEPOSIT_AND_BALANCE. H-7 adalah tanggal warning/reminder, bukan tanggal forfeiture |
-| Existing DP participant pada H-3 | Pelunasan yang terverifikasi sampai H-3 23.59.59.999 WIB diterima; H-2 00.00 WIB mulai worker forfeiture setelah provider reconciliation |
+| Existing DP participant pada H-3 | Timestamp penerimaan provider terautentikasi sampai H-3 23.59.59.999 WIB diterima walaupun callback tiba kemudian; H-2 00.00 WIB mulai worker forfeiture setelah provider reconciliation |
 | Booking baru pada H-2 atau lebih dekat | Checkout/API menolak booking normal walaupun kapasitas Departure masih tersedia |
 | Departure capacity | Semua Departure V1 memakai satu slot per peserta untuk Open Trip dan Private Trip; GROUP legacy tidak dapat dipakai untuk Departure V1 baru |
 | Departure jumlah peserta di bawah ekspektasi Owner | Sistem tetap menampilkan jumlah peserta/slot; tidak menetapkan minimum peserta, auto-cancel, atau keputusan keberangkatan |
