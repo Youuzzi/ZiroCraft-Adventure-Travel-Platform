@@ -132,7 +132,7 @@ describe('PaymentH3ForfeitureWorker', () => {
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
   });
 
-  it('retains the GROUP capacity unit even when the forfeited participant is the last active cohort member', async () => {
+  it('retains the final capacity unit when the forfeited participant is the last active cohort member', async () => {
     const f = fixture();
     await f.worker.processBatch();
     expect(f.txQueries.some(sql => sql.includes('UPDATE booking_participant_departure_assignments'))).toBe(false);
