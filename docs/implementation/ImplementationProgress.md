@@ -1965,3 +1965,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Updated .github/scripts/test-backup-restore.sh to enumerate and verify every database by pg_database.datdba matching the exact per-run role OID. This covers original, staging, renamed-old, and other test databases without relying on truncated/generated names; only databases owned by the isolated role are dropped. Role removal remains conditional on successful database cleanup.
 - No production Backup/Restore runtime behavior, restore retention policy, application database ownership, or business policy was changed. The runtime intentionally retains previous database/media after sign-off pending an explicit retention/disposal decision; this audit does not authorize deleting production recovery data.
 - CI #4879 had all steps through encrypted backup runtime, restore browser E2E, Finance importer, lint, API/database build, and web build successful. The restore cleanup step failed; typecheck and full Rush tests were skipped as a consequence, not validated. Exact-head CI for this cleanup fix is pending.
+
+
+### 9.177 — Correct public checkout participant date-of-birth validation (2026-12-25)
+
+- Full PR audit menemukan validator usia minimum peserta di frontend menggunakan regex dengan backslash ganda, sehingga tanggal DOB normal berformat `YYYY-MM-DD` selalu ditolak sebelum submit checkout.
+- Ekstrak validasi ke helper murni `participant-age.ts`, perbaiki pola tanggal, dan tambahkan pemeriksaan kalender nyata agar tanggal seperti 31 Februari tidak dinormalisasi menjadi tanggal lain.
+- Tambahkan Node test pada workspace web untuk usia tepat 17 tahun, peserta di bawah 17 tahun, format malformed, dan tanggal kalender yang tidak valid. Kebijakan usia minimum tidak diubah; validasi backend tetap menjadi otoritas.
+- Exact-head CI untuk perubahan ini masih menunggu.
