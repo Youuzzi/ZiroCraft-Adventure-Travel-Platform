@@ -1949,3 +1949,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Script `.github/scripts/test-backup-restore.sh` sekarang menggunakan `dropdb --force` untuk setiap database ber-prefix unik milik test, memeriksa bahwa tidak ada database sementara tersisa, dan hanya menghapus role setelah pemeriksaan itu berhasil. Error cleanup ditampilkan; bila skenario test sebenarnya sukses tetapi cleanup gagal, job kini ikut gagal. Bila skenario test sudah gagal, status gagal aslinya tetap dipertahankan sambil melaporkan cleanup failure.
 - Workflow memakai PostgreSQL 18.7, sehingga opsi `dropdb --force` tersedia. Tidak ada perubahan pada runtime Backup/Restore produksi, privilege database, atau kebijakan restore.
 - Script fix commit: `7c3a6f22f73995ef776344b8ea4bb93f13707a90`. Exact-head CI pending; perubahan belum tervalidasi oleh workflow.
+
+
+### 9.175 — Align PostgreSQL reschedule guard with atomic source release (2026-12-25)
+
+- CI #4875 (run ID `51781797283`, code SHA `af9bd886084e5963c6cf88383bf641ec6e41dbe7`) kembali gagal hanya pada `booking-reschedule.postgres.integration.spec.ts`: trigger `validate_reschedule_assignment_target` melempar P0001 saat target assignment dibuat. Finance importer conflict output pada log merupakan skenario negatif yang diharapkan, bukan failed suite.
+- Root cause terkonfirmasi dari trigger dan service: perbaikan urutan yang benar harus melepaskan source membership dan source assignment sebelum target ACTIVE assignment dibuat agar partial unique index tidak dilanggar. Namun trigger lama masih mensyaratkan source assignment berstatus ACTIVE pada saat target dibuat, sehingga kontrak database bertentangan dengan urutan transaksi yang benar.
+- Forward-only migration `20261225170000_reschedule_assignment_guard_source_release` memperbarui trigger agar target assignment hanya dapat dibuat jika source assignment sequence-1 sudah RELEASED dan exact source membership peserta pada request yang sama juga RELEASED. Validasi Booking CONFIRMED, request/target identity, Trip/package/Meeting Point, publication, booking window, dan persetujuan Admin exception tetap dipertahankan. Tidak ada unique constraint atau guard eligibility yang dilonggarkan.
+- Migration commit: `5605ea6a2e3ec51d3c5a2781bcdea6cc0012d0cc`. Exact-head CI pending; belum ada klaim test lulus.
