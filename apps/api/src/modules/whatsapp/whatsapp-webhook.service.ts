@@ -86,10 +86,11 @@ export class WhatsAppWebhookService {
         'RETURNING outbox_message_id::text AS outbox_message_id',
         item.status.id,
       );
-      if (rows.length) {
+      const outboxMessageId = rows[0]?.outbox_message_id;
+      if (outboxMessageId) {
         await this.prisma.$executeRawUnsafe(
           'UPDATE outbox_messages SET last_error = $2 WHERE id = $1::uuid AND event_type IN (\'WHATSAPP_AUTOMATIC_TEMPLATE_V1\', \'WHATSAPP_MANUAL_TEMPLATE_V1\')',
-          rows[0].outbox_message_id,
+          outboxMessageId,
           safeCode,
         );
         updated += 1;
