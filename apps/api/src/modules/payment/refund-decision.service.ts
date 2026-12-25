@@ -44,8 +44,8 @@ export class RefundDecisionService {
       .digest('hex');
 
     return this.prisma.$transaction(async tx => {
-      await tx.$queryRawUnsafe(
-        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+        'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
         SCOPE + ':' + key,
       );
       const idem = await tx.$queryRawUnsafe<IdempotencyRow[]>(
