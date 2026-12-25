@@ -2041,7 +2041,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Decision needed before implementing destructive cleanup: should the 7-day policy hard-delete only expired unconverted checkout contexts and terminal failed/expired attempts, or should PII be anonymized while minimal technical/audit records remain? Also confirm whether an unpaid unconfirmed Booking created from a checkout context is included in the same 7-day purge scope. No retention cleanup code has been added pending this scope confirmation.
 
 
-### 9.186 — H-3 forfeiture must retain the reserved Departure slot (2026-12-25)
+### 9.186 — H-3 forfeiture must retain the reserved Departure slot (2026-12-25) — SUPERSEDED BY 9.190
 
 - Confirmed policy violation: `PaymentH3ForfeitureWorker` marked a participant FORFEITED, changed their active Departure assignment to RELEASED, and called `CapacityAllocationService.releaseParticipantMembership()`. For GROUP capacity it also released the group unit when the forfeited participant was the last cohort member. This automatically freed/redistributed capacity, contrary to the approved rule that H-3 forfeiture does not release or transfer a slot without an explicit operational policy.
 - Corrected the worker to change only the participant lifecycle status to FORFEITED. The active assignment, capacity membership, allocation, and Departure capacity counter remain reserved. The worker records `capacityRetained=true` and `releasedCapacityUnits=0` in Outbox/Audit metadata.
@@ -2049,7 +2049,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - No automatic transfer/release path is introduced. A later manual release operation requires an explicit Owner-approved workflow and audit trail. Exact-head CI pending.
 
 
-### 9.187 — Align D2/D9/D10 H-3 capacity policy with the approved no-auto-release rule (2026-12-25)
+### 9.187 — Align D2/D9/D10 H-3 capacity policy with the approved no-auto-release rule (2026-12-25) — SUPERSEDED BY 9.190
 
 - Cross-document audit found a contradiction: D6 SystemArchitecture already stated capacity release is not automatically triggered by DP forfeiture, while D2 §12.2.9 and D9 §7.5 incorrectly instructed the worker to release participant/group capacity after H-3 forfeiture.
 - Reconciled D2, D9, and D10 to the approved rule: participant becomes FORFEITED and is excluded from manifest/collectible balance, but the active Departure assignment, capacity membership, allocation, and Departure capacity counter remain reserved. No automatic sale, transfer, or capacity release occurs.
@@ -2057,7 +2057,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Code and worker regression tests were updated in 9.186. No new manual release workflow was added; any future release/re-sale action requires a separate documented and audited Owner/NUN decision.
 
 
-### 9.188 — Clarify FORFEITED capacity membership semantics in D3/D4 (2026-12-25)
+### 9.188 — Clarify FORFEITED capacity membership semantics in D3/D4 (2026-12-25) — SUPERSEDED BY 9.190
 
 - Added the approved distinction to D3/D4: participant eligibility/manifest/collectible balance becomes terminal at FORFEITED, while the active assignment and capacity membership remain reserved. Active membership is a capacity hold, not proof that a participant remains eligible to attend.
 - This prevents future migration, query, and reschedule work from treating a FORFEITED participant's active capacity membership as an orphan or automatically releasing it.
@@ -2065,9 +2065,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.189 — OWNER DECISION RESOLVED: H-3 forfeiture capacity release policy conflict (2026-12-25)
 
-- Audit found a direct conflict between canonical docs: D2 §12.2.9 and D3 §2.12/D6's explicit "Keputusan Owner — Orkestrasi DP cutoff dan kapasitas forfeiture (2026-12-24)" say H-3 FORFEITED releases PARTICIPANT capacity per participant and releases a GROUP unit only when no ACTIVE participant remains. A later saved user constraint says not to auto-release/transfer a slot without an approved policy.
-- The H-3 worker/test change and D2/D4/D9/D10 edits in 9.186–9.188 currently implement the capacity-retained interpretation, but this is provisional and must not be treated as final until Owner confirms which decision supersedes the other.
-- Keep PR #177 Draft and do not merge. After Owner confirmation, align worker, regression tests, D2/D3/D4/D6/D9/D10, and ImplementationProgress in one consistent direction. Do not introduce any manual release/re-sale UI before that decision.
+- The conflict described in this historical entry was resolved by Owner in the 2026-12-25 discussion and superseded by 9.190. Final policy: each participant FORFEITED after the H-3 23:59 WIB cutoff releases exactly one slot back to the original Departure; this is per participant, not per Booking/group.
+- H-3 is the final normal payment day. Existing DP participants may settle through H-3 23:59 Asia/Jakarta; forfeiture processing starts H-2 00:00 after provider status and ambiguous attempts are reconciled. New bookings from H-7 through H-3 must pay FULL; normal booking/payment closes at H-2 00:00.
+- Admin-configured capacity is a maximum slot count only. No minimum participant threshold, automatic departure decision, or automatic cancellation/abort is part of V1. Owner/NUN decides whether and with how many participants a Departure proceeds.
+- See 9.190 for the final Owner decision and current implementation/validation status. PR #177 remains Draft; main untouched; no merge.
 
 
 ### 9.190 — Owner decisions: H-7 warning, H-3 payment cutoff, per-participant slot return, and Departure authority (2026-12-25)
