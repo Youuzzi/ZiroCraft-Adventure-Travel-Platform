@@ -2047,3 +2047,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Corrected the worker to change only the participant lifecycle status to FORFEITED. The active assignment, capacity membership, allocation, and Departure capacity counter remain reserved. The worker records `capacityRetained=true` and `releasedCapacityUnits=0` in Outbox/Audit metadata.
 - Removed the now-unneeded CapacityAllocationService/SchedulingModule dependency from PaymentModule and replaced the unit tests that previously asserted auto-release with regression assertions for retained PARTICIPANT and GROUP capacity.
 - No automatic transfer/release path is introduced. A later manual release operation requires an explicit Owner-approved workflow and audit trail. Exact-head CI pending.
+
+
+### 9.187 — Align D2/D9/D10 H-3 capacity policy with the approved no-auto-release rule (2026-12-25)
+
+- Cross-document audit found a contradiction: D6 SystemArchitecture already stated capacity release is not automatically triggered by DP forfeiture, while D2 §12.2.9 and D9 §7.5 incorrectly instructed the worker to release participant/group capacity after H-3 forfeiture.
+- Reconciled D2, D9, and D10 to the approved rule: participant becomes FORFEITED and is excluded from manifest/collectible balance, but the active Departure assignment, capacity membership, allocation, and Departure capacity counter remain reserved. No automatic sale, transfer, or capacity release occurs.
+- This is distinct from verified provider expiry for an unconfirmed initial checkout, where the temporary capacity hold may be released under the provider-expiry workflow.
+- Code and worker regression tests were updated in 9.186. No new manual release workflow was added; any future release/re-sale action requires a separate documented and audited Owner/NUN decision.
