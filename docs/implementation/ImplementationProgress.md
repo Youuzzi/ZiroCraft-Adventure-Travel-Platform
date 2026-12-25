@@ -2248,3 +2248,15 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan migration forward-only `20261226151000_allow_participant_intake_v2` yang mempertahankan versi legacy 0 dan versi 1 serta secara eksplisit mengizinkan versi 2. Semantik alamat V1 wajib dan V2 opsional tetap dijaga oleh `booking_participants_v1_required_fields_ck`; kewajiban per-Trip tetap dijaga oleh deferred guard dari snapshot Booking immutable.
 - Test `participant_address_version_behavior.sql` tetap memverifikasi V1 tanpa alamat ditolak dan V2 tanpa alamat diterima. CI exact-head setelah migration ini menunggu.
 - CI #5022 gagal hanya pada test address-version tersebut; langkah sesudahnya berstatus SKIPPED. Tidak ada worker atau pengiriman WhatsApp yang diaktifkan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+
+### 9.340 — Worker delivery template WhatsApp dengan lease dan maintenance drain (2026-12-26)
+
+- CI #5024 (run ID `51860585981`) selesai SUCCESS pada exact head sebelumnya `dc61ee57173ce8d3926c97b56e7ce30b218ce7a4`. Seluruh 61 langkah utama lulus, termasuk PostgreSQL migration/schema assertions, seluruh behavior SQL, lint, build API/database dan web, Owner CMS backup/restore browser E2E, encrypted backup/restore runtime, typecheck, dan seluruh test Rush.
+- Menambahkan `WhatsAppDeliveryWorker` untuk mengambil Outbox WhatsApp dengan `FOR UPDATE SKIP LOCKED`, lease 45 detik, batch terbatas, status delivery konsisten, attempt log, exponential retry, dan dead-letter setelah batas percobaan.
+- Worker hanya memproses event template WhatsApp yang dikenal. Nomor penerima dibuka melalui `revealForActiveLease`, sehingga dekripsi tetap mensyaratkan delivery dan Outbox berstatus PROCESSING dengan lease milik worker yang belum kedaluwarsa. Tidak ada nomor mentah di log.
+- Event otomatis diperiksa terhadap `whatsapp.automation.enabled` sebelum proses dan tepat sebelum request provider. Saat otomatisasi OFF, pesan otomatis yang masih PENDING/RETRY_WAIT dibatalkan pada delivery dan Outbox ditandai selesai secara terminal; status Outbox memakai nilai yang diizinkan constraint database. Pesan manual tidak ikut dibatalkan oleh toggle.
+- Worker terdaftar pada `WhatsAppModule` dan ikut pause/drain/resume RuntimeWorkloadCoordinator saat backup/restore.
+- Batas increment: scheduler H-7/H-3, pemetaan event forfeiture H-2, jalur enqueue transaksi untuk pesan otomatis/manual, webhook status provider, serta test worker khusus masih belum selesai. Worker ini tidak mengaktifkan pengiriman karena tidak ada scheduler/enqueue aktif dan otomatisasi tetap OFF secara default. Nama template Meta belum dianggap tersedia/approved.
+- CI #5024 hanya memvalidasi exact head sebelum increment ini; perubahan worker baru memerlukan CI berikutnya dan belum boleh dianggap lulus sampai hasilnya selesai.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
