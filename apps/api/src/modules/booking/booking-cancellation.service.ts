@@ -398,7 +398,10 @@ export class BookingCancellationService {
   }
 
   private async lockIdempotency(tx: Tx, key: string, requestHash: string, scope = CREATE_SCOPE) {
-    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scope + ':' + key);
+    await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+      'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
+      scope + ':' + key,
+    );
     const rows = await tx.$queryRawUnsafe<IdempotencyRow[]>(
       'SELECT request_hash, response_snapshot, expires_at FROM idempotency_records ' +
         'WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
