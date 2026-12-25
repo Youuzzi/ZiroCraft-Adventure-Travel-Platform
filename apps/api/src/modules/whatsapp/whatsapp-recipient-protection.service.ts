@@ -9,7 +9,7 @@ export class WhatsAppRecipientProtectionService {
   constructor(private readonly pii: ParticipantPiiEncryptionService) {}
 
   protect(recipient: string): ProtectedWhatsAppRecipient {
-    if (typeof recipient !== 'string' || !/^\\+[1-9]\\d{7,14}$/.test(recipient)) {
+    if (typeof recipient !== 'string' || !/^\+[1-9]\d{7,14}$/.test(recipient)) {
       throw new Error('WhatsApp recipient must be a valid E.164 number');
     }
     const key = this.lookupKey();
@@ -22,7 +22,7 @@ export class WhatsAppRecipientProtectionService {
 
   reveal(ciphertext: string): string {
     const recipient = this.pii.decrypt(ciphertext, 'WHATSAPP_RECIPIENT');
-    if (!/^\\+[1-9]\\d{7,14}$/.test(recipient)) throw new Error('Stored WhatsApp recipient is invalid');
+    if (!/^\+[1-9]\d{7,14}$/.test(recipient)) throw new Error('Stored WhatsApp recipient is invalid');
     return recipient;
   }
 
