@@ -2240,3 +2240,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan PostgreSQL behavior test: V1 tanpa alamat harus ditolak dan V2 tanpa alamat tetap diterima. CI menjalankan test setelah encrypted participant phone storage test.
 - CI #5019 bukan hasil validasi perubahan 9.337 yang berhasil; langkah sesudah schema catalog assertion berstatus SKIPPED. Exact-head CI untuk perbaikan ini menunggu.
 - Tidak ada perubahan pada aturan bisnis NUN, tidak ada backfill plaintext otomatis, dan tidak ada worker/pengiriman WhatsApp yang diaktifkan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.339 — Izinkan versi intake peserta V2 pada constraint versi (2026-12-26)
+
+- CI #5022 (run ID `51858483865`, head `6558e09fa6b0812acc9d3bbc1e4d494bd95e1340`) melewati Prisma validation, seluruh migration, schema catalog, WhatsApp encrypted recipient storage, dan participant phone encrypted storage. Test address-version gagal karena constraint terpisah `booking_participants_intake_schema_version_ck` masih membatasi versi intake dan menolak nilai 2 sebelum CHECK alamat versi dijalankan.
+- Menambahkan migration forward-only `20261226151000_allow_participant_intake_v2` yang mempertahankan versi legacy 0 dan versi 1 serta secara eksplisit mengizinkan versi 2. Semantik alamat V1 wajib dan V2 opsional tetap dijaga oleh `booking_participants_v1_required_fields_ck`; kewajiban per-Trip tetap dijaga oleh deferred guard dari snapshot Booking immutable.
+- Test `participant_address_version_behavior.sql` tetap memverifikasi V1 tanpa alamat ditolak dan V2 tanpa alamat diterima. CI exact-head setelah migration ini menunggu.
+- CI #5022 gagal hanya pada test address-version tersebut; langkah sesudahnya berstatus SKIPPED. Tidak ada worker atau pengiriman WhatsApp yang diaktifkan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
