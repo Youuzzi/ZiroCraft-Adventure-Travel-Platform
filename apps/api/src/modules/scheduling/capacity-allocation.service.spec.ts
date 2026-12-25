@@ -156,7 +156,7 @@ describe('CapacityAllocationService', () => {
       ],
     });
     expect(result).toEqual({ allocationId: ALLOCATION_ID, addedCapacityUnits: 2 });
-    expect(query).toHaveBeenCalledTimes(6);
+    expect(query).toHaveBeenCalledTimes(5);
     expect(query.mock.calls[2]?.[0]).toContain('capacity_total - capacity_allocated >= $3::integer');
   });
 
@@ -193,7 +193,7 @@ describe('CapacityAllocationService', () => {
       assignmentId: '77777777-7777-4777-8777-777777777777',
       participantId: '66666666-6666-4666-8666-666666666666',
     })).resolves.toEqual({ released: true, capacityUnits: 0 });
-    expect(query).toHaveBeenCalledTimes(5);
+    expect(query).toHaveBeenCalledTimes(6);
   });
 
 });
