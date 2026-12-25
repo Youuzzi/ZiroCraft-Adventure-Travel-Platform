@@ -7,6 +7,7 @@ import { ApiError, apiRequest } from '@/lib/api/client';
 import { getDataRepositories } from '@/lib/data-provider';
 import { getPackageRepository } from '@/features/packages/package-provider';
 import type { PublicTravelProduct } from '@/modules/packages/public-travel-product-model';
+import { isAtLeast17 } from './participant-age';
 
 type PublicDeparture = {
   departureId: string;
@@ -86,14 +87,6 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
-function isAtLeast17(dateOfBirth: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateOfBirth)) return false;
-  const [year, month, day] = dateOfBirth.split('-').map(Number);
-  const birthDate = Date.UTC(year, month - 1, day);
-  const now = new Date();
-  const cutoff = Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate());
-  return Number.isFinite(birthDate) && birthDate <= cutoff;
-}
 
 function newParticipant(slotId: string): ParticipantForm {
   return {
