@@ -2146,3 +2146,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Added unit tests for non-PII response isolation, participant remaining balance projection, PII permission gating, and PII audit redaction.
 - This is a read-only workspace increment. Participant data editing, NIK/full identity, registered address, emergency contact, health notes, permit tracking, and Manifest remain separate scoped work; no customer login or public participant portal is introduced.
 - CI #4986 (run ID `51847829728`) on the pre-fix head failed only at API lint with a parser error in the newly added SQL query array (missing comma). Fixed the syntax in `participant-read.service.ts`; exact-head CI #4987 (run ID `51848067853`) on commit `c92804292d4d5051ae79d0577138af32b9204643` completed successfully. PostgreSQL migration and per-user permission behavior script, lint, API/database build, web build, typecheck, and all Rush tests passed. PR #177 remains OPEN/DRAFT; `main` untouched; no merge.
+
+
+### 9.330 — Fondasi client Meta WhatsApp Cloud API (2026-12-26)
+
+- Menambahkan modul backend `WhatsAppModule` dan `WhatsAppCloudApiClient` sebagai adapter transport awal untuk membaca profil nomor bisnis dan mengirim template message melalui Graph API.
+- Versi Graph API wajib berasal dari `WHATSAPP_API_VERSION` yang dikonfigurasi deployment; token dan Phone Number ID hanya dibaca dari environment/server secret. Tidak ada endpoint CMS yang mengembalikan credential.
+- Client hanya mengirim template message (bukan free-form message), memvalidasi nomor E.164, nama template dan bahasa, memberi timeout, serta membatasi error provider ke HTTP status/kode error yang aman. Provider response body, access token, dan nomor penerima tidak dimasukkan ke log atau exception.
+- Menambahkan unit test untuk profil nomor bisnis, bentuk request template, validasi input, konfigurasi tidak lengkap, dan redaksi error provider.
+- Tahap ini hanya fondasi transport; belum ada scheduler, dispatcher Outbox, delivery persistence, webhook, pengaturan Owner, template approval sync, maupun pengiriman produksi. Otomasi tetap OFF dan belum bisa mengirim pesan sampai tahapan tersebut selesai dan secret/nomor/template Meta dikonfigurasi.
+- CI exact-head untuk implementasi ini belum terkonfirmasi pada saat pencatatan; hasil validasi akan dicatat setelah workflow selesai. CI #4988 pada head dokumentasi sebelumnya lulus seluruh 62 langkah. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
