@@ -200,7 +200,7 @@ Endpoint kanonis: `POST /public/private-trip-offers/{offerCode}/accept`.
 
 #### 7.5 Pemrosesan deadline forfeiture peserta H-3
 
-Deadline H-3 adalah business deadline [Aturan Bisnis](../business/BusinessRules.md), bukan expiry transaksi provider. V1 tetap memerlukan satu processor terjadwal untuk menerapkan forfeiture peserta yang belum melunasi; processor ini berjalan sebagai workload in-process pada modular monolith dan tidak memerlukan service, database, atau control plane terpisah.
+Deadline H-3 adalah business deadline [Aturan Bisnis](../business/BusinessRules.md), bukan expiry transaksi provider. H-3 adalah hari terakhir pembayaran normal hingga 23.59 WIB; timestamp deadline assignment disimpan sebagai H-2 pukul 00.00 WIB Asia/Jakarta. V1 memerlukan processor terjadwal untuk menerapkan forfeiture setelah timestamp tersebut; processor berjalan sebagai workload in-process pada modular monolith dan tidak memerlukan service, database, atau control plane terpisah.
 
 - Processor hanya memilih Booking/participant yang sudah melewati deadline H-3 menurut policy timezone dan database time yang ditetapkan [Aturan Bisnis](../business/BusinessRules.md), dengan `status=ACTIVE` dan `remainingAmount > 0`. Peserta yang telah lunas tidak disentuh.
 - Untuk setiap peserta, transaksi mengikuti lock order [Model Domain](../domain/DomainModel.md) dan menghitung ulang paid-share/remainingAmount dari ledger; tidak mempercayai snapshot hasil query awal.
