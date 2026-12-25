@@ -255,6 +255,13 @@ export class CapacityAllocationService {
     if (!allocation || allocation.status !== 'ACTIVE' || allocation.capacity_units < 1) {
       throw new InternalServerErrorException({ code: 'CAPACITY_ALLOCATION_INVARIANT_VIOLATION' });
     }
+    const assignmentRows = await tx.$queryRawUnsafe<CapacityRow[]>(
+      'UPDATE booking_participant_departure_assignments SET status = \'RELEASED\', released_at = clock_timestamp() ' +
+        'WHERE id = $1::uuid AND booking_participant_id = $2::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
+      input.assignmentId, input.participantId,
+    );
+    if (!assignmentRows[0]) throw new InternalServerErrorException({ code: 'CAPACITY_ASSIGNMENT_RELEASE_INVARIANT_VIOLATION' });
+
     const locked = await tx.$queryRawUnsafe<CapacityRow[]>(
       'SELECT id::text AS id FROM capacity_allocation_participants ' +
         'WHERE id = $1::uuid AND status = \'ACTIVE\' FOR UPDATE',
