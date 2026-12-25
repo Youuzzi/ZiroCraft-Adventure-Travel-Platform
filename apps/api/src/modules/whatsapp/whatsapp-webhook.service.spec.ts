@@ -11,7 +11,7 @@ describe('WhatsAppWebhookService', () => {
   });
 
   it('applies delivered/read states only for the configured sender and ignores sent/foreign callbacks', async () => {
-    const execute = vi.fn().mockResolvedValue(1);
+    const execute = vi.fn().mockImplementation((_query: string, messageId: string) => Promise.resolve(messageId === 'wamid.foreign-01' ? 0 : 1));
     const prisma = { $executeRawUnsafe: execute, $queryRawUnsafe: vi.fn().mockResolvedValue([]) };
     const service = new WhatsAppWebhookService(prisma as unknown as PrismaService);
     const result = await service.applyDeliveryStatuses({
