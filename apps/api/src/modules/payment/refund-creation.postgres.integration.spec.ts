@@ -164,7 +164,11 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       service.createParticipantRefund(ids.booking, body, idempotencyKeys[0], ids.actor, { requestId: 'refund-integration-1' }),
       service.createParticipantRefund(ids.booking, body, idempotencyKeys[1], ids.actor, { requestId: 'refund-integration-2' }),
     ]);
-    expect(results.filter(item => item.status === 'fulfilled')).toHaveLength(1);
+    const rejectedReasons = results
+      .filter((item): item is PromiseRejectedResult => item.status === 'rejected')
+      .map(item => item.reason instanceof Error ? `${item.reason.name}: ${item.reason.message}` : String(item.reason));
+    expect(results.filter(item => item.status === 'fulfilled'), `Refund concurrency failures: ${rejectedReasons.join(' | ')}`)
+      .toHaveLength(1);
     expect(results.filter(item => item.status === 'rejected')).toHaveLength(1);
 
     const refunds = await db.$queryRawUnsafe<Array<{ id: string; status: string; requested_amount: string }>>(
