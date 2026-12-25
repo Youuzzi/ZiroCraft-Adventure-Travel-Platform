@@ -2281,3 +2281,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Ditambahkan unit tests untuk delivered/read, sender asing, sent, provider failure, redaksi detail provider, dan konfigurasi sender yang tidak tersedia.
 - Callback tidak mengaktifkan pengiriman, tidak mengubah toggle automation, dan belum membuktikan Meta webhook produksi terdaftar. Kredensial, template Meta yang disetujui, scheduler H-7/H-3, serta pemetaan event FORFEITED ke notifikasi tetap menjadi pekerjaan berikutnya.
 - Exact-head CI untuk implementasi webhook ini wajib dijalankan; belum ada klaim kelulusan atas commit webhook.
+
+
+### 9.343 — Perbaikan strict TypeScript pada webhook WhatsApp (2026-12-26)
+
+- Audit CI #5034 (run ID `51864089650`, head `f1d970c674332b16ff2ddeb1ddeadbd0f0195966`) menemukan satu kegagalan: build API menolak akses langsung `rows[0].outbox_message_id` karena strict indexed access menganggap elemen pertama dapat bernilai `undefined`.
+- Migration PostgreSQL, schema catalog, seluruh SQL behavior assertions, dan lint pada run tersebut lulus. Build API berhenti sebelum build web, browser E2E, typecheck, dan test Rush; langkah-langkah yang dilewati tidak dianggap lulus.
+- Mengubah pembacaan hasil query webhook menjadi optional access dan hanya memperbarui Outbox bila ID benar-benar tersedia. Callback gagal yang tidak lagi memiliki delivery row kini dihitung sebagai ignored, tanpa mengirim parameter undefined ke query lanjutan.
+- Menambahkan unit test untuk kondisi callback gagal tanpa delivery row. Error guard rekonsiliasi yang terlihat pada log server merupakan assertion negatif yang diharapkan dari test konkurensi Finance; langkah test SQL tersebut berstatus SUCCESS dan bukan penyebab CI #5034.
+- Perubahan kode dan test sudah didorong ke branch remediation. Exact-head CI setelah perbaikan masih menunggu; belum ada klaim build/typecheck/test lulus.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
