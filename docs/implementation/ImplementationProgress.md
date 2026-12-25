@@ -2270,3 +2270,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Log PostgreSQL pada job yang sama juga memuat error guard rekonsiliasi “exceeds net canonical source amount” dari behavior test concurrency; step SQL terkait tetap SUCCESS karena error tersebut merupakan assertion negatif yang diharapkan, bukan penyebab CI gagal.
 - Exact-head CI setelah perbaikan dan penambahan test wajib dijalankan; belum ada klaim build/typecheck/test lulus.
 - PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.342 — CI #5031 lulus dan webhook status WhatsApp (2026-12-26)
+
+- CI #5031 (run ID `51862733583`) pada perbaikan worker WhatsApp SUCCESS; seluruh 65 langkah berhasil, termasuk Prisma validation/generate, migration dan schema catalog PostgreSQL 18.7, seluruh SQL behavior assertions, lint, build API/database, build web, browser E2E backup/restore, typecheck, dan seluruh test Rush.
+- Menambahkan endpoint provider callback `GET/POST /api/v1/public/whatsapp/webhook`. GET challenge memakai constant-time verify token; POST memverifikasi HMAC-SHA256 terhadap raw body sebelum memproses payload.
+- Callback status hanya diproses bila `phone_number_id` cocok dengan sender yang dikonfigurasi. Status `delivered/read` memperbarui delivery menjadi DELIVERED; status `failed` menandai delivery FAILED dan menyimpan kode error provider yang aman pada Outbox. Status `sent`, payload malformed, sender asing, dan referensi pesan yang tidak dikenal diabaikan secara idempotent.
+- Tidak menyimpan payload mentah, nomor penerima, token, atau deskripsi error provider. Endpoint memakai pengecualian Origin yang sudah ada secara exact untuk `POST /api/v1/public/whatsapp/webhook`; autentikasi tetap wajib melalui HMAC.
+- Ditambahkan unit tests untuk delivered/read, sender asing, sent, provider failure, redaksi detail provider, dan konfigurasi sender yang tidak tersedia.
+- Callback tidak mengaktifkan pengiriman, tidak mengubah toggle automation, dan belum membuktikan Meta webhook produksi terdaftar. Kredensial, template Meta yang disetujui, scheduler H-7/H-3, serta pemetaan event FORFEITED ke notifikasi tetap menjadi pekerjaan berikutnya.
+- Exact-head CI untuk implementasi webhook ini wajib dijalankan; belum ada klaim kelulusan atas commit webhook.
