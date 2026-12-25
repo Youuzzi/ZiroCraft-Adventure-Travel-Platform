@@ -660,7 +660,10 @@ export class BookingRescheduleService {
   }
 
   private async lockIdempotency(tx: Tx, scope: string, key: string, requestHash: string) {
-    await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scope + ':' + key);
+    await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+      'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
+      scope + ':' + key,
+    );
     const existing = await tx.$queryRawUnsafe<IdempotencyRow[]>(
       'SELECT request_hash, response_reference::text AS response_reference, response_snapshot, expires_at ' +
         'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
