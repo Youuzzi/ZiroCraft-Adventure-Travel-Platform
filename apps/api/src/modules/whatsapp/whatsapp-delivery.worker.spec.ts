@@ -9,9 +9,9 @@ const deliveryId = '22222222-2222-4222-8222-222222222222';
 
 function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
-  const txQuery = vi.fn(async (sql: string) => {
+  const txQuery = vi.fn(async (sql: string, ...args: unknown[]) => {
     if (sql.includes('UPDATE outbox_messages message SET status =')) {
-      return options.enabled === false ? [{ id: messageId }] : [];
+      return options.enabled === false && args[0] === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1' ? [{ id: messageId }] : [];
     }
     return [];
   });
