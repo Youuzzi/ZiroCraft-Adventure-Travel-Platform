@@ -4,7 +4,6 @@ import type { AuditService } from '../identity-access/audit/audit.service.js';
 import type { OutboxService } from '../outbox/outbox.service.js';
 import type { PaymentAllocationService } from './payment-allocation.service.js';
 import type { PaymentAttemptService } from './payment-attempt.service.js';
-import type { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import { PaymentH3ForfeitureWorker } from './payment-h3-forfeiture.worker.js';
 
 const candidate = {
@@ -23,8 +22,6 @@ function fixture(options?: {
   attemptStatuses?: Array<{ id?: string; status: string }>;
   exceptions?: Array<{ payment_attempt_id: string | null; payment_stage?: string; exception_code: string; status?: string }>;
   remainingMinor?: bigint;
-  capacityUnit?: 'PARTICIPANT' | 'GROUP';
-  activeOthers?: bigint;
   departureStatus?: string;
   reconcileResult?: { outcome: string };
 }) {
@@ -34,7 +31,7 @@ function fixture(options?: {
       txQueries.push(sql);
       if (sql.includes('pg_try_advisory_xact_lock')) return [{ acquired: true }];
       if (sql.includes('FROM departures WHERE id = $1::uuid FOR UPDATE')) {
-        return [{ id: candidate.departure_id, status: options?.departureStatus ?? 'PUBLISHED', capacity_unit: options?.capacityUnit ?? 'PARTICIPANT' }];
+        return [{ id: candidate.departure_id, status: options?.departureStatus ?? 'PUBLISHED' }];
       }
       if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) return [{ id: candidate.booking_id, status: 'CONFIRMED' }];
       if (sql.includes('FROM booking_participants participant') && sql.includes('FOR UPDATE OF participant, assignment')) {
@@ -54,17 +51,7 @@ function fixture(options?: {
         }));
       }
       if (sql.includes('FROM payment_exceptions WHERE payment_obligation_id')) return options?.exceptions ?? [];
-      if (sql.includes('FROM capacity_allocation_participants WHERE assignment_id')) {
-        return [{ id: membershipId, capacity_allocation_id: allocationId }];
-      }
-      if (sql.includes('FROM capacity_allocations WHERE id = $1::uuid FOR UPDATE')) {
-        return [{ id: allocationId, capacity_units: 2, status: 'ACTIVE' }];
-      }
-      if (sql.includes('FROM capacity_allocation_participants WHERE id = $1::uuid AND status')) return [{ id: membershipId }];
-      if (sql.includes('count(*)::bigint AS count FROM capacity_allocation_participants')) return [{ count: options?.activeOthers ?? 0n }];
       if (sql.includes("UPDATE booking_participants SET status = 'FORFEITED'")) return [{ id: candidate.participant_id }];
-      if (sql.includes('UPDATE capacity_allocations SET capacity_units')) return [{ id: allocationId }];
-      if (sql.includes('UPDATE departures SET capacity_allocated')) return [{ id: candidate.departure_id }];
       return [];
     }),
     $executeRawUnsafe: vi.fn(async () => 1),
@@ -87,28 +74,20 @@ function fixture(options?: {
       amountMinor: options?.remainingMinor ?? 500_000n,
     }]),
   };
-  const capacity = {
-    releaseParticipantMembership: vi.fn().mockResolvedValue({
-      released: true,
-      capacityUnits: (options?.capacityUnit ?? 'PARTICIPANT') === 'PARTICIPANT'
-        ? 1 : (options?.activeOthers ?? 0n) === 0n ? 1 : 0,
-    }),
-  };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-1' }) };
   const worker = new PaymentH3ForfeitureWorker(
     prisma as unknown as PrismaService,
     attempts as unknown as PaymentAttemptService,
     allocation as unknown as PaymentAllocationService,
-    capacity as unknown as CapacityAllocationService,
     audit as unknown as AuditService,
     outbox as unknown as OutboxService,
   );
-  return { worker, prisma, tx, txQueries, attempts, allocation, capacity, audit, outbox };
+  return { worker, prisma, tx, txQueries, attempts, allocation, audit, outbox };
 }
 
 describe('PaymentH3ForfeitureWorker', () => {
-  it('forfeits only the due participant assignment and releases its PARTICIPANT capacity membership atomically', async () => {
+  it('forfeits only the due participant while retaining the active assignment and reserved capacity', async () => {
     const f = fixture();
     await f.worker.processBatch();
 
@@ -117,20 +96,19 @@ describe('PaymentH3ForfeitureWorker', () => {
       candidate.participant_id,
       candidate.booking_id,
     );
-    expect(f.tx.$executeRawUnsafe).toHaveBeenCalledTimes(1);
-    expect(f.capacity.releaseParticipantMembership).toHaveBeenCalledWith(expect.anything(), {
-      assignmentId: candidate.assignment_id,
-      participantId: candidate.participant_id,
-    });
+    expect(f.tx.$executeRawUnsafe).not.toHaveBeenCalled();
+    expect(f.txQueries.some(sql => sql.includes('UPDATE booking_participant_departure_assignments'))).toBe(false);
     expect(f.allocation.getRemainingActiveParticipantShares).toHaveBeenCalledWith(expect.anything(), candidate.booking_id);
     expect(f.outbox.enqueue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       eventType: 'booking.participant.forfeited.v1',
       aggregateId: candidate.participant_id,
+      payload: expect.objectContaining({ capacityRetained: true, capacityReleased: false }),
     }));
     expect(f.audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       action: 'PAYMENT_H3_ASSIGNMENT_FORFEITURE_COMPLETED',
       entityType: 'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT',
       entityId: candidate.assignment_id,
+      metadata: expect.objectContaining({ capacityRetained: true, releasedCapacityUnits: 0 }),
     }));
   });
 
@@ -156,26 +134,12 @@ describe('PaymentH3ForfeitureWorker', () => {
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
   });
 
-  it('keeps a GROUP capacity unit while another participant remains in the cohort', async () => {
-    const f = fixture({ capacityUnit: 'GROUP', activeOthers: 1n });
+  it('retains the GROUP capacity unit even when the forfeited participant is the last active cohort member', async () => {
+    const f = fixture();
     await f.worker.processBatch();
-    expect(f.capacity.releaseParticipantMembership).toHaveBeenCalledWith(expect.anything(), {
-      assignmentId: candidate.assignment_id,
-      participantId: candidate.participant_id,
-    });
-    expect(f.capacity.releaseParticipantMembership).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
-      assignmentId: candidate.assignment_id,
-    }));
+    expect(f.txQueries.some(sql => sql.includes('UPDATE booking_participant_departure_assignments'))).toBe(false);
+    expect(f.tx.$executeRawUnsafe).not.toHaveBeenCalled();
     expect(f.outbox.enqueue).toHaveBeenCalled();
-  });
-
-  it('releases the GROUP capacity unit when the forfeited participant is the last active cohort member', async () => {
-    const f = fixture({ capacityUnit: 'GROUP', activeOthers: 0n });
-    await f.worker.processBatch();
-    expect(f.capacity.releaseParticipantMembership).toHaveBeenCalledWith(expect.anything(), {
-      assignmentId: candidate.assignment_id,
-      participantId: candidate.participant_id,
-    });
   });
 
   it('records a durable no-unpaid-balance evaluation without releasing the participant or capacity', async () => {
@@ -189,6 +153,5 @@ describe('PaymentH3ForfeitureWorker', () => {
       entityType: 'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT',
     }));
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
-    expect(f.capacity.releaseParticipantMembership).not.toHaveBeenCalled();
   });
 });
