@@ -2023,3 +2023,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Confirmed `/dashboard/content` renders the live `CmsLandingPageEditor` but its sidebar entry was also marked `demoOnly`; changed it to use `cms.page.read` so authorized Owner/Admin accounts can reach the live HOME/ABOUT/CONTACT CMS editor in API mode.
 - Renamed the CMS TeamMemberProfile menu from "Tim dan crew" to "Direktori Tim" to avoid conflating editorial TeamMemberProfile with operational CrewProfile/CrewRoster.
 - These are navigation/permission wiring corrections only; no business workflow or role delegation policy changed. Exact-head CI pending.
+
+
+### 9.184 — D7 route map reconciled with actual Next.js paths and approved navigation (2026-12-25)
+
+- Replaced stale public paths `/trips`, `/trip/:slug`, `/booking/success`, `/booking/check`, and old PrivateTrip request paths with the actual Next.js routes `/packages`, `/packages/[slug]`, `/checkout`, `/check-order`, `/booking/[reference]`, and `/private-trip/request`.
+- Clarified that `/private-trip/request` is a local-only WhatsApp message composer; it does not persist a PrivateTripRequest or create a Booking, preserving the agreed custom consultation-outside-system boundary.
+- Reconciled D7 Admin routes to `/admin`, `/login`, `/invite`, `/dashboard`, and `/dashboard/[section]`. Recorded the approved top-level navigation and the current implementation gaps for Participants, Permits, Manifest, operational CrewRoster, and full Finance UI.
+- This is documentation reconciliation against the approved V1 information architecture and current route tree; no new business rule or external provider was selected.
