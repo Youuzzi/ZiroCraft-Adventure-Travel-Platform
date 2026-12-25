@@ -206,6 +206,13 @@ export class AuthService {
         FROM user_permission_grants user_grant
         WHERE user_grant.user_id = ${session.user_id}::uuid
           AND user_grant.revoked_at IS NULL
+          AND EXISTS (
+            SELECT 1
+            FROM user_roles assignment
+            INNER JOIN roles role ON role.id = assignment.role_id
+            WHERE assignment.user_id = user_grant.user_id
+              AND role.code = 'ADMIN' AND role.is_system = true
+          )
       ) effective
       INNER JOIN permissions permission ON permission.id = effective.permission_id
       ORDER BY permission.code
