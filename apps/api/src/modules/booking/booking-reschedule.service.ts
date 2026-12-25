@@ -467,12 +467,6 @@ export class BookingRescheduleService {
             assignmentId: item.row.source_assignment_id, participantId: item.row.participant_id,
           });
           if (!released.released) throw new ConflictException({ code: 'RESCHEDULE_SOURCE_CAPACITY_MEMBERSHIP_MISSING' });
-          const sourceAssignment = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-            'UPDATE booking_participant_departure_assignments SET status = \'RELEASED\', released_at = clock_timestamp() ' +
-              'WHERE id = $1::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
-            item.row.source_assignment_id,
-          );
-          if (!sourceAssignment[0]) throw new ConflictException({ code: 'RESCHEDULE_SOURCE_ASSIGNMENT_CHANGED' });
         }
         for (const item of executable) {
           await tx.$executeRawUnsafe(
