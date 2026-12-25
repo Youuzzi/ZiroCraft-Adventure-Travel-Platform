@@ -29,6 +29,9 @@ export function getDataRepositories(): DataRepositories {
   if (repositories) return repositories;
 
   const useApi = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+  if (process.env.NODE_ENV === 'production' && !useApi) {
+    throw new Error('Production web deployments must set NEXT_PUBLIC_DATA_MODE=api; mock repositories are development-only.');
+  }
   if (useApi) {
     const destinations = new ApiDestinationRepository();
     const packages = new ApiPackageRepository();
