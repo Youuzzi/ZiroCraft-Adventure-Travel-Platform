@@ -2291,3 +2291,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan unit test untuk kondisi callback gagal tanpa delivery row. Error guard rekonsiliasi yang terlihat pada log server merupakan assertion negatif yang diharapkan dari test konkurensi Finance; langkah test SQL tersebut berstatus SUCCESS dan bukan penyebab CI #5034.
 - Perubahan kode dan test sudah didorong ke branch remediation. Exact-head CI setelah perbaikan masih menunggu; belum ada klaim build/typecheck/test lulus.
 - PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.344 — Koreksi fixture pengujian webhook lintas nomor WhatsApp (2026-12-26)
+
+- CI #5037 (run ID `51864400813`, head `3fdb862bd06de783802a799487f8454838c71db7`) telah melewati migration/schema assertions, seluruh SQL behavior checks, lint, build API/web, browser E2E, backup/restore, dan typecheck. Satu-satunya kegagalan adalah unit test `whatsapp-webhook.service.spec.ts`.
+- Akar masalah ada pada fixture test, bukan logika filter sender: empat status sebelumnya ditempatkan dalam satu objek `value`, sehingga semuanya secara benar mewarisi `metadata.phone_number_id` yang sama. Test keliru menganggap satu status di dalam objek tersebut berasal dari nomor lain.
+- Fixture diperbaiki menjadi dua callback `changes` terpisah: tiga status dari nomor yang dikonfigurasi (delivered, read, sent), dan satu status dari nomor berbeda. Ekspektasi dua update dan dua ignored kini sesuai struktur callback Meta.
+- Tidak ada perubahan pada perilaku produksi webhook. Test no-delivery-row dari bagian 9.343 tetap dipertahankan.
+- Perbaikan fixture sudah didorong pada commit `ff7f5f7fa75542baf270ff2c57892eac9ca53d34`; CI exact-head baru masih berjalan/menunggu hasil.
+- Log PostgreSQL yang memuat unique/check constraint errors adalah bagian dari negative assertions pada SQL behavior suite; seluruh langkah SQL terkait berstatus SUCCESS. Bukan penyebab kegagalan CI.
+- PR #177 tetap OPEN/DRAFT, branch remediation yang sama; `main` tidak disentuh dan tidak ada merge.
