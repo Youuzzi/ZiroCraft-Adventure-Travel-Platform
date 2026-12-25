@@ -3,6 +3,7 @@ import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/payment-allocation.service.js';
+import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 type ReminderCandidate = {
   participantId: string;
@@ -22,6 +23,7 @@ export class ParticipantPaymentReminderService {
     private readonly prisma: PrismaService,
     private readonly allocation: PaymentAllocationService,
     private readonly audit: AuditService,
+    private readonly whatsappRecipients: WhatsAppRecipientProtectionService,
   ) {}
 
   async list(actorUserId: string, context: AuditRequestContext) {
@@ -62,13 +64,13 @@ export class ParticipantPaymentReminderService {
         (remainingByBooking.get(candidate.bookingId)?.get(candidate.participantId) ?? 0n) > 0n,
       );
       const piiRows = payableCandidates.length > 0
-        ? await tx.$queryRawUnsafe<Array<{ participantId: string; participantName: string; phone: string | null }>>(
-            'SELECT id::text AS "participantId", full_name AS "participantName", phone ' +
+        ? await tx.$queryRawUnsafe<Array<{ participantId: string; participantName: string; phoneCiphertext: string | null }>>(
+            'SELECT id::text AS "participantId", full_name AS "participantName", phone_ciphertext AS "phoneCiphertext" ' +
               'FROM booking_participants WHERE id = ANY($1::uuid[]) AND status = \'ACTIVE\'',
             payableCandidates.map(candidate => candidate.participantId),
           )
         : [];
-      const piiByParticipant = new Map<string, { participantId: string; participantName: string; phone: string | null }>(piiRows.map(row => [row.participantId, row] as const));
+      const piiByParticipant = new Map<string, { participantId: string; participantName: string; phoneCiphertext: string | null }>(piiRows.map(row => [row.participantId, row] as const));
 
       const data = payableCandidates.flatMap(candidate => {
         const remaining = remainingByBooking.get(candidate.bookingId)?.get(candidate.participantId) ?? 0n;
@@ -78,7 +80,7 @@ export class ParticipantPaymentReminderService {
           participantId: candidate.participantId,
           participantReference: candidate.participantReference,
           participantName: pii.participantName,
-          phone: pii.phone,
+          phone: pii.phoneCiphertext ? this.whatsappRecipients.reveal(pii.phoneCiphertext) : null,
           bookingReference: candidate.bookingReference,
           departureReference: candidate.departureReference,
           departureStartsAt: candidate.departureStartsAt,

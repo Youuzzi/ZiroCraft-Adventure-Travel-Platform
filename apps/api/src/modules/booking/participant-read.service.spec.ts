@@ -21,7 +21,7 @@ describe('ParticipantReadService', () => {
       { participantId: rows[0]!.participantId, amountMinor: 250000n },
     ]) };
     const audit = { record: vi.fn() };
-    const service = new ParticipantReadService(prisma as never, allocation as never, audit as never);
+    const service = new ParticipantReadService(prisma as never, allocation as never, audit as never, { reveal: vi.fn().mockReturnValue('+628123456789') } as never);
 
     const result = await service.list('33333333-3333-4333-8333-333333333333', false, {}, {
       requestId: 'request-1', sourceIp: '127.0.0.1', userAgent: 'test',
@@ -54,14 +54,14 @@ describe('ParticipantReadService', () => {
     const query = vi.fn()
       .mockResolvedValueOnce([row])
       .mockResolvedValueOnce([{ total: 1n }])
-      .mockResolvedValueOnce([{ participantId: row.participantId, participantName: 'Peserta Satu', phone: '+628123456789' }]);
+      .mockResolvedValueOnce([{ participantId: row.participantId, participantName: 'Peserta Satu', phoneCiphertext: 'ciphertext' }]);
     const tx = { $queryRawUnsafe: query };
     const prisma = { $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)) };
     const allocation = { getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
       { participantId: row.participantId, amountMinor: 0n },
     ]) };
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
-    const service = new ParticipantReadService(prisma as never, allocation as never, audit as never);
+    const service = new ParticipantReadService(prisma as never, allocation as never, audit as never, { reveal: vi.fn().mockReturnValue('+628123456789') } as never);
 
     const result = await service.list('33333333-3333-4333-8333-333333333333', true, {}, {
       requestId: 'request-2', sourceIp: '127.0.0.1', userAgent: 'test',

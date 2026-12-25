@@ -2222,3 +2222,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan unit test untuk redaksi plaintext pada parameter SQL, idempotensi, lease aktif/kedaluwarsa, dan validasi input. Service terdaftar/terekspor melalui WhatsAppModule; belum ada scheduler atau worker WhatsApp yang memanggilnya.
 - CI #5014 (run ID `51853846492`) pada exact head `4f9926084654a3e4e34ac87fc90be3a42fefa812` selesai SUCCESS. Seluruh 59 langkah utama lulus, termasuk migration PostgreSQL, encrypted WhatsApp recipient storage behavior, lint, API/database build, web build, Owner CMS backup/restore browser E2E, encrypted backup/restore runtime, typecheck, dan seluruh test Rush. Tidak ada failed step.
 - PR #177 tetap OPEN/DRAFT; main tidak disentuh dan tidak ada merge.
+
+
+### 9.337 — Enkripsi nomor kontak utama peserta pada sumber Booking (2026-12-26)
+
+- Audit alur sumber menemukan `booking_participants.phone` masih disimpan plaintext walaupun `notification_deliveries` WhatsApp sudah terenkripsi. Admin Participants workspace dan daftar pengingat pelunasan juga membaca kolom plaintext tersebut.
+- Menambahkan migration forward-only `20261226140000_booking_participant_phone_encryption` yang menolak deployment bila ada nomor peserta historis yang belum di-backfill, menambahkan ciphertext AES-GCM, keyed HMAC lookup, masked display, CHECK anti-plaintext, dan index lookup. Kolom legacy tetap ada nullable untuk kompatibilitas; tidak ada backfill/dekripsi otomatis dalam SQL.
+- Checkout baru mengenkripsi nomor peserta sebelum insert dan menyimpan `phone = NULL`. Admin PII workspace dan daftar pengingat hanya mengembalikan nomor setelah dekripsi melalui recipient-protection service; audit PII existing tetap dipertahankan.
+- Nomor Booker dan nomor kontak darurat tidak diubah dalam increment ini. Tidak ada WhatsApp scheduler/worker atau pengiriman otomatis yang diaktifkan.
+- CI exact-head masih menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.

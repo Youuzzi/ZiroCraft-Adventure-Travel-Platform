@@ -1313,7 +1313,10 @@ model BookingParticipant {
   booking_id String @db.Uuid
   full_name String @db.VarChar(180)
   identity_reference_ciphertext Bytes?
-  phone String? @db.VarChar(40)
+  phone String? @db.VarChar(40) // legacy plaintext column; new checkout writes NULL
+  phone_ciphertext String? @db.Text
+  phone_lookup_hash String? @db.VarChar(64)
+  phone_masked String? @db.VarChar(32)
   emergency_contact_name String? @db.VarChar(180)
   emergency_contact_phone String? @db.VarChar(40)
   special_notes String? @db.Text

@@ -19,6 +19,7 @@ import { CheckoutContextService } from './checkout-context.service.js';
 import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload, assertParticipantAddressRequirement } from './create-booking.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './payment-deadline.js';
+import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -100,6 +101,7 @@ export class CreateBookingService {
     private readonly paymentObligations: PaymentObligationService,
     private readonly capacity: CapacityAllocationService,
     private readonly pii: ParticipantPiiEncryptionService,
+    private readonly whatsappRecipients: WhatsAppRecipientProtectionService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -229,6 +231,7 @@ export class CreateBookingService {
         const participant = item.participant;
         if (item.slot === undefined) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOT_MISMATCH' });
         const nikCiphertext = Buffer.from(this.pii.encrypt(participant.nik, 'NIK'), 'utf8');
+        const protectedPhone = this.whatsappRecipients.protect(this.normalizePhone(participant.phone));
         const registeredAddress = participant.registeredAddress?.trim();
         const addressCiphertext = registeredAddress
           ? Buffer.from(this.pii.encrypt(registeredAddress, 'REGISTERED_ADDRESS'), 'utf8')
@@ -239,14 +242,14 @@ export class CreateBookingService {
         await tx.$executeRawUnsafe(
           'INSERT INTO booking_participants ('
             + 'id, participant_reference, booking_id, full_name, identity_reference_ciphertext, phone, '
-            + 'emergency_contact_name, emergency_contact_phone, checkout_participant_slot_id, date_of_birth, '
+            + 'phone_ciphertext, phone_lookup_hash, phone_masked, emergency_contact_name, emergency_contact_phone, checkout_participant_slot_id, date_of_birth, '
             + 'gender_code, registered_address_ciphertext, hiking_booking_code, emergency_contact_relationship, '
             + 'health_notes_ciphertext, intake_schema_version, status'
-            + ') VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10::date, $11, $12, $13, $14, $15, 2, \'ACTIVE\')',
+            + ') VALUES ($1::uuid, $2, $3::uuid, $4, $5, NULL, $6, $7, $8, $9, $10, $11::uuid, $12::date, $13, $14, $15, $16, $17, 2, \'ACTIVE\')',
           item.id, this.createReference('PAX'), bookingId, participant.fullName.trim(), nikCiphertext,
-          this.normalizePhone(participant.phone), participant.emergencyContact.name.trim(),
-          this.normalizePhone(participant.emergencyContact.phone), participant.checkoutParticipantSlotId,
-          participant.dateOfBirth, participant.gender, addressCiphertext,
+          protectedPhone.ciphertext, protectedPhone.lookupHash, protectedPhone.masked,
+          participant.emergencyContact.name.trim(), this.normalizePhone(participant.emergencyContact.phone),
+          participant.checkoutParticipantSlotId, participant.dateOfBirth, participant.gender, addressCiphertext,
           participant.hikingBookingCode?.trim() || null,
           participant.emergencyContact.relationship.trim(), healthCiphertext,
         );

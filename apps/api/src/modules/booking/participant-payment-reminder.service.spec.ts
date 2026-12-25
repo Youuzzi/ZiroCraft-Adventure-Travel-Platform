@@ -29,7 +29,7 @@ describe('ParticipantPaymentReminderService', () => {
     ];
     const query = vi.fn()
       .mockResolvedValueOnce(candidates)
-      .mockResolvedValueOnce([{ participantId: candidates[0]!.participantId, participantName: 'Peserta Satu', phone: '+628123456789' }]);
+      .mockResolvedValueOnce([{ participantId: candidates[0]!.participantId, participantName: 'Peserta Satu', phoneCiphertext: 'ciphertext' }]);
     const execute = vi.fn().mockResolvedValue(undefined);
     const tx = { $queryRawUnsafe: query, $executeRaw: execute };
     const prisma = { $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)) };
@@ -38,7 +38,7 @@ describe('ParticipantPaymentReminderService', () => {
       { participantId: candidates[1]!.participantId, amountMinor: 0n },
     ]) };
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
-    const service = new ParticipantPaymentReminderService(prisma as never, allocation as never, audit as never);
+    const service = new ParticipantPaymentReminderService(prisma as never, allocation as never, audit as never, { reveal: vi.fn().mockReturnValue('+628123456789') } as never);
 
     const result = await service.list('55555555-5555-4555-8555-555555555555', {
       requestId: 'request-1',

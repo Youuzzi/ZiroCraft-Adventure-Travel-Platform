@@ -3,6 +3,7 @@ import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/payment-allocation.service.js';
+import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 export type ParticipantReadFilters = {
   q?: string;
@@ -25,7 +26,7 @@ type ParticipantRow = {
   currency: string;
 };
 
-type ParticipantPiiRow = { participantId: string; participantName: string; phone: string | null };
+type ParticipantPiiRow = { participantId: string; participantName: string; phoneCiphertext: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATUSES = new Set(['ACTIVE', 'CANCELLED', 'FORFEITED']);
@@ -36,6 +37,7 @@ export class ParticipantReadService {
     private readonly prisma: PrismaService,
     private readonly allocation: PaymentAllocationService,
     private readonly audit: AuditService,
+    private readonly whatsappRecipients: WhatsAppRecipientProtectionService,
   ) {}
 
   async list(
@@ -99,7 +101,7 @@ export class ParticipantReadService {
 
       const piiRows = includePii && rows.length > 0
         ? await tx.$queryRawUnsafe<ParticipantPiiRow[]>(
-            'SELECT id::text AS "participantId", full_name AS "participantName", phone ' +
+            'SELECT id::text AS "participantId", full_name AS "participantName", phone_ciphertext AS "phoneCiphertext" ' +
               'FROM booking_participants WHERE id = ANY($1::uuid[])',
             rows.map(row => row.participantId),
           )
@@ -121,7 +123,7 @@ export class ParticipantReadService {
           departureStartsAt: row.departureStartsAt,
           assignmentStatus: row.assignmentStatus,
           participantName: pii?.participantName ?? null,
-          phone: pii?.phone ?? null,
+          phone: pii?.phoneCiphertext ? this.whatsappRecipients.reveal(pii.phoneCiphertext) : null,
           remainingAmount: remaining === null ? null : minorUnitsToMoney(remaining),
           paymentStatus: remaining === null ? 'NOT_COLLECTIBLE' : remaining > 0n ? 'BALANCE_DUE' : 'PAID',
           currency: row.currency,
