@@ -74,7 +74,7 @@ export class ParticipantReadService {
             'participant.participant_reference AS "participantReference", participant.status AS "participantStatus",',
             'booking.booking_reference AS "bookingReference",',
             "COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS \"tripTitle\",",
-            'departure.departure_reference AS "departureReference",'
+            'departure.departure_reference AS "departureReference",',
             'departure.starts_at AS "departureStartsAt", current_assignment.assignment_status AS "assignmentStatus",',
             'obligation.currency AS currency',
             joins,
