@@ -2231,3 +2231,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Checkout baru mengenkripsi nomor peserta sebelum insert dan menyimpan `phone = NULL`. Admin PII workspace dan daftar pengingat hanya mengembalikan nomor setelah dekripsi melalui recipient-protection service; audit PII existing tetap dipertahankan.
 - Nomor Booker dan nomor kontak darurat tidak diubah dalam increment ini. Tidak ada WhatsApp scheduler/worker atau pengiriman otomatis yang diaktifkan.
 - CI exact-head masih menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.338 — Pemulihan invariant alamat peserta setelah enkripsi nomor telepon (2026-12-26)
+
+- Audit CI #5019 (run ID `51856542517`, head `9e801caa675207ed81b1c7ee5cb96327b89199ca`) menemukan migrasi 9.337 mengganti `booking_participants_v1_required_fields_ck` tetapi tidak mempertahankan cabang wajib-alamat untuk intake versi 1 dan cabang opsional untuk versi 2. PostgreSQL schema catalog assertion gagal sebelum test berikutnya berjalan; migrasi PostgreSQL sendiri berhasil.
+- Menambahkan migration forward-only `20261226150000_restore_participant_address_check` untuk memulihkan constraint lengkap: V1 tetap wajib memiliki alamat terenkripsi; V2 boleh kosong atau memiliki ciphertext valid, sementara kewajiban per-Trip tetap diperiksa oleh deferred guard berdasarkan snapshot Booking immutable.
+- Menambahkan PostgreSQL behavior test: V1 tanpa alamat harus ditolak dan V2 tanpa alamat tetap diterima. CI menjalankan test setelah encrypted participant phone storage test.
+- CI #5019 bukan hasil validasi perubahan 9.337 yang berhasil; langkah sesudah schema catalog assertion berstatus SKIPPED. Exact-head CI untuk perbaikan ini menunggu.
+- Tidak ada perubahan pada aturan bisnis NUN, tidak ada backfill plaintext otomatis, dan tidak ada worker/pengiriman WhatsApp yang diaktifkan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
