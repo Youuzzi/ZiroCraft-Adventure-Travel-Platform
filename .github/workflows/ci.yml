@@ -85,6 +85,8 @@ jobs:
 
       - name: Assert encrypted WhatsApp recipient storage boundaries
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/whatsapp_recipient_storage_behavior.sql
+      - name: Assert encrypted participant phone source storage boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_phone_storage_behavior.sql
 
       - name: Run M3A read-only legacy allocation preflight
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_payment_allocation_preflight.sql
