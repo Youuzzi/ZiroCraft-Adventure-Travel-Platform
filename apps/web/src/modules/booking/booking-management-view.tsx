@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
+import { BookingCancellationReviewPanel } from './booking-cancellation-review-panel';
 
 type DepartureCohort = { departureId: string; departureReference: string; startsAt: string; activeParticipantCount: number };
 
@@ -85,6 +86,7 @@ export function BookingManagementView() {
   const session = useAuthSession();
   const canRead = session.permissions.includes('booking.read');
   const canManageReschedule = session.permissions.includes('booking.reschedule.manage');
+  const canReviewCancellation = (session.isOwner && session.mfaEnabled) || session.permissions.includes('booking.cancellation.review');
   const [items, setItems] = useState<Booking[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -93,6 +95,7 @@ export function BookingManagementView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
+  const [cancellationBooking, setCancellationBooking] = useState<Booking | null>(null);
   const [rescheduleEligibility, setRescheduleEligibility] = useState<RescheduleEligibility | null>(null);
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
@@ -107,6 +110,7 @@ export function BookingManagementView() {
   const [approvalReason, setApprovalReason] = useState('');
 
   async function openReschedule(item: Booking) {
+    setCancellationBooking(null);
     setRescheduleBooking(item);
     setRescheduleEligibility(null);
     setRescheduleResult(null);
@@ -131,6 +135,11 @@ export function BookingManagementView() {
     } finally {
       setRescheduleLoading(false);
     }
+  }
+
+  function openCancellation(item: Booking) {
+    setRescheduleBooking(null);
+    setCancellationBooking(item);
   }
 
   function toggleParticipant(reference: string) {
@@ -247,6 +256,15 @@ export function BookingManagementView() {
 
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
 
+      {cancellationBooking && canReviewCancellation ? (
+        <BookingCancellationReviewPanel
+          bookingId={cancellationBooking.id}
+          bookingReference={cancellationBooking.bookingReference}
+          tripTitle={cancellationBooking.tripTitle}
+          onClose={() => setCancellationBooking(null)}
+        />
+      ) : null}
+
       {rescheduleBooking ? (
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <header className="flex flex-wrap items-start justify-between gap-3">
@@ -341,12 +359,12 @@ export function BookingManagementView() {
                 <th className="px-4 py-3 text-right font-semibold">Total</th>
                 <th className="px-4 py-3 text-right font-semibold">Terbayar</th>
                 <th className="px-4 py-3 text-right font-semibold">Sisa</th>
-                {canManageReschedule ? <th className="px-4 py-3 font-semibold">Aksi</th> : null}
+                {canManageReschedule || canReviewCancellation ? <th className="px-4 py-3 font-semibold">Aksi</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? <tr><td colSpan={canManageReschedule ? 9 : 8} className="px-4 py-10 text-center text-slate-500">Memuat Booking…</td></tr> : null}
-              {!loading && items.length === 0 ? <tr><td colSpan={canManageReschedule ? 9 : 8} className="px-4 py-10 text-center text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada Booking terkonfirmasi.'}</td></tr> : null}
+              {loading ? <tr><td colSpan={canManageReschedule || canReviewCancellation ? 9 : 8} className="px-4 py-10 text-center text-slate-500">Memuat Booking…</td></tr> : null}
+              {!loading && items.length === 0 ? <tr><td colSpan={canManageReschedule || canReviewCancellation ? 9 : 8} className="px-4 py-10 text-center text-slate-500">{error ? 'Data belum dapat ditampilkan.' : 'Belum ada Booking terkonfirmasi.'}</td></tr> : null}
               {!loading ? items.map(item => (
                 <tr key={item.id} className="align-top">
                   <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-500">Konfirmasi {date(item.confirmedAt)}</div></td>
@@ -357,7 +375,7 @@ export function BookingManagementView() {
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.bookingTotal)}</td>
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.paidAmount)}</td>
                   <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.remainingAmount)}</td>
-                  {canManageReschedule ? <td className="px-4 py-4"><button type="button" onClick={() => void openReschedule(item)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Reschedule</button></td> : null}
+                  {canManageReschedule || canReviewCancellation ? <td className="px-4 py-4"><div className="flex flex-wrap gap-2">{canManageReschedule ? <button type="button" onClick={() => void openReschedule(item)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Reschedule</button> : null}{canReviewCancellation ? <button type="button" onClick={() => openCancellation(item)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Pembatalan</button> : null}</div></td> : null}
                 </tr>
               )) : null}
             </tbody>

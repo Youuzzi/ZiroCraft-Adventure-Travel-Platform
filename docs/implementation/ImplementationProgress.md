@@ -1902,3 +1902,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 
 - **Validation update:** CI #4864 completed SUCCESS on exact implementation SHA `5202f527530d6bac6e5de786cad241007e22ae1d`. Every workflow step passed: Prisma validation/migrations, all PostgreSQL behavior checks including canonical Refund payout lifecycle, Rush lint, API/database and web builds, Owner CMS browser E2E, trusted finance importer and backup/restore exercises, typecheck, and all Rush tests. PR #177 remains OPEN/DRAFT; `main` untouched.
+
+
+### 9.170 — Admin Booking cancellation request review UI
+
+- Added per-Booking cancellation request panel to `/dashboard/bookings`. It lists request scope/participant, request-received time, reason, status, and prior decision reason using the existing booking-scoped GET API.
+- Admin with `booking.cancellation.review` can reject only `SUBMITTED`/`UNDER_REVIEW` requests with a required 8–240 character reason, fresh MFA step-up 300 seconds, CSRF, and Idempotency-Key. Backend remains the source of truth; rejection changes only the cancellation request and does not mutate Booking, participants, Departure capacity, PaymentObligation, or Refund.
+- No APPROVE action or new cancellation-request creation UI is exposed. Approval remains fail-closed because no approved Owner/NUN decision yet defines cancellation scope and the Booking/participant/capacity/payment/refund lifecycle effects. No policy is inferred by the frontend.
+- Updated D7 only; API contracts and backend are unchanged. CI #4865 succeeded on the documentation-recording HEAD `bd786e3ae3e201a021959667a24eed455cb352de`. Validation for this new UI slice is pending.
