@@ -14,8 +14,6 @@ const candidate = {
   payment_obligation_id: '00000000-0000-4000-8000-000000000005',
   balance_due_at: new Date('2026-12-20T00:00:00.000Z'),
 };
-const allocationId = '00000000-0000-4000-8000-000000000006';
-const membershipId = '00000000-0000-4000-8000-000000000007';
 
 function fixture(options?: {
   dueAttempts?: Array<{ id: string }>;
