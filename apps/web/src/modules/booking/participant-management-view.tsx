@@ -9,6 +9,7 @@ type Participant = {
   participantReference: string;
   participantStatus: string;
   bookingReference: string;
+  tripTitle: string;
   departureReference: string | null;
   departureStartsAt: string | null;
   assignmentStatus: string | null;
@@ -155,7 +156,7 @@ export function ParticipantManagementView() {
                     <p className="mt-1 text-xs text-slate-500">{item.participantReference}</p>
                     {item.phone ? <p className="mt-1 text-xs text-slate-600">{item.phone}</p> : null}
                   </td>
-                  <td className="px-4 py-4 font-medium text-slate-900">{item.bookingReference}</td>
+                  <td className="px-4 py-4"><p className="font-medium text-slate-900">{item.bookingReference}</p><p className="mt-1 text-xs text-slate-600">{item.tripTitle}</p></td>
                   <td className="px-4 py-4 text-slate-700">{item.departureReference ?? '—'}<p className="mt-1 text-xs text-slate-500">{date(item.departureStartsAt)}</p></td>
                   <td className="px-4 py-4 text-slate-700">{item.participantStatus}</td>
                   <td className="px-4 py-4">
