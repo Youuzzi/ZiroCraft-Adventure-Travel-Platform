@@ -14,13 +14,53 @@ MEDIA_ROOT="$RUNNER_TEMP/nun-restore-media-${RUN_ID}"
 LATEST_MIGRATION="$(find packages/database/prisma/migrations -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | tail -n 1)"
 
 cleanup() {
+  local original_status=$?
+  local cleanup_failed=0
+  local databases
+  trap - EXIT
   set +e
-  for db in $(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT datname FROM pg_database WHERE datname LIKE '${DB_NAME}%'" 2>/dev/null); do
-    psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()" >/dev/null 2>&1
-    dropdb --if-exists --maintenance-db="$ADMIN_URL" "$db" >/dev/null 2>&1
-  done
-  psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "REVOKE pg_signal_backend FROM \"$ROLE\"; DROP ROLE IF EXISTS \"$ROLE\"" >/dev/null 2>&1
+
+  databases="$(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT datname FROM pg_database WHERE left(datname, length('$DB_NAME')) = '$DB_NAME' ORDER BY datname")"
+  if [[ $? -ne 0 ]]; then
+    echo "Backup/restore cleanup could not enumerate temporary databases." >&2
+    cleanup_failed=1
+  else
+    while IFS= read -r db; do
+      [[ -z "$db" ]] && continue
+      psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()" >/dev/null
+      if [[ $? -ne 0 ]]; then
+        echo "Backup/restore cleanup could not terminate connections for database: $db" >&2
+        cleanup_failed=1
+        continue
+      fi
+      if ! dropdb --force --if-exists --maintenance-db="$ADMIN_URL" "$db"; then
+        echo "Backup/restore cleanup could not drop temporary database: $db" >&2
+        cleanup_failed=1
+      fi
+    done <<< "$databases"
+
+    local remaining
+    remaining="$(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM pg_database WHERE left(datname, length('$DB_NAME')) = '$DB_NAME'")"
+    if [[ $? -ne 0 || "$remaining" != "0" ]]; then
+      echo "Backup/restore cleanup left temporary databases behind: ${remaining:-unknown}" >&2
+      cleanup_failed=1
+    fi
+  fi
+
+  if [[ "$cleanup_failed" -eq 0 ]]; then
+    if ! psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "REVOKE pg_signal_backend FROM \"$ROLE\"; DROP ROLE IF EXISTS \"$ROLE\""; then
+      echo "Backup/restore cleanup could not remove the temporary database owner role." >&2
+      cleanup_failed=1
+    fi
+  else
+    echo "Skipping temporary role removal because owned databases may remain." >&2
+  fi
+
   rm -rf "$BACKUP_ROOT" "$MEDIA_ROOT"
+  if [[ "$original_status" -eq 0 && "$cleanup_failed" -ne 0 ]]; then
+    exit 1
+  fi
+  exit "$original_status"
 }
 trap cleanup EXIT
 
