@@ -33,7 +33,7 @@ export class RefundDecisionService {
     if (!UUID.test(refundId)) throw new BadRequestException({ code: 'REFUND_ID_INVALID' });
     const key = idempotencyKey?.trim() ?? '';
     const reason = input.decisionReason.trim();
-    if (key.length < 16 || key.length > 128 || !/^[\\x21-\\x7E]+$/.test(key)) {
+    if (key.length < 16 || key.length > 128 || !/^[\x21-\x7E]+$/.test(key)) {
       throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     }
     if (!['APPROVED', 'REJECTED'].includes(input.decision) || reason.length < 8 || reason.length > 240) {
