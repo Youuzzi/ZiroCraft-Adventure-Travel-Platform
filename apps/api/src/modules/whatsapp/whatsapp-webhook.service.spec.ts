@@ -15,15 +15,20 @@ describe('WhatsAppWebhookService', () => {
     const prisma = { $executeRawUnsafe: execute, $queryRawUnsafe: vi.fn().mockResolvedValue([]) };
     const service = new WhatsAppWebhookService(prisma as unknown as PrismaService);
     const result = await service.applyDeliveryStatuses({
-      entry: [{ changes: [{ value: {
-        metadata: { phone_number_id: '123456789012345' },
-        statuses: [
-          { id: 'wamid.delivered-001', status: 'delivered' },
-          { id: 'wamid.read-0001', status: 'read' },
-          { id: 'wamid.sent-00001', status: 'sent' },
-          { id: 'wamid.foreign-01', status: 'delivered' },
-        ],
-      } }] }],
+      entry: [{ changes: [
+        { value: {
+          metadata: { phone_number_id: '123456789012345' },
+          statuses: [
+            { id: 'wamid.delivered-001', status: 'delivered' },
+            { id: 'wamid.read-0001', status: 'read' },
+            { id: 'wamid.sent-00001', status: 'sent' },
+          ],
+        } },
+        { value: {
+          metadata: { phone_number_id: '999999999999999' },
+          statuses: [{ id: 'wamid.foreign-01', status: 'delivered' }],
+        } },
+      ] }],
     });
     expect(result).toEqual({ received: 4, updated: 2, ignored: 2 });
     expect(execute).toHaveBeenCalledTimes(2);
