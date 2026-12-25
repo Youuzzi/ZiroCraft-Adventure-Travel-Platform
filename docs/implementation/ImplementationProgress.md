@@ -2185,3 +2185,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Proteksi ini belum dihubungkan ke `NotificationDelivery` atau worker. Sebelum delivery persistence diaktifkan, schema/migrasi berikutnya harus menyimpan ciphertext + keyed lookup hash + masked display saja; jangan menulis `recipient`/`recipient_normalized` plaintext ke delivery atau Outbox payload.
 - CI #4994 (run ID `51849332787`) pada head `ee144d13e62d36ea10851eec3fe65557125d2297` selesai SUCCESS; validasi Prisma, migrasi PostgreSQL, lint, API/database build, web build, typecheck, dan seluruh test Rush lulus. CI untuk increment 9.333 menunggu workflow baru.
 - PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.334 — Sakelar otomatisasi WhatsApp terpisah dari koneksi Meta (2026-12-26)
+
+- Menambahkan endpoint Owner-only `GET /api/v1/admin/whatsapp/settings` dan `PUT /api/v1/admin/whatsapp/settings/automation`.
+- Nilai `whatsapp.automation.enabled` disimpan pada `app_settings`; bila belum ada, otomatisasi dibaca OFF. Status konfigurasi Cloud API dibaca terpisah dari environment secret dan tidak pernah mengembalikan token/secret.
+- Toggle ON/OFF tidak mengubah credential, phone number ID, webhook configuration, atau koneksi Meta. ON ditolak bila konfigurasi Cloud API dasar belum tersedia. Route membutuhkan session Owner dengan MFA; perubahan juga dilindungi CSRF dan dicatat sebagai AuditEvent.
+- UI contract didokumentasikan: OFF menghentikan pekerjaan otomatis baru tanpa memutus koneksi; saat ON kembali hanya kejadian baru yang boleh dijadwalkan, tidak ada replay massal pengingat lama.
+- Implementasi UI CMS dan enforcement pada scheduler/Outbox worker belum selesai; sakelar API ini belum dengan sendirinya menghentikan worker sampai gating worker ditambahkan.
+- CI #4998 (run ID `51849933398`) pada head `01f13c02bfae6bca9eeb525014a0e66879386984` selesai SUCCESS. Increment 9.334 memerlukan CI baru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
