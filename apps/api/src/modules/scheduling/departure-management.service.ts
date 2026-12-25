@@ -134,7 +134,7 @@ export class DepartureManagementService {
       if (!product) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
       const expectedCapacityUnit = product.participationType === 'OPEN_TRIP'
         ? 'PARTICIPANT'
-        : product.participationType === 'PRIVATE_TRIP' ? 'GROUP' : null;
+        : product.participationType === 'PRIVATE_TRIP' ? 'PARTICIPANT' : null;
       if (!expectedCapacityUnit || input.capacityUnit !== expectedCapacityUnit) {
         throw new UnprocessableEntityException({ code: 'DEPARTURE_CAPACITY_UNIT_INVALID' });
       }
@@ -420,7 +420,7 @@ export class DepartureManagementService {
         const product = products[0];
         const expectedCapacityUnit = product?.participationType === 'OPEN_TRIP'
           ? 'PARTICIPANT'
-          : product?.participationType === 'PRIVATE_TRIP' ? 'GROUP' : null;
+          : product?.participationType === 'PRIVATE_TRIP' ? 'PARTICIPANT' : null;
         if (!product || product.status !== 'PUBLISHED' || product.publicationState !== 'PUBLISHED') {
           throw new UnprocessableEntityException({ code: 'TRAVEL_PRODUCT_NOT_PUBLISHED' });
         }
