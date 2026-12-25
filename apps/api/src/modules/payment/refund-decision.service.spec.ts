@@ -51,7 +51,10 @@ describe('RefundDecisionService', () => {
     expect(result).toMatchObject({
       refundId, status: 'APPROVED', approvedAmount: '500000.00', requestedAmount: '500000.00',
     });
-    expect(h.writes.some(write => write.sql.includes('approved_amount = CASE'))).toBe(true);
+    expect(h.tx.$queryRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining('approved_amount = CASE WHEN $2 = \'APPROVED\' THEN requested_amount'),
+      refundId, 'APPROVED', actorId, 'Policy verified against the immutable snapshot.',
+    );
     expect(h.audit.record).toHaveBeenCalledOnce();
     expect(h.outbox.enqueue).toHaveBeenCalledOnce();
   });
