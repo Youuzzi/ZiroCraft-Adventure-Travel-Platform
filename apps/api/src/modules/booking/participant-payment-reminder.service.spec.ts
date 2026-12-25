@@ -9,8 +9,6 @@ describe('ParticipantPaymentReminderService', () => {
         bookingId: '22222222-2222-4222-8222-222222222222',
         departureId: '33333333-3333-4333-8333-333333333333',
         participantReference: 'PAX-ONE',
-        participantName: 'Peserta Satu',
-        phone: '+628123456789',
         bookingReference: 'NUN-ONE',
         departureReference: 'DEP-ONE',
         departureStartsAt: new Date('2027-01-10T01:00:00.000Z'),
@@ -22,8 +20,6 @@ describe('ParticipantPaymentReminderService', () => {
         bookingId: '22222222-2222-4222-8222-222222222222',
         departureId: '33333333-3333-4333-8333-333333333333',
         participantReference: 'PAX-TWO',
-        participantName: 'Peserta Dua',
-        phone: '+628123456780',
         bookingReference: 'NUN-ONE',
         departureReference: 'DEP-ONE',
         departureStartsAt: new Date('2027-01-10T01:00:00.000Z'),
@@ -31,10 +27,12 @@ describe('ParticipantPaymentReminderService', () => {
         currency: 'IDR',
       },
     ];
-    const query = vi.fn().mockResolvedValue(candidates);
+    const query = vi.fn()
+      .mockResolvedValueOnce(candidates)
+      .mockResolvedValueOnce([{ participantId: candidates[0]!.participantId, participantName: 'Peserta Satu', phone: '+628123456789' }]);
     const execute = vi.fn().mockResolvedValue(undefined);
     const tx = { $queryRawUnsafe: query, $executeRaw: execute };
-    const prisma = { $transaction: vi.fn(async callback => callback(tx)) };
+    const prisma = { $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)) };
     const allocation = { getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
       { participantId: candidates[0]!.participantId, amountMinor: 250000n },
       { participantId: candidates[1]!.participantId, amountMinor: 0n },
@@ -60,6 +58,8 @@ describe('ParticipantPaymentReminderService', () => {
     expect(query.mock.calls[0]?.[0]).toContain('Asia/Jakarta');
     expect(query.mock.calls[0]?.[0]).toContain(' - 5');
     expect(query.mock.calls[0]?.[0]).toContain(' - 1');
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[1]?.[0]).toContain('booking_participants');
     expect(allocation.getRemainingActiveParticipantShares).toHaveBeenCalledTimes(1);
     expect(audit.record).toHaveBeenCalledTimes(1);
     expect(audit.record.mock.calls[0]?.[1]).toMatchObject({
