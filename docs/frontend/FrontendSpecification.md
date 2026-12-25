@@ -726,8 +726,8 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 
 
 ## Keputusan Owner — Opsi pembayaran checkout berdasarkan cutoff H-3 (2026-12-24)
-- Pilihan pembayaran mengambil kelayakan dari indikator server pada Departure yang dipilih. Sebelum H-3, tampilkan DP 50% dan FULL 100%; pada H-3 atau lebih dekat, tampilkan hanya FULL 100% beserta keterangan bahwa pelunasan penuh diperlukan karena keberangkatan sudah dekat.
-- Jangan menjadikan jam perangkat sebagai otoritas. Jika kelayakan berubah sebelum submit, backend menolak DP dan frontend memuat ulang Departure/checkout state lalu meminta Booker meninjau opsi yang masih tersedia.
+- Pilihan pembayaran mengikuti kalender Asia/Jakarta dan validasi server pada Departure yang dipilih. Jika masih lebih dari H-7, tampilkan DP 50% dan FULL 100%. Pada H-7 sampai H-3 (inklusif), tampilkan hanya FULL 100% dan jelaskan bahwa Booking baru wajib lunas karena keberangkatan sudah dekat. H-3 pukul 23.59 WIB adalah batas terakhir pembayaran normal untuk peserta DP yang sudah CONFIRMED; mulai H-2 pukul 00.00 WIB, sembunyikan pilihan pembayaran dan tutup Booking normal. Timestamp penerimaan provider terautentikasi menjadi dasar klasifikasi pembayaran tepat waktu, bukan waktu callback diterima.
+- Jangan menjadikan jam perangkat sebagai otoritas. Jika kelayakan berubah sebelum submit, backend menolak DP atau Booking yang melewati cutoff dan frontend memuat ulang Departure/checkout state lalu meminta Booker meninjau opsi yang masih tersedia.
 - Refund policy tetap ditampilkan/dihitung terhadap tanggal keberangkatan, bukan tanggal booking.
 
 ## Reschedule peserta dan pembayaran per peserta — Admin/Booker UI
