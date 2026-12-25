@@ -2007,3 +2007,11 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Confirmed CrewProfile/CrewRoster backend modules exist, but current `/dashboard/team` renders CMS TeamMemberProfile management; operational CrewProfile/Roster UI is not wired.
 - Confirmed the PR description and portions of D7 still describe route families and remaining work from earlier implementation stages; update after route/module inventory is finalized. Finance overview/report/export and broader operational workspaces also remain incomplete relative to the current D7/API contracts.
 - Decisions required before implementation: (1) define the authorized Admin PII access/participant communication workflow and whether WhatsApp delivery remains manual for V1; no provider has been selected; (2) define the minimum Permit tracking record/scope (participant, Booking, or Departure) while preserving the approved rule that missing permit data never blocks Departure. Do not create a new Permit domain model or external WhatsApp integration until these decisions are confirmed.
+
+
+### 9.182 — Production packaging and Hostinger/VPS deployment readiness (2026-12-25)
+
+- Confirmed root `docker-compose.yml` is local-development-only and provisions PostgreSQL alone; it does not build or run the API, Next.js web app, or production worker process.
+- No API or web Dockerfile, production Compose definition, production start/release script, or deployment-specific runbook is present in the repository at this audit point. Existing `apps/api/README` is absent; web README only states that deployment must use API data mode.
+- The project is therefore not yet a one-ZIP-and-start production package for Hostinger VPS. Source can be transferred as one ZIP, but production dependencies/build, PostgreSQL provisioning, persistent media/backup volumes, secrets, migration ordering, API/web process supervision, health checks, reverse proxy/TLS, and rollback still need explicit production artifacts and rehearsal.
+- Keep the user's preferred workflow: one source ZIP uploaded/extracted on VPS; do not require GitHub-connected production deployment. GitHub remains development/CI source only. No Hostinger plan or provider is assumed by this tracker entry.
