@@ -2260,3 +2260,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Batas increment: scheduler H-7/H-3, pemetaan event forfeiture H-2, jalur enqueue transaksi untuk pesan otomatis/manual, webhook status provider, serta test worker khusus masih belum selesai. Worker ini tidak mengaktifkan pengiriman karena tidak ada scheduler/enqueue aktif dan otomatisasi tetap OFF secara default. Nama template Meta belum dianggap tersedia/approved.
 - CI #5024 hanya memvalidasi exact head sebelum increment ini; perubahan worker baru memerlukan CI berikutnya dan belum boleh dianggap lulus sampai hasilnya selesai.
 - PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.341 — Perbaikan kontrak optional template dan test worker WhatsApp (2026-12-26)
+
+- CI #5026 (run ID `51862253220`, head sebelum koreksi worker) berhasil melewati Prisma validation/generate, seluruh migration PostgreSQL 18.7, schema catalog, seluruh behavior SQL, dan lint. Build API gagal dengan dua TypeScript error pada `whatsapp-delivery.worker.ts`: `exactOptionalPropertyTypes` melarang properti `bodyParameters: undefined` ketika tipe mendefinisikan properti optional sebagai array jika hadir.
+- Memperbaiki pembentukan envelope dan pemanggilan Cloud API dengan conditional spread: properti `bodyParameters` hanya disertakan bila payload benar-benar memilikinya. Tidak melonggarkan strict TypeScript atau mengubah kontrak provider.
+- Menambahkan unit test worker untuk pembatalan pesan otomatis ketika toggle OFF, isolasi pesan manual dari toggle, pengungkapan nomor hanya melalui lease, serta pengiriman template tanpa body parameters opsional.
+- Log PostgreSQL pada job yang sama juga memuat error guard rekonsiliasi “exceeds net canonical source amount” dari behavior test concurrency; step SQL terkait tetap SUCCESS karena error tersebut merupakan assertion negatif yang diharapkan, bukan penyebab CI gagal.
+- Exact-head CI setelah perbaikan dan penambahan test wajib dijalankan; belum ada klaim build/typecheck/test lulus.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
