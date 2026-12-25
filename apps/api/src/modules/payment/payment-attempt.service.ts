@@ -89,7 +89,10 @@ export class PaymentAttemptService {
     const requestHash = hash(JSON.stringify({ bookingReference, paymentStage, participantReference: participantReference ?? null }));
     const prepared = await this.prisma.$transaction(async tx => {
       const scopeKey = IDEMPOTENCY_SCOPE + ':' + idempotencyKey;
-      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scopeKey);
+      await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+        'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
+        scopeKey,
+      );
 
       const prior = await tx.$queryRawUnsafe<IdempotencyRow[]>(
         'SELECT request_hash, response_reference::text AS response_reference, response_snapshot ' +
@@ -452,7 +455,10 @@ export class PaymentAttemptService {
 
     const preparation = await this.prisma.$transaction(async tx => {
       const scopeKey = scope + ':' + idempotencyKey;
-      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', scopeKey);
+      await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+        'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
+        scopeKey,
+      );
       const prior = await tx.$queryRawUnsafe<IdempotencyRow[]>(
         'SELECT request_hash, response_reference::text AS response_reference, response_snapshot ' +
           'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
@@ -1005,8 +1011,8 @@ export class PaymentAttemptService {
         context.payment_obligation_id,
       );
       const obligation = obligations[0];
-      await tx.$queryRawUnsafe(
-        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      await tx.$queryRawUnsafe<Array<{ locked: number }>>(
+        'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
         'midtrans.provider-transaction:' + status.transaction_id,
       );
       const attempts = await tx.$queryRawUnsafe<Array<{
