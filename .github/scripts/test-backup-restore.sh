@@ -20,7 +20,7 @@ cleanup() {
   trap - EXIT
   set +e
 
-  databases="$(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT datname FROM pg_database WHERE left(datname, length('$DB_NAME')) = '$DB_NAME' ORDER BY datname")"
+  databases="$(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT datname FROM pg_database WHERE datdba = (SELECT oid FROM pg_roles WHERE rolname = '$ROLE') ORDER BY datname")"
   if [[ $? -ne 0 ]]; then
     echo "Backup/restore cleanup could not enumerate temporary databases." >&2
     cleanup_failed=1
@@ -40,7 +40,7 @@ cleanup() {
     done <<< "$databases"
 
     local remaining
-    remaining="$(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM pg_database WHERE left(datname, length('$DB_NAME')) = '$DB_NAME'")"
+    remaining="$(psql "$ADMIN_URL" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM pg_database WHERE datdba = (SELECT oid FROM pg_roles WHERE rolname = '$ROLE')")"
     if [[ $? -ne 0 || "$remaining" != "0" ]]; then
       echo "Backup/restore cleanup left temporary databases behind: ${remaining:-unknown}" >&2
       cleanup_failed=1
