@@ -54,7 +54,7 @@ export class ParticipantPaymentReminderService {
       for (const candidate of candidates) {
         if (!remainingByBooking.has(candidate.bookingId)) {
           const shares = await this.allocation.getRemainingActiveParticipantShares(tx, candidate.bookingId);
-          remainingByBooking.set(candidate.bookingId, new Map(shares.map(share => [share.participantId, share.amountMinor])));
+          remainingByBooking.set(candidate.bookingId, new Map<string, bigint>(shares.map(share => [share.participantId, share.amountMinor] as const)));
         }
       }
 
@@ -68,7 +68,7 @@ export class ParticipantPaymentReminderService {
             payableCandidates.map(candidate => candidate.participantId),
           )
         : [];
-      const piiByParticipant = new Map(piiRows.map(row => [row.participantId, row]));
+      const piiByParticipant = new Map<string, { participantId: string; participantName: string; phone: string | null }>(piiRows.map(row => [row.participantId, row] as const));
 
       const data = payableCandidates.flatMap(candidate => {
         const remaining = remainingByBooking.get(candidate.bookingId)?.get(candidate.participantId) ?? 0n;
