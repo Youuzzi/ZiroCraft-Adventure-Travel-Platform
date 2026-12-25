@@ -31,7 +31,7 @@ export class ParticipantPaymentReminderService {
           'departure.id::text AS "departureId", participant.participant_reference AS "participantReference", ' +
           'booking.booking_reference AS "bookingReference", departure.departure_reference AS "departureReference", ' +
           'departure.starts_at AS "departureStartsAt", ' +
-          '(((assignment.balance_due_at AT TIME ZONE \'Asia/Jakarta\')::date - 1)::timestamp + time \'23:59\') ' +
+          '(((assignment.balance_due_at AT TIME ZONE \'Asia/Jakarta\')::date - 1)::timestamp + interval \'23 hours 59 minutes\') ' +
             'AT TIME ZONE \'Asia/Jakarta\' AS "balanceDueAt", obligation.currency AS currency ' +
         'FROM booking_participant_departure_assignments assignment ' +
         'INNER JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
