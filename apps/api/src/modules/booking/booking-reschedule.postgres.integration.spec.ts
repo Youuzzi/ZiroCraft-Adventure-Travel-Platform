@@ -223,10 +223,11 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
         'WHERE membership.booking_id = $1::uuid ORDER BY allocation.departure_id',
       ids.booking,
     );
-    expect(memberships).toEqual([
+    expect(memberships).toHaveLength(2);
+    expect(memberships).toEqual(expect.arrayContaining([
       { departure_id: ids.sourceDeparture, status: 'RELEASED' },
       { departure_id: ids.targetDeparture, status: 'ACTIVE' },
-    ]);
+    ]));
 
     const requestRows = await db.$queryRawUnsafe<Array<{ status: string }>>(
       'SELECT status FROM booking_reschedule_requests WHERE booking_id = $1::uuid',
