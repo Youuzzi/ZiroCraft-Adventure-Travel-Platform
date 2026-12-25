@@ -1921,3 +1921,6 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - `PaymentAttemptService.applyProviderStatus` sekarang mengambil transaction-scoped advisory lock `midtrans.notification:{eventReference}` dengan scalar integer result sebelum membaca idempotency row. Lock hanya menserialisasi event yang sama dan tidak mengubah aturan validasi/provider status.
 - Added unit assertion for lock-before-lookup and PostgreSQL integration coverage for concurrent duplicate event delivery (one CREATED, one DUPLICATE), same-key payload conflict, and exactly one stored idempotency row.
 - Updated D10 webhook acceptance criterion. Exact-head CI pending.
+
+
+- **Validation update:** CI #4868 completed SUCCESS on exact webhook-idempotency implementation SHA `3aa58bf18c2e54f4168b1cb42367dbd7e4e86de4`. Every workflow step passed, including the new PaymentAttempt unit and PostgreSQL concurrency/idempotency coverage. The expected negative-case Finance importer/constraint errors in logs were handled by their tests; the workflow had zero failed steps.
