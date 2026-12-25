@@ -13,6 +13,7 @@ import { createOriginPolicyMiddleware, parseCorsOrigins } from './security/origi
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    rawBody: true,
   });
 
   app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
