@@ -9,6 +9,7 @@ const ids = {
   actor: randomUUID(),
   booker: randomUUID(),
   product: randomUUID(),
+  productRevision: randomUUID(),
   package: randomUUID(),
   meetingPoint: randomUUID(),
   sourceDeparture: randomUUID(),
@@ -59,8 +60,17 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO travel_products (id, slug, participation_type, status, availability_status) " +
-          "VALUES ($1::uuid, $2, 'OPEN_TRIP', 'PUBLISHED', 'ON')",
+          "VALUES ($1::uuid, $2, 'OPEN_TRIP', 'DRAFT', 'ON')",
         ids.product, 'reschedule-fixture-' + ids.product,
+      );
+      await tx.$executeRawUnsafe(
+        "INSERT INTO travel_product_revisions (id, travel_product_id, revision_number, content_snapshot, publication_state, published_at) " +
+          "VALUES ($1::uuid, $2::uuid, 1, $3::jsonb, 'PUBLISHED', NOW())",
+        ids.productRevision, ids.product, JSON.stringify({ version: 1, title: 'Reschedule integration fixture' }),
+      );
+      await tx.$executeRawUnsafe(
+        "UPDATE travel_products SET status = 'PUBLISHED', published_revision_id = $2::uuid WHERE id = $1::uuid",
+        ids.product, ids.productRevision,
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) " +
@@ -145,6 +155,7 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       await tx.$executeRawUnsafe('DELETE FROM bookings WHERE id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM departure_meeting_points WHERE departure_id = ANY($1::uuid[])', [ids.sourceDeparture, ids.targetDeparture]);
       await tx.$executeRawUnsafe('DELETE FROM departures WHERE id = ANY($1::uuid[])', [ids.sourceDeparture, ids.targetDeparture]);
+      await tx.$executeRawUnsafe('DELETE FROM travel_product_revisions WHERE travel_product_id = $1::uuid', ids.product);
       await tx.$executeRawUnsafe('DELETE FROM travel_products WHERE id = $1::uuid', ids.product);
       await tx.$executeRawUnsafe('DELETE FROM bookers WHERE id = $1::uuid', ids.booker);
       await tx.$executeRawUnsafe('DELETE FROM users WHERE id = $1::uuid', ids.actor);
