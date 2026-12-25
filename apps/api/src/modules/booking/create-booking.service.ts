@@ -18,6 +18,7 @@ import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js
 import { CheckoutContextService } from './checkout-context.service.js';
 import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload, assertParticipantAddressRequirement } from './create-booking.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
+import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './payment-deadline.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -275,12 +276,16 @@ export class CreateBookingService {
         bookingId, policy.id, policy.code, policy.version, JSON.stringify(policy.rules),
       );
 
-      const balanceDueAt = body.paymentPlan === 'DEPOSIT_AND_BALANCE'
-        ? new Date(departure.starts_at.getTime() - 3 * DAY_MS)
-        : null;
-      if (balanceDueAt && balanceDueAt <= new Date()) {
+      const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(new Date(), departure.starts_at);
+      if (daysBeforeDeparture < 3) {
+        throw new UnprocessableEntityException({ code: 'DEPARTURE_BOOKING_CUTOFF_PASSED' });
+      }
+      if (daysBeforeDeparture <= 7 && body.paymentPlan === 'DEPOSIT_AND_BALANCE') {
         throw new UnprocessableEntityException({ code: 'DEPOSIT_PLAN_CUTOFF_PASSED' });
       }
+      const balanceDueAt = body.paymentPlan === 'DEPOSIT_AND_BALANCE'
+        ? h3PaymentDeadlineJakarta(departure.starts_at)
+        : null;
       const depositAmount = body.paymentPlan === 'DEPOSIT_AND_BALANCE'
         ? this.halfAmount(calculation.grandTotal)
         : null;
@@ -462,7 +467,9 @@ export class CreateBookingService {
     const departure = rows[0];
     if (!departure) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
     const now = Date.now();
+    const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(new Date(now), departure.starts_at);
     if (
+      daysBeforeDeparture < 3 ||
       departure.departure_status !== 'PUBLISHED' ||
       departure.product_status !== 'PUBLISHED' ||
       departure.availability_status !== 'ON' ||
