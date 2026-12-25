@@ -24,6 +24,9 @@ const ids = {
 const reference = (prefix: string) => prefix + '-' + ids.booking.replaceAll('-', '').slice(0, 12);
 const createKey = 'reschedule-create-integration-' + ids.booking;
 const executeKey = 'reschedule-execute-integration-' + ids.booking;
+const DAY_MS = 86_400_000;
+const sourceDepartureStartsAt = new Date(Date.now() + 10 * DAY_MS);
+const targetDepartureStartsAt = new Date(sourceDepartureStartsAt.getTime() + 5 * DAY_MS);
 const CREATE_SCOPE = 'admin.booking.reschedule.create';
 const EXECUTE_SCOPE = 'admin.booking.reschedule.execute';
 
@@ -61,10 +64,14 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) " +
-          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, '2027-01-20T02:00:00Z', '2027-01-21T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-19T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 5, 1), " +
-          "($5::uuid, $6, $3::uuid, $4::uuid, '2027-01-25T02:00:00Z', '2027-01-26T02:00:00Z', '2026-12-01T00:00:00Z', '2027-01-24T00:00:00Z', 'PUBLISHED', 'PARTICIPANT', 5, 0)",
+          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $7::timestamptz, $8::timestamptz, $9::timestamptz, $10::timestamptz, 'PUBLISHED', 'PARTICIPANT', 5, 1), " +
+          "($5::uuid, $6, $3::uuid, $4::uuid, $11::timestamptz, $12::timestamptz, $9::timestamptz, $13::timestamptz, 'PUBLISHED', 'PARTICIPANT', 5, 0)",
         ids.sourceDeparture, reference('RS-SOURCE'), ids.product, ids.package,
         ids.targetDeparture, reference('RS-TARGET'),
+        sourceDepartureStartsAt, new Date(sourceDepartureStartsAt.getTime() + DAY_MS),
+        new Date(Date.now() - 30 * DAY_MS), new Date(sourceDepartureStartsAt.getTime() - DAY_MS),
+        targetDepartureStartsAt, new Date(targetDepartureStartsAt.getTime() + DAY_MS),
+        new Date(targetDepartureStartsAt.getTime() - DAY_MS),
       );
       await tx.$executeRawUnsafe(
         "INSERT INTO departure_meeting_points (departure_id, travel_product_id, meeting_point_id, price_package_id, price_adjustment, currency) " +
@@ -164,9 +171,13 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       participants: [{ participantReference: reference('NUN-P'), status: 'ELIGIBLE' }],
     });
 
+    const requestReference = created.rescheduleRequestReference;
+    if (typeof requestReference !== 'string' || requestReference.length === 0) {
+      throw new Error('Reschedule create response did not include a valid request reference.');
+    }
     const executions = await Promise.all([
-      service.executeRequest(ids.booking, created.rescheduleRequestReference, executeKey, ids.actor, { requestId: 'reschedule-execute-integration-1' }),
-      service.executeRequest(ids.booking, created.rescheduleRequestReference, executeKey, ids.actor, { requestId: 'reschedule-execute-integration-2' }),
+      service.executeRequest(ids.booking, requestReference, executeKey, ids.actor, { requestId: 'reschedule-execute-integration-1' }),
+      service.executeRequest(ids.booking, requestReference, executeKey, ids.actor, { requestId: 'reschedule-execute-integration-2' }),
     ]);
     expect(executions[0]).toEqual(executions[1]);
     expect(executions[0]).toMatchObject({

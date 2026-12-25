@@ -1928,7 +1928,7 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 
 ### 9.172 — Booking reschedule PostgreSQL integration coverage
 
-- Added a real PostgreSQL integration test for the existing participant-scoped reschedule flow. It creates a valid Booking/participant/source assignment/capacity cohort, records a WhatsApp request within the normal H-7 window, and executes the move to another Departure for the same Trip/package/Meeting Point.
+- Added a real PostgreSQL integration test for the existing participant-scoped reschedule flow. It creates a valid Booking/participant/source assignment/capacity cohort, records a WhatsApp request exactly 10 days before the source Departure (inside the approved normal H-14..H-7 window), and executes the move to another Departure for the same Trip/package/Meeting Point. Source/target dates are relative to test runtime so the fixture remains valid.
 - The test executes the same request concurrently with the same Idempotency-Key and verifies replay without duplicate assignment; source capacity/membership is released exactly once, target capacity/membership is reserved exactly once, participant remains ACTIVE, and request ends EXECUTED.
-- Uses the real `CapacityAllocationService`; payment remaining-share lookup, AuditEvent, and Outbox are stubbed only because this test targets assignment/capacity transaction behavior. No product policy or runtime behavior changed.
-- Exact-head CI pending.
+- Uses the real `CapacityAllocationService`; payment remaining-share lookup, AuditEvent, and Outbox are stubbed only because this test targets assignment/capacity transaction behavior. The response request reference is runtime-validated before use by the execute API.
+- CI #4869 exposed two TypeScript errors because the idempotency replay snapshot makes the inferred request reference unknown; the test now explicitly validates that reference as a non-empty string. The same audit corrected the fixture from a hard-coded date to a rolling H-10 source Departure, preventing a false-positive/invalid-window test as the calendar advances. Exact-head CI pending.
