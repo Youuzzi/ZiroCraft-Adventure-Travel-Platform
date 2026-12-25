@@ -1982,3 +1982,10 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Confirmed the current API application module imports Booking, Scheduling, Catalog, CMS, Finance expense/reconciliation, Payment, CrewProfile/CrewRoster, and Backup modules, but no dedicated Participant workspace, Permit tracking, Departure Manifest, or TripExecution/Departure History module is wired in the root module. D5 contains a manifest read contract, while the current UI route list does not expose Participants/Permits/Manifest. Treat these as implementation gaps, not completed features; permit tracking must remain operational recordkeeping and must not block Departure because a permit is missing.
 - Confirmed the current `/dashboard/team` path renders the CMS TeamMember directory manager, not CrewProfile/CrewRoster operations. Keep editorial TeamMemberProfile separate from operational CrewProfile and roster; the two must not be conflated in UI or permissions.
 - This entry is a source/contract reconciliation finding. No new business policy is inferred; no permission or workflow was widened. Further API, schema, UI, and test coverage review is pending. Exact-head CI after the DOB validation fix is CI #4883 (run ID `51788786731`), currently in progress at the time of this entry.
+
+
+### 9.179 — Fail closed when production web data mode is not configured (2026-12-25)
+
+- Remediated the production fallback identified in 9.178: `getDataRepositories()` now rejects production execution unless `NEXT_PUBLIC_DATA_MODE=api`; localStorage-backed Mock repositories remain available only outside production.
+- The Admin Dashboard layout independently rejects production mode without the API adapter, preventing preview/demo navigation and synthetic dashboard rows from appearing if the public build variable is omitted or misspelled.
+- The production web build must set `NEXT_PUBLIC_DATA_MODE=api` at build time and configure `NEXT_PUBLIC_API_BASE_URL`; CI already supplies API mode for its web build. Exact-head CI pending.
