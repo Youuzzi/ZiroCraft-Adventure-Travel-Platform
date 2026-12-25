@@ -550,7 +550,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 |---|---|---|
 | `/dashboard` | Dashboard | Ringkasan workspace |
 | `/dashboard/bookings` | Bookings | Booking terkonfirmasi, ringkasan pembayaran, cohort Departure, dan review pembatalan |
-| `/dashboard/participants` | Participants | Workspace daftar/detail peserta; field operasional memakai `participant.read`, kontak/nama memakai `participant.pii.read`, identitas penuh tetap terpisah |
+| `/dashboard/participants` | Participants | Daftar peserta read-only telah tersedia; field operasional memakai `participant.read`, kontak/nama memakai `participant.pii.read`; detail profile masih tahap berikutnya |
 | `/dashboard/trips` | Trips | TravelProduct, draft revision, review, preview, dan publikasi sesuai API yang tersedia |
 | `/dashboard/packages` | Trips / Pricing | Paket, tier harga, MeetingPoint, add-on, dan konfigurasi pricing |
 | `/dashboard/destinations` | Trips / Destinasi | Sumber Destination dan kategori pengalaman |
@@ -573,7 +573,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, Settings**. Route yang sudah tersedia di atas merupakan implementasi bertahap dan belum seluruhnya dikonsolidasikan ke target navigasi tersebut. Jangan menambah top-level menu baru untuk setiap subfitur ketika konsolidasi dilakukan.
 
 Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
-- Workspace/API Participants belum tersedia. Targetnya adalah daftar/detail peserta terpaginasikan dengan filter Booking/Departure/status/reference; `participant.read` menampilkan data operasional minimum, `participant.pii.read` menambahkan nama/kontak sesuai purpose, sedangkan NIK/full identity, alamat lengkap, data darurat, dan data sensitif lain tidak ikut dalam list umum.
+- Initial read-only Participants list/API sudah tersedia dengan pencarian, filter status, pagination, Departure terakhir, status peserta, dan remaining balance per peserta. `participant.read` menampilkan data operasional minimum; `participant.pii.read` menambahkan nama/kontak sesuai purpose dan setiap pembacaan dicatat AuditEvent. Detail profile/editing, filter Departure UI, NIK/full identity, alamat lengkap, data darurat, permit tracking, dan Manifest tetap tahap terpisah.
 - Permit tracking belum memiliki domain/module UI/API tersendiri; data kode izin opsional tidak boleh menjadi departure gate.
 - Departure Manifest belum memiliki controller/module/UI runtime walaupun kontrak baca manifest sudah tercantum di D5.
 - TripExecution/checklist/DepartureHistory sudah memiliki sebagian model database tetapi belum memiliki workflow API/UI runtime.
