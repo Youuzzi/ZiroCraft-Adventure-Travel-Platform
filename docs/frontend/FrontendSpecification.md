@@ -748,3 +748,10 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 - Reschedule rombongan menampilkan daftar peserta yang akan dipindahkan dan peserta yang tertahan beserta alasan; jangan menampilkan hasil seolah seluruh Booking berpindah jika hanya subset eligible yang berhasil.
 - Booker payment page tetap berada di balik PublicBookingAccessGrant dan menampilkan Departure aktif setiap cohort peserta. Untuk BALANCE, Booker dapat memilih aggregate collectible balance hanya selama seluruh peserta berada pada satu active Departure cohort; setelah split ke beberapa Departure, pembayaran wajib participantReference tertentu. Nominal selalu berasal dari backend. Tidak ada participant portal/login/public access grant baru.
 - Setelah execute, UI refresh cohort Departure, assignment history, saldo/deadline, kapasitas, dan audit status dari API. UI tidak melakukan optimistic mutation atas data finansial/kapasitas.
+
+## Pengaturan otomatisasi WhatsApp Owner
+
+- CMS menyediakan Settings → WhatsApp Integration untuk Owner. Koneksi WhatsApp Cloud API dan otomatisasi pesan adalah dua status terpisah: koneksi/credential Meta diprovisikan sekali oleh developer di secret hosting; sakelar Otomatisasi Pesan hanya mengubah `whatsapp.automation.enabled` di CMS.
+- Status koneksi ditampilkan sebagai sudah dikonfigurasi/belum dikonfigurasi tanpa menampilkan token, secret, atau ID sensitif. Tombol ON/OFF tidak menghapus, merotasi, atau meminta ulang kredensial Meta; Owner tidak perlu masuk Meta untuk mengubah otomatisasi.
+- Otomatisasi default OFF jika setting belum ada. ON hanya dapat disimpan jika konfigurasi Cloud API dasar tersedia. OFF menghentikan enqueue dan pengiriman otomatis baru, tetapi tidak memutus koneksi provider. Ketika ON kembali, hanya kejadian baru yang boleh dijadwalkan; antrean pengingat yang sudah kedaluwarsa selama OFF tidak boleh diputar ulang secara massal.
+- Endpoint pengaturan hanya dapat diakses Owner yang telah MFA dan perubahan ON/OFF wajib CSRF + AuditEvent. Admin lain tidak dapat mengubah sakelar melalui grant permission biasa.
