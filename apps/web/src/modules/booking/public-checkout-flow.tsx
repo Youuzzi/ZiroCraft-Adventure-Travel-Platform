@@ -67,6 +67,15 @@ const ATTESTATION_VERSION = 'NUN_WNI_GROUP_DATA_V1';
 const fieldClass = 'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-focus disabled:bg-surface-muted';
 const labelClass = 'grid gap-1.5 text-xs font-medium text-ink-secondary';
 
+function jakartaDaysBeforeDeparture(departureStartsAt: string): number {
+  const offset = 7 * 60 * 60 * 1000;
+  const now = new Date(Date.now() + offset);
+  const departure = new Date(new Date(departureStartsAt).getTime() + offset);
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const departureDay = Date.UTC(departure.getUTCFullYear(), departure.getUTCMonth(), departure.getUTCDate());
+  return Math.floor((departureDay - today) / 86_400_000);
+}
+
 function formatMoney(amount: string | number, currency: string): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return String(amount);
@@ -214,8 +223,19 @@ export function PublicCheckoutFlow({
 
   const selectedDeparture = departures.find(item => item.departureId === selectedDepartureId) ?? null;
   const departurePackage = selectedDeparture?.packages.find(item => item.pricePackageId === selectedPackage?.id) ?? null;
+  const daysBeforeDeparture = selectedDeparture ? jakartaDaysBeforeDeparture(selectedDeparture.startsAt) : null;
+  const normalBookingAllowed = daysBeforeDeparture !== null && daysBeforeDeparture >= 3;
+  const depositAllowed = daysBeforeDeparture !== null && daysBeforeDeparture > 7;
   const meetingPoint = departurePackage?.meetingPoints.find(item => item.meetingPointId === selectedMeetingPointId)
     ?? departurePackage?.meetingPoints[0] ?? null;
+
+  useEffect(() => {
+    if (daysBeforeDeparture !== null && daysBeforeDeparture >= 3 && daysBeforeDeparture <= 7 && paymentPlan !== 'FULL') {
+      setPaymentPlan('FULL');
+    } else if (daysBeforeDeparture !== null && daysBeforeDeparture < 3 && paymentPlan) {
+      setPaymentPlan('');
+    }
+  }, [daysBeforeDeparture, paymentPlan]);
 
   useEffect(() => {
     if (meetingPoint && meetingPoint.meetingPointId !== selectedMeetingPointId) {
@@ -226,9 +246,7 @@ export function PublicCheckoutFlow({
   const tier = selectedPackage?.tiers.find(item =>
     participantCount >= item.minParticipants && (item.maxParticipants === null || participantCount <= item.maxParticipants),
   ) ?? null;
-  const capacityAvailable = selectedDeparture?.capacityUnit === 'PARTICIPANT'
-    ? selectedDeparture.capacityAvailable >= participantCount
-    : (selectedDeparture?.capacityAvailable ?? 0) >= 1;
+  const capacityAvailable = (selectedDeparture?.capacityAvailable ?? 0) >= participantCount;
   const registeredAddressRequired = product?.participantRequirements?.registeredAddressRequired === true;
   const eligibleAddOns = selectedPackage?.addOns.filter(item =>
     selectedDeparture && item.eligibleDepartureIds.includes(selectedDeparture.departureId),
@@ -411,13 +429,13 @@ export function PublicCheckoutFlow({
             {selectedDeparture && (
               <div className="border border-slate-200 p-4">
                 <p className="text-sm font-semibold text-ink">{formatDate(selectedDeparture.startsAt)} – {formatDate(selectedDeparture.endsAt)}</p>
-                <p className="mt-1 text-xs text-ink-muted">Kapasitas tersedia: {selectedDeparture.capacityAvailable} {selectedDeparture.capacityUnit === 'GROUP' ? 'grup' : 'peserta'}</p>
+                <p className="mt-1 text-xs text-ink-muted">Kapasitas tersedia: {selectedDeparture.capacityAvailable} peserta</p>
               </div>
             )}
 
             <label className={labelClass}>
               Jumlah peserta
-              <input className={fieldClass} type="number" min={1} step={1} max={selectedDeparture?.capacityUnit === 'PARTICIPANT' ? selectedDeparture.capacityAvailable : undefined} value={participantCount} onChange={event => setParticipantCount(Math.max(1, Number.parseInt(event.target.value, 10) || 1))} />
+              <input className={fieldClass} type="number" min={1} step={1} max={selectedDeparture?.capacityAvailable} value={participantCount} onChange={event => setParticipantCount(Math.max(1, Number.parseInt(event.target.value, 10) || 1))} />
             </label>
             {tier ? (
               <p className="text-xs text-ink-muted">Tarif sesuai tier: {tier.minParticipants}–{tier.maxParticipants ?? 'seterusnya'} peserta.</p>
@@ -437,15 +455,17 @@ export function PublicCheckoutFlow({
             <fieldset className="border-t border-slate-200 pt-5">
               <legend className="text-sm font-semibold text-ink">Pilihan pembayaran</legend>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="flex cursor-pointer gap-3 border border-slate-300 p-4">
+                {depositAllowed && <label className="flex cursor-pointer gap-3 border border-slate-300 p-4">
                   <input type="radio" name="paymentPlan" value="DEPOSIT_AND_BALANCE" checked={paymentPlan === 'DEPOSIT_AND_BALANCE'} onChange={() => setPaymentPlan('DEPOSIT_AND_BALANCE')} />
-                  <span><strong className="block text-sm text-ink">DP 50%</strong><span className="mt-1 block text-xs leading-5 text-ink-secondary">Sisa pembayaran mengikuti tenggat H-3.</span></span>
-                </label>
+                  <span><strong className="block text-sm text-ink">DP 50%</strong><span className="mt-1 block text-xs leading-5 text-ink-secondary">Sisa pembayaran wajib terverifikasi paling lambat H-3 pukul 23.59 WIB.</span></span>
+                </label>}
                 <label className="flex cursor-pointer gap-3 border border-slate-300 p-4">
                   <input type="radio" name="paymentPlan" value="FULL" checked={paymentPlan === 'FULL'} onChange={() => setPaymentPlan('FULL')} />
                   <span><strong className="block text-sm text-ink">Lunas 100%</strong><span className="mt-1 block text-xs leading-5 text-ink-secondary">Bayar seluruh total pemesanan sekarang.</span></span>
                 </label>
               </div>
+              {daysBeforeDeparture !== null && daysBeforeDeparture >= 3 && daysBeforeDeparture <= 7 && <p className="mt-3 text-xs text-amber-800">Keberangkatan sudah memasuki periode H-7 sampai H-3. Booking baru wajib membayar penuh 100%; opsi DP tidak tersedia.</p>}
+              {daysBeforeDeparture !== null && daysBeforeDeparture < 3 && <p role="alert" className="mt-3 text-xs text-red-700">Batas booking dan pembayaran normal sudah ditutup sejak H-2 pukul 00.00 WIB.</p>}
             </fieldset>
 
             {eligibleAddOns.length > 0 && (
@@ -499,7 +519,7 @@ export function PublicCheckoutFlow({
             <button type="button" onClick={() => void beginParticipantDetails()} disabled={!canContinue || submitting} className="mt-5 min-h-11 w-full bg-forest px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {submitting ? 'Menyiapkan checkout…' : 'Lanjut isi data peserta'}
             </button>
-            {!paymentPlan && <p className="mt-3 text-xs text-ink-muted">Pilih DP 50% atau pembayaran penuh 100%.</p>}
+            {!paymentPlan && normalBookingAllowed && <p className="mt-3 text-xs text-ink-muted">{depositAllowed ? 'Pilih DP 50% atau pembayaran penuh 100%.' : 'Pilih pembayaran penuh 100% untuk jadwal yang mendekati keberangkatan.'}</p>}
             {privacyNoticeLoading && <p role="status" className="mt-3 text-xs text-ink-muted">Memuat Privacy Notice…</p>}
             {!privacyNoticeLoading && !privacyNoticeSlug && <p role="alert" className="mt-3 text-xs text-red-700">Privacy Notice yang dipublikasikan belum tersedia. Checkout belum dapat dilanjutkan.</p>}
           </aside>
