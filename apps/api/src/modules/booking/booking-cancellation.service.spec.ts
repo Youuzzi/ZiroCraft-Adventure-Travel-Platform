@@ -57,6 +57,7 @@ describe('BookingCancellationService', () => {
       { requestId: 'request-101' },
     );
 
+    expect(queries.some(query => query.sql.includes('SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock'))).toBe(true);
     expect(result).toMatchObject({
       cancellationRequestId: expect.any(String),
       bookingReference: 'NUN-B-101',
@@ -125,6 +126,7 @@ describe('BookingCancellationService', () => {
       { requestId: 'request-review-201' },
     );
 
+    expect(queries.some(sql => sql.includes('SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock'))).toBe(true);
     expect(result).toMatchObject({
       cancellationRequestId: requestId,
       bookingReference: 'NUN-B-201',
