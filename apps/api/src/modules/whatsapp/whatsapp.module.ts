@@ -11,7 +11,7 @@ import { OwnerOnlyGuard } from './whatsapp-owner-only.guard.js';
 @Module({
   imports: [IdentityAccessModule],
   controllers: [WhatsAppSettingsController],
-  providers: [OwnerOnlyGuard, WhatsAppAutomationSettingsService, [WhatsAppCloudApiClient, WhatsAppWebhookSecurity, ParticipantPiiEncryptionService, WhatsAppRecipientProtectionService],
+  providers: [OwnerOnlyGuard, WhatsAppAutomationSettingsService, WhatsAppCloudApiClient, WhatsAppWebhookSecurity, ParticipantPiiEncryptionService, WhatsAppRecipientProtectionService],
   exports: [WhatsAppCloudApiClient, WhatsAppWebhookSecurity, WhatsAppRecipientProtectionService],
 })
 export class WhatsAppModule {}
