@@ -2211,3 +2211,14 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Menambahkan PostgreSQL behavior test untuk menolak nomor WhatsApp plaintext, menolak hash/ciphertext yang tidak lengkap, menerima bentuk encrypted storage, menolak duplikasi HMAC untuk event yang sama, dan memastikan channel EMAIL tetap memakai kontrak penerima lama. CI menjalankan test ini setelah schema catalog assertions.
 - CI #5002 (run ID 51852862121) pada head sebelumnya 988fc3efe8638b36db6ffdbae7da7c4f40c5cdbc SUCCESS. Migration, Prisma validation/generate, PostgreSQL behavior assertion, lint/build/typecheck/test untuk perubahan baru ini masih menunggu exact-head CI.
 - PR #177 tetap OPEN/DRAFT pada branch remediation/audit-findings-2026-12-20; main tidak disentuh dan tidak ada merge.
+
+
+### 9.336 — Repository delivery WhatsApp memakai recipient protection (2026-12-26)
+
+- Menambahkan WhatsAppDeliveryPersistence yang menerima transaction client dari pemanggil agar insert Outbox dan delivery dapat dilakukan dalam transaksi database yang sama.
+- createPending hanya menerima E.164, mengenkripsi nomor, membuat HMAC lookup, dan menyimpan ciphertext/hash/masked; parameter SQL tidak berisi nomor mentah dan kolom recipient/recipient_normalized selalu NULL untuk channel WHATSAPP.
+- Idempotensi memakai partial unique index database dan lookup ulang ID delivery yang sudah ada bila event/penerima yang sama di-enqueue ulang.
+- revealForActiveLease hanya mengambil ciphertext untuk delivery WHATSAPP berstatus PROCESSING ketika Outbox masih PROCESSING, pemilik lease cocok, dan lease belum kedaluwarsa. Nomor baru didekripsi setelah kondisi tersebut lolos.
+- Menambahkan unit test untuk redaksi plaintext pada parameter SQL, idempotensi, lease aktif/kedaluwarsa, dan validasi input. Service terdaftar/terekspor melalui WhatsAppModule; belum ada scheduler atau worker WhatsApp yang memanggilnya.
+- CI exact-head untuk migration, PostgreSQL behavior test, Prisma, unit test, lint/build/typecheck masih menunggu hasil run terbaru.
+- PR #177 tetap OPEN/DRAFT; main tidak disentuh dan tidak ada merge.
