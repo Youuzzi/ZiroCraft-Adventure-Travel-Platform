@@ -72,6 +72,7 @@ function fixture(options?: {
       amountMinor: options?.remainingMinor ?? 500_000n,
     }]),
   };
+  const capacity = { releaseParticipantMembership: vi.fn().mockResolvedValue({ released: true, capacityUnits: 1 }) };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-1' }) };
   const worker = new PaymentH3ForfeitureWorker(
@@ -80,12 +81,13 @@ function fixture(options?: {
     allocation as unknown as PaymentAllocationService,
     audit as unknown as AuditService,
     outbox as unknown as OutboxService,
+    capacity as never,
   );
-  return { worker, prisma, tx, txQueries, attempts, allocation, audit, outbox };
+  return { worker, prisma, tx, txQueries, attempts, allocation, capacity, audit, outbox };
 }
 
 describe('PaymentH3ForfeitureWorker', () => {
-  it('forfeits only the due participant while retaining the active assignment and reserved capacity', async () => {
+  it('forfeits only the due participant and releases exactly one participant capacity slot', async () => {
     const f = fixture();
     await f.worker.processBatch();
 
@@ -94,19 +96,21 @@ describe('PaymentH3ForfeitureWorker', () => {
       candidate.participant_id,
       candidate.booking_id,
     );
+    expect(f.capacity.releaseParticipantMembership).toHaveBeenCalledWith(expect.anything(), {
+      assignmentId: candidate.assignment_id, participantId: candidate.participant_id,
+    });
     expect(f.tx.$executeRawUnsafe).not.toHaveBeenCalled();
-    expect(f.txQueries.some(sql => sql.includes('UPDATE booking_participant_departure_assignments'))).toBe(false);
     expect(f.allocation.getRemainingActiveParticipantShares).toHaveBeenCalledWith(expect.anything(), candidate.booking_id);
     expect(f.outbox.enqueue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       eventType: 'booking.participant.forfeited.v1',
       aggregateId: candidate.participant_id,
-      payload: expect.objectContaining({ capacityRetained: true, capacityReleased: false }),
+      payload: expect.objectContaining({ capacityRetained: false, capacityReleased: true, releasedCapacityUnits: 1 }),
     }));
     expect(f.audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       action: 'PAYMENT_H3_ASSIGNMENT_FORFEITURE_COMPLETED',
       entityType: 'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT',
       entityId: candidate.assignment_id,
-      metadata: expect.objectContaining({ capacityRetained: true, releasedCapacityUnits: 0 }),
+      metadata: expect.objectContaining({ capacityRetained: false, releasedCapacityUnits: 1 }),
     }));
   });
 
@@ -132,11 +136,12 @@ describe('PaymentH3ForfeitureWorker', () => {
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
   });
 
-  it('retains the final capacity unit when the forfeited participant is the last active cohort member', async () => {
+  it('releases the participant slot even when other participants remain in the same Booking', async () => {
     const f = fixture();
     await f.worker.processBatch();
-    expect(f.txQueries.some(sql => sql.includes('UPDATE booking_participant_departure_assignments'))).toBe(false);
-    expect(f.tx.$executeRawUnsafe).not.toHaveBeenCalled();
+    expect(f.capacity.releaseParticipantMembership).toHaveBeenCalledWith(expect.anything(), {
+      assignmentId: candidate.assignment_id, participantId: candidate.participant_id,
+    });
     expect(f.outbox.enqueue).toHaveBeenCalled();
   });
 
