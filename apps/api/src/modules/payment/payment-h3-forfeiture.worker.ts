@@ -6,7 +6,6 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from './payment-allocation.service.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
-import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 
 type DueAttempt = { id: string };
 type DueAssignment = {
@@ -36,7 +35,6 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
     private readonly prisma: PrismaService,
     private readonly attempts: PaymentAttemptService,
     private readonly allocation: PaymentAllocationService,
-    private readonly capacity: CapacityAllocationService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -161,8 +159,8 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (!claimed[0]?.acquired) return;
 
-      const departures = await tx.$queryRawUnsafe<Array<{ id: string; status: string; capacity_unit: string }>>(
-        'SELECT id::text AS id, status, capacity_unit FROM departures WHERE id = $1::uuid FOR UPDATE',
+      const departures = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+        'SELECT id::text AS id, status FROM departures WHERE id = $1::uuid FOR UPDATE',
         candidate.departure_id,
       );
       const departure = departures[0];
@@ -269,18 +267,8 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (!changed[0]) return;
 
-      await tx.$executeRawUnsafe(
-        'UPDATE booking_participant_departure_assignments SET status = \'RELEASED\', released_at = clock_timestamp() ' +
-          'WHERE id = $1::uuid AND status = \'ACTIVE\'',
-        candidate.assignment_id,
-      );
-      const capacityRelease = await this.capacity.releaseParticipantMembership(tx, {
-        assignmentId: candidate.assignment_id,
-        participantId: candidate.participant_id,
-      });
-      if (!capacityRelease.released) throw new Error('H3_CAPACITY_MEMBERSHIP_MISSING');
-      const releaseUnits = capacityRelease.capacityUnits;
-
+      // Forfeiture changes participant eligibility only. The assignment and capacity membership remain ACTIVE
+      // until an explicit Owner/Admin operational decision; H-3 must not release or transfer the slot.
       await this.outbox.enqueue(tx, {
         deduplicationKey: 'booking.participant.forfeited.h3:' + candidate.participant_id,
         eventType: 'booking.participant.forfeited.v1',
@@ -294,6 +282,8 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
           currency: obligation.currency,
           reason: 'H3_BALANCE_DEADLINE_UNPAID',
+          capacityRetained: true,
+          capacityReleased: false,
         },
       });
       await this.audit.record(tx, {
@@ -309,7 +299,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           paymentObligationId: obligation.id, departureId: candidate.departure_id,
           balanceDueAt: participant.balance_due_at.toISOString(),
           unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
-          releasedCapacityUnits: releaseUnits, currency: obligation.currency,
+          releasedCapacityUnits: 0, capacityRetained: true, currency: obligation.currency,
           reason: 'H3_BALANCE_DEADLINE_UNPAID',
         },
       });
@@ -321,12 +311,12 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         entityId: candidate.assignment_id,
         outcome: 'SUCCESS',
         requestId,
-        reason: 'Participant forfeited at the active assignment H-3 deadline and capacity membership released',
+        reason: 'Participant forfeited at the active assignment H-3 deadline; assignment and capacity membership remain reserved pending operational decision',
         metadata: {
           bookingId: candidate.booking_id, participantId: candidate.participant_id,
           departureId: candidate.departure_id, balanceDueAt: participant.balance_due_at.toISOString(),
           balanceDueAtEpochMs: participant.balance_due_at.getTime(),
-          releasedCapacityUnits: releaseUnits,
+          releasedCapacityUnits: 0, capacityRetained: true,
         },
       });
     });
