@@ -82,6 +82,11 @@ const sections = {
     description: 'Kelola keputusan dan payout Refund peserta dengan bukti transfer restricted.',
     emptyMessage: 'Belum ada Refund.',
   },
+  'payment-reminders': {
+    title: 'Pengingat Pelunasan H-7',
+    description: 'Daftar peserta DP dengan sisa pembayaran pada jendela H-7 sampai H-3.',
+    emptyMessage: 'Tidak ada peserta yang perlu diingatkan.',
+  },
   payments: {
     title: 'Pembayaran',
     description: 'Pantau PaymentAttempt dan rekonsiliasi status Midtrans.',
