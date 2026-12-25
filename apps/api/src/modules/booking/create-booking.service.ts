@@ -22,7 +22,6 @@ import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const DAY_MS = 86_400_000;
 type BookingTransaction = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 
 type DepartureRow = {
