@@ -56,7 +56,7 @@ describe('RefundDecisionService', () => {
       'payment.refund.decision:refund-decision-key-0001',
     );
     expect(h.tx.$queryRawUnsafe).toHaveBeenCalledWith(
-      expect.stringContaining('approved_amount = CASE WHEN $2 = \'APPROVED\' THEN requested_amount'),
+      expect.stringContaining('approved_amount = CASE WHEN $2::varchar = \'APPROVED\' THEN requested_amount'),
       refundId, 'APPROVED', actorId, 'Policy verified against the immutable snapshot.',
     );
     expect(h.audit.record).toHaveBeenCalledOnce();
