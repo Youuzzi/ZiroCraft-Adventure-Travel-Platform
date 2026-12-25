@@ -5,14 +5,10 @@ SET balance_due_at = (
   date_trunc('day', departure.starts_at AT TIME ZONE 'Asia/Jakarta')
   - INTERVAL '2 days'
 ) AT TIME ZONE 'Asia/Jakarta'
-FROM bookings booking
-JOIN payment_obligations obligation ON obligation.booking_id = booking.id
-JOIN departures departure ON departure.id = (
-  SELECT active_assignment.departure_id
-  FROM booking_participant_departure_assignments active_assignment
-  WHERE active_assignment.id = assignment.id
-)
+FROM bookings booking, payment_obligations obligation, departures departure
 WHERE assignment.booking_id = booking.id
+  AND assignment.departure_id = departure.id
+  AND obligation.booking_id = booking.id
   AND booking.status = 'CONFIRMED'
   AND obligation.payment_plan = 'DEPOSIT_AND_BALANCE'
   AND assignment.status = 'ACTIVE'
