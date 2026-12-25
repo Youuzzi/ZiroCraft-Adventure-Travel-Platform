@@ -163,7 +163,7 @@ describe('DepartureManagementService', () => {
     expect(tx.$executeRawUnsafe).toHaveBeenCalledOnce();
   });
 
-  it('rejects an OPEN_TRIP Departure with GROUP capacity after reading the authoritative product type', async () => {
+  it('rejects a PRIVATE_TRIP Departure with GROUP capacity because V1 counts every participant', async () => {
     const tx = {
       $queryRawUnsafe: vi.fn()
         .mockResolvedValueOnce([{ acquired: 1 }])
