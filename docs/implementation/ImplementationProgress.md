@@ -2055,3 +2055,9 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Reconciled D2, D9, and D10 to the approved rule: participant becomes FORFEITED and is excluded from manifest/collectible balance, but the active Departure assignment, capacity membership, allocation, and Departure capacity counter remain reserved. No automatic sale, transfer, or capacity release occurs.
 - This is distinct from verified provider expiry for an unconfirmed initial checkout, where the temporary capacity hold may be released under the provider-expiry workflow.
 - Code and worker regression tests were updated in 9.186. No new manual release workflow was added; any future release/re-sale action requires a separate documented and audited Owner/NUN decision.
+
+
+### 9.188 — Clarify FORFEITED capacity membership semantics in D3/D4 (2026-12-25)
+
+- Added the approved distinction to D3/D4: participant eligibility/manifest/collectible balance becomes terminal at FORFEITED, while the active assignment and capacity membership remain reserved. Active membership is a capacity hold, not proof that a participant remains eligible to attend.
+- This prevents future migration, query, and reschedule work from treating a FORFEITED participant's active capacity membership as an orphan or automatically releasing it.
