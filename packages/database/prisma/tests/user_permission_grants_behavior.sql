@@ -45,6 +45,29 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM user_permission_grants WHERE user_id = admin_a_id AND revoked_at IS NOT NULL) THEN
     RAISE EXCEPTION 'Revocation history must be retained';
   END IF;
+
+  -- Losing the ADMIN role must remove effective permissions, and a later re-grant
+  -- must not silently reactivate old per-user grants.
+  DELETE FROM user_roles WHERE user_id = admin_b_id AND role_id = admin_role_id;
+  IF EXISTS (
+    SELECT 1 FROM user_permission_grants grant_row
+    WHERE grant_row.user_id = admin_b_id AND grant_row.revoked_at IS NULL
+      AND EXISTS (
+        SELECT 1 FROM user_roles assignment
+        INNER JOIN roles role ON role.id = assignment.role_id
+        WHERE assignment.user_id = grant_row.user_id
+          AND role.code = 'ADMIN' AND role.is_system = true
+      )
+  ) THEN
+    RAISE EXCEPTION 'Admin permissions must not remain effective after ADMIN role removal';
+  END IF;
+  UPDATE user_permission_grants
+  SET revoked_at = NOW(), revoked_by_user_id = owner_id
+  WHERE user_id = admin_b_id AND revoked_at IS NULL;
+  INSERT INTO user_roles (user_id, role_id) VALUES (admin_b_id, admin_role_id);
+  IF EXISTS (SELECT 1 FROM user_permission_grants WHERE user_id = admin_b_id AND revoked_at IS NULL) THEN
+    RAISE EXCEPTION 'Re-granting ADMIN must not reactivate previously revoked permissions';
+  END IF;
 END;
 $per_user_permission_grants$;
 ROLLBACK;
