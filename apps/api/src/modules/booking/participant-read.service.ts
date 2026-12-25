@@ -18,6 +18,7 @@ type ParticipantRow = {
   participantReference: string;
   participantStatus: string;
   bookingReference: string;
+  tripTitle: string;
   departureReference: string | null;
   departureStartsAt: Date | null;
   assignmentStatus: string | null;
@@ -53,6 +54,8 @@ export class ParticipantReadService {
           'WHERE assignment.booking_id = booking.id AND assignment.booking_participant_id = participant.id ' +
           'ORDER BY assignment.assignment_sequence DESC LIMIT 1) current_assignment ON TRUE',
         'LEFT JOIN departures departure ON departure.id = current_assignment.departure_id',
+        'INNER JOIN travel_products product ON product.id = booking.travel_product_id',
+        "LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'",
         'INNER JOIN payment_obligations obligation ON obligation.booking_id = booking.id',
       ].join(' ');
       const where = [
@@ -69,7 +72,9 @@ export class ParticipantReadService {
           [
             'SELECT participant.id::text AS "participantId", booking.id::text AS "bookingId",',
             'participant.participant_reference AS "participantReference", participant.status AS "participantStatus",',
-            'booking.booking_reference AS "bookingReference", departure.departure_reference AS "departureReference",',
+            'booking.booking_reference AS "bookingReference",',
+            "COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS \"tripTitle\",",
+            'departure.departure_reference AS "departureReference",'
             'departure.starts_at AS "departureStartsAt", current_assignment.assignment_status AS "assignmentStatus",',
             'obligation.currency AS currency',
             joins,
@@ -111,6 +116,7 @@ export class ParticipantReadService {
           participantReference: row.participantReference,
           participantStatus: row.participantStatus,
           bookingReference: row.bookingReference,
+          tripTitle: row.tripTitle,
           departureReference: row.departureReference,
           departureStartsAt: row.departureStartsAt,
           assignmentStatus: row.assignmentStatus,
