@@ -22,7 +22,11 @@ function parseEnvelope(value: unknown): Envelope {
       || row.bodyParameters.some(item => typeof item !== 'string' || item.length > 1_024)))) {
     throw new Error('WHATSAPP_EVENT_PAYLOAD_INVALID');
   }
-  return { templateName: row.templateName, languageCode: row.languageCode, bodyParameters: row.bodyParameters as string[] | undefined };
+  return {
+    templateName: row.templateName,
+    languageCode: row.languageCode,
+    ...(row.bodyParameters === undefined ? {} : { bodyParameters: row.bodyParameters as string[] }),
+  };
 }
 
 @Injectable()
@@ -132,8 +136,10 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         return;
       }
       const result = await this.client.sendTemplate({
-        recipient, templateName: envelope.templateName,
-        languageCode: envelope.languageCode, bodyParameters: envelope.bodyParameters,
+        recipient,
+        templateName: envelope.templateName,
+        languageCode: envelope.languageCode,
+        ...(envelope.bodyParameters === undefined ? {} : { bodyParameters: envelope.bodyParameters }),
       });
       await this.prisma.$transaction(async tx => {
         const completed = await tx.$executeRawUnsafe(
