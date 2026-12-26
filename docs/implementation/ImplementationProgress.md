@@ -2596,7 +2596,7 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 **Release gaps yang tetap terbuka setelah audit branch/CI:**
 
-1. **Frontend navigation — confirmed, Medium:** dashboard Admin masih memuat banyak link subfitur sebagai item sejajar dan belum dikonsolidasikan ke target 10 area kerja V1; belum ada route Manifest khusus. Catatan koreksi: D7 §13.5.1 mengatur Header Navigation website publik, bukan secara langsung mobile drawer Admin. Karena itu hamburger Admin bukan pelanggaran D7 yang terkonfirmasi; pola mobile Admin tidak diubah tanpa keputusan UX tersendiri. Remediasi increment berikutnya mengelompokkan subfitur ke 10 area Admin dan menyediakan route Manifest.
+1. **Frontend navigation — implemented, CI verified:** dashboard Admin kini memakai 10 area top-level sesuai target V1, subfitur dikelompokkan dan difilter berdasarkan permission, serta tersedia route `/dashboard/manifest`. Catatan koreksi tetap berlaku: D7 §13.5.1 mengatur Header Navigation website publik, bukan mobile drawer Admin. Pola mobile Admin dipertahankan tanpa menganggapnya pelanggaran D7.
 2. **Finance reporting — confirmed, High:** Expense read/create/void, FinanceAdjustment, dan reconciliation/import tersedia, tetapi Finance overview/report/export job-worker-download belum menjadi workflow lengkap. Expense attachment lifecycle dan Expense category CRUD juga belum lengkap. Menu Finance tidak boleh diperlakukan sebagai laporan final.
 3. **WhatsApp automation — confirmed, High / not production-ready:** Runtime saat ini mendukung status konfigurasi sederhana, toggle Owner dengan fresh MFA, delivery transport, dan notifikasi forfeiture. Belum ada konfirmasi `BOOKING_CONFIRMED` per peserta, scheduler H-7/H-3/keberangkatan, status nomor pengirim/template approval summary, test connection/message, guided sender-number change, serta keselarasan route/DTO penuh dengan D5. Integrasi Meta production belum dikonfigurasi; automation tetap OFF.
 4. **Retention — confirmed, High:** cleanup bounded 7 hari untuk abandoned checkout/failed-expired PaymentAttempt belum memiliki worker terjadwal. Destructive cleanup tetap tidak boleh diaktifkan sebelum scope/anonymization/tombstone policy disetujui dan implementasi diverifikasi.
@@ -2623,24 +2623,24 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5066 pada exact head `640c82710e8e00d8bb61584fe4c03bc32757a2da` **SUCCESS**: seluruh 67 step sukses, tidak ada step gagal atau dilewati. Kedua migration Permit, schema catalog assertions, lint, build, browser E2E, typecheck, dan full tests terverifikasi pada CI. Tidak ada perubahan kebijakan atau migration history yang sudah diterapkan.
 
 
-### 9.365 — Konsolidasi navigasi Admin dan workspace Manifest — implementasi, CI pending
+### 9.365 — Konsolidasi navigasi Admin dan workspace Manifest — CI verified
 
 - Koreksi audit: larangan hamburger/drawer pada D7 §13.5.1 berlaku untuk Header Navigation website publik. Aturan itu tidak boleh dipakai sebagai bukti bahwa mobile drawer pada Admin dashboard melanggar spesifikasi; keputusan mobile Admin tetap terpisah.
 - Dashboard Admin dikonsolidasikan menjadi 10 area top-level yang disepakati: Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, dan Settings. Subfitur Paket/Pricing, Destination, Trip Availability, Payment, Reminder, Refund, Finance, CMS, Team Directory, Gallery, Navigation, Audit, Backup, Access, dan Help dikelompokkan di bawah area masing-masing.
 - Menu tetap difilter berdasarkan effective permission per akun; group ditampilkan bila parent atau setidaknya satu child dapat diakses. Menu demo pelanggan dihapus dari navigasi V1.
 - Ditambahkan route `/dashboard/manifest` yang memuat daftar Departure dan memakai komponen Manifest existing. Pembacaan Manifest tetap memerlukan `scheduling.departure.read`, `operations.manifest.read`, dan `participant.pii.read`; backend tetap otoritatif. Manifest bukan absensi.
 - D7 route table diperbarui. Mobile Admin drawer dipertahankan sementara karena D7 §13.5.1 tidak mengatur Admin dashboard; jangan menyimpulkan desain mobile Admin tanpa keputusan terpisah.
-- **Status:** perubahan UI dan route masuk branch; lint/build/typecheck/full CI masih pending.
+- **Status:** CI #5070 pada exact head `c7a00793aa1dd299fa164eea8757804117d3f8aa` **SUCCESS**, seluruh 67 step sukses tanpa failed/skipped step. Migration/schema assertions, lint, API/web build, browser E2E, Finance importer, backup/restore, typecheck, dan full Rush tests lulus.
 
 
-### 9.366 — Browser E2E route Manifest dan permission boundary — implementasi, CI pending
+### 9.366 — Browser E2E route Manifest dan permission boundary — CI verified
 
 - Browser E2E kini membuka `/dashboard/manifest`, memverifikasi daftar peserta/kontak tersamarkan dari API Manifest, dan memastikan direct route tanpa kombinasi permission Manifest/PII tidak mengirim request pembacaan. Assertion jumlah read juga disesuaikan karena Manifest dibaca dari workspace khusus selain panel Departure detail yang sudah ada.
-- **Status:** perubahan test masuk branch; exact-head CI berikutnya wajib membuktikan route baru, nav consolidation, migration history, build, typecheck, dan full Rush suite.
+- **Status:** CI #5070 pada exact head `c7a00793aa1dd299fa164eea8757804117d3f8aa` **SUCCESS**; browser E2E memverifikasi route Manifest dedicated, data peserta/kontak tersamarkan, refresh request, dan direct-route permission denial. Seluruh 67 step CI lulus.
 
 
 ### 9.367 — Koreksi assertion jumlah request Manifest pada browser E2E (2026-12-26)
 
 - CI #5069 pada head `b1abe4dee04d68eac060ef9db0f15a3c7f6f6f57` lulus migration PostgreSQL 18.7/schema assertions, lint, API build, dan web build. Satu-satunya failed step adalah browser E2E pada assertion absolut `departureManifestReadCalls !== 5`; tahapan Finance importer, backup runtime, restore/rollback, typecheck, dan full tests dilewati akibat fail-fast.
 - Assertion menghitung request yang secara asynchronous dibatalkan ketika browser langsung menavigasi dari detail Departure sebelum manifest selesai dibaca. Jumlah total lintas beberapa route bukan kontrak yang stabil. Koreksi memakai delta lokal: setelah detail Departure/empty state siap, tombol refresh wajib menghasilkan tepat satu request tambahan.
-- Dedicated `/dashboard/manifest` route test dan assertion permission tetap dipertahankan. Exact-head CI berikutnya harus menjalankan browser flow penuh dan seluruh step sesudahnya.
+- Dedicated `/dashboard/manifest` route test dan assertion permission tetap dipertahankan. CI #5070 exact-head `c7a00793aa1dd299fa164eea8757804117d3f8aa` **SUCCESS**; browser E2E lulus dan semua step Finance importer, backup/restore, typecheck, serta full Rush tests sesudahnya juga sukses.
