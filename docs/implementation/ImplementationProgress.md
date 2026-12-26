@@ -2739,3 +2739,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Migration/schema catalog, seluruh SQL assertions, lint, API/database build, web build, browser E2E existing, Finance importer, encrypted backup, isolated restore/rollback/finalization, typecheck, dan full Rush tests lulus.
 - Frontend kini membuka Expense workspace bila akun memiliki salah satu jalur izin yang relevan: Expense read, atau category read + category manage/create. Expense list GET hanya dijalankan jika `finance.expense.read`; category list GET hanya dijalankan jika `finance.expense_category.read`. Admin kategori-only tidak perlu memiliki izin membaca Expense dan tidak memicu request yang ditolak.
 - **Status:** perbaikan UI permission boundary CI-verified. Tidak ada perubahan D1–D10 atau policy bisnis. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.377 — Audit dan implementasi awal Finance report projections (2026-12-27)
+
+- D3 §14.1 sudah memiliki sepuluh metrik kanonis dan basis tanggal yang berbeda. D5 §6.3 memiliki GET /admin/finance/reports/{reportKey} tetapi belum menyebut allowlist report key; runtime branch belum memiliki report controller/service atau report UI.
+- Agar laporan tidak menghitung ulang angka secara berbeda, report projection menggunakan FinanceOverviewService.getOverview() sebagai satu-satunya source projection, lalu memilih tepat satu metric dan metricDateBase berdasarkan server-side allowlist. Semua report memakai snapshot PostgreSQL REPEATABLE READ READ ONLY, currency policy, date filters, dan dataAsOf yang sama dengan overview. Tidak ada SQL dinamis dari reportKey.
+- Allowlist report key yang ditambahkan: booking-value, recognized-inflow, outstanding-obligation, refund-outflow, exceptional-refund-cash-out, payment-exception-return-cash-out, recorded-expenses, finance-adjustments, payment-exception-queue, reconciliation-status. Ini adalah proyeksi metrik agregat per currency/status; bukan row-level ledger atau laba-rugi.
+- Permission finance.report.read dipisahkan dari finance.read, finance.report.export, dan finance.report.download; migration hanya mendaftarkan permission tanpa role-wide grant, dan CI assertion akan memastikan per-user only. UI report panel ditampilkan hanya untuk akun dengan permission tersebut.
+- Export endpoints/worker/artifact tetap belum diimplementasikan. FinanceReportExportJob tidak dibuat pada tahap read-only report ini; D9 runtime worker lifecycle tetap prasyarat sebelum export.
+- **Status:** implementasi report API/UI, allowlist, migration permission, tests, dan SQL assertion disiapkan pada basis head 852e1261e5fa7c6ae3d379d7bc655cf430ced402; exact-head CI masih pending. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.

@@ -1549,7 +1549,7 @@ ReconciliationRecord, FinanceAdjustment, source eligibility, statement-line iden
 
 | Metode & path | Permission | Permintaan | Respons |
 |---|---|---|---|
-| GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | Date range and allowlisted filters | Report projection |
+| GET `/admin/finance/reports/{reportKey}` | `finance.report.read` | `from`, `to` (ISO 8601 with offset; maximum 366 days) | Report projection with `dataAsOf`, `dateFilters`, `metricDateBase`, `currencyPolicy`, and `rows`; `reportKey` must be one of `booking-value`, `recognized-inflow`, `outstanding-obligation`, `refund-outflow`, `exceptional-refund-cash-out`, `payment-exception-return-cash-out`, `recorded-expenses`, `finance-adjustments`, `payment-exception-queue`, `reconciliation-status` |
 | POST `/admin/finance/reports/{reportKey}/exports` | `finance.report.export` + step-up/approval per policy | Same allowlisted filters + `format` + `Idempotency-Key` | `FinanceReportExportJob` (QUEUED) |
 | GET `/admin/finance/reports/exports/{exportId}` | `finance.report.export` | Export ID + requester/source scope | Job status and safe metadata/failure code |
 | GET `/admin/finance/reports/exports/{exportId}/download` | `finance.report.download` + fresh step-up per policy | Export ID + reason if required | Short-lived download URL after scope/status/masa berlaku checks |
