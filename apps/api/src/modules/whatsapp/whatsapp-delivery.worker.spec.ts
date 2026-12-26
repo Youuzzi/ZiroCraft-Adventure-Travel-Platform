@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from './whatsapp-delivery.persistence.js';
+import type { OutboxService } from '../outbox/outbox.service.js';
 import { WhatsAppDeliveryWorker } from './whatsapp-delivery.worker.js';
 
 const messageId = '11111111-1111-4111-8111-111111111111';
@@ -21,7 +22,7 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     if (sql.includes('WITH candidate AS')) {
       if (options.enabled === false && eventType === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1') return [];
       return query.mock.calls.filter(call => call[0].includes('WITH candidate AS')).length === 1
-        ? [{ id: messageId, attempt_count: 1 }]
+        ? [{ id: messageId, attempt_count: 1, event_type: eventType }]
         : [];
     }
     if (sql.includes('SELECT message.event_type, message.payload')) {
@@ -41,14 +42,20 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   };
   const deliveries = {
     revealForActiveLease: vi.fn().mockResolvedValue('+6281234567890'),
+    revealForfeitedParticipantRecipient: vi.fn().mockResolvedValue({
+      participantId: '33333333-3333-4333-8333-333333333333', recipient: '+6281234567890',
+    }),
+    createPending: vi.fn().mockResolvedValue({ notificationDeliveryId: deliveryId }),
   };
+  const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: '44444444-4444-4444-8444-444444444444' }) };
   const client = { sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.test' }) };
   const worker = new WhatsAppDeliveryWorker(
     prisma as unknown as PrismaService,
     client as unknown as WhatsAppCloudApiClient,
     deliveries as unknown as WhatsAppDeliveryPersistence,
+    outbox as unknown as OutboxService,
   );
-  return { worker, prisma, query, execute, tx, txQuery, txExecute, deliveries, client };
+  return { worker, prisma, query, execute, tx, txQuery, txExecute, deliveries, client, outbox };
 }
 
 describe('WhatsAppDeliveryWorker', () => {
@@ -85,4 +92,70 @@ describe('WhatsAppDeliveryWorker', () => {
       'wamid.test',
     );
   });
+
+  it('enqueues a forfeiture notice only after the participant is actually FORFEITED and automation is enabled', async () => {
+    const previousName = process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE;
+    process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME = 'participant_forfeited';
+    process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = 'id';
+    try {
+      const f = fixture({ eventType: 'booking.participant.forfeited.v1', enabled: true });
+      await f.worker.processBatch();
+
+      expect(f.deliveries.revealForfeitedParticipantRecipient).toHaveBeenCalledWith(
+        expect.anything(), messageId, expect.stringMatching(/^whatsapp:/),
+      );
+      expect(f.outbox.enqueue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        deduplicationKey: 'whatsapp:participant-forfeited:33333333-3333-4333-8333-333333333333',
+        eventType: 'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+        aggregateType: 'BOOKING_PARTICIPANT',
+        payload: { templateName: 'participant_forfeited', languageCode: 'id' },
+      }));
+      expect(f.deliveries.createPending).toHaveBeenCalledWith(
+        expect.anything(), '44444444-4444-4444-8444-444444444444', '+6281234567890',
+      );
+      expect(f.execute).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'PROCESSED'"), messageId,
+        'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/), null,
+      );
+    } finally {
+      if (previousName === undefined) delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME;
+      else process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME = previousName;
+      if (previousLanguage === undefined) delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE;
+      else process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
+  });
+
+  it('does not enqueue a forfeiture notice while automation is OFF', async () => {
+    const f = fixture({ eventType: 'booking.participant.forfeited.v1', enabled: false });
+    await f.worker.processBatch();
+    expect(f.outbox.enqueue).not.toHaveBeenCalled();
+    expect(f.deliveries.createPending).not.toHaveBeenCalled();
+    expect(f.execute).toHaveBeenCalledWith(
+      expect.stringContaining("SET status = 'PROCESSED'"), messageId,
+      'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/), 'AUTOMATION_DISABLED',
+    );
+  });
+
+  it('does not enqueue a forfeiture notice without an explicitly provisioned template', async () => {
+    const previousName = process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE;
+    delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME;
+    delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE;
+    try {
+      const f = fixture({ eventType: 'booking.participant.forfeited.v1', enabled: true });
+      await f.worker.processBatch();
+      expect(f.outbox.enqueue).not.toHaveBeenCalled();
+      expect(f.deliveries.revealForfeitedParticipantRecipient).not.toHaveBeenCalled();
+      expect(f.execute).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'PROCESSED'"), messageId,
+        'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/),
+        'WHATSAPP_FORFEITURE_TEMPLATE_NOT_CONFIGURED',
+      );
+    } finally {
+      if (previousName !== undefined) process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME = previousName;
+      if (previousLanguage !== undefined) process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
+  });
+
 });
