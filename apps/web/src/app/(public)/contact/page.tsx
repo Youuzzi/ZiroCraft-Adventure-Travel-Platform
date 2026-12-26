@@ -1,22 +1,17 @@
+import { notFound } from 'next/navigation';
 import { EditorialPhoto } from '@/components/editorial-photo';
 import { ContactMessageDemoForm } from '@/features/travel/contact-message-demo-form';
 import { getWhatsAppNumber } from '@/lib/contact-channels';
-import { getPublishedContentPage, getPublishedPageMedia, type PublicCmsContentPage } from '@/modules/website-content/public-page-content';
+import { getPublishedContentPage, getPublishedPageMedia } from '@/modules/website-content/public-page-content';
 import { visualAssets } from '@/lib/visual-assets';
 
 const fallback = { title: 'Mulai percakapan tentang rencana perjalanan.', intro: 'Tanyakan detail perjalanan dengan menyertakan rencana yang sudah kamu pilih. Jika kanal WhatsApp resmi telah diatur, pesan dapat disiapkan untuk dikirim ke NUN ADVENTURE.' };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ message?: string }> }) {
   const { message = '' } = await searchParams;
-  let content = fallback;
-  let cmsPage: PublicCmsContentPage | null = null;
-  try {
-    const page = await getPublishedContentPage('contact');
-    if (page.templateKey === 'CONTACT') cmsPage = page;
-    if (page.templateKey === 'CONTACT') content = { title: page.content.title ?? fallback.title, intro: page.content.intro ?? fallback.intro };
-  } catch {
-    // Keep bundled public copy available if the CMS API cannot be reached.
-  }
+  const cmsPage = await getPublishedContentPage('contact');
+  if (cmsPage.templateKey !== 'CONTACT') notFound();
+  const content = { title: cmsPage.content.title ?? fallback.title, intro: cmsPage.content.intro ?? fallback.intro };
   const sectionMedia = getPublishedPageMedia(cmsPage, 'SECTION_IMAGE');
   return (
     <main id="main-content"><section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:py-20">

@@ -2343,3 +2343,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - UI tidak mengklaim koneksi provider telah diuji: API saat ini hanya memeriksa kelengkapan konfigurasi server. Nomor pengirim, uji koneksi/pesan, dan alur pergantian nomor dengan verifikasi Meta tetap menjadi gap yang harus diselesaikan sebelum integrasi dianggap siap operasional.
 - Scheduler pengingat H-7/H-3, template pelunasan yang disetujui Meta, kredensial produksi, dan validasi end-to-end dengan provider masih belum tersedia. Otomatisasi tetap OFF secara default; tidak ada klaim pesan produksi terkirim.
 - Perubahan ini memerlukan exact-head CI untuk lint, build web/API, typecheck, dan test. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.347 — Public CMS pages fail closed saat sumber konten tidak tersedia (2026-12-26)
+
+- Audit frontend menemukan halaman HOME, ABOUT, dan CONTACT menangkap seluruh error API dan tetap merender copy/assets bundel. Akibatnya gangguan backend, kegagalan jaringan, atau halaman CMS yang belum terbit dapat terlihat seperti konten publik berhasil dimuat, sementara Owner tidak lagi mengendalikan sumber kebenaran yang ditampilkan.
+- Menghapus fallback catch-all pada ketiga route. Halaman sekarang hanya merender setelah berhasil membaca revision CMS terbit; template yang tidak sesuai masuk `notFound`, sedangkan kegagalan backend diteruskan ke penanganan error Next.js. FAQ sebelumnya sudah mengikuti pola fail-closed.
+- Fallback field-level tetap dipakai hanya untuk field opsional yang tidak diisi pada revision CMS yang berhasil dibaca; tidak ada fallback saat request CMS gagal.
+- Ini perubahan perilaku publik yang perlu diverifikasi pada staging: pastikan starter HOME/ABOUT/CONTACT sudah diprovisikan dan diterbitkan sebelum go-live. Tidak ada perubahan kontrak bisnis atau schema.
+- Frontend automated coverage masih terbatas pada test Node murni dan satu browser E2E Owner Backup/Restore; public page/browser journeys belum memiliki E2E.
+- Exact-head CI wajib memvalidasi build web, lint, typecheck, dan seluruh test. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.

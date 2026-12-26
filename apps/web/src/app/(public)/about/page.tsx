@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ArrowRight, Compass, Footprints, ShieldCheck } from 'lucide-react';
 import { EditorialPhoto } from '@/components/editorial-photo';
 import { buttonStyles } from '@/components/ui/button';
-import { getPublishedContentPage, getPublishedPageMedia, type PublicCmsContentPage } from '@/modules/website-content/public-page-content';
+import { getPublishedContentPage, getPublishedPageMedia } from '@/modules/website-content/public-page-content';
 import { visualAssets } from '@/lib/visual-assets';
 
 const principles = [
@@ -20,17 +21,11 @@ const fallback = {
 };
 
 export default async function AboutPage() {
-  let content = fallback;
-  let cmsPage: PublicCmsContentPage | null = null;
-  try {
-    const page = await getPublishedContentPage('about');
-    if (page.templateKey === 'ABOUT') cmsPage = page;
-    if (page.templateKey === 'ABOUT' && page.content.hero && page.content.story) {
-      content = { title: page.content.hero.title, subtitle: page.content.hero.subtitle ?? fallback.subtitle, body: page.content.hero.body ?? fallback.body, storyHeading: page.content.story.heading, storyBody: page.content.story.body };
-    }
-  } catch {
-    // Keep bundled public copy available if the CMS API cannot be reached.
-  }
+  const cmsPage = await getPublishedContentPage('about');
+  if (cmsPage.templateKey !== 'ABOUT') notFound();
+  const content = cmsPage.content.hero && cmsPage.content.story
+    ? { title: cmsPage.content.hero.title, subtitle: cmsPage.content.hero.subtitle ?? fallback.subtitle, body: cmsPage.content.hero.body ?? fallback.body, storyHeading: cmsPage.content.story.heading, storyBody: cmsPage.content.story.body }
+    : fallback;
   const heroMedia = getPublishedPageMedia(cmsPage, 'HERO');
   const sectionMedia = getPublishedPageMedia(cmsPage, 'SECTION_IMAGE');
   return (

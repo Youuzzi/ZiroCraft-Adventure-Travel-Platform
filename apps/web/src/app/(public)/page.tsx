@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import {
   ArrowRight,
@@ -44,13 +45,8 @@ const supportingPages = [
 ];
 
 export default async function HomePage() {
-  let cmsPage = null;
-  try {
-    const published = await getPublishedContentPage('home');
-    if (published.templateKey === 'HOME') cmsPage = published;
-  } catch {
-    // Keep the bundled homepage experience available when CMS delivery is unavailable.
-  }
+  const cmsPage = await getPublishedContentPage('home');
+  if (cmsPage.templateKey !== 'HOME') notFound();
   const heroMedia = getPublishedPageMedia(cmsPage, 'HERO');
   const journeyMoments = getPublishedPageMediaList(cmsPage, 'GALLERY_IMAGE').slice(0, 6);
   const cmsHero = cmsPage?.content.hero;
