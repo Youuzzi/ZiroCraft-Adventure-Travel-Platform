@@ -2312,3 +2312,24 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Log PostgreSQL dari test Finance, audit, dan constraint lain berisi pelanggaran yang memang dipicu oleh negative assertions; seluruh step SQL terkait berstatus SUCCESS. Tidak ditemukan kegagalan kedua pada job CI #5037.
 - Perbaikan mock telah dikomit; exact-head CI berikutnya wajib memvalidasi ulang keseluruhan pipeline. Belum mengklaim CI berhasil.
 - PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.344 — CI #5041 lulus dan koreksi mock callback webhook (2026-12-26)
+
+- CI #5041 (run ID `51866682681`) selesai SUCCESS pada exact head `72b30789ba5a58fcb675e33b5abc28b3237961b4`. Seluruh 61 langkah lulus: Prisma validation/generate, migration PostgreSQL 18.7, schema catalog, seluruh SQL behavior assertions, lint, build API/database, build web, Owner CMS browser E2E, Finance importer, encrypted backup/restore runtime, typecheck, dan seluruh test Rush.
+- Penyebab kegagalan CI #5037 adalah mock unit test yang mengembalikan satu baris untuk semua provider message ID, termasuk ID asing. Mock diperbaiki agar ID asing menghasilkan nol baris; aturan service produksi tidak dilonggarkan.
+- CI #5041 membuktikan koreksi tersebut lulus pada seluruh pipeline. Ini tidak berarti Meta Cloud API telah dikonfigurasi atau pesan produksi telah dikirim.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.345 — Pemetaan event FORFEITED aktual ke antrean notifikasi WhatsApp (2026-12-26)
+
+- Menghubungkan event Outbox `booking.participant.forfeited.v1` yang sudah dibuat secara transaksional oleh PaymentH3ForfeitureWorker setelah perubahan status peserta benar-benar berhasil menjadi `FORFEITED`.
+- WhatsAppDeliveryWorker kini dapat mengklaim event tersebut. Sebelum membuat notifikasi, worker memeriksa sakelar otomatisasi, memverifikasi peserta masih `FORFEITED`, dan membuka nomor telepon terenkripsi hanya selama lease Outbox sumber masih dimiliki worker dan belum kedaluwarsa.
+- Bila konfigurasi tersedia, worker membuat event template otomatis dan NotificationDelivery terenkripsi dalam transaksi yang sama dengan penyelesaian event forfeiture sumber. Deduplication key stabil per peserta mencegah pembuatan antrean notifikasi ganda.
+- Bila otomatisasi OFF, template belum dikonfigurasi, atau nomor terenkripsi tidak tersedia, event sumber diselesaikan secara terminal dengan kode aman; tidak ada pesan yang ditahan untuk dikirim massal saat toggle kelak dinyalakan. Pesan otomatis yang sudah terbuat tetap melewati pemeriksaan toggle pada worker pengiriman.
+- Nama template dan language code dibaca dari `WHATSAPP_FORFEITURE_TEMPLATE_NAME` dan `WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE`. Keduanya kosong secara default pada `.env.example` dan hanya boleh diisi setelah template statis tanpa body parameter disetujui untuk sender NUN. Tidak ada nama template atau persetujuan Meta yang diasumsikan.
+- Menambahkan test untuk enqueue setelah event forfeiture, isolasi saat automation OFF, konfigurasi template kosong, serta pembukaan nomor peserta hanya di bawah lease aktif dan status FORFEITED.
+- Belum mencakup scheduler pengingat H-7/H-3, template pesan pelunasan, kredensial Meta, atau verifikasi webhook produksi. Tidak ada pengiriman produksi yang diaktifkan.
+- Exact-head CI untuk increment ini wajib dijalankan sebelum dinyatakan selesai.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
