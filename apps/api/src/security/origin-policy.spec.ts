@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAllowedMutationOrigin, parseCorsOrigins } from './origin-policy.js';
+import { isAllowedMutationOrigin, isMidtransWebhookRequest, isProviderWebhookRequest, parseCorsOrigins } from './origin-policy.js';
 
 describe('isAllowedMutationOrigin', () => {
   const allowlist = ['https://admin.nunadventure.com', 'http://localhost:3000'];
@@ -29,6 +29,24 @@ describe('isAllowedMutationOrigin', () => {
   });
 });
 
+
+describe('isProviderWebhookRequest', () => {
+  it('exempts only exact provider POST routes', () => {
+    expect(isProviderWebhookRequest('POST', '/api/v1/public/whatsapp/webhook')).toBe(true);
+    expect(isProviderWebhookRequest('GET', '/api/v1/public/whatsapp/webhook')).toBe(false);
+    expect(isProviderWebhookRequest('POST', '/api/v1/public/whatsapp/webhook/')).toBe(false);
+    expect(isProviderWebhookRequest('POST', '/api/v1/public/whatsapp/webhook/extra')).toBe(false);
+  });
+});
+
+describe('isMidtransWebhookRequest', () => {
+  it('exempts only the exact provider POST route from browser Origin checks', () => {
+    expect(isMidtransWebhookRequest('POST', '/api/v1/public/payments/midtrans/notifications')).toBe(true);
+    expect(isMidtransWebhookRequest('GET', '/api/v1/public/payments/midtrans/notifications')).toBe(false);
+    expect(isMidtransWebhookRequest('POST', '/api/v1/public/payments/midtrans/notifications/')).toBe(false);
+    expect(isMidtransWebhookRequest('POST', '/api/v1/public/bookings/ABC/payment-attempts')).toBe(false);
+  });
+});
 
 describe('parseCorsOrigins', () => {
   it('parses comma-separated exact HTTP(S) origins and ignores empty entries', () => {

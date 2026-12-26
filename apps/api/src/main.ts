@@ -6,12 +6,14 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { RuntimeMaintenanceService } from './modules/system-backup/runtime-maintenance.service.js';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import { createOriginPolicyMiddleware, parseCorsOrigins } from './security/origin-policy.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    rawBody: true,
   });
 
   app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
@@ -19,6 +21,11 @@ async function bootstrap(): Promise<void> {
     request.requestId = requestId;
     response.setHeader('X-Request-Id', requestId);
     next();
+  });
+
+  const maintenance = app.get(RuntimeMaintenanceService);
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    maintenance.handleRequest(request, response, next);
   });
 
   app.use(helmet());

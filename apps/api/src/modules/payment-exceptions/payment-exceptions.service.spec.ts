@@ -25,18 +25,111 @@ const attempt = {
 
 function setup(queryHandler: (sql: string) => unknown[]) {
   const query = vi.fn(async (sql: string) => queryHandler(sql));
-  const execute = vi.fn(async () => 1);
+  const execute = vi.fn(async (...args: [string, ...unknown[]]) => { void args; return 1; });
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute, $executeRaw: vi.fn() };
   const prisma = {
     $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     $queryRawUnsafe: query,
   } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
-  return { service: new PaymentExceptionsService(prisma, audit), prisma, audit, query, execute };
+  const mediaRuntime = {
+    issuePaymentExceptionReturnPayoutProofUploadTarget: vi.fn(async () => ({
+      url: 'https://private-upload.example/opaque',
+      headers: { 'content-type': 'image/png' },
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    })),
+    completePaymentExceptionReturnPayoutProofUpload: vi.fn(async (mediaAssetId: string) => ({
+      mediaAssetId, uploadStatus: 'UPLOADED' as const, scanStatus: 'PENDING_SCAN', replayed: false,
+    })),
+  };
+  return {
+    service: new PaymentExceptionsService(prisma, audit, mediaRuntime as never),
+    prisma, audit, query, execute, mediaRuntime,
+  };
 }
 
 describe('PaymentExceptionsService', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('audits payment exception list reads in the same transaction', async () => {
+    const { service, audit } = setup(sql => {
+      if (sql.includes('FROM payment_exceptions')) return [exception];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+
+    await service.list({ limit: 10 }, actorId, ctx);
+
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_EXCEPTION_LIST_READ', actorUserId: actorId,
+    }));
+  });
+
+  it('audits payment exception detail reads in the same transaction', async () => {
+    const { service, audit } = setup(sql => {
+      if (sql.includes('FROM payment_exceptions')) return [exception];
+      if (sql.includes('FROM payment_exception_applications')) return [];
+      if (sql.includes('FROM payment_exception_return_payout_attempts')) return [];
+      if (sql.includes('FROM payment_exception_resolutions')) return [];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+
+    await service.detail(exceptionId, actorId, ctx);
+
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_EXCEPTION_DETAIL_READ', actorUserId: actorId, entityId: exceptionId,
+    }));
+  });
+
+  it('creates a restricted proof upload intent bound to the exact return payout attempt', async () => {
+    const { service, execute, audit, mediaRuntime } = setup(sql => {
+      if (sql.includes('SELECT payment_exception_id FROM payment_exception_return_payout_attempts')) {
+        return [{ payment_exception_id: exceptionId }];
+      }
+      if (sql.includes('FROM payment_exceptions') && sql.includes('FOR UPDATE')) return [exception];
+      if (sql.includes('FROM payment_exception_return_payout_attempts') && sql.includes('FOR UPDATE')) return [attempt];
+      if (sql.includes('FROM media_asset_upload_intents')) return [];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+
+    const result = await service.createReturnAttemptProofUploadIntent(attemptId, {
+      originalFilename: 'bank-proof.png', mimeType: 'image/png', sizeBytes: 1024,
+      checksumSha256: 'a'.repeat(64),
+    }, actorId, ctx);
+
+    expect(result).toMatchObject({
+      uploadIntentId: expect.any(String), mediaAssetId: expect.any(String),
+      purpose: 'REFUND_PROOF', visibility: 'RESTRICTED',
+      uploadUrl: 'https://private-upload.example/opaque',
+    });
+    expect(execute).toHaveBeenCalledTimes(3);
+    expect(execute.mock.calls[0]?.[0]).toContain('INSERT INTO media_assets');
+    expect(execute.mock.calls[1]?.[0]).toContain('media.asset.upload_authorized.v1');
+    expect(execute.mock.calls[2]?.[0]).toContain('payment_exception_return_payout_attempt_id');
+    expect(mediaRuntime.issuePaymentExceptionReturnPayoutProofUploadTarget).toHaveBeenCalledWith(
+      expect.objectContaining({ attemptId, mimeType: 'image/png' }), actorId, ctx,
+    );
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      action: 'PAYMENT_EXCEPTION_RETURN_PAYOUT_PROOF_INTENT_CREATED', entityId: attemptId,
+    }));
+  });
+
+  it('completes only a proof intent bound to the exact return payout attempt', async () => {
+    const { service, mediaRuntime } = setup(sql => {
+      if (sql.includes('SELECT payment_exception_id FROM payment_exception_return_payout_attempts')) {
+        return [{ payment_exception_id: exceptionId }];
+      }
+      if (sql.includes('FROM payment_exceptions') && sql.includes('FOR UPDATE')) return [exception];
+      if (sql.includes('FROM payment_exception_return_payout_attempts') && sql.includes('FOR UPDATE')) return [attempt];
+      if (sql.includes('FROM media_asset_upload_intents')) return [{ media_asset_id: assetId }];
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+
+    await service.completeReturnAttemptProofUpload(attemptId, intentId, actorId, ctx);
+
+    expect(mediaRuntime.completePaymentExceptionReturnPayoutProofUpload).toHaveBeenCalledWith(
+      assetId, attemptId, actorId, ctx,
+    );
+  });
 
   it('creates a return payout attempt only within the unapplied receipt ceiling', async () => {
     const { service, execute, audit } = setup(sql => {
@@ -109,7 +202,7 @@ describe('PaymentExceptionsService', () => {
       if (sql.includes('FROM payment_exception_return_payout_attempts') && sql.includes('FOR UPDATE')) return [attempt];
       if (sql.includes('SUM(applied_amount)')) return [{ applied: '100.00', returned: '0.00' }];
       if (sql.includes('FROM media_asset_upload_intents')) {
-        return [{ id: intentId, media_asset_id: assetId, purpose: 'REFUND_PROOF', status: 'UPLOADED', expires_at: new Date(Date.now() + 60_000) }];
+        return [{ id: intentId, media_asset_id: assetId, purpose: 'REFUND_PROOF', status: 'UPLOADED', expires_at: new Date(Date.now() - 60_000) }];
       }
       if (sql.includes('FROM media_assets')) return [{ id: assetId, purpose: 'REFUND_PROOF', visibility: 'RESTRICTED', scan_status: 'CLEAN' }];
       throw new Error(`Unexpected SQL: ${sql}`);

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/prisma/client.js';
+import { isRuntimeRestoreInProgress } from './runtime-maintenance-state.js';
 
 export function createDatabaseClient(connectionString: string): PrismaClient {
   if (!connectionString.trim()) throw new Error('Database connection string is required');
@@ -26,6 +27,7 @@ export class PrismaService
   }
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeRestoreInProgress()) return;
     await this.$connect();
   }
 

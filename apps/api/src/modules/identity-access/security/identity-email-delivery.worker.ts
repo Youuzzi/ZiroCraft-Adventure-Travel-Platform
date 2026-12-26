@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { createDecipheriv, createHash, randomUUID } from 'node:crypto';
-import { PrismaService } from '@zirocraft/database';
+import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import type { IdentityDeliveryEnvelope } from './identity-delivery-envelope.js';
 
 interface ClaimedDelivery {
@@ -76,11 +76,13 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
   private readonly logger = new Logger(IdentityEmailDeliveryWorker.name);
   private timer: NodeJS.Timeout | undefined;
   private running = false;
+  private paused = false;
   private readonly workerId = `identity-email:${randomUUID()}`;
 
   constructor(private readonly prisma: PrismaService) {}
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
+    if (this.paused || await isRuntimeMaintenanceActive()) { this.paused = true; return; }
     if (!deliveryConfiguration()) {
       this.logger.warn('Identity email delivery is paused; configure the provider-neutral HTTPS delivery endpoint and credentials');
       return;
@@ -92,40 +94,66 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     void this.processBatch().catch(() => this.logger.error('Identity email delivery initial batch failed'));
   }
 
-  onModuleDestroy(): void {
+  async pauseForMaintenance(): Promise<void> {
+    this.paused = true;
     if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+    const deadline = Date.now() + 120_000;
+    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    if (this.running) throw new Error('BACKUP_WORKER_DRAIN_TIMEOUT');
   }
 
+  resumeAfterMaintenance(): void { this.paused = false; this.onModuleInit(); }
+
+  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
+
   private async processBatch(): Promise<void> {
-    if (this.running) return;
+    if (this.paused || this.running) return;
     const configuration = deliveryConfiguration();
     if (!configuration) return;
     this.running = true;
     try {
-      const claimed = await this.prisma.$queryRaw<ClaimedDelivery[]>`
-        WITH candidates AS (
-          SELECT id FROM outbox_messages
-          WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
-            AND status IN ('PENDING', 'RETRY_WAIT')
-            AND available_at <= NOW()
-            AND (lease_until IS NULL OR lease_until <= NOW())
-          ORDER BY available_at, created_at
-          FOR UPDATE SKIP LOCKED
-          LIMIT 10
-        )
-        UPDATE outbox_messages AS message
-        SET status = 'PROCESSING', lease_owner = ${this.workerId},
-            lease_until = NOW() + INTERVAL '45 seconds',
-            attempt_count = message.attempt_count + 1
-        FROM candidates
-        WHERE message.id = candidates.id
-        RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
-      `;
-      for (const message of claimed) {
-        await this.prisma.$executeRaw`
+      for (let processed = 0; processed < 10; processed += 1) {
+        const claimed = await this.prisma.$queryRaw<ClaimedDelivery[]>`
+          WITH candidates AS (
+            SELECT id FROM outbox_messages
+            WHERE event_type IN ('IDENTITY_INVITATION_EMAIL', 'IDENTITY_PASSWORD_RESET_EMAIL')
+              AND status IN ('PENDING', 'RETRY_WAIT')
+              AND available_at <= NOW()
+              AND (lease_until IS NULL OR lease_until <= NOW())
+            ORDER BY available_at, created_at
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+          )
+          UPDATE outbox_messages AS message
+          SET status = 'PROCESSING', lease_owner = ${this.workerId},
+              lease_until = NOW() + INTERVAL '45 seconds',
+              attempt_count = message.attempt_count + 1
+          FROM candidates
+          WHERE message.id = candidates.id
+          RETURNING message.id, message.aggregate_id, message.event_type, message.payload, message.attempt_count
+        `;
+        const message = claimed[0];
+        if (!message) break;
+
+        const deliveryClaimed = await this.prisma.$executeRaw`
           UPDATE notification_deliveries SET status = 'PROCESSING', updated_at = NOW()
           WHERE outbox_message_id = ${message.id}::uuid AND status IN ('PENDING', 'RETRY_WAIT')
+            AND EXISTS (
+              SELECT 1 FROM outbox_messages
+              WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+                AND lease_owner = ${this.workerId} AND lease_until > NOW()
+            )
         `;
+        if (deliveryClaimed !== 1) {
+          await this.prisma.$executeRaw`
+            UPDATE outbox_messages SET status = 'CANCELLED',
+              lease_owner = NULL, lease_until = NULL
+            WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+              AND lease_owner = ${this.workerId} AND lease_until > NOW()
+          `;
+          continue;
+        }
         await this.deliver(message, configuration.url, configuration.apiKey);
       }
     } finally {
@@ -169,15 +197,18 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
           `;
       if (!activeTokens[0]) {
         await this.prisma.$transaction(async (tx) => {
-          await tx.$executeRaw`
+          const released = await tx.$executeRaw`
             UPDATE outbox_messages SET status = 'CANCELLED',
               lease_owner = NULL, lease_until = NULL
-            WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+            WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+              AND lease_owner = ${this.workerId} AND lease_until > NOW()
           `;
-          await tx.$executeRaw`
+          if (released !== 1) return;
+          const deliveryCancelled = await tx.$executeRaw`
             UPDATE notification_deliveries SET status = 'CANCELLED', updated_at = NOW()
-            WHERE id = ${deliveryId}::uuid
+            WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
           `;
+          if (deliveryCancelled !== 1) throw new Error('DELIVERY_STATE_CONFLICT');
           await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
               notification_delivery_id, attempt_number, status, error_code, attempted_at
@@ -214,16 +245,19 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
           : null;
 
       await this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`
+        const completed = await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(),
             lease_owner = NULL, lease_until = NULL, last_error = NULL
-          WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+          WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+            AND lease_owner = ${this.workerId} AND lease_until > NOW()
         `;
-        await tx.$executeRaw`
+        if (completed !== 1) return;
+        const deliveryUpdated = await tx.$executeRaw`
           UPDATE notification_deliveries SET status = 'DELIVERED',
             provider_reference = ${providerReference}, delivered_at = NOW(), updated_at = NOW()
-          WHERE id = ${deliveryId}::uuid
+          WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
         `;
+        if (deliveryUpdated !== 1) throw new Error('DELIVERY_STATE_CONFLICT');
         await tx.$executeRaw`
           INSERT INTO notification_delivery_attempts (
             notification_delivery_id, attempt_number, status, provider_reference, attempted_at
@@ -237,18 +271,21 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       await this.prisma.$transaction(async (tx) => {
         const deadLetter = message.attempt_count >= 8;
         const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
-        await tx.$executeRaw`
+        const released = await tx.$executeRaw`
           UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
             available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),
             lease_owner = NULL, lease_until = NULL, last_error = ${errorCode},
             dead_lettered_at = CASE WHEN ${deadLetter} THEN NOW() ELSE NULL END
-          WHERE id = ${message.id}::uuid AND lease_owner = ${this.workerId}
+          WHERE id = ${message.id}::uuid AND status = 'PROCESSING'
+            AND lease_owner = ${this.workerId} AND lease_until > NOW()
         `;
+        if (released !== 1) return;
         if (deliveryId) {
-          await tx.$executeRaw`
+          const deliveryUpdated = await tx.$executeRaw`
             UPDATE notification_deliveries SET status = ${deadLetter ? 'FAILED' : 'RETRY_WAIT'}, updated_at = NOW()
-            WHERE id = ${deliveryId}::uuid
+            WHERE id = ${deliveryId}::uuid AND status = 'PROCESSING'
           `;
+          if (deliveryUpdated !== 1) throw new Error('DELIVERY_STATE_CONFLICT');
           await tx.$executeRaw`
             INSERT INTO notification_delivery_attempts (
               notification_delivery_id, attempt_number, status, error_code, attempted_at, next_attempt_at

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditService } from './audit/audit.service.js';
+import { AuditReadController } from './audit/audit-read.controller.js';
+import { AuditReadService } from './audit/audit-read.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { IdentityLifecycleController } from './auth/identity-lifecycle.controller.js';
 import { IdentityLifecycleService } from './auth/identity-lifecycle.service.js';
@@ -18,9 +20,10 @@ import { CsrfTokenService } from './security/csrf-token.service.js';
 import { CsrfGuard } from './security/csrf.guard.js';
 
 @Module({
-  controllers: [AuthController, MfaController, IdentityLifecycleController],
+  controllers: [AuthController, MfaController, IdentityLifecycleController, AuditReadController],
   providers: [
     AuditService,
+    AuditReadService,
     AuthService,
     IdentityLifecycleService,
     MfaService,
@@ -35,6 +38,6 @@ import { CsrfGuard } from './security/csrf.guard.js';
     PermissionsGuard,
     StepUpGuard,
   ],
-  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard, CsrfGuard],
+  exports: [AuthService, AuditService, SessionAuthGuard, PermissionsGuard, StepUpGuard, CsrfGuard, CsrfTokenService, RateLimitService, IdentityEmailDeliveryWorker],
 })
 export class IdentityAccessModule {}

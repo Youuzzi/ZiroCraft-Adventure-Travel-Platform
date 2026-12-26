@@ -4,6 +4,7 @@ export interface AuthenticatedUser {
   email: string;
   displayName: string;
   permissions: string[];
+  isOwner?: boolean;
   mfaEnabled: boolean;
   mfaVerifiedAt?: string | undefined;
   mfaMethod?: string | undefined;

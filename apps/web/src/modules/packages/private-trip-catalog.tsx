@@ -2,14 +2,14 @@ import { PackageCard } from '@/features/packages/package-card';
 import { getPackageRepository } from '@/features/packages/package-provider';
 
 export async function PrivateTripCatalog() {
-  const packages = (await getPackageRepository().getAll()).filter(
-    (tripPackage) => tripPackage.tripType === 'PRIVATE',
+  const products = (await getPackageRepository().getAll()).filter(
+    product => product.participationType === 'PRIVATE_TRIP',
   );
 
-  return packages.length ? (
+  return products.length ? (
     <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-      {packages.map((tripPackage) => (
-        <PackageCard key={tripPackage.id} tripPackage={tripPackage} />
+      {products.map(product => (
+        <PackageCard key={product.id} product={product} />
       ))}
     </div>
   ) : (

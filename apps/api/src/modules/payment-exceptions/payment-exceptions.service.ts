@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
+import { MediaRuntimeService } from '../media/media-runtime.service.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 interface IdempotencyResult { recordId: string; replayReference: string | null; }
@@ -50,12 +51,20 @@ function requiredReason(value: string): string {
 
 @Injectable()
 export class PaymentExceptionsService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly mediaRuntime: MediaRuntimeService,
+  ) {}
 
-  async list(filters: {
-    status?: string | undefined; providerCode?: string | undefined; bookingId?: string | undefined;
-    from?: string | undefined; to?: string | undefined; limit?: number | undefined; offset?: number | undefined;
-  }) {
+  async list(
+    filters: {
+      status?: string | undefined; providerCode?: string | undefined; bookingId?: string | undefined;
+      from?: string | undefined; to?: string | undefined; limit?: number | undefined; offset?: number | undefined;
+    },
+    actor: string,
+    ctx: AuditRequestContext,
+  ) {
     const status = filters.status?.trim() || null;
     const provider = filters.providerCode?.trim() || null;
     const bookingId = filters.bookingId?.trim() || null;
@@ -65,78 +74,229 @@ export class PaymentExceptionsService {
     if (to && !Number.isFinite(to.getTime())) throw new BadRequestException({ code: 'INVALID_TO_DATE' });
     const limit = Math.min(Math.max(Number.isInteger(filters.limit) ? filters.limit! : 50, 1), 100);
     const offset = Math.max(Number.isInteger(filters.offset) ? filters.offset! : 0, 0);
-    return this.prisma.$queryRawUnsafe(
-      `SELECT id, booking_id AS "bookingId", provider_code AS "providerCode",
-              provider_reference AS "providerReference",
-              provider_event_reference AS "providerEventReference",
-              payment_stage AS "paymentStage", expected_amount::text AS "expectedAmount",
-              received_amount::text AS "receivedAmount", currency, provider_occurred_at AS "providerOccurredAt",
-              received_at AS "receivedAt", exception_code AS "exceptionCode", status
-       FROM payment_exceptions
-       WHERE ($1::varchar IS NULL OR status = $1)
-         AND ($2::varchar IS NULL OR provider_code = $2)
-         AND ($3::uuid IS NULL OR booking_id = $3::uuid)
-         AND ($4::timestamptz IS NULL OR received_at >= $4)
-         AND ($5::timestamptz IS NULL OR received_at < $5)
-       ORDER BY received_at DESC, id
-       LIMIT $6 OFFSET $7`,
-      status, provider, bookingId, from, to, limit, offset,
-    );
+    return this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRawUnsafe(
+        `SELECT id, booking_id AS "bookingId", provider_code AS "providerCode",
+                provider_reference AS "providerReference",
+                provider_event_reference AS "providerEventReference",
+                payment_stage AS "paymentStage", expected_amount::text AS "expectedAmount",
+                received_amount::text AS "receivedAmount", currency, provider_occurred_at AS "providerOccurredAt",
+                received_at AS "receivedAt", exception_code AS "exceptionCode", status
+         FROM payment_exceptions
+         WHERE ($1::varchar IS NULL OR status = $1)
+           AND ($2::varchar IS NULL OR provider_code = $2)
+           AND ($3::uuid IS NULL OR booking_id = $3::uuid)
+           AND ($4::timestamptz IS NULL OR received_at >= $4)
+           AND ($5::timestamptz IS NULL OR received_at < $5)
+         ORDER BY received_at DESC, id
+         LIMIT $6 OFFSET $7`,
+        status, provider, bookingId, from, to, limit, offset,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'PAYMENT_EXCEPTION_LIST_READ',
+        entityType: 'PAYMENT_EXCEPTION_LIST_QUERY', entityId: randomUUID(), outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Read payment exception list',
+        metadata: { status, providerCode: provider, bookingId, from: from?.toISOString() ?? null,
+          to: to?.toISOString() ?? null, limit, offset, returnedCount: Array.isArray(rows) ? rows.length : 0 },
+      });
+      return rows;
+    });
   }
 
-  async detail(exceptionId: string) {
-    const rows = await this.prisma.$queryRawUnsafe<ExceptionRow[]>(
-      `SELECT id, booking_id, provider_code, provider_reference, provider_event_reference,
-              payment_stage, expected_amount::text AS expected_amount,
-              received_amount::text AS received_amount, currency, provider_occurred_at,
-              received_at, exception_code, status
-       FROM payment_exceptions WHERE id = $1::uuid`,
-      exceptionId,
-    );
-    const exception = rows[0];
-    if (!exception) throw new NotFoundException({ code: 'PAYMENT_EXCEPTION_NOT_FOUND' });
-    const [applications, attempts, resolutions] = await Promise.all([
-      this.prisma.$queryRawUnsafe(
-        `SELECT id, payment_transaction_id AS "paymentTransactionId",
-                applied_amount::text AS "appliedAmount", currency, created_at AS "createdAt"
-         FROM payment_exception_applications WHERE payment_exception_id = $1::uuid
-         ORDER BY created_at, id`, exceptionId,
-      ),
-      this.prisma.$queryRawUnsafe(
-        `SELECT id, attempt_number AS "attemptNumber", intended_amount::text AS "intendedAmount",
-                currency, status, external_reference AS "externalReference",
-                failure_code AS "failureCode", failure_reason AS "failureReason",
-                attempted_at AS "attemptedAt"
-         FROM payment_exception_return_payout_attempts WHERE payment_exception_id = $1::uuid
-         ORDER BY attempt_number`, exceptionId,
-      ),
-      this.prisma.$queryRawUnsafe(
-        `SELECT id, payout_attempt_id AS "payoutAttemptId", resolution_code AS "resolutionCode",
-                resolved_amount::text AS "resolvedAmount", payout_reference AS "payoutReference",
-                proof_media_asset_id AS "proofMediaAssetId", reason,
-                resolved_by_user_id AS "resolvedByUserId", resolved_at AS "resolvedAt"
-         FROM payment_exception_resolutions WHERE payment_exception_id = $1::uuid
-         ORDER BY resolved_at, id`, exceptionId,
-      ),
-    ]);
+  async detail(exceptionId: string, actor: string, ctx: AuditRequestContext) {
+    return this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRawUnsafe<ExceptionRow[]>(
+        `SELECT id, booking_id, provider_code, provider_reference, provider_event_reference,
+                payment_stage, expected_amount::text AS expected_amount,
+                received_amount::text AS received_amount, currency, provider_occurred_at,
+                received_at, exception_code, status
+         FROM payment_exceptions WHERE id = $1::uuid`,
+        exceptionId,
+      );
+      const exception = rows[0];
+      if (!exception) throw new NotFoundException({ code: 'PAYMENT_EXCEPTION_NOT_FOUND' });
+      const [applications, attempts, resolutions] = await Promise.all([
+        tx.$queryRawUnsafe(
+          `SELECT id, payment_transaction_id AS "paymentTransactionId",
+                  applied_amount::text AS "appliedAmount", currency, created_at AS "createdAt"
+           FROM payment_exception_applications WHERE payment_exception_id = $1::uuid
+           ORDER BY created_at, id`, exceptionId,
+        ),
+        tx.$queryRawUnsafe(
+          `SELECT id, attempt_number AS "attemptNumber", intended_amount::text AS "intendedAmount",
+                  currency, status, external_reference AS "externalReference",
+                  failure_code AS "failureCode", failure_reason AS "failureReason",
+                  attempted_at AS "attemptedAt"
+           FROM payment_exception_return_payout_attempts WHERE payment_exception_id = $1::uuid
+           ORDER BY attempt_number`, exceptionId,
+        ),
+        tx.$queryRawUnsafe(
+          `SELECT id, payout_attempt_id AS "payoutAttemptId", resolution_code AS "resolutionCode",
+                  resolved_amount::text AS "resolvedAmount", payout_reference AS "payoutReference",
+                  proof_media_asset_id AS "proofMediaAssetId", reason,
+                  resolved_by_user_id AS "resolvedByUserId", resolved_at AS "resolvedAt"
+           FROM payment_exception_resolutions WHERE payment_exception_id = $1::uuid
+           ORDER BY resolved_at, id`, exceptionId,
+        ),
+      ]);
+      const result = {
+        id: exception.id,
+        bookingId: exception.booking_id,
+        providerCode: exception.provider_code,
+        providerReference: exception.provider_reference,
+        providerEventReference: exception.provider_event_reference,
+        paymentStage: exception.payment_stage,
+        expectedAmount: exception.expected_amount,
+        receivedAmount: exception.received_amount,
+        currency: exception.currency,
+        providerOccurredAt: exception.provider_occurred_at,
+        receivedAt: exception.received_at,
+        exceptionCode: exception.exception_code,
+        status: exception.status,
+        applications,
+        returnPayoutAttempts: attempts,
+        resolutions,
+      };
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'PAYMENT_EXCEPTION_DETAIL_READ',
+        entityType: 'PAYMENT_EXCEPTION', entityId: exceptionId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Read payment exception detail',
+        metadata: { status: exception.status, relatedRecordsRead: true },
+      });
+      return result;
+    });
+  }
+
+  async createReturnAttemptProofUploadIntent(
+    attemptId: string,
+    input: { originalFilename: string; mimeType: string; sizeBytes: number; checksumSha256: string },
+    actor: string,
+    ctx: AuditRequestContext,
+  ) {
+    const originalFilename = input.originalFilename.trim().replace(/[\\/\u0000-\u001f]/g, '_');
+    if (!originalFilename || originalFilename.length > 255
+      || !['image/jpeg', 'image/png'].includes(input.mimeType)
+      || !Number.isInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > 10 * 1024 * 1024
+      || !/^[a-f0-9]{64}$/i.test(input.checksumSha256)) {
+      throw new BadRequestException({ code: 'INVALID_RETURN_PAYOUT_PROOF_FILE_METADATA' });
+    }
+
+    const assetId = randomUUID();
+    const intentId = randomUUID();
+    const storageKey = `private/quarantine/refund_proof/${assetId}`;
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    await this.prisma.$transaction(async tx => {
+      const lookups = await tx.$queryRawUnsafe<Array<{ payment_exception_id: string }>>(
+        'SELECT payment_exception_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid',
+        attemptId,
+      );
+      if (!lookups[0]) throw new NotFoundException({ code: 'RETURN_PAYOUT_ATTEMPT_NOT_FOUND' });
+      const exceptionId = lookups[0].payment_exception_id;
+      const exception = await this.lockException(tx, exceptionId);
+      if (!['OPEN', 'UNDER_REVIEW'].includes(exception.status)) {
+        throw new ConflictException({ code: 'PAYMENT_EXCEPTION_NOT_RESOLVABLE' });
+      }
+      const attempts = await tx.$queryRawUnsafe<AttemptRow[]>(
+        `SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount,
+                currency, status, external_reference, successful_resolution_id
+         FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE`,
+        attemptId,
+      );
+      const attempt = attempts[0];
+      if (!attempt || !['PENDING', 'UNKNOWN'].includes(attempt.status)) {
+        throw new ConflictException({ code: 'RETURN_PAYOUT_ATTEMPT_STATE_CONFLICT' });
+      }
+      const active = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        `SELECT id FROM media_asset_upload_intents
+         WHERE payment_exception_return_payout_attempt_id = $1::uuid
+           AND status IN ('AUTHORIZED','UPLOADED')
+         FOR UPDATE`,
+        attemptId,
+      );
+      if (active.length) throw new ConflictException({ code: 'RETURN_PAYOUT_PROOF_UPLOAD_ALREADY_ACTIVE' });
+
+      await tx.$executeRawUnsafe(
+        `INSERT INTO media_assets
+          (id, storage_key, original_filename, mime_type, size_bytes, checksum,
+           purpose, visibility, scan_status, uploaded_by_user_id, created_at)
+         VALUES ($1::uuid, $2, $3, $4, $5::bigint, $6, 'REFUND_PROOF', 'RESTRICTED',
+                 'PENDING_SCAN', $7::uuid, NOW())`,
+        assetId, storageKey, originalFilename, input.mimeType, input.sizeBytes, input.checksumSha256.toLowerCase(), actor,
+      );
+      await tx.$executeRawUnsafe(
+        `INSERT INTO outbox_messages (
+           deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status
+         ) VALUES (
+           $1, 'media.asset.upload_authorized.v1', 1, 'MEDIA_ASSET', $2::uuid,
+           jsonb_build_object('mediaAssetId', $2::text, 'uploadIntentId', $3::text), 'PENDING'
+         )
+         ON CONFLICT (deduplication_key) DO NOTHING`,
+        'media.asset.upload_authorized:' + intentId, assetId, intentId,
+      );
+      await tx.$executeRawUnsafe(
+        `INSERT INTO media_asset_upload_intents
+          (id, media_asset_id, purpose, payment_exception_return_payout_attempt_id,
+           status, expires_at, created_by_user_id, created_at, updated_at)
+         VALUES ($1::uuid, $2::uuid, 'REFUND_PROOF', $3::uuid, 'AUTHORIZED',
+                 $4::timestamptz, $5::uuid, NOW(), NOW())`,
+        intentId, assetId, attemptId, expiresAt.toISOString(), actor,
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor,
+        action: 'PAYMENT_EXCEPTION_RETURN_PAYOUT_PROOF_INTENT_CREATED',
+        entityType: 'PAYMENT_EXCEPTION_RETURN_PAYOUT_ATTEMPT', entityId: attemptId, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        reason: 'Restricted return payout proof upload intent created',
+        metadata: { paymentExceptionId: exceptionId, mediaAssetId: assetId, uploadIntentId: intentId },
+      });
+    });
+
+    const target = await this.mediaRuntime.issuePaymentExceptionReturnPayoutProofUploadTarget({
+      mediaAssetId: assetId, uploadIntentId: intentId, attemptId, storageKey,
+      mimeType: input.mimeType, sizeBytes: input.sizeBytes,
+      checksumSha256: input.checksumSha256.toLowerCase(),
+    }, actor, ctx);
     return {
-      id: exception.id,
-      bookingId: exception.booking_id,
-      providerCode: exception.provider_code,
-      providerReference: exception.provider_reference,
-      providerEventReference: exception.provider_event_reference,
-      paymentStage: exception.payment_stage,
-      expectedAmount: exception.expected_amount,
-      receivedAmount: exception.received_amount,
-      currency: exception.currency,
-      providerOccurredAt: exception.provider_occurred_at,
-      receivedAt: exception.received_at,
-      exceptionCode: exception.exception_code,
-      status: exception.status,
-      applications,
-      returnPayoutAttempts: attempts,
-      resolutions,
+      uploadIntentId: intentId, mediaAssetId: assetId, purpose: 'REFUND_PROOF',
+      visibility: 'RESTRICTED', expiresAt: target.expiresAt, uploadUrl: target.url, uploadHeaders: target.headers,
     };
+  }
+
+  async completeReturnAttemptProofUpload(
+    attemptId: string, uploadIntentId: string, actor: string, ctx: AuditRequestContext,
+  ) {
+    const mediaAssetId = await this.prisma.$transaction(async tx => {
+      const lookups = await tx.$queryRawUnsafe<Array<{ payment_exception_id: string }>>(
+        'SELECT payment_exception_id FROM payment_exception_return_payout_attempts WHERE id = $1::uuid',
+        attemptId,
+      );
+      if (!lookups[0]) throw new NotFoundException({ code: 'RETURN_PAYOUT_ATTEMPT_NOT_FOUND' });
+      const exceptionId = lookups[0].payment_exception_id;
+      const exception = await this.lockException(tx, exceptionId);
+      if (!['OPEN', 'UNDER_REVIEW'].includes(exception.status)) {
+        throw new ConflictException({ code: 'PAYMENT_EXCEPTION_NOT_RESOLVABLE' });
+      }
+      const attempts = await tx.$queryRawUnsafe<AttemptRow[]>(
+        `SELECT id, payment_exception_id, attempt_number, intended_amount::text AS intended_amount,
+                currency, status, external_reference, successful_resolution_id
+         FROM payment_exception_return_payout_attempts WHERE id = $1::uuid FOR UPDATE`,
+        attemptId,
+      );
+      if (!attempts[0] || !['PENDING', 'UNKNOWN'].includes(attempts[0].status)) {
+        throw new ConflictException({ code: 'RETURN_PAYOUT_ATTEMPT_STATE_CONFLICT' });
+      }
+      const intents = await tx.$queryRawUnsafe<Array<{ media_asset_id: string }>>(
+        `SELECT media_asset_id FROM media_asset_upload_intents
+         WHERE id = $1::uuid AND payment_exception_return_payout_attempt_id = $2::uuid
+           AND purpose = 'REFUND_PROOF' FOR UPDATE`,
+        uploadIntentId, attemptId,
+      );
+      if (!intents[0]) throw new NotFoundException({ code: 'RETURN_PAYOUT_PROOF_INTENT_NOT_FOUND' });
+      return intents[0].media_asset_id;
+    });
+    return this.mediaRuntime.completePaymentExceptionReturnPayoutProofUpload(mediaAssetId, attemptId, actor, ctx);
   }
 
   async createReturnAttempt(
@@ -351,7 +511,6 @@ export class PaymentExceptionsService {
         `SELECT id, media_asset_id, purpose, status, expires_at
          FROM media_asset_upload_intents
          WHERE id = $1::uuid AND payment_exception_return_payout_attempt_id = $2::uuid
-           AND expires_at > NOW()
          FOR UPDATE`,
         input.uploadIntentId, attemptId,
       );

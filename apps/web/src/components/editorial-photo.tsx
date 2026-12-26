@@ -5,10 +5,10 @@ type EditorialPhotoProps = {
   src: string;
   alt: string;
   caption: string;
-  photographer: string;
-  photoHref: string;
-  source: string;
-  sourceHref: string;
+  photographer?: string;
+  photoHref?: string;
+  source?: string;
+  sourceHref?: string;
   className?: string;
   frameClassName: string;
   imageClassName?: string;
@@ -16,6 +16,7 @@ type EditorialPhotoProps = {
   captionOnDark?: boolean;
   priority?: boolean;
   sizes: string;
+  unoptimized?: boolean;
 };
 
 export function EditorialPhoto({
@@ -29,6 +30,7 @@ export function EditorialPhoto({
   captionOnDark = false,
   priority = false,
   sizes,
+  unoptimized = false,
 }: EditorialPhotoProps) {
   return (
     <figure className={cn('min-w-0', className)}>
@@ -39,6 +41,7 @@ export function EditorialPhoto({
           fill
           priority={priority}
           sizes={sizes}
+          unoptimized={unoptimized}
           className={cn('object-cover', imageClassName)}
         />
       </div>

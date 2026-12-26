@@ -14,18 +14,32 @@ export class CsrfTokenService implements OnModuleInit {
   }
 
   create(sessionToken: string): string {
-    return createHmac('sha256', this.key())
-      .update(sessionCookieName())
-      .update(':')
-      .update(sessionToken)
-      .digest('base64url');
+    return this.createForCookie(sessionCookieName(), sessionToken);
   }
 
   verify(sessionToken: string, suppliedToken: string | undefined): boolean {
-    if (!suppliedToken || suppliedToken.length > 128 || !/^[A-Za-z0-9_-]{40,100}$/.test(suppliedToken)) {
+    return this.verifyForCookie(sessionCookieName(), sessionToken, suppliedToken);
+  }
+
+  createForCookie(cookieName: string, cookieToken: string): string {
+    return createHmac('sha256', this.key())
+      .update(cookieName)
+      .update(':')
+      .update(cookieToken)
+      .digest('base64url');
+  }
+
+  verifyForCookie(cookieName: string, cookieToken: string, suppliedToken: string | undefined): boolean {
+    if (
+      !cookieName ||
+      !cookieToken ||
+      !suppliedToken ||
+      suppliedToken.length > 128 ||
+      !/^[A-Za-z0-9_-]{40,100}$/.test(suppliedToken)
+    ) {
       return false;
     }
-    const expected = Buffer.from(this.create(sessionToken), 'base64url');
+    const expected = Buffer.from(this.createForCookie(cookieName, cookieToken), 'base64url');
     const supplied = Buffer.from(suppliedToken, 'base64url');
     return expected.length === supplied.length && timingSafeEqual(expected, supplied);
   }

@@ -1,57 +1,42 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Clock3, MapPin } from 'lucide-react';
-import type { TravelPackage } from '@/features/packages/package-model';
+import { ArrowRight, MapPin } from 'lucide-react';
+import type { PublicTravelProductSummary } from '@/modules/packages/public-travel-product-model';
 
-export function PackageCard({ tripPackage }: { tripPackage: TravelPackage }) {
+function formatStartingPrice(amount: string | null, currency: string | null): string | null {
+  if (amount === null || currency === null) return null;
+  const numeric = Number(amount);
+  if (!Number.isFinite(numeric)) return null;
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: currency === 'IDR' ? 0 : 2,
+  }).format(numeric);
+}
+
+export function PackageCard({ product }: { product: PublicTravelProductSummary }) {
+  const startingPrice = formatStartingPrice(product.startingPrice, product.currency);
+  const destinations = product.destinations.map(destination => destination.name).join(' · ');
+  const experiences = product.experienceCategories.map(category => category.name).join(' · ');
+
   return (
     <article className="group min-w-0 border-b border-slate-300 pb-6">
-      <Link
-        href={`/packages/${tripPackage.slug}`}
-        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      >
-        <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
-          <Image
-            src={tripPackage.destination.image.src}
-            alt={tripPackage.destination.image.alt}
-            fill
-            sizes="(min-width: 1024px) 32vw, (min-width: 640px) 48vw, 100vw"
-            className="object-cover transition-transform duration-slow ease-travel group-hover:scale-[1.02]"
-          />
-          <span className="absolute left-3 top-3 bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-ink">
-            {tripPackage.difficulty}
+      <Link href={`/packages/${product.slug}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+        <div className="flex min-h-36 flex-col justify-between border-y border-slate-300 bg-surface-muted p-5 transition-colors duration-fast group-hover:bg-surface">
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-forest">
+            {product.participationType === 'OPEN_TRIP' ? 'Open Trip' : 'Private Trip'}
           </span>
-          {tripPackage.isPopular && (
-            <span className="absolute right-3 top-3 bg-brand-700 px-2.5 py-1.5 text-[11px] font-semibold text-white">
-              Populer
-            </span>
-          )}
+          <p className="mt-8 font-editorial text-xl text-ink">{experiences || 'Perjalanan alam'}</p>
         </div>
-        <p className="mt-3 text-xs font-semibold text-forest">
-          {tripPackage.tripType === 'OPEN' ? 'Open Trip' : 'Private Trip'}
-          {' · '}
-          {tripPackage.experience === 'ONE_DAY_TRIP' ? 'One Day Trip' : 'Camping'}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin size={14} aria-hidden="true" className="text-forest" />
-            {tripPackage.destination.name}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock3 size={14} aria-hidden="true" />
-            {tripPackage.duration}
-          </span>
-        </div>
-        <h3 className="mt-3 font-editorial text-2xl leading-tight text-ink group-hover:text-forest">
-          {tripPackage.name}
-        </h3>
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-secondary">
-          {tripPackage.description}
-        </p>
-        <div className="mt-4 flex items-center justify-end border-t border-slate-200 pt-3">
-          <span className="inline-flex items-center gap-1 text-sm font-semibold text-forest">
-            Lihat perjalanan <ArrowRight size={15} aria-hidden="true" />
-          </span>
+        {destinations && (
+          <div className="mt-4 flex items-center gap-1.5 text-xs text-ink-muted">
+            <MapPin size={14} aria-hidden="true" className="text-forest" />{destinations}
+          </div>
+        )}
+        <h3 className="mt-3 font-editorial text-2xl leading-tight text-ink group-hover:text-forest">{product.title}</h3>
+        <p className="mt-2 line-clamp-3 text-sm leading-6 text-ink-secondary">{product.shortDescription || 'Lihat rincian perjalanan dan pilihan paket yang tersedia.'}</p>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+          <span className="text-xs text-ink-muted">{startingPrice ? `Mulai ${startingPrice} / peserta` : 'Rincian harga pada pilihan paket'}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-forest">Lihat Trip <ArrowRight size={15} aria-hidden="true" /></span>
         </div>
       </Link>
     </article>

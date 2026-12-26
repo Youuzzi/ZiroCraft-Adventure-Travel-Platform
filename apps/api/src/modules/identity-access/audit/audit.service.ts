@@ -7,8 +7,8 @@ type AuditExecutor = Pick<PrismaService, '$executeRaw'>;
 type AuditActor =
   | {
       actorType: 'HUMAN';
-      actorUserId: string;
-      actorReference?: null;
+      actorUserId: string | null;
+      actorReference?: string | null;
     }
   | {
       actorType: 'SYSTEM_WORKER' | 'PROVIDER' | 'BOOTSTRAP';
@@ -27,6 +27,8 @@ export type AuditEventInput = AuditActor & {
   reason?: string;
   legalBasisReference?: string;
   metadata?: Record<string, unknown>;
+  beforeData?: unknown;
+  afterData?: unknown;
 };
 
 const sensitiveKey = /(password|token|secret|recovery|evidence|identity|nik|email|phone|address|credential|authorization|cookie)/i;
@@ -65,14 +67,15 @@ export class AuditService {
   async record(executor: AuditExecutor, event: AuditEventInput): Promise<void> {
     const metadata = sanitizeValue(event.metadata ?? {}) as Record<string, unknown>;
     const serializedMetadata = JSON.stringify(metadata) ?? '{}';
-    if (serializedMetadata.length > 8_192) {
-      throw new Error('Audit metadata exceeds the allowed size');
+    const beforeData = event.beforeData === undefined ? null : JSON.stringify(sanitizeValue(event.beforeData)) ?? 'null';
+    const afterData = event.afterData === undefined ? null : JSON.stringify(sanitizeValue(event.afterData)) ?? 'null';
+    if (serializedMetadata.length > 8_192 || (beforeData?.length ?? 0) > 8_192 || (afterData?.length ?? 0) > 8_192) {
+      throw new Error('Audit metadata or change snapshot exceeds the allowed size');
     }
 
     const actorUserId =
       event.actorType === 'HUMAN' ? event.actorUserId : null;
-    const actorReference =
-      event.actorType === 'HUMAN' ? null : event.actorReference;
+    const actorReference = event.actorReference ?? null;
     if (
       actorReference !== null &&
       (actorReference.trim().length === 0 || actorReference.length > 160)
@@ -94,6 +97,8 @@ export class AuditService {
         legal_basis_reference,
         source_ip,
         user_agent,
+        before_data,
+        after_data,
         metadata,
         created_at
       )
@@ -110,6 +115,8 @@ export class AuditService {
         ${event.legalBasisReference?.slice(0, 240) ?? null},
         ${event.sourceIp ?? null}::inet,
         ${event.userAgent?.slice(0, 512) ?? null},
+        ${beforeData}::jsonb,
+        ${afterData}::jsonb,
         ${serializedMetadata}::jsonb,
         NOW()
       )

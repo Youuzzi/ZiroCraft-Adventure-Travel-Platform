@@ -25,12 +25,30 @@ export function isAllowedMutationOrigin(
   return requestOrigin !== undefined && allowedOrigins.includes(requestOrigin);
 }
 
+/** Exact provider webhook routes exempt from browser Origin validation; each route must authenticate its provider signature. */
+export function isProviderWebhookRequest(method: string, path: string): boolean {
+  return method.toUpperCase() === 'POST' && (
+    path === '/api/v1/public/payments/midtrans/notifications' ||
+    path === '/api/v1/public/whatsapp/webhook'
+  );
+}
+
+/** @deprecated Prefer isProviderWebhookRequest for all provider callbacks. */
+export function isMidtransWebhookRequest(method: string, path: string): boolean {
+  return method.toUpperCase() === 'POST'
+    && path === '/api/v1/public/payments/midtrans/notifications';
+}
+
 export function createOriginPolicyMiddleware(allowedOrigins: readonly string[]) {
   return (
     request: Request & { requestId?: string },
     response: Response,
     next: NextFunction,
   ): void => {
+    if (isProviderWebhookRequest(request.method, request.path)) {
+      next();
+      return;
+    }
     if (!isAllowedMutationOrigin(
       request.method,
       request.headers.origin,

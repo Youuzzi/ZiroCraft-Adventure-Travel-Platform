@@ -12,6 +12,12 @@ import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-ad
 import { FinanceReconciliationModule } from './modules/finance-reconciliation/finance-reconciliation.module.js';
 import { CmsModule } from './modules/cms/cms.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
+import { ExpenseReadModule } from './modules/expense-read/expense-read.module.js';
+import { ExpenseCreateModule } from './modules/expense-create/expense-create.module.js';
+import { BookingModule } from './modules/booking/booking.module.js';
+import { SystemBackupModule } from './modules/system-backup/system-backup.module.js';
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
 
 @Module({
   imports: [
@@ -28,6 +34,12 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
     FinanceReconciliationModule,
     CmsModule,
     CatalogModule,
+    SchedulingModule,
+    ExpenseReadModule,
+    ExpenseCreateModule,
+    BookingModule,
+    SystemBackupModule,
+    WhatsAppModule,
   ],
 })
 export class AppModule {}

@@ -49,13 +49,21 @@ VALUES (
   'fixture-password-hash',
   'ACTIVE'
 );
+INSERT INTO payment_obligations(
+  id, booking_id, obligation_code, currency, amount_due, payment_plan, status
+) VALUES (
+  '88888888-8888-4888-8888-888888888888',
+  '66666666-6666-4666-8666-666666666666',
+  'M3C-IMPORT-CI-OBLIGATION', 'IDR', 1000.00, 'FULL', 'PAID'
+);
 INSERT INTO payment_transactions(
-  id, transaction_reference, payment_obligation_id, payment_stage,
+  id, transaction_reference, payment_obligation_id, booking_id, payment_stage,
   amount, currency, received_at, recorded_by_user_id
 ) VALUES (
   '99999999-9999-4999-8999-999999999999',
   'M3C-IMPORT-CI-001',
   '88888888-8888-4888-8888-888888888888',
+  '66666666-6666-4666-8666-666666666666',
   'FULL', 1000.00, 'IDR', '2026-12-12T10:00:00.000Z',
   '77777777-7777-4777-8777-777777777777'
 );

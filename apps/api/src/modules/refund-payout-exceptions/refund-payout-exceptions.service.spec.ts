@@ -137,6 +137,16 @@ describe('RefundPayoutExceptionsService', () => {
     expect(proofIntentQuery).not.toContain('expires_at > NOW()');
   });
 
+  it('rejects PDF proof uploads because the configured storage and scanner pipeline supports images only', async () => {
+    const { service } = setup(() => []);
+    await expect(service.createProofUploadIntent(refundId, exceptionId, {
+      originalFilename: 'bank-proof.pdf', mimeType: 'application/pdf', sizeBytes: 1024,
+      checksumSha256: 'a'.repeat(64),
+    }, actorId, context)).rejects.toMatchObject({
+      response: { code: 'INVALID_REFUND_PROOF_FILE_METADATA' },
+    });
+  });
+
   it('creates a private restricted proof upload intent and returns only the gateway target', async () => {
     const { service, query, execute, audit, mediaRuntime } = setup(sql => {
       if (sql.includes('SELECT id FROM refunds')) return [{ id: refundId }];

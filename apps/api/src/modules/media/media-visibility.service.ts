@@ -181,6 +181,7 @@ export class MediaVisibilityService implements OnModuleDestroy {
             SELECT (
               EXISTS (SELECT 1 FROM travel_product_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
               OR EXISTS (SELECT 1 FROM product_media WHERE media_asset_id = ${mediaAssetId}::uuid)
+              OR EXISTS (SELECT 1 FROM destination_media WHERE media_asset_id = ${mediaAssetId}::uuid AND media_purpose = 'CATALOG_CONTENT')
             ) AS has_owner
           `;
       if (!associations[0]?.has_owner) throw new ConflictException({ code: 'MEDIA_OWNER_ASSOCIATION_REQUIRED' });

@@ -3,25 +3,30 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import type { CreateDestinationDto, CreateExperienceCategoryDto, UpdateDestinationDto, UpdateExperienceCategoryDto } from './dto/catalog-source.dto.js';
+import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
+import type { CreateDestinationDto, CreateExperienceCategoryDto, SetDestinationCoverDto, UpdateDestinationDto, UpdateExperienceCategoryDto } from './dto/catalog-source.dto.js';
 
 type CatalogRow = {
   id: string; slug: string; name: string; description: string | null;
-  region?: string | null; status: string; created_at: string; updated_at: string;
+  region?: string | null; status: string; created_at: string; updated_at: string; cover_media_asset_id?: string | null;
 };
 type CatalogExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 
 @Injectable()
 export class CatalogSourceService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly revisions: TravelProductRevisionCoordinator,
+  ) {}
 
   async listDestinations(query: { status?: string; search?: string; page?: string; pageSize?: string }) {
     const { page, pageSize } = this.pagination(query.page, query.pageSize);
     const status = this.statusFilter(query.status);
     const search = this.searchFilter(query.search);
-    const where = "($1::text IS NULL OR status=$1) AND ($2::text IS NULL OR slug ILIKE '%' || $2 || '%' OR name ILIKE '%' || $2 || '%' OR COALESCE(region,'') ILIKE '%' || $2 || '%')";
-    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT id,slug,name,description,region,status,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations WHERE ${where} ORDER BY name,id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
-    const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations WHERE ${where}`, status, search);
+    const where = "($1::text IS NULL OR d.status=$1) AND ($2::text IS NULL OR d.slug ILIKE '%' || $2 || '%' OR d.name ILIKE '%' || $2 || '%' OR COALESCE(d.region,'') ILIKE '%' || $2 || '%')";
+    const rows = await this.prisma.$queryRawUnsafe<CatalogRow[]>(`SELECT d.id,d.slug,d.name,d.description,d.region,d.status,(SELECT dm.media_asset_id::text FROM destination_media dm WHERE dm.destination_id=d.id AND dm.usage_role='COVER') AS cover_media_asset_id,to_char(d.created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at,to_char(d.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at FROM destinations d WHERE ${where} ORDER BY d.name,d.id LIMIT $3 OFFSET $4`, status, search, pageSize, (page - 1) * pageSize);
+    const count = await this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(`SELECT count(*)::bigint AS total FROM destinations d WHERE ${where}`, status, search);
     return { items: rows.map(row => this.destinationProjection(row)), page, pageSize, total: Number(count[0]?.total ?? 0) };
   }
 
@@ -70,7 +75,7 @@ export class CatalogSourceService {
     }, actor, ctx);
   }
 
-  private async createSource(table: 'destinations' | 'experience_categories', entityType: string, data: { slug: string; name: string; description: string | null; region?: string | null }, actor: string, key: string, ctx: AuditRequestContext) {
+  private async createSource(table: 'destinations' | 'experience_categories', entityType: string, data: { slug: string; name: string; description: string | null; region?: string | null; }, actor: string, key: string, ctx: AuditRequestContext) {
     this.assertKey(key);
     const id = randomUUID();
     const scope = `catalog.${table}.create:${actor}`;
@@ -84,7 +89,7 @@ export class CatalogSourceService {
       if (!rows[0]) throw new ConflictException({ code: 'CATALOG_SLUG_CONFLICT' });
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
       await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_CREATED' : 'CATALOG_EXPERIENCE_CATEGORY_CREATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { slug: data.slug } });
-      return this.saveSnapshot(executor, scope, key, projected);
+      return this.saveSnapshot(executor, scope, key, { ...projected, revisionUpdates: [] });
     });
   }
 
@@ -101,12 +106,87 @@ export class CatalogSourceService {
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
       const projected = table === 'destinations' ? this.destinationProjection(rows[0]) : this.categoryProjection(rows[0]);
-      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_UPDATED' : 'CATALOG_EXPERIENCE_CATEGORY_UPDATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { updatedFields: Object.keys(next) } });
-      return projected;
+      const affectedProducts = table === 'destinations'
+        ? await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT DISTINCT travel_product_id AS id FROM product_destinations WHERE destination_id = $1::uuid ORDER BY travel_product_id',
+          id,
+        )
+        : await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT DISTINCT travel_product_id AS id FROM product_experiences WHERE experience_category_id = $1::uuid ORDER BY travel_product_id',
+          id,
+        );
+      const revisionUpdates = await this.revisions.refreshDrafts(tx as unknown as CatalogExecutor, affectedProducts.map(product => product.id), actor, ctx);
+      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: table === 'destinations' ? 'CATALOG_DESTINATION_UPDATED' : 'CATALOG_EXPERIENCE_CATEGORY_UPDATED', entityType, entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { updatedFields: Object.keys(next), affectedProductCount: affectedProducts.length } });
+      return { ...projected, revisionUpdates };
     });
   }
 
-  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }; }
+
+  async setDestinationCover(id: string, input: SetDestinationCoverDto, actor: string, ctx: AuditRequestContext) {
+    return this.prisma.$transaction(async tx => {
+      const destinations = await tx.$queryRaw<Array<{ id: string; status: string; updated_at: Date }>>`
+        SELECT id, status, updated_at FROM destinations WHERE id = ${id}::uuid FOR UPDATE
+      `;
+      const destination = destinations[0];
+      if (!destination) throw new NotFoundException({ code: 'CATALOG_DESTINATION_NOT_FOUND' });
+      if (destination.updated_at.getTime() !== new Date(input.expectedUpdatedAt).getTime()) {
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      const eligible = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT asset.id FROM media_assets asset
+        WHERE asset.id = ${input.mediaAssetId}::uuid AND asset.purpose = 'CATALOG_CONTENT'
+          AND asset.scan_status = 'CLEAN'
+          AND asset.public_delivery_blocked_at IS NULL
+          AND asset.storage_delete_reserved_at IS NULL AND asset.storage_delete_started_at IS NULL
+          AND asset.storage_deleted_at IS NULL AND asset.storage_object_version IS NOT NULL
+          AND EXISTS (SELECT 1 FROM media_asset_variants v WHERE v.media_asset_id=asset.id
+            AND v.profile='PUBLIC_THUMBNAIL' AND v.source_object_version=asset.storage_object_version
+            AND v.source_checksum=asset.checksum)
+          AND EXISTS (SELECT 1 FROM media_asset_variants v WHERE v.media_asset_id=asset.id
+            AND v.profile='PUBLIC_DISPLAY' AND v.source_object_version=asset.storage_object_version
+            AND v.source_checksum=asset.checksum)
+        FOR UPDATE OF asset
+      `;
+      if (!eligible[0]) throw new BadRequestException({ code: 'CATALOG_DESTINATION_COVER_MEDIA_INVALID' });
+      await tx.$executeRaw`
+        INSERT INTO destination_media(destination_id, media_asset_id, media_purpose, usage_role, alt_text, caption, sort_order)
+        VALUES (${id}::uuid, ${input.mediaAssetId}::uuid, 'CATALOG_CONTENT', 'COVER',
+          ${this.optionalText(input.altText)}, ${this.optionalText(input.caption)}, 0)
+        ON CONFLICT (destination_id, usage_role) DO UPDATE SET
+          media_asset_id=EXCLUDED.media_asset_id, media_purpose=EXCLUDED.media_purpose,
+          alt_text=EXCLUDED.alt_text, caption=EXCLUDED.caption, sort_order=0
+      `;
+      const changed = await tx.$executeRaw`UPDATE destinations SET updated_at=clock_timestamp()
+        WHERE id=${id}::uuid AND updated_at=${input.expectedUpdatedAt}::timestamptz`;
+      if (changed !== 1) throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_DESTINATION_COVER_SET',
+        entityType: 'DESTINATION', entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: { mediaAssetId: input.mediaAssetId } });
+      return { destinationId: id, mediaAssetId: input.mediaAssetId, usageRole: 'COVER' };
+    });
+  }
+
+  async removeDestinationCover(id: string, expectedUpdatedAt: string, actor: string, ctx: AuditRequestContext) {
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(expectedUpdatedAt)) throw new BadRequestException({ code: 'REVISION_TIMESTAMP_INVALID' });
+    return this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`
+        UPDATE destinations SET updated_at=clock_timestamp()
+        WHERE id=${id}::uuid AND updated_at=${expectedUpdatedAt}::timestamptz RETURNING id
+      `;
+      if (!rows[0]) {
+        const exists = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM destinations WHERE id=${id}::uuid`;
+        if (!exists[0]) throw new NotFoundException({ code: 'CATALOG_DESTINATION_NOT_FOUND' });
+        throw new ConflictException({ code: 'REVISION_CONFLICT' });
+      }
+      await tx.$executeRaw`DELETE FROM destination_media WHERE destination_id=${id}::uuid AND usage_role='COVER'`;
+      await this.audit.record(tx, { actorType: 'HUMAN', actorUserId: actor, action: 'CATALOG_DESTINATION_COVER_REMOVED',
+        entityType: 'DESTINATION', entityId: id, outcome: 'SUCCESS', requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, metadata: {} });
+      return { destinationId: id, coverRemoved: true };
+    });
+  }
+
+  private destinationProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, region: row.region ?? null, status: row.status, coverMediaAssetId: row.cover_media_asset_id ?? null, createdAt: row.created_at, updatedAt: row.updated_at }; }
   private categoryProjection(row: CatalogRow) { return { id: row.id, slug: row.slug, name: row.name, description: row.description, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at }; }
 
   private pagination(rawPage?: string, rawSize?: string) {

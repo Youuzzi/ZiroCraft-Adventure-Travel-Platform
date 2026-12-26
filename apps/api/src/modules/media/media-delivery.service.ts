@@ -157,6 +157,53 @@ export class MediaDeliveryService implements OnModuleDestroy {
     return this.toPublicReference(rows[0], profile);
   }
 
+
+  async resolveCatalogDestinationMedia(input: {
+    destinationId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
+  }): Promise<PublicMediaRef> {
+    await this.ensureDatabase();
+    const profile = input.profile ?? 'PUBLIC_DISPLAY';
+    const rows = await this.database.client.$queryRaw<EligibleMediaVariantRow[]>`
+      SELECT asset.id AS media_asset_id, association.usage_role, association.alt_text, association.caption,
+             variant.storage_key, variant.storage_object_version
+      FROM destination_media association
+      INNER JOIN destinations owner ON owner.id = association.destination_id AND owner.status = 'ACTIVE'
+      INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+      INNER JOIN media_asset_variants variant ON variant.media_asset_id = asset.id
+        AND variant.profile = ${profile}
+        AND variant.source_object_version = asset.storage_object_version
+        AND variant.source_checksum = asset.checksum
+      WHERE association.destination_id = ${input.destinationId}::uuid
+        AND association.media_asset_id = ${input.mediaAssetId}::uuid
+        AND association.usage_role = ${input.usageRole}
+        AND association.media_purpose = 'CATALOG_CONTENT'
+        AND asset.purpose = 'CATALOG_CONTENT' AND asset.visibility = 'PUBLIC'
+        AND asset.scan_status = 'CLEAN' AND asset.public_delivery_blocked_at IS NULL
+        AND asset.storage_delete_reserved_at IS NULL
+        AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
+        AND asset.storage_object_version IS NOT NULL
+        AND EXISTS (SELECT 1 FROM media_asset_variants thumb WHERE thumb.media_asset_id=asset.id
+          AND thumb.profile='PUBLIC_THUMBNAIL' AND thumb.source_object_version=asset.storage_object_version
+          AND thumb.source_checksum=asset.checksum)
+        AND EXISTS (SELECT 1 FROM media_asset_variants display WHERE display.media_asset_id=asset.id
+          AND display.profile='PUBLIC_DISPLAY' AND display.source_object_version=asset.storage_object_version
+          AND display.source_checksum=asset.checksum)
+        AND EXISTS (
+          SELECT 1 FROM travel_products product
+          JOIN travel_product_revisions revision ON revision.id=product.published_revision_id
+            AND revision.travel_product_id=product.id AND revision.publication_state='PUBLISHED'
+          CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(revision.content_snapshot->'destinations')='array'
+              THEN revision.content_snapshot->'destinations' ELSE '[]'::jsonb END
+          ) AS published_destination(value)
+          WHERE product.status='PUBLISHED' AND product.availability_status='ON'
+            AND published_destination.value->>'id'=owner.id::text
+        )
+      LIMIT 1
+    `;
+    return this.toPublicReference(rows[0], profile);
+  }
+
   async resolveTeamMemberProfileMedia(input: {
     teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
   }): Promise<PublicMediaRef> {
@@ -261,12 +308,29 @@ export class MediaDeliveryService implements OnModuleDestroy {
                 AND owner.published_revision_id = revision.id AND owner.status = 'ACTIVE'
               WHERE association.media_asset_id = asset.id AND revision.status = 'PUBLISHED'
             )
-          )) OR (asset.purpose = 'CATALOG_CONTENT' AND EXISTS (
-            SELECT 1 FROM travel_product_revision_media association
-            JOIN travel_product_revisions revision ON revision.id = association.travel_product_revision_id
-            JOIN travel_products owner ON owner.id = revision.travel_product_id
-              AND owner.published_revision_id = revision.id AND owner.status IN ('PUBLISHED', 'ACTIVE')
-            WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+          )) OR (asset.purpose = 'CATALOG_CONTENT' AND (
+            EXISTS (
+              SELECT 1 FROM travel_product_revision_media association
+              JOIN travel_product_revisions revision ON revision.id = association.travel_product_revision_id
+              JOIN travel_products owner ON owner.id = revision.travel_product_id
+                AND owner.published_revision_id = revision.id AND owner.status IN ('PUBLISHED', 'ACTIVE')
+              WHERE association.media_asset_id = asset.id AND revision.publication_state = 'PUBLISHED'
+            ) OR EXISTS (
+              SELECT 1 FROM destination_media association
+              JOIN destinations owner ON owner.id = association.destination_id AND owner.status = 'ACTIVE'
+              WHERE association.media_asset_id = asset.id AND association.media_purpose = 'CATALOG_CONTENT'
+                AND EXISTS (
+                  SELECT 1 FROM travel_products product
+                  JOIN travel_product_revisions revision ON revision.id = product.published_revision_id
+                    AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED'
+                  CROSS JOIN LATERAL jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(revision.content_snapshot->'destinations')='array'
+                      THEN revision.content_snapshot->'destinations' ELSE '[]'::jsonb END
+                  ) AS published_destination(value)
+                  WHERE product.status = 'PUBLISHED' AND product.availability_status = 'ON'
+                    AND published_destination.value->>'id' = owner.id::text
+                )
+            )
           ))
         )
       LIMIT 1

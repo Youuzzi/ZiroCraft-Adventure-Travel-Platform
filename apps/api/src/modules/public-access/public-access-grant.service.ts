@@ -98,12 +98,13 @@ export class PublicAccessGrantService {
 
   async validateBookingGrant(executor: GrantExecutor, bookingId: string, token: string): Promise<boolean> {
     const digest = this.tryDigest(token, 'booking');
-    if (!digest) return false;
+    const legacyDigest = this.tryLegacyBookingDigest(token);
+    if (!digest && !legacyDigest) return false;
     const rows = await executor.$queryRaw<Array<{ id: string }>>`
       UPDATE public_booking_access_grants
       SET last_used_at = NOW(), updated_at = NOW()
       WHERE booking_id = ${bookingId}::uuid
-        AND access_token_hash = ${digest}
+        AND (access_token_hash = ${digest} OR access_token_hash = ${legacyDigest})
         AND revoked_at IS NULL
         AND expires_at > NOW()
       RETURNING id
@@ -147,25 +148,38 @@ export class PublicAccessGrantService {
   }
 
   bookingCookieName(reference: string): string {
-    return this.cookieName('booking-access', reference);
+    this.assertBookingReference(reference);
+    const prefix = process.env.NODE_ENV === 'production' ? '__Secure-booking-access-' : 'zc_booking_access_';
+    return prefix + reference;
+  }
+
+  bookingCookiePath(reference: string): string {
+    this.assertBookingReference(reference);
+    return `/api/v1/public/bookings/${reference}`;
   }
 
   privateTripRequestCookieName(reference: string): string {
     return this.cookieName('private-trip-access', reference);
   }
 
-  setAccessCookie(response: Response, name: string, token: string, expiresAt: Date): void {
+  setAccessCookie(response: Response, name: string, token: string, expiresAt: Date, path = '/'): void {
     response.cookie(name, token, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      path: '/',
+      path,
       expires: expiresAt,
     });
   }
 
-  clearAccessCookie(response: Response, name: string): void {
-    response.clearCookie(name, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
+  clearAccessCookie(response: Response, name: string, path = '/'): void {
+    response.clearCookie(name, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path });
+  }
+
+  private assertBookingReference(reference: string): void {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(reference)) {
+      throw new ConflictException('Public access reference is invalid');
+    }
   }
 
   private cookieName(scope: string, reference: string): string {
@@ -177,6 +191,16 @@ export class PublicAccessGrantService {
 
   private newToken(): string {
     return randomBytes(32).toString('base64url');
+  }
+
+  private tryLegacyBookingDigest(token: string): Buffer | null {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token) || Buffer.from(token, 'base64url').length !== 32) {
+      return null;
+    }
+    return createHmac('sha256', this.getKey())
+      .update('booking-access-token-hash\0')
+      .update(token)
+      .digest();
   }
 
   private tryDigest(token: string, scope: 'booking' | 'private-trip-request'): Buffer | null {

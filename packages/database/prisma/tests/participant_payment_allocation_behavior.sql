@@ -47,8 +47,12 @@ BEGIN
 
   IF snapshot_guard NOT ILIKE '%accepted_policy_version%'
      OR snapshot_guard NOT ILIKE '%participant_paid_share%'
-     OR snapshot_guard NOT ILIKE '%days_before_departure%' THEN
-    RAISE EXCEPTION 'M3A failed: immutable policy calculation snapshot validation is incomplete';
+     OR snapshot_guard NOT ILIKE '%days_before_departure%'
+     OR snapshot_guard NOT ILIKE '%booking_participant_departure_assignments%'
+     OR snapshot_guard NOT ILIKE '%assignment.assigned_at <= new.cancellation_effective_at%'
+     OR snapshot_guard NOT ILIKE '%assignment.released_at > new.cancellation_effective_at%'
+     OR snapshot_guard NOT ILIKE '%effective_assignment_count <> 1%' THEN
+    RAISE EXCEPTION 'Refund policy snapshot must validate against the participant Departure assignment effective at cancellation receipt and immutable payment/policy facts';
   END IF;
 
   SELECT COUNT(*) INTO deferred_trigger_count

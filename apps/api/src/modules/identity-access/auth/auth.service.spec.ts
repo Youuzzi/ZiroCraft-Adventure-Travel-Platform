@@ -57,7 +57,7 @@ describe('AuthService privileged Owner MFA gate', () => {
     expect(user.permissions).toEqual(['cms.page.read', 'cms.page.publish']);
   });
 
-  it('does not change the existing permission behavior for non-Owner staff', async () => {
+  it('resolves only the permissions explicitly granted to an Admin account', async () => {
     prisma.$queryRaw
       .mockResolvedValueOnce([session({ is_owner: false })])
       .mockResolvedValueOnce([{ code: 'cms.team_member.read' }]);
@@ -65,5 +65,17 @@ describe('AuthService privileged Owner MFA gate', () => {
     const user = await auth.authenticateSession('admin-session-token');
 
     expect(user.permissions).toEqual(['cms.team_member.read']);
+  });
+
+  it('only treats per-user grants as effective while the account still has the system ADMIN role', async () => {
+    prisma.$queryRaw
+      .mockResolvedValueOnce([session({ is_owner: false })])
+      .mockResolvedValueOnce([{ code: 'cms.team_member.read' }]);
+
+    await auth.authenticateSession('admin-session-token');
+
+    const permissionQuery = prisma.$queryRaw.mock.calls[1]?.[0] as TemplateStringsArray;
+    expect(Array.from(permissionQuery).join('')).toContain("role.code = 'ADMIN'");
+    expect(Array.from(permissionQuery).join('')).toContain('user_grant.revoked_at IS NULL');
   });
 });

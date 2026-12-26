@@ -6,7 +6,7 @@ export class CreateRefundPayoutExceptionProofIntentDto {
   originalFilename!: string;
 
   @IsString()
-  @Matches(/^(image\/jpeg|image\/png|application\/pdf)$/)
+  @Matches(/^(image\/jpeg|image\/png)$/)
   mimeType!: string;
 
   @IsInt()

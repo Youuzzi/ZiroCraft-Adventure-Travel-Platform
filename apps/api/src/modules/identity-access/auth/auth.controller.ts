@@ -75,7 +75,7 @@ export class AuthController {
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
-  ): { user: { id: string; email: string; displayName: string }; permissions: string[]; mfaEnabled: boolean; csrfToken: string } {
+  ): { user: { id: string; email: string; displayName: string }; permissions: string[]; isOwner: boolean; mfaEnabled: boolean; csrfToken: string } {
     return {
       user: {
         id: user.userId,
@@ -83,6 +83,7 @@ export class AuthController {
         displayName: user.displayName,
       },
       permissions: user.permissions,
+      isOwner: user.isOwner === true,
       mfaEnabled: user.mfaEnabled,
       csrfToken: this.csrf.create(readSessionToken(request.headers.cookie) ?? ''),
     };

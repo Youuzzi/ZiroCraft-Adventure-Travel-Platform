@@ -42,6 +42,64 @@ export class IdentityLifecycleController {
     private readonly rateLimit: RateLimitService,
   ) {}
 
+  @Get('admin/users')
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(SessionAuthGuard, PermissionsGuard)
+  @RequirePermissions('identity.permission.read')
+  async listAdminUsers() {
+    return { data: await this.lifecycle.listAdminUsers() };
+  }
+
+  @Get('admin/permissions')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, PermissionsGuard)
+  @RequirePermissions('identity.permission.read')
+  async getPermissionCatalog() {
+    return this.lifecycle.getPermissionCatalog();
+  }
+
+  @Get('admin/users/:userId/permissions')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionAuthGuard, PermissionsGuard)
+  @RequirePermissions('identity.permission.read')
+  async getUserPermissionAssignments(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.lifecycle.getUserPermissionAssignments(userId);
+  }
+
+  @Post('admin/users/:userId/permissions/:permissionCode/grant')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.permission.manage')
+  @RequireStepUp(300)
+  async grantUserPermission(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('permissionCode') permissionCode: string,
+    @Body() body: IdentityLifecycleReasonDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.grantUserPermission(userId, permissionCode, body.reason, key, user.userId, auditRequestContext(request));
+  }
+
+  @Post('admin/users/:userId/permissions/:permissionCode/revoke')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.permission.manage')
+  @RequireStepUp(300)
+  async revokeUserPermission(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('permissionCode') permissionCode: string,
+    @Body() body: IdentityLifecycleReasonDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.revokeUserPermission(userId, permissionCode, body.reason, key, user.userId, auditRequestContext(request));
+  }
+
   @Get('admin/roles')
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, PermissionsGuard)

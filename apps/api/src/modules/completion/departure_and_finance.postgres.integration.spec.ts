@@ -164,8 +164,8 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
       )
     `;
 
-    const serviceA = new FinanceAdjustmentService(dbA);
-    const serviceB = new FinanceAdjustmentService(dbB);
+    const serviceA = new FinanceAdjustmentService(dbA, audit);
+    const serviceB = new FinanceAdjustmentService(dbB, audit);
     const source = await serviceA.create({
       referenceType: 'EXPENSE',
       referenceId: expenseId,

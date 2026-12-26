@@ -9,6 +9,7 @@ export type AuthUser = {
 export type AuthSession = {
   user: AuthUser;
   permissions: string[];
+  isOwner: boolean;
   mfaEnabled: boolean;
   csrfToken: string;
 };
@@ -44,6 +45,13 @@ export async function login(email: string, password: string): Promise<LoginResul
 
 export async function verifyMfa(code: string): Promise<void> {
   await apiRequest<MfaChallengeResult>('/auth/mfa/verify', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function verifyStepUp(code: string): Promise<void> {
+  await apiRequest<{ status: 'ok' }>('/auth/mfa/step-up', {
     method: 'POST',
     body: JSON.stringify({ code }),
   });

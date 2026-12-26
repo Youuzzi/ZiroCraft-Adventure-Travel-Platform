@@ -9,8 +9,11 @@ export async function PackageCategoryCatalog({
   tripType: TripType;
   experience: TripExperience;
 }) {
-  const packages = (await getPackageRepository().getAll()).filter(
-    (tripPackage) => tripPackage.tripType === tripType && tripPackage.experience === experience,
+  const experienceSlug = experience.toLowerCase().replaceAll('_', '-');
+  const products = (await getPackageRepository().getAll()).filter(
+    product =>
+      product.participationType === (tripType === 'OPEN' ? 'OPEN_TRIP' : 'PRIVATE_TRIP') &&
+      product.experienceCategories.some(category => category.slug === experienceSlug),
   );
-  return <PackageCatalogInteractive packages={packages} />;
+  return <PackageCatalogInteractive products={products} />;
 }

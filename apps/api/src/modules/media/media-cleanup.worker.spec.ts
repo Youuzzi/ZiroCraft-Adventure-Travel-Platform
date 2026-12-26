@@ -144,6 +144,7 @@ describe('MediaCleanupWorker', () => {
       mediaAssetId: assetId, objectVersions: ['source-version-17'],
       idempotencyKey: expect.stringContaining('media-cleanup-cache:'),
     });
+    expect(tx.$queryRaw.mock.calls.some(call => String(call[0]).includes('destination_media'))).toBe(true);
     expect(storage.deleteObjectVersion).toHaveBeenCalledOnce();
     expect(storage.deleteObjectVersion).toHaveBeenCalledWith({
       storageKey: 'private/quarantine/orphan', objectVersion: 'source-version-17',

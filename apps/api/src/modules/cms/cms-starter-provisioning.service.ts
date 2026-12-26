@@ -8,7 +8,7 @@ import { SiteConfigurationRegistry } from './site-configuration.registry.js';
 
 type StarterPage = {
   slug: string;
-  templateKey: 'FAQ' | 'POLICY';
+  templateKey: 'HOME' | 'ABOUT' | 'CONTACT' | 'FAQ' | 'POLICY' | 'TEAM_DIRECTORY';
   content: Record<string, unknown>;
 };
 
@@ -57,6 +57,77 @@ const faqItems = [
 
 const starterPages: StarterPage[] = [
   {
+    slug: 'home',
+    templateKey: 'HOME',
+    content: {
+      hero: {
+        title: 'Jelajahi alam bersama NUN ADVENTURE',
+        subtitle: 'Open Trip · Private Trip · Camping · One Day Trip',
+        body: 'Temukan perjalanan yang sesuai dengan tujuan dan ritmemu. Kenali destinasi, pilihan paket, jadwal keberangkatan, dan informasi penting sebelum memulai petualangan.',
+      },
+      story: {
+        heading: 'Mulai perjalanan dengan informasi yang jelas',
+        body: 'Setiap perjalanan memiliki karakter, kebutuhan persiapan, dan kondisi lapangan yang berbeda. NUN ADVENTURE menyajikan informasi perjalanan agar kamu dapat mengenali pilihan trip dan mempersiapkan diri sebelum mendaftar.',
+      },
+      highlights: [
+        { title: 'Pilihan perjalanan', description: 'Jelajahi Open Trip, Private Trip, Camping, dan One Day Trip resmi.' },
+        { title: 'Informasi sebelum berangkat', description: 'Kenali destinasi, itinerary, paket, titik pertemuan, dan persyaratan perjalanan.' },
+        { title: 'Pemesanan terarah', description: 'Pilih jadwal dan paket yang tersedia, lalu ikuti proses pemesanan melalui website.' },
+      ],
+    },
+  },
+  {
+    slug: 'gallery',
+    templateKey: 'HOME',
+    content: {
+      hero: {
+        title: 'Ada banyak cara untuk dekat dengan alam.',
+        subtitle: 'Jurnal visual',
+        body: 'Lanskap, perjalanan, dan persiapan kecil yang membuat pengalaman di alam terasa berarti. Jelajahi inspirasi visual untuk merencanakan perjalanan berikutnya.',
+      },
+      story: {
+        heading: 'Lanskap, langkah, dan jeda.',
+        body: 'Kumpulan foto perjalanan NUN ADVENTURE yang dipilih dan diterbitkan melalui revisi CMS. Setiap foto membawa cerita tentang alam, perjalanan, dan persiapan.',
+      },
+    },
+  },
+  {
+    slug: 'about',
+    templateKey: 'ABOUT',
+    content: {
+      hero: {
+        title: 'Tentang NUN ADVENTURE',
+        subtitle: 'Teman merencanakan perjalanan alam',
+        body: 'NUN ADVENTURE menghadirkan informasi dan pilihan perjalanan alam melalui Open Trip, Private Trip, Camping, dan One Day Trip resmi.',
+      },
+      story: {
+        heading: 'Perjalanan dimulai dari persiapan yang baik',
+        body: 'Kami percaya setiap perjalanan perlu dipahami sebelum dijalani. Karena itu, informasi destinasi, jadwal, paket, titik pertemuan, dan persyaratan perjalanan disajikan agar calon peserta dapat menentukan pilihan dengan lebih jelas. Kondisi alam dan akses lokasi dapat berubah; selalu periksa informasi terbaru sebelum keberangkatan.',
+      },
+      highlights: [
+        { title: 'Kenali tujuan', description: 'Baca informasi destinasi dan karakter perjalanan sebelum memilih.' },
+        { title: 'Pilih format trip', description: 'Sesuaikan Open Trip atau Private Trip dengan rencana perjalananmu.' },
+        { title: 'Persiapkan diri', description: 'Perhatikan itinerary, perlengkapan, persyaratan, dan informasi keselamatan.' },
+      ],
+    },
+  },
+  {
+    slug: 'contact',
+    templateKey: 'CONTACT',
+    content: {
+      title: 'Hubungi NUN ADVENTURE',
+      intro: 'Untuk pertanyaan mengenai pilihan trip, jadwal, pemesanan, atau informasi perjalanan, hubungi NUN ADVENTURE melalui kanal sosial resmi yang tercantum pada website ini. Pastikan informasi keberangkatan dan kondisi lokasi telah dikonfirmasi sebelum melakukan perjalanan.',
+    },
+  },
+  {
+    slug: 'team',
+    templateKey: 'TEAM_DIRECTORY',
+    content: {
+      title: 'Kenali tim NUN ADVENTURE',
+      intro: 'Kenali para pemandu dan anggota tim yang mendampingi perjalanan bersama NUN ADVENTURE.',
+    },
+  },
+  {
     slug: 'faq',
     templateKey: 'FAQ',
     content: {
@@ -69,7 +140,7 @@ const starterPages: StarterPage[] = [
     templateKey: 'POLICY',
     content: {
       title: 'Kebijakan Refund',
-      lastUpdated: '[Tanggal publikasi]',
+      lastUpdated: '22 Desember 2026',
       sections: [
         { heading: '1. Ketentuan Umum', body: 'Kebijakan Refund ini mengatur pengembalian dana atas pembatalan Booking perjalanan NUN ADVENTURE.\n\nPerhitungan refund mengikuti waktu pembatalan terhadap tanggal keberangkatan yang tercatat pada Booking.' },
         { heading: '2. Persentase Pengembalian Dana', body: 'Besaran refund mengikuti ketentuan berikut:\n\n- H-14 atau lebih awal: 100%.\n- H-13 sampai H-7: 50%.\n- H-6 sampai H-0: 0%.' },
@@ -79,7 +150,7 @@ const starterPages: StarterPage[] = [
         { heading: '6. Pembayaran Refund', body: 'Refund yang disetujui diproses melalui mekanisme pembayaran yang ditetapkan NUN ADVENTURE.\n\nSetiap refund yang disetujui memiliki satu catatan payout untuk menjaga keterlacakan transaksi.' },
         { heading: '7. Ketentuan Tambahan', body: 'Pengajuan refund harus mengikuti prosedur verifikasi yang ditetapkan.\n\nInformasi status pengajuan dan hasil pemeriksaan disampaikan melalui kanal komunikasi resmi NUN ADVENTURE.' },
         { heading: '8. Bagaimana jika NUN ADVENTURE membatalkan keberangkatan?', body: 'Jika NUN ADVENTURE membatalkan trip karena kondisi cuaca, keadaan kahar (force majeure), kuota peserta tidak terpenuhi, atau alasan pembatalan operasional lainnya yang berlaku, peserta berhak memilih salah satu:\n\n1. Pengembalian dana sebesar 100% dari seluruh dana yang telah dibayarkan kepada NUN ADVENTURE, tanpa potongan.\n2. Pemindahan jadwal keberangkatan ke tanggal lain tanpa biaya tambahan.\n\nPilihan tersebut ditentukan oleh peserta, bukan dipaksakan oleh penyelenggara.' },
-        { heading: '9. Kontak', body: 'Untuk pertanyaan mengenai pembatalan dan refund:\n\n- WhatsApp: [Nomor resmi]\n- Email: [Email resmi]' },
+        { heading: '9. Kontak', body: 'Untuk pertanyaan mengenai pembatalan dan refund:\n\nSilakan gunakan kanal sosial resmi NUN ADVENTURE yang tercantum pada halaman Kontak.' },
       ],
     },
   },
@@ -88,7 +159,7 @@ const starterPages: StarterPage[] = [
     templateKey: 'POLICY',
     content: {
       title: 'Syarat & Ketentuan',
-      lastUpdated: '[Tanggal publikasi]',
+      lastUpdated: '22 Desember 2026',
       sections: [
         { heading: '1. Ketentuan Umum', body: 'Dengan melakukan pemesanan perjalanan melalui NUN ADVENTURE, peserta dianggap telah membaca dan memahami Syarat & Ketentuan ini.\n\nKetentuan ini berlaku untuk layanan Open Trip, Private Trip, Camping, dan One Day Trip resmi yang ditawarkan NUN ADVENTURE.' },
         { heading: '2. Pemesanan', body: '1. Pemesanan dilakukan melalui kanal resmi NUN ADVENTURE.\n2. Pemesan wajib memberikan informasi kontak yang dapat dihubungi.\n3. Informasi peserta harus diberikan secara benar dan sesuai kebutuhan administrasi perjalanan.\n4. Pemesanan dicatat dalam sistem berdasarkan informasi dan pilihan perjalanan yang dikirimkan.\n5. Ketentuan konfirmasi Booking mengikuti status pemesanan dan pembayaran yang berlaku.' },
@@ -99,7 +170,7 @@ const starterPages: StarterPage[] = [
         { heading: '7. Pembatalan dan Refund', body: 'Pembatalan dan pengembalian dana mengikuti Kebijakan Refund NUN ADVENTURE yang berlaku.\n\nBesaran refund ditentukan berdasarkan waktu pembatalan sesuai kategori kebijakan.' },
         { heading: '8. Perubahan Informasi dan Ketentuan', body: 'NUN ADVENTURE dapat memperbarui informasi perjalanan atau ketentuan layanan apabila diperlukan.\n\nPerubahan yang berdampak pada pemesanan peserta harus dikomunikasikan melalui kanal resmi.' },
         { heading: '9. Penyalahgunaan Layanan', body: 'Peserta dilarang memberikan informasi palsu, melakukan penyalahgunaan sistem pemesanan, atau menggunakan layanan untuk tujuan yang melanggar hukum.' },
-        { heading: '10. Kontak Resmi', body: 'Pertanyaan mengenai pemesanan dan perjalanan dapat disampaikan melalui:\n\n- WhatsApp: [Nomor resmi]\n- Email: [Email resmi]' },
+        { heading: '10. Kontak Resmi', body: 'Pertanyaan mengenai pemesanan dan perjalanan dapat disampaikan melalui:\n\nSilakan gunakan kanal sosial resmi NUN ADVENTURE yang tercantum pada halaman Kontak.' },
       ],
     },
   },
@@ -108,7 +179,7 @@ const starterPages: StarterPage[] = [
     templateKey: 'POLICY',
     content: {
       title: 'Kebijakan Privasi',
-      lastUpdated: '[Tanggal publikasi]',
+      lastUpdated: '22 Desember 2026',
       sections: [
         { heading: '1. Pendahuluan', body: 'NUN ADVENTURE menghargai privasi setiap calon peserta, peserta, dan pihak yang menggunakan layanan kami.\n\nKebijakan Privasi ini menjelaskan bagaimana NUN ADVENTURE mengumpulkan, menggunakan, menyimpan, melindungi, dan mengelola informasi pribadi dalam proses pemesanan serta pelaksanaan perjalanan.' },
         { heading: '2. Data yang Dikumpulkan', body: 'Dalam menyediakan layanan, kami dapat mengumpulkan informasi yang diperlukan, antara lain:\n\n- Nama dan identitas peserta.\n- Nomor telepon dan informasi kontak.\n- Informasi pemesanan dan perjalanan.\n- Data identitas yang diperlukan untuk administrasi perjalanan.\n- Informasi pembayaran dan status transaksi.\n- Informasi komunikasi dengan tim NUN ADVENTURE.\n\nData yang dikumpulkan dibatasi pada kebutuhan operasional dan administrasi layanan.' },
@@ -119,7 +190,7 @@ const starterPages: StarterPage[] = [
         { heading: '7. Hak Pemilik Data', body: 'Peserta dapat menghubungi NUN ADVENTURE untuk mengajukan permintaan terkait informasi pribadinya, termasuk permintaan akses, koreksi, atau penanganan data sesuai hak yang diberikan oleh peraturan perundang-undangan.\n\nPermintaan akan diproses dengan memperhatikan kebutuhan verifikasi identitas dan kewajiban hukum.' },
         { heading: '8. Cookies dan Teknologi Situs', body: 'Situs NUN ADVENTURE dapat menggunakan teknologi teknis yang diperlukan untuk menjaga keamanan, menjalankan fungsi situs, dan meningkatkan pengalaman penggunaan.\n\nInformasi lebih lanjut mengenai kategori cookies dan teknologi analitik akan disampaikan apabila fitur tersebut digunakan.' },
         { heading: '9. Perubahan Kebijakan', body: 'NUN ADVENTURE dapat memperbarui Kebijakan Privasi ini apabila terdapat perubahan layanan, proses pengelolaan data, atau ketentuan hukum.\n\nVersi terbaru akan dipublikasikan melalui situs resmi.' },
-        { heading: '10. Kontak', body: 'Untuk pertanyaan atau permintaan terkait privasi dan data pribadi, silakan hubungi:\n\n- WhatsApp: [Nomor resmi]\n- Email: [Email resmi]' },
+        { heading: '10. Kontak', body: 'Untuk pertanyaan atau permintaan terkait privasi dan data pribadi, silakan hubungi:\n\nSilakan gunakan kanal sosial resmi NUN ADVENTURE yang tercantum pada halaman Kontak.' },
       ],
     },
   },
@@ -172,14 +243,14 @@ export class CmsStarterProvisioningService {
         });
         await tx.$executeRaw`
           INSERT INTO pages (id, slug, template_key, status)
-          VALUES (${pageId}::uuid, ${page.slug}, ${page.templateKey}, 'DRAFT')
+          VALUES (${pageId}::uuid, ${page.slug}, ${page.templateKey}, 'PUBLISHED')
         `;
         await tx.$executeRaw`
-          INSERT INTO page_revisions (id, page_id, revision_number, content_snapshot, publication_state, edited_by_user_id)
-          VALUES (${revisionId}::uuid, ${pageId}::uuid, 1, ${JSON.stringify(snapshot)}::jsonb, 'DRAFT', ${actor}::uuid)
+          INSERT INTO page_revisions (id, page_id, revision_number, content_snapshot, publication_state, edited_by_user_id, published_at)
+          VALUES (${revisionId}::uuid, ${pageId}::uuid, 1, ${JSON.stringify(snapshot)}::jsonb, 'PUBLISHED', ${actor}::uuid, clock_timestamp())
         `;
         await tx.$executeRaw`
-          UPDATE pages SET current_draft_revision_id = ${revisionId}::uuid, updated_at = clock_timestamp()
+          UPDATE pages SET published_revision_id = ${revisionId}::uuid, updated_at = clock_timestamp()
           WHERE id = ${pageId}::uuid
         `;
       }
@@ -266,18 +337,18 @@ export class CmsStarterProvisioningService {
 
       await tx.$executeRaw`
         INSERT INTO site_configurations (id, code, status)
-        VALUES (${siteId}::uuid, 'PRIMARY', 'DRAFT')
+        VALUES (${siteId}::uuid, 'PRIMARY', 'PUBLISHED')
       `;
       await tx.$executeRaw`
         INSERT INTO site_configuration_revisions (
-          id, site_configuration_id, revision_number, content_snapshot, publication_state, edited_by_user_id
+          id, site_configuration_id, revision_number, content_snapshot, publication_state, edited_by_user_id, published_at
         ) VALUES (
-          ${siteRevisionId}::uuid, ${siteId}::uuid, 1, ${JSON.stringify(snapshot)}::jsonb, 'DRAFT', ${actor}::uuid
+          ${siteRevisionId}::uuid, ${siteId}::uuid, 1, ${JSON.stringify(snapshot)}::jsonb, 'PUBLISHED', ${actor}::uuid, clock_timestamp()
         )
       `;
       await tx.$executeRaw`
         UPDATE site_configurations
-        SET current_draft_revision_id = ${siteRevisionId}::uuid, updated_at = clock_timestamp()
+        SET published_revision_id = ${siteRevisionId}::uuid, updated_at = clock_timestamp()
         WHERE id = ${siteId}::uuid
       `;
 

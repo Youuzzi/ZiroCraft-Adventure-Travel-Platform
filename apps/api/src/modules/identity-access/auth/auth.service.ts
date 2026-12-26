@@ -193,12 +193,29 @@ export class AuthService {
     }
 
     const permissionRows = await this.prisma.$queryRaw<Array<{ code: string }>>`
-      SELECT DISTINCT p.code
-      FROM user_roles ur
-      INNER JOIN role_permissions rp ON rp.role_id = ur.role_id
-      INNER JOIN permissions p ON p.id = rp.permission_id
-      WHERE ur.user_id = ${session.user_id}::uuid
-      ORDER BY p.code
+      SELECT DISTINCT permission.code
+      FROM (
+        SELECT assignment.user_id, role_grant.permission_id
+        FROM user_roles assignment
+        INNER JOIN roles role ON role.id = assignment.role_id
+        INNER JOIN role_permissions role_grant ON role_grant.role_id = role.id
+        WHERE assignment.user_id = ${session.user_id}::uuid
+          AND role.code = 'OWNER' AND role.is_system = true
+        UNION ALL
+        SELECT user_grant.user_id, user_grant.permission_id
+        FROM user_permission_grants user_grant
+        WHERE user_grant.user_id = ${session.user_id}::uuid
+          AND user_grant.revoked_at IS NULL
+          AND EXISTS (
+            SELECT 1
+            FROM user_roles assignment
+            INNER JOIN roles role ON role.id = assignment.role_id
+            WHERE assignment.user_id = user_grant.user_id
+              AND role.code = 'ADMIN' AND role.is_system = true
+          )
+      ) effective
+      INNER JOIN permissions permission ON permission.id = effective.permission_id
+      ORDER BY permission.code
     `;
 
     return {
@@ -206,6 +223,7 @@ export class AuthService {
       userId: session.user_id,
       email: session.email,
       displayName: session.display_name,
+      isOwner: session.is_owner,
       // First Owner bootstrap policy: no privileged permissions before TOTP enrollment is verified.
       permissions: session.is_owner && !session.mfa_enabled
         ? []

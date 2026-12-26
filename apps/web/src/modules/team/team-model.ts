@@ -24,5 +24,10 @@ export type DemoTeamProfile = {
   portraitUrl?: string;
   galleryUrls?: string[];
   cta?: { label: string; whatsappUrl: string };
+  experienceLabel?: string;
+  experienceStartYear?: number;
+  tripCount?: number;
+  ratingValue?: number;
+  reviewCount?: number;
   description: string;
 };

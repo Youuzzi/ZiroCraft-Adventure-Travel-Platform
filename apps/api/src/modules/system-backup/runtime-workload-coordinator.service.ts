@@ -1,0 +1,50 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@zirocraft/database';
+import { IdentityEmailDeliveryWorker } from '../identity-access/security/identity-email-delivery.worker.js';
+import { MediaCacheInvalidationWorker } from '../media/media-cache-invalidation.worker.js';
+import { MediaCleanupWorker } from '../media/media-cleanup.worker.js';
+import { MediaScanWorker } from '../media/media-scan.worker.js';
+import { MediaVariantWorker } from '../media/media-variant.worker.js';
+import { PaymentH3ForfeitureWorker } from '../payment/payment-h3-forfeiture.worker.js';
+import { WhatsAppDeliveryWorker } from '../whatsapp/whatsapp-delivery.worker.js';
+
+@Injectable()
+export class RuntimeWorkloadCoordinator {
+  private readonly workers: Array<{ pauseForMaintenance(): Promise<void>; resumeAfterMaintenance(): Promise<void> | void }>;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    identityEmail: IdentityEmailDeliveryWorker,
+    mediaScan: MediaScanWorker,
+    mediaCleanup: MediaCleanupWorker,
+    mediaVariant: MediaVariantWorker,
+    mediaCache: MediaCacheInvalidationWorker,
+    paymentH3: PaymentH3ForfeitureWorker,
+    whatsapp: WhatsAppDeliveryWorker,
+  ) {
+    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp];
+  }
+
+  async pauseWorkers(): Promise<void> {
+    for (const worker of this.workers) await worker.pauseForMaintenance();
+  }
+
+  async disconnectDatabase(): Promise<void> {
+    await this.prisma.$disconnect();
+  }
+
+  async reconnectDatabase(): Promise<void> {
+    await this.prisma.$connect();
+  }
+
+  async resumeWorkers(): Promise<void> {
+    try {
+      for (const worker of this.workers) await worker.resumeAfterMaintenance();
+    } catch (error) {
+      for (const worker of [...this.workers].reverse()) {
+        try { await worker.pauseForMaintenance(); } catch { /* Keep the maintenance fence closed on partial resume. */ }
+      }
+      throw error;
+    }
+  }
+}

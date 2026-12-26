@@ -1,18 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   Bell,
   CalendarDays,
+  CreditCard,
   CircleHelp,
   Compass,
   FileText,
+  HardDrive,
+  Image,
   LayoutDashboard,
   LogOut,
   MapPinned,
+  MessageCircle,
   Menu,
   Plane,
   Settings2,
@@ -23,21 +28,34 @@ import {
 import { Button, buttonStyles } from '@/components/ui/button';
 import { NunAdventureLogo } from '@/components/nun-adventure-logo';
 import { SkipLink } from '@/components/skip-link';
-import { AuthGate } from '@/features/identity/auth-gate';
+import { AuthGate, useAuthSession } from '@/features/identity/auth-gate';
 import { logout } from '@/features/identity/auth';
 
-const navigation = [
+type NavigationItem = { label: string; href: string; icon: LucideIcon; permission?: string; demoOnly?: boolean };
+
+const navigation: NavigationItem[] = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Booking demo', href: '/dashboard/bookings', icon: CalendarDays },
-  { label: 'Paket', href: '/dashboard/packages', icon: Compass },
-  { label: 'Destinasi & kategori', href: '/dashboard/destinations', icon: MapPinned },
-  { label: 'Pelanggan demo', href: '/dashboard/customers', icon: Users },
-  { label: 'Tim dan crew', href: '/dashboard/team', icon: Users },
-  { label: 'Jadwal', href: '/dashboard/schedules', icon: CalendarDays },
-  { label: 'Operasional trip', href: '/dashboard/trips', icon: Plane },
-  { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet },
-  { label: 'Konten homepage', href: '/dashboard/content', icon: FileText },
-  { label: 'CMS Website', href: '/dashboard/cms', icon: FileText },
+  { label: 'Bookings', href: '/dashboard/bookings', icon: CalendarDays, permission: 'booking.read' },
+  { label: 'Participants', href: '/dashboard/participants', icon: Users, permission: 'participant.read' },
+  { label: 'Paket', href: '/dashboard/packages', icon: Compass, permission: 'catalog.product.read' },
+  { label: 'Destinasi & kategori', href: '/dashboard/destinations', icon: MapPinned, permission: 'catalog.destination.read' },
+  { label: 'Pelanggan demo', href: '/dashboard/customers', icon: Users, demoOnly: true },
+  { label: 'Direktori Tim', href: '/dashboard/team', icon: Users, permission: 'cms.team_member.read' },
+  { label: 'Jadwal', href: '/dashboard/schedules', icon: CalendarDays, permission: 'scheduling.departure.read' },
+  { label: 'Kelola Trip', href: '/dashboard/trips', icon: Plane, permission: 'catalog.product.read' },
+  { label: 'Trip Availability', href: '/dashboard/trip-availability', icon: CalendarDays, permission: 'catalog.product.read' },
+  { label: 'Pembayaran', href: '/dashboard/payments', icon: CreditCard, permission: 'payment.attempt.reconcile' },
+  { label: 'Pengingat Pelunasan', href: '/dashboard/payment-reminders', icon: MessageCircle, permission: 'participant.pii.read' },
+  { label: 'Refund', href: '/dashboard/refunds', icon: Wallet, permission: 'payment.refund.read' },
+  { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet, permission: 'finance.expense.read' },
+  { label: 'Konten homepage', href: '/dashboard/content', icon: FileText, permission: 'cms.page.read' },
+  { label: 'CMS Website', href: '/dashboard/cms', icon: FileText, permission: 'cms.page.read' },
+  { label: 'Media Library', href: '/dashboard/media', icon: Image, permission: 'cms.media.read' },
+  { label: 'Galeri', href: '/dashboard/gallery', icon: Image, permission: 'cms.gallery.read' },
+  { label: 'Navigasi website', href: '/dashboard/navigation', icon: FileText, permission: 'cms.navigation.read' },
+  { label: 'Audit Log', href: '/dashboard/audit', icon: FileText, permission: 'audit.read' },
+  { label: 'Backup & Pemulihan', href: '/dashboard/system-backup', icon: HardDrive, permission: 'system.backup.read' },
+  { label: 'Hak akses Admin', href: '/dashboard/access', icon: Users, permission: 'identity.permission.manage' },
 ];
 
 const secondaryNavigation = [
@@ -58,7 +76,16 @@ function navigationClass(active: boolean): string {
   }`;
 }
 
-export default function DashboardLayout({ children }: Readonly<{ children: ReactNode }>) {
+function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
+  const session = useAuthSession();
+  const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
+  if (process.env.NODE_ENV === 'production' && !apiMode) {
+    throw new Error('Production Admin workspace requires NEXT_PUBLIC_DATA_MODE=api.');
+  }
+  const ownerBypass = session.isOwner && session.mfaEnabled;
+  const visibleNavigation = navigation.filter((item) =>
+    (!item.permission || ownerBypass || session.permissions.includes(item.permission)) && (!item.demoOnly || !apiMode),
+  );
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -83,7 +110,6 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
   }, [menuOpen]);
 
   return (
-    <AuthGate>
       <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
         <SkipLink />
         <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
@@ -93,7 +119,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
           <div className="px-4 py-6">
             <p className="px-3 pb-2 text-xs font-medium text-slate-500">Ruang kerja</p>
             <nav className="space-y-1" aria-label="Navigasi workspace">
-              {navigation.map(({ label, href, icon: Icon }) => {
+              {visibleNavigation.map(({ label, href, icon: Icon }) => {
                 const active = isCurrentPath(pathname, href);
 
                 return (
@@ -206,7 +232,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
               }`}
             >
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {[...navigation, ...secondaryNavigation].map(({ label, href, icon: Icon }) => {
+                {[...visibleNavigation, ...secondaryNavigation].map(({ label, href, icon: Icon }) => {
                   const active = isCurrentPath(pathname, href);
 
                   return (
@@ -239,6 +265,9 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
           </main>
         </div>
       </div>
-    </AuthGate>
   );
+}
+
+export default function DashboardLayout({ children }: Readonly<{ children: ReactNode }>) {
+  return <AuthGate><DashboardShell>{children}</DashboardShell></AuthGate>;
 }

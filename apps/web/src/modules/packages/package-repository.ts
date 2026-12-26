@@ -1,6 +1,3 @@
-import type { TravelPackage } from '@/features/packages/package-model';
+import type { PublicTravelProductRepository } from '@/modules/packages/public-travel-product-model';
 
-export interface PackageRepository {
-  getAll(): Promise<TravelPackage[]>;
-  getBySlug(slug: string): Promise<TravelPackage | null>;
-}
+export type PackageRepository = PublicTravelProductRepository;

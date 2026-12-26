@@ -25,7 +25,7 @@ const asset = {
   storage_deleted_at: null, updated_at: updatedAt,
 };
 
-function setup(options: { hasOwner?: boolean; deleted?: boolean; existingIdempotency?: boolean; safeVariants?: boolean } = {}) {
+function setup(options: { hasOwner?: boolean; deleted?: boolean; existingIdempotency?: boolean; safeVariants?: boolean; purpose?: 'CMS_CONTENT' | 'CATALOG_CONTENT' } = {}) {
   const query = vi.fn(async (strings: TemplateStringsArray) => {
     const sql = strings.join(' ');
     if (sql.includes('FROM media_asset_variants')) return [{ ready_count: options.safeVariants === false ? 1 : 2 }];
@@ -42,6 +42,7 @@ function setup(options: { hasOwner?: boolean; deleted?: boolean; existingIdempot
     if (sql.includes('FROM media_assets')) {
       return [{
         ...asset,
+        purpose: options.purpose ?? asset.purpose,
         storage_delete_reserved_at: options.deleted ? new Date() : null,
       }];
     }
@@ -100,6 +101,17 @@ describe('MediaVisibilityService', () => {
     await expect(service.makeCatalogMediaPublic(assetId, user, input, { requestId: 'visibility-test' }))
       .rejects.toMatchObject({ response: { code: 'MEDIA_PERMISSION_REQUIRED' } });
     expect(database.connect).not.toHaveBeenCalled();
+  });
+
+  it('recognizes DestinationMedia as a valid Catalog owner association', async () => {
+    vi.stubEnv('MEDIA_DELIVERY_DATABASE_URL', 'postgresql://media_delivery_manager_worker:ci@localhost:5432/zirocraft_travel');
+    const catalogUser = { ...user, permissions: ['catalog.product.media.manage'] };
+    const { service, query } = setup({ purpose: 'CATALOG_CONTENT' });
+
+    await service.makeCatalogMediaPublic(assetId, catalogUser, input, { requestId: 'visibility-destination-test' });
+
+    const ownerQuery = query.mock.calls.find(call => call[0].join(' ').includes('SELECT ('));
+    expect(ownerQuery?.[0].join(' ')).toContain('destination_media');
   });
 
   it('requires a fresh TOTP step-up', async () => {

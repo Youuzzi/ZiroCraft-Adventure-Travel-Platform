@@ -63,6 +63,7 @@ DO $m3c_runtime$
 DECLARE
   v_actor UUID := gen_random_uuid();
   v_obligation UUID := gen_random_uuid();
+  v_source_booking UUID := gen_random_uuid();
   v_source UUID := gen_random_uuid();
   v_match1 UUID := gen_random_uuid();
   v_match2 UUID := gen_random_uuid();
@@ -106,11 +107,18 @@ BEGIN
           'm3c-fixture-' || v_actor::text || '@example.invalid',
           'M3C Test Actor', 'fixture-password-hash', 'ACTIVE');
 
+  INSERT INTO payment_obligations(
+    id, booking_id, obligation_code, currency, amount_due, payment_plan, status
+  ) VALUES (
+    v_obligation, v_source_booking, 'M3C-SOURCE-' || left(v_obligation::text, 8),
+    'IDR', 100.00, 'FULL', 'PAID'
+  );
+
   INSERT INTO payment_transactions(
-    id, transaction_reference, payment_obligation_id, payment_stage,
+    id, transaction_reference, payment_obligation_id, booking_id, payment_stage,
     amount, currency, received_at, recorded_by_user_id
   ) VALUES (
-    v_source, 'M3C-' || left(v_source::text, 24), v_obligation, 'FULL',
+    v_source, 'M3C-' || left(v_source::text, 24), v_obligation, v_source_booking, 'FULL',
     100.00, 'IDR', NOW(), v_actor
   );
 

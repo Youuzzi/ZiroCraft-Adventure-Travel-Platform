@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaCleanupDatabase } from './media-cleanup.database.js';
 import type { MediaCleanupPrismaClient } from './media-cleanup.database.js';
@@ -51,6 +52,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
     const db = process.env.MEDIA_CLEANUP_DATABASE_URL?.trim();
     const storageUrl = process.env.MEDIA_STORAGE_GATEWAY_URL?.trim();
     const storageKey = process.env.MEDIA_STORAGE_GATEWAY_API_KEY?.trim();
@@ -73,12 +75,19 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     await this.processPendingBatch();
   }
 
-  async onModuleDestroy(): Promise<void> {
+  async pauseForMaintenance(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
     this.enabled = false;
+    const deadline = Date.now() + 120_000;
+    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    if (this.running) throw new Error('BACKUP_WORKER_DRAIN_TIMEOUT');
     await this.database.disconnect();
   }
 
+  async resumeAfterMaintenance(): Promise<void> { await this.onModuleInit(); }
+
+  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
   async processPendingBatch(): Promise<void> {
     if (!this.enabled || this.running) return;
     this.running = true;
@@ -230,6 +239,7 @@ export class MediaCleanupWorker implements OnModuleInit, OnModuleDestroy {
     const refs = await tx.$queryRaw<Array<{ referenced: boolean }>>      `SELECT (
         EXISTS (SELECT 1 FROM gallery_items WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM product_media WHERE media_asset_id = ${assetId}::uuid)
+        OR EXISTS (SELECT 1 FROM destination_media WHERE media_asset_id = ${assetId}::uuid AND media_purpose = 'CATALOG_CONTENT')
         OR EXISTS (SELECT 1 FROM page_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM site_configuration_revision_media WHERE media_asset_id = ${assetId}::uuid)
         OR EXISTS (SELECT 1 FROM travel_product_revision_media WHERE media_asset_id = ${assetId}::uuid)

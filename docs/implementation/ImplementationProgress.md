@@ -1,614 +1,2389 @@
-# Progress Implementasi NUN ADVENTURE V1
+### 9.127 — Koreksi kontrak props foto untuk sumber media CMS
 
-Dokumen ini adalah satu-satunya tracker progres implementasi. Requirement, keputusan, invariant, kontrak, dan acceptance dimiliki 10 dokumen induk; dokumen ini hanya mencatat progres, dependency, PR/commit, hasil pemeriksaan, evidence aktual, dan blocker.
+- CI #4350 (run ID `51053563113`) pada exact commit `c7244ae67521e221ecba2808b8f33446a35b58f7` berhasil menjalankan migrasi, seluruh PostgreSQL 18.7 schema/behavior assertions, lint, serta build API/database; gagal hanya pada pemeriksaan tipe saat build web.
+- Penyebab terukur: varian props CMS pada ABOUT hanya menyediakan `src`, `alt`, dan `caption`, sedangkan `EditorialPhotoProps` masih mewajibkan metadata atribusi foto bawaan (`photographer`, `photoHref`, `source`, `sourceHref`). Komponen tidak menggunakan metadata tersebut untuk render.
+- Metadata atribusi yang tidak digunakan pada komponen dijadikan opsional. Ini mempertahankan pemanggil lama yang memasok atribusi dan memungkinkan media CMS memakai metadata caption/alt dari backend tanpa mengarang atribusi.
+- Exact-head CI setelah koreksi tetap wajib; belum ada klaim build/typecheck/test lulus.
 
-## 1. Aturan pencatatan
 
-- Satu baris untuk setiap workstream; pecah menjadi PR yang dapat ditinjau bila implementasi diotorisasi.
-- Status harus membedakan source yang tersedia di `main`, target design, pekerjaan yang belum dimulai, dan bukti environment/deployment.
-- `AVAILABLE ON MAIN` hanya membuktikan artefak tersedia pada source, bukan seluruh use case selesai atau sudah dideploy.
-- `TARGET DESIGN` berarti kontrak/desain tersedia, tetapi runtime atau persistence yang dibutuhkan belum terbukti.
-- `NOT VERIFIED` berarti source, repository, atau environment belum diperiksa. `NOT STARTED` berarti belum ada evidence pekerjaan selesai.
-- Setiap evidence mencantumkan tanggal, exact SHA atau PR, test/check, environment, hasil, dan reviewer bila relevan. Jangan menandai selesai hanya dari model, migration source, dokumen, atau workflow CI.
-- Perubahan keputusan atau acceptance tidak dicatat sebagai perubahan status; perubahan tersebut harus lebih dulu disetujui dan diperbarui pada dokumen pemilik domain.
-- `ImplementationProgress.md` tidak memberi izin implementasi, perubahan scope, atau production release.
+### 9.128 — Pengelolaan dan publikasi Galeri CMS
 
-## 2. Baseline evidence
+- CI #4351 (run ID `51054813057`) pada exact commit `f5a06d4ff361e76aea174bb722a27ac853494304` SUCCESS.
+- Kontrak backend yang tersedia mendukung asosiasi banyak media `GALLERY_IMAGE` pada revisi Page, menyimpan `sortOrder`, `altText`, dan `caption`, serta memproyeksikan hanya media publik yang lolos pemeriksaan delivery pada endpoint published page. Tidak diperlukan endpoint atau template baru.
+- Workspace CMS halaman HOME kini dapat memilih beberapa aset CLEAN untuk Gallery, mengatur urutan dan metadata alt/caption, menghapus pilihan, lalu menyimpan semuanya sebagai asosiasi revisi draft. Asosiasi role lain tetap dipertahankan; validasi/publikasi tetap melalui lifecycle CMS dan backend.
+- Halaman publik `/gallery` membaca daftar `GALLERY_IMAGE` dari revisi HOME yang telah diterbitkan. Hanya URL yang dikembalikan endpoint publik digunakan; media privat/revoked yang tidak lolos delivery tidak ditampilkan. Galeri editorial bawaan tetap menjadi fallback bila belum ada foto CMS yang tersedia.
+- Perubahan ini tidak menambah template CMS, tidak mengubah D1–D10, dan tidak mengubah lifecycle Draft → validasi → Publish.
+- Exact-head CI untuk commit implementasi ini masih wajib.
 
-| Evidence | Snapshot terverifikasi | Batas klaim |
+
+### 9.129 — Koreksi lint integrasi Gallery
+
+- CI #4352 (run ID `51063404247`) pada exact commit `820e56a524cf300bd175841bda89beaa35b7a537` gagal pada `Lint all Rush projects`; ESLint melaporkan variabel `index` tidak digunakan pada daftar metadata asosiasi Gallery di `cms-landing-page-editor.tsx`.
+- Variabel tidak terpakai dihapus. Input `sortOrder` juga dinormalisasi menjadi integer non-negatif di browser agar sesuai dengan DTO backend (`IsInt`, `Min(0)`); validasi backend tetap otoritatif.
+- Perbaikan dan exact-head CI berikutnya masih wajib.
+
+
+### 9.130 — Workspace source Gallery Admin
+
+- Pemeriksaan kontrak D1–D10 pada `main` menegaskan GalleryAlbum/GalleryItem adalah source/editing records tanpa publication owner mandiri; galeri publik hanya boleh dirender dari Page/SiteConfiguration/TravelProduct snapshot yang telah diterbitkan.
+- Ditambahkan workspace Admin `/dashboard/gallery` dengan permission `cms.gallery.read`; create album memakai `POST /admin/cms/galleries` dan penggantian item/urutan/caption memakai `PUT /admin/cms/galleries/{albumId}/items`, keduanya dengan Idempotency-Key. Media yang dapat dipilih dibatasi pada aset CMS CLEAN dari Media Library; backend tetap memvalidasi purpose, scan, dan deletion latch.
+- UI secara eksplisit menyatakan album sumber tidak otomatis tampil publik. Publikasi tetap melalui asosiasi media pada revisi Page dan lifecycle Draft → validasi → Publish; halaman `/gallery` membaca hanya media GALLERY_IMAGE yang diproyeksikan oleh published HOME Page.
+- Tidak ada endpoint publik baru, tidak ada publikasi mandiri GalleryAlbum, dan tidak ada perubahan D1–D10.
+- CI exact-head untuk workspace Gallery masih wajib.
+
+
+### 9.131 — Penghubung album sumber ke draft HOME dan hasil CI Gallery
+
+- CI #4354 (run ID `51064332506`) pada exact commit `fb42c9c63ca6adb4a6d0e19ab95002e46056f233` SUCCESS; lint, build API/database/web, typecheck, dan seluruh test workspace berhasil.
+- Editor HOME kini dapat menyalin item dari GalleryAlbum sumber ke asosiasi `GALLERY_IMAGE` pada draft Page. Operasi hanya menyalin referensi media, sortOrder, dan caption; album sumber tidak diubah. Owner/Admin dapat melengkapi alt text pada asosiasi Page sebelum menyimpan draft.
+- Halaman publik `/gallery` memakai fallback editorial hanya saat sumber CMS tidak dapat dijangkau. Jika published HOME tersedia tetapi tidak memiliki media `GALLERY_IMAGE`, halaman menampilkan empty state dan tidak menampilkan placeholder statis yang dapat mengabaikan keputusan Owner.
+- Exact-head CI setelah penghubung album ini masih wajib.
+
+
+### 9.132 — Fallback galeri menghormati Page HOME yang belum terbit
+
+- Penanganan HTTP 404 dari `GET /public/pages/home` dibedakan dari kegagalan koneksi/API. Jika HOME belum memiliki published revision, `/gallery` menampilkan empty state dan tidak mengganti konten yang belum diterbitkan dengan gambar statis.
+- Fallback editorial bawaan hanya dipakai saat sumber CMS tidak dapat dijangkau karena kegagalan non-404, sebagai fallback runtime yang sudah ada.
+- Exact-head CI untuk koreksi ini masih wajib.
+
+
+### 9.134 — Validasi integrasi published Gallery
+
+- CI #4356 (run ID `51065270854`) pada exact commit `9ebe691d2b58bd8bc7cb91d25c4800ed3039a944` SUCCESS; lint, build, typecheck, migrasi/assertion PostgreSQL 18.7, dan test seluruh workspace berhasil.
+- Koreksi 404 Gallery serta penghubung album sumber ke Page draft tervalidasi pada exact head tersebut.
+- Implementasi Navigation pada §9.133 menunggu exact-head CI tersendiri.
+
+
+### 9.135 — SiteConfiguration: logo dan tautan kebijakan Footer
+
+- CI #4357 (run ID `51065951143`) pada exact commit `59e6d73ccceffc7f87060eb273daf5d45780bc74` SUCCESS; lint, build, typecheck, dan test workspace berhasil.
+- Workspace Navigation menyediakan pengelolaan Header/Footer flat melalui API source. Refetch tidak lagi terjadi setiap kali tab Header/Footer diganti.
+- Editor SiteConfiguration kini mengelola asosiasi `BRAND_LOGO` melalui Media Library CMS dengan alt text wajib, serta label dan slug untuk Kebijakan Privasi, Syarat & Ketentuan, dan Refund. Save draft mengirim asosiasi media eksplisit; penghapusan logo memakai daftar asosiasi kosong. Preview/publish tetap memakai lifecycle SiteConfiguration dan gate media backend.
+- Exact-head CI untuk perubahan SiteConfiguration ini masih wajib.
+
+
+### 9.136 — Preview visual berbasis snapshot Page
+
+- CI #4358 (run ID `51066796151`) pada exact commit `9a2be15b140aa7c70cbdecea5d48a2b8a170f6cb` SUCCESS; lint, build, typecheck, migrasi/assertion PostgreSQL 18.7, dan test seluruh workspace berhasil.
+- Tombol validasi Page kini memakai payload snapshot yang dikembalikan endpoint preview backend untuk merender panel preview editorial draft: judul, intro, story, slug, template, serta daftar asosiasi media beserta alt text/caption dan status delivery yang diketahui.
+- Tidak ada URL/binary media privat yang dibuat atau diambil oleh frontend. Preview menjelaskan bahwa gambar direpresentasikan sebagai metadata karena endpoint backend belum menyediakan private preview URL. Publikasi tetap hanya aktif untuk revision ID yang sama dengan hasil preview.
+- Perubahan ini memperbaiki review konten sebelum publish tanpa menambah endpoint media atau memperluas akses file privat.
+- Exact-head CI setelah preview visual Page masih wajib.
+
+
+### 9.138 — Validasi Team Directory Admin workspace
+
+- CI #4359 (run ID `51067720301`) pada exact commit `3cf6e00ee9c3bdf48c1348fcebfb21fe70d8bc8e` SUCCESS; seluruh lint, build, typecheck, PostgreSQL 18.7 schema/behavior assertions, dan test workspace berhasil.
+- Workspace Team Directory menggunakan permission serta lifecycle endpoint yang sudah tersedia. Nilai specialties/credentials dan angka editorial divalidasi lebih awal di UI, tetapi backend tetap menjadi otoritas final.
+- Reorder memuat seluruh profil hingga batas 200 dan memakai expectedVersions; setelah reorder, detail/version profil terpilih dimuat ulang agar archive tidak memakai version stale.
+- Exact-head CI setelah workspace Team Directory tetap wajib.
+
+
+### 9.139 — Koreksi nullability Team Directory preview
+
+- CI #4361 (run ID `51069892628`) pada exact commit `e7c452fba17d5ce174b3b2def3b8088b0b7e6978` gagal hanya pada TypeScript build web: field statistik TeamMemberContent opsional, sehingga pemeriksaan `!== null` belum mempersempit tipe `undefined` sebelum `toFixed`.
+- Render preview kini memakai pemeriksaan `typeof === 'number'` untuk experienceStartYear, tripCount, ratingValue, dan reviewCount. Ini menjaga field yang tidak diisi tetap tersembunyi dan menghindari asumsi nilai.
+- Exact-head CI setelah koreksi masih wajib.
+
+
+### 9.140 — Koreksi envelope pagination Team Directory
+
+- Kontrak controller Admin mengembalikan `data: { page, pageSize, total, items }`, bukan `data[] + meta.totalItems`. Workspace kini membaca envelope yang sesuai, memuat maksimal dua halaman (200 profil), dan hanya mengaktifkan reorder ketika total tidak melebihi batas backend 200.
+- Repository publik Team Directory memuat seluruh halaman sesuai `meta.totalPages`, agar pagination/filter frontend tidak kehilangan profil setelah 100 item.
+- Kode error MFA ditangani sebelum status 403 generik agar pesan step-up akurat.
+- Exact-head CI setelah koreksi envelope masih wajib.
+
+
+### 9.141 — Penegasan kontrak pagination Admin Team
+
+- Re-inspeksi controller `TeamMemberProfileAdminController.list` menunjukkan endpoint membungkus `result.items` sebagai `data[]` dan metadata `meta.totalItems/totalPages`. Workspace Admin memakai kontrak controller tersebut; service internal `{page,pageSize,total,items}` tidak diekspos langsung.
+- Koreksi envelope internal yang tidak sesuai dibatalkan. Public Team repository tetap memakai kontrak publik `data[] + meta` yang sama dan mengambil seluruh halaman.
+- Exact-head CI untuk Team Directory masih wajib.
+
+
+### 9.143 — Halaman publik Team Directory memakai Page terbit
+
+- Route `/team` kini mewajibkan published Page `team` bertemplate `TEAM_DIRECTORY` saat API mode; jika halaman belum diterbitkan atau template tidak sesuai, route mengembalikan 404, bukan fallback konten statis.
+- Hero/title/intro dan teamSummary dibaca dari published Page. Daftar profil hanya mengambil TeamMemberProfile ACTIVE melalui repository publik.
+- Filter kategori hanya menampilkan kategori dengan profil aktif; direktori memiliki pagination 12 item per halaman dan repository memuat semua halaman API.
+- Konten statis di route `/team` yang menduplikasi judul CMS dan daftar role telah dihapus. Detail profil tidak lagi menyebut bahasa atau kredensial sebagai “terverifikasi” ketika sistem hanya menyimpan klaim editorial.
+- Exact-head CI setelah perubahan publik Team Directory masih wajib.
+
+
+### 9.144 — Test provisioning TEAM_DIRECTORY
+
+- Test `CmsStarterProvisioningService` diperbarui untuk mengunci keberadaan slug `team` bertemplate `TEAM_DIRECTORY` pada provisioning instalasi baru; jumlah insert transaction bertambah satu sesuai page starter baru.
+- Perilaku instalasi yang sudah memiliki PRIMARY tetap no-op dan tidak melakukan repair/overwrite; pembuatan halaman untuk instalasi lama dilakukan eksplisit melalui CMS Page editor.
+- Exact-head CI setelah penambahan assertion provisioning masih wajib.
+
+
+### 9.145 — Koreksi projection list TeamMemberProfile Admin
+
+- `listAdmin` controller memproyeksikan `draft` dan `published` sebagai ContentSnapshot lengkap, sedangkan `getAdmin` memproyeksikan `revision.content` sebagai konten langsung. Tipe list Admin dan label profil kini membaca `draft.content.displayName` / `published.content.displayName`.
+- Ini mencegah UI mengasumsikan bentuk payload detail pada endpoint list.
+- Exact-head CI masih wajib.
+
+
+### 9.146 — Peta modul V1 dan urutan penyelesaian lintas domain
+
+Status ini adalah inventaris pekerjaan pada branch PR #177, bukan pernyataan bahwa modul sudah selesai/siap produksi. Label sudah dikerjakan berarti implementasi/fondasi telah disentuh dan tetap memerlukan verifikasi acceptance sesuai D10.
+
+| Domain/modul D1–D10 | Status pekerjaan saat ini | Pekerjaan tersisa / gerbang penyelesaian |
 |---|---|---|
-| Backend `main` | Main saat pembaruan tracker berada pada merge commit `c19636cd83585481444d2e6638d6b310a1c30ce3` setelah PR #173 merged; PR #173 exact-head CI #50606518293 SUCCESS; post-merge main CI #50606764586 SUCCESS. | Source dan CI membuktikan baseline repository; tidak membuktikan populated-client DB preflight, staging/production, restore drill, provider onboarding, browser acceptance, atau seluruh workflow V1. |
-| Dokumentasi | PR #139, #153, #154, #155, #164, #165, #166, #167, #168, #169, #170, #171, #172, dan #173 telah merged. PR #169–#172 mencatat deep source audit; PR #173 menyelaraskan semua referensi PrivateTripRequest/Offer menjadi legacy/deferred. | Dokumen induk diperbarui; keputusan tidak menyatakan runtime yang belum tersedia sebagai selesai. |
-| Frontend `apps/web` dalam monorepo | Terintegrasi melalui PR #159; PR head `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; CI #3646 SUCCESS dan post-merge CI #3649 SUCCESS pada main `cdfdb977f95877a60ef7057676e35149b19742aa`. Main terbaru `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge main CI #50606764586 SUCCESS. | Public FAQ/Policy dan CMS FAQ/Policy editor memakai CMS API. Admin Destination/ExperienceCategory memakai Catalog source API; public Destination/Package API adapter masih empty-state; Booking belum menjalankan checkout dan order lookup masih demo. Browser acceptance dan deployment belum dibuktikan. |
-
-## 2.1. Current-state correction — 2026-12-20
-
-Snapshot repository yang diverifikasi pada audit ini:
-
-- Main berada pada merge commit `c19636cd83585481444d2e6638d6b310a1c30ce3` setelah PR #173 merged; PR #173 exact-head CI #50606518293 SUCCESS; post-merge main CI #50606764586 SUCCESS.
-- PR #164 (Pricing Meeting Point/Add-on contract + koreksi frontend mock) merged; CI #3687 SUCCESS pada exact head 34460de509e6150996163ab38a7a716c4a5e1f3e. Post-merge CI main run 50595952073 SUCCESS pada exact main SHA 9d0e41ab3ba1a724f4871997515b41229d096983.
-- CI main sebelumnya #3685 SUCCESS pada SHA 6d351775f56670d6e0ea0904fe68942ac2f64713.
-- Main tree saat audit berisi 456 tracked files dan 42 migration directories. PR #165, #166, #167, #168, #169, #170, #171, #172, dan #173 mengubah dokumentasi saja; source runtime dan migration tidak berubah. CI/source membuktikan baseline repository saja; bukan bukti staging/production, populated-client DB preflight, browser acceptance, provider onboarding, atau seluruh workflow V1.
-- apps/api/src/app.module.ts mengimpor API modules health, identity-access, public-access, payment-exceptions, refund-payout-exceptions, crew roster/profiles, expense-void, finance-adjustment, finance-reconciliation, CMS, dan Catalog. Tidak ditemukan module runtime booking, payment, pricing, atau scheduling pada apps/api/src/modules. CatalogSourceController/Service hanya menyediakan Destination dan ExperienceCategory, bukan TravelProduct/Pricing.
-- Catalog API yang tersedia mengelola Destination dan ExperienceCategory; belum membuktikan TravelProduct revision/publication lifecycle, PricePackage/MeetingPoint/Add-on CRUD, quote calculator, atau public product projection. Web package/destination provider masih memakai MockRepository berbasis localStorage; Booking page hanya mengarahkan ke Contact dan halaman reference memakai OrderLookupDemo. PrivateTripRequestForm hanya menyusun pesan WhatsApp di browser, bukan membuat record backend.
-- Schema persistence memuat BookingPriceSnapshot, BookingPriceSnapshotLine, PaymentObligation, PaymentTransaction, participant allocation, serta exception/refund records. Database memiliki append-only trigger untuk snapshot header dan lines (integrity migration + M3A), tetapi belum ditemukan Booking runtime untuk membuat snapshot secara transaksional. PaymentAttempt belum memiliki persistence. payment-exceptions hanya menangani exception/payout workflows. PublicCheckoutContext saat ini hanya mendukung OPEN_TRIP_BOOKING dan PRIVATE_TRIP_OFFER_ACCEPTANCE; Booking/Departure masih mengikat Private Trip khusus ke Offer, sehingga perlu migration forward-only untuk Private Trip katalog.
-- PR #162 tetap Draft dan tidak menjadi source of truth. Keputusan Private Trip katalog publik (tier harga per peserta, mulai satu peserta; tujuan khusus di luar katalog ditangani langsung di luar sistem) sudah direkonsiliasi selektif pada PR #165/#167; legacy PrivateTripRequest/Offer tetap deferred. Wording pricing lama di PR #162 sudah digantikan kontrak pada PR #164.
-- Keputusan BookingPriceSnapshot + PaymentAttempt + PaymentTransaction + Midtrans Snap sudah disetujui dan direkonsiliasi pada PR #165. PR #165 merged pada `b51e574621fdcf4409fbfb18a69997c66658dd65`; CI run `50599492301` SUCCESS pada exact PR head `c7690949d8f12211471d78b258603d3c060513c6`. Runtime PaymentAttempt/Midtrans tetap belum tersedia.
-- Branch fix/audit-security-docs diverged dari main (20 commits ahead, 3 behind), tetapi audit blob SHA membuktikan file source security fixes dan tests yang relevan identik dengan versi di main. Perubahan SiteConfiguration StepUpGuard, CrewProfile private-contact no-store, ApiExceptionFilter, dan controller tests sudah tersedia di main; branch lama tidak perlu di-merge ulang. Dokumentasi di branch lama tetap stale dan tidak menjadi sumber kebenaran.
-- Semua status modul di §3 tetap merupakan status source-level; tidak menyatakan deployed, UAT accepted, atau production-ready tanpa evidence khusus.
+| Identity, Login, Session, MFA, Staff Directory, RBAC per akun | Fondasi Identity dan kontrol akses telah ada; keputusan Owner tentang grant per-user dan delegasi Admin telah dimasukkan ke kontrak | Audit matriks izin per route/action, bootstrap Owner, invitation/lifecycle staf, revoke session, step-up, denial tests PostgreSQL, dan acceptance end-to-end |
+| Audit Log | Fondasi AuditEvent dan pencatatan lintas modul telah ada; kontrak immutable, redaction, serta akses baca dibakukan | Pastikan seluruh aksi sensitif menghasilkan event, permission read sesuai grant, filter/detail UI, integrity/append-only tests, dan audit coverage |
+| CMS Page, SiteConfiguration, Header/Footer Navigation, FAQ, Gallery, SEO, Media | Sudah dikerjakan: editor Page HOME/ABOUT/CONTACT, asosiasi media, public rendering, Media Library, approval delivery, Gallery source-to-Page, Navigation flat, SiteConfiguration logo/policy, dan snapshot preview | Lengkapi template/field V1 yang tersisa, SEO metadata/OG image, FAQ UI/public acceptance, media revoke/cache invalidation, browser E2E, serta review Owner/Admin |
+| Team Directory dan profil kru publik | Workspace Admin, lifecycle revision, media privat preview, halaman publik /team, detail, pagination, serta starter Page TEAM_DIRECTORY sudah dikerjakan | Exact-head CI, browser E2E seluruh lifecycle, authorization matrix, cache invalidation, dan uji kebocoran data/media |
+| Catalog / Destination / TravelProduct | Fondasi Admin source, create/edit draft, revision coordinator, snapshot registry/builder, public projection, dan media revision telah dikerjakan | Audit kelengkapan field terhadap D1/D5, validasi publish/unpublish/ON-OFF, public listing/detail/filter, optimistic concurrency, media pinning, serta acceptance katalog |
+| Pricing, Packages, inclusions/exclusions, Add-on, Meeting Point | API dan workspace Pricing/Trip telah disentuh; kontrak paket, unit harga Add-on, dan Meeting Point tersedia di dokumen induk | Buktikan seluruh komponen harga dari snapshot, aturan unit/quantity Add-on, eligibility Meeting Point, inclusions/exclusions sesuai keputusan kanonis, serta kalkulasi konsisten tanpa frontend-authoritative price |
+| Itinerary | API/editor itinerary dan test service telah disentuh | Validasi urutan hari/item, revision binding, preview/publish, konsumsi public detail, serta acceptance perubahan itinerary tanpa mengubah Booking yang sudah terjadi |
+| Scheduling, Departure, Capacity, Trip availability | API Admin/Public, workspace Departure, capacity allocation, meeting-point assignment, dan integration tests telah disentuh | Audit state transition, kapasitas/locking/concurrency, Trip ON/OFF terpisah dari publish, public availability, cancellation/reschedule interactions, dan browser E2E |
+| Booking / Checkout Open Trip | Checkout context, DTO, controller/service, serta test telah disentuh | Selesaikan alur Booker/peserta/NIK, eligibility dan harga snapshot server-side, hold/expiry kapasitas, idempotency, race/concurrency, status booking, dan acceptance checkout publik |
+| Payment / Midtrans | PaymentObligation/PaymentAttempt, layanan kewajiban, dan test telah disentuh | Buktikan DP 50% atau FULL 100%, order reference unik, Snap initiation, signature/status/amount webhook verification, idempotent callback, balance, expiry H-3, dan rekonsiliasi |
+| Cancellation, Refund, Payment/Refund Exceptions | Refund/payout exception dan payment exception services/media proof telah disentuh | Acceptance refund policy H-14+/H-13..H-7/H-6..H-0, partial group cancellation, payout attempts, proof access, immutable snapshots, race handling, dan reconciliation |
+| Operations: Manifest, TripExecution/checklist, CrewProfile/Roster, Departure History | Fondasi crew, roster, manifest/history/checklist sudah ada di branch/kontrak | Lengkapi alur operasional PRE_TRIP/ON_TRIP/POST_TRIP, assignment kru, checklist, manifest, immutable history, restricted evidence, dan acceptance lintas Booking/Departure |
+| Finance: Expense, FinanceAdjustment, Reconciliation, reports | Expense read/create dan FinanceAdjustment/reconciliation foundations telah disentuh; workspace Finance mulai tersedia | Lengkapi siklus Expense (create/void/attachment), adjustment dengan reason/approval sesuai kontrak, reconciliation sumber dana, ringkasan/laporan/export yang memang masuk V1, audit/RBAC, dan acceptance |
+| Outbox, Notifications, Audit delivery | Fondasi Outbox/notification delivery dan retry telah ada | Uji transactional outbox, template/channel, retry/backoff, deduplication, operational visibility sesuai kontrak, serta skenario Booking/Payment/Refund |
+| Runtime, deployment, backup/restore, observability | Kontrak D9 tersedia dan sebagian runtime controls sudah ada | Validasi konfigurasi pemasangan per klien, secrets/provider readiness, backup terpisah, restore drill, health/monitoring, scanner/media workers, security headers/proxy, dan go-live checklist |
+| Cross-domain acceptance dan release | CI workspace berjalan pada setiap exact head; PostgreSQL 18.7 dan workspace lint/build/typecheck/test digunakan | Lengkapi browser E2E kritis, test concurrency lintas domain, test RBAC denial, data seeding, operational runbook, UAT Owner, serta seluruh acceptance D10 sebelum PR ready/merge |
 
-## 3. Tracker workstream
-
-Kolom checkbox menandai pekerjaan implementasi yang belum memiliki evidence selesai. Tanggal verifikasi diisi hanya saat pemeriksaan benar-benar dilakukan.
-
-| ID / workstream | Status baseline | Depends on | Checklist pekerjaan | PR / SHA | Test dan evidence aktual | Blocker | Tanggal verifikasi |
-|---|---|---|---|---|---|---|---|
-| **01 — Repository & Delivery Foundation** | READY WITH CONDITIONS | — | [x] GitHub main baseline and CI history verified; [ ] clean local workspace/working tree; [ ] candidate checks on exact SHA | main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge #50606764586 SUCCESS | CI #3685 SUCCESS on previous main SHA 6d351775f56670d6e0ea0904fe68942ac2f64713; PR #164 head CI #3687 SUCCESS; PR #165 exact-head CI #50599492301 SUCCESS; PR #166 exact-head CI #50600422970 SUCCESS; PR #167 exact-head CI #50601336383 SUCCESS; PR #169 exact-head CI #50603769826 SUCCESS; PR #170 exact-head CI #50604304578 SUCCESS; PR #171 exact-head CI #50604630963 SUCCESS; post-merge main CI #50604852445 SUCCESS. | Local working tree cannot be verified through GitHub; no staging/production acceptance. | 2026-12-20 |
-| **02 — Database & Migration Safety** | READY WITH CONDITIONS | 01; schema dependency tiap modul | [x] Source migration/catalog assertions; [ ] populated-client preflight; [ ] migration rehearsal/rollback review | main `c19636cd83585481444d2e6638d6b310a1c30ce3`; 42 migration directories; 456 tracked files; post-merge #50606764586 SUCCESS | M1B migration enforces deposit_amount = round(amount_due * 0.50, 2) for DEPOSIT_AND_BALANCE. Snapshot/Booking/Payment persistence exists; Private Trip tier and checkout-target schema gaps remain. Post-merge CI #50604852445 SUCCESS. | No populated-client DB evidence, migration rehearsal against client data, off-site backup, or controlled restore verification. | 2026-12-20 |
-| **03 — Identity, Access & Security** | PARTIAL — BASELINE CONTROLS ON MAIN; ACCEPTANCE OPEN | 01–02 | [x] Session/MFA/CSRF/permission primitives; [x] SiteConfiguration publish/unpublish fresh step-up; [x] CrewProfile private-contact no-store; [ ] complete route permission negative acceptance; [ ] trusted proxy/key custody/recovery; [ ] full PII cache review | main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge #50606764586 SUCCESS | SiteConfiguration controller uses CsrfGuard + StepUpGuard + 300s same-session step-up for publish/unpublish; CrewProfile private contact has no-store. Corresponding controller contract tests and safe ApiExceptionFilter tests are on main. | Route-to-permission negative acceptance, trusted proxy configuration, key custody/recovery, staff lifecycle/revoke-all, capability-bound public access and full PII response review remain open. | 2026-12-20 |
-| **04 — CMS & Media Runtime** | IMPLEMENTED SOURCE — ACCEPTANCE PARTIAL | 01–03 | [x] Media local scan/variant/delivery/cleanup; [x] CMS page/revision and fixed templates; [x] Team Directory; [x] SiteConfiguration and content source APIs; [x] SiteConfiguration publish/unpublish step-up; [x] Crew private-contact no-store; [ ] route-negative auth tests; [ ] browser/staging/populated-client evidence | PR #137, #144, #147, #149, #153–#159; main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge #50606764586 SUCCESS | Source contains CMS/Media runtime and public/admin surfaces; PR #159 integrated FAQ/Policy UI. Post-merge CI #50604852445 SUCCESS. | Browser acceptance, Owner provisioning, legal content, populated-client preflight, VPS/staging, backup/restore drill and remaining route/security acceptance. | 2026-12-20 |
-| **05 — Catalog & Pricing** | PARTIAL — DESTINATION/CATEGORY SOURCE; PRODUCT RUNTIME & PRICING NOT READY | 01–04 | [x] Destination/ExperienceCategory source API; [x] Admin source UI; [x] approved Meeting Point/Add-on business rules documented; [ ] TravelProduct draft/revision/publish lifecycle; [ ] public product projection; [ ] Package/MeetingPoint/Add-on CRUD; [ ] eligibility schema; [ ] quote calculator and tests | PR #160, #163, #164, #165, #166, #167 merged; current main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge #50606764586 SUCCESS | `CatalogSourceController` exposes only GET/POST/PUT for `/admin/catalog/destinations` and `/admin/catalog/experience-categories`; `CatalogSourceService` provides parameterized filtering, create idempotency + response snapshot, audit, and `expectedUpdatedAt` optimistic update. `CatalogSourceManagementView` is wired in API mode. `CatalogMediaController` manages catalog media library only; it does not implement TravelProduct lifecycle. | No TravelProduct/revision CRUD or publish/unpublish/archive API; no public Destination/TravelProduct projection; Package/MeetingPoint/Add-on runtime absent. Schema blockers: Private Trip price tiers, Add-on package/Departure eligibility, nullable `package_meeting_point_prices.amount`, legacy `departure_meeting_points.price_adjustment`; Private Trip Booking/checkout relation. | 2026-12-20 |
-| **06 — Meeting Point & Itinerary** | NOT READY — PERSISTENCE ONLY | 02, 05 | [ ] MeetingPoint/package/Departure eligibility; [ ] package-specific Departure mapping; [ ] itinerary publication/source-of-truth; [ ] additive fee migration and legacy adjustment disposition; [ ] tests | main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #173 CI #50606518293 SUCCESS; post-merge #50606764586 SUCCESS | MeetingPoint, PackageMeetingPointPrice, DepartureMeetingPoint, ItineraryVariant/Day/Item persistence exists; no dedicated MeetingPoint/Itinerary API module or complete runtime workflow found. | `DepartureMeetingPoint` UNIQUE `(departure_id, meeting_point_id)` currently permits one package per pair and is documented for Open Trip only; V1 Private Trip catalog also needs package-specific mapping. `price_adjustment` is legacy; ItineraryVariant is not linked to TravelProductRevision and has no immutable publication guard. | 2026-12-20 |
-| **07 — Departure & Capacity** | NOT READY — PERSISTENCE ONLY | 02, 05–06 | [ ] Departure Admin/public API; [ ] atomic hold/allocation/release runtime; [ ] cancellation/reschedule commands; [ ] counter reconciliation; [ ] overbooking/concurrency tests | PR #168 merged; main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #171 CI #50604630963 SUCCESS; post-merge #50604852445 SUCCESS | `Departure` stores status, booking window, capacity_unit PARTICIPANT/GROUP, capacity_total/capacity_allocated. `CapacityAllocation` has independent Booking/Departure FKs and partial UNIQUE one ACTIVE per Booking. M1C preserves historical Departure on RELEASED allocation. No Scheduling module/API or end-to-end capacity workflow found. | DB checks only `0 <= capacity_allocated <= capacity_total`; equality to SUM(ACTIVE capacity_units) is an application transaction invariant. DB allocation_sequence CHECK is >0; V1 1/2 reschedule limit is application policy. No runtime locks/conditional update, hold/release/reschedule/cancellation flow or concurrency tests. | 2026-12-20 |
-| **08 — Booking & Participant** | NOT READY — CHECKOUT/API RUNTIME ABSENT; DB FOUNDATIONS PARTIAL | 01–03, 05–07 | [ ] direct public checkout context + Booking creation; [ ] exact participant intake/PII lifecycle; [x] BookingPriceSnapshot header/line append-only DB guards; [x] PublicBookingAccessGrant service primitive; [ ] private catalog checkout schema; [ ] transactional snapshot + capacity allocation; [ ] HTTP/E2E/security/concurrency tests | PR #169 merged; main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #171 CI #50604630963 SUCCESS; post-merge #50604852445 SUCCESS | Prisma + migrations persist Booking, Booker, Participant, checkout context/slots, access grant, snapshot, payment obligation, and allocation. M1A removed KTP upload/evidence dependency and renamed encrypted address to `registered_address_ciphertext`; NIK/address remain ciphertext. M2D enforces terminal participant lifecycle. Snapshot header/lines are DB append-only. `PublicAccessGrantService` issues HMAC-hashed token and Secure/HttpOnly host cookies. No Booking/Checkout/Participant API module or controller/service; public Booking page is Contact CTA and reference page is demo lookup. | `bookings_source_exclusive_ck` only permits OPEN_TRIP with PricePackage/no Offer or PRIVATE_TRIP with Offer/no PricePackage; `departure_id` remains required. Checkout context only supports OPEN_TRIP_BOOKING or PRIVATE_TRIP_OFFER_ACCEPTANCE. This blocks approved direct Private Trip catalog Booking. No transactional runtime creates Booking/snapshot/PaymentObligation/CapacityAllocation; no public grant endpoint; no Booking HTTP/E2E/concurrency evidence. Depends on Catalog/Pricing, Scheduling, forward-only Private Trip schema, PII key custody. | 2026-12-20 |
-| **09 — Payment & Midtrans** | NOT READY — PAYMENT CORE ABSENT; EXCEPTION SUBSYSTEM PARTIAL | 02–03, 08 | [ ] PaymentAttempt persistence + order lifecycle; [ ] Midtrans Snap adapter; [ ] trusted webhook ingress/signature/idempotency; [ ] Get Status reconciliation; [ ] PaymentTransaction recognition; [ ] PaymentException receipt application; [ ] sandbox evidence | main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #171 CI #50604630963 SUCCESS; post-merge #50604852445 SUCCESS | PaymentObligation and PaymentTransaction persistence exist; PaymentTransaction is append-only and unique per obligation/stage. M3A participant allocation ledger/guards exist. PaymentExceptionsModule provides Admin list/detail and return-funds payout-attempt/close actions only. No PaymentAttempt model/migration, core Payment API, Midtrans Snap/webhook/Get Status adapter, or provider sandbox tests. | PaymentInstruction remains legacy manual-transfer schema; PaymentSubmission/Verification are generic manual extensions. PaymentTransaction lacks PaymentAttempt/provider_code binding. PaymentException still references legacy payment_instruction_id; receipt ingest and PaymentExceptionApplication endpoint/service are absent despite DB table/contract. Depends on Booking runtime, merchant credentials/onboarding, exact callback route policy, additive migration and provider status mapping. | 2026-12-20 |
-| **10 — Refund, Payout & Finance** | PARTIAL — REFUND/PAYOUT CORE ABSENT; FINANCE TOOLS PARTIAL | 02, 04, 08–09 | [x] participant refund policy/source-ledger DB guards; [x] one-successful-payout and payout-attempt state guards; [x] PaymentException/RefundPayoutException workflows; [x] FinanceAdjustment/ExpenseVoid; [x] typed Finance reconciliation/import; [ ] Refund create/calculate/approve/reject runtime; [ ] normal payout attempt/proof workflow; [ ] Finance overview/report/export UI/API; [ ] end-to-end acceptance | main `c19636cd83585481444d2e6638d6b310a1c30ce3`; PR #171 CI #50604630963 SUCCESS; post-merge #50604852445 SUCCESS | M3A provides immutable RefundPolicyCalculationSnapshot, participant paid-share/source reservations and refund source guards. M1D enforces one successful RefundPayout per Refund; M3B2 guards payout attempt lifecycle and duplicate external transfer exceptions. API only has RefundPayoutException operations, FinanceAdjustment create, ExpenseVoid, and typed FinanceReconciliation list/create/reverse plus import CLI. No normal Refund/Payout service or Finance report/export API/worker/UI. | Booking/Payment runtime facts; Admin approve-calculated-or-reject-only rule needs exact amount enforcement (current refunds_approved_amount_ck permits approved_amount <= requested_amount); payout provider/operational proof; report/export design/source; Finance UI and E2E evidence. No FinanceReportExportJob Prisma model/source found. Tax/PPN calculation is outside V1 system scope. | 2026-12-20 |
-| **11 — Private Trip** | NOT READY — PUBLIC CATALOG SCHEMA MISMATCH | 03, 05–08 | [ ] PricePackage participant-count tiers; [ ] Booking PRIVATE_TRIP public package relation; [ ] direct catalog checkout; [ ] public product/admin tests | PR #162 remains Draft/not source of truth; V1 decisions via PR #165/#167; PR #173 marks all Request/Offer references legacy/deferred | Approved V1: published catalog Private Trip can be booked from one participant with explicit per-participant price tiers; custom destinations are handled directly outside the system. Current schema ties PRIVATE_TRIP Booking to private_trip_offer_id and PricePackage unique (travel_product_id, code) prevents multiple tiers. | Forward-only schema design/migration, Booking/Capacity runtime, public product projection. PrivateTripRequest/Offer remain legacy/deferred, not V1 workflow. | 2026-12-20 |
-| **12 — Public Website & Checkout** | PARTIAL — CMS CONTENT INTEGRATED; CATALOG/CHECKOUT NOT READY | 04–09; 11 for Private Trip catalog | [x] FAQ/Policy CMS public integration; [ ] dynamic Destination/TravelProduct projection; [ ] real package/price API; [ ] Booking checkout + Snap payment; [ ] browser E2E/accessibility/SEO/legal acceptance | PR #159, #164, #165, #166, #167, #168, #169, #170, #171, #172, #173 merged; current main `c19636cd83585481444d2e6638d6b310a1c30ce3` | CMS FAQ/Policy pages use API; public Destination/Package repositories return empty data in API mode and use browser `localStorage` mock repositories in mock mode; Booking page does not create Booking and order lookup remains demo. | Catalog/TravelProduct/Pricing APIs, Booking and Payment runtime, legal content and browser acceptance. | 2026-12-20 |
-| **13 — Admin Frontend & Operator UX** | PARTIAL — CMS + DESTINATION/CATEGORY SOURCE UI ONLY | 03–08, 10 | [x] CMS page/FAQ/Policy editor; [x] Destination/ExperienceCategory source UI; [ ] auth/MFA/CSRF browser flow; [ ] TravelProduct/Pricing/Booking/Finance workflows; [ ] accessibility/UAT | PR #159, #163, #164, #165, #166, #167 merged; current main `c19636cd83585481444d2e6638d6b310a1c30ce3` | Dashboard API mode uses `CatalogSourceManagementView` for Destination/ExperienceCategory. Package management and public TravelProduct workflow remain unavailable; packages section is an empty preview in API mode. | Missing TravelProduct/Pricing/Booking APIs, role-scoped workflows, browser security acceptance and operator UAT. | 2026-12-20 |
-| **14 — Operations, Crew & Coordination** | PARTIAL — CREW PROFILE/ROSTER RUNTIME; TRIP EXECUTION ABSENT | 01–03, 07–08; Admin UI 13 | [x] CrewProfile/CrewRoster CRUD; [x] private-contact reason/roster scope/no-store; [x] CSRF/permission/idempotency/audit; [x] deactivation-vs-roster concurrency evidence; [ ] Admin Crew UI; [ ] TripExecution/manifest/checklist/history workflow only if required by approved V1 scope; [ ] SOP evidence | PR #128/#129, #142; main `c19636cd83585481444d2e6638d6b310a1c30ce3` | CrewProfile/CrewRoster controllers and services are registered. Private contact requires `crew.pii.read`, meaningful reason, active roster link, and `Cache-Control: no-store`; writes use CSRF, permission, idempotency and audit. M2E migration explicitly states crew availability/confirmation remain offline and there is no TripExecution handoff. PostgreSQL integration test source covers concurrent CrewProfile deactivation vs roster create (conditional on DATABASE_URL). | No TripExecution, manifest, checklist, or DepartureHistory API/controller found; dashboard Team is preview-only in API mode. No attendance/check-in workflow (not V1); do not activate CrewAssignment or build operational workers without an approved use case. | 2026-12-20 |
-| **15 — Cross-module Quality, Security & Observability** | PARTIAL — DOMAIN-SPECIFIC WORKERS/HEALTH CHECKS; OBSERVABILITY ACCEPTANCE OPEN | 01–14 sesuai scope | [x] Media worker lease/retry tests; [x] identity delivery envelope tests; [x] health live/readiness endpoints; [x] Crew/Finance concurrency integration test source; [ ] identity email worker delivery tests; [ ] metrics/alerts/monitoring ownership; [ ] cross-module acceptance for enabled workflows | main `c19636cd83585481444d2e6638d6b310a1c30ce3` | IdentityEmailDeliveryWorker consumes only IDENTITY_INVITATION_EMAIL/PASSWORD_RESET_EMAIL with AES-256-GCM envelope, active-token revalidation, 45s lease, batch 10, bounded retry/dead-letter. Media scan/variant/cleanup workers consume domain-specific event types; local cache invalidation is disabled for local no-store delivery. No generic cross-domain Outbox consumer. Health live is process-only; ready checks DB SELECT 1. | No general Booking/Payment/Refund notifications while those workflows are absent; no dedicated identity worker behavior test found (envelope tests only); no metrics/alert thresholds/on-call ownership or production monitoring evidence. Keep workers domain-specific; no generic worker mandate. | 2026-12-20 |
-| **16 — Deployment, Recovery & Production Gate** | NOT READY | 01–15 dan otorisasi release | [ ] per-client install/preflight + isolated DB; [x] local PostgreSQL+media encrypted backup create/verify source; [ ] off-site copy; [ ] controlled restore rehearsal; [ ] key custody/recovery; [ ] staging/browser acceptance; [ ] release approval | main `c19636cd83585481444d2e6638d6b310a1c30ce3` | `backup-runtime create` uses pg_dump + media tar, AES-256-GCM artifacts, HMAC manifest, checksums, separate storage roots and explicit maintenance confirmation. `verify` decrypts/checks artifacts, runs pg_restore --list and tar -tzf; it does not restore to a database or storage target. docker-compose contains PostgreSQL only. No restore command/drill or off-site transfer found. | Per-client environment/DB/storage preflight, off-site backup copy, controlled restore verification, encryption key custody/recovery, VPS/staging, provider owner/secrets, monitoring/on-call, and release approval. PITR is not a V1 blocker unless an approved recovery requirement demonstrates need; retain simple PostgreSQL+media backup. | 2026-12-20 |
+#### Urutan tahap berikutnya
 
-## 4. Dependency implementasi dan critical path
+1. **Gerbang validasi branch saat ini:** selesaikan CI exact head dan perbaiki hanya temuan yang terbukti. Saat catatan ini ditulis, CI #4367 (run ID 51072958274) masih berjalan pada Build web application; jangan klaim lulus sebelum selesai.
+2. **Catalog + Pricing + Itinerary:** tutup gap snapshot/registry, media revision, publish lifecycle, paket, Add-on, Meeting Point, inclusions/exclusions, dan public projection.
+3. **Scheduling + Departure + Capacity:** selesaikan availability dan locking/concurrency, kemudian pastikan public availability konsisten dengan Trip operational ON/OFF.
+4. **Booking + Payment:** selesaikan Open Trip checkout dan immutable financial snapshot, lalu Midtrans DP/FULL, webhook, expiry H-3, dan rekonsiliasi pembayaran.
+5. **Cancellation + Refund + Finance:** tutup cancellation/reschedule, refund/payout exception, Expense, FinanceAdjustment, reconciliation, serta laporan V1.
+6. **Operations:** integrasikan manifest, TripExecution/checklist, CrewProfile/Roster, dan Departure History dengan Booking/Departure.
+7. **Identity/RBAC + Audit + CMS hardening:** audit permission per akun, audit coverage, cache invalidation, media security, dan seluruh alur Owner/Admin.
+8. **Release acceptance:** browser E2E, concurrency/security PostgreSQL tests, backup/restore drill, UAT Owner, dan checklist go-live D10.
 
-Dependency aktual per workstream tetap mengacu pada tabel §3. Jalur berikut menetapkan urutan integrasi; status selesai, blocker, evidence, dan perubahan dependency diperbarui hanya pada tracker ini.
+Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datanya sudah tersedia. Booking/Payment/Refund tidak boleh dianggap selesai secara terpisah dari Scheduling, immutable snapshot, dan Finance. PR #177 tetap OPEN/DRAFT; main tidak diubah. Setiap pekerjaan berikutnya wajib menambahkan bukti/temuan dan status ke dokumen tracker ini.
 
-| Jalur | Urutan dependency | Gerbang utama |
-|---|---|---|
-| Fondasi | Repository/toolchain → schema/migration verification → Identity/Security | Build reproducible, populated DB preflight, CSRF/authorization, key/proxy boundary. |
-| Katalog publik | CMS Page/Media → Catalog content/product → Pricing/Meeting Point/Itinerary → Public Frontend → E2E | Published snapshot, Media purpose/variant, product/price snapshot, public API contract. |
-| Booking berbayar | Fondasi → Catalog/Pricing → Meeting Point/Itinerary → Departure/Capacity → Booking/Participant → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment | Atomic capacity, Booking transaction, access grant, provider signature/replay/idempotency, participant allocation, browser E2E. |
-| Private Trip katalog | Catalog/TravelProduct → PricePackage participant tiers → MeetingPoint/package/Departure eligibility → shared Booking/Participant/Capacity runtime → Public/Admin UI → E2E | Direct catalog booking mulai satu peserta; tier harga per peserta dikonfigurasi Admin; satu ownership Booking/Payment/Capacity; Request/Offer bukan workflow V1. Tujuan custom di luar katalog ditangani NUN di luar sistem. |
-| Refund dan Finance | Booking/Payment facts → participant allocation/refund calculation → normal payout workflow + payout exception → Finance reconciliation/report → Admin UI → E2E | Immutable calculation snapshot, Admin approve exact calculated amount or reject, one successful payout, no duplicate cash recognition, private evidence access. |
-| Operasional Admin | Identity/MFA/CSRF → CMS/Team Directory → Crew/Departure/Finance APIs → Admin UI → permission-negative E2E | Permission per action/resource, CSRF token, fresh step-up, audit, sensitive-data masking. |
-| Rilis produksi | Candidate SHA + critical E2E → populated DB/storage preflight → staging → backup/restore/monitoring → Owner bootstrap → production | Isolated per-client environment, secret/key recovery, provider onboarding, off-site backup dan restore drill. |
 
-**Critical path Booking berbayar:** Fondasi/Database → Identity/Security → Catalog/Pricing → Meeting Point/Itinerary → Departure/Capacity → Booking → Payment/Midtrans → Public Frontend → Integration/Security/E2E → Deployment. Refund penuh menambah participant allocation/refund calculation dan normal payout workflow sebelum refund dapat ditawarkan. Private Trip katalog memakai shared Pricing/MeetingPoint/Capacity/Booking ports untuk direct booking, bukan Request/Offer, dan tidak boleh membuat duplicate Booking/Capacity ownership.
+### 9.146 — Perbaikan compile Page editor setelah penambahan Team Directory
 
-### Paralelisme yang aman
+- CI #4367 (run ID `51072958274`) pada exact commit `6817560e1ebb2f6a85fc2b6480a263d34609d707` gagal pada TypeScript web build. Variabel `summary` dipakai ulang untuk page summary dan teamSummary di closure `loadPage`, memicu inferensi circular pada variabel hasil `apiRequest`.
+- Variabel kini dibedakan menjadi `pageSummary`, `pageResult`, dan `teamSummarySnapshot`, dengan anotasi eksplisit envelope API.
+- Tombol tambah/hapus bagian kebijakan juga menginvalidasi preview revision agar perubahan konten melalui tombol tidak mempertahankan gate Publish yang sudah stale.
+- Exact-head CI setelah koreksi masih wajib.
 
-- Frontend scaffolding/design exploration boleh memakai mock/versioned contract, tetapi tidak boleh mengklaim integrated atau mengunci DTO yang belum final.
-- Catalog content dan CMS UI dapat berjalan paralel setelah publication/read ports dan versioned product snapshot stabil.
-- Crew UI dapat menggunakan CrewProfile/CrewRoster API setelah CSRF/authorization gates; Team Directory bukan dependency Crew UI.
-- Schema work lintas modul tidak diparalelkan tanpa dependency, lock order, migration ordering, dan ownership review.
-- Payment tidak dimulai sebelum Booking/participant allocation contract stabil; refund tidak dimulai sebelum paid-share ledger dan provider transaction facts stabil.
-- Tidak menambah service, worker, queue, role, archive, cache, atau infrastructure tanpa kebutuhan terukur dan review least-privilege.
-- Dokumentasi induk tetap stabil setelah sign-off; pembaruan status, dependency, critical path, evidence, dan blocker dilakukan pada tracker ini.
 
-## 5. Gate pekerjaan
+### 9.147 — Koreksi jumlah operasi provisioning TEAM_DIRECTORY
 
-### Sebelum implementasi
+- CI #4369 (run ID `51073906114`) pada exact commit `75fdc1bc08684a1b0db91d2e0f3cf3df9da8a247` lulus lint, build, typecheck, dan seluruh assertion PostgreSQL 18.7; test API gagal hanya pada ekspektasi jumlah panggilan `tx.$executeRaw`.
+- Test aktual mencatat 46 operasi transaksi setelah penambahan TEAM_DIRECTORY (ekspektasi sebelumnya 44); assertion diselaraskan ke jumlah aktual. Assertion page slug, FAQ count, audit, dan satu transaksi tetap dipertahankan.
+- Exact-head CI setelah koreksi angka test masih wajib.
 
-- [ ] User memberi otorisasi scope implementasi secara eksplisit.
-- [ ] Owner backend, database, frontend, security, operations, dan reviewer ditentukan.
-- [ ] Exact baseline branch/SHA dan working tree implementasi diverifikasi; perubahan lokal yang tidak terkait dilindungi.
-- [ ] API/domain/schema owner dan migration dependency/lock order untuk slice pertama disepakati.
-- [ ] Key custody, trusted proxy, CSRF/origin, audit redaction, environment config, serta data preflight yang relevan memiliki owner.
 
-### Sebelum production
+### 9.148 — Validasi Team Directory dan preview visual SiteConfiguration
 
-- [ ] Acceptance, negative, concurrency, dan security checks untuk release scope lulus pada exact candidate SHA.
-- [ ] Populated client DB preflight, migration rehearsal, data/object disposition, dan rollback/recovery diterima.
-- [ ] Merchant/provider, webhook, storage/scanner/proxy, secret rotation, TLS, dan role mapping diverifikasi.
-- [ ] Backup/restore drill, key recovery, monitoring/alert, incident response, on-call, dan Owner bootstrap dibuktikan.
-- [ ] Frontend browser E2E, accessibility, privacy/security, dan API compatibility lulus bila frontend masuk scope.
-- [ ] Residual gaps ditulis dan diterima eksplisit oleh approver release.
+- CI #4370 (run ID `51074673729`) pada exact commit `67ff1ea3d4e85da46dfc2cd86a610ccb008e7d74` SUCCESS; PostgreSQL 18.7 assertions, lint, build API/database/web, typecheck, dan seluruh test workspace lulus.
+- SiteConfiguration preview kini merender panel visual lokal Header/Footer berdasarkan field draft dan navigation snapshot yang benar-benar tersimpan pada current draft: brand, logo placeholder, header navigation, CTA, footer description/address/navigation/policy links, contact, dan social.
+- Preview hanya muncul untuk revision ID yang berhasil divalidasi. Perubahan field membatalkan preview; perubahan source Navigation mengharuskan simpan ulang SiteConfiguration draft agar snapshot ikut diperbarui.
+- Binary logo draft tidak diambil atau dibuat URL-nya. UI hanya menampilkan placeholder/metadata; backend tetap memutuskan kesiapan public delivery.
+- Exact-head CI untuk panel preview SiteConfiguration masih wajib.
 
-## 6. Format evidence
 
-`YYYY-MM-DD | status | PR/commit + base..head SHA | tests/checks + hasil | environment | reviewer/approval | blocker tersisa`
+### 9.152 — Scope Gallery editor to canonical Page
 
-Gunakan kata `merged` hanya bila merge tercatat pada branch target. PR, commit, migration, CI, dan deployment adalah jenis evidence berbeda dan tidak saling menggantikan.
+- Kondisi render Gallery editor dipersempit secara eksplisit ke template HOME dengan slug `gallery`; halaman HOME utama tidak lagi menawarkan album yang tidak diproyeksikan ke route /gallery.
+- Exact-head CI masih wajib.
 
 
-## 7. Checkpoint kelanjutan dari implementasi terakhir
+### 9.153 — Koreksi lint halaman publik Gallery
 
-Bagian ini menggantikan catatan gerbang dokumentasi yang sudah selesai. Riwayat konsolidasi dokumentasi tetap berada di Git/PR #139; bagian ini hanya menyimpan checkpoint implementasi yang berguna.
+- CI #4372 (run ID `51077626689`) pada exact commit `b6afca01516298634aa91f5c87226a1359ebd3a1` gagal pada `rush lint` hanya karena tipe lokal `GalleryDisplayPhoto` dideklarasikan tetapi tidak digunakan di `apps/web/src/app/(public)/gallery/page.tsx`. API dan database lint lulus; migrasi dan seluruh assertion PostgreSQL 18.7 juga lulus. Build web, typecheck, dan test dilewati karena lint gagal.
+- Tipe yang tidak dipakai dihapus. Bentuk item galeri tetap diinferensikan dari data CMS/fallback yang sudah digunakan komponen; tidak ada aturan lint yang dinonaktifkan dan tidak ada perubahan perilaku publik.
+- Perbaikan ini menjaga kontrak D7: halaman Gallery tetap mengonsumsi media HOME yang dipublikasikan dan menampilkan state kosong bila tidak ada foto yang diterbitkan.
+- Exact-head CI setelah koreksi wajib dijalankan dan diperiksa sebelum melanjutkan klaim validasi.
 
-| Urutan | Modul / pekerjaan | Evidence pada `main` | Status |
-|---|---|---|---|
-| Fondasi database dan audit | M1 Schema Integrity, M2G actor provenance, PaymentException foundation | PR #121, #122, #123; seluruhnya merged sebelum integrasi modul lanjutan. | Tersedia pada source; tetap tunduk pada acceptance per workstream. |
-| Kru dan Finance operations | M2E CrewProfile/CrewRoster, M3E Expense Void, M3F FinanceAdjustment | PR #128 + audit/fix PR #129; merge commit #129 `e5c54cb7d47b97282095d742d95d73d23635a704`. | Backend scope yang diaudit selesai; jangan implementasikan ulang. |
-| Identity lifecycle | M2B Invitation dan Password Reset | PR #131; merge commit `1b1eae5d6ad0b97d53106c0ce98eee5159ed441a`. | Backend scope PR tersedia; environment/key custody dan UI tetap terpisah. |
-| Refund payout exception | M3B2 RefundPayoutException | PR #133; merge commit `444358a4490cb15959ccecf316f4416cd3962812`. | Backend lifecycle tersedia; provider/full payout orchestration belum selesai. |
-| Finance reconciliation | M3C typed Finance reconciliation/importer | PR #136; merge commit `430fcbf2dd978dcee890fa11dc56c3ac9a8e8729`. | Backend scope PR tersedia; export/UI dan provider integrations tetap terpisah. |
-| CMS dan Media Runtime | CMS Page fixed templates, Team Directory, Media Runtime lokal, ClamAV, variants, delivery, cleanup, bootstrap/IAM-014 | PR #137; merge commit `65e13f52b537bfb7b213f3952837963a36d6e938`; CI #3427 SUCCESS pada exact PR head. | Fondasi backend tersedia; SiteConfiguration, Navigation/FAQ/Gallery source APIs, CMS UI, dan environment gates belum selesai. |
-| Dokumentasi kanonis | 10 dokumen induk + tracker + indeks | PR #139 merged; merge commit `1384751d753b97967a7e7d828abe2d637be38367`; CI #3431 dan post-merge CI #3432 SUCCESS. | Gerbang dokumentasi ditutup; dokumen induk stabil. |
 
-### Hasil pemeriksaan lokal 2026-12-18
+### 9.154 — Alur Review Trip frontend: preview revision dan konfirmasi eksplisit
 
-Repository lokal terverifikasi pada `main`, HEAD `127d46339b70457927e206ff1952ec44a5f78e95`; working tree bersih sebelum pemeriksaan. Prisma models/tabel SiteConfiguration, FAQ, Navigation, dan Gallery tersedia, tetapi `CmsModule` belum mendaftarkan runtime untuk resource tersebut. Tidak ada source atau migration diubah dan tidak ada test dijalankan dalam pemeriksaan ini.
+- CI #4373 (run ID `51091410032`) pada exact commit `082f392cce1465cbe7d18426bf72c1d08ee50bee` SUCCESS; seluruh job workspace selesai tanpa failed steps.
+- Audit D7 menemukan UI sebelumnya memungkinkan Review langsung dari editor tanpa membuka pratinjau, serta tombol Publish masih aktif ketika form memiliki perubahan yang belum disimpan.
+- Workspace Trip kini mensyaratkan draft tersimpan sebelum Preview/Review/Publish; perubahan form membatalkan preview lokal. Aksi `Review & Periksa` memuat preview untuk revision draft aktif, menampilkan seluruh bagian snapshot yang tersedia (destinasi, kategori, paket/tier, inclusions/exclusions, Meeting Point, Add-on, itinerary, fasilitas, persyaratan, keselamatan, dan asosiasi media), lalu meminta konfirmasi eksplisit sebelum memanggil endpoint Review. Konfirmasi terikat pada revision ID yang sedang ditampilkan. Publish dinonaktifkan bila draft belum disimpan atau belum direview. Idempotency-Key Review dipertahankan untuk retry pada revision yang sama setelah kegagalan jaringan.
+- Batasan yang masih terbuka dan tidak boleh dianggap selesai: gambar media draft belum dirender dalam Review karena endpoint preview saat ini hanya mengembalikan metadata association, bukan private preview delivery; komposisi ini juga belum menggunakan shared renderer yang identik dengan halaman detail publik. D7 mensyaratkan parity komponen/layout/media; pekerjaan tersebut tetap menjadi gap frontend/media berikutnya. Tidak ada asset privat yang diekspos melalui URL publik.
+- Tidak ada perubahan D1–D10; implementasi mengikuti kontrak yang telah ada. PR #177 tetap OPEN/DRAFT; main tidak diubah. Exact-head CI setelah perubahan ini wajib diperiksa.
 
-Catatan historis pemeriksaan awal 2026-12-18: kontrak SiteConfiguration saat itu belum cukup terurai untuk memulai runtime. Kesenjangan kontrak produk/struktur Header/Footer kini ditutup melalui keputusan Owner yang disetujui dan didokumentasikan pada PR #155 (ProductRequirements, BusinessRules, DomainModel, DatabaseSchema, APIContracts, RuntimeOperations, FrontendSpecification, SecuritySpecification, dan TestingAndRelease). Blocker keputusan Owner/schema produk tersebut CLOSED; SiteConfiguration runtime, route acceptance, dan bukti PostgreSQL/staging tetap pekerjaan implementasi yang belum selesai.
 
-Tidak ada pertanyaan atau keputusan Owner yang masih tertunda untuk kontrak Header/Footer/CTA V1. Dokumen induk menjadi baseline stabil; jangan membuka ulang keputusan tersebut. Perubahan selanjutnya hanya untuk koreksi faktual atau keputusan/kontrak baru yang secara eksplisit disetujui.
+### 9.155 — Pemeriksaan struktur JSX sebelum CI Review Trip
 
-### Hasil implementasi lokal Workstream 04 — CMS source management
+- Pemeriksaan statis setelah commit `58c3b9d13edb4482876e26e8cc4bc4464c46cf4d` menemukan satu penutup wrapper JSX berlebih pada form workspace Trip; dikoreksi sebelum menganggap hasil CI commit tersebut sebagai bukti. Key daftar media juga dibuat unik per asset dan usage role.
+- Tidak ada perubahan perilaku bisnis atau kontrak API. CI exact-head untuk koreksi ini menjadi bukti validasi yang dipakai.
 
-| Resource | Status lokal | Acceptance yang tersedia pada source | Gap / dependency |
-|---|---|---|---|
-| Navigation | PARTIALLY READY | Admin read dan transactional replacement daftar datar; validasi ID/order, PAGE/HTTPS; ID lama dipertahankan dan UUID baru menjadi item mandiri; payload legacy `parentId` ditolak; replay snapshot lama menghapus field parent dan hash request parentless tetap kompatibel; migration mempertahankan seluruh item serta menormalkan urutan berdasarkan `sort_order,id`. Prisma validation, PostgreSQL migration/catalog assertions, Rush lint/typecheck/test, dan CMS Source PostgreSQL integration lulus pada PR CI #50462933872. | Menu provisioning, public grouping/publication, target missing, dan HTTP route acceptance masih pending. |
-| FAQ | PARTIALLY READY | Admin list/filter/create/update/reorder; response snapshot create/update; reorder response deterministik; audit transaksional; sortOrder unik untuk create/update dan reorder memvalidasi set lengkap; OWNER/ADMIN source grants tersedia; CMS Source PostgreSQL integration teruji pada CI #50462933872. | Public publication dan HTTP route-level acceptance masih pending. |
-| Gallery | PARTIALLY READY | Admin paginated list/filter dan album/item source management; Gallery create menyimpan response snapshot, item replacement deterministic; CMS_CONTENT+CLEAN tanpa deletion latch; duplicate media/order ditolak; replacement atomik; camelCase projection; OWNER/ADMIN source grants tersedia. | Publication melalui revision owner masih pending; HTTP route-level acceptance dan staging evidence belum lengkap. |
-| CMS Page / Media Runtime yang telah ada | PARTIALLY READY (baseline) | Pemeriksaan source dan regression suite CMS/Media tetap lulus; tidak ada perubahan pada lifecycle yang telah tersedia. | 3 CMS integration files dan 2 Media integration files ter-skip; PostgreSQL integration tidak dapat dijalankan karena `DATABASE_URL` tidak dikonfigurasi. Environment storage/scanner tetap terpisah. |
 
-Evidence lokal `2026-12-18` pada source kerja di atas baseline `main` SHA `127d46339b70457927e206ff1952ec44a5f78e95` (perubahan lokal belum merged): CMS suite 8 files passed/3 skipped, 90 tests passed/8 skipped; Media suite 16 files passed/2 skipped, 107 tests passed/3 skipped; API typecheck, seluruh API lint, dan API build berhasil; `git diff --check` berhasil. Unit suite baru mencakup 4 input-boundary tests. Skips adalah integration tests karena `DATABASE_URL` tidak tersedia; belum ada HTTP/PostgreSQL acceptance evidence untuk route baru. Workstream 04 tetap PARTIALLY READY; SiteConfiguration belum selesai. CRUD Navigation/FAQ/Gallery lokal tidak membuktikan public publication.
+### 9.156 — Integrasi frontend Pricing untuk paket dan tier
 
-### Rekonsiliasi keputusan Owner — 2026-12-18
+- CI #4375 (run ID 51094412615) pada exact commit dfa7a0b8ba2c2ec65c7eac14c9444f345c596475 SUCCESS; PostgreSQL 18.7 assertions, lint, build API/database/web, typecheck, dan test workspace lulus.
+- Audit D4/D2 mengonfirmasi bahwa PricePackage wajib memiliki minimal satu tier peserta. Tier awal sudah dibuat otomatis oleh trigger database price_packages_create_default_tier pada migration 20261220120000_catalog_tier_checkout_eligibility; service tidak perlu menambah insert tier kedua. Upaya insert manual sementara dibatalkan setelah CI #4378 mengungkap konflik overlap.
+- Halaman /dashboard/packages pada mode API diarahkan ke workspace backend untuk memilih Trip, membuat/memperbarui paket A/B/C, dan mengelola tier harga per peserta. Perubahan menggunakan revision source backend; harga publik baru berubah setelah TravelProduct revision diterbitkan.
+- Ruang lingkup UI ini tidak menambahkan kalkulasi harga di browser. Backend dan database tetap pemilik validasi rentang, mata uang, overlap, snapshot revision, dan audit. Inclusions/exclusions, Meeting Point, Add-on, dan editor Itinerary tetap menjadi gap tahap berikutnya.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-Keputusan Owner untuk kebutuhan Header/Footer/CMS dan navbar V1 flat berstatus **APPROVED**; rincian normatif berada di [D1 §3.4](../product/ProductRequirements.md) dan [D7 §§13.5.1–13.5.2](../frontend/FrontendSpecification.md). Teknologi frontend yang dipakai dipertahankan, dengan audit repository frontend menunggu stabilisasi backend/API.
 
-**CMS HEADER/FOOTER CONTRACT — APPROVED AND DOCUMENTED:** one-time atomic provisioning only when SiteConfiguration PRIMARY is absent; retries after initialization are no-op and never reseed/recreate Owner-deleted items; exactly two stable menu groups (HEADER and FOOTER); editable flat items; internal target Page published / external absolute HTTP/HTTPS; optional separate headerCta; missing Page returns HTTP 404; unavailable navigation target is retained in CMS with Owner warning and omitted publicly; Draft → Preview → validation → atomic Publish; prior published snapshot remains active on fatal failure. Rincian normatif berada pada ProductRequirements §3.4, BusinessRules §8, DomainModel bagian CMS, APIContracts §2.2/§2.6, DatabaseSchema §4.2.1, RuntimeOperations §3.4, FrontendSpecification §13.5, TestingAndRelease §8.1, dan SecuritySpecification §3.1. Ini bukan keputusan Owner yang masih pending.
+### 9.157 — Workspace Admin Paket & Harga (frontend)
 
-**RBAC V1 — TWO ACTIVE HUMAN ROLES:** hanya `OWNER` dan `ADMIN` yang menjadi role keamanan manusia aktif. Semua akun `ADMIN` memakai mapping permission yang sama; tidak ada per-user override. Finance, Content Editor, dan Operations adalah area kerja/aktor fungsional, bukan role aktif V1; Guide/Assistant/Porter/Documenter adalah kategori tim/penugasan, bukan role keamanan. `SYSTEM_WORKER` tetap principal workload non-manusia. Schema role/permission tetap generik untuk kemungkinan role spesialis masa depan, tetapi role baru tidak diprovision tanpa keputusan scope dan migration versioned. Baseline dokumentasi menetapkan OWNER memiliki CMS SiteConfiguration + CMS/media management, identity user lifecycle permissions, dan `identity.role.read/manage`; ADMIN memiliki CMS Page/Team Member/Navigation/FAQ/Gallery management, CMS media read/upload, dan `identity.role.read`, tanpa `cms.site_configuration.*`, `cms.media.manage`, atau identity user-administration grants secara default. **Mapping migration OWNER untuk `identity.user.*`/`identity.session.revoke` dan negative tests Admin harus diverifikasi terhadap source sebelum dinyatakan tersedia.** Role grant V1 hanya dapat mendelegasikan `ADMIN`; OWNER hanya melalui bootstrap. Permission domain lain tidak diwariskan berdasarkan nama area kerja; bila dibutuhkan pada V1, grant harus ditambahkan eksplisit ke OWNER atau ADMIN melalui migration dan berlaku sama bagi semua pengguna role tersebut. Positive/negative authorization tests wajib membuktikan batas ini.
+- Mode API pada /dashboard/packages diarahkan ke CatalogPricingManagementView, bukan tabel kosong. UI membaca Trip dan PricePackage dari API; membuat paket A/B/C dengan tier awal, memperbarui metadata/masa berlaku/status penawaran, serta menambah/mengubah/menghapus tier peserta melalui endpoint yang telah tersedia.
+- Workspace memerlukan izin catalog.product.read dan pricing.package.read untuk membaca, serta pricing.package.manage untuk mutasi. Tidak ada localStorage/mock write path. UI tidak menghitung harga dan menjelaskan bahwa perubahan hanya menjadi publik setelah revision Trip diterbitkan.
+- Inclusions/exclusions, Meeting Point, Add-on, dan Itinerary tidak disamarkan sebagai selesai; tetap tahap berikutnya.
+- Koreksi test service createPackage: parameter tier insert diuji mulai argumen ke-3 setelah SQL, ID tier, dan ID paket.
+- Exact-head CI wajib diperiksa.
 
-**OTHER TECHNICAL CONTRACTS STILL OPEN:** allowlist/response metadata SEO Catalog/Destination dan ownership metadata harus ditetapkan oleh domain schema/API owner. Detail responsive desktop/tablet/mobile navbar tetap pekerjaan fase frontend; struktur data tetap flat.
 
-### Audit idempotency CMS - 2026-12-19
+### 9.158 — Koreksi lint Pricing workspace
 
-Audit bersama menemukan `idempotency_records` dipakai CMS Source, CMS Page, Team Member, Media, Finance Adjustment, Payment Exception Resolution, Reconciliation create/reversal/import, Expense Void, Refund/Payout exceptions, dan Crew Roster. `response_reference` dipakai sebagai pointer/relasi operasional oleh beberapa modul dan trigger; tipe, makna, constraint, dan relasinya dipertahankan.
+- CI #4377 (run ID 51097252655) pada commit 20f9ff7aef251ba46b05000ec0edb73a86baf99e gagal hanya pada lint web karena ikon Trash2 tidak digunakan di catalog-pricing-management-view.tsx. Migrasi, seluruh assertion PostgreSQL 18.7, lint API, dan lint database berhasil; build/typecheck/test dilewati setelah lint gagal.
+- Import ikon yang tidak dipakai dihapus. Tidak ada aturan lint yang dinonaktifkan atau perubahan perilaku aplikasi.
+- Exact-head CI setelah koreksi wajib diperiksa.
 
-Migration additive `20261219120000_idempotency_response_snapshot` menambahkan `response_snapshot JSONB NULL` dan mempersempit SELECT/INSERT restricted DB roles menjadi column-level grants tanpa akses ke snapshot. CMS Source menyimpan hanya DTO hasil operasi yang diperlukan pada transaksi bisnis yang sama. CMS Page create dan Team Member create turut menyimpan snapshot karena hasil replay sebelumnya tidak lengkap/dibaca ulang. FAQ reorder, Team Member reorder, dan Gallery item replacement replay dari request kanonis yang deterministik tanpa mengubah response shape. Record lama tanpa snapshot yang dibutuhkan gagal dengan `IDEMPOTENCY_RESULT_UNAVAILABLE`; tidak membaca latest state dan tidak menjalankan mutasi lagi. Modul Finance, reconciliation, payment, expense, media dan roster tetap memakai `response_reference` dan tidak diubah.
 
-**Bukti test:** GitHub Actions CI run [#50373645670](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50373645670) pada commit `3b27f278` berstatus SUCCESS. CI memvalidasi dan menerapkan seluruh migration ke PostgreSQL 18.7 sementara, lalu meluluskan seluruh pemeriksaan SQL schema/constraint, Media Runtime lifecycle dan concurrency, Team Directory, CMS Page, CMS/Media role permissions, retention, domain integrity, Finance reconciliation/importer, serta backup. `rush lint`, `rush build`, `rush typecheck`, dan `rush test` juga SUCCESS. PR #144 telah merged melalui commit `3b27f278`; perbaikannya mencakup column-level grant assertions untuk kedua restricted roles dan query advisory lock yang mengembalikan tipe integer yang didukung Prisma.
+### 9.159 — Koreksi asumsi tier awal PricePackage
 
-Desain dipilih: kolom JSONB nullable pada tabel bersama adalah additive dan mempertahankan seluruh konsumen lama. `response_reference` tidak berubah. Hanya respons DTO yang di-allowlist disimpan; tidak menyimpan raw request, token, credential, storage locator, atau PII sensitif. Snapshot, mutation, idempotency record, dan audit commit/rollback bersama.
+- CI #4378 (run ID 51097762127) pada commit 8af87ab9186b5383f6cfe602c02b015726932605 gagal pada satu PostgreSQL integration test: insert tier manual pada CatalogPricingService.createPackage ditolak dengan PricePackage participant tiers cannot overlap.
+- Penelusuran migration 20261220120000_catalog_tier_checkout_eligibility membuktikan trigger AFTER INSERT price_packages_create_default_tier sudah membuat tier awal dalam transaksi database yang sama. Insert manual service adalah duplikasi dan telah dihapus; unit test dikembalikan ke jumlah operasi asli. Tidak ada perubahan schema/migration.
+- Form frontend membuat tier awal melalui field paket yang diteruskan ke backend; default batas atas dikosongkan (tanpa batas) dan pilihan kode A/B/C dibatasi maksimal tiga paket per Trip.
+- Exact-head CI setelah koreksi wajib diperiksa. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-Migration idempotency snapshot dan flat Navigation telah diaplikasikan serta diuji pada PostgreSQL 18.7 sementara di CI; keduanya belum dijalankan pada database deployment klien. PR #153 CI #50462933872 SUCCESS pada exact PR head `3cb9c7195100fa91a1703027cfe83a97c0034112`, mencakup Prisma validation, migration/catalog assertions, Rush lint, typecheck, dan seluruh test termasuk CMS Source PostgreSQL integration. CMS Source Management tetap PARTIALLY READY karena provisioning Navigation, public publication, HTTP route acceptance, dan staging evidence masih pending; permission source Admin/FAQ/Gallery sudah memiliki grant OWNER/ADMIN pada main.
-### Slice implementasi berikutnya
 
-**Lanjutkan dari Workstream 04 — CMS & Media Runtime.** Kontrak produk Header/Footer/CTA dan prinsip RBAC V1 telah disetujui serta didokumentasikan. Tidak ada perubahan dokumen induk tambahan yang direncanakan; lanjutkan implementasi terhadap baseline stabil dan catat progres/evidence hanya pada tracker ini.
+### 9.160 — CI Pricing workspace dan koreksi trigger tier awal
 
-Urutan delivery yang disetujui Owner:
-1. Implementasikan dan uji kontrak CMS Header/Footer yang telah disetujui serta stabilkan SiteConfiguration runtime/public projection, provisioning, dan publication/snapshot; SEO Catalog/Destination tetap mengikuti kontrak domain owner.
-2. Implementasikan dan uji CMS backend terhadap kontrak induk yang sudah disahkan; jika menemukan gap teknis nyata, catat dan selesaikan sebagai pekerjaan engineering tanpa membuka kembali keputusan Owner yang sudah disepakati.
-3. Verifikasi endpoint dan public API projection terhadap kontrak yang sudah terdokumentasi, termasuk evidence test yang relevan.
-4. Setelah itu audit repository frontend untuk memastikan stack aktual dan rencana integrasi; repository tersebut bukan ruang lingkup pekerjaan saat ini.
-5. Integrasikan frontend dengan backend, lalu kembangkan modul frontend bertahap satu per satu sebagai pekerjaan terpisah.
+- CI #4379 (run ID 51098748439) pada exact commit e8369a2de6de637968fb1a1da12e8653e3fcb17a SUCCESS; seluruh pipeline termasuk PostgreSQL 18.7, lint, build, typecheck, dan test lulus.
+- Trigger database price_packages_create_default_tier pada migration 20261220120000 menjadi satu-satunya pembuat tier awal. Service tidak menambahkan tier manual. Form frontend menggunakan batas peserta atas kosong sebagai default (tanpa batas) dan membatasi paket ke kode A/B/C.
+- Workspace Admin Pricing telah tersedia pada mode API untuk create/update paket dan tier peserta. Tahap selanjutnya menyatukan pengelolaan Itinerary per paket pada workspace yang sama.
 
-Workstream 05 Catalog & Pricing baru dievaluasi setelah dependency CMS diselesaikan.
 
-Batas implementasi slice ini: tidak membangun page builder, Article/blog, standalone gallery publication, cache/provider infrastructure baru, atau worker baru tanpa kebutuhan V1 yang terbukti. Tidak mengulang MediaAsset storage/scanner/variant/cleanup/Team Directory/CMS Page lifecycle yang sudah tersedia pada main.
+### 9.161 — Editor Itinerary Admin per PricePackage
 
-### Audit branch integrasi frontend — 2026-12-20
+- Ditambahkan editor Itinerary pada workspace Paket & Harga untuk package yang dipilih. Admin dengan izin catalog.itinerary.read/manage dapat membuat dan memperbarui variant itinerary, mengatur durasi, judul/uraian setiap hari, serta waktu, aktivitas, dan keterangan tiap item. Jumlah hari dan urutan dayNumber diselaraskan dengan durasi; backend tetap memvalidasi sequence, ownership product/package, optimistic concurrency, audit, dan refresh Draft revision.
+- Itinerary dapat dinonaktifkan dengan alasan; backend menolak deactivation bila variant sudah direferensikan Departure. UI hanya menampilkan variant aktif untuk operasional.
+- Tidak ada kalkulasi harga atau penyimpanan lokal. Perubahan hanya mengubah Draft revision dan tidak otomatis publish.
+- Exact-head CI setelah perubahan ini wajib diperiksa.
 
-Snapshot kandidat yang diaudit: branch `feat/frontend-rush-integration`, PR #159, exact HEAD `5018b64a4db546271d2bdd396f9909a0c480f0bf`. Perubahan local-development environment pada commit ini telah lulus GitHub Actions run [#50513816124](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50513816124) pada exact SHA tersebut: Rush lint/build/typecheck/test, Prisma validation/generation, migration PostgreSQL 18.7, schema/domain assertions, dan backup runtime SUCCESS. Ini adalah bukti source/CI kandidat branch; belum membuktikan local runtime, browser E2E, staging, atau production.
 
-Audit source pada branch kandidat menemukan:
-- Root `.env` sebelumnya tidak dimuat secara konsisten ketika API dan Prisma CLI dijalankan dari working directory package masing-masing. Commit `5018b64a` menambahkan satu loader root-env untuk API dan path eksplisit root-env pada Prisma config; README dan `.env.example` diperbarui.
-- Media worker kini paused secara default pada local setup bila adapter/credentials belum diprovisikan. Local Media Runtime belum dinyatakan siap; konfigurasi local storage tetap membutuhkan absolute persistent root, HTTPS public base URL, dan dedicated worker DB identities. ClamAV tidak disediakan oleh PostgreSQL-only Compose.
-- `RateLimitService` dan `PublicAccessGrantService` mendekode `RATE_LIMIT_HMAC_KEY` serta `PUBLIC_ACCESS_TOKEN_HMAC_KEY` sebagai Base64 32-byte. Nilai hex 64 karakter bukan format yang valid untuk kedua key tersebut. Nilai secret aktual tidak dicatat di tracker/Git.
-- `AppModule` mendaftarkan CMS Page, Team Directory, dan CMS source Navigation/FAQ/Gallery, tetapi belum ada SiteConfiguration controller/service/public projection/provisioning runtime. Tabel Prisma SiteConfiguration dan revision/media tersedia; kontrak endpoint telah ditulis. Migration grant `cms.site_configuration.read/manage` belum ditemukan pada branch ini.
-- `CatalogModule` saat ini hanya mendaftarkan Catalog Media controller. Belum ada runtime Destination/TravelProduct/Pricing API; repository frontend API untuk Destination dan Package secara eksplisit mengembalikan koleksi kosong dan menolak write.
-- Belum ada runtime module/route Booking checkout, Midtrans adapter/callback, Private Trip Request/Offer, atau refund calculator/policy snapshot lengkap. Keberadaan schema/persistence dan UI scaffold tidak dihitung sebagai workflow selesai.
-- Frontend yang tergabung pada branch ini masih scaffold untuk katalog, checkout, dan Admin workflows. Team Directory dan homepage CMS memiliki pembacaan API; integrasi itu tidak membuktikan seluruh public website/Admin operasional.
+### 9.162 — Penyempurnaan editor Itinerary dan isolasi pergantian paket
 
-Urutan engineering berikutnya tetap mengikuti dependency yang disetujui:
-1. Workstream 04: SiteConfiguration schema registry, initial provisioning yang idempotent, draft/preview/publish/unpublish, public published projection, media association gates, role grants OWNER-only sesuai baseline, dan route/PostgreSQL acceptance. Sebelum implementasi, lengkapi technical field schema Header/Footer dan media usage-role mapping dari kategori konten yang sudah disetujui; jangan membuat arbitrary JSON/page builder atau mengubah keputusan produk.
-2. Verifikasi seluruh CMS/Media authorization dan route-level negative tests; lakukan local PostgreSQL/runtime verification setelah environment lokal siap.
-3. Baru mulai Workstream 05 Catalog & Pricing. Booking/Payment/Private Trip dan integrasi frontend tetap menunggu dependency domain tersebut.
+- CI #4380 (run ID 51099794935) pada exact commit 9c26779787084cec3290cf4ffda1d4eaf580e9f0 SUCCESS; lint, build, typecheck, test, dan job PostgreSQL 18.7 selesai tanpa kegagalan.
+- Pemeriksaan UI menemukan durasi pada itinerary existing sebelumnya disabled walau API mendukung update durasi beserta susunan hari. Field durasi kini dapat diedit; jumlah hari tetap disesuaikan di UI dan divalidasi backend agar persis sama dengan durationDays.
+- Saat Admin berpindah paket/Trip, state itinerary lama kini dikosongkan dan respons fetch hanya diterapkan bila konteks paket masih aktif. Selected variant juga wajib cocok dengan productId dan packageId aktif. Ini mencegah data lama tampil atau tersimpan di bawah konteks paket yang baru dipilih.
+- Tidak ada perubahan API/schema atau keputusan D1–D10. Exact-head CI setelah koreksi wajib diperiksa.
 
-Tidak ada perubahan pada `main`, merge PR, bootstrap Owner, atau deployment pada snapshot audit ini.
 
+### 9.163 — Selaraskan deactivation Itinerary dengan kontrak Departure historis
 
-### SiteConfiguration permission dan contract audit — 2026-12-20
+- Audit ulang D5 §6 menemukan implementasi sebelumnya menolak deactivation ketika itinerary direferensikan Departure. Kontrak menyatakan deactivation hanya menandai variant nonaktif tanpa menghapus variant/day/item atau mapping Departure historis; snapshot Booking yang sudah ada tidak berubah.
+- Backend kini menghapus pemeriksaan yang memblokir deactivation berdasarkan keberadaan mapping. Operasi hanya mengubah is_active dan updated_at pada itinerary_variants; tidak ada DELETE/UPDATE terhadap departure_meeting_points maupun data itinerary historis. Filter aktif tetap membatasi pilihan konfigurasi/Booking baru.
+- Test service diselaraskan untuk membuktikan deactivation tidak lagi bergantung pada query referensi dan tidak menghapus mapping. Pesan error UI yang bertentangan dihapus. D5/D4 tetap menjadi sumber kontrak; tidak diubah.
+- Koreksi ini menggantikan catatan 9.161 yang keliru menyebut deactivation diblokir saat sudah direferensikan. Exact-head CI wajib diperiksa.
 
-Migration `20261220100000_cms_site_configuration_permissions` telah diterapkan pada branch `feat/frontend-rush-integration` melalui commit `fb7465223937027e12241ae6666bf998cd1b9f45`. GitHub Actions run [#50515589564](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/50515589564) berstatus SUCCESS pada exact SHA tersebut. Migration menambahkan `cms.site_configuration.read/manage` dan hanya memberikan keduanya kepada system role OWNER; migration tidak membuat Owner account. System OWNER role dibuat oleh migration CMS/Media role sebelumnya, sehingga urutan dependency migration terpenuhi.
 
-Audit lanjutan mengonfirmasi tabel `site_configurations`, `site_configuration_revisions`, `site_configuration_revision_media`, Navigation, dan FAQ sudah tersedia. `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` juga sudah tersedia dan memeriksa published pointer, purpose CMS_CONTENT, scan CLEAN, visibility PUBLIC, delivery latch, object version, checksum, serta public variants. Runtime SiteConfiguration controller/service/projection/provisioning tetap belum tersedia.
+### 9.164 — Audit integrasi katalog publik TravelProduct
 
-**Technical contract gap yang harus ditutup sebelum implementasi runtime (tanpa mengubah keputusan produk):** APIContracts.md menetapkan kelompok field SiteConfiguration, aturan Header/Footer/CTA, target navigasi, kontak/sosial, serta media association table, tetapi belum memberikan satu schemaVersion 1 field-level snapshot definition yang lengkap dan allowlist usageRole SiteConfiguration. Jangan menebak schema key, media role, atau menyimpan storage locator dalam snapshot. Existing frontend header/footer hard-coded arrays dapat menjadi input audit, bukan kontrak backend otomatis. FAQ hard-coded frontend juga memuat pilihan DP 60%/70% yang bertentangan dengan keputusan pembayaran final DP 50% atau FULL; jangan menyalinnya sebagai starter FAQ.
+- Pemeriksaan ulang D1–D10 pada `main` dan branch PR dilakukan sebelum integrasi publik. Kontrak D5 §4.4 menetapkan `GET /public/travel-products` dan `GET /public/travel-products/{slug}`; hanya published revision dengan status produk PUBLISHED dan availability ON yang boleh dibaca. Harga, paket, itinerary, dan media harus berasal dari snapshot/revision terbit, bukan mutable source atau Draft.
+- Backend saat ini sudah menyediakan list/detail tersebut. List mengembalikan identitas produk, participationType, title, shortDescription, startingPrice, dan currency; detail mengembalikan snapshot lengkap dengan destinations, experienceCategories, packages A/B/C, tier, inclusions/exclusions, meetingPoints, addOns, itinerary variants/days/items, serta media yang lolos public delivery.
+- Gap frontend terverifikasi: `ApiPackageRepository.getAll()` masih mengembalikan array kosong dan `getBySlug()` null. Model `TravelPackage`/halaman `/packages/{slug}` masih mengasumsikan satu paket legacy dengan satu itinerary dan satu destination image. Model tersebut tidak dapat mewakili satu TravelProduct dengan beberapa PricePackage A/B/C dan beberapa itinerary variant tanpa kehilangan relasi atau menyamarkan data.
+- Integrasi berikutnya harus memakai view model TravelProduct tingkat produk, mempertahankan pilihan PricePackage dan itinerary variant secara eksplisit, serta menyajikan data published snapshot saja. Jangan memetakan satu produk menjadi beberapa slug paket atau mengambil media/isi dari Destination mock. Pertahankan tampilan editorial yang ada; jangan mengubah desain luas atau menambah alur booking sebelum kontrak Departure/Booking terhubung.
+- D1–D10 tidak diubah. Pemeriksaan ini belum mengimplementasikan koneksi frontend dan bukan bukti katalog publik selesai. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-Urutan berikutnya: tetapkan mapping teknis fixed snapshot dan media role dari kontrak kategori konten yang telah disetujui; setelah mapping terverifikasi, implementasikan registry + explicit one-time provisioning (transactional, retry no-op), lalu draft/preview/publish/unpublish dan public published-only projection. Tidak ada endpoint create menu dan provisioning tidak dijalankan otomatis saat API startup. PR #159 tetap OPEN/DRAFT, base main; tidak ada merge, perubahan main, Owner bootstrap, atau deployment.
 
+### 9.165 — Integrasi katalog publik ke published TravelProduct snapshot
 
-**Koreksi batas keputusan SiteConfiguration:** penelusuran riwayat keputusan Owner pada 2026-12-18 mengonfirmasi bahwa schema field-level, DTO/projection publik, menu identity/code, starter navigation items, FAQ seed, provisioning mechanics, dan allowlist media usageRole memang belum disetujui. Contoh logo/brand/CTA/footer/SEO yang pernah dibahas hanya ilustrasi, bukan schema yang disahkan. Tidak ada menu code/name atau starter content yang boleh diasumsikan dari frontend statis. Implementasi SiteConfiguration runtime/provisioning tetap BLOCKED sampai spesifikasi teknis tersebut diajukan dan mendapat persetujuan Owner. Keputusan produk yang sudah disetujui (Header/Footer navigation terpisah, Header CTA, Footer identity/contact/social/policy links, global SEO fallback, dan publikasi melalui immutable published snapshot) tetap dipertahankan; jangan membuka ulang keputusan tersebut.
+- `ApiPackageRepository.getAll()` kini membaca `GET /public/travel-products` dan `getBySlug()` membaca `GET /public/travel-products/{slug}`; request menggunakan API client no-store dan slug di-encode. Detail 404 menjadi `null`, sedangkan kegagalan jaringan/server tetap ditampilkan sebagai error, bukan dianggap katalog kosong.
+- Public list response backend kini menyertakan `destinations` dan `experienceCategories` yang diproyeksikan dari snapshot terbit, bersama identitas, jenis partisipasi, revision, deskripsi singkat, harga mulai, dan currency. Test service memverifikasi field proyeksi tersebut.
+- Frontend memakai model `PublicTravelProductSummary` dan `PublicTravelProduct` tingkat produk, bukan memaksakan satu TravelProduct menjadi legacy `TravelPackage`. Katalog menampilkan pencarian, filter Open/Private dan kategori pengalaman; detail menampilkan Paket A/B/C secara terpisah, tier harga, inclusions/exclusions, Meeting Point, Add-on, media publik, persyaratan/keselamatan, serta itinerary variant/hari/item milik paket yang dipilih.
+- Mode mock tetap dipertahankan melalui proyeksi `MockPackageRepository` ke view model produk. Konsumen katalog kategori, Private Trip, halaman Destinasi, dan ringkasan Dashboard diselaraskan ke kontrak produk tingkat Trip.
+- Seluruh data publik dibaca dari endpoint published snapshot backend; Draft dan produk OFF tidak dibaca oleh katalog publik. Tidak ada perubahan siklus Draft/Review/Publish, perhitungan harga browser, maupun implementasi checkout/Departure pada lingkup ini.
+- CI #4393 (run ID 51111235661) pada exact commit `62cf9b630d14b0b912f7004e0f6e0a5b56c37cb5` SUCCESS: PostgreSQL 18.7 assertions, lint, build API/web, backup/media runtime, typecheck, dan seluruh test lulus.
+- Tidak ada perubahan D1–D10. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-### Draft technical specification SiteConfiguration — 2026-12-20
+### 9.166 — Kerangka UX publik NUN ADVENTURE: Destinasi, shortcut kategori, dan Momen Petualangan
 
-Draft proposal dibuat pada `docs/proposals/SiteConfigurationTechnicalSpecification.md`, commit `4fead84e3f87640bfb6e6235618a8737692b750a`. Dokumen memisahkan keputusan produk yang telah disahkan dari detail teknis yang masih memerlukan persetujuan Owner. Isinya mencakup usulan fixed `schemaVersion: 1`, capture Navigation/FAQ source ke immutable revision, lifecycle draft/preview/publish/unpublish, public published-only projection, media delivery gate, authorization Owner-only, acceptance tests, serta daftar keputusan terbuka.
+- Koreksi sitemap: `/trip/open-trip` dan `/trip/private-trip` didefinisikan sebagai halaman eksplorasi terfilter, bukan halaman penjelasan statis; `/experience/:slug` menjadi eksplorasi berdasarkan ExperienceCategory. Ini menjaga shortcut Beranda konsisten dengan dua dimensi katalog yang sudah ditetapkan domain.
 
-Belum ada runtime SiteConfiguration yang diimplementasikan. Keputusan terbuka mencakup fixed snapshot field schema, brand logo/media role, FAQ target/template, starter Page slugs/content, menu identity codes, Footer starter items, initial Header CTA, FAQ seed, provisioning trigger, dan public unavailable response. Draft secara eksplisit menolak menyalin FAQ frontend yang stale karena masih memuat DP 60%/70%, tidak memperluas SYSTEM_ROUTE allowlist secara diam-diam, dan tidak menambah page builder. Perlu review/persetujuan Owner sebelum implementasi. PR #159 tetap OPEN/DRAFT, base `main`; tidak ada merge, Owner bootstrap, atau deployment.
+- Audit D1/D3/D5/D7 pada main dan branch PR #177 dilakukan sebelum perubahan. D1 sudah menetapkan arah Premium Adventure Editorial dan larangan menyalin aset/konten referensi; D3 sudah memisahkan Destination, TravelProduct, ProductDestination, dan ProductExperience; D5 sudah mencantumkan route publik Destination dan TravelProduct tetapi aturan visibilitas Destination sebelumnya terlalu umum; D7 sudah memiliki sitemap Destinasi/Trip dan Gallery namun Beranda masih menyebut perjalanan unggulan dan kategori hanya sebagai filter katalog.
+- D1 §3.3.1 kini menetapkan kerangka Beranda: Hero → Destinasi Pilihan → Pilih Petualanganmu → Momen Petualangan → alasan memilih NUN → CTA/Footer. Section Trip Pilihan dihapus agar tidak mengulang katalog setelah Destinasi.
+- D1/D7 menegaskan dua jalur eksplorasi: klik Destination menuju detail tempat dan produk terkait; shortcut Open Trip/Private Trip menggunakan `participationType`, sedangkan Camping/One Day Trip menggunakan `experienceCategories`, lalu membuka eksplorasi Destination dan TravelProduct yang relevan. Shortcut bukan langkah wajib.
+- D1/D5/D7 menegaskan pemisahan ownership: Destination hanya menjelaskan tempat; semua detail komersial/perjalanan tetap berasal dari published TravelProductRevision. Public Destination disyaratkan aktif dan memiliki minimal satu TravelProduct published + ON; produk OFF/draft/unpublished tidak boleh tampil.
+- D7 menetapkan Momen Petualangan sebagai satu section editorial untuk dokumentasi/foto peserta yang menggunakan asosiasi Gallery/Page CMS published yang sudah ada; tidak menambah endpoint Gallery publik mandiri atau sumber media baru.
+- D5 §4.4 memperjelas aturan visibilitas dan proyeksi Destination publik tanpa menambah field database/DTO yang belum diverifikasi. Detail field-level DTO/media masih harus dicocokkan dengan runtime saat implementasi.
+- Tidak ada perubahan D2/D3/D4/D6/D8/D9/D10 karena audit belum menemukan kebutuhan perubahan kontrak domain/schema/arsitektur/keamanan/runtime/testing. D3 tetap cukup untuk pemisahan domain Destination dan TravelProduct.
+- Perubahan ini hanya memperbarui kontrak produk, API, dan frontend; belum mengimplementasikan UI/endpoint Destination publik. PR #177 tetap OPEN/DRAFT dan `main` tidak berubah. Implementasi berikutnya wajib mengaudit Destination runtime/media/DTO, lalu menghubungkan backend dan frontend serta menguji visibility, filter, not-found, dan error handling.
 
+### 9.167 — Destination cover media dan integrasi public catalog
 
-### Owner approval — SiteConfiguration V1 direction — 2026-12-20
+- Menambahkan model DestinationMedia dan migration 20261223100000_destination_cover_media: tepat satu COVER per Destination, composite FK ke MediaAsset purpose CATALOG_CONTENT, tanpa cascade/delete binary.
+- Menambahkan Admin API set/remove cover dengan catalog.destination.manage, CSRF, optimistic concurrency, validasi asset PUBLIC+CLEAN + dua public variants + deletion latches, row locking Destination → MediaAsset, serta AuditEvent.
+- Menambahkan public Destination list/detail. Hanya Destination ACTIVE dengan cover valid dan minimal satu TravelProduct PUBLISHED + ON dengan published revision valid yang diekspos. Produk terkait berasal dari ProductDestination dan published snapshot.
+- Menambahkan public media resolution untuk Destination dan allowlist public object resolver; resolver memvalidasi relasi Destination ACTIVE dan keberadaan produk publik yang tersedia, tanpa mengekspos storage key.
+- Menghubungkan frontend public repository, katalog, kartu, dan detail Destination ke API. Detail menampilkan tempat, cover, dan produk terkait; harga/paket rinci tetap diarahkan ke halaman TravelProduct.
+- Frontend Admin Catalog Source terhubung ke alur cover: upload JPEG/PNG dengan checksum dan upload intent, completion, scan status, pemilihan media CLEAN, asosiasi cover, serta persetujuan public delivery dengan MFA + reason. Media private harus diasosiasikan terlebih dahulu sebelum persetujuan publik agar MediaVisibilityService dapat memverifikasi typed owner association.
+- D3/D4/D5/D7/D9/D10 diperbarui; D1 telah menetapkan alur UX dan D8 permission catalog.destination.manage sudah ada. D2/D6/D8 tidak perlu perubahan tambahan.
+- CI exact-head dan test runtime belum diverifikasi pada commit ini. PR #177 tetap OPEN/DRAFT; main tidak berubah.
 
-Owner approved the baseline direction: fixed `schemaVersion: 1` snapshot; exactly one Header and one Footer menu; navigation targets `PAGE`, `URL`, and allowlisted `SYSTEM_ROUTE=TRIP_CATALOG`; FAQ starter content follows the approved business rules; reuse an existing media `usageRole` only if compatible and never invent one; explicit one-time transactional provisioning, retry no-op, no startup auto-provisioning, and no reseeding/overwriting Owner changes. Frontend is a UI/UX and content-depth reference only; its business logic is not authoritative. Payment remains DP exactly 50% or FULL 100%; stale frontend DP 60%/70% FAQ copy is excluded.
+### 9.168 — Admin cover media workflow dan homepage editorial gallery
 
-Remaining work is engineering reconciliation, not reopening these decisions: resolve FAQ destination against the fixed CMS Page templates, inspect existing starter Page prerequisites and Footer source contract, determine whether any SiteConfiguration media association is actually needed, and complete the exact DTO/validator from the signed-off API contract. Do not create new media usage roles or expand SYSTEM_ROUTE allowlist. Runtime remains unimplemented until these checks are complete.
+- Catalog Source Management kini memuat coverMediaAssetId pada daftar Destination dan menyediakan upload Catalog Media melalui upload intent/checksum/complete, pemilihan media CLEAN, set/remove cover, serta MFA step-up + reason untuk public delivery.
+- Public approval mengakui typed DestinationMedia association sebagai owner untuk purpose CATALOG_CONTENT. Cover boleh diasosiasikan ketika CLEAN dan belum PUBLIC; public delivery baru dibuka setelah asosiasi tersimpan dan MFA approval berhasil. Asset dengan delivery block atau deletion latch ditolak.
+- MediaCleanupWorker dan unit test diperbarui agar DestinationMedia dihitung sebagai live source association; cover tidak dapat dibersihkan sebagai orphan.
+- Beranda memindahkan PackagePathways tepat setelah FeaturedDestinationList dan mengganti foto cerita statis dengan Momen Petualangan dari media GALLERY_IMAGE pada HOME CMS published revision; section tidak muncul bila belum ada media publik.
+- CI run 51124934904 pada commit c54452d3f9dd6369ad3bcf40d3bdb713beadc2c4 gagal di lint frontend karena literal escaped newline pada deklarasi tipe; penyebab telah diperbaiki pada commit 33cac4b01049d3f9a32c43baf65365998ca11003. CI exact-head terbaru masih menunggu hasil.
+- Koreksi konsistensi publik: public Destination list/detail dan kedua jalur media delivery kini memeriksa destinations array dari published TravelProductRevision, bukan tabel ProductDestination mutable. Unit test memastikan query publik memakai snapshot JSONB dan tidak membaca ProductDestination; perubahan draft tidak bocor sebelum publish.
 
-## SiteConfiguration FAQ Page decision — 2026-12-20
+### 9.169 — Published snapshot consistency dan lint correction
 
-- Owner approved the fixed CMS Page template `FAQ` at slug `faq`.
-- Page revision owns only page-level `title` and optional `intro`; it does not duplicate FAQ questions/answers.
-- FAQ entries remain in FAQ source records and are exposed publicly only through the published SiteConfiguration snapshot.
-- Public page composition: `GET /public/pages/faq` supplies page title/intro; `GET /public/site` supplies published `faqs[]`. Frontend must not read FAQ source records.
-- Header/Footer FAQ navigation uses `PAGE` target slug `faq`; no new `SYSTEM_ROUTE` key.
-- Initial provisioning creates the FAQ Page with starter content. Provisioning retry after PRIMARY exists remains a no-op and never recreates an intentionally deleted Page.
-- Canonical contract update: `docs/api/APIContracts.md`; technical decision record: `docs/proposals/SiteConfigurationTechnicalSpecification.md`.
-- Documentation commits: `26f221e788c23755983f1d13e83a8ef199dfb0c9` and `e6546d80a26a0022347a69695c970da5f84be0ff`. CI result for these exact commits is pending verification.
-- Scope boundary: frontend contributes UI/UX and informational depth only. Existing frontend FAQ wording with DP 60%/70% is stale and excluded; approved payment choices remain DP 50% or FULL 100%.
-- Runtime implementation remains not started until remaining provisioning details are reconciled with the canonical contracts and existing schema.
+- Public Destination eligibility, related product projection, Destination media delivery resolver, dan public media object resolver kini membaca destinations array dari published TravelProductRevision JSON snapshot. Tabel ProductDestination yang mutable hanya dipakai pada proses build/publish revision; perubahan asosiasi pada draft tidak memengaruhi halaman Destination publik sebelum publish.
+- Menambahkan unit test untuk memastikan query public Destination memakai snapshot JSONB dan tidak membaca ProductDestination mutable.
+- CI run 51124934904 dan 51126202638 gagal hanya pada ESLint parsing di CatalogSourceManagementView akibat literal escaped newline yang tertinggal pada deklarasi tipe/state. Semua escaped newline telah dinormalisasi pada commit e69fa258ea44e2d8828ef4c9aeca1c58e595bb4f; CI exact-head berikutnya wajib memverifikasi ulang lint, build, typecheck, test, dan migration.
+- PR #177 tetap OPEN/DRAFT, main tidak berubah. Tidak ada klaim kelulusan CI sebelum hasil exact-head tersedia.
 
-### FAQ template implementation slice — 2026-12-20
+### 9.170 — Restricted media worker grants dan CI test remediation
 
-- Added `FAQ` to the fixed `CmsTemplateRegistry` allowlist.
-- FAQ Page snapshot accepts only `content.title` (required) and `content.intro` (optional), matching the fixed page-level editorial pattern. Unknown `faqs` fields are rejected so FAQ entries cannot be duplicated in Page revisions.
-- Added registry unit coverage for valid FAQ page metadata and rejection of embedded FAQ arrays.
-- Source commits: registry `9b782f2add1bb64eb8873305e7f29790c104bbec`; unit test `4745cd6b19fa42ba411b93a5be528d86ca16678e`.
-- CI run #50519112718 is running against exact test/source commit `4745cd6b19fa42ba411b93a5be528d86ca16678e`; no success claim until completed.
-- Proposal alignment commit: `0daf0beb464ae2fa4da53b98db2def08251a3e98`.
-- This slice does not yet implement SiteConfiguration revision/publication endpoints, FAQ provisioning, or frontend consumption. Frontend FAQ remains static until the backend public contracts are implemented and verified.
+- CI exact-head aec5cc12005292e1abe0b9465df7d1174f5a8221 lulus lint, build API/web, dan typecheck; gagal pada dua test: CatalogSourceService projection mock belum menyertakan coverMediaAssetId dan urutan mock count/list terbalik; media local runtime integration mendapat permission denied saat media_cleanup_worker membaca destination_media.
+- Memperbaiki mock projection/urutan query dan menambahkan SELECT terbatas pada destination_media untuk media_delivery_manager, media_public_delivery, dan media_cleanup_worker di migration Destination cover. Perubahan ini menjaga least privilege; tidak memberi akses ke role lain.
+- CI exact-head setelah commit 1ad61f7210a09da8fb3f1d7549f96651454adb6b masih menunggu hasil. PR #177 tetap OPEN/DRAFT; main tidak berubah.
 
-## 4. Approved SiteConfiguration V1 decisions (2026-12-20)
+### 9.171 — Destination source test mock order correction
 
-- SiteConfiguration is the single publication boundary for public Header/Footer navigation, Header CTA, FAQ content, global SEO defaults, contact, social links, and brand identity.
-- Header and Footer share one brand-logo media association with application allowlist role `BRAND_LOGO`; do not create separate Header/Footer logo uploads, a new media table, or a media service/worker.
-- The association belongs to a SiteConfiguration revision and resolves only through the existing media delivery path. Publication requires the referenced CMS media asset to be `CLEAN`, `PUBLIC`, and have `public_delivery_blocked_at IS NULL`; required public variants must match the current asset version/checksum.
-- Fixed snapshot schema remains `schemaVersion: 1`. Provisioning is explicit, one-time, transactional, idempotent, and a no-op when PRIMARY already exists; it must not recreate removed starter content or overwrite Owner edits.
-- Header/Footer each use one flat menu. The only V1 `SYSTEM_ROUTE` is `TRIP_CATALOG`. FAQ page template `FAQ` at `/faq` renders FAQ entries from the published SiteConfiguration snapshot only; do not duplicate FAQ content in PageRevision or revive legacy frontend FAQ business rules.
+- CI run 51129702789 exact-head 15834afb2fab4c10207e745c5dc82c7c2b6d1994 passed Prisma validation, migration, schema assertions, lint, API build, web build, and typecheck. Media cleanup restricted-role test passed after adding destination_media SELECT grants.
+- One CatalogSourceService unit test still failed because the service's established query order is destination rows first, count second; its mock had been reversed while adding coverMediaAssetId. Corrected mock order in commit 0ac0dafda6829a1175331ab916f5f3beed467dad and retained the new coverMediaAssetId:null expectation.
+- CI exact-head after commit 0ac0dafda6829a1175331ab916f5f3beed467dad is pending. PR #177 remains OPEN/DRAFT; main unchanged.
 
-### SiteConfiguration implementation slice — in progress (2026-12-20)
+### 9.172 — Destination cover/public catalog exact-head verification
 
-- Added the code-owned `SiteConfigurationRegistry` for fixed `schemaVersion: 1` snapshot validation, unknown-key rejection, navigation target allowlists, FAQ/contact/social/SEO field checks, and markup rejection. Added unit coverage in `site-configuration.registry.spec.ts`.
-- Added `SiteConfigurationMediaAssociationDto` with the approved single `BRAND_LOGO` role and required alt text, plus DTO validation tests. Registered the snapshot registry in `CmsModule`.
-- Updated the SiteConfiguration technical specification and API contract: the shared logo is exposed as `brandLogo: PublicMediaRef | null` and uses the existing revision-media association and media delivery path.
-- Relevant source commits: registry `ba1fcd9d791341f25a48c5839c5427ed15193a42`; DTO/tests `2bb1f1fb42ae6146f4c0fb11d385f4e8bde4b93c8` / `28964350335d6527f687fedf8e4d58059581df06`; module registration `868f213ef0ccd1893181c2e529089d35fd9b8499`; API contract `037a5121137fdaba75cc02f69d5fb9294becda3b`; approved media specification `2ef2caa3df5f147878e49ed27e278f43b1403491`.
-- **Not yet verified:** CI/unit tests have not been observed for this latest source slice; SiteConfiguration controller/service, provisioning, revision workflow, publish/unpublish, and public projection are not implemented yet. Do not mark Workstream 04 complete.
+- CI run 51130403912 completed SUCCESS on exact PR head 57c1e0a01d1a07d86015d3e0f4a1c63bbce92c76. Validated Prisma schema, generated client, applied all migrations to PostgreSQL 18.7, schema catalog and existing DB behavior assertions, lint, API/database build, web build, full Rush typecheck, and full Rush test suite.
+- The previous failures are closed: CatalogSourceService test now matches established rows-then-count query order and includes coverMediaAssetId; media cleanup restricted role has the required SELECT grant on destination_media. The earlier media local runtime integration deletion test now passes.
+- PR #177 remains OPEN/DRAFT and based on main. Main was not modified. No browser E2E with real published Destination/TravelProduct content has been executed yet; visual acceptance and deployed media delivery still remain release verification tasks.
 
-### SiteConfiguration read runtime — in progress (2026-12-20)
+### 9.173 — Destination public catalog PostgreSQL integration coverage
 
-- Added `SiteConfigurationService.getAdmin()` to read the PRIMARY aggregate, revision pointers, immutable revision snapshots, and revision media associations for the authorized CMS admin endpoint.
-- Added `SiteConfigurationService.getPublic()` and `GET /public/site`. Public reads are restricted to the published PRIMARY pointer and PUBLISHED revision; source Navigation/FAQ records are not read on public requests. Unavailable PAGE navigation targets and the Header CTA are filtered at projection time.
-- The optional shared `BRAND_LOGO` is resolved through the existing `MediaDeliveryService.resolveCmsSiteConfigurationMedia()` and exposed only as `PublicMediaRef | null`. Added service tests for published-only projection, PAGE target filtering, logo resolution, and admin revision/media reads.
-- Source commits: public/admin controllers `300acb50b43b919b4821dbcf7dc1490d7f4733f2` / `13d40021547c8c090fe14db08054558fa4269ae2`; service `68ebdae3aa307c14ed8dffc2227cf4a13e7c38f8`; module wiring `61da2832c0573506e9dbb5fd5d22611869a658a8`; tests `0c0f2ac4b9eb821e1e98f7f751a2ae4c5ff7c7ad`; projection invariant fix `260c83b5c5da6af2bb71e4e4f90aa8545c5a37e4`.
-- CI on previous head `ea54506be6d5b8e1329272134641dd0f6656097e` failed three registry tests because root canonical path `/` was rejected. Fixed by `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. A workflow run for the current head has not yet appeared; current changes remain unverified by CI.
-- **Not implemented yet:** draft save/source capture, preview, publish/unpublish, provisioning, and end-to-end PostgreSQL tests. Do not mark SiteConfiguration complete.
+- Menambahkan PostgreSQL-backed integration test untuk service Destination publik dengan fixture Destination, DestinationMedia, MediaAsset/variants, dan TravelProductRevision nyata.
+- Test membuktikan hanya Destination ACTIVE dengan cover media PUBLIC+CLEAN dan sedikitnya satu produk PUBLISHED + ON yang tampil; produk Draft dan OFF tidak masuk ringkasan, Destination tanpa produk yang memenuhi syarat serta Destination inactive menghasilkan not-found.
+- Test juga mengubah visibility/scan status media untuk memastikan list/detail tidak mengekspos cover private atau pending scan. Fixture memakai snapshot revision immutable; tidak memakai ProductDestination mutable sebagai sumber relasi.
+- Pengujian memakai harness Vitest + PostgreSQL yang sudah digunakan integration test lain; tidak menambah framework atau dependency. Fixture membentuk asset dan public variants sebelum asosiasi DestinationMedia agar urutan dependensi tetap eksplisit. Exact-head CI PostgreSQL 18.7 dan seluruh test suite masih harus dijalankan sebelum menyatakan lulus.
+- D5 §4.4.1 telah memuat route, DTO, ownership, media policy, dan visibility contract; tidak ada perubahan keputusan atau kontrak sehingga D1–D10 tidak diubah.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-### SiteConfiguration publication workflow — in progress (2026-12-20)
+### 9.174 — Fix Destination PostgreSQL integration test typecheck
 
-- Added Owner-permission admin routes for `GET /admin/cms/site-configuration`, `POST .../preview`, `POST .../publish`, and `POST .../unpublish`, plus the public `GET /public/site` route.
-- Preview reads only the current DRAFT revision, reports unavailable PAGE targets and media readiness warnings, and records an AuditEvent.
-- Publish locks PRIMARY, verifies the expected draft pointer, validates the fixed snapshot and published POLICY pages, checks BRAND_LOGO eligibility and current public variants, then changes revision and published pointers with the AuditEvent in one transaction.
-- Unpublish requires a reason, changes only aggregate status, retains the last published pointer, and records the AuditEvent in the same transaction.
-- Added unit tests for published-only read, admin read, preview warning, atomic publish path, and unpublish pointer retention.
-- Relevant commits: workflow service `59a954e3ba76ff6accfd894261c7d329af2822db`; DTOs `3bbdc29f1e898d7622b4d1833848ba32491acb23`; controller `34334edb1ca0fbd0eb09a2ff5c5cb4dcfcef0adc`; controller cleanup `899f199dad3b1c5225724dc6b3994b6d76b8ae49`; test setup `183f5dec74197b760aa3984b77f445ea2eaa36da`; workflow tests `8c8b0882ca8b0139925b1d2f4539ba9b50a97888`.
-- **CI status:** the previous head failed three registry tests due the root canonical path case; fixed in `94b227bf6a3320d1a4b1a7d53d6056fdcf4f9e70`. GitHub Actions has not yet reported a run for the current branch head, so this workflow slice is not CI-verified.
-- **Still pending:** draft save/source capture, initial provisioning, and PostgreSQL integration tests. The technical specification still has unresolved starter menu codes/content and initial CTA details; do not invent them or mark SiteConfiguration complete.
+- CI run 51132417935 failed only at Rush typecheck: `destinationIds.indexOf(id)` inferred a UUID template-literal parameter, while the immutable snapshot helper intentionally accepts a generic `string[]`.
+- Replaced `indexOf` with equality-based `findIndex`, preserving the lookup semantics without narrowing the helper's accepted ID type. Prisma validation/migrations, all DB assertions, lint, API/database build, web build, finance importer and encrypted backup runtime checks all passed in this run; Rush tests were skipped because typecheck failed first.
+- Re-run exact-head CI is required to validate the fix and execute the full test suite, including the new PostgreSQL Destination integration coverage.
+- PR #177 remains OPEN/DRAFT; main remains unchanged.
 
-### Owner-confirmed starter Footer menu detail (2026-12-20)
 
-- Retrieved the earlier Owner-approved Footer Navigation order: `Kebijakan Privasi`, `Syarat & Ketentuan`, `Kebijakan Refund`, `Kontak`. Recorded it in the SiteConfiguration technical specification.
-- The earlier discussion also used the manageable Header CTA label `Pesan Trip`, but did not establish its initial destination. Do not invent a PAGE/URL target. FAQ starter Q&A and policy page legal content are still not confirmed.
-- Added negative publication tests for stale expectedRevisionId and a non-PUBLIC BRAND_LOGO; both assert no publication writes and no success audit.
+### 9.175 — Correct Destination PostgreSQL media variant fixtures
 
+- CI run 51133100274 pada PR merge HEAD yang memuat commit `298be93b89eb23424ae9f02eadc12f4c0fa7c9b0` berhasil melewati Prisma validation/migration, DB assertions, lint, API/web build, dan Rush typecheck, lalu gagal saat test `destination-public.postgres.integration.spec.ts`.
+- Akar masalah terkonfirmasi dari migration `20261213100000_safe_media_variants`: checksum source dan variant wajib SHA-256 hex 64 karakter; MIME variant hanya `image/jpeg` atau `image/png`. Fixture memakai string checksum pendek dan `image/webp`, sehingga melanggar `media_asset_variants_checksum_ck` (serta MIME constraint setelah checksum diperbaiki).
+- Fixture diperbaiki memakai checksum source SHA-256 berbentuk 64 karakter, checksum turunan 64 karakter yang berbeda per profile, dan MIME `image/jpeg`. Tidak mengubah kontrak media, schema, ataupun runtime behavior.
+- Exact-head CI setelah koreksi wajib dijalankan; PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
 
-### CI failure diagnosis and correction — 2026-12-20
 
-- GitHub Actions run #50526810801 on head `ac2eeae5ba0354c6686ef5eb7958c067f3b43bdf` completed with failure in the Rush test operation. Install, Prisma validation/generation, PostgreSQL migration/catalog checks, lint, build dependency graph, backup runtime exercise, and typecheck all completed successfully.
-- The only reported failed test was `SiteConfigurationService > publishes atomically after policy and media invariants pass`: its mock expected three `$executeRaw` calls but the test fixture has no previous published revision, so the correct path executes two updates (publish revision + update PRIMARY pointer). Production logic already conditionally executes the third update only when a previous published revision exists.
-- Corrected the test expectation from 3 to 2 in commit `3f64505e7011b6913380713010f2afedbb4255e9`. This is a test expectation correction; no production behavior was changed.
-- A new CI run for the correction has not yet been observed. Keep this slice CI-unverified until the workflow for the corrected head completes successfully.
+### 9.176 — Satisfy TravelProduct revision pointer invariant in PostgreSQL fixture
 
-### Starter FAQ wording draft — 2026-12-20
+- CI run 51135833368 pada exact HEAD `b8c6ef7e9858769ce9eb8c40e02df41545661791` melewati migration/schema assertions, lint, build, dan typecheck; gagal saat Destination PostgreSQL integration fixture membuat `travel_products` tanpa revision pointer yang diwajibkan oleh `travel_products_revision_pointer_ck`.
+- Fixture kini mengisi `current_draft_revision_id` atau `published_revision_id` sejak INSERT, berdasarkan state revision, lalu membuat revision yang dirujuk dalam transaksi fixture. `session_replication_role = replica` yang sudah digunakan fixture menonaktifkan FK trigger selama seed/cleanup, sedangkan CHECK constraint tetap aktif; ini mempertahankan invariant data tanpa melemahkan schema.
+- Pengisian pointer terpisah setelah revision INSERT dihapus karena row TravelProduct harus valid sejak INSERT. Tidak ada perubahan runtime service atau database schema.
+- Menunggu verifikasi exact-head CI baru.
 
-- Added a proposed four-entry FAQ draft to `docs/proposals/SiteConfigurationTechnicalSpecification.md`: payment options (DP 50% or FULL 100%), H-3 unpaid-balance forfeiture, the approved refund bands, and Open Trip/Private Trip with Camping/official One Day Trip.
-- The wording is explicitly marked as a draft for Owner review. It is not yet provisioned, saved as starter source records, or published. No legacy 60%/70% payment wording was copied and no additional refund or payment promises were introduced.
 
+### 9.177 — Penuhi alasan wajib pada fixture TravelProduct OFF
 
-### CI verification after test correction — 2026-12-20
+- CI run 51146667141 pada PR merge HEAD yang memuat exact branch HEAD `40691e283cabe8a2df4a51027ee65d0c37dceeb0` berhasil melewati Prisma validation/migration, seluruh PostgreSQL schema/behavior assertions, lint, API/web build, runtime checks, dan typecheck; gagal pada PostgreSQL integration test Destination.
+- Penyebab terkonfirmasi dari migration `20261222140000_trip_availability`: constraint `travel_products_availability_reason_ck` mewajibkan `availability_reason` tidak NULL dan minimal 8 karakter saat `availability_status = 'OFF'`. Fixture produk OFF sebelumnya hanya mengisi status ON/OFF tanpa alasan.
+- Fixture kini memasok alasan nonkosong yang memenuhi batas hanya untuk produk OFF; produk ON tetap menyimpan NULL. Tidak ada perubahan schema, aturan runtime, atau perilaku produk.
+- Perlu exact-head CI berikutnya untuk memastikan integration test dan seluruh suite lulus. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-- GitHub Actions CI run #50527296253 (run number 3613) completed **SUCCESS** on exact head `8ba9529e5032d7afa068ca2f0b28ae0346b2a0a8`.
-- The corrected SiteConfiguration publish unit test passed with the full Rush workflow, including lint, build, typecheck, test, PostgreSQL migration/catalog checks, and existing backend validation steps.
-- This confirms the test correction and source state at the exact commit above. It does not prove local Windows runtime, browser E2E, full SiteConfiguration provisioning/draft-save, or production readiness.
 
+### 9.178 — Perbaiki teardown revision pointer dan simulasi scan state Destination
 
-### SiteConfiguration draft-save runtime — in progress (2026-12-20)
+- CI run 51147996368 pada exact HEAD `55e5f9690f9d4b75fde2f71c035a849956b6af72` berhasil melewati migration/schema assertions, lint, build API/web, runtime checks, dan typecheck; test Destination PostgreSQL menemukan dua masalah fixture.
+- Teardown mencoba mengosongkan `published_revision_id` pada TravelProduct berstatus PUBLISHED. Constraint `travel_products_revision_pointer_ck` secara eksplisit mewajibkan pointer published tetap ada untuk status PUBLISHED/UNPUBLISHED. Pengosongan pointer tidak diperlukan karena fixture teardown sudah berjalan dengan replication role yang menonaktifkan FK trigger; reset pointer dihapus dan revision/product dihapus langsung dalam urutan teardown.
+- Test media mencoba mengubah scan state CLEAN → PENDING_SCAN dan PENDING_SCAN → CLEAN melalui trigger aplikasi. Lifecycle media melarang transisi CLEAN → PENDING_SCAN dan hanya scanner identity yang boleh menulis scan state. Untuk menguji proyeksi public-read terhadap keadaan PENDING_SCAN yang disimulasikan, perubahan state fixture kini dilakukan dalam transaksi terisolasi dengan `SET LOCAL session_replication_role = 'replica'`; guard CHECK tetap aktif, sedangkan trigger scanner yang mengatur identitas/transisi tidak dijalankan. Setelah assertion, fixture dikembalikan ke CLEAN dengan cara yang sama.
+- Tidak ada perubahan schema, production runtime, maupun scanner policy. Exact-head CI berikutnya tetap diperlukan untuk memverifikasi semua test.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-- Added `PUT /admin/cms/site-configuration/draft` with Owner permission `cms.site_configuration.manage`, SessionAuthGuard, CSRF, and no-store response.
-- Request accepts only editable fixed-schema fields (`header`, `footer`, nullable `headerCta`, `seo`, `contact`, `social`) plus zero or one approved `BRAND_LOGO` media association. Client-supplied navigation and FAQ snapshots are rejected.
-- Within one PostgreSQL transaction, the service locks PRIMARY, checks `expectedRevisionId` against the current draft (or last published revision when no draft exists), captures active Header/Footer Navigation items and published FAQ records, validates the complete schemaVersion 1 snapshot, creates a new immutable DRAFT revision, carries forward or replaces the optional media association, advances the draft pointer, and records the AuditEvent.
-- A prior DRAFT revision is marked SUPERSEDED; published pointer/status are not changed. A stale expected revision causes a conflict before source reads or writes.
-- Source menu codes are treated as stable internal identifiers `HEADER_PRIMARY` and `FOOTER_PRIMARY`; initial provisioning must create them exactly once. The endpoint returns an explicit not-provisioned conflict until that prerequisite exists.
-- Unit tests cover source capture/new revision and stale revision rejection. PostgreSQL integration and CI for this exact commit remain pending; this is not yet local-runtime or production evidence.
 
+### 9.179 — Exact-head CI Destination PostgreSQL integration SUCCESS
 
-### Frontend FAQ and policy pages — CMS integration in progress (2026-12-20)
+- CI run 51154039730 pada exact PR HEAD `aaba584ba2c882032fb11e1a63d20cde8af478ce` selesai dengan conclusion SUCCESS. Job `Build, lint, typecheck and test` completed tanpa failed steps.
+- Hasil ini memverifikasi perbaikan fixture media variant, revision pointer, availability reason, teardown, dan simulasi scan state pada Destination PostgreSQL integration test bersama seluruh pipeline CI yang tercakup dalam job.
+- Tidak ada perubahan D1–D10 atau production schema/runtime pada koreksi fixture terakhir. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+- Tahap validasi exact-head saat ini ditutup. Berikutnya lanjutkan audit dan pematangan Catalog + Pricing + Itinerary berdasarkan D1/D3/D4/D5/D7/D10, dengan frontend dan backend diuji bersama.
 
-- Added a public content reader for the existing published CMS endpoints: `GET /public/pages/:slug` and `GET /public/site`.
-- Replaced the hard-coded public FAQ with the fixed FAQ Page metadata (`/public/pages/faq`) plus published SiteConfiguration `faqs[]` (`/public/site`). The frontend no longer carries the stale FAQ payment wording (DP 60%/70%) or duplicates FAQ source content in the Page.
-- FAQ entries whose question concerns refund/cancellation link to the dedicated `/refund` policy page.
-- Replaced hard-coded Privacy, Terms, and Refund page content with published CMS POLICY Page reads using slugs `privacy`, `terms`, and `refund`. The shared policy renderer now supports optional intro/date metadata and preserves line breaks in section bodies.
-- This is consumer integration only. It does not seed or publish the approved legal text, create starter FAQ source records, provision the three POLICY Pages, or provide a CMS editing UI. Until those Pages and SiteConfiguration are provisioned and published, the frontend correctly returns not-found rather than presenting stale hard-coded content.
-- Source commits: public reader `1e9f4b631810068499b973685451d312be77a51e`; FAQ `9b81c9997c96b825605a1d5d670435f2aa70050f` / typing correction `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; policy renderer `17a304f217a17c1881c75772af486fb2f0711afe`; Refund `bbb8f952598e4036d4160c1e7e6b1041fc0b012d`; Terms `ec54ebf9d4ed9900d87bb8c697c0e091089b6e33`; Privacy `3713768c2db9b159ac19bbd976bbade4a83b854e`.
-- CI run #50532866123 is pending for exact head `30e3201aa3dddf61cac0067b41ba45af5be2b2de`; do not claim validation until it completes.
-- Next dependency: implement and test explicit, transactional, one-time CMS starter provisioning for the FAQ Page, three POLICY Pages, initial FAQ source records, Header/Footer navigation, and SiteConfiguration PRIMARY, without overwriting existing Owner content. Then add final approved FAQ/policy copy to the seed, reconcile placeholder publication date and official contact details, and verify through public endpoints.
 
+### 9.180 — Lengkapi pengelolaan inclusion/exclusion pada Pricing workspace
 
-### CMS starter content provisioning and legal copy — 2026-12-20
+- Audit frontend/backend Pricing menemukan bahwa kontrak replacement inclusion tersedia tetapi belum ada endpoint GET inclusion, sehingga Admin tidak dapat memuat daftar tersimpan untuk diedit secara aman. Workspace Pricing juga belum menyediakan editor inclusion/exclusion meskipun kebutuhan ini dinyatakan pada D1/D7 dan API contract.
+- Menambahkan `GET /admin/pricing/packages/{packageId}/inclusions` dengan permission `pricing.package.read`, no-store, urutan deterministik, dan timestamp parent PricePackage. Service memeriksa kepemilikan package dan memproyeksikan item aktif maupun nonaktif.
+- Menambahkan unit test untuk pembacaan inclusion dan memperbarui APIContracts agar route GET tercatat bersama PUT yang sudah ada.
+- Menambahkan komponen frontend PackageInclusionsExclusionsManagementView ke Pricing workspace. Admin dapat memuat, menambah, mengubah, mengurutkan, menonaktifkan, menghapus, dan menyimpan inclusion/exclusion per paket. Mutasi menggunakan expectedUpdatedAt parent dan Idempotency-Key; timestamp parent disinkronkan kembali ke daftar paket agar penyimpanan berikutnya tidak memakai nilai stale.
+- UI menjelaskan bahwa inclusion sudah termasuk harga, exclusion bukan Add-on, dan perubahan publik menunggu publish revision TravelProduct. Harga tetap authoritative dari backend.
+- Exact-head CI untuk perubahan ini masih wajib. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-- Added Owner-authorized, CSRF-protected `POST /admin/cms/site-configuration/provision`, gated by `cms.site_configuration.manage`; it is an explicit operation and is not run during API startup.
-- Provisioning executes in one PostgreSQL transaction under installation advisory lock. It returns a no-op immediately when SiteConfiguration `PRIMARY` already exists; it does not inspect, repair, recreate, or overwrite any Owner-managed records after initialization.
-- First provisioning creates fixed FAQ Page `faq`, POLICY Pages `refund`, `terms`, `privacy`, eight FAQ source records, exactly one Header Menu and one Footer Menu with the approved initial entries, and SiteConfiguration PRIMARY with a DRAFT revision containing the initial public snapshot. It does not publish any page or site configuration.
-- If a starter page slug (case-insensitive), menu code, or any FAQ source record already exists while PRIMARY is absent, provisioning aborts with a conflict and rolls back; it does not merge or overwrite partial data.
-- FAQ seed follows the approved copy: DP 50% or FULL 100%; H-3 settlement; Midtrans payment without manual transfer proof; one concise refund/cancellation question linking to `/refund`; concise multiple-participant answer; and the other approved trip information questions. No internal V1 terminology or legacy DP 60%/70% wording is seeded.
-- Refund POLICY seed contains the approved refund bands, calculation/process/review/payout sections, and the Owner's exact NUN-cancellation wording under the heading `Bagaimana jika NUN ADVENTURE membatalkan keberangkatan?`. Terms and Privacy use the text supplied by Owner.
-- POLICY Page schema now accepts optional `lastUpdated` metadata and frontend policy pages render it. Initial legal drafts intentionally retain `[Tanggal publikasi]`, `[Nomor resmi]`, and `[Email resmi]` placeholders; no content is auto-published. Replace those placeholders with confirmed publication/contact details before publishing.
-- Added unit coverage for provisioning no-op, atomic starter creation path, collision abort, and policy publication-date validation.
-- Provisioning implementation commit: `e128b5c0d5af7ec15226a79492115e0e2d6d8e36`; API contract documentation commit: `4f1e26b61c396aae1f1d010593feeaa9fe64ec8e`. CI run #50533772204 was pending for the API-contract commit at checkpoint time; no CI success is claimed here.
-- Remaining: inspect CI results; verify provisioning and CMS Page/SiteConfiguration publication against PostgreSQL; reconcile public Home/About/Contact destinations (not created by this provisioning slice) before expecting all initial navigation targets to appear; replace legal placeholders; then verify public FAQ and policy routes from published API responses.
 
 
-## 14. CMS Admin — FAQ dan halaman kebijakan
+### 9.181 — Stabilkan sinkronisasi revision parent pada editor fasilitas paket
 
-| Workstream | Status | Evidence | Batas klaim |
-|---|---|---|---|
-| CMS Admin FAQ & Policy editor | IMPLEMENTED ON PR — LATEST FOLLOW-UP CI PENDING | PR #159, branch `feat/frontend-rush-integration`; UI editor tersedia di `apps/web/src/modules/website-content/cms-content-editor.tsx`, route `/dashboard/cms`, dan navigasi dashboard. Commit awal editor: `530521904923f861cb1deac8ab203e414ac1fa18`; follow-up untuk mencegah FAQ diedit sebelum SiteConfiguration provisioning: `06732af0f13cb2a1e6db1c1be2b8889871b03337`. | CI run #3646 SUCCESS pada head sebelumnya `9d04d6e1ed5b3c03ecfbc8c79a788bb3e75e8902`; follow-up terbaru belum diverifikasi CI. Browser acceptance dan deployment tetap belum dibuktikan. |
-| FAQ | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI membaca dan mengubah FAQ melalui endpoint admin yang tersedia; snapshot SiteConfiguration menangkap FAQ aktif dari sumber database. Akses editor FAQ dikunci sampai SiteConfiguration terdeteksi sudah diprovisikan agar tidak membuat konflik dengan provisioning satu kali. | Tidak ada FAQ yang diubah atau dipublikasikan pada environment klien oleh pekerjaan ini; browser acceptance belum dilakukan. |
-| Halaman FAQ dan kebijakan | IMPLEMENTED ON PR — NOT RUNTIME VERIFIED | UI mengedit draft halaman FAQ, Refund, Terms, dan Privacy; save draft, publish, serta unpublish menggunakan API yang sudah tersedia. Publish halaman mengikuti MFA step-up. | Tidak ada halaman yang diterbitkan. Placeholder tanggal publikasi, nomor resmi, dan email resmi tetap harus diganti sebelum kebijakan dapat dipublikasikan. |
-| Starter CMS provisioning | UI AVAILABLE ON PR — NOT EXECUTED | Tombol provisioning eksplisit memanggil endpoint satu kali yang sudah tersedia; hasil provisioning tetap DRAFT. | Tidak menjalankan provisioning, tidak membuat akun Owner, tidak melakukan publikasi, dan tidak mengubah data deployment. |
-| Dashboard routing | MERGED ON MAIN — CI VERIFIED | Navigasi `CMS Website` menuju `/dashboard/cms`; konten homepage tetap terpisah. | PR #159 merged; post-merge CI #3649 SUCCESS pada main SHA `cdfdb977f95877a60ef7057676e35149b19742aa`. Browser acceptance dan deployment tetap belum dibuktikan. |
+- Setelah menambahkan editor inclusion/exclusion, review effect dependency menemukan callback parent inline yang dapat mengubah identitas callback setiap render dan memicu reload berulang. Callback kini distabilkan dengan `useCallback` dan menerima package ID secara eksplisit.
+- Sinkronisasi `PricePackage.updatedAt` tetap mengalir dari child editor ke state daftar paket tanpa menimbulkan refetch berulang; ini menjaga optimistic concurrency untuk penyimpanan metadata/tier berikutnya.
+- Exact-head CI untuk keseluruhan perubahan Pricing UI masih wajib.
 
 
-### Full V1 docs/source reconciliation — 2026-12-20
 
-Audit awal dilakukan terhadap main SHA 9d0e41ab3ba1a724f4871997515b41229d096983 dan source tree yang berisi 456 tracked files serta 42 migration directories.
+### 9.182 — Admin UI master Add-on dan Meeting Point terhubung ke Pricing API
 
-**Keputusan yang direkonsiliasi pada branch audit ini:**
-- Harga paket adalah harga dasar per peserta; Meeting Point merupakan biaya tambahan per peserta; Add-on opsional dengan unit PER_PARTICIPANT, PER_BOOKING, PER_UNIT, atau PER_GUIDE dan aturan quantity sesuai Business Rules.
-- Private Trip katalog publik dapat dipesan langsung mulai satu peserta dengan tier harga per peserta yang dikonfigurasi Admin; permintaan tujuan khusus di luar katalog ditangani NUN di luar sistem V1. PrivateTripRequest/Offer adalah legacy/deferred.
-- BookingPriceSnapshot immutable menjadi sumber komersial PaymentObligation. PaymentAttempt terpisah untuk setiap upaya Midtrans Snap; PaymentTransaction hanya mencatat dana yang berhasil diverifikasi. Webhook wajib signature-verified/idempoten, dan Get Status dipakai untuk rekonsiliasi.
-- Keputusan Payment sudah didokumentasikan pada Business Rules, Domain Model, Database Schema, API Contracts, Runtime Operations, dan Testing. Tidak ada klaim bahwa runtime PaymentAttempt/Midtrans sudah diimplementasikan.
+- Menambahkan panel Master Add-on pada Pricing workspace. Admin berizin dapat membuat dan memperbarui master Add-on (kode, nama, deskripsi, unit pricing PER_PARTICIPANT/PER_BOOKING/PER_UNIT/PER_GUIDE, harga dasar, mata uang, status aktif), serta menetapkan ketersediaan Add-on per TravelProduct berikut minimum/maksimum quantity.
+- Mutasi master memakai Idempotency-Key untuk create dan expectedUpdatedAt untuk update; mapping produk dikirim ke endpoint backend yang sudah ada. Harga tetap dibaca dari master backend dan tidak dihitung ulang di browser.
+- Menambahkan panel Meeting Point per PricePackage. Panel mengelola master lokasi (kode, nama, alamat, koordinat, URL peta, instruksi, status aktif) serta fee tambahan per peserta per paket. Master update memakai expectedUpdatedAt; create memakai Idempotency-Key; mapping paket menggunakan API existing.
+- Mengintegrasikan kedua panel ke Pricing workspace dengan permission gating terpisah, sehingga pengguna tanpa permission Add-on/Meeting Point tidak kehilangan akses terhadap bagian Pricing lain.
+- Memperbaiki validasi query `isActive` pada GET master Add-on agar input invalid menghasilkan HTTP 400 terstruktur, bukan generic Error/HTTP 500.
+- Quantity Add-on tetap optional sesuai konfigurasi (minimum default 0, maksimum null/unbounded); biaya Meeting Point dinyatakan per peserta dan mengikuti currency PricePackage.
+- Perubahan ini masih menunggu exact-head CI dan review penuh; belum menganggap seluruh alur Add-on eligibility per PricePackage/Departure selesai. PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
 
-**Temuan implementasi awal:**
-- API Catalog hanya mengelola Destination dan ExperienceCategory; TravelProduct lifecycle, PricePackage, MeetingPoint, Add-on, quote calculator, Booking checkout, core Payment, dan Scheduling runtime belum ditemukan sebagai modul backend.
-- Schema memiliki sebagian besar persistence Booking/Pricing/Payment, tetapi beberapa bagian tidak sesuai keputusan: Private Trip tier/Booking relation, Add-on eligibility package/Departure, nullable Meeting Point amount, legacy DepartureMeetingPoint price_adjustment, dan belum adanya PaymentAttempt.
-- Frontend CMS FAQ/Policy dan Destination/ExperienceCategory UI terhubung; halaman katalog/package masih memakai mock/empty adapters dan Booking checkout belum terintegrasi.
-- PR #164 sudah merged; CI #3687 SUCCESS dan post-merge CI run 50595952073 SUCCESS pada main SHA 9d0e41ab3ba1a724f4871997515b41229d096983.
-- PR #162 tetap Draft/tidak di-merge; Private Trip decision diambil selektif, bukan merge PR secara keseluruhan.
-- Security branch fix/audit-security-docs memiliki CI SUCCESS pada head 9a134f7a79477e941fcdb6bbdcdb3496b8c70665, tetapi masih diverged 20 ahead/3 behind dari main dan belum di-merge. Wajib review/reconcile sebelum merge.
 
-**Prioritas penyelesaian setelah audit docs:** security fixes dan route coverage; Catalog/TravelProduct; Pricing schema + runtime; MeetingPoint/Itinerary; Departure/Capacity; Booking/Participant + immutable snapshot; PaymentAttempt/Midtrans; Refund/Finance UI; public/admin integration; environment acceptance/release. Status final tetap dicatat pada tracker §3 dengan exact evidence.
 
-### Deep audit Catalog & TravelProduct — 2026-12-20
+### 9.183 — Meeting Point nonaktif dikeluarkan dari mapping paket
 
-Audit dilakukan pada main `b51e574621fdcf4409fbfb18a69997c66658dd65` setelah PR #165 merge dan post-merge CI #50599696570 SUCCESS.
+- Review lanjutan menemukan mapping fee lama dapat tetap berada di state UI setelah Master Meeting Point dinonaktifkan. Karena backend memang menolak lokasi nonaktif pada mapping baru, payload save kini hanya mengirim lokasi aktif; mapping untuk lokasi nonaktif akan terhapus dari konfigurasi paket saat disimpan dan tetap tidak dapat dipilih untuk Departure baru.
+- Data historis Departure tidak diubah oleh operasi mapping paket ini.
 
-**Backend yang benar-benar tersedia:**
-- `apps/api/src/modules/catalog/catalog.module.ts` mendaftarkan `CatalogSourceController`, `CatalogMediaController`, dan `CatalogSourceService`.
-- `CatalogSourceController` hanya memiliki `GET/POST/PUT /admin/catalog/destinations` serta `GET/POST/PUT /admin/catalog/experience-categories`. Tidak ada delete endpoint; lifecycle source menggunakan status ACTIVE/INACTIVE/ARCHIVED.
-- `CatalogSourceService` melakukan filter/pagination terparameterisasi, validasi slug/text, create dengan Idempotency-Key + response snapshot + AuditEvent dalam transaksi, serta update memakai `expectedUpdatedAt` untuk optimistic concurrency. Ini adalah source CRUD yang tersedia, bukan TravelProduct CRUD.
-- `CatalogMediaController` menyediakan listing/detail/upload-intent/complete/rescan/make-public untuk media katalog. Ini mengelola media library; belum ada command untuk mengaitkan media ke revision TravelProduct atau mempublikasikan produk.
-- `20261220110000_catalog_source_permissions` hanya memberi permission `catalog.destination.*` dan `catalog.experience_category.*` kepada OWNER/ADMIN. Permission media katalog terpisah dan tidak membuktikan permission TravelProduct management.
 
-**Frontend yang benar-benar tersedia:**
-- `apps/web/src/app/(dashboard)/dashboard/[section]/page.tsx` menghubungkan section destinations ke `CatalogSourceManagementView` hanya pada API mode. Section packages pada API mode tetap `DashboardPreviewTable` kosong.
-- `apps/web/src/modules/catalog/catalog-source-management-view.tsx` memakai API Admin Destination/ExperienceCategory. `apps/web/src/modules/destinations/api.ts` dan `apps/web/src/modules/packages/api.ts` mengembalikan collection kosong; operasi write package/destination yang belum didukung melempar `BackendContractUnavailableError`.
-- `apps/web/src/lib/data-provider.ts` memilih adapter API atau mock. Mock Destination/Package menyimpan record di browser `localStorage`; ini bukan persistence backend dan tidak boleh dianggap data katalog produksi.
-- Public Destination/Package pages membaca repository tersebut. Pada API mode, katalog akan empty-state sampai public projection API tersedia.
-- Halaman `/packages/private-trip` masih menampilkan helper konsultasi custom yang mengarahkan ke `/private-trip/request`; form tersebut hanya merangkai pesan WhatsApp di browser dan tidak membuat PrivateTripRequest atau Booking backend. Perlakukan sebagai helper kontak, bukan Request/Offer workflow V1.
+### 9.184 — Fee Meeting Point kosong dapat dihapus dari mapping
 
-**Persistence yang tersedia dan gap schema:**
-- Prisma memiliki `Destination`, `ExperienceCategory`, `TravelProduct`, `TravelProductRevision`, relasi ProductDestination/ProductExperience/ProductMedia, ProductFacility/Requirement/SafetyNotice, dan `TravelProductRevisionMedia`. DB juga memiliki unique lower-case slug, satu draft revision per product, status/participation CHECK, revision-pointer CHECK + deferred pointer guard, published-revision immutability (PUBLISHED hanya dapat menjadi SUPERSEDED tanpa mengubah content), media-link draft-only, dan CLEAN+PUBLIC media check saat publish. Guard ini membuktikan sebagian integrity lifecycle di database, bukan API/use case Admin atau public projection. `ProductMedia` dan `TravelProductRevisionMedia` sama-sama tersedia; peran/source-of-truth keduanya perlu ditegaskan sebelum runtime.
-- `PricePackage` memiliki UNIQUE `(travel_product_id, code)`, sehingga satu produk hanya dapat memiliki satu row untuk kode A/B/C; ini belum mendukung beberapa tier harga untuk satu kode paket Private Trip berdasarkan participantCount.
-- `ProductAddOn` hanya mengikat Add-on ke TravelProduct dan quantity bounds; belum menyatakan eligibility terhadap PricePackage serta Departure.
-- `PackageMeetingPointPrice.amount` masih nullable; `DepartureMeetingPoint.price_adjustment` masih ada sebagai legacy adjustment. Keduanya harus direkonsiliasi melalui migration forward-only sebelum quote runtime.
-- `Departure.price_package_id` masih nullable dan relasi Booking PRIVATE_TRIP masih terkait Offer pada baseline. Ini blocker terpisah dari TravelProduct CRUD.
+- UI Meeting Point sekarang memperlakukan fee kosong sebagai penghapusan mapping, bukan mengirim string kosong yang ditolak validator nominal backend. Fee `0` tetap valid untuk lokasi tanpa biaya tambahan; lokasi nonaktif juga dikecualikan dari payload mapping baru.
+- Konfigurasi Add-on per Trip kini mengedit minimum dan maksimum quantity serta status master aktif/nonaktif. Eligibility per kombinasi PricePackage/Departure masih merupakan sub-tahap terpisah dan belum diklaim selesai.
 
-**Test/evidence dan readiness:**
-- `catalog-source.service.spec.ts` menguji validasi slug/text/pagination/status/search, parameterized list query, dan empty update. `catalog_source_role_permissions_behavior.sql` memverifikasi grant OWNER/ADMIN untuk empat permission Destination/ExperienceCategory dan memastikan grant tersebut tidak meluas ke Product media/Itinerary/Booking/Payment/Refund. `schema_catalog_assertions.sql` memeriksa katalog schema umum. Tidak ditemukan controller/HTTP test khusus seluruh route permission/CSRF, create idempotency replay/conflict, audit rollback, atau behavior TravelProduct lifecycle.
-- Catalog source Destination/ExperienceCategory dinilai IMPLEMENTED SOURCE dengan acceptance browser/deployment belum diverifikasi. TravelProduct lifecycle/public projection dinilai NOT READY. Pricing tetap NOT READY dan akan diaudit sebagai slice terpisah setelah kontrak Product siap.
-- Urutan implementasi yang direkomendasikan: (1) tetapkan kontrak TravelProduct draft/revision/publish/unpublish/archive dan public projection berdasarkan dokumen induk; (2) review schema/revision-media association dan permissions; (3) implementasikan satu slice backend Catalog Product beserta tests; (4) sambungkan Admin UI dan public projection; (5) baru lanjut Pricing/Meeting Point/Add-on. Jangan membangun ulang Destination/ExperienceCategory API dan jangan memulai Pricing calculator sebelum schema/eligibility disetujui.
-### Deep audit Pricing, Meeting Point & Add-on — 2026-12-20
 
-Audit source dilakukan pada main `d8bc88a312b393ea641e3636fdd3dde061f7c56b`; post-merge CI #50600657019 SUCCESS. Tidak ditemukan `PricingModule`, Pricing controller/service, MeetingPoint controller/service, quote endpoint, atau calculator runtime pada `apps/api/src/modules`.
+### 9.185 — Admin UI eligibility Add-on per PricePackage × Departure
 
-**Frontend:**
-- Dashboard API mode masih menampilkan Package sebagai `DashboardPreviewTable` kosong. Public Package/Destination repositories memakai empty API adapters; mode mock menyimpan data browser melalui `localStorage`. Belum ada Admin Package/Pricing/MeetingPoint/Add-on workflow yang tersambung ke backend.
-- `PriceCalculation` hanya merupakan kalkulasi sementara menurut Domain Model; tidak ada tabel `price_quotes` generik. Pertahankan kalkulasi di memori dan snapshot transaksi, jangan menambah quote persistence tanpa kebutuhan nyata.
+- Menghubungkan editor eligibility ke endpoint GET/PUT yang sudah tersedia: setiap Add-on pada mapping Trip dapat dibuka untuk mengatur kombinasi PricePackage dan Departure.
+- Daftar kombinasi dibangun dari paket aktif milik TravelProduct dan Departure milik produk yang sama. Departure yang terikat pada satu paket hanya ditampilkan untuk paket tersebut; Departure tanpa paket dapat dipasangkan dengan seluruh paket aktif.
+- Nilai tersimpan dimuat dari backend; kombinasi yang belum memiliki row dianggap tidak tersedia. Save mengirim matriks lengkap agar replacement tidak meninggalkan state lama secara tidak sengaja.
+- Batas DTO 100 item ditegakkan di UI: bila jumlah kombinasi melampaui batas, save dinonaktifkan dan UI menjelaskan penyebabnya; tidak ada penyimpanan parsial.
+- Memisahkan permission Add-on master, mapping Add-on ke Trip, dan eligibility: masing-masing mengikuti pricing.add_on.manage, catalog.product.update, dan pricing.add_on.manage tanpa mensyaratkan permission yang tidak relevan.
+- Memisahkan permission Meeting Point master dari mapping Meeting Point ke PricePackage (pricing.meeting_point.manage vs pricing.package.manage).
+- Perubahan masih perlu pemeriksaan lint/build/typecheck/test dan exact-head CI. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-**PricePackage:**
-- `PricePackage` menyimpan product, code A/B/C, pricing_mode, pricing_unit, min/max participants, base_amount, currency, public/active, dan validity. CHECK tersedia untuk code A/B/C, min/max participants, base_amount >= 0, dan valid period.
-- UNIQUE `(travel_product_id, code)` berarti satu produk hanya dapat memiliki satu row per kode A/B/C. Ini tidak mendukung beberapa tier participantCount untuk kode paket Private Trip yang sama; perlu tier relation atau model schema lain yang disetujui.
-- `pricing_mode` dan `pricing_unit` masih VARCHAR tanpa allowlist CHECK yang ditemukan. Backend harus membatasi nilai sesuai kontrak harga per peserta V1; schema target perlu menegakkan allowlist bila disetujui.
 
-**Meeting Point dan Departure mapping:**
-- `MeetingPoint` persistence memiliki code/name/address/coordinates/map/instructions/is_active; coordinate pair/range CHECK tersedia. Tidak ada CRUD runtime.
-- `PackageMeetingPointPrice` unik per `(price_package_id, meeting_point_id)`; `amount` nullable dengan CHECK `amount IS NULL OR amount >= 0`. Karena fee nol adalah nilai sah, NULL tidak boleh dianggap nol. Semantik NULL vs kombinasi unavailable vs fee 0 perlu diputuskan dan data lama dipreflight sebelum migration.
-- `DepartureMeetingPoint` memiliki `departure_id`, `meeting_point_id`, `price_package_id`, `itinerary_variant_id`, dan legacy `price_adjustment` default 0; UNIQUE saat ini hanya `(departure_id, meeting_point_id)`. Karena row juga mengikat satu package, constraint ini dapat menghalangi Meeting Point yang sama tersedia untuk beberapa paket pada Departure yang sama. Booking saat ini tidak memiliki FK langsung ke mapping Departure/MeetingPoint/package yang dipilih; validasi compatibility belum memiliki runtime.
-- Business Rules menetapkan Meeting Point sebagai tambahan per peserta terhadap harga paket, bukan full-price override. `price_adjustment` tidak boleh menjadi sumber biaya baru; perlu disposition/backfill forward-only dari data historis.
+### 9.186 — Integrasi Meeting Point pada workspace Departure
 
-**Add-on:**
-- `AddOn` menyimpan pricing_unit/base_amount/currency/is_active. DB CHECK hanya memastikan base_amount >= 0; allowlist pricing_unit PER_PARTICIPANT, PER_BOOKING, PER_UNIT, PER_GUIDE belum ditegakkan oleh DB constraint.
-- `ProductAddOn` hanya mengikat Add-on ke TravelProduct; quantity min/max dan price_override >= 0 sudah memiliki CHECK. Belum ada mapping eligibility untuk PricePackage dan Departure seperti kontrak bisnis yang disetujui.
-- `BookingAddOn` menyimpan description_snapshot, quantity, unit_amount, line_total, currency, tetapi tidak memiliki typed pricing_unit snapshot atau UNIQUE `(booking_id, add_on_id)`. Snapshot JSON/lines harus menjadi sumber historis yang immutable; runtime perlu menyimpan unit dan aturan harga yang dipakai, bukan membaca ulang konfigurasi AddOn saat menampilkan Booking lama.
+- Workspace Scheduling kini membuka detail Departure dan membaca daftar PricePackage aktif serta pilihan Meeting Point yang sudah dikonfigurasi per paket.
+- Admin dapat memilih kombinasi Meeting Point × PricePackage untuk Departure, lalu menyimpannya melalui PUT /admin/scheduling/departures/{id}/meeting-points dengan expectedUpdatedAt dan Idempotency-Key.
+- Departure dengan PricePackage spesifik hanya menawarkan paket tersebut; Departure tanpa package dapat dikonfigurasi terhadap beberapa paket aktif produk. UI hanya menampilkan Meeting Point aktif yang sudah dipetakan pada PricePackage.
+- Penyimpanan dibatasi ke status Departure DRAFT/PUBLISHED sesuai service backend; UI tidak mengizinkan perubahan pada status lain. Backend tetap menjadi otoritas validasi eligibility, ownership, itinerary, optimistic concurrency, dan audit.
+- Permission Meeting Point master dan mapping paket dipisahkan dari permission assignment ke Departure. Pembacaan opsi paket mengikuti pricing.package.read; perubahan Departure mengikuti scheduling.departure.meeting_point.manage.
+- UI ini tidak mengubah Booking atau snapshot historis. Pemilihan itinerary variant tetap opsional/null karena belum ada selector variant pada workspace ini.
+- Review state UI memastikan pilihan dan data eligible dari Departure sebelumnya dibersihkan sebelum detail Departure berikutnya dimuat, sehingga kegagalan request tidak menampilkan pilihan stale.
+- Review awal menemukan permission gating master dan mapping masih tercampur pada beberapa kontrol UI; diperbaiki dengan memisahkan canManageMaster/canManagePackage dan canManageMaster/canManageProduct sesuai route backend. Exact-head CI dan pemeriksaan integrasi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-**BookingPriceSnapshot dan bukti immutability:**
-- `BookingPriceSnapshot` header memiliki append-only trigger di migration integrity; `BookingPriceSnapshotLine` memiliki append-only trigger pada M3A. Snapshot lines juga memiliki allocation_scope guard dan composite FK participant/booking. Jadi DB guard header+lines memang sudah tersedia; gap-nya adalah belum ada Booking runtime yang membuat snapshot dan belum ada end-to-end test yang membuktikan seluruh komponen harga masuk dengan benar.
-- Header menyimpan currency; lines menyimpan line_type/source_reference/description/quantity/unit_amount/line_total. Pricing unit harus ikut dibekukan dalam `snapshot_data`; format/schema version snapshot perlu ditetapkan dan divalidasi runtime karena belum ada typed unit column pada snapshot line/BookingAddOn.
-- `BookingPriceSnapshot.tax_total` default 0. V1 tidak menghitung PPN/pajak; Owner menangani kewajiban pajak di luar sistem. Runtime V1 tidak boleh mengisi tax_total melalui tax engine.
 
-**Readiness dan urutan:**
-- Pricing, MeetingPoint, dan Add-on runtime dinilai NOT READY. Persistence ada, tetapi schema compatibility belum cocok sepenuhnya dengan keputusan V1 dan tidak ada API/quote runtime.
-- Sebelum migration: tetapkan tier Private Trip; semantics NULL/0 MeetingPoint; mapping Departure/MeetingPoint/PricePackage; Add-on eligibility product/package/Departure; allowlist pricing_unit; dan bentuk snapshot Add-on yang immutable. Lakukan populated-data preflight dan backfill terkontrol; jangan mengubah nominal historis otomatis.
-- Setelah kontrak/schema disetujui: implementasikan Admin CRUD + in-memory quote calculation + compatibility/quantity validation + BookingPriceSnapshot persistence dalam transaksi, lalu tests untuk harga paket, biaya Meeting Point per peserta, zero fee, Add-on optionality/unit/quantity, dan immutable snapshot. Tidak perlu generic quote table, cost calculator, tax engine, worker, atau inventory subsystem.
-### Deep audit Departure, Itinerary & Capacity — 2026-12-20
+### 9.187 — Lint correction dan preservasi assignment Meeting Point lama
 
-Audit dilakukan pada main `84ce4f58e22aeecd66cedd84a2b99c6d3af09b42` setelah PR #167 merged. PR #167 exact-head CI #50601336383 SUCCESS; post-merge main CI #50601583236 masih IN_PROGRESS saat audit ini dicatat.
+- CI run 51159384388 pada exact HEAD f14323ed78ecaf2a4d557b0f4f95f75455e2cd03 melewati semua PostgreSQL schema/behavior assertions, lalu gagal hanya pada ESLint web karena satu konstanta style tidak digunakan di komponen eligibility. API lint dan database lint berhasil.
+- Menghapus konstanta yang tidak digunakan; tidak ada perubahan runtime.
+- Review integrasi Departure menemukan dua edge case yang perlu dijaga: assignment Meeting Point lama yang sudah tidak eligible harus dapat dilepas tanpa membuat backend menolak keseluruhan replacement, dan itineraryVariantId existing harus dipertahankan saat assignment lain disimpan.
+- UI kini menampilkan assignment lama yang tidak lagi eligible sebagai daftar khusus yang hanya dapat dilepas; penyimpanan diblokir selama assignment stale masih dipilih. Assignment valid mempertahankan itineraryVariantId existing; pilihan baru menggunakan null.
+- Exact-head CI setelah koreksi masih wajib. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-**Runtime/API dan frontend:**
-- `apps/api/src/app.module.ts` tidak mengimpor Scheduling/Departure/Capacity module. Operations/crew/TripExecution tidak sama dengan Scheduling runtime; tidak ditemukan Departure CRUD, Itinerary CRUD, availability, capacity hold/release, reschedule, atau cancellation-resolution controller/service.
-- Dashboard Admin untuk `departures` masih `DashboardPreviewTable`. Public destination detail menggunakan `DestinationItinerarySelector` dan data `destination.itineraryOptions` dari repository frontend; belum ada public itinerary/departure availability API yang terhubung.
 
-**Departure dan capacity persistence:**
-- `Departure` menyimpan product, optional `price_package_id`, start/end, booking open/close, status, `capacity_unit`, `capacity_total`, dan `capacity_allocated`. DB CHECK status DRAFT/PUBLISHED/CANCELLED/ABORTED/COMPLETED; capacity_unit PARTICIPANT/GROUP; end > start; open < close <= start; dan 0 <= allocated <= total.
-- Open Trip memakai capacity unit per participant; Private Trip menggunakan GROUP. `CapacityAllocation` menyimpan `capacity_units` dan `participant_count` secara terpisah; jumlah peserta adalah snapshot dan tidak turun otomatis ketika peserta CANCELLED/FORFEITED.
-- `CapacityAllocation` memiliki FK independen ke Booking dan Departure, UNIQUE `(booking_id, allocation_sequence)`, partial UNIQUE satu ACTIVE allocation per Booking, serta CHECK units/participant_count > 0. Migration M1C melakukan preflight ACTIVE allocation vs Booking current Departure lalu menghapus composite FK agar RELEASED allocation boleh mempertahankan Departure historis setelah reschedule.
-- DB CHECK untuk `allocation_sequence` saat ini hanya `> 0`; aturan V1 sequence 1 untuk alokasi awal dan 2 untuk satu kali reschedule adalah invariant aplikasi/domain. DatabaseSchema diperbaiki agar tidak mengklaim CHECK IN (1,2).
-- `departures.capacity_allocated = SUM(capacity_units)` untuk allocation ACTIVE adalah invariant transaksi aplikasi. DB hanya membatasi nilai counter agar tidak negatif/melebihi capacity_total; belum ada Scheduling runtime yang menjaga counter dan ledger dalam satu transaksi atau melakukan reconciliation.
-- `DepartureCancellationEvent` dan `DepartureCancellationResolution` sudah memiliki persistence/checks, tetapi tidak ada command/API untuk membatalkan Departure dan memproses pilihan FULL_REFUND atau RESCHEDULE. Reschedule satu kali, seluruh Booking/peserta pindah bersama, H-7, tanpa biaya tambahan tetap mengikuti BusinessRules.
+### 9.188 — Exact-head CI Add-on eligibility dan Departure Meeting Point SUCCESS
 
-**Itinerary dan Meeting Point mapping:**
-- `ItineraryVariant` terikat pada TravelProduct + PricePackage, memiliki title/summary/duration/is_active; `ItineraryDay` unik per variant/day; `ItineraryItem` memiliki sort_order. Tidak ditemukan FK dari ItineraryVariant ke TravelProductRevision atau published-revision immutable guard. Source-of-truth/snapshot itinerary publik harus ditetapkan agar perubahan variant tidak mengubah itinerary Departure/Booking lama secara diam-diam.
-- `DepartureMeetingPoint` mengikat Departure, MeetingPoint, Product, PricePackage, dan optional ItineraryVariant. UNIQUE saat ini `(departure_id, meeting_point_id)` hanya mengizinkan satu package untuk pasangan tersebut, sementara V1 Private Trip katalog juga memerlukan package-specific Meeting Point eligibility. Target migration harus memungkinkan kombinasi package per Departure/MeetingPoint dan Booking runtime wajib memvalidasi tuple yang dipilih.
-- `DepartureMeetingPoint.price_adjustment` tetap legacy dan tidak boleh menjadi komponen harga; biaya Meeting Point berasal dari `PackageMeetingPointPrice.amount` per peserta. Mapping current schema dideskripsikan untuk Open Trip, sehingga perlu diperluas untuk Private Trip katalog tanpa menghidupkan PrivateTripOffer special flow.
+- CI run 51159828992 selesai SUCCESS pada exact HEAD 125cfd8be160e5f205cb4269c21f1085e7b26539.
+- Validasi mencakup Prisma schema/migrations, PostgreSQL schema dan behavior assertions, lint seluruh Rush projects, build API/database, build web, Finance importer runtime, encrypted backup runtime, typecheck seluruh workspace, dan seluruh test Rush.
+- Lint failure sebelumnya pada HEAD f14323ed78ecaf2a4d557b0f4f95f75455e2cd03 hanya disebabkan konstanta inputClass yang tidak digunakan; telah dihapus. Edge case assignment Departure stale dan preservasi itineraryVariantId juga termasuk pada HEAD yang lulus.
+- CI ini memverifikasi implementasi Add-on eligibility Paket × Departure dan integrasi Admin Meeting Point ke Departure pada SHA tersebut. Browser E2E dengan data Published nyata dan acceptance visual tetap belum dijalankan.
+- PR #177 tetap OPEN/DRAFT dan main tidak diubah.
 
-**Readiness dan urutan:**
-- Departure, Itinerary, Capacity, dan cancellation/reschedule saat ini PERSISTENCE ONLY; tidak ada Scheduling runtime/API, frontend operator, public availability, atau overbooking/concurrency evidence.
-- Sebelum implementasi: finalkan package-specific Departure/MeetingPoint mapping untuk Open Trip + Private Trip katalog; source-of-truth dan snapshot itinerary; aturan kapasitas PARTICIPANT/GROUP; serta invariant counter/ledger dan single reschedule. Jangan menambah capacity counter table atau worker generik.
-- Implementasi berikutnya harus satu Scheduling slice sederhana dalam modular monolith: Admin Departure/Itinerary CRUD, public availability read, transactional capacity allocate/release/reschedule/cancel commands, counter+ledger atomicity, lock/conditional update, audit/history, dan tests concurrency/rollback/idempotency. Jangan membuat worker terpisah bila bounded transaction/command cukup.
-### Deep audit Booking & Participant — 2026-12-20
 
-Audit dilakukan pada main `287b4649aa96b953be8fe8a4b8ac5c17fe4e9d82`; post-merge CI #50602461409 SUCCESS. Pemeriksaan mencakup API module registration, route tree, frontend booking pages/adapters, Prisma schema, dan migration SG-001/M1A/M1B/M1C/M2A/M2D/M3A.
+### 9.189 — Departure Meeting Point mengikat itinerary variant aktif
 
-**Runtime/API dan frontend:**
-- `apps/api/src/app.module.ts` mendaftarkan PublicAccess, PaymentException, RefundPayoutException, Finance, CMS, Catalog, Identity, Media, Operations, dan Health; tidak ada Booking, Checkout, atau Participant module. Tree `apps/api/src/modules` tidak memiliki Booking/Checkout/Participant controller atau service. `PublicAccessGrantService` adalah service primitive untuk issue/validate/revoke capability token, bukan Booking API.
-- `apps/web/src/app/(public)/booking/page.tsx` hanya menampilkan CTA ke Contact; `/booking/[reference]` merender `OrderLookupDemo`. Tidak ada create Booking, participant form submit ke backend, Booking status projection, atau customer access route yang tersambung.
-- Tidak ditemukan Booking HTTP/integration/E2E/concurrency tests. `PublicAccessGrantService` memiliki unit tests untuk HMAC token, grant validation, expiry, revoke, dan cookie; `schema_catalog_assertions.sql` memeriksa keberadaan sebagian struktur DB. Completion integration test yang ada berfokus pada Crew/Expense/Finance, bukan Booking.
+- Review kontrak D5 §6/§7 dan D1 §6 menemukan aturan eksplisit: ItineraryVariant opsional pada konfigurasi API, tetapi Booking baru hanya boleh menggunakan DepartureMeetingPoint yang memiliki itinerary aktif. Public Departure juga hanya memproyeksikan mapping dengan itinerary aktif yang masuk ke published TravelProductRevision.
+- Menambahkan pemuatan ItineraryVariant aktif per PricePackage melalui GET /admin/catalog/travel-products/{productId}/itineraries?packageId=...&isActive=true pada workspace Departure, mengikuti permission catalog.itinerary.read.
+- Setiap Meeting Point yang dipilih kini memiliki selector ItineraryVariant aktif. UI mempertahankan variant aktif existing, meminta penggantian bila variant lama sudah nonaktif, dan menolak save selama salah satu assignment yang dipilih belum memiliki variant. Ini mencegah konfigurasi Admin yang tersimpan tetapi tidak dapat dipakai Booking.
+- UI mengingatkan Admin bahwa variant aktif harus ikut diterbitkan pada TravelProductRevision agar mapping tampil di katalog publik. Tidak ada perubahan kontrak D1–D10; implementasi mengikuti keputusan D1/D5 yang sudah disahkan.
+- Validasi build/lint/typecheck/test exact-head wajib dijalankan setelah perubahan ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-**Booking dan Private Trip schema:**
-- Prisma `Booking` memiliki `departure_id` dan `meeting_point_id` non-null, `price_package_id` nullable, serta `private_trip_offer_id` nullable. Integrity CHECK `bookings_source_exclusive_ck` hanya mengizinkan OPEN_TRIP dengan PricePackage dan tanpa Offer, atau PRIVATE_TRIP tanpa PricePackage dan wajib PrivateTripOffer. Karena itu, keputusan Private Trip katalog yang langsung memakai PricePackage tier tanpa Request/Offer belum dapat direpresentasikan oleh schema saat ini.
-- `PublicCheckoutContext` mengharuskan `OPEN_TRIP_BOOKING` dengan Departure atau `PRIVATE_TRIP_OFFER_ACCEPTANCE` dengan PrivateTripOffer. Deferred completion trigger juga memvalidasi target Offer untuk Private Trip. Ini belum mendukung direct Private Trip catalog checkout. Perlu desain dan migration forward-only; jangan menghidupkan kembali Request/Offer sebagai jalur V1.
-- Ada contract drift dokumentasi: bagian Private Trip Request/Offer pada `docs/api/APIContracts.md` masih memuat endpoint create/accept Offer dan acceptance flow seolah-olah workflow V1 aktif, sementara keputusan terbaru menandainya legacy/deferred. Sebelum implementasi Booking, bagian tersebut harus ditandai legacy/deferred atau dipangkas dari acceptance V1; jangan membangun endpoint tersebut.
-- Booking V1 memerlukan source/Departure/package/MeetingPoint tuple yang konsisten, Booker, peserta, capacity allocation, snapshot, PaymentObligation, dan public access grant dalam transaksi yang sama. Belum ada use case yang mengorkestrasi invariants lintas tabel tersebut.
 
-**Participant, privacy, dan public access:**
-- SG-001 awalnya menambahkan KTP upload/evidence requirement, tetapi migration M1A sudah menghapus TemporaryRestrictedUpload/KTP_FRONT checkout dependency setelah fail-closed preflight; ciphertext address dipertahankan byte-for-byte dan kolom diubah menjadi `registered_address_ciphertext`. Ini sesuai keputusan V1: tidak ada upload foto KTP; NIK dan alamat tersimpan terenkripsi.
-- Deferred DB guard V1 mengharuskan Booker memiliki email+phone, jumlah BookingParticipant persis sama dengan participant_count, setiap peserta memiliki encrypted NIK/address, phone, DOB, gender, hiking booking code, emergency contact lengkap, dan slot checkout yang terikat ke context selesai. Slot/participant binding dijaga di DB. Ini merupakan persistence guard, bukan form/API runtime.
-- M2D mengizinkan status peserta ACTIVE/CANCELLED/FORFEITED; status terminal tidak dapat diaktifkan kembali. CancellationRequest memiliki scope BOOKING atau PARTICIPANT dan DB mencegah request aktif level Booking bersamaan dengan request participant. Tidak ada endpoint/use case untuk mengoperasikan lifecycle tersebut.
-- M2A + `PublicAccessGrantService` menyediakan satu Booking grant, token random 256-bit, hanya HMAC digest tersimpan, expiry berbasis max(Departure end, Booking terminal time)+grace, revoke, serta cookie Secure/HttpOnly/SameSite=Lax. Service ini belum dipanggil oleh Booking creation/read controller karena controller tersebut belum ada.
+### 9.190 — Itinerary variant Departure dan hasil CI
 
-**Snapshot dan payment/capacity boundary:**
-- BookingPriceSnapshot header immutable melalui trigger integrity migration; lines immutable melalui M3A. Composite FK memastikan snapshot line/participant berada pada Booking yang sama; allocation_scope membedakan PARTICIPANT dan BOOKING_SHARED. DB guards sudah ada, tetapi belum ada Booking runtime yang menghitung/merekam package + Meeting Point + optional Add-on ke snapshot secara atomik.
-- M1B menegakkan PaymentObligation FULL atau DEPOSIT_AND_BALANCE dengan deposit tepat 50%; Booker full_name nonblank. Nilai database `DEPOSIT_AND_BALANCE` harus dipetakan secara eksplisit ke pilihan customer DP 50% pada API. PaymentAttempt/Midtrans tetap slice Payment berikutnya, bukan bagian dari Booking persistence saat ini.
-- CapacityAllocation memiliki ledger/guard schema, tetapi tidak ada Booking transaction yang membuat Booking + snapshot + obligation + allocation bersama Scheduling capacity counter. BookingPriceSnapshot.tax_total default 0 dan tidak boleh mengaktifkan tax engine; Owner mengurus pajak di luar V1.
+- UI Departure sekarang memuat daftar ItineraryVariant aktif per PricePackage menggunakan permission catalog.itinerary.read. Setiap Meeting Point yang dipilih wajib memiliki itinerary variant aktif sebelum disimpan; variant existing dipertahankan bila masih aktif dan harus diganti bila sudah nonaktif.
+- Public Departure query telah diverifikasi mengikuti kontrak D5: hanya mapping yang mengikat package/MeetingPoint/itinerary aktif dan itinerary yang termasuk published TravelProductRevision yang diproyeksikan. UI memberi peringatan agar Admin menerbitkan revision produk setelah perubahan itinerary.
+- Detail Departure sebelumnya dibersihkan sebelum membuka Departure berikutnya; kegagalan load tidak meninggalkan tampilan detail lama seolah-olah milik Departure baru.
+- CI run 51161016399 SUCCESS pada exact HEAD 32db632a2a979105d93d152e504c6d9adf5852fa; lint, API/web build, typecheck, runtime checks, PostgreSQL assertions, dan seluruh Rush tests lulus. Perubahan tracker dan state-loading fix ini tetap perlu exact-head CI.
+- Audit lanjutan menegaskan PublicBooking runtime belum tersedia: BookingModule hanya mendaftarkan CheckoutContextController/service, calculator, dan snapshot service; POST /public/bookings serta customer checkout UI masih belum diimplementasikan sebagaimana D5 §2.1 dan §2.3. Ini menjadi tahap berikutnya setelah exact-head verification.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-**Readiness dan urutan implementasi:**
-- Booking/Participant dinilai NOT READY — persistence/security primitives partial; tidak ada Booking/Checkout runtime atau browser flow. PII field guard, participant lifecycle, snapshot immutability, dan public capability primitives bukan bukti workflow booking end-to-end.
-- Prasyarat sebelum runtime: Catalog/PricePackage dan MeetingPoint/Departure compatibility final; Scheduling capacity allocate/release transaction ready; additive schema for Private Trip catalog Booking + checkout context; PII encryption/key custody verified. Pertahankan M1A decision tanpa KTP photo.
-- Implementasi nanti sebagai satu Booking slice modular-monolith: public checkout context/slot, validated price inputs, Booker/participants, immutable BookingPriceSnapshot, PaymentObligation, capacity allocation, status history, capability grant, audit/idempotency dalam transaksi bounded. Tambahkan route tests, transaction rollback, concurrency/overbooking, participant privacy, grant scoping, dan browser E2E. Jangan membuat Booking worker terpisah atau mengulang schema guard yang sudah ada.
-### Deep audit Payment & Midtrans — 2026-12-20
 
-Audit source dilakukan pada main `287b4649aa96b953be8fe8a4b8ac5c17fe4e9d82`; PR #169 yang kemudian merged hanya mengubah dokumentasi Booking/Participant. Payment source diperiksa melalui app module registration, API tree, package dependencies, Prisma models, migrations integrity/M1B/M3A/M3B, PaymentException service/controller/tests, dan kontrak API/Runtime.
+### 9.191 — Konsistensi Add-on quantity tanpa batas maksimum
 
-**Core Payment dan provider integration:**
-- `apps/api/src/app.module.ts` hanya mendaftarkan `PaymentExceptionsModule`, bukan PaymentModule. API source tree tidak memiliki PaymentAttempt, Midtrans, Snap, webhook/notification, atau Get Status controller/service. `apps/api/package.json` tidak memiliki SDK Midtrans; tidak ditemukan provider-specific env contract pada `apps/api/src/env.ts` (file itu hanya memuat dotenv). Tidak ada provider sandbox test.
-- `PaymentExceptionsController` hanya menyediakan Admin list/detail PaymentException, create/mark-unknown/fail/succeed return-payout attempt, dan close resolution. Controller memakai SessionAuth, permission, step-up, serta CSRF pada mutasi. Ini adalah penanganan receipt anomali/return-funds, bukan transaksi pelanggan Midtrans.
-- `PaymentExceptionsService` mengelola list/detail, return-payout attempts, dan close. Tidak ada method untuk ingest trusted provider notification, membuat PaymentTransaction dari event Midtrans, atau mengaplikasikan PaymentException receipt ke PaymentTransaction. `payment_exception_applications` sudah ada pada DB, tetapi tidak ada controller/service operation untuk membuat application row walau APIContracts mendokumentasikan route aplikasi.
-- Payment APIContracts/RuntimeOperations mendeskripsikan PaymentAttempt, Snap token, signed webhook, synchronous atomic acknowledgement, dan Get Status reconciliation sebagai target V1. Source belum memiliki endpoint/adapter yang menjalankan kontrak tersebut. Exact machine-to-machine callback route juga belum ditemukan di source.
+- CI run 51161573429 SUCCESS pada exact HEAD 6590fc5417a58f7964dc3e05b6f46365ddc748c6; selector ItineraryVariant pada Departure, build web, lint, typecheck, runtime checks, PostgreSQL assertions, dan seluruh Rush tests lulus.
+- Audit BookingPriceCalculator menemukan ketidaksesuaian terhadap aturan Add-on yang disetujui: PER_UNIT dan PER_GUIDE menolak maxQuantity=null, padahal null berarti tidak ada batas maksimum. UI Admin sudah mengizinkan nilai null sebagai unbounded.
+- Memperbaiki validasi calculator: minQuantity tetap wajib integer non-negatif; maxQuantity boleh null, atau integer >= minQuantity; quantity harus >= min dan hanya dibatasi upper bound bila maxQuantity terisi.
+- Menambahkan unit test yang menghitung PER_UNIT dan PER_GUIDE dengan maxQuantity=null serta memastikan total tetap memakai integer minor units. Exact-head CI setelah perbaikan wajib dijalankan.
+- PublicBooking runtime (POST /public/bookings dan customer checkout UI) masih menjadi gap terpisah sesuai D5 §2.1/§2.3. PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-**Persistence dan integrity yang sudah ada:**
-- `PaymentObligation` satu per Booking, menyimpan gross amount_due, currency, payment_plan, deposit_amount, due dates, dan status. DB CHECK menerima `FULL` atau `DEPOSIT_AND_BALANCE`; untuk DP, deposit_amount wajib tepat `ROUND(amount_due * 0.50, 2)` melalui integrity migration dan M1B. API nantinya harus memetakan pilihan customer DP ke nilai persistence `DEPOSIT_AND_BALANCE`; payment stages yang tersimpan adalah FULL/DEPOSIT/BALANCE.
-- `PaymentTransaction` sudah ada dan append-only melalui `payment_transactions_append_only`; UNIQUE `(payment_obligation_id, payment_stage)` membatasi satu fakta transaksi yang diakui per tahap. Participant allocation ledger M3A memiliki ownership FK/guards dan validasi total alokasi transaksi. Namun Prisma/model+migration saat ini belum mempunyai `payment_attempt_id` atau `provider_code` pada PaymentTransaction; provider_reference saja nullable dan belum cukup untuk identitas attempt/order.
-- `PaymentInstruction` hanya menyimpan amount/stage, destination_name/account manual, valid_until, status, dan timestamps. Tidak ada provider order reference, retry number, Snap token, payment method, provider status, atau provider expiry. Ini legacy/general instruction persistence, bukan PaymentAttempt.
-- `PaymentSubmission` dan `PaymentVerification` merupakan generic manual-payment extension. Business/API contract sudah menegaskan keduanya tidak dipakai untuk NUN V1 Midtrans; tidak boleh membuka customer proof upload atau manual verification sebagai fallback.
-- `PaymentException` M3B menyimpan trusted receipt facts dengan unique provider event/reference dan source_payload_hash, serta immutable facts/state guard. Namun migration/schema masih memakai `payment_instruction_id` sebagai legacy FK dan belum mempunyai `payment_attempt_id` binding. `PaymentExceptionApplication` dan return-payout attempt/resolution adalah exception disposition ledger; return-payout attempt bukan customer PaymentAttempt.
 
-**Tests dan coverage:**
-- `payment_exception_behavior.sql` menguji receipt fact immutability dan payout-attempt state transitions; `PaymentExceptionsService` unit tests menguji operasi payout exception. `participant_payment_allocation_behavior.sql` memeriksa katalog/guard alokasi dan numeric policy. Tidak ada test untuk Snap create, webhook signature/merchant/order/amount verification, provider event idempotency/out-of-order, PaymentAttempt retry/expiry, Get Status reconciliation, atau PaymentTransaction creation dari callback.
-- `PaymentException` migration menyatakan receipt tidak boleh dibuat dari browser claim atau invalid signature, tetapi belum ada trusted ingress runtime yang memenuhi precondition tersebut. Jangan menganggap adanya tabel/unique event key sebagai webhook yang telah dibangun.
+### 9.192 — Exact-head CI BookingPriceCalculator SUCCESS
 
-**Readiness dan urutan implementasi:**
-- Payment/Midtrans dinilai NOT READY — core runtime absent; exception subsystem partial. PaymentExceptionsModule bukan bukti payment processing selesai.
-- PaymentAttempt additive migration harus menjadi source of truth untuk setiap Snap attempt dan direferensikan oleh PaymentTransaction serta PaymentException. Migrasi harus mempertahankan PaymentInstruction historis dan manual extension; jangan memutasi instruksi legacy menjadi attempt. Tentukan provider_order_reference uniqueness, attempt sequence, status terminal/UNKNOWN, provider expiry, credential handling, and append-only identity fields.
-- PaymentException application workflow perlu diputuskan/diimplementasikan sesuai kontrak: hanya receipt tepercaya yang cocok dapat diaplikasikan atomik ke PaymentTransaction, total receipt tepat sama dengan transaksi, ceiling tidak terlampaui, dan idempotency/audit dijaga. Return-funds payout tetap exception disposition terpisah.
-- Urutan runtime: selesaikan Booking transaction yang membuat BookingPriceSnapshot + PaymentObligation dan mengikat CapacityAllocation; lalu PaymentAttempt + Midtrans Snap/webhook/Get Status adapter, PaymentTransaction recognition, exception ingress/application, provider sandbox, dan browser payment flow. Webhook V1 tetap synchronous, bounded, atomic; jangan menambah dedicated worker hanya untuk callback atau expiry.
-### Deep audit Refund, Payout & Finance — 2026-12-20
+- CI run 51162249473 selesai SUCCESS pada exact HEAD 15ac8bb085a94a879bd556f4e48bee76caf4e85e.
+- Lulus Prisma schema/migrations dan PostgreSQL assertions, lint seluruh Rush projects, build API/database dan web, Finance importer runtime, encrypted backup runtime, typecheck seluruh workspace, serta seluruh test Rush termasuk unit test baru PER_UNIT/PER_GUIDE dengan maxQuantity=null.
+- Perubahan terakhir yang diuji mencakup selector itinerary variant pada assignment Meeting Point Departure, reset detail saat berpindah Departure, serta koreksi kalkulator Add-on tanpa batas maksimum.
+- Booking runtime tetap belum tersedia dan dicatat sebagai tahap implementasi berikutnya: POST /public/bookings, customer checkout form, dan public booking summary/access grant. Tidak ada klaim end-to-end checkout pada tahap ini.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah.
 
-Audit source dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #170 yang kemudian merged hanya mengubah dokumentasi Payment/Midtrans. Pemeriksaan mencakup API module tree, RefundPayoutException/Finance controllers dan services, Prisma models, migration M1D/M3A/M3B2, SQL behavior tests, Finance import command, dan frontend dashboard/public refund routes.
+### 9.193 — Audit awal identitas, audit trail, dan kesiapan Public Booking
 
-**Refund policy dan participant ledger persistence:**
-- M3A membuat `RefundPolicyCalculationSnapshot` immutable. Insert guard memverifikasi departure timestamp terhadap Booking, policy ID/version terhadap `BookingRefundPolicySnapshot` yang diterima, paid_share_amount terhadap net `PaymentTransactionParticipantAllocation` peserta (termasuk adjustment), days_before_departure dari tanggal kalender lokal policy_timezone, dan eligible_amount = ROUND(paid_share × percentage / 100, 2). Snapshot memiliki composite ownership FK ke Booking/participant/Departure dan tidak dapat di-update/delete.
-- Refund baru diwajibkan mengacu pada BookingParticipant dan immutable policy snapshot; historical Refund rows dipertahankan. Deferred source-reservation guard mewajibkan eligible snapshot positif sama persis dengan requested_amount, sumber PaymentTransaction peserta yang sama, total source rows tepat sama dengan requested_amount, dan reservation aktif tidak melebihi net allocation peserta. `RefundPaymentTransactionSource` immutable.
-- Ini adalah database integrity, bukan kalkulator atau workflow Refund runtime. Tidak ada RefundController/RefundService pada API tree; tidak ada endpoint untuk membuat Refund, mengambil hasil kalkulasi, approve/reject, atau mengubah state REQUESTED → PROCESSING → PAID.
-- DB CHECK `refunds_approved_amount_ck` saat ini hanya mengizinkan approved_amount NULL atau 0..requested_amount. Belum ada DB guard yang memaksa APPROVED tepat sama dengan requested_amount. Ini belum memenuhi keputusan Admin approve-calculated-amount-or-reject-only; migration/runtime perlu menegakkan kesamaan tersebut dengan preflight historis yang fail-closed.
+- Pemeriksaan dilakukan pada exact PR head `e02c495ebdd6fe3e634c2d3bc31978312b4e5387`; tidak ada perubahan pada canonical D1–D10 dan tidak ada perubahan pada `main`.
+- Fondasi identitas sudah tersedia: UUID primary key pada TravelProduct, Departure, Booking, BookingParticipant, PaymentObligation, PaymentAttempt, PaymentTransaction, dan entitas terkait. Business reference unik telah tersedia pada Departure, Booking, Participant, dan PaymentTransaction; TravelProduct belum memiliki business reference terpisah dari UUID/slug.
+- AuditEvent sudah memiliki actor provenance, action, entity type/id, optional subject type/id, outcome, request_id, before/after, metadata, reason/legal basis, source IP, user agent, serta actor display-name snapshot. Audit append-only ditegakkan melalui database trigger dan role runtime; audit payload disanitasi oleh AuditService.
+- Request middleware menerbitkan UUID per HTTP request dan `auditRequestContext` meneruskan request ID, source IP, dan user agent ke use case. Outbox menggunakan aggregate type/id dan deduplication key; kesinambungan correlation lintas request/worker/provider masih perlu diperiksa sebagai bagian audit coverage.
+- Sampling service mutation mengonfirmasi AuditService digunakan pada Catalog/Pricing, TravelProduct, Scheduling/Departure, CMS source, Finance Adjustment/Reconciliation, Expense create, Crew Profile/Roster, Payment Exception, Refund Payout Exception, Identity lifecycle, Auth, MFA, dan Checkout Context. Expense void tidak memanggil AuditService secara langsung, tetapi migration trigger `guard_expense_void_lifecycle` membuat AuditEvent dalam transaksi yang sama dengan transisi RECORDED → VOIDED. Ini bukan temuan kehilangan audit.
+- Audit coverage belum boleh dinyatakan lengkap: sisa controller/service dan setiap mutation path harus dicocokkan dengan kontrak D1–D10, termasuk CMS/media, privacy, payment/refund/booking yang belum aktif, worker, dan webhook.
+- D5 `APIContracts.md` §2.0–2.3 telah diperiksa. Checkout Context, participant slots, kalkulator harga, price snapshot, capacity allocation, dan PaymentObligation service tersedia; Booking command orchestration, `POST /public/bookings`, public Booking summary/access grant runtime, serta customer checkout form belum tersedia. Halaman `/booking` saat ini adalah contact handoff dan `/booking/[reference]` masih menggunakan demo order lookup.
+- Schema sudah menyediakan Booking, BookingParticipant, BookingPriceSnapshot, BookingRefundPolicySnapshot, BookingAddOn, PaymentObligation, CapacityAllocation, PublicCheckoutContext, PublicBookingAccessGrant, BookingStatusHistory, dan IdempotencyRecord. Implementasi harus memakai sumber ini dan menjaga satu transaksi atomik sesuai D5, tanpa membuat model paralel.
+- Tahap berikut: selesaikan audit coverage penuh dan gap correlation; setelah audit lintas modul ditutup, implementasikan Booking command/backend dan integrasikan customer checkout frontend sesuai D5 §2.0–2.3. Jangan mengaktifkan PrivateTripRequest/Offer legacy/deferred atau payment manual.
+- Tidak ada implementasi Booking yang diklaim selesai dan belum ada klaim E2E checkout. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-**Payout dan exception boundary:**
-- M1D membuat partial UNIQUE satu `RefundPayout` sukses per Refund. `RefundPayoutAttempt` persistence membedakan PENDING/UNKNOWN/SUCCEEDED/FAILED; M3B2 menambahkan EXTERNAL_DUPLICATE, satu active attempt per Refund, immutable identity, initial PENDING guard, terminal transition guard, dan larangan delete.
-- `RefundPayoutExceptionController/Service` bukan normal payout processor. Exception hanya dapat dibuat untuk Refund yang sudah PAID dan memiliki tepat satu canonical RefundPayout valid, terkait payout attempt UNKNOWN tanpa payout_id, serta transfer eksternal yang terjadi setelah canonical payout. Proof harus CLEAN/RESTRICTED dan di-claim; Admin memutuskan VERIFIED/REJECTED. VERIFIED menandai attempt EXTERNAL_DUPLICATE, bukan membuat RefundPayout kedua.
-- Tidak ada normal RefundPayoutAttempt API/service untuk membuat attempt, memulai transfer, menandai unknown/fail/success, atau membuat canonical RefundPayout setelah provider/manual payout selesai. Tidak ada Refund lifecycle API yang menghubungkan approved Refund ke payout normal.
+### 9.194 — Audit coverage lintas controller/service dan temuan audit-read / Outbox
 
-**Finance runtime dan UI:**
-- Source API yang ada: FinanceAdjustment hanya POST (anotasi pelaporan, bukan cash/journal); ExpenseVoid hanya POST; FinanceReconciliation memiliki GET/POST/reverse untuk typed source reconciliation; command `finance:reconciliation:import` mengimpor batch statement terstruktur. PaymentException dan RefundPayoutException mengelola exceptional receipts/transfers, bukan Finance overview.
-- Tidak ditemukan Finance overview/report/export controller, report generation worker, atau `FinanceReportExportJob` Prisma model. Dashboard `finance` di API mode hanya empty-state tanpa sample totals; halaman public `/refund` adalah CMS POLICY content, bukan Refund request form atau customer payout portal.
-- Finance reconciliation adalah snapshot/match terhadap source facts dan tidak mengubah PaymentTransaction/Refund/Payout. FinanceAdjustment bukan transaksi atau fakta kas. Sesuai scope V1, tidak ada tax/PPN, net-profit, atau tax-return engine; Owner menangani pajak di luar sistem.
+- Pemeriksaan dilakukan pada exact PR HEAD `b10fa057c95884aa61801f6fb7653e0ecda5c077`; seluruh 46 service/worker source files dan 34 controller files di bawah `apps/api/src/modules` diinventarisasi. Tidak ada perubahan pada `main`.
+- Mutation path aktif yang diperiksa pada Catalog/Pricing/TravelProduct, CMS/Page/SiteConfiguration/Team Directory, Media upload/visibility/runtime, Scheduling/Departure, Crew Profile/Roster, Identity/Auth/MFA/RBAC, Finance Adjustment/Reconciliation/Expense, Payment Exception, Refund Payout Exception, dan Checkout Context menulis AuditEvent melalui AuditService dalam transaksi sumber yang sama. Expense void adalah pengecualian implementasi langsung: database trigger `guard_expense_void_lifecycle` menulis AuditEvent secara atomik bersama RECORDED → VOIDED.
+- BookingPriceSnapshotService, PaymentObligationService, CapacityAllocationService, dan PublicAccessGrantService merupakan helper/command ports, bukan endpoint mutation mandiri. Mereka tidak boleh menulis audit parsial sendiri; Booking orchestration yang akan menggabungkannya wajib membuat satu AuditEvent dalam transaksi checkout atomik sesuai D5.
+- AuditReadController saat ini hanya menerapkan SessionAuthGuard + permission `audit.read`; AuditReadService hanya membaca/proyeksikan AuditEvent. Tidak ditemukan security-access telemetry terpisah pada Prisma schema, migration, service, atau middleware. PermissionsGuard menolak request sebelum service berjalan, sehingga request audit.read yang DENIED juga belum tercatat. Ini adalah gap terverifikasi terhadap D10 §9.2: setiap audit.read success/DENIED/FAILED harus menghasilkan minimal telemetry terpisah, tanpa AuditRecordPort/rekursi, dan endpoint fail-closed bila telemetry gagal.
+- D10 §9.2 juga mensyaratkan telemetry append-only, integrity/sequence verification, least-privilege read, alert atas gap/tamper, retention/access policy terpisah, serta sequence yang tidak dapat diam-diam mundur saat restore. Implementasi saat ini belum memiliki sink/penyimpanan yang memenuhi persyaratan tersebut. Jangan mengklaim audit-read telemetry selesai atau menambah tabel pada database utama seolah-olah itu sudah memenuhi restore-independence.
+- Worker Media Cleanup/Scan/Variant/Cache memakai actor SYSTEM_WORKER dengan identitas worker allowlisted dan request_id job stabil yang dibentuk dari Outbox message ID. HTTP mutation menggunakan request ID UUID dari middleware; tidak ditemukan penerimaan correlation ID dari client. Job reference saat ini memenuhi bentuk stable job reference D10 §9.2, tetapi hubungan root HTTP request → Outbox → worker belum disimpan sebagai satu end-to-end correlation chain.
+- Outbox API contract D5 §7 sudah mendefinisikan GET queue, GET detail sanitized, dan POST replay DEAD_LETTER dengan permission `outbox.read`/`outbox.replay`, fresh MFA step-up, reason, Idempotency-Key, immutable event identity/payload/deduplication key. Pada source tree hanya ada OutboxService untuk enqueue; belum ada Outbox Admin controller/read/replay service. Ini gap implementasi operasional terpisah dan replay belum dapat diklaim tersedia.
+- Tidak ditemukan Booking command controller/service, Booking summary controller, participant PII read endpoint, Payment webhook/Get Status controller, atau Privacy access/erasure controller. Karena jalur tersebut belum ada, tidak ada runtime full-NIK disclosure aktif yang bisa dinyatakan sudah diaudit; saat dibangun, sensitive read harus diaudit sebelum/bersama disclosure dan gagal tertutup bila audit gagal.
+- Identitas Trip sudah memiliki UUID primary key yang unik dan stabil serta slug unik. UUID cukup sebagai internal identity/FK/audit target; business reference terpisah pada TravelProduct bukan prasyarat identitas teknis dan tidak ditambahkan tanpa kebutuhan operasional/keputusan Owner.
+- D1–D10 pada branch memuat perubahan yang telah ada dibanding `main`; audit ini menggunakan kontrak branch terkini dan tidak mengedit dokumen kanonis. Perubahan skema/telemetry atau perluasan API hanya dilakukan setelah dependency restore-safe telemetry dan prioritas Outbox Admin diselesaikan.
+- Tahap berikut: selesaikan keputusan/sink untuk audit-read telemetry yang restore-safe; implementasikan Outbox Admin read/replay beserta audit dan tests; kemudian lanjutkan Public Booking backend + frontend mengikuti D5 §2.0–2.3. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-**Tests dan readiness:**
-- `participant_payment_allocation_behavior.sql` memeriksa M3A guard definitions, deferred triggers, refund formula rounding, dan calendar-day calculation; `refund_payout_exception_behavior.sql` menguji duplicate payout exception/payout attempt guard. FinanceAdjustment, FinanceReconciliationImport, dan ExpenseVoid memiliki test source. Tidak ditemukan Refund HTTP/service tests, normal payout API integration, Finance report/export tests, atau browser Finance E2E.
-- Refund/Payout dinilai PERSISTENCE + EXCEPTION SUBSYSTEM PARTIAL; normal refund and payout runtime absent. Finance dinilai PARTIAL: reconciliation/import/adjustment/void primitives ada, tetapi overview/report/export UI/API belum tersedia.
-- Urutan implementasi: setelah Booking + Payment facts stabil, bangun satu Refund application service yang menghitung snapshot policy/paid-share dari immutable participant ledger, menerima Admin approve exact calculated amount atau reject saja, membuat source reservation atomik, lalu normal payout attempt/canonical payout dengan idempotency, proof, and exception handling. Finance report/export mengikuti source facts yang telah stabil; jangan menambah accounting/tax engine di luar V1.
-### Deep audit Operations, Notifications, Observability & Recovery — 2026-12-20
 
-Audit dilakukan pada main `ba8bbfdfa48b8dc2c4aa037377df3e4da4cde1d4`; PR #171 yang kemudian merged hanya mengubah tracker Refund/Payout/Finance. Source yang diperiksa: CrewProfile/CrewRoster controllers/services/tests, M2E migration, IdentityEmailDeliveryWorker/envelope, media workers, HealthController, backup-runtime, docker-compose, dan API mode dashboard.
 
-**Operations/Crew:**
-- CrewProfile dan CrewRoster adalah runtime API nyata, bukan sekadar schema. CrewProfile mendukung list/create/update/deactivate; CrewRoster mendukung list/create/update/remove per Departure. Mutasi memakai SessionAuth, permission, CSRF, idempotency, optimistic versioning, dan AuditEvent.
-- Private contact dibaca melalui endpoint khusus dengan `crew.pii.read`, alasan akses yang bermakna, active roster link ke Departure, audit event, dan `Cache-Control: no-store`. Deaktivasi CrewProfile ditolak selama masih memiliki roster entry aktif.
-- M2E migration menyatakan crew availability/confirmation tetap offline dan tidak ada TripExecution handoff. API tree tidak memiliki TripExecution, manifest, checklist, atau DepartureHistory controller/service. Admin dashboard Team pada API mode masih preview-only. Ini tidak berarti attendance/check-in harus ditambahkan; itu tetap di luar V1.
-- Test source meliputi CrewProfile/CrewRoster unit tests, private-contact scope tests, controller tests, dan PostgreSQL concurrency integration test yang conditional pada DATABASE_URL untuk race deactivation-vs-roster-create. Tidak ada bukti browser Admin Crew UI/UAT.
+### 9.195 — Keputusan Owner: backup/export dan pemulihan database tanpa layanan tambahan
 
-**Notification/Outbox dan worker scope:**
-- IdentityEmailDeliveryWorker adalah consumer spesifik untuk `IDENTITY_INVITATION_EMAIL` dan `IDENTITY_PASSWORD_RESET_EMAIL`, bukan generic notification consumer. Payload menggunakan AES-256-GCM envelope; worker revalidasi token aktif sebelum kirim, claim batch maksimal 10 dengan lease 45 detik, provider-neutral HTTPS endpoint, timeout 10 detik, idempotency key per message, retry exponential bounded sampai 8 attempts lalu DEAD_LETTER.
-- Media scan, variant, cleanup, dan cache invalidation adalah worker per-domain/event type. Local public delivery memakai no-store sehingga cache invalidation worker memang disabled pada mode tersebut. Ini sesuai prinsip worker hanya untuk use case yang terbukti; tidak ada generic Outbox worker lintas Booking/Payment/Finance.
-- Belum ada customer Booking/Payment/Refund notification workflow karena domain runtime tersebut belum tersedia. Identity envelope memiliki tests; dedicated worker delivery/retry behavior test belum ditemukan. Media worker tests dan runtime integration tests tersedia.
+- Owner menyetujui kemampuan backup/export dan pemulihan/import sebagai bagian Runtime Operations NUN ADVENTURE V1, menggunakan PostgreSQL tooling dan infrastruktur yang sudah tersedia; tidak menambahkan layanan pihak ketiga berbayar atau infrastruktur baru hanya untuk kebutuhan ini.
+- Audit terhadap D9 §Backup dan Pemulihan menunjukkan kontrak kanonis sudah tersedia: recovery set PostgreSQL + Media Storage terenkripsi, manifest/checksum/HMAC, verifikasi artifact, controlled restore, quarantine, dan post-restore reconciliation. D9 §11 juga sudah menetapkan CLI lokal `backup:runtime create` dan `backup:runtime verify`. Karena keputusan Owner selaras dengan kontrak yang ada, D9 tidak perlu diubah.
+- Implementasi aktual saat ini hanya menyediakan CLI `apps/api/src/commands/backup-runtime.ts` dengan `create` dan `verify`: PostgreSQL custom dump + archive Media Storage, AES-256-GCM per artifact, SHA-256, HMAC manifest, temporary plaintext directory berizin terbatas, dan maintenance confirmation. Recovery set saat ini berupa direktori tiga file, bukan satu file portabel; belum ada command restore/import. Verify hanya memeriksa autentikasi/integritas dan keterbacaan artifact, bukan restore drill.
+- Belum ada bukti bahwa backup terjadwal, off-site copy, Admin CMS export/download/history UI, controlled restore command, post-restore quarantine/reconciliation automation, atau restore drill pada deployment NUN telah tersedia. Tidak boleh menyatakan backup production siap hanya berdasarkan CLI lokal atau CI runtime check.
+- Rancangan implementasi yang disepakati: pertahankan CLI lokal sebagai jalur operasional utama; sediakan satu recovery-set file portabel agar Owner/operator dapat memindahkan dan mengunggahnya ke media penyimpanan yang sudah dimiliki; verifikasi sebelum pemulihan; sediakan import/restore hanya sebagai prosedur operator terkendali ke target terisolasi, bukan tombol restore bebas di CMS. Jangan menambahkan scheduler, worker, provider storage, service, atau infrastruktur baru. Upload/off-site copy dilakukan manual ke lokasi penyimpanan terpisah yang telah tersedia pada deployment; backup pada direktori VPS yang sama bukan off-site.
+- Backup recovery set tetap mencakup PostgreSQL dan Media Storage sesuai D9; database-only export dapat disediakan sebagai kebutuhan portability hanya bila tidak menyalahi kebutuhan recovery set dan enkripsi. Recovery set database/media tidak boleh diklaim snapshot atomik lintas PostgreSQL/filesystem; manifest harus mencatat titik/cakupan dan prosedur restore wajib memeriksa split-point.
+- Restore tidak boleh menimpa satu-satunya database/media sehat. Operator menghentikan ingress dan worker penulis, memulihkan ke target/volume terisolasi, memverifikasi schema/migration, secrets/keys, session invalidation, Owner/RBAC/MFA, AuditEvent/Outbox, media, Legal Hold/retention, dan external provider side effects; layanan tetap quarantine/non-public sampai seluruh pemeriksaan wajib dan sign-off selesai. Tidak ada upload backup atau tombol restore bebas melalui CMS.
+- Batas audit-read telemetry: backup independen adalah mekanisme recovery pada titik waktu backup, bukan append-only journal per-request. V1 tidak membangun RCJ/sink eksternal dan tidak menjamin telemetry pasca-backup bertahan setelah restore ke snapshot lama; keterbatasan ini tetap eksplisit sesuai D9 §9. D10 audit-read telemetry tidak boleh ditandai selesai hanya karena backup tersedia.
+- Berikutnya: audit acceptance/test yang sudah ada dan implementasi CLI portable bundle + restore/import operator-controlled beserta negative/security tests; setelah itu integrasikan permintaan export/download dan status ke frontend Admin hanya jika kontrak API/permission D5 dan D7 sudah ada atau diselaraskan tanpa menambah jalur restore CMS. Tambahkan bukti manual off-site copy dan restore drill pada environment staging/VPS sebelum go-live. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
 
-**Observability dan Recovery:**
-- Health endpoint menyediakan liveness process-only dan readiness yang menjalankan `SELECT 1` ke PostgreSQL; ini bukan metrics/alerting/monitoring stack. Tidak ditemukan metrics exporter, alert thresholds, on-call ownership, atau production monitoring evidence.
-- Backup CLI `backup-runtime create` menjalankan pg_dump + media tar, mengenkripsi kedua artifact dengan AES-256-GCM, membuat manifest HMAC/checksum, memakai backup/media root terpisah, mode restrictive, dan maintenance confirmation. `verify` mendekripsi dan memverifikasi checksum, menjalankan `pg_restore --list` dan `tar -tzf`; command tersebut tidak melakukan restore ke database/storage target. Tidak ditemukan restore command, restore rehearsal, atau off-site transfer runtime.
-- docker-compose yang tersedia hanya menjalankan PostgreSQL lokal. Tidak ada bukti VPS/prod compose, per-client provisioning automation, off-site copy, restore drill, atau key recovery. Jangan menambahkan PITR sebagai V1 blocker tanpa kebutuhan recovery yang disetujui; target yang disepakati tetap backup PostgreSQL+media sederhana, off-site copy, verification, dan controlled restore.
+### 9.196 — Perubahan keputusan Owner: backup dan restore melalui CMS
 
-**Kesimpulan:**
-- Operations/Crew PARTIAL: CrewProfile/CrewRoster backend aman dan memiliki concurrency evidence; TripExecution dan Admin UI belum tersedia. Jangan membangun ulang roster atau mengaktifkan CrewAssignment/attendance.
-- Notifications/Quality PARTIAL: email identity dan media workers bersifat domain-specific dengan bounded processing; tidak ada alasan membuat generic Outbox consumer. Observability operational acceptance belum ada.
-- Deployment/Recovery NOT READY: backup create/verify source tersedia, tetapi off-site copy, controlled restore evidence, per-client staging/preflight, key recovery, dan release gate belum terbukti.
+- Owner mengubah keputusan sebelumnya pada §9.195: proses backup dan pemulihan harus dapat dimulai serta dipantau dari CMS, termasuk upload satu file recovery set, pemeriksaan, review, konfirmasi eksplisit, dan hasil restore; Owner tidak diwajibkan menjalankan terminal atau coding. Tidak ada role Operator baru dan tidak ada layanan berbayar/infrastruktur tambahan yang boleh ditambahkan tanpa kebutuhan yang terbukti.
+- Audit kontrak pada PR HEAD `244081f1468cfb4841d406b7667caf360dc0512a` menemukan D9 §5.1–§6 hanya mengizinkan manual export/download CMS dan D9 §7 secara eksplisit melarang upload backup/tombol restore CMS. D5 belum memiliki API backup/restore; D7 belum memiliki workspace Backup & Pemulihan; permission Owner khusus belum didefinisikan. Perubahan ini adalah keputusan Owner baru sehingga kontrak kanonis terkait harus diselaraskan sebelum route/UI diaktifkan.
+- Runtime saat ini hanya memiliki CLI create/verify, recovery set tiga file, dan tidak memiliki restore command atau portable archive. Backup mengharuskan maintenance confirmation; CI hanya memeriksa backup artifact, belum melakukan restore drill.
+- Pemeriksaan runtime menunjukkan PrismaService membuat pool dari `DATABASE_URL` saat startup; media/identity workers memiliki timer dan sebagian memakai koneksi database terpisah. Tidak ditemukan deployment supervisor/orchestrator atau shared-volume contract yang membuktikan semua API/worker instance dapat dihentikan/dikoordinasikan dari satu request CMS. D9 recovery saat ini mensyaratkan ingress, worker, dan side effect dihentikan, pemulihan ke target terisolasi, quarantine, session invalidation, dan rekonsiliasi provider/Legal Hold.
+- Restore CMS tidak boleh diimplementasikan sebagai `pg_restore` langsung ke database aktif atau sebagai upload MediaAsset biasa. Sebelum eksekusi restore diaktifkan, desain wajib membuktikan: single-writer/maintenance fencing lintas API dan seluruh worker; upload stream ke private persistent backup root dengan limit; archive path/link/size-bomb defense; manifest/HMAC/AES-GCM/installation/key verification; restore ke database dan media staging terisolasi; swap/rollback yang aman; reconnect/restart semua DB pools; quarantine; serta post-restore Owner/RBAC/MFA/session/AuditEvent/Outbox/media/Legal Hold/provider reconciliation. Jika deployment tidak memenuhi prasyarat, CMS harus menolak restore secara fail-closed dan menjelaskan bahwa instalasi belum mendukungnya.
+- Arah implementasi: CMS Owner-only untuk create/export/download, upload/preflight/preview, explicit restore confirmation dengan fresh MFA + reason, progress/status, dan history; backend mengorkestrasi proses menggunakan fasilitas host yang sudah tersedia. Tidak ada general CMS Admin restore permission, public backup URL, raw manifest/credential exposure, automatic scheduler, paid storage provider, atau role baru. Existing database/media sehat harus dipertahankan sampai target restore tervalidasi; status job/maintenance tidak boleh hanya bergantung pada database yang sedang dipulihkan.
+- Canonical update yang diperlukan: D9 backup/restore workflow dan batas deployment; D5 route/DTO/permission contract; D7 Owner workspace UX; D8 permission + MFA/audit boundary; D10 security, failure, recovery, and acceptance tests. D1–D4/D6 hanya diubah jika audit menunjukkan model/domain/schema/architecture contract baru memang diperlukan; hindari tabel paralel atau infrastruktur spekulatif.
+- Belum ada implementasi CMS restore, portable bundle, atau restore drill yang diklaim selesai. PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Lanjutkan audit feasibility dan sinkronisasi D1–D10 sebelum implementasi, lalu validasi seluruh API/frontend dan exact-head CI.
 
-### Schema readiness audit — 2026-12-20 (main 0caec8f)
+### 9.197 — Sinkronisasi kontrak Owner-only Backup & Pemulihan CMS
 
-**Baseline verification**
-- GitHub `main`: `0caec8f9bf9d4a06858d8e09ec7c6ab0ae0cec55`.
-- Post-merge CI run `50607285132`: SUCCESS on the exact baseline SHA.
-- Prisma schema: `packages/database/prisma/schema.prisma`; 42 migration directories in `packages/database/prisma/migrations`.
-- Scope inspected: schema models, initial schema, integrity constraints, public checkout migration, M1B payment-plan integrity, M1C capacity history, M3A participant payment allocation, Catalog permission migration, schema catalog assertions, schema integrity behavior, DatabaseSchema and this tracker.
-- Source-only audit. No populated client database or production/staging database was accessed; no migration was run.
+- Berdasarkan keputusan Owner pada §9.196, kontrak D9 diubah dari operator-only restore menjadi CMS-managed controlled restore oleh Owner: upload satu recovery bundle, verification/preflight, review, explicit confirmation, backend maintenance fence + safety backup + isolated staging + controlled swap/rollback, quarantine, dan Owner post-restore sign-off.
+- D5 kini mendefinisikan endpoint backup/history/download, restore upload/status/confirm/sign-off, permission, idempotency, step-up, no-store, dan error codes. D7 menambahkan Owner workspace `/system/backup`, termasuk warning kehilangan data setelah snapshot dan recovery-only UI. D8 menambahkan permission `system.backup.read/create/download/restore` yang hanya berada pada OWNER dan non-delegable. D10 menambahkan acceptance untuk archive security, authorization, maintenance fencing, staging/swap/rollback, reconnect, quarantine, browser E2E, dan staging restore drill.
+- D1–D4/D6 tidak diubah karena desain tahap ini tidak menambah domain business entity atau schema database baru; durable restore/control state direncanakan berada pada private persistent recovery root di luar database yang dipulihkan. Implementasi harus membuktikan ini dan tidak boleh memakai DB yang sedang di-restore sebagai satu-satunya sumber status.
+- Deployment preflight sengaja membatasi CMS restore ke satu API process dengan worker in-process, local persistent Media Storage, shared private backup/control root, dan PostgreSQL staging/swap capability. Multi-instance/worker terpisah, external media adapter, atau privilege PostgreSQL yang tidak memadai harus fail-closed; tidak boleh ada direct overwrite ke active DB.
+- Belum ada route, UI, permission migration, bundle, restore orchestrator, atau restore drill yang diimplementasikan. Kontrak kanonis kini menjadi sumber implementasi; D9 §Backup dan Pemulihan adalah otoritas runbook, D5 API, D7 UI, D8 security, D10 acceptance. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.198 — Recovery bundle portabel satu file
 
-**Verified findings**
-- BookingPriceSnapshot header is protected by `booking_price_snapshots_append_only`; snapshot lines are protected by M3A `booking_price_snapshot_lines_immutable` plus ownership/allocation-scope guards. This corrects any earlier statement that append-only enforcement was not present. Atomic Booking creation remains unimplemented.
-- PaymentObligation is unique per Booking and M1B enforces exactly 50% DP or FULL with no deposit amount. PaymentAttempt is absent. PaymentTransaction is append-only and unique per obligation/stage; it is a recorded money fact, not a provider-attempt state machine. PaymentInstruction/Submission/Verification remain manual-payment legacy persistence and are not the NUN V1 Midtrans flow.
-- Private Trip catalog checkout remains blocked by Booking's legacy source-exclusive CHECK, PublicCheckoutContext's Offer-only Private Trip target, nullable Departure package reference for legacy special trips, and PricePackage UNIQUE (travel_product_id, code).
-- PricePackage already stores participant min/max and base amount, but cannot represent multiple tiers for one A/B/C package code. The relational representation of stable package identity vs tier records must be settled before migration.
-- PackageMeetingPointPrice.amount remains nullable. Historical NULL values require read-only classification and explicit backfill evidence before NOT NULL.
-- DepartureMeetingPoint UNIQUE (departure_id, meeting_point_id) conflicts with package-specific availability. price_adjustment remains a legacy field and must not be used in V1 quote calculation; audit non-zero values before any cleanup.
-- ProductAddOn currently expresses product-level mapping only; approved package/Departure eligibility still needs typed schema representation.
-- CapacityAllocation preserves released history and one ACTIVE allocation per Booking; counter/allocation consistency remains a transaction invariant to implement and test.
+- CLI backup tetap mempertahankan recovery set internal tiga artefak terenkripsi dan kini juga menghasilkan satu file portabel `.zcbak` yang berisi tepat manifest + encrypted PostgreSQL dump + encrypted Media Storage archive. File dibuat dengan mode 0600 dan output mencakup ukuran serta SHA-256 bundle.
+- Perintah verify kini menerima direktori recovery set lama maupun file portabel. Bundle diperiksa terhadap exact entry allowlist, duplicate/extra/missing entries, tipe entry regular-file saja, lalu diekstrak ke temporary private directory sebelum HMAC, AES-GCM, checksum, pg_restore readability, dan media archive checks berjalan.
+- CI runtime check diperluas untuk membuat bundle, memverifikasi bundle asli, menyalin bundle ke path terpisah, lalu memverifikasi salinannya sebagai portability smoke test. Ini belum menguji upload CMS atau actual restore.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.199 — Worker quiescence untuk maintenance backup/restore
 
-**Next migration work, in dependency order**
-1. Read-only populated-data preflight and inventory for all affected rows/constraints.
-2. Pricing schema: package/tier model, Meeting Point amount resolution, package-specific Departure/Meeting Point mapping, Add-on package/Departure eligibility.
-3. Private Trip catalog checkout: Booking source constraints, Departure/package requirement for new catalog trips, PublicCheckoutContext typed target and completion guard; preserve legacy Offer data.
-4. Payment persistence: PaymentAttempt, immutable commercial identity on PaymentObligation, verified PaymentTransaction linkage, idempotency and provider-reference uniqueness.
-5. Migration rehearsals, schema assertions, PostgreSQL behavior/concurrency tests, then runtime work.
+- Lima worker yang berjalan di dalam proses API kini menyediakan pause/resume lifecycle: Media Scan, Media Cleanup, Media Variant, Media Cache Invalidation, dan Identity Email Delivery. Pause menghentikan timer/claim baru, menunggu batch aktif hingga 120 detik, dan worker media memutus dedicated DB pool; timeout menggagalkan maintenance secara fail-closed.
+- Worker di-export melalui module masing-masing agar System Backup coordinator dapat menghentikan dan mengaktifkannya kembali secara terkoordinasi. Prisma main pool tetap menjadi tanggung jawab coordinator terpisah.
+- Perubahan ini belum mengaktifkan maintenance HTTP gate, backup CMS, restore staging/swap, atau end-to-end worker orchestration. Unit/integration tests dan exact-head CI masih wajib.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.200 — Fondasi maintenance fence dan workload coordinator
+
+- AppModule kini mendaftarkan SystemBackupModule sebagai pemilik service maintenance/workload orchestration. Main API middleware menerapkan maintenance fence sebelum route dipanggil; service menyimpan marker di private BACKUP_STORAGE_ROOT di luar database target, melacak request aktif, dan menolak request normal saat maintenance/quarantine.
+- RuntimeWorkloadCoordinator mengoordinasikan lima worker in-process dan PrismaService: pause worker, drain batch, disconnect/reconnect main DB pool, lalu resume worker secara eksplisit. Worker export sebelumnya menjadi dependency module coordinator.
+- Ini masih fondasi: worker startup quarantine check, actual backup job orchestration, CMS controllers, recovery capability, restore CLI staging/swap, and sign-off belum tersedia. Marker yang tertinggal setelah crash harus tetap fail-closed; belum ada automatic recovery/resume.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.201 — Maintenance startup fail-closed
+
+- RuntimeMaintenanceService tidak menggagalkan startup development/test ketika BACKUP_STORAGE_ROOT belum diprovisioning; jika root tersedia, marker malformed atau unreadable tetap fail-fast. Selama restore marker aktif, middleware hanya melewatkan health dan recovery-status/sign-off; backup history polling hanya tersedia saat mode BACKUP.
+- Database package mengekspor `isRuntimeMaintenanceActive`; PrismaService tidak membuka pool database saat startup bila persistent maintenance marker aktif. Ini mencegah API startup/recovery process membuka koneksi ke database yang mungkin sedang berada di fase swap. Recovery coordinator harus melakukan explicit reconnect setelah staging/swap selesai.
+- Ini belum menyelesaikan startup quarantine untuk seluruh worker; worker marker check menjadi langkah berikutnya. Belum ada controller atau restore CLI.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+### 9.202 — Worker startup mengikuti maintenance marker
+
+- Semua lima worker memeriksa persistent maintenance marker sebelum membuka koneksi/menjalankan batch pada startup. Bila marker BACKUP/RESTORE tertinggal setelah restart, worker tetap paused; tidak ada email/provider side effect atau media job yang dijalankan sebelum recovery coordinator menghapus marker dan memanggil resume.
+- PrismaService juga melewatkan koneksi awal selama marker aktif. Ini menjaga startup tetap berada pada jalur recovery-only ketika database mungkin sedang dipulihkan. Koneksi normal hanya dibangun ulang secara eksplisit oleh coordinator setelah target tervalidasi.
+- Belum ada restore journal recovery otomatis, controller recovery-only, atau CMS job flow. CI exact-head masih diperlukan.
+### 9.203 — Backup manifest v2 mempertahankan PostgreSQL ACL
+
+- Review sebelum implementasi restore menemukan CLI v1 memakai `pg_dump --no-owner --no-acl`. Restore v1 akan kehilangan grants PostgreSQL sehingga runtime role yang least-privilege dapat kehilangan akses atau dipaksa menerima privilege berlebihan. Karena itu backup baru beralih ke manifest `zirocraft-backup-v2` dan tetap menyertakan ACL/grant, tanpa menyimpan ownership asli.
+- Verifikasi tetap menerima manifest v1 sebagai arsip yang integrity-nya dapat diperiksa, tetapi menandai `restoreCompatible=false`; hanya v2 yang dapat diterima oleh restore. CI/acceptance harus membuktikan ACL roles tetap ada dan restore target mempertahankan grant runtime yang tepat.
+- Perubahan ini mencegah direct DB restore dengan privilege yang salah. Belum ada restore CLI staging/swap.
+### 9.204 — Koreksi kontrak backup manifest dan batas V1
+
+- Audit menemukan kontrak D9 §11 masih menyebut backup CLI sebagai tahap pertama dan menyebut CMS history/restore orchestrator sebagai future capability, bertentangan dengan keputusan Owner dan perubahan D5/D7/D8. D9 kini menetapkan CMS Owner manual backup/restore sebagai V1; scheduler/off-site replication otomatis/alerting eksternal/automatic retention tetap di luar scope.
+- Manifest v2 wajib mencatat application version dan latest applied Prisma migration/schema version, serta mempertahankan PostgreSQL ACL/grants. `BACKUP_DATABASE_URL` adalah credential restore-only per instalasi, tidak superuser, secret-manager only; jika provider tidak memberi privilege minimum staging/swap/drain, CMS restore unavailable.
+- Backup v1 lama tetap bisa diverifikasi sebagai arsip, tetapi tidak dapat dipakai restore karena tidak menyimpan ACL/grants. Backup baru v2 menjadi satu-satunya format restore-compatible, dengan installation/schema compatibility check.
+### 9.206 — Enforcement non-delegable permission System Backup
+
+- IdentityLifecycleService kini mengecualikan seluruh `system.backup.*` dari permission catalog dan assignment list Admin serta menolak grant/revoke per-user untuk kode tersebut. Ini menegakkan keputusan D8 bahwa capability backup/restore hanya berasal dari role OWNER, bukan sekadar disembunyikan pada UI.
+- Migration berikutnya menambahkan empat permission backup/read/create/download/restore ke role OWNER system saja; tidak ada row Admin dan tidak ada perubahan role manusia.
+### 9.207 — API download backup memakai POST
+
+- Download recovery bundle menggunakan POST dengan reason pada body, CSRF, dan fresh MFA step-up; tidak memakai GET query reason agar keterangan operasional tidak masuk access log/URL. File dikirim sebagai private no-store stream, bukan URL permanen.
+### 9.208 — Worker resume phase pada maintenance release
+
+- Maintenance marker kini memakai phase `RESUMING`: HTTP fence tetap aktif, tetapi helper startup worker mengizinkan workload coordinator membuka kembali worker setelah operasi dan audit selesai. Setelah seluruh worker berhasil resume, coordinator menghapus marker dan membuka traffic.
+- Bila audit, resume, atau pelepasan marker gagal, phase dikembalikan ke `QUARANTINED`; marker tetap di luar database dan menahan HTTP traffic/worker startup. Ini mencegah worker tetap paused setelah marker dihapus atau berjalan sebelum restore/backup dinyatakan siap.
+### 9.209 — Penanganan partial worker pause/resume
+
+- RuntimeWorkloadCoordinator tidak lagi mencoba resume worker di tengah maintenance bila salah satu pause gagal. SystemBackupService menandai worker lifecycle sebagai perlu dipulihkan sebelum memulai pause, lalu hanya membuka fase RESUMING setelah seluruh operasi/audit selesai. Partial resume memicu pause ulang seluruh worker dan quarantine; kegagalan melepas marker juga mengembalikan worker ke paused state.
+### 9.210 — Prisma tetap tersedia untuk inspeksi backup quarantine
+
+- Prisma startup kini hanya melewatkan koneksi saat marker mode RESTORE aktif (fase selain RESUMING). Pada mode BACKUP, database tidak dipulihkan dan tetap aman untuk autentikasi Owner serta pemeriksaan status job; worker tetap paused dan maintenance middleware tetap menolak traffic normal.
+- Ini memungkinkan Owner melihat backup job yang tertinggal setelah restart tanpa membuka traffic bisnis. Restore quarantine tetap tidak membuat koneksi Prisma sampai coordinator menyatakan target database siap.
+### 9.211 — Owner CMS backup workspace (backup API)
+
+- Frontend menambahkan menu `/dashboard/system-backup` yang hanya muncul bila session memiliki `system.backup.read`, halaman status/riwayat, permintaan backup dengan reason + fresh MFA step-up, polling status, dan POST download private binary stream dengan reason + fresh MFA. API client menambahkan helper binary POST yang tetap membawa CSRF token dan no-store.
+- Halaman ini belum menampilkan upload/restore sampai restore preflight, upload verification, controlled restore CLI, and recovery sign-off APIs selesai; tidak ada tombol restore palsu atau yang belum didukung backend.
+### 9.212 — Post-restore session and side-effect quarantine
+
+- Restore CLI kini mencabut seluruh active staff sessions, PublicBookingAccessGrant, dan PublicPrivateTripRequestAccessGrant pada database hasil restore sebelum API reconnect. Owner menggunakan recovery-only capability cookie yang akan ditambahkan pada API layer; sesi normal harus login ulang setelah release.
+- Seluruh OutboxMessage berstatus PENDING di snapshot hasil restore dipindahkan ke DEAD_LETTER dengan `RESTORE_RECONCILIATION_REQUIRED`, lease dibersihkan, dan jumlahnya dicatat pada restore journal/output. Worker tidak mengirim ulang side effects secara otomatis; Owner/Admin melakukan rekonsiliasi lalu replay secara eksplisit sesuai D5.
+- `BACKUP_RESTORE_TOPOLOGY_CONFIRMED=true` menjadi konfirmasi deployment tambahan di samping `BACKUP_RESTORE_ENABLED=true`; kedua flag harus false by default dan hanya aktif setelah single-instance/persistent local storage preflight.
+### 9.213 — CMS restore upload, preflight, recovery capability
+
+- Backend Restore service menambahkan upload recovery bundle privat, SHA-256, format/HMAC/AES verification, app/schema compatibility, restore preflight (BACKUP_DATABASE_URL privilege/topology/local-media checks), idempotency, dan durable restore job journal.
+- Confirm memerlukan Owner permission, CSRF, fresh MFA, reason, dan exact phrase `RESTORE <backupId>`. Backend mengeluarkan recovery-only HttpOnly/Secure/SameSite=Strict capability cookie; selama restore, hanya health, recovery-status, sign-off, dan recovery-rollback yang melewati maintenance fence.
+- Restore berjalan in-process setelah worker pause dan Prisma disconnect; restore CLI melakukan staging DB/media, safety backup, controlled swap/rollback, session + public grant revocation, serta pending Outbox quarantine. API reconnects only after SWAP_COMPLETE, lalu menunggu checklist Owner sign-off. Rollback dari recovery capability mengembalikan database/media sebelumnya.
+- Sign-off memerlukan delapan checklist attestations dan validasi bahwa actor masih merupakan active OWNER dengan MFA verified pada restored DB; audit event ditulis sebelum workers resumed dan maintenance marker dilepas. Old database/media dan safety backup dipertahankan.
+### 9.214 — D5/D7/D9/D10 sinkronisasi CMS restore
+
+- Kontrak D5 dilengkapi restore list, recovery-status, recovery-rollback, idempotency confirmation, dan same-origin recovery capability; D7 menetapkan multipart upload, preflight, progress, sign-off checklist, serta rollback. D9 kini menetapkan restore role minimum (non-superuser owner/migration role + CREATEDB + pg_signal_backend), explicit topology flags, staged DB/media swap, safety backup, journal recovery, session/grant revocation, Outbox quarantine, dan Owner sign-off. D10 memuat acceptance staging/rollback/crash-recovery/CMS security.
+- Implementasi belum dinyatakan siap production: CI exact-head, unit/integration tests untuk in-process CLI, PostgreSQL staging/swap, crash phases, and browser E2E masih harus diselesaikan sebelum mengaktifkan `BACKUP_RESTORE_ENABLED`/`BACKUP_RESTORE_TOPOLOGY_CONFIRMED` pada deployment.
+
+### 9.215 — Recovery maintenance backup melalui CMS
+
+- Backup yang terputus ketika maintenance aktif kini dapat dipulihkan dari CMS oleh Owner melalui `POST /admin/system-backups/{backupId}/recover`, dengan reason + fresh MFA. Backend memverifikasi bundle yang terbentuk (jika ada), menulis AuditEvent, baru mengubah marker ke RESUMING, menjalankan worker, dan melepas maintenance.
+- UI menampilkan tindakan `Pulihkan maintenance` untuk job QUARANTINED; tidak memerlukan terminal. Jika verifikasi/audit/worker resume gagal, marker tetap QUARANTINED.
+- `SystemBackupView` kini menampilkan Owner recovery untuk backup QUARANTINED, dan restore upload/verification/confirm/status/sign-off/rollback. UI menyimpan hanya restore job ID (bukan capability) agar halaman dapat dilanjutkan; recovery capability tetap pada HttpOnly cookie. CI pada exact head terbaru masih menunggu dan tidak ada restore staging/rollback test yang boleh diklaim lulus sebelum dijalankan.
+
+### 9.216 — Exclusive maintenance lock dan UX progres upload recovery bundle
+
+- Review restore concurrency menemukan bahwa penulisan marker memakai temporary file + rename dapat memungkinkan dua request restore/backup bersamaan menimpa marker satu sama lain. `RuntimeMaintenanceService.enter()` kini membuat marker persistent menggunakan exclusive file creation (`wx`), sehingga hanya satu job yang dapat memperoleh maintenance lock; marker existing tidak dapat ditimpa oleh instance yang belum memuat state.
+- Menambahkan Vitest untuk dua pemanggilan maintenance enter yang bersamaan dan untuk memastikan marker karantina yang sudah ada tidak tergantikan.
+- CMS restore upload kini menggunakan XHR helper yang tetap membawa cookie credentials, CSRF token, dan `Idempotency-Key`; UI menampilkan persentase upload dan memisahkan status transfer dari pemeriksaan keamanan setelah transfer selesai.
+- Exact-head CI sebelumnya pada `d3cbdd0a61bdefe3b8a5635bee21cd01f1ed30f4` SUCCESS, termasuk test restore PostgreSQL staging, rollback, finalization, lint, build, typecheck, dan seluruh test suite. Perubahan upload-progress pada commit setelahnya masih menunggu exact-head CI.
+- Audit lanjutan masih perlu menutup pemulihan job restore yang tertinggal pada state QUEUED/RUNNING setelah crash sebelum marker berhasil dibuat; jangan mengklaim recovery-crash lifecycle selesai sebelum jalur tersebut memiliki perilaku aman dan test.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.217 — Recovery untuk restore yang terhenti sebelum swap
+
+- Startup recovery kini memeriksa job restore `QUEUED`/`RUNNING` ketika tidak ada maintenance marker. Jika tidak ada journal untuk job tersebut, backend menandainya `FAILED` dengan safe code `SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP`, mencatat AuditEvent, dan mempertahankan file bundle agar Owner dapat meninjau serta mengonfirmasi ulang dengan fresh MFA, reason, exact phrase, dan Idempotency-Key baru.
+- Retry hanya tersedia untuk kegagalan yang terbukti terjadi sebelum journal/swap. State `QUARANTINED` atau journal non-terminal tanpa maintenance marker membuat startup fail-closed. Journal terminal dari restore sebelumnya tidak salah dianggap milik job restore baru.
+- Menambahkan unit tests untuk queued job tanpa marker/journal, terminal journal milik restore sebelumnya, dan orphan non-terminal journal. CI restore script juga membersihkan membership `pg_signal_backend` dan memakai run identity eksplisit agar fixture tidak meninggalkan role.
+- D5/D7/D10 diselaraskan untuk retry pre-swap yang terbatas; tidak ada retry/bypass pada kondisi swap/rollback yang tidak pasti.
+- Exact-head CI pada `c7fe19d011cfcb5bc91569d4497b7f8197330b02` SUCCESS. Perubahan recovery pre-swap dan test baru pada commit setelahnya masih menunggu exact-head CI.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.218 — Koreksi fail-closed orphan journal dan CI restore fixture
+
+- Review startup recovery diperketat: setiap non-terminal restore journal tanpa maintenance marker kini membuat startup fail-closed, termasuk ketika job record hilang atau sudah bukan QUEUED/RUNNING. Journal terminal dari restore yang sama menyelaraskan job status final; journal terminal dari restore sebelumnya tidak menghalangi job baru.
+- CI restore fixture sebelumnya gagal sebelum restore test karena deklarasi ROLE terhapus saat pembaruan RUN_ID. Script diperbaiki untuk mendeklarasikan ROLE kembali; cleanup juga mencabut membership `pg_signal_backend` sebelum DROP ROLE.
+- Unit test orphan journal kini mencakup kondisi tanpa job record, agar fail-closed tidak bergantung pada adanya restore job file.
+- CI run pada commit `de79a8ad2ca61fa93ae13801bc22488a330b3ab6` gagal pada langkah awal restore fixture (`ROLE: unbound variable`), bukan pada build atau runtime restore. Perbaikan pada commit ini masih menunggu exact-head CI.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.219 — Exact-head CI dan sinkronisasi runbook crash recovery
+
+- D9 §Backup & Pemulihan kini mendefinisikan konsistensi maintenance marker + restore journal pada startup: journal non-terminal tanpa marker fail-closed; job pre-swap tanpa marker/journal menjadi FAILED yang diaudit dan dapat dikonfirmasi ulang oleh Owner; journal terminal dari restore sebelumnya tidak menghalangi job baru.
+- CI #51191337328 pada exact commit `379ef72d5b499461dd6a19245456319aa1c8d294` SUCCESS: Prisma validation/migrations, seluruh PostgreSQL assertions, lint, API/web build, backup encrypted bundle verification, isolated PostgreSQL restore + rollback + finalization, typecheck, dan seluruh Rush tests termasuk interrupted restore startup recovery.
+- CI fixture cleanup telah diperbaiki: role restore test dideklarasikan eksplisit, `pg_signal_backend` membership dicabut sebelum role dihapus, dan test berhasil menyelesaikan cleanup.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Staging/VPS browser restore drill dan production deployment preflight tetap merupakan release gate yang belum dibuktikan oleh synthetic CI.
+
+### 9.220 — Owner CMS browser E2E dan penyelesaian restore session pointer
+
+- Browser E2E Playwright kini menguji dashboard Owner secara nyata melalui Next production server + browser Chromium dan mock API terisolasi: create backup, protected download, multipart upload, exact backup-ID restore confirmation, recovery progress, HttpOnly/Secure/SameSite=Strict capability cookie, delapan checklist sign-off, dan deployment-preflight unavailable yang tidak boleh menampilkan aksi confirm.
+- Browser E2E menemukan bug pada UI: confirm restore menyimpan job ID di `localStorage`, tetapi sign-off/rollback sebelumnya menghapus key dari `sessionStorage`. Akibatnya restore yang sudah RELEASED dapat tetap dipoll setelah reload, sementara recovery cookie sudah dicabut. Kedua terminal action kini menghapus key dari storage yang benar (`localStorage`). Test reload memastikan tidak ada polling recovery terhadap job yang sudah selesai.
+- CI membangun web dengan API mode, memasang Chromium melalui Playwright versi pinned tanpa menambah runtime/dependency aplikasi, lalu menjalankan browser E2E sebelum restore integration test. Tidak ada live production restore; API browser test disimulasikan, sementara PostgreSQL restore/rollback tetap dibuktikan oleh integration script terpisah.
+- D9/D10 tidak diubah: kontrak Owner CMS dan acceptance browser E2E sudah ada. Staging/VPS drill tetap wajib untuk membuktikan file recovery nyata, database/media deployment, key custody, provider reconciliation, dan sign-off pada instalasi NUN.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Perubahan ini menunggu exact-head CI.
+
+### 9.221 — Pin browser E2E CI runner to supported Ubuntu
+
+- First browser E2E CI attempt (#51193933297) built the API/web and passed earlier quality checks but stopped at Playwright browser dependency installation: the moving `ubuntu-latest` runner had advanced to Ubuntu 26.04, which Playwright 1.58.2 did not yet support for `install --with-deps`. This was an environment compatibility failure before the browser test executed, not an application/test assertion failure.
+- CI runner is now pinned to `ubuntu-24.04`, a supported and deterministic Playwright host. Chromium installation remains pinned to Playwright 1.58.2. Exact-head rerun is required.
+- PR #177 remains OPEN/DRAFT; `main` unchanged.
+
+### 9.222 — Optimasi instalasi Chromium pada CI Browser E2E
+
+- CI #4545 pada exact commit `ea360334cfe4e5709d54073bc275e33a67cd4de7` tertahan pada step instalasi Chromium Playwright 1.58.2 selama sekitar 27 menit; pengujian browser dan langkah CI setelahnya belum dimulai. Log job tidak tersedia untuk memastikan apakah hambatan berasal dari unduhan browser atau pemasangan dependensi OS.
+- Workflow CI diperbaiki dengan cache binary Chromium pada `~/.cache/ms-playwright`, tetap menggunakan Playwright 1.58.2 yang dipin, menghapus `--with-deps` agar instalasi browser tidak menjalankan pemasangan paket OS/apt berulang, dan memberi batas waktu 8 menit pada proses instalasi agar CI tidak menunggu tanpa batas.
+- Browser E2E Owner CMS tetap dipertahankan. Runner tetap `ubuntu-24.04`; jika runner ternyata kekurangan library sistem, kegagalan akan terlihat eksplisit saat browser diluncurkan dan dependensi yang benar-benar dibutuhkan dapat ditambahkan secara terarah, bukan menjalankan instalasi dependensi OS yang tidak terbatas.
+- Exact-head CI setelah perubahan ini wajib memverifikasi cache miss pertama, instalasi Chromium, Browser E2E, restore integration, typecheck, dan seluruh Rush tests. Cache hanya mempercepat run berikutnya dan tidak menggantikan pengujian.
+- Tidak ada perubahan D1–D10 atau kode runtime aplikasi. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.223 — Gunakan Google Chrome bawaan runner untuk Browser E2E
+
+- CI #4545 pada commit `ea360334cfe4e5709d54073bc275e33a67cd4de7` dan rerun optimasi cache pada commit `fd0980ef2b8c59b1956a4706ae7c08f772ec921a` sama-sama tertahan pada langkah instalasi browser Playwright; log unduhan tidak tersedia dari GitHub Actions (endpoint log mengembalikan `BlobNotFound`), sehingga penyebab jaringan/CDN spesifik tidak dapat dipastikan.
+- Pemeriksaan image manifest resmi GitHub-hosted runner `ubuntu-24.04` menunjukkan Google Chrome, ChromeDriver, dan Chromium telah disediakan oleh runner. Mengunduh browser Playwright lagi tidak diperlukan.
+- Browser E2E sekarang meluncurkan Google Chrome bawaan melalui Playwright `channel: 'chrome'`. Workflow menghapus instalasi Chromium dan cache browser Playwright, lalu melakukan preflight `command -v google-chrome` dan mencetak versi browser sebelum test. Playwright tetap dipin ke 1.58.2 dan skenario Owner CMS tetap berjalan di browser sungguhan.
+- Pendekatan ini menghilangkan download browser tambahan dan menghindari cache yang tidak pernah dapat terisi ketika langkah instalasi pertama macet. Jika versi Chrome bawaan ternyata tidak kompatibel atau binary tidak tersedia, preflight/launch akan gagal secara eksplisit sehingga dapat diperbaiki berdasarkan error nyata.
+- Exact-head CI wajib membuktikan preflight Chrome, Browser E2E, restore integration, typecheck, dan seluruh Rush tests. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.224 — Perbaikan working directory browser E2E Backup & Restore
+
+- CI #4547 (run ID `51201915908`) pada exact head `f2e4352346a56a6552b5eef09b6e383b9bd9b69f` gagal pada browser E2E setelah lint, PostgreSQL assertions, build API/web, dan verifikasi Google Chrome berhasil.
+- `rush build` menjalankan project `@zirocraft/travel-web` dari `apps/web`, sehingga output Next.js berada di `apps/web/.next`. Script E2E sebelumnya menjalankan `next start` dari root repository; Next.js lalu mencari `.next` di lokasi yang salah dan gagal dengan `Could not find a production build` serta `NEXT_SERVER_EXITED_BEFORE_READY`.
+- Script kini memakai path absolut CLI Next.js dan `cwd: apps/web`, sesuai direktori project/build. Cakupan browser test dan assertion tetap dipertahankan.
+- Log PostgreSQL `Reconciliation exceeds net canonical source amount` berasal dari skenario negatif yang diuji; step assertion terkait sukses dan bukan penyebab job gagal.
+- Exact-head CI setelah koreksi wajib diperiksa. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.224 — Browser E2E menunggu backup asynchronous siap diunduh
+
+- CI #4548 (run ID `51202477317`) pada exact commit `d5bdfec918e01eda5baa5bdd3b5b67c0672bb1e5` berhasil membangun API dan web, memigrasikan serta memeriksa PostgreSQL 18.7, dan memulai Next.js production server dari direktori `apps/web`. Chrome 158 juga terdeteksi.
+- Browser E2E gagal karena mock POST create mengembalikan job berstatus `QUEUED`, sementara test langsung mengklik tombol unduh yang memang disabled sampai worker menyelesaikan backup. Ini adalah ketidaksesuaian simulasi asynchronous pada test, bukan kegagalan browser atau aplikasi produksi.
+- Mock API kini memodelkan transisi job `QUEUED` → `SUCCEEDED` saat polling daftar backup. Browser test menunggu tombol unduh benar-benar enabled sebelum melanjutkan protected download; tidak ada assertion keamanan atau validasi alur yang dihapus.
+- Exact-head CI setelah koreksi ini wajib; restore integration, typecheck, dan seluruh test workspace belum berjalan pada run yang gagal karena job berhenti di browser E2E.
+
+
+### 9.225 — Browser E2E recovery-cookie SameSite assertion normalization
+
+- CI #4549 pada exact head `1e3d6eb97ca3914f85c80de3650e09e426919495` berhasil melewati seluruh build, migrasi/schema checks, lint, dan memulai Chrome browser E2E. Backup asynchronous/download dan alur restore sudah berjalan sampai Owner sign-off.
+- Kegagalan tunggal terjadi pada assertion atribut cookie recovery: browser mengirim cookie capability yang diperlukan untuk recovery-status, tetapi test membandingkan representasi enum `sameSite` dengan string berhuruf kapital secara case-sensitive. Ini merupakan mismatch representasi pada test, bukan indikasi cookie tidak digunakan.
+- Assertion kini menormalkan nilai SameSite ke lowercase, tetap mewajibkan HttpOnly, Secure, dan SameSite=Strict. Pesan kegagalan juga menyertakan atribut cookie aktual untuk diagnosis tanpa mengekspos nilai token.
+- Exact-head CI wajib mengonfirmasi browser E2E serta semua tahap restore integration, typecheck, dan seluruh test workspace.
+
+### 9.226 — Browser E2E menggunakan secure localhost origin untuk recovery capability cookie
+
+- CI #4550 (run ID `51276079170`) pada exact head `eefe4fbdee4186dc06a435f7c1b50b24c5ceb567` gagal di browser E2E karena cookie `__Host-nun-restore` tidak tersimpan di browser (hasil inspeksi Playwright `null`), bukan karena nilai SameSite yang berbeda kapitalisasi. Catatan diagnosis pada §9.225 dikoreksi: normalisasi SameSite saja tidak menjelaskan kegagalan tersebut.
+- Browser E2E sebelumnya mengakses API dan Next.js melalui origin HTTP berbasis alamat IP loopback `127.0.0.1`, sementara recovery capability wajib menggunakan cookie prefix `__Host-` dengan atribut Secure. Test kini menggunakan hostname `localhost` untuk kedua origin; server tetap hanya bind ke loopback. Ini mempertahankan cookie Secure, HttpOnly, Path=/, dan SameSite=Strict tanpa menurunkan kontrol keamanan.
+- Assertion cookie tetap ketat: browser harus menerima cookie `__Host-nun-restore` dengan HttpOnly, Secure, dan SameSite=Strict. Tidak ada pemeriksaan keamanan yang dihapus atau dilonggarkan.
+- Verifikasi wajib pada exact-head CI berikutnya; jika browser masih tidak menerima cookie, diagnosis harus dilanjutkan dari Set-Cookie, cookie jar, dan request recovery-status sebelum perubahan lanjutan.
+
+
+### 9.227 — Samakan API origin build-time dengan secure localhost pada Browser E2E
+
+- CI #4551 (run ID `51276860763`) pada exact head `3a26395d9ce21b9906ee045fa8f04678ffd2f020` gagal di Browser E2E saat menunggu Owner sign-off. Build Next.js dan Chrome berhasil; test tidak mencapai heading `Pemeriksaan sebelum membuka sistem`.
+- Diagnosis menemukan origin tidak konsisten: browser E2E dan mock API menggunakan `http://localhost`, tetapi `NEXT_PUBLIC_API_BASE_URL` yang ditanam saat build Next.js masih menunjuk `http://127.0.0.1:4180/api/v1`. Perbedaan hostname menjadikan request lintas-site; cookie recovery `SameSite=Strict` tidak tersedia pada polling recovery-status sehingga UI tidak mencapai status sign-off.
+- Build-time API base URL kini menggunakan `http://localhost:4180/api/v1`, sama dengan origin API yang diperiksa test dan hostname web. Cookie tetap `__Host-`, Secure, HttpOnly, Path=/, SameSite=Strict; tidak ada pelonggaran kontrol keamanan.
+- Exact-head CI berikutnya wajib membuktikan browser E2E, restore integration, typecheck, dan seluruh test workspace. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.228 — CI menyediakan PostgreSQL 18 client untuk backup/restore runtime
+
+- CI #4552 (run ID `51277592170`) pada exact head `b10a04408b249bb54c0bcd271041254521639afe` telah melewati browser E2E backup/restore, tetapi gagal pada tahap encrypted PostgreSQL/media backup runtime. Log hanya menampilkan `BACKUP_RUNTIME_FAILED` karena subprocess backup menyembunyikan stderr; dua keluaran `BACKUP_REQUIRES_CONFIRMED_MAINTENANCE_WINDOW` dan `BACKUP_MEDIA_SYMLINK_NOT_ALLOWED` adalah penolakan negatif yang memang diharapkan oleh test.
+- Backup runtime memanggil `pg_dump` dan restore runtime memerlukan tool PostgreSQL terkait. CI berjalan pada Ubuntu 24.04 dengan service PostgreSQL 18.7, sedangkan Ubuntu 24.04 membawa client PostgreSQL 16 secara default. Client major yang lebih lama tidak kompatibel untuk dump server major 18; workflow sebelumnya belum memasang client yang sesuai.
+- Workflow kini memasang `postgresql-client-18` dari repositori APT resmi PostgreSQL, menempatkan binary PostgreSQL 18 di depan PATH, dan mencetak versi `pg_dump`, `pg_restore`, serta `psql` sebagai bukti toolchain. Ini memperbaiki kesesuaian tool client dengan PostgreSQL 18.7 tanpa mengubah perilaku backup, enkripsi, atau validasi keamanan.
+- Exact-head CI wajib membuktikan backup runtime, isolated restore/rollback/finalization, typecheck, dan seluruh test workspace. Jika masih gagal, stderr subprocess perlu diungkap secara aman untuk diagnosis berikutnya. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.229 — Exact-head CI hijau dan audit awal cakupan pengujian lintas domain
+
+- CI #4553 (run ID `51278708632`) pada exact head `f88e74c3c0af17bc1116e1a25e0156c493568851` SUCCESS. Satu job `Build, lint, typecheck and test` selesai dengan seluruh step sukses: Prisma validation, migrasi dan PostgreSQL 18.7 schema/behavior assertions, lint, API/database + web build, Owner CMS Backup & Restore browser E2E, encrypted backup runtime, isolated PostgreSQL restore/rollback/finalization, typecheck, dan seluruh Rush tests.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; base `main` tetap `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`. Tidak ada perubahan pada `main`.
+- Audit awal test tree menemukan 137 path terkait test/spec/integration, termasuk unit/service, HTTP integration, PostgreSQL integration, schema/behavior assertions, dan dua script browser/runtime. Ini adalah jumlah path, bukan jumlah test case atau bukti bahwa seluruh acceptance telah terpenuhi.
+- Gap yang sudah terverifikasi: `apps/web` belum memiliki test/spec/Playwright file; satu-satunya browser E2E yang ditemukan adalah `.github/scripts/test-system-backup-browser.mjs`, yang khusus menguji Owner Backup & Restore. Karena itu CI hijau saat ini belum membuktikan seluruh alur frontend publik/Admin atau workflow bisnis lintas domain.
+- Audit D1–D10 terhadap test yang ada dilanjutkan sebelum perubahan test/runtime berikutnya. Prioritas pembuktian: frontend public + Admin browser workflows; catalog/destination/pricing/scheduling; checkout/Booking/capacity; DP/FULL dan Midtrans webhook; cancellation/refund; operations/crew; finance/expense/reconciliation/reporting; Identity/RBAC/CSRF; CMS/media publication; Outbox; dan deployment/runtime acceptance. Gunakan test PostgreSQL nyata untuk invariant transaksi, locking, uniqueness, rollback, serta idempotency; jangan mengganti bukti tersebut dengan mock.
+- Belum ada klaim seluruh acceptance D10 selesai atau siap production. Staging/VPS restore drill, provider sandbox evidence, production topology/storage/key custody, dan UAT tetap dibedakan dari synthetic CI.
+
+### 9.230 — Audit lanjutan frontend, Booking/Payment dan bukti penerimaan V1
+
+- Audit dilakukan terhadap source exact head `67314f9ee9cbc50f8c23f426dad5a13153956bf5`, D10 TestingAndRelease.md pada main (khususnya §18.2–§18.5 dan §19), frontend/API contracts, serta test tree. Tidak ada perubahan canonical D1–D10 dan tidak ada perubahan runtime pada tahap audit ini.
+- **Frontend test gate belum ada:** `apps/web/package.json` tidak memiliki script `test` maupun dependency test runner; tidak ditemukan file test/spec/Playwright di `apps/web`. Browser E2E yang ada hanya `.github/scripts/test-system-backup-browser.mjs` untuk Owner Backup & Restore. Karena itu `rush test` tidak membuktikan frontend component/consumer behavior, dan CI saat ini tidak menjalankan browser E2E public checkout atau Admin workflow selain restore.
+- **Public Booking UI belum menjadi checkout V1:** `apps/web/src/app/(public)/booking/page.tsx` hanya menampilkan CTA kontak; route booking reference dan `/check-order` memakai `OrderLookupDemo`, yang juga hanya mengarahkan ke kontak. Tidak ada frontend Booking/checkout/participant/payment modules pada `apps/web/src/modules`. Ini implementation gap, bukan sekadar test gap; jangan menulis test yang mengesankan checkout telah tersedia.
+- **Backend Booking hanya menyediakan checkout context dan pricing foundation:** `BookingModule` hanya mendaftarkan `CheckoutContextController`, `CheckoutContextService`, calculator dan price snapshot. Belum ditemukan Booking create/confirmation controller/service, participant intake persistence, atau end-to-end Booking command workflow pada module tersebut. Existing tests membuktikan checkout context, price snapshot, dan command ports tertentu, bukan full public checkout acceptance D10 §18.2/§19.1.
+- **Payment belum merupakan Midtrans workflow:** `PaymentModule` hanya mendaftarkan `PaymentObligationService`; service ini membuat obligation dan memvalidasi FULL/DP 50%, tetapi module tree tidak memiliki Midtrans gateway/webhook controller/worker, PaymentAttempt application workflow, atau provider reconciliation service. Test yang ada mencakup obligation unit test, PaymentAttempt PostgreSQL persistence/constraint, dan SQL behavior; tidak membuktikan signed webhook, replay/duplicate/late event, provider status reconciliation, Snap transaction creation, atau browser payment journey. Ini implementation gap dan release gate D10 §18.2/§15.6.
+- **Cancellation/refund/reschedule belum terbukti end-to-end:** repository memiliki PaymentException dan RefundPayoutException exception-handling modules, tetapi audit source/test inventory belum menemukan customer Booking cancellation/reschedule lifecycle, policy calculation + participant paid-share refund workflow, or normal refund payout orchestration. Existing exception tests tidak boleh dianggap sebagai bukti full refund/cancellation acceptance. Perlu audit domain-specific source/contracts berikutnya untuk memastikan boundary dan exact missing scope.
+- **Koreksi hasil trace consumer frontend:** halaman Admin Catalog/Pricing/Trip/Destination/Scheduling, CMS Page/FAQ/SiteConfiguration/Navigation/Gallery/Media, Team, Identity, Finance Expense, dan Backup memang memanggil endpoint backend secara langsung dari view components. Stub `getAllForManagement`/`save` pada repository adapter tertentu bukan jalur aktif yang dipakai view tersebut dan tidak boleh dihitung sebagai gap integrasi tanpa trace consumer. API mode Dashboard memang belum menyediakan Booking/customer operasional dan menyembunyikan link Booking; data demo hanya digunakan pada mode preview non-API. Gap frontend yang terverifikasi tetap: belum ada test runner/test file pada `apps/web`, belum ada browser E2E public/Admin selain Backup & Restore, dan belum ada UI Booking/checkout/payment atau Operations/Finance reporting yang didukung runtime terkait.
+- **Public homepage error fallback perlu ditinjau sebagai bug potensial:** `apps/web/src/app/(public)/page.tsx` menangkap seluruh error dari published CMS page dan tetap merender bundled homepage copy/assets. D10/frontend contract menyatakan published CMS content adalah source of truth. Audit perlu menentukan fallback aman untuk CMS unavailable tanpa menampilkan stale/unapproved editorial content; jangan menutupi network/server error sebagai CMS success.
+- Test tree saat ini berisi 137 path yang match pola test/spec/integration, tetapi angka tersebut mencakup SQL behavior scripts dan fixture directory, bukan 137 test suites/cases. Bukti existing cukup bermakna pada Identity/CSRF, CMS/Media, Catalog revision/public projection, Scheduling/capacity, finance adjustments/expenses/reconciliation, Crew, Outbox, dan Backup/Restore; coverage tetap harus dinilai per acceptance dan execution evidence, bukan jumlah file.
+- Prioritas audit tersisa sebelum consolidated remediation: (1) API route/controller/service inventory terhadap seluruh D10 acceptance Booking/Participant/Payment/Midtrans/Refund/Reschedule/Forfeiture; (2) Finance reports/export, Outbox delivery/notification dan operational completion; (3) CMS Navigation/FAQ/Gallery/Admin end-to-end dan public SEO/sitemap; (4) cookie mutation CSRF inventory vs route-level tests; (5) frontend public/Admin consumer mapping dan fallback behavior. Setelah audit selesai, lakukan implementasi backend+frontend secara paralel sesuai dependency dan pertahankan UI/UX yang telah disetujui.
+- Tidak ada klaim V1 siap production. Provider sandbox, frontend browser acceptance, populated-database/storage preflight, staging/VPS restore drill, key custody, observability dan UAT tetap environment/release evidence terpisah.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.231 — Audit lanjutan Finance, Outbox/Notification, dan route-level CSRF
+
+- Audit source tree exact head `302a4840e7ba5032231cb6df6121f027a5e509be` dibanding APIContracts.md Finance/Outbox sections dan D10 §7.9/§15.6/§18.2/§18.3/§19.3.
+- **Finance reporting belum ada runtime:** source modules hanya `expense-create`, `expense-read`, `expense-void`, `finance-adjustment`, dan `finance-reconciliation`. Tidak ditemukan controller/service untuk `GET /admin/finance/overview`, `GET /admin/finance/reports/{reportKey}`, FinanceReportExportJob create/status/download, export worker/storage/download authorization. APIContracts §6.1–§6.3 mendefinisikan kontrak tersebut. Finance summary/report/export acceptance belum terpenuhi; jangan menyimpulkan adjustment/reconciliation/expense sama dengan reporting.
+- **Expense category dan attachment masih parsial:** runtime `ExpenseReadController` hanya membaca categories; tidak ditemukan create/update category route. Tiga route attachment pada APIContracts §6.1 secara eksplisit ditandai target/tidak ditemukan di subset runtime `main`; pada branch audit ini juga tidak ditemukan controller untuk upload intent, claim, atau binary read. Perlu cek canonical domain scope dan implementation state sebelum menambahkan.
+- **Outbox/Notification runtime belum lengkap:** `OutboxService` hanya menyediakan enqueue; module tree tidak memuat Outbox Admin controller, dispatcher/lease worker, notification template/delivery modules, atau provider adapters. APIContracts §7 menetapkan monitoring/detail/replay dan notification templates; D10 §792+ mensyaratkan lease/reclaim, bounded retry, dead-letter/alert, delivery idempotency, provider outage, dan Admin replay. Worker khusus media yang memproses event tertentu tidak membuktikan generic Outbox/Notification delivery. Ini implementation + acceptance gap.
+- **Route-level CSRF evidence belum mencakup semua mutasi:** `admin-mutation-csrf.http.integration.spec.ts` saat ini menguji ExpenseVoid, FinanceAdjustment, PaymentException, CrewProfile, dan CrewRoster. Controller ExpenseCreate, FinanceReconciliation create/reverse, serta mutasi CMS dan domain lain perlu dipetakan eksplisit terhadap CsrfGuard dan positive/negative HTTP test. Beberapa controller sudah memasang CsrfGuard, tetapi service unit tests atau keberadaan guard saja bukan route-level proof D10 §18.3.
+- **Finance service tests saat ini dominan unit/service-level:** Expense create/read/void, FinanceAdjustment, dan FinanceReconciliation memiliki service specs; terdapat PostgreSQL behavior untuk Expense void, Finance adjustment, typed reconciliation dan concurrency. Tidak ditemukan Finance overview/report/export browser/API acceptance maupun full end-to-end Admin flow.
+- CI run #4555 (run ID `51280198831`) untuk exact head `302a4840e7ba5032231cb6df6121f027a5e509be` terdeteksi PENDING/IN_PROGRESS ketika audit dilakukan; belum ada klaim sukses/gagal. Hasil exact-head akan diverifikasi terpisah.
+- Tidak ada perubahan canonical D1–D10 atau runtime code selama audit. Temuan ini ditambahkan hanya ke tracker. PR #177 tetap OPEN/DRAFT dan `main` tidak diubah.
+
+### 9.232 — Audit lanjutan Operations, manifest, TripExecution dan Departure History
+
+- Audit source tree exact head `0ca81b684c11107344c269494f9ed2ad8fb18c62` terhadap APIContracts.md §Operations dan D10 §10 serta §18.2.
+- **Operations runtime baru mencakup CrewProfile dan DepartureCrewRoster:** source modules yang ditemukan adalah `crew-profiles` dan `crew-roster`. Tidak ditemukan controller/service runtime untuk manifest peserta, TripExecution start/complete/abort, ON_TRIP/POST_TRIP checklist templates/records, OperationalNotes, operator Departure cancellation/resolution, atau Departure History read/finalize. `completion/departure_and_finance.postgres.integration.spec.ts` adalah integration test lintas modul Crew/Expense/Adjustment, bukan implementasi TripExecution/Departure History. Ini implementation gap terhadap APIContracts §2–§5 dan release gate D10 §18.2/§10.
+- **Test coverage Operations yang ada:** CrewProfile controller/service/private-contact dan CrewRoster service unit specs, PostgreSQL concurrency test untuk CrewProfile deactivate vs roster create, SQL permission behavior untuk crew roles/roster, dan scheduling departure permission SQL. Belum ada HTTP route/E2E proof untuk manifest, execution, checklist, notes, operator cancellation, history finalization, privacy projection, or concurrent finalization karena runtime endpoints tersebut belum ditemukan.
+- **Batas scope tetap dihormati:** tidak menambahkan attendance/check-in, actual crew assignment, PRE_TRIP checklist workflow, atau Private Trip Offer/Request legacy. Missing Operations scope yang dicatat hanya kemampuan yang memang disepakati V1 (manifest, TripExecution ON_TRIP/POST_TRIP checklist, operator cancellation/resolution, Departure History, dan roster sederhana).
+- **Scheduling source yang tersedia tidak menutup seluruh Operations gap:** Departure public/management dan capacity allocation tests membuktikan katalog jadwal/ketersediaan/kapasitas; itu bukan bukti manifest, execution, history, atau operator cancellation lifecycle.
+- Prioritas konsolidasi Operations: implementasi backend aggregate/command ports/transaction ownership sesuai D1–D10, Admin UI/API consumer tanpa perubahan desain visual yang disetujui, kemudian PostgreSQL concurrency + HTTP authorization/CSRF + browser E2E untuk lifecycle yang relevan. Jangan membangun endpoint dari tabel semata; gunakan route/DTO/permission kontrak kanonis.
+- Tidak ada perubahan canonical D1–D10 atau runtime code selama audit ini. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.233 — Koreksi trace frontend, audit Scheduling dan bukti CI exact-head
+
+- Koreksi §9.230 berdasarkan pemeriksaan consumer aktif: Admin Catalog/Pricing/Trip/Destination/Scheduling, CMS Page/FAQ/SiteConfiguration/Navigation/Gallery/Media, Team, Identity, Finance Expense, dan Backup view memakai `apiRequest` ke endpoint backend secara langsung. Stub methods pada repository adapter tertentu tidak menjadi bukti bahwa layar Admin tersebut belum terintegrasi. UI/UX yang sudah ada dipertahankan; gap yang valid adalah test coverage browser dan workflow domain yang memang belum ada pada runtime.
+- CMS Navigation/FAQ/Gallery juga memiliki backend `CmsSourceController` dan `CmsSourceService`; route `/admin/cms/navigation-menus`, `/admin/cms/faqs`, dan `/admin/cms/galleries` tersedia. CMS Page/Team/Media HTTP integration tests sudah ada, tetapi belum ditemukan browser E2E untuk pengelolaan konten/navigation/FAQ/gallery end-to-end.
+- Scheduling runtime saat ini mencakup Departure create/update/read/list, Meeting Point assignment, public availability, dan CapacityAllocation reserve/release. Tidak ditemukan operator Departure cancellation event/resolution, Booking customer cancellation request/review, atau Booking reschedule command. Kontrak API/D10 menetapkan lifecycle tersebut; ini implementation gap, bukan sekadar missing test. Jangan menambah private trip request/offer legacy, attendance, atau crew assignment yang dikecualikan V1.
+- Route-level CSRF/security tests yang terdeteksi: checkout-context HTTP, CMS Page/Team HTTP, CMS Media HTTP, dan Admin mutation CSRF untuk ExpenseVoid, FinanceAdjustment, PaymentException, CrewProfile, serta CrewRoster. Catalog/Itinerary/Pricing/TravelProduct, CMS source (Navigation/FAQ/Gallery), SiteConfiguration, Scheduling mutation, ExpenseCreate, FinanceReconciliation, dan mutasi lain tetap perlu route-by-route positive/negative CSRF + permission test. Source controller beberapa domain sudah memasang CsrfGuard; keberadaan guard bukan pengganti route-level test.
+- Inventory exact tree: 36 API controllers, 5 HTTP integration test files, 15 PostgreSQL integration test files, 42 service-spec files, dan tidak ada test/config runner di `apps/web`. Hitungan file adalah indikator distribusi bukti, bukan ukuran jumlah test cases atau acceptance yang terpenuhi.
+- CI #4557 (run ID `51280447848`) pada exact head `ae649e439459aed7873c6c4d93dae70e2514f6c7` SUCCESS. Semua 59 step selesai sukses, termasuk PostgreSQL schema/behavior assertions, lint, API/database + web build, Owner Backup & Restore browser E2E, Finance reconciliation importer, encrypted backup runtime, isolated PostgreSQL restore/rollback/finalization, typecheck, dan seluruh Rush tests.
+- Production deployment evidence belum tersedia pada repository/CI: workflow yang ada hanya CI, `docker-compose.yml` hanya menjalankan PostgreSQL lokal, dan belum ada bukti staging/VPS populated-database + persistent-media preflight, provider sandbox/onboarding, production proxy/secret/key custody, monitoring/alert, restore drill, atau production smoke test. Ini environment/release gates terpisah dari CI.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; base `main` tetap `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`. `main` tidak diubah.
+
+### 9.234 — Audit frontend runtime mode dan konsistensi CMS published fallback
+
+- `.env.example` frontend menetapkan `NEXT_PUBLIC_DATA_MODE=api`, tetapi `getDataRepositories()` memilih Mock repositories untuk setiap nilai selain literal `api`. Build/deployment production wajib menetapkan `NEXT_PUBLIC_DATA_MODE=api` saat build; jika tidak, public catalog/team dapat menggunakan fixtures. Belum ada deployment pipeline/preflight yang membuktikan guard ini di production. Pertimbangkan fail-closed runtime/build assertion pada remediation, tanpa menghapus mock mode yang memang diperlukan untuk local preview.
+- Public homepage (`apps/web/src/app/(public)/page.tsx`) menangkap semua error dari `getPublishedContentPage('home')` lalu tetap merender bundled homepage content/assets. Ini dapat menyamarkan API/network failure sebagai konten sukses dan menampilkan editorial fallback yang bukan published CMS revision. Perlu perbaikan state unavailable/error yang tetap mempertahankan layout visual, tanpa mengganti CMS published source of truth atau menyajikan draft/stale copy.
+- Dashboard API mode mengambil public Catalog/Destination/Team data tetapi menampilkan detail label `API katalog belum tersedia`; teks status perlu diselaraskan dengan capability aktif agar tidak menyatakan API tidak tersedia saat data berhasil dimuat. Booking/customer data belum ada dan harus tetap dinyatakan unavailable, bukan diisi fixture.
+- Temuan ini belum diubah pada tahap audit. Perbaikan hanya dilakukan setelah konsolidasi audit D1–D10 selesai dan dengan frontend UI/UX yang telah disetujui tetap dipertahankan.
+
+
+### 9.235 — Booking vertical-slice preflight: PII encryption contract blocker
+
+- Rechecked the exact PR #177 head `63c3e6c3fc47aa64347d80242066b999dbe9ae0a`, the Booking API contract §2.0–§2.3, DatabaseSchema Booking/Participant tables, DomainModel Booking ownership, SecuritySpecification §9, §13.1, and §14.2–§14.5 before beginning runtime implementation.
+- Confirmed reusable foundations: checkout-context bootstrap and immutable participant slots; server-side price calculator; append-only BookingPriceSnapshot header/lines; PaymentObligation FULL/DP validation; CapacityAllocation reserve/release; AuditService and OutboxService transaction ports. These are primitives only and do not establish a completed Booking command.
+- Confirmed the public Booking command is still absent: BookingModule currently registers only CheckoutContextController/Service, BookingPriceCalculator, and BookingPriceSnapshotService. There is no Booking create controller/service, Booker/Participant intake persistence, PublicBookingAccessGrant issuance/reader, or atomic checkout command that composes the approved transaction boundary. Existing PostgreSQL command-port tests cover PaymentObligation/Outbox primitives, not Booking acceptance.
+- **Security contract blocker before participant persistence:** SecuritySpecification §14.2 requires NIK encrypted at rest and §14.5 requires NIK to remain encrypted and masked. However, the documented key lifecycle (§9 and §13.1) and root `.env.example` expose MFA encryption keys, Identity delivery-envelope keys, CSRF/rate-limit HMAC keys, and public-access HMAC keys, but no dedicated participant-PII/data-encryption key or versioned PII envelope contract. The current `MfaEncryptionService` is explicitly scoped to MFA and must not be reused for NIK, registered address, or participant health notes. Identity delivery encryption is also not a participant-data key. No plaintext fallback is acceptable.
+- Do not invent or silently add a PII key name, key custody/rotation/recovery contract, ciphertext envelope, or new canonical security decision. Before writing sensitive participant fields, obtain the Owner-approved dedicated PII encryption contract (separate key purpose from MFA and Identity delivery; versioned encryption/read/rotation and deployment provisioning must be explicit), then implement its service and tests. This is a prerequisite, not a reason to weaken the approved Booking payload or persist plaintext.
+- Booking implementation order after that prerequisite: (1) dedicated PII encryption/key contract and masking/access boundary; (2) DTO + field validation and published catalog/Departure/package-tier/MeetingPoint/AddOn eligibility reads; (3) one PostgreSQL transaction composing Booker, Booking, participants, snapshots, PaymentObligation, capacity, hash-only PublicBookingAccessGrant, status history, audit, Outbox, idempotent safe response snapshot, and checkout-context completion; (4) public summary + Admin read permissions/PII masking; (5) frontend checkout and browser E2E against real API. Keep Midtrans separate until Booking is accepted; no mock payment-success state.
+- CI #4558 (run ID `51281161868`) is confirmed SUCCESS on this exact head. PR #177 remains OPEN/DRAFT; base `main` SHA remains `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; `main` was not modified.
+
+### 9.236 — Dedicated participant PII encryption contract and service
+
+- Owner approved a dedicated participant PII encryption key contract, separate from MFA and Identity Delivery keys, before any sensitive participant persistence.
+- Added Booking-owned `ParticipantPiiEncryptionService`: AES-256-GCM, random 12-byte IV, 16-byte tag, V1/V2 envelopes, active-version writes, dual-version reads, and purpose-bound AAD for NIK, registered address, and health notes.
+- Added dedicated `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2` and active-version settings to root `.env.example`; no real key values are committed. Missing/invalid keys fail closed; no plaintext fallback or reuse of other key families.
+- Registered/exported the service from BookingModule. Added unit tests for encryption, purpose binding, V1→V2 compatibility, tampering, malformed envelopes, empty input, and key length.
+- Updated SecuritySpecification §9.1 with the approved key separation, envelope, field binding, access/masking, custody, rotation, backup/restore, and recovery contract. No other canonical document was changed.
+- Encryption foundation only: participant persistence, masking endpoints, access audit, Booking transaction, frontend checkout, and browser E2E remain pending.
+- Exact-head CI and test execution are pending; no validation pass is claimed.
+- PR #177 remains OPEN/DRAFT; `main` remains unchanged.
+
+### 9.237 — Booking intake DTO and cross-field validation
+
+- Added CreateBookingDto matching APIContracts §2.1–§2.3: Booker, one object per participant, 16-digit NIK text (no KTP image), controlled WNI gender codes, registered address, emergency contact, checkout participant slot, optional hiking code/health notes, optional Add-ons, and FULL/DEPOSIT_AND_BALANCE choice.
+- Nested DTO validation bounds names/contact/address/notes and validates UUID/date/phone/NIK formats. Client cannot submit tier IDs, prices, deposit amount, capacity units, or payment percentages.
+- Added cross-field validation for exact participantCount, true single Booker attestation, unique checkout slot IDs, and unique Add-on IDs.
+- Added unit tests for the documented valid payload and invalid NIK/gender/phone, count mismatch, duplicate slots/Add-ons, and false attestation.
+- No controller or persistence is exposed in this step. The DTO is the transport contract foundation; next step is wiring the real public Booking command with published catalog eligibility and a single PostgreSQL transaction.
+- CI #4560 completed SUCCESS on encryption commit 48b49b375e1b1b23461655f7e302caecea6aeae7. This validates that exact commit only; DTO changes in this commit require their own exact-head CI.
+- PR #177 remains OPEN/DRAFT; main remains unchanged.
+
+
+### 9.238 — Public Booking create command dan transaksi checkout atomik (implementasi awal)
+
+- Menambahkan `POST /public/bookings` dengan validasi cookie checkout context, synchronizer CSRF token yang terikat pada cookie context, rate limiting, `Idempotency-Key`, dan response `no-store`.
+- Menambahkan Booking application service yang mengikuti urutan lock kanonis: idempotency → Departure/product → PricePackage/tier → checkout context/participant slots. Eligibility produk, paket/tier, Meeting Point, itinerary, dan Add-on dibaca dari published TravelProductRevision snapshot serta mapping Departure yang berlaku; client tidak dapat menentukan harga atau tier.
+- Sumber harga paket, Meeting Point, dan Add-on menggunakan snapshot published. Harga dihitung server-side dengan integer minor units; DP hanya 50% tepat dan ditolak bila batas pelunasan H-3 telah lewat. FULL tetap 100%.
+- Dalam satu transaksi dibuat Booker, Booking `PENDING_PAYMENT`, satu BookingParticipant per slot dengan NIK/alamat/health notes terenkripsi, BookingPriceSnapshot beserta sumber konten/itinerary, BookingRefundPolicySnapshot dari policy aktif, PaymentObligation, CapacityAllocation, PublicBookingAccessGrant hash-only, BookingStatusHistory, AuditEvent, OutboxMessage, hasil idempotensi tersanitasi, dan penyelesaian checkout context.
+- Cookie akses Booker diterbitkan hanya setelah transaksi commit; token acak 256-bit tidak dikembalikan dalam JSON dan database menyimpan HMAC hash. Idempotent replay memvalidasi checkout context COMPLETED yang sama dan merotasi grant tanpa membuat Booking kedua. Grace period mengikuti `PUBLIC_BOOKING_ACCESS_GRACE_DAYS` (default 30, batas 1–365) dan key `PUBLIC_ACCESS_TOKEN_HMAC_KEY`.
+- Snapshot harga kini dapat menyimpan sumber revision produk/paket/Meeting Point/itinerary yang digunakan saat checkout. PII tidak dimasukkan ke audit metadata, Outbox payload, atau response.
+- **Status validasi:** implementasi awal baru ditambahkan ke branch; compile, unit, PostgreSQL rollback/concurrency/idempotency, HTTP CSRF, dan exact-head CI masih harus diverifikasi. Belum ada klaim public Booking workflow lengkap atau frontend checkout siap.
+- Masih tersisa: public Booking summary + Admin read/PII permissions, frontend checkout terhubung ke API, browser E2E, dan pengujian PostgreSQL penuh. Midtrans tetap tahap terpisah; tidak ada simulasi pembayaran sukses.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.239 — Booking intake: Hiking booking code wajib/opsional belum konsisten
+
+- Saat menelusuri guard database aktual sebelum menguji Booking persistence, ditemukan bahwa migration `booking_participants_v1_required_fields_ck` mewajibkan `hiking_booking_code` tidak NULL dan tidak kosong untuk setiap peserta V1.
+- RuntimeOperations §5.2 juga menyebut kode booking pendakian/izin resmi sebagai kolom wajib. Namun APIContracts §2.1 contoh payload mengirim `hikingBookingCode: ""`, sedangkan DTO saat ini menandainya optional. Implementasi awal tidak boleh meneruskan nilai kosong ke constraint database.
+- Menambahkan fail-fast domain validation agar request tanpa kode ditolak dengan error stabil sebelum transaksi/persistence. Belum mengubah DTO atau dokumen kanonis karena perlu keputusan Owner untuk menyelesaikan konflik kontrak: apakah kode wajib saat checkout (dan contoh API diperbaiki), atau boleh kosong/opsional (yang memerlukan perubahan schema guard serta penyesuaian runtime).
+- Pertanyaan keputusan Owner dicatat untuk penyelesaian sebelum public checkout dianggap dapat digunakan. Tidak ada placeholder/generate otomatis yang dibuat.
+- CI exact-head untuk commit implementasi sebelumnya sedang berjalan; hasilnya tidak dianggap sebagai validasi commit koreksi ini. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.240 — Owner decision: hikingBookingCode opsional saat checkout, izin dikelola NUN
+
+- Owner menyetujui Opsi 2: `hikingBookingCode` boleh tidak dikirim, `null`, atau kosong saat checkout. NUN ADVENTURE bertanggung jawab mengurus registrasi/perizinan sesuai ketentuan destinasi; pelanggan tidak diwajibkan memiliki kode resmi sebelum memesan.
+- Admin melengkapi/memperbarui kode resmi setelah tersedia dengan audit trail. Booking tidak boleh diberangkatkan sebelum seluruh izin dan persyaratan resmi yang berlaku dipastikan terpenuhi. Kode kosong bukan bukti izin telah dipenuhi.
+- Menyelaraskan DTO/service agar field benar-benar opsional dan nilai kosong disimpan `NULL`, bukan string kosong; menambahkan tes DTO untuk field yang tidak dikirim.
+- Menambahkan migration baru yang melonggarkan hanya syarat `hiking_booking_code` pada constraint row dan deferred completeness trigger; seluruh persyaratan peserta lain tetap wajib. Prisma model telah nullable sehingga tidak memerlukan perubahan schema model.
+- Menyelaraskan APIContracts §Booking, RuntimeOperations §5.2, dan FrontendSpecification untuk pembagian tanggung jawab tersebut.
+- **Masih harus diselesaikan sebelum workflow dianggap lengkap:** endpoint + permission + audit trail untuk Admin mengisi/memperbarui kode, tampilan Admin untuk status izin peserta, serta pre-departure gate yang memastikan izin lengkap sesuai kebutuhan destinasi. Tidak ada klaim bahwa workflow Admin atau gate keberangkatan telah tersedia pada commit ini.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.241 — Owner decisions: Booking operational visibility and abandoned checkout retention
+
+- Owner menyetujui bahwa pelanggan yang hanya melihat harga atau mengisi checkout tanpa pembayaran berhasil tidak boleh muncul pada daftar Booking operasional Admin dan tidak dihitung sebagai peserta Departure.
+- Booking internal `PENDING_PAYMENT` tetap dapat dibuat untuk mempertahankan checkout transaction, BookingPriceSnapshot, PaymentObligation, capacity allocation, dan pencatatan pembayaran. Record ini hanya dapat dibaca Booker melalui `PublicBookingAccessGrant` sesuai kontrak; tidak masuk workspace operasional Admin.
+- Setelah backend memverifikasi pembayaran awal DP tepat 50% atau FULL 100% dari fakta Midtrans yang sah, Payment mengakui PaymentTransaction dan meminta transisi Booking menjadi `CONFIRMED` secara atomik. Pada titik tersebut Booking dan seluruh peserta masuk workspace operasional Admin. DP yang masih memiliki saldo ditampilkan sebagai `DP Terbayar · Sisa Belum Lunas`; FULL yang lunas ditampilkan sebagai `Lunas`. Booking yang pernah dikonfirmasi tetap tersedia pada riwayat setelah transisi berikutnya.
+- Owner menetapkan cleanup data personal abandoned checkout setelah 7 hari dari checkout/PaymentAttempt terakhir yang dinyatakan kedaluwarsa/terminal secara otoritatif. Cleanup hanya berlaku bila tidak pernah ada pembayaran awal sukses; status UNKNOWN, callback sukses tertunda, PaymentException/reconciliation unresolved, atau provider status yang tidak dapat diverifikasi harus menunda cleanup.
+- Cleanup menghapus/irreversibly anonymize PII Booker dan detail personal peserta, tetapi mempertahankan tombstone non-PII Booking/PaymentObligation/PaymentAttempt, referensi provider/amount/stage/timestamp minimum, serta audit dan bukti finansial yang wajib disimpan. Ini bukan cache/trash dan bukan generic Booking/Participant RetentionAssignment engine.
+- Audit implementasi pada branch: `POST /public/bookings` saat ini membuat Booker, Booking `PENDING_PAYMENT`, peserta terenkripsi, BookingPriceSnapshot, PaymentObligation, CapacityAllocation, grant, history, audit, Outbox, dan idempotency secara atomik sebelum ada integrasi PaymentAttempt/Midtrans. `PaymentModule` saat ini hanya menyediakan PaymentObligationService; PaymentAttempt schema/runtime, Midtrans Snap/webhook/Get Status, PaymentTransaction recognition, Admin Booking read API/workspace, serta abandoned checkout cleanup job belum tersedia pada implementasi yang diperiksa.
+- Schema Booking telah memiliki `confirmed_at`, yang dapat menjadi penanda query operasional setelah transisi pembayaran terverifikasi. Namun kolom PII Booker/Participant dan completeness constraints masih memerlukan desain migration additive yang aman untuk erasure/anonymization; jangan menghapus Booking/participant rows atau mengubah kolom wajib sebelum FK/trigger/ledger dependencies dipetakan.
+- Menyelaraskan D1, D2, D3, D4, D5, D6, D7, D8, D9, dan D10 pada branch ini. Perubahan dokumentasi belum divalidasi CI exact-head; tidak ada klaim bahwa Payment/Midtrans, Admin Booking workspace, atau cleanup sudah diimplementasikan.
+- Tahap berikutnya: audit seluruh FK/trigger/check constraint dan current Booking/Payment frontend/backend consumers; desain additive erasure migration + payment recognition contract; implementasi PaymentAttempt/Midtrans dan Admin read workspace bersama frontend; lalu bounded daily in-process cleanup job dan PostgreSQL/HTTP/browser tests.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.242 — Koreksi audit PaymentAttempt dan status CMS Booking
+
+- Koreksi terhadap ringkasan §9.241: migration `20261221120000_payment_attempt_persistence` dan model Prisma `PaymentAttempt` **sudah tersedia** pada branch. Tabel menyimpan provider/order reference, stage, attempt number, amount/currency, status/provider status, provider expiry/transaction time, dan allowlisted provider display data; relasi nullable `payment_transactions.payment_attempt_id` juga sudah dipasang.
+- Yang belum tersedia bukan persistence PaymentAttempt, melainkan application service/controller untuk membuat dan mengelola attempt, Midtrans Snap adapter, webhook signature/authenticity verification, Get Status reconciliation, dan pengakuan PaymentTransaction yang memicu Booking confirmation. `PaymentModule` yang diperiksa masih hanya mendaftarkan `PaymentObligationService`.
+- Frontend route `apps/web/src/app/(dashboard)/dashboard/[section]/page.tsx` masih mendefinisikan `bookings` sebagai `Booking demo` dengan sample rows. Dalam API mode tidak ada Booking management component yang mengambil data nyata. Backend `BookingModule` hanya mendaftarkan CheckoutContextController dan CreateBookingController; belum ada Admin Booking read controller/service. Workspace Booking operasional yang sesungguhnya belum tersedia.
+- Schema memiliki `bookings.confirmed_at`; ini dapat menjadi filter proyeksi operasional setelah Payment confirmation use case mengisinya atomik. `confirmed_at` belum diisi oleh current public Booking create flow yang selalu membuat `PENDING_PAYMENT`.
+- PII erasure tidak boleh menghapus Booking/Participant row secara langsung: schema menggunakan FK RESTRICT ke Booking, participant, snapshot lines, grant, obligation, payment/exception, refund, dan histori. Booker `full_name` nonblank serta participant `full_name` NOT NULL dan deferred V1 completeness guard membutuhkan migration additive/guard yang dirancang dari trigger/FK inventory; pertahankan stable IDs/tombstone dan scrub field personal secara irreversibel setelah eligible.
+- D4 diperbaiki agar mencerminkan bahwa PaymentAttempt persistence telah ada, dan D1–D10 kini seluruhnya telah disentuh untuk menyelaraskan keputusan Owner. Exact-head CI belum tersedia untuk perubahan dokumentasi ini; tidak ada klaim bahwa runtime Payment/Admin/cleanup sudah lulus.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.243 — Clarification: temporary capacity hold versus operational participant
+
+- Audit silang D2/D3/D6/D10 menegaskan bahwa keputusan baru hanya mengubah visibilitas/registrasi operasional, bukan menghapus mekanisme capacity hold yang sudah ada. Booking `PENDING_PAYMENT` boleh tetap memiliki CapacityAllocation sementara selama jendela pembayaran agar checkout tetap melindungi kuota; ia tidak tampil di CMS Booking operasional, tidak masuk manifest, dan tidak dihitung sebagai peserta terdaftar.
+- CapacityAllocation dilepas tepat satu kali setelah expiry provider diverifikasi sesuai lifecycle yang sudah disetujui. Status Booking, kapasitas teralokasi, dan jumlah peserta terdaftar/manifest tetap merupakan fakta terpisah.
+- Dokumentasi D2, D3, D6, dan D10 diperjelas; `ImplementationProgress.md` diperbarui sebagai satu-satunya tracker aktif. PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
+
+### 9.244 — Admin Booking read workspace (initial read-only slice)
+
+- Added migration `20261223130000_booking_read_permission`: `booking.read` is a dedicated capability, separate from `scheduling.departure.read`. OWNER uses Owner bypass; ADMIN receives it only through an explicit per-user `user_permission_grants` row. No role-wide ADMIN mapping is allowed.
+- Added `GET /admin/bookings` with session authentication, `booking.read`, `Cache-Control: private, no-store`, validated query/search/date/departure filters, bounded pagination, and a hard `booking.confirmed_at IS NOT NULL` predicate in both row and count queries. Pending checkout remains excluded server-side regardless of frontend behavior.
+- Read projection includes Booking reference/status/confirmation, Trip and Departure references/date, Booker display name, participant count, DP/FULL plan, and aggregate recognized PaymentTransaction amounts/remaining amount. It does not return Booker email/phone, participant PII, NIK, address, health notes, or permit identifiers.
+- Added API unit coverage for confirmed-only predicate, DP summary, pagination, and invalid filters. Added frontend `BookingManagementView` for API mode with search, pagination, payment labels, and totals; connected `/dashboard/bookings` to it. No sample Booking rows are used in API mode.
+- Important implementation boundary: this read surface does not itself confirm Bookings or recognize payments. Until the payment recognition use case sets `confirmed_at` atomically with a verified PaymentTransaction, the operational list correctly remains empty. Do not fake confirmation or expose `PENDING_PAYMENT` to populate the UI.
+- Exact-head CI and PostgreSQL HTTP authorization/integration tests remain required. Need also verify query against the actual migration-backed database, run lint/typecheck/build, and extend D5/D8 permission matrix if its canonical section needs a matching explicit entry.
+- PR #177 remains OPEN/DRAFT; `main` is unchanged.
+
+### 9.245 — Frontend contract alignment and RBAC correction
+
+- D7 now specifies the Admin Booking operational list: confirmed-only source, search/pagination, Booker display name, DP/FULL, recognized paid/remaining totals, explicit loading/empty/error/denied states, and no participant PII in the list. API mode no longer uses Booking demo rows.
+- Corrected a stale D7 §11.1 statement that all Admin accounts had identical permissions/no per-user override. Current approved model is Owner-managed per-user grants; effective permissions may differ per Admin account. This aligns D7 with D8 and current Identity implementation.
+- D5 §2.2 now describes the implemented initial list filters and response allowlist; D8 `booking.read` explicitly permits Booker display name and aggregate Booking/payment summary only, not Booker contact or participant PII; D10 includes authorization and PII allowlist acceptance.
+- Latest implementation files include the dedicated migration `20261223130000_booking_read_permission`, `BookingReadController`, `BookingReadService`, unit tests, and `BookingManagementView`. Backend query hard-filters `confirmed_at IS NOT NULL` for both rows and count; it does not rely on client-side filtering.
+- CI run #4584 (`51309957021`) started for commit `0e83d4603f3477c3196d6033ff0c7d8ea957bd8f` while PR head advanced to `002b4836cf890f1ea09c011b41ed208840f5c247`; this is not yet exact-head evidence for the latest D7 update. A fresh exact-head CI result remains required.
+- Payment recognition/Midtrans runtime, Admin Booking detail/participant/permit workspaces, abandoned checkout PII cleanup, PostgreSQL HTTP authorization tests, and browser E2E remain incomplete. The current list intentionally returns no pending/unconfirmed rows; it will populate only after the verified payment use case sets `confirmed_at`.
+
+
+### 9.246 — CI migration/RBAC correction dan sinkronisasi kontrak
+
+- Memperbaiki migration `20261223120000_booking_permit_code_optional` agar memakai kolom fisik canonical `registered_address_ciphertext`, tidak mereferensikan `temporary_restricted_uploads` atau KTP_FRONT evidence, dan tidak lagi mewajibkan `hiking_booking_code`. Completeness guard tetap memvalidasi Booker, NIK terenkripsi, kontak, DOB, gender, alamat terdaftar terenkripsi, emergency contact, dan binding slot checkout yang selesai.
+- Memperbaiki migration `20261223130000_booking_read_permission`: permission catalog `booking.read` tetap terdaftar, tetapi tidak ada role-wide grant. OWNER menggunakan Owner bypass; ADMIN hanya memperoleh capability melalui active `user_permission_grants` per akun. Migration juga memastikan tidak ada mapping `booking.read` tersisa pada `role_permissions`.
+- Menyelaraskan D2, D4, D6, D7, D8, D10, serta memperbaiki format baris D5. Kode izin opsional saat checkout; Private Trip V1 memakai Booking langsung melalui Departure + PricePackage/tier; RBAC ADMIN default-deny per akun. D5 sudah memuat model permission per-user dan dipertahankan.
+- **Validasi masih menunggu:** jalankan seluruh migration dari database kosong, SQL assertions termasuk `user_permission_grants_behavior.sql`, PostgreSQL integration, build/typecheck, dan CI exact-head. Perubahan ini belum boleh dianggap lulus hanya karena file berhasil diperbarui.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.247 — Perbaikan CI lint Booking frontend
+
+- CI run #4594 berhasil melewati seluruh migration PostgreSQL dan SQL assertions, termasuk `user_permission_grants_behavior.sql`. Kegagalan aktual hanya pada `rush lint` untuk `apps/web/src/modules/booking/booking-management-view.tsx:95`.
+- Penyebab: file memuat directive `eslint-disable-next-line react-hooks/exhaustive-deps`, tetapi rule tersebut tidak tersedia pada konfigurasi ESLint flat config aplikasi (plugin `react-hooks` memang tidak terpasang/terdaftar). ESLint menganggap directive yang tidak dikenal sebagai error.
+- Perbaikan: hapus directive suppression yang tidak valid dan komentar yang menyertainya; effect tetap bergantung pada snapshot `canRead` sebagaimana implementasi sebelumnya. Tidak menambah dependency/plugin baru atau menonaktifkan lint.
+- Commit perbaikan: `80b988d3a6f9d3440d70d02ed3a92b6d15e3f312`. Validasi akhir menunggu CI exact-head yang dipicu commit ini.
+
+### 9.248 — CI typecheck: optional hiking permit DTO test fixture
+
+- CI run #4596 (51330727041) ran on commit 2c67a9ecd2188d4660c37b3e76a69b8663e2e6e6. PostgreSQL migrations/catalog assertions, all SQL behavior assertions, lint, API/database build, web build, backup/restore browser flow, Finance importer, and encrypted backup/restore runtime steps passed. The only failing step was `rush typecheck`; tests were skipped because the job stops after typecheck failure.
+- Exact compiler error: `apps/api/src/modules/booking/create-booking.dto.spec.ts(35,12): TS2790` — deleting `hikingBookingCode` from an inferred fixture type where the property is required by the fixture factory's static type.
+- Production contract was already correct: `CreateBookingParticipantDto.hikingBookingCode?: string | null` with `@IsOptional()`. The failure was only in the test fixture construction, not the optional permit-code DTO contract or runtime validation.
+- Fix: construct the omission case with object rest destructuring to create a payload whose participant truly lacks `hikingBookingCode`; validate that payload through `plainToInstance` as before. No production behavior or type contract was weakened.
+- Fix commit: `6ddbe1b24fc786f41f3a4bd2d448eb4b847e17c7`. Exact-head CI validation is still pending; do not mark CI green until the new run completes.
+- PR #177 remains OPEN/DRAFT; `main` is unchanged.
+
+### 9.249 — Koreksi lanjutan CI typecheck: narrowing elemen fixture peserta
+
+- CI run #4598 (run ID `51331842383`) pada commit tracker `2dff5bee2ce98293d18aeb8b5663c2c3ac35b867` kembali melewati migrasi PostgreSQL, seluruh SQL assertions, lint, build API/database, build web, browser CMS backup/restore, Finance importer, serta encrypted backup/restore runtime.
+- Satu-satunya step gagal tetap `Typecheck all Rush projects`, dengan error `TS2339` pada `create-booking.dto.spec.ts:35`: TypeScript menganggap elemen pertama hasil destructuring array dapat bernilai `undefined`, sehingga properti `hikingBookingCode` tidak dapat dibaca.
+- Penyebab koreksi sebelumnya belum lengkap: object-rest destructuring langsung dari array tidak mempertahankan non-null narrowing pada elemen pertama.
+- Perbaikan lanjutan: ambil `input.participants[0]!` ke variabel `firstParticipant`, lalu lakukan object-rest destructuring pada objek yang sudah dipersempit. Payload hasilnya tetap benar-benar menghilangkan `hikingBookingCode`; DTO produksi tidak diubah dan tidak ada validasi yang dilonggarkan.
+- Commit perbaikan: `73cdb84da4192b74c9191af040d371659ec8e76c`. Exact-head CI berikutnya wajib dijalankan; sampai hasilnya selesai, typecheck/test dan CI belum dinyatakan lulus.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.250 — CI hijau dan sinkronisasi dokumentasi Private Trip Offer
+
+- CI #4600 (run ID `51333170051`) pada exact branch head `3101f271e763a1d2c201e06b3165cd27e294c778` SUCCESS. Seluruh migrasi PostgreSQL 18.7, schema/catalog/behavior assertions, lint, build API/database/web, typecheck seluruh Rush projects, test seluruh Rush projects, Owner CMS backup/restore browser flow, Finance importer, serta encrypted PostgreSQL/media backup dan restore lulus.
+- Mengonfirmasi dua koreksi CI sebelumnya: lint suppression yang tidak terdaftar dan fixture test `hikingBookingCode` yang belum dinarrow oleh TypeScript. Tidak ada perubahan production DTO untuk memperbaiki test fixture.
+- Audit silang menemukan beberapa bagian kontrak historis PrivateTripRequest/Offer masih menjelaskan penerimaan Offer seolah alur V1. APIContracts §3.3–§3.4 kini ditandai legacy/deferred; FrontendSpecification §3.7 tidak lagi mensyaratkan layar penerimaan Offer; DomainModel menegaskan tidak ada konversi Offer menjadi Booking pada V1. Private Trip V1 tetap memakai Departure + PricePackage tier dan checkout Booking standar.
+- SiteConfigurationTechnicalSpecification dipertahankan sebagai rekam teknis pendukung, bukan dokumen kanonis. Status implementasi lama dan catatan pertanyaan terbuka yang telah digantikan keputusan Owner diberi penjelasan historis. Dokumen ditambahkan ke indeks README pada bagian non-kanonis; D1–D10 tetap sumber kontrak dan ImplementationProgress satu-satunya tracker status.
+- Perubahan dokumen di atas tidak mengubah keputusan produk, schema, API runtime, atau perilaku aplikasi. Exact-head CI untuk commit dokumentasi/tracker ini tetap wajib.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.251 — CI #4604 hijau dan penutupan sinkronisasi dokumentasi
+
+- CI #4604 (run ID `51334435958`) pada exact branch head `a11f91a8b32bcad9f15fe3e1882b94b649002030` SUCCESS. Seluruh migration PostgreSQL 18.7, schema/catalog/behavior assertions, lint, build API/database/web, typecheck seluruh Rush projects, test seluruh Rush projects, Owner CMS backup/restore browser flow, Finance importer, dan encrypted backup/restore runtime lulus.
+- DomainModel §5.3 kini secara eksplisit menandai penerimaan PrivateTripOffer dan konversinya menjadi Booking sebagai legacy/deferred. Rincian transaksi dipertahankan untuk dokumentasi historis, bukan workflow NUN V1. Private Trip V1 tetap menggunakan Departure + PricePackage tier + checkout Booking standar.
+- SecuritySpecification §14.1 kini menjelaskan bahwa `hikingBookingCode` opsional, bukan prasyarat checkout, dan dapat dicatat/diperbarui Admin setelah kode resmi tersedia dengan audit trail. DatabaseSchema telah menyatakan kolom tersebut nullable/opsional dan bukan bagian completeness CHECK; tidak perlu perubahan D4.
+- Perubahan dokumentasi ini tidak mengubah runtime, schema, atau keputusan produk. CI exact-head untuk commit dokumentasi/tracker berikutnya tetap wajib.
+- Tahap berikutnya adalah pemeriksaan terarah Payment/Midtrans: cocokkan D1–D10 dan skema PaymentAttempt/PaymentObligation/PaymentTransaction terhadap implementasi service/controller, webhook authenticity, Get Status reconciliation, idempotency, atomic Booking confirmation, expiry/capacity release, serta frontend checkout/status. Implementasi dilakukan bertahap setelah gap kontrak dan test boundary terpetakan.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.252 — Midtrans server adapter: Snap create, Get Status, dan signature verification
+
+- CI #4605 (run ID `51337433116`) pada exact PR head `7942fa0f01fe9db07728a91aea4db7e9c03a985a` SUCCESS. Seluruh 54 langkah termasuk PostgreSQL migration/assertions, lint, API/database build, web build, CMS browser E2E, Finance importer, encrypted backup/restore, typecheck, dan test lulus.
+- Pemeriksaan D2 §12.2.5 menegaskan checkout tetap di website NUN, Snap token dibuat backend, Server Key tidak pernah ke browser, webhook harus signature-verified, status ambigu direkonsiliasi melalui Get Status, dan hanya transaksi provider terverifikasi boleh menjadi PaymentTransaction. D9/D10 menetapkan verifikasi dan pengujian sebagai batas rilis.
+- Ditambahkan `MidtransService` sebagai adapter server-side sederhana: Snap transaction creation via environment-specific endpoint, Get Status, timeout, strict order/amount/response validation, 404 Get Status diperlakukan sebagai status belum tersedia (Snap belum dipilih metode bayar), dan respons provider/credential tidak diekspos.
+- Verifikasi notifikasi memakai `MIDTRANS_SIGNATURE_SECRET_KEY` terpisah dari `MIDTRANS_SERVER_KEY`, SHA-512 dan constant-time comparison, serta merchant ID check. Ini mengikuti dokumentasi Access Keys Midtrans yang diperbarui 28 Oktober 2026: Signature Secret Key kini terpisah dari Server Key. `MIDTRANS_CLIENT_KEY` disediakan untuk integrasi browser Snap berikutnya; tidak ada key nyata yang dimasukkan ke repository.
+- Adapter mengembalikan hanya token/redirect URL dan status allowlist. Ia **tidak** membuat PaymentTransaction, tidak mengubah Booking menjadi CONFIRMED, dan tidak menganggap Snap token/redirect sebagai pembayaran. Network/HTTP create outcome yang tidak pasti menghasilkan error `MIDTRANS_CREATE_OUTCOME_UNKNOWN`; caller wajib mempertahankan attempt UNKNOWN dan melakukan Get Status reconciliation sebelum retry.
+- Batas slice: belum ada PaymentAttempt orchestration/controller, webhook controller, atomic transaction recognition/participant allocations, H-3/expiry worker, atau frontend checkout. Tidak boleh mengaktifkan metode pembayaran di UI sampai seluruh alur itu dan onboarding merchant diuji.
+- Ditambahkan unit tests untuk Snap request/auth, invalid IDR/order input, Get Status 404, signature key, dan merchant ID. Exact-head CI berikutnya wajib membuktikan lint/build/typecheck/test dan seluruh PostgreSQL/browser/runtime checks.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.253 — Checkout WNI attestation eksplisit dan sinkronisasi kontrak
+
+- Baseline sebelum remediasi diverifikasi ulang: `main` = `b4b26ac023c11c96de0d6565685a3d6bc07a19b8`; PR #177 branch head awal = `db5379735a7482cd260c91b8d692bb89472f4f7f`; branch 975 commit ahead dan 0 behind. Tidak ada perubahan pada `main`.
+- Mengganti payload checkout dari boolean generik `bookerAttestation` menjadi `bookerAttestationVersion` dengan satu nilai yang diterima `NUN_WNI_GROUP_DATA_V1`. DTO menolak nilai hilang, nilai lama/generik, atau versi tidak dikenal; cross-field assertion juga memeriksa nilai versi secara eksplisit.
+- CreateBookingService menyimpan identifier versi tersebut pada `bookings.attestation_text_version` bersama timestamp server-side dan `data_attested_by_booker=true`. Tidak ada perubahan kolom/schema atau penyimpanan teks bebas dari client.
+- Unit test DTO diperbarui untuk payload versi baru dan menolak versi lama maupun field yang hilang. Test belum dijalankan pada lingkungan repository; hasilnya tidak boleh diasumsikan.
+- Menyelaraskan D2 BusinessRules, D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease. D1 diperiksa dan tidak memerlukan perubahan. Teks attestation menyatakan deklarasi Booker bahwa semua peserta WNI, data rombongan benar, serta Privacy Notice versi yang ditampilkan; deklarasi ini bukan verifikasi kewarganegaraan. NIK 16 digit tidak dianggap sebagai bukti WNI.
+- **Catatan historis (sudah superseded):** pada tahap audit tersebut alamat belum memiliki sumber requirement yang otoritatif. Keputusan Owner §9.256 menetapkan pengaturan alamat per Trip melalui `participantRequirements.registeredAddressRequired`; tidak ada policy Destination yang aktif.
+- Pemeriksaan D1–D10 setelah sinkronisasi tidak menemukan lagi referensi kontrak lama `bookerAttestation: true`, `BOOKER_CHECKOUT_V1`, atau `booker-group-data-v1`. Exact-head lint/typecheck/test/CI masih menunggu.
+- Rencana berikut pada saat itu telah superseded oleh keputusan Owner §9.256 dan implementasi per-Trip address requirement.
+
+
+### 9.254 — Historical (superseded by §9.256): Destination-specific address policy and checkout intake version 2
+
+- Implementasi sementara saat itu menambahkan policy alamat pada Destination. Mekanisme tersebut dibatalkan oleh keputusan Owner §9.256; baris ini dipertahankan hanya sebagai riwayat dan bukan desain aktif.
+- Catalog Admin API/DTO dan `CatalogSourceManagementView` kini membaca/mengelola policy per Destination. Perubahan source policy memperbarui draft revision produk terdampak melalui `TravelProductRevisionCoordinator`; policy baru hanya berlaku setelah revision Preview/Review/Publish. Publish gate menolak produk yang memuat Destination tanpa policy `REQUIRED`/`NOT_REQUIRED`.
+- `TravelProductSnapshotBuilder` menyalin policy ke `TravelProductRevision` published snapshot. `CreateBookingService` menghitung kebutuhan alamat hanya dari Departure's published snapshot: satu Destination REQUIRED membuat alamat wajib bagi seluruh peserta; seluruh Destination NOT_REQUIRED atau tidak ada Destination membuat alamat opsional; nilai hilang/UNVERIFIED menolak checkout. Client tidak dapat mengirim flag requirement.
+- `CreateBookingParticipantDto.registeredAddress` kini opsional; bila dikirim tetap divalidasi dan dienkripsi, sedangkan tidak diperlukan disimpan NULL. Booking/Participant intake dinaikkan ke version 2. Migration memperluas CHECK/deferred completeness guard: version 1 historis tetap mewajibkan alamat, version 2 membaca immutable `booking_price_snapshots.snapshot_data.sourceSnapshot.travelProduct.destinations` dan mewajibkan ciphertext bila policy memerlukannya.
+- Menambahkan unit coverage untuk destination policy resolution, optional/required participant address, registry publish gate, snapshot policy projection, Catalog source projection, Destination DTO allowlist, serta schema catalog assertions. Tidak ada tes yang dijalankan lokal dalam sesi ini; hasil masih menunggu CI.
+- Menyelaraskan D2 BusinessRules, D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D8 SecuritySpecification, D9 RuntimeOperations, dan D10 TestingAndRelease. D1 diperiksa dan tidak memerlukan perubahan. D5 juga menjelaskan DTO Admin Destination dan sumber policy server-side.
+- Dampak rollout: Destination lama bernilai UNVERIFIED. Admin harus memverifikasi policy setiap Destination yang dipakai, lalu Preview/Review/Publish ulang produk terkait. Published revision lama yang belum membawa policy tetap dapat dibaca sebagai konten historis, tetapi checkout ditolak sampai produk memakai revision baru yang sudah memuat policy terverifikasi. Produk tanpa relasi Destination tidak memerlukan alamat.
+- CI run `51414720406` sedang QUEUED pada head sebelum update tracker (`bc2fe3e60acc80940267c5f6e560687d7455914c`); commit tracker ini akan mengubah exact head sehingga validasi exact-head berikutnya tetap wajib. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.255 — CI exact-head lulus untuk WNI attestation dan destination address policy
+
+- CI GitHub Actions run `51414816284` pada exact head `ec3231e229dfeb1bc336adb323f89a75f4c7b890` berstatus SUCCESS. Semua langkah lulus: PostgreSQL 18.7 migrations dan schema/catalog/behavior assertions, lint seluruh Rush projects, build API/database, build web, browser Owner CMS backup/restore, Finance importer, encrypted backup/restore runtime, typecheck seluruh Rush projects, dan seluruh test Rush projects.
+- CI exact-head tersebut membuktikan implementasi sementara pada saat itu saja. Hasil itu tidak memvalidasi pengganti pada §9.256; CI exact-head baru tetap diperlukan.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.256 — CI exact-head lulus setelah pencatatan tracker remediasi
+
+- CI run `51415603510` pada exact PR head `77d0149eb953b03391b95c5875b72ce36687d6a6` SUCCESS. Seluruh migration PostgreSQL 18.7, schema/catalog/behavior assertions, lint, API/database/web build, browser CMS backup/restore, Finance importer, encrypted backup/restore runtime, typecheck, dan seluruh test Rush projects lulus.
+- Perubahan setelah SHA tersebut memerlukan validasi CI exact-head baru. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+
+### 9.257 — PaymentAttempt/Midtrans application lifecycle dan participant allocation
+
+- Ditambahkan `PaymentAllocationService` dengan deterministic largest-remainder split, tie-break participant UUID, exact minor-unit total, dan perhitungan BALANCE dari remaining share peserta ACTIVE setelah allocation adjustment. Unit tests mencakup exact sum, weighted split, deterministic tie-break, equal-weight fallback, dan decimal conversion.
+- Ditambahkan `PaymentAttemptService` untuk membuat attempt server-side dari PaymentObligation/stage; nominal FULL/DEPOSIT/BALANCE dihitung dari snapshot dan ledger, bukan input nominal browser. Snap create dijalankan di luar transaksi bisnis; CREATING/PENDING/UNKNOWN memblokir attempt payable kedua. Known local config/input rejection menjadi FAILED; outcome provider yang tidak diketahui menjadi UNKNOWN dan wajib direkonsiliasi.
+- Ditambahkan `POST /public/bookings/{bookingReference}/payment-attempts` dan `GET /public/bookings/{bookingReference}/payment-instructions`. Booking access grant divalidasi, POST mengharuskan CSRF + Origin + Idempotency-Key, GET/POST no-store, dan Snap token hanya dikembalikan ke Booker yang memiliki grant.
+- `POST /public/bookings` kini mengembalikan `meta.csrfToken` yang terikat pada cookie booking access. HMAC digest Booking diselaraskan antara CreateBookingService dan PublicAccessGrantService; validasi tetap menerima digest legacy agar grant yang telah diterbitkan tidak langsung invalid. Nama/atribut cookie mengikuti Secure production dan path per Booking.
+- Ditambahkan exact `POST /public/payments/midtrans/notifications`: signature/merchant diverifikasi sebelum Get Status; status server provider menjadi sumber kebenaran; provider-event IdempotencyRecord, amount/currency/order/stage check, PaymentException untuk mismatch/late/reversal, PaymentTransaction append-only, participant allocation, PaymentObligation update, Booking confirmation, dan provider-expiry Booking/capacity release dijalankan atomik. Timestamp Midtrans tanpa timezone diinterpretasikan sebagai GMT+7.
+- Invalid signature ditolak dan dicatat sebagai Security AuditEvent. Origin middleware mengecualikan hanya exact webhook POST route; method/path lain tetap terkena Origin policy.
+- Ditambahkan Admin `POST /admin/payments/attempts/{attemptId}/reconcile` melalui Midtrans Get Status dengan `payment.attempt.reconcile`, per-user grant, reason, Idempotency-Key, dan AuditEvent; tidak ada role-wide ADMIN grant.
+- Migration `20261224110000_payment_attempt_lifecycle_integrity` menambahkan status CHECK, provider display-data allowlist, dan unique provider transaction reference. Migration `20261224120000_payment_attempt_reconcile_permission` menambahkan permission per-user. Prisma schema dan PostgreSQL behavior/integration assertions diselaraskan.
+- D4, D5, D7, D8, D9, D10 diperbarui untuk kontrak persistence/API/frontend/security/runtime/test.
+- Unit tests ditambahkan untuk participant allocation, signature boundary, dan exact webhook origin exemption; PostgreSQL integration tests menambahkan pemeriksaan unique provider transaction reference, lifecycle status, dan provider display-data allowlist.
+- Batas slice: frontend public checkout/Snap.js belum diintegrasikan; Admin payment reconciliation UI belum dibuat. H-3 forfeiture processor, 7-day abandoned checkout PII cleanup, regular Refund/Payout workflow, dan test browser checkout/payment masih belum selesai. Jangan mengaktifkan pembayaran pelanggan sebelum integrasi frontend dan acceptance/E2E selesai.
+- CI exact-head run `51420582092` untuk commit `c45fefc0f47bfd4234cc7f51847dc42fb8b40902` sedang berjalan; belum dinyatakan lulus. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+### 9.258 — Public checkout/payment status integration dan recovery hardening
+
+- Catatan koreksi pada saat itu telah digantikan oleh keputusan Owner §9.256. Tidak ada policy alamat per Destination yang aktif; field alamat tetap dienkripsi dan kewajibannya kini berasal dari boolean per Trip. CI historis tidak memvalidasi implementasi pengganti.
+- Menambahkan frontend `/checkout?product={slug}&package={pricePackageId}` dari CTA detail produk. Flow memuat Departure/paket/tier/Meeting Point/Add-on yang eligible, membuat PublicCheckoutContext, mengikat peserta ke slot server, mengumpulkan Booker/peserta/kontak darurat, NIK teks, alamat kondisional, kode izin opsional, dan catatan kesehatan opsional.
+- Checkout menampilkan Privacy Notice published dari konfigurasi Footer dan attestation persis `NUN_WNI_GROUP_DATA_V1`; versi disimpan sebagai identifier yang disetujui. UI memvalidasi usia minimal 17 tahun saat pemesanan. Tidak ada unggahan KTP, bukti pembayaran manual, portal peserta publik, atau pemilihan nama untuk Add-on per peserta.
+- Add-on `PER_PARTICIPANT` menerima quantity 1..participantCount tanpa pemilihan nama; `PER_BOOKING` satu kali; `PER_UNIT/PER_GUIDE` mengikuti batas Admin. Review akhir menampilkan ringkasan non-PII dan estimasi harga; backend tetap menghitung total otoritatif.
+- Menghubungkan submit Booking ke `/public/bookings` dengan Idempotency-Key dan slot IDs. API client sekarang membaca `csrfToken` baik dari root response maupun `meta.csrfToken`; token booking menggantikan token checkout setelah Booking dibuat.
+- Mengganti demo `/booking/{reference}` dengan payment status view yang hanya menampilkan ringkasan non-PII dan memerlukan cookie `PublicBookingAccessGrant`; route `check-order` tidak lagi melakukan lookup publik berdasarkan reference. GET payment-instructions menerbitkan ulang `meta.csrfToken` agar pembayaran dapat dilanjutkan setelah refresh.
+- Snap.js hanya dimuat dari host resmi sandbox/production berdasarkan `NEXT_PUBLIC_MIDTRANS_ENVIRONMENT` dan `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`; tidak ada Server Key/Signature Secret Key di browser. Callback Snap hanya memicu refresh status; UNKNOWN/CREATING/EXCEPTION tidak menawarkan retry pembayaran.
+- PaymentAttempt reconciliation diperkeras: provider event identity mengikat order ID + transaction ID + status + status code; duplicate transaction ID pada order berbeda membuat PaymentException dan tidak membuat PaymentTransaction kedua. Capture fraud challenge tetap PENDING, fraud deny menjadi DENIED.
+- Admin Get Status 404 memulihkan UNKNOWN tanpa Snap token menjadi FAILED agar retry aman; UNKNOWN dengan token tersimpan dipulihkan menjadi PENDING; CREATING tanpa token hanya dapat menjadi FAILED setelah grace 30 detik dan Get Status 404, lebih lama dari timeout Snap create 10 detik. Tidak ada payment-expiry worker baru.
+- Memperbaiki kontrak AuditService/OutboxService dan normalisasi RequestContext setelah CI #51422691900 gagal pada SHA `b63042d6ee18d2a631638ffa2c128f9b752749cd` dengan error type-check di controller/service PaymentAttempt. Perbaikan setelah SHA tersebut belum memperoleh bukti CI exact-head; jangan menyatakan lint/build/typecheck/test lulus.
+- D5, D7, D9, dan D10 diperbarui untuk CSRF refresh, checkout, private payment status, provider event collision, Get Status 404 recovery, serta acceptance cases.
+- Batas slice yang masih terbuka: Admin payment reconciliation UI/list attempt, Admin Booking detail/participant/permit workspace, H-3 forfeiture processor, abandoned checkout PII cleanup 7 hari, regular Refund/Payout workflow, Crew/TripExecution UI/runtime, dan browser E2E checkout/payment. Midtrans onboarding/sandbox transaction nyata juga belum dilakukan.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh. Semua tes/CI exact-head setelah perubahan §9.258 masih wajib dijalankan.
+### 9.259 — Exact-head CI manual dispatch
+
+- Workflow CI tetap memakai trigger `pull_request` dan `push` ke `main`; tidak menambahkan `workflow_dispatch` karena GitHub mensyaratkan workflow tersebut tersedia pada default branch, sedangkan `main` tidak boleh diubah.
+- Branch code head terakhir sebelum koreksi tracker ini adalah `c0a4f2b18ecc94354a98d610d56d39f3dd89d8d1`. Actions run terakhir yang tersedia tetap run #51422691900 pada SHA lama `b63042d6ee18d2a631638ffa2c128f9b752749cd` dengan status FAILURE; run yang lebih baru dibatalkan ketika branch terus diperbarui. Belum ada CI run pada head terkini. Jangan menganggap perbaikan setelah SHA gagal telah tervalidasi.
+- Untuk memicu CI exact head, sinkronkan branch lokal lalu push satu commit baru dari user (boleh empty commit) agar GitHub menerima event `pull_request synchronize`: `git fetch origin`; `git switch remediation/audit-findings-2026-12-20`; `git pull --ff-only origin remediation/audit-findings-2026-12-20`; `git commit --allow-empty -m "ci: validate payment checkout integration"`; `git push origin remediation/audit-findings-2026-12-20`. Setelah itu periksa `gh run list --branch remediation/audit-findings-2026-12-20 --limit 5` dan tunggu semua job selesai. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+### 9.256 — Keputusan Owner: alamat peserta diatur per Trip, bukan per Destination
+
+- Diskusi Owner tanggal 2026-12-24 membatalkan mekanisme kebijakan alamat per Destination. `registered_address_policy`, enum `UNVERIFIED/REQUIRED/NOT_REQUIRED`, pengaturan pada Catalog Destination, publish gate, salinan policy Destination ke TravelProduct snapshot, dan validasi checkout berbasis Destination tidak lagi menjadi desain NUN V1.
+- Formulir Checkout/Booking adalah bagian sistem tetap yang dibangun langsung pada frontend dan backend. Struktur, field, validasi, serta perilaku keamanan formulir bukan konten CMS dan tidak dapat diedit melalui CMS.
+- Field alamat peserta selalu tersedia pada formulir Booking. Admin mengatur `participantRequirements.registeredAddressRequired` melalui checkbox **Wajib isi alamat** pada editor operasional Buat Trip/Edit Trip. Default Trip baru OFF/tidak dicentang; ON mewajibkan alamat setiap peserta; OFF menjadikannya opsional. Pengaturan menjadi efektif setelah Trip revision dipublikasikan.
+- Pengaturan alamat merupakan kebutuhan operasional NUN per Trip (misalnya untuk penjemputan), bukan pemeriksaan atau penegakan peraturan destinasi. NUN menjelaskan kebutuhan peserta di deskripsi Trip.
+- Migration `20261224100000_destination_registered_address_policy` tetap immutable sebagai sejarah. Migration korektif forward-only `20261224130000_trip_participant_address_requirement` menghapus kolom/constraint Destination dan mengganti deferred guard agar membaca boolean dari immutable BookingPriceSnapshot. Tidak ada penghapusan ciphertext alamat, perubahan data Booking lama, atau pelemahan enkripsi/authorization PII. Intake version 1 historis tetap mewajibkan alamat.
+- Implementasi backend, database, frontend Admin, frontend Checkout, dan dokumen kontrak telah diperbarui pada batch ini. Status validasi CI exact-head dan regression tests masih harus diverifikasi setelah seluruh perubahan selesai.
+
+
+### 9.260 — Admin PaymentAttempt monitoring dan rekonsiliasi UI
+
+- Audit lanjutan menemukan backend `POST /admin/payments/attempts/{attemptId}/reconcile` tersedia tetapi belum ada endpoint daftar PaymentAttempt dan workspace Admin. Admin belum memiliki jalur operasional untuk menemukan attempt UNKNOWN/PENDING yang memerlukan pemeriksaan.
+- Ditambahkan `GET /admin/payments/attempts` dengan permission eksplisit `payment.attempt.reconcile`, filter pencarian/status, pagination 1–100, `no-store`, dan projection non-PII tanpa provider secret/raw payload.
+- Ditambahkan workspace `/dashboard/payments` untuk memantau attempt, melihat status/provider status dan expiry dari backend, serta memanggil Get Status Midtrans dengan alasan wajib, CSRF, Idempotency-Key baru, lalu refresh hasil server.
+- Tidak ada aksi manual untuk mengubah nominal atau menandai pembayaran sebagai paid. Status terminal tidak menyediakan tombol rekonsiliasi.
+- Unit tests ditambahkan untuk projection/pagination/filter allowlist. CI dan local test exact-head belum dijalankan; user akan melakukan fetch/pull lokal nanti, sehingga hasil CI belum diklaim.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+
+### 9.261 — Perbaikan Owner system permission bypass
+
+- Review migration `20261224120000_payment_attempt_reconcile_permission` menemukan permission `payment.attempt.reconcile` sengaja tidak diberikan melalui role-wide grant dan mengandalkan system bypass Owner. Namun `PermissionsGuard` sebelumnya hanya memeriksa daftar permission sehingga Owner dengan MFA aktif juga tertolak.
+- `AuthenticatedUser` kini membawa `isOwner` dari hasil query sesi `AuthService`; `PermissionsGuard` mengizinkan bypass hanya bila `isOwner=true` dan `mfaEnabled=true`. Autentikasi sesi tetap menolak Owner yang belum menyelesaikan challenge MFA atau belum mendaftarkan MFA sesuai bootstrap policy. Frontend `/auth/me` juga mengembalikan `isOwner`; AuthGate, navigasi dashboard, dan workspace PaymentAttempt menghormati system authority Owner setelah MFA, sehingga Owner tidak tersembunyi dari menu hanya karena permission itu sengaja tidak diberi role-wide grant.
+- Admin non-Owner tetap memerlukan per-user grant; tidak ada perubahan role-wide ADMIN. Regression tests ditambahkan untuk seluruh tiga kondisi.
+- CI/local validation exact-head belum dijalankan; PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
+
+
+### 9.262 — Verifikasi residual Destination address-policy references
+
+- Pemindaian seluruh patch PR #177 (291 file berubah) menemukan tidak ada lagi penggunaan aktif policy Destination pada Catalog Admin DTO/service/UI, publish validation, snapshot builder, atau Booking checkout service.
+- Referensi `registered_address_policy` yang tersisa adalah migration historis `20261224100000_destination_registered_address_policy` (dipertahankan immutable), migration korektif `20261224130000_trip_participant_address_requirement` (menghapus kolom/constraint), dan schema catalog assertion yang memastikan kolom/constraint tidak ada.
+- `registeredAddressPolicy` masih diizinkan secara inert oleh snapshot registry dan satu regression test agar published snapshot historis tetap dapat dibaca; field tersebut tidak ditulis oleh snapshot baru dan tidak dipakai untuk keputusan publish/checkout. Data Booking/snapshot lama tidak diubah.
+- Referensi SIMAKSI pada D2 yang tampak dalam diff merupakan baris lama yang dihapus; konten D2 saat ini sudah memakai pengaturan alamat operasional per Trip dan menyatakan Core tidak menegakkan peraturan destinasi.
+- Ini merupakan hasil pemindaian patch PR; CI exact-head masih belum berjalan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+### 9.263 — Pemisahan visual Workspace Admin Pembayaran
+
+- Workspace /dashboard/payments kini memisahkan PaymentAttempt menjadi empat kelompok yang tidak dicampur: berhasil (SETTLED), dalam proses/perlu pemeriksaan (CREATING, PENDING, UNKNOWN), tidak berhasil (FAILED, EXPIRED, CANCELLED, DENIED), dan pengecualian (EXCEPTION, LATE_SUCCESS).
+- Setiap kelompok memiliki keterangan dan jumlah yang secara eksplisit dihitung hanya dari halaman/filter aktif; pagination global tetap berlaku sehingga UI tidak mengklaim jumlah per kelompok sebagai total seluruh database.
+- Rekonsiliasi tetap tersedia hanya pada status yang memang dapat diperiksa; tidak ada tombol manual untuk menandai lunas. Projection backend tetap non-PII dan sumber kebenaran status tetap backend/Midtrans.
+- Checkout/biodata tanpa PaymentAttempt tidak termasuk dalam daftar Payments. Pemisahan kelompok tidak mengubah aturan bahwa hanya Booking dengan pembayaran awal DP 50% atau FULL 100% terverifikasi yang masuk workspace Booking operasional.
+- D7 diperbarui sesuai keputusan Owner. Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan; perubahan belum dinyatakan tervalidasi.
+- PR #177 tetap OPEN/DRAFT; main tidak disentuh.
+
+### 9.264 — Penanganan BALANCE yang diterima setelah deadline H-3
+
+- Review alur provider menemukan bahwa pengakuan sukses PaymentAttempt BALANCE sebelumnya belum membandingkan waktu dana diterima provider dengan `PaymentObligation.balance_due_at`; callback sukses setelah deadline berpotensi diproses sebagai pelunasan normal.
+- Payment reconciliation kini membaca `balance_due_at` dalam transaksi terkunci. Untuk status sukses yang amount/currency-nya cocok, waktu penerimaan provider terautentikasi (`settlement_time`, fallback `transaction_time`) yang melewati deadline H-3 menghasilkan PaymentException `BALANCE_PAYMENT_AFTER_BUSINESS_DEADLINE` dan PaymentAttempt `LATE_SUCCESS`; tidak membuat PaymentTransaction, alokasi, atau pengakuan pelunasan otomatis.
+- Ditambahkan regression test service yang mensimulasikan transaction_time sebelum H-3 tetapi settlement_time setelah H-3, serta memeriksa bahwa exception dibuat dan PaymentTransaction tidak dibuat. Test belum dijalankan.
+- D10 menambahkan acceptance bahwa H-3 forfeiture harus menunda peserta bila PaymentAttempt BALANCE masih CREATING/PENDING/UNKNOWN atau PaymentException belum terselesaikan; status provider yang ambigu tidak boleh dianggap tidak dibayar. Runtime H-3 forfeiture processor sendiri masih belum tersedia.
+- Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan. PR #177 tetap OPEN/DRAFT; main tidak disentuh.
+
+### 9.265 — Processor forfeiture peserta pada deadline H-3
+
+- Menambahkan PaymentH3ForfeitureWorker sebagai workload in-process pada PaymentModule, dengan batch terbatas (5 rekonsiliasi attempt dan 10 Booking per siklus), interval 60 detik, graceful pause/drain, dan integrasi RuntimeWorkloadCoordinator agar worker berhenti selama backup/restore.
+- Processor memakai balance_due_at yang sudah dibekukan pada PaymentObligation dan database clock_timestamp; scope hanya Booking CONFIRMED dengan payment plan DEPOSIT_AND_BALANCE. Ia menghitung ulang remaining share dari ledger per peserta di dalam transaksi dengan lock Departure → Booking → PaymentObligation → PaymentAttempt → BookingParticipant.
+- BALANCE attempts CREATING/PENDING/UNKNOWN direkonsiliasi melalui Get Status Midtrans sebelum forfeiture, tanpa menahan lock DB selama provider call. Provider outage/status tidak tersedia dan attempt EXCEPTION menunda forfeiture (fail-closed). LATE_SUCCESS yang sudah terbukti terjadi setelah H-3 tidak memulihkan peserta; unpaid share tetap FORFEITED dan PaymentException tetap tersedia untuk penyelesaian dana.
+- Hanya peserta ACTIVE dengan remainingAmount > 0 yang diubah menjadi FORFEITED. Paid-share dan gross PaymentObligation/PaymentTransaction tetap utuh; slot tidak dilepas atau dialihkan otomatis. Perubahan status, AuditEvent SYSTEM_WORKER, dan OutboxMessage domain dicatat dalam transaksi yang sama. Advisory transaction lock per PaymentObligation mencegah dua worker memproses candidate yang sama bersamaan.
+- Ditambahkan unit test worker untuk forfeiture per peserta, status PENDING yang menunda, dan EXCEPTION yang menunda; ditambahkan regression test BALANCE settlement yang diterima setelah H-3 menjadi PaymentException tanpa PaymentTransaction. Semua test masih menunggu eksekusi lokal/CI.
+- D9 dan D10 diperbarui untuk detail rekonsiliasi provider, late success, audit/outbox, dan fail-closed behavior. Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan. PR #177 tetap OPEN/DRAFT; main tidak disentuh.
+
+### 9.266 — Finalisasi bukti H-3 dan pemulihan ref main
+
+- Worker H-3 kini menyimpan marker evaluasi per PaymentObligation melalui AuditEvent `PAYMENT_H3_FORFEITURE_COMPLETED` atau `PAYMENT_H3_FORFEITURE_NO_UNPAID_BALANCE`; query batch mengecualikan obligation yang sudah selesai dievaluasi sehingga peserta lunas tidak diproses ulang setiap menit. Marker, perubahan peserta, AuditEvent peserta, dan Outbox tetap atomik.
+- Test worker diperluas untuk memastikan `LATE_SUCCESS` tetap menjadi exception finansial sambil peserta unpaid diforfeit, serta obligation tanpa unpaid balance ditandai selesai tanpa Outbox/perubahan peserta.
+- Catatan pemulihan Git: satu commit helper test (`27e837be7c18df153259dd8c0199d6f13496f68a`) sempat masuk ke ref `main` akibat parameter branch pada satu operasi connector. Ref `main` langsung dipulihkan dengan expected-head guard ke parent persis sebelum operasi tersebut (`ff4ee2efd802a05a21f4b024871d58338d86c7a2`). Verifikasi ulang menunjukkan `main` kembali pada SHA tersebut dan PR #177 tetap pada branch remediation; commit helper tidak lagi menjadi head `main`.
+- Exact-head lint, typecheck, build, unit/integration test, dan CI belum dijalankan. PR #177 tetap OPEN/DRAFT; tidak ada perubahan yang tertinggal pada `main`.
+
+### 9.267 — Guard H-3 untuk exception BALANCE dan reschedule race
+
+- Processor kini memeriksa PaymentException BALANCE berstatus OPEN/UNDER_REVIEW di dalam transaksi. Hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang boleh tetap terbuka ketika peserta diforfeit; reversal, collision, mismatch, atau exception belum terklasifikasi menunda proses.
+- Setelah lock Booking, processor memastikan Departure yang dikunci masih merupakan Departure aktif pada Booking; candidate yang berubah akibat reschedule dilepas untuk diproses ulang pada siklus berikutnya.
+- Ditambahkan regression test untuk open/under-review PaymentException non-late yang menunda forfeiture. D9/D10 diselaraskan. Test belum dijalankan.
+
+### 9.268 — Guard lifecycle Departure pada forfeiture H-3
+
+- Kandidat forfeiture kini dibatasi pada Departure berstatus PUBLISHED. Status Departure dibaca ulang setelah row lock; jika berubah menjadi non-published, processor berhenti tanpa mengubah peserta. Booking.departure_id juga harus tetap sama dengan candidate agar reschedule race tidak memproses Departure lama.
+- Ditambahkan regression test untuk Departure CANCELLED yang memastikan tidak ada perubahan peserta, AuditEvent, atau Outbox.
+- Batas rekonsiliasi provider per siklus ditetapkan 5 attempt (maksimum) agar graceful drain 120 detik saat backup/restore tidak dibebani batch serial terlalu besar; Booking batch menjadi 10.
+
+### 9.269 — Sinkronisasi H-3 dengan pembatalan Departure oleh NUN
+
+- D2 §12.2.9 diperjelas: forfeiture H-3 hanya berlaku selama Departure tetap PUBLISHED; pembatalan/penutupan Departure oleh NUN mengikuti kebijakan pembatalan atau batas operasional terkait, bukan forfeiture peserta otomatis.
+- Implementasi worker dan D9/D10 sudah memeriksa status PUBLISHED setelah lock Departure, sehingga keputusan bisnis dan guard runtime konsisten.
+
+### 9.270 — Prioritas validasi amount/currency sebelum klasifikasi late success
+
+- Review ulang cabang provider settlement memastikan amount dan currency harus cocok terlebih dahulu sebelum transaksi diklasifikasikan sebagai late balance receipt. Mismatch tetap menghasilkan PaymentException EXCEPTION untuk review; hanya nominal/currency valid yang dapat menjadi LATE_SUCCESS karena melewati balance_due_at.
+- Ini mencegah pembayaran dengan nominal/currency salah tersamarkan sebagai late receipt. Perubahan belum dijalankan pada test suite.
+
+### 9.271 — Cakupan status PaymentException dan batas batch worker
+
+- Guard H-3 kini menunda forfeiture untuk PaymentException BALANCE berstatus OPEN maupun UNDER_REVIEW; hanya exception late-receipt yang sudah terikat pada attempt LATE_SUCCESS yang dikecualikan.
+- Batch serial provider dibatasi 5 attempt dan 10 Booking per siklus agar worker lebih mudah drain dalam batas 120 detik pada backup/restore; siklus berikutnya melanjutkan backlog.
+
+### 9.272 — Menyaring PaymentAttempt yang belum actionable dari default Admin list
+
+- GET /admin/payments/attempts kini menyaring default list agar Snap-only PENDING/FAILED tanpa provider_status dan CREATING yang masih baru tidak membebani Admin; UNKNOWN, stale CREATING, status provider yang nyata, dan exception tetap terlihat.
+- Pencarian Booking/order reference tetap dapat menampilkan attempt tersembunyi untuk investigasi; filter status tidak mengubah sumber kebenaran backend. Semua PaymentAttempt tetap tersimpan di database untuk rekonsiliasi/retensi, hanya default presentation yang disaring.
+- D5, D7, dan test SQL projection diperbarui. Test belum dijalankan.
+
+### 9.273 — Penutupan Snap-only BALANCE attempt pada H-3
+
+- Jika Get Status Midtrans mengembalikan not-found (404), dan attempt BALANCE masih CREATING/PENDING/UNKNOWN tanpa provider_status serta tanpa provider transaction reference, PaymentAttemptService menutup attempt lokal sebagai CANCELLED setelah memverifikasi balance_due_at telah lewat, Booking masih CONFIRMED, dan Departure masih PUBLISHED.
+- Penutupan lokal dicatat dengan AuditEvent SYSTEM_WORKER dan OutboxMessage atomik. Ini bukan provider cancellation; jika provider kemudian melaporkan dana diterima setelah H-3, status akan menjadi LATE_SUCCESS/PaymentException dan tidak mengaktifkan peserta kembali. Timeout/network error atau provider PENDING tetap menunda forfeiture.
+- H3 worker menginvokasi penutupan hanya pada hasil STATUS_NOT_AVAILABLE; test worker membedakan status provider PENDING (defer) dan not-found (close lalu forfeit). Test belum dijalankan.
+
+### 9.274 — Grace teknis provider, bukan perpanjangan tenggat peserta
+
+- Penutupan Snap-only BALANCE attempt setelah Get Status 404 kini menunggu 30 detik pasca `balance_due_at` dan mengulang pemeriksaan pada siklus worker berikutnya. Ini mengurangi race dengan webhook/status propagation yang tiba tepat di sekitar H-3.
+- Tenggat bisnis peserta tetap `balance_due_at`; grace 30 detik hanya menahan finalisasi teknis. Status PENDING provider, timeout, atau network error tetap tidak dianggap gagal dan menunda forfeiture.
+
+### 9.275 — Marker H-3 mengikuti Departure/deadline aktif setelah reschedule
+
+- Marker evaluasi H-3 kini mencatat `departureId` dan `balanceDueAtEpochMs`; query kandidat hanya mengecualikan marker untuk pasangan Departure/deadline yang sama. Reschedule ke Departure atau deadline baru tidak terblokir oleh marker H-3 lama.
+- Guard yang sama diterapkan di dalam transaksi setelah row lock, sehingga race reschedule tidak dapat memakai marker milik Departure lama.
+
+### 9.276 — Menyembunyikan penutupan lokal tanpa transaksi provider dari default Payments
+
+- Attempt BALANCE yang ditutup lokal sebagai CANCELLED karena Get Status 404 dan tidak pernah memiliki provider status/reference tetap tercatat untuk audit/retensi, tetapi tidak memenuhi default Admin Payments. CANCELLED hanya tampil default jika ada sinyal provider atau provider transaction reference; pencarian Booking tetap dapat membukanya.
+- Filter visibility default kini konsisten untuk PENDING/FAILED/CANCELLED Snap-only, provider-backed terminal status, UNKNOWN, dan stale CREATING.
+
+### 9.277 — Koreksi quoting SQL pada H-3 local attempt closure
+
+- Static source review menemukan dua literal SQL `INTERVAL '30 seconds'` pada method penutupan attempt yang tidak ter-escape sebagai string TypeScript. Keduanya diubah menjadi double-quoted source literals; perilaku database tetap sama.
+- Source syntax telah diperiksa ulang secara tekstual; test/typecheck belum dijalankan.
+
+### 9.278 — Perlakuan sentinel status internal Midtrans
+
+- `MIDTRANS_STATUS_NOT_FOUND` dan `MIDTRANS_STATUS_NOT_SELECTED` adalah sentinel internal hasil pemeriksaan, bukan status transaksi provider. Keduanya tidak membuat Snap-only attempt tampil pada default Admin Payments.
+- H-3 local closure juga menerima kedua sentinel sebagai kondisi tanpa transaksi provider, dengan tetap mensyaratkan tidak ada provider transaction reference dan deadline + grace teknis telah lewat.
+
+### 9.279 — H-3 setelah PaymentException diselesaikan
+
+- H-3 worker kini membaca semua PaymentException pada PaymentObligation. OPEN/UNDER_REVIEW memblokir forfeiture, kecuali late-receipt BALANCE yang terikat pada attempt LATE_SUCCESS; CLOSED/RETURNED dianggap resolved dan tidak memblokir.
+- Attempt EXCEPTION/LATE_SUCCESS tanpa PaymentException yang cocok tetap fail-closed sebagai inkonsistensi finansial. Ditambahkan test agar EXCEPTION OPEN menunda, sedangkan EXCEPTION CLOSED memungkinkan forfeiture bila remaining share masih unpaid.
+
+
+### 9.280 — Keputusan Owner: refund, DP cutoff H-3, dan pengembalian kapasitas forfeiture (2026-12-24)
+
+**Keputusan bisnis disetujui Owner**
+- Refund pembatalan peserta tetap dihitung terhadap tanggal Departure yang dipilih: H-14 atau lebih awal 100%; H-13 sampai H-7 50%; H-6 sampai H-0 0%. Tanggal booking tidak mengubah rentang refund.
+- DP tepat 50% atau FULL 100% tersedia hanya jika Booking dibuat sebelum tenggat pelunasan H-3. Booking pada H-3 atau lebih dekat ke keberangkatan hanya menerima FULL 100%, selama Departure masih menerima booking.
+- Peserta DP yang belum melunasi sisa kewajibannya sampai H-3 menjadi FORFEITED; paid-share tidak direfund dan unpaid remainder tidak lagi ditagih. Peserta lain dalam Booking agregat tetap diperlakukan berdasarkan paid-share masing-masing.
+- Forfeiture mengembalikan kapasitas secara atomik/idempoten: unit PARTICIPANT dikurangi sejumlah peserta yang FORFEITED; unit GROUP dikembalikan hanya ketika tidak ada peserta ACTIVE tersisa dalam Booking. Alokasi historis tetap terlacak.
+- Ketersediaan kapasitas tidak membuka pendaftaran. Status Departure, availability ON/OFF, dan booking_closes_at tetap mengendalikan penerimaan Booking baru. Pembayaran terlambat setelah forfeiture tetap PaymentException dan tidak mengaktifkan peserta/Booking otomatis.
+
+**Preflight implementasi pada PR #177 head 527cb2ac5676c73c6f5be3ee5d9de9d0befe636e**
+- D2 BusinessRules.md telah diperbarui untuk aturan di atas pada §12.2.5, §12.2.7, dan §12.2.9. Commit: 014f3f472c29042ed8263e62ccd3092058750aee.
+- Backend CreateBookingService sudah menolak payment plan DP ketika balanceDueAt (Departure.starts_at - 3 hari) telah lewat. Frontend checkout saat ini masih selalu menampilkan DP dan FULL; perlu menyajikan opsi berdasarkan kelayakan server dan tetap tunduk pada validasi backend.
+- Midtrans status reconciliation saat ini mengklasifikasikan BALANCE terlambat menggunakan providerReceivedAt (settlement_time fallback transaction_time), sedangkan providerTransactionAt berasal dari transaction_time. Perlu verifikasi kontrak timestamp provider dan gunakan waktu transaksi yang otoritatif untuk membedakan transaksi sebelum tenggat dengan callback/notifikasi yang terlambat.
+- H-3 worker saat ini menandai peserta FORFEITED tetapi secara eksplisit tidak melepas CapacityAllocation. Satu CapacityAllocation per Booking dapat mencakup beberapa peserta; release seluruh alokasi akan salah jika masih ada peserta ACTIVE. Implementasi kapasitas parsial harus mempertahankan ledger historis, idempotensi, unit GROUP/PARTICIPANT, dan konsistensi departures.capacity_allocated.
+- D3/D4/D5/D6/D7/D9/D10 harus disinkronkan sesuai kepemilikan masing-masing setelah kontrak ledger/command dan perubahan frontend/backend ditetapkan. D4/migration tidak boleh diklaim selesai sebelum rancangan fisik partial release disepakati dan diuji.
 
 **Status**
-- Workstream 02 remains READY WITH CONDITIONS; schema-level audit is recorded, but populated-data preflight/rehearsal are not complete.
-- Workstream 05 remains PARTIAL; Catalog source API exists but TravelProduct lifecycle and Pricing runtime are not complete.
-- Workstreams 06–07 remain NOT READY for runtime.
-- Workstreams 08–09 remain NOT READY for Booking/Payment runtime.
-- This audit changes no runtime, Prisma schema, migration, or V1 business decision. The detailed migration sequence and safety gates are recorded in DatabaseSchema.md §15.
+- Dokumentasi bisnis D2 diperbarui.
+- Preflight kode dan risiko lintas domain ditemukan; implementasi belum selesai.
+- Belum ada test/CI yang dijalankan pada perubahan ini. PR #177 tetap Draft; main tidak diubah.
+- Langkah berikut: tetapkan representasi ledger pelepasan kapasitas parsial yang append-only, implementasikan command Scheduling dan H-3 worker dalam transaksi yang sama, koreksi timestamp pembayaran, sajikan opsi FULL-only pada checkout berdasarkan waktu server, lalu sinkronkan D1/D3/D4/D5/D6/D7/D9/D10 dan tambah unit/PostgreSQL/browser acceptance tests.
 
-### Read-only schema data preflight — prepared, not executed
 
-- Added `packages/database/prisma/preflight/catalog_booking_payment_schema_readiness.sql` in PR #176.
-- The SQL runs inside `BEGIN TRANSACTION READ ONLY` and inventories affected rows for Catalog/Pricing, Meeting Point, Add-on, legacy Private Trip checkout, Booking snapshots, PaymentObligation, PaymentTransaction, and BookingAddOn.
-- No populated client database was connected or queried. No output or zero-row result is claimed.
-- Next gate: run the script against a representative populated clone with read-only credentials, classify every non-zero row, and only then prepare backfill/migration SQL. Never infer historical nominal price or map NULL to zero.
+### 9.281 — Sinkronisasi kontrak Owner H-3 lintas dokumen (2026-12-24)
+- D1 ProductRequirements: menambahkan aturan refund berdasarkan departure date, cutoff DP H-3, dan pengembalian kapasitas forfeiture.
+- D2 BusinessRules: memperbarui §12.2.5, §12.2.7, dan §12.2.9 sebagai sumber keputusan bisnis.
+- D3 DomainModel: membedakan cancellation peserta dari forfeiture H-3 dan menetapkan partial release tanpa mengubah snapshot awal CapacityAllocation.
+- D5 APIContracts: menetapkan server-derived DP eligibility dan command Scheduling internal untuk pelepasan kapasitas.
+- D6 SystemArchitecture: menegaskan Scheduling sebagai pemilik capacity ledger/counter dan pelepasan melalui command port dalam transaksi H-3.
+- D7 FrontendSpecification: menetapkan UI hanya menampilkan DP sebelum cutoff dan FULL-only mulai H-3; jam perangkat bukan otoritas.
+- D9 RuntimeOperations: memperbarui kontrak H-3 worker untuk partial capacity return dan larangan membuka booking window otomatis.
+- D10 TestingAndRelease: mengganti acceptance lama yang melarang pelepasan kapasitas forfeiture dengan skenario unit PARTICIPANT/GROUP, idempotensi, dan booking-window invariants.
+- D4 DatabaseSchema belum diubah: rancangan fisik append-only capacity release ledger dan migration forward-only harus ditetapkan bersamaan dengan implementasi Scheduling, bukan didokumentasikan sebagai tabel yang belum ada.
+- Implementasi frontend/backend dan pengujian belum selesai. Current CI tidak boleh dianggap lulus berdasarkan CI lama. PR tetap Draft; main tidak diubah.
+
+
+### 9.282 — Keputusan Owner: dua metode reschedule peserta dan preflight model (2026-12-24)
+
+**Keputusan bisnis disetujui Owner; D2 menjadi sumber aturan**
+- Reschedule tersedia melalui dua metode: per peserta (satu atau beberapa peserta terpilih) dan per Booking/rombongan (seluruh peserta yang masih berada pada Booking dan masih memenuhi syarat).
+- Maksimal satu kali per peserta secara total, baik melalui metode individu maupun rombongan. Peserta yang sudah pernah reschedule tidak ikut dipindahkan lagi; peserta yang tidak dipindahkan tetap pada Departure-nya.
+- Batas permintaan H-7 dihitung dari Departure asal peserta; H-6 sampai H-0 ditolak.
+- Target wajib Trip/TravelProduct (gunung/tujuan), format/jenis perjalanan, dan PricePackage yang sama; target harus PUBLISHED, availability ON, booking window terbuka, serta kapasitas cukup.
+- Harga dan kewajiban tiap peserta tetap memakai snapshot harga Booking awal. Harga katalog target tidak mengubah nominal; tidak ada biaya atau refund selisih.
+- FULL dan DP yang belum FORFEITED dapat reschedule. Tenggat pelunasan mengikuti Departure tujuan; jika target H-3 atau lebih dekat, sisa kewajiban peserta dilunasi saat konfirmasi reschedule. Peserta FORFEITED tidak dapat diaktifkan kembali.
+- Perpindahan, histori, jatah reschedule, snapshot harga, alokasi pembayaran, deadline, dan kapasitas harus konsisten, atomik, serta idempoten.
+- D2 §12.2.7 diperbarui pada commit `1260d4e699963a981f16461c753ed3c096493a17`.
+
+**Temuan preflight lintas domain**
+- D3 saat ini mendeskripsikan reschedule pada tingkat Booking: satu `Booking.departure_id`, maksimal satu CapacityAllocation ACTIVE per Booking, dan aplikasi membatasi allocation_sequence ke 1 (awal) serta 2 (satu kali reschedule). Ini tidak mendukung peserta dari Booking yang sama berada pada Departure berbeda.
+- D4 `capacity_allocations` saat ini terikat ke Booking dan model alokasi mengasumsikan satu Departure aktif per Booking. Perlu desain allocation per peserta/kelompok peserta yang tetap menjaga unit PARTICIPANT dan GROUP serta partial release forfeiture.
+- PaymentObligation saat ini satu aggregate per Booking dengan satu `balance_due_at`, sementara PaymentAllocation/ledger mengatribusikan pembayaran ke peserta. Keputusan deadline H-3 per peserta setelah reschedule membutuhkan desain agar satu peserta dapat memiliki deadline berbeda tanpa mengubah atau menggandakan pembayaran peserta lain.
+- Booking price snapshot memiliki baris peserta dan booking-shared Add-on. Reschedule harus mempertahankan snapshot harga peserta; biaya bersama perlu aturan alokasi yang tidak mengubah kewajiban komersial awal.
+- D5/D6/D7/D9/D10, API/UI, worker H-3, capacity counter, dan integration tests perlu diselaraskan setelah model domain/payment/capacity dipilih. D8 hanya diubah jika audit menemukan dampak security/privacy.
+- Jangan mengimplementasikan split Booking atau child Booking secara ad hoc: itu berisiko memecah PaymentObligation/provider facts dan membuat rekonsiliasi pembayaran ganda. Tetapkan dahulu apakah Booking tetap menjadi aggregate komersial dengan penempatan peserta per Departure, atau desain alternatif yang setara dan menjaga satu sumber kebenaran pembayaran.
+
+**Status**
+- D2 telah diperbarui; D1 dan dokumen teknis belum diubah karena desain aggregate peserta–Departure–capacity–payment masih perlu ditetapkan.
+- Belum ada implementasi atau test untuk keputusan reschedule baru.
+- PR #177 tetap OPEN/DRAFT pada branch remediation; `main` tidak disentuh. Local fetch/pull tetap menunggu instruksi Owner.
+
+### 9.283 — Keputusan Owner: kode peserta, konfirmasi WhatsApp, dan jalur reschedule Admin (2026-12-24)
+
+**Dokumentasi keputusan bisnis**
+- D1 ProductRequirements.md diperbarui: notifikasi WhatsApp transaksional setelah pembayaran awal terverifikasi menjadi kemampuan V1 terbatas; setiap peserta menerima kode miliknya, Booker menerima ringkasan Booking, tanpa akun/portal peserta atau otomasi koordinasi PRE_TRIP. Commit: 39022c4060f63ef68c899a62df905720a714c3dc.
+- D2 BusinessRules.md diperbarui: participant_reference dipakai sebagai Kode Peserta unik/stabil; pesan peserta tidak mengungkap kode peserta lain; nomor yang dipakai beberapa peserta menerima hanya kode peserta yang terkait; pengiriman idempoten dan kegagalan delivery tidak membatalkan Booking. Commit: b6c087292434fb62bebdf3af40d67301cc23a636.
+- Reschedule normal dan khusus sama-sama dimulai melalui WhatsApp resmi NUN dan diproses Admin melalui Dashboard; normal paling lambat H-7 dari Departure asal; pengecualian setelah H-7 hanya dapat dipertimbangkan untuk target Departure H-6 sampai H-0. Target H-3 atau lebih dekat wajib lunas sisa kewajiban peserta sebelum pemindahan. Tidak ada portal/login/customer mutation endpoint.
+- Kode Booking utama tetap satu per rombongan; setiap peserta memiliki kode unik yang tetap sama setelah reschedule. Kode hanya identifier pencarian, bukan kredensial autentikasi. Admin tetap memverifikasi pemohon melalui nomor WhatsApp peserta yang terdaftar atau prosedur setara.
+- Link grup WhatsApp per Departure belum dimasukkan sebagai kontrak implementasi; dibahas terpisah setelah alur reschedule dan notifikasi selesai.
+
+**Preflight kode dan model yang ada**
+- BookingParticipant.participant_reference sudah tersedia dengan unique constraint dan dibuat saat checkout memakai generator referensi acak berprefiks PAX; tidak perlu menambah kolom kode peserta sebelum audit lebih lanjut. Perlu memastikan response Admin/read, masking, dan template notifikasi menggunakan referensi tersebut tanpa mengekspos database ID.
+- Model saat ini belum mendukung peserta dari satu Booking berada pada Departure berbeda: bookings.departure_id adalah satu nilai; capacity_allocations terikat ke Booking dengan UNIQUE (booking_id, allocation_sequence); allocation service reserve/release bekerja pada Booking; H-3 worker membaca booking.departure_id.
+- PaymentObligation tetap satu agregat per Booking dengan satu balance_due_at. H-3 worker dan PaymentAttempt BALANCE saat ini mengikuti deadline agregat tersebut. Reschedule parsial membutuhkan deadline berdasarkan Departure peserta saat ini; target H-3 atau lebih dekat juga mewajibkan pelunasan share peserta yang dipindahkan. Kontrak satu pembayaran BALANCE agregat saat ini belum menjelaskan bagaimana satu share peserta dapat dibayar dan diverifikasi terpisah tanpa mengubah kewajiban peserta lain. Jangan mengubah kebijakan satu PaymentObligation/provider facts, menambah cicilan, atau mengizinkan partial balance transaction tanpa desain dan keputusan yang konsisten.
+- Capacity GROUP/PARTICIPANT dan partial forfeiture release harus tetap benar ketika peserta dalam Booking yang sama tersebar pada beberapa Departure; desain allocation/cohort dan ledger membership/release perlu ditetapkan sebelum D3/D4 atau migration diubah.
+- Notification Outbox/Delivery tersedia untuk channel awal EMAIL/IN_APP; kontrak saat ini menonaktifkan WHATSAPP. Keputusan baru memerlukan adapter/provider WhatsApp yang dikonfigurasi, template transaksional, recipient deduplication, idempotency/retry/dead-letter, redaction, audit/observability, serta fallback Admin. Jangan memilih vendor atau mengklaim provider siap tanpa onboarding/configuration evidence.
+- Privacy/consent notice sudah menyebut notifikasi WhatsApp, tetapi security review tetap perlu memastikan pengiriman hanya ke nomor yang diinput, pesan peserta hanya memuat data penerima, pesan Booker tidak mengungkap kode peserta lain, dan kegagalan/duplikasi provider aman.
+
+**Status dan langkah berikut**
+- D1 dan D2 diperbarui. D3–D10 belum diubah karena representasi participant-to-Departure/capacity/payment deadline dan mekanisme pengumpulan sisa pembayaran belum konsisten untuk ditulis sebagai kontrak final.
+- Belum ada implementasi kode atau test untuk reschedule multi-Departure dan WhatsApp confirmation pada entry ini. Jangan menganggap fitur telah tersedia.
+- Langkah berikut: tetapkan desain aggregate Booking + participant Departure assignment/cohort + CapacityAllocation membership/release ledger; selesaikan cara pembayaran BALANCE per participant yang tetap mempertahankan satu PaymentObligation agregat dan kebijakan pembayaran V1; lalu sinkronkan D3–D10 sesuai ownership, buat migration forward-only, implementasikan backend/frontend/Admin serta WhatsApp adapter, dan tambah unit/PostgreSQL/browser/provider tests.
+- PR #177 tetap OPEN/DRAFT. main tidak diubah. Compare saat preflight menunjukkan branch PR tertinggal satu commit dari main; tidak dilakukan merge/rebase otomatis. Local fetch/pull tetap menunggu instruksi Owner.
+
+### 9.284 — Keputusan Owner: jendela normal/khusus, pembayaran, dan hak reschedule per Kode Peserta (2026-12-24)
+
+**Keputusan bisnis disetujui Owner**
+- Hak reschedule dan batas satu kali dicatat serta divalidasi per `BookingParticipant.participant_reference` (Kode Peserta), di bawah satu `booking_reference`; bukan satu flag untuk seluruh Booking.
+- Jalur normal: permintaan H-14 atau lebih awal sampai H-7 sebelum Departure asal; tidak wajib melunasi saat perpindahan. Sisa pembayaran mengikuti H-3 Departure pengganti.
+- Jalur khusus: permintaan H-6 sampai H-0 sebelum Departure asal; memerlukan persetujuan Admin dan sisa kewajiban peserta wajib lunas serta terverifikasi sebelum perpindahan, walaupun Departure pengganti masih jauh.
+- Kedua jalur boleh memilih Departure mendatang mana pun yang memenuhi syarat; tidak ada pembatasan target harus dekat atau jauh.
+- Kedua jalur mempertahankan harga/snapshot Booking awal, tanpa biaya reschedule atau selisih harga; peserta FORFEITED atau yang telah menggunakan hak reschedule tidak dapat dipindahkan lagi.
+- Admin memproses permintaan melalui WhatsApp resmi dan Admin Dashboard; kode peserta hanya identifier, verifikasi pemohon tetap melalui nomor WhatsApp terdaftar atau proses setara.
+
+**Status dan langkah teknis**
+- D1 ProductRequirements dan D2 BusinessRules diselaraskan dengan keputusan terbaru. D3–D10 belum diubah dan implementasi belum dimulai.
+- Preflight sebelumnya masih menunjukkan blocker domain: Booking memiliki satu Departure; capacity allocation dan H-3 worker mengasumsikan satu Departure per Booking; PaymentObligation agregat memiliki satu balance_due_at. Ini belum mendukung peserta satu Booking berada di Departure berbeda dengan deadline berbeda.
+- Langkah berikut: desain Booking aggregate + participant-to-Departure assignment/cohort + capacity membership/release ledger; tentukan settlement sisa kewajiban per peserta tanpa memecah PaymentObligation/provider facts; sinkronkan D3–D10; baru migration, backend, Admin/frontend, dan tests.
+- PR #177 tetap OPEN/DRAFT pada branch remediation; `main` tidak diubah. Tidak dilakukan fetch/pull lokal, merge, atau rebase.
+
+### 9.285 — Preflight teknis reschedule multi-Departure dan settlement peserta (2026-12-24)
+
+**Evidence pada branch head `802c276eeaf09acd4b7b1730a068061d8b0a9268`**
+- `packages/database/prisma/schema.prisma`: `Booking.departure_id` masih singular; `BookingParticipant` memiliki `participant_reference` UNIQUE tetapi belum memiliki assignment Departure aktif atau counter reschedule; `CapacityAllocation` masih terikat Booking dengan UNIQUE `(booking_id, allocation_sequence)`; `PaymentObligation` UNIQUE per Booking dengan satu `balance_due_at`; `PaymentTransactionParticipantAllocation` mencatat alokasi per peserta untuk setiap transaksi agregat.
+- `apps/api/src/modules/scheduling/capacity-allocation.service.ts`: reserve/release menerima `bookingId`, `departureId`, dan `allocationSequence`; allocation tidak menerima daftar/membership peserta dan release mengembalikan seluruh `capacity_units` pada allocation yang dilepas.
+- `apps/api/src/modules/payment/payment-allocation.service.ts`: ledger menghitung gross/paid/remaining share peserta dari snapshot dan transaksi yang diakui; mekanisme ini merupakan dasar atribusi peserta, tetapi tidak dengan sendirinya membuat transaksi BALANCE parsial per peserta.
+- `apps/api/src/modules/payment/payment-obligation.service.ts`: satu PaymentObligation menyimpan `balance_due_at` tunggal; validasi FULL/DEPOSIT_AND_BALANCE mengikat deadline agregat.
+- D3 §Booking dan D4 §capacity_allocations/§payment_obligations masih menyatakan satu Departure per Booking, satu allocation aktif per Booking, dan satu transaksi provider agregat per tahap. H-3 worker juga harus diubah agar mengevaluasi participant assignment/deadline aktif, bukan hanya `Booking.departure_id`.
+
+**Design blocker yang wajib diselesaikan sebelum migration**
+- Kebijakan khusus mewajibkan sisa kewajiban peserta yang dipindahkan lunas sebelum perpindahan, sedangkan kontrak pembayaran V1 sekarang mengunci satu PaymentObligation dan satu transaksi provider agregat untuk tahap BALANCE. Pembayaran satu peserta secara terpisah akan membutuhkan perubahan kontrak BALANCE/PaymentAttempt/PaymentTransaction dan unique constraint tahap; jangan menerapkannya diam-diam atau mengubahnya menjadi cicilan umum.
+- Pilihan desain harus mempertahankan satu Booking komersial dan satu PaymentObligation agregat, mencegah kewajiban peserta lain berubah, serta memberi bukti transaksi yang dapat dialokasikan tepat kepada peserta yang reschedule. Kapasitas GROUP/PARTICIPANT dan partial forfeiture release harus mendukung peserta Booking yang tersebar di beberapa Departure.
+- Belum ada migration, perubahan backend/frontend, atau test reschedule pada entry ini. Tidak ada klaim CI/test baru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Branch masih tertinggal satu commit dari `main`; tidak dilakukan merge/rebase/fetch lokal.
+### 9.286 — Desain reschedule lintas-Departure dan BALANCE participant-scoped disetujui Owner (2026-12-24)
+
+**Persetujuan desain dari Owner**
+- Satu Booking tetap satu aggregate komersial dan satu PaymentObligation; peserta dapat berada pada Departure berbeda setelah reschedule parsial.
+- BALANCE dapat dibayar aggregate atau scoped ke satu BookingParticipant. Participant-scoped BALANCE = remainingAmount peserta tersebut, tetap menunjuk PaymentObligation Booking yang sama, dan alokasi PaymentTransaction hanya kepada peserta target. FULL/DEPOSIT tetap aggregate.
+- Seluruh BALANCE attempt pada satu PaymentObligation diserialisasi; satu PENDING/UNKNOWN/CREATING attempt memblokir attempt BALANCE aggregate/scoped lainnya sampai terminal/reconciled.
+- Jadwal aktif, hak satu kali reschedule, dan deadline H-3 adalah per participant_reference melalui assignment aktif. bookings.departure_id dipertahankan sebagai Departure asal checkout/historical snapshot, bukan current Departure setelah split.
+- CapacityAllocation dimodelkan per cohort Booking+Departure dengan membership peserta; PARTICIPANT unit dihitung per member, GROUP unit satu per cohort selama ada minimal satu peserta ACTIVE.
+- Jalur normal H-14 atau lebih awal sampai H-7 tidak mewajibkan pelunasan saat perpindahan; deadline remaining balance mengikuti H-3 Departure target. Jalur khusus H-6 sampai H-0 memerlukan approval Admin dan pelunasan peserta sasaran terverifikasi sebelum perpindahan. Kedua jalur boleh memilih Departure mendatang mana pun yang memenuhi syarat.
+
+**Dokumen kanonis yang disinkronkan pada branch PR #177**
+- D1 ProductRequirements + D2 BusinessRules: keputusan produk dan bisnis sebelumnya sudah diselaraskan; lihat entry 9.284.
+- D3 DomainModel: assignment peserta, cohort capacity, payment scope, transaksi reschedule, dan koreksi referensi lifecycle. Commit terbaru `e318dad639792ada87302b951c959f3e440e0f22`.
+- D4 DatabaseSchema: target additive assignment/membership/request, participant-scoped PaymentAttempt/Transaction, unique scopes, migration backfill/preflight. Commit `fcff3645955389e3949053ba9d5985c3d10b30b8`.
+- D5 APIContracts: eligibility, create/execute reschedule, participantReference-scoped BALANCE, error codes. Commit `51adecdccde74ca1caaacd8025d941e9aa000e4c`.
+- D6 SystemArchitecture: module ownership, transaction/lock boundaries, manifest projection, reschedule/operator path. Commit `fd4515ba8bb8ae1e7e41dae6413406f619e070ef`.
+- D7 FrontendSpecification: Admin cohort/participant status, reschedule panel, Booker participant-scoped balance UI. Commit `ad11c5f2317bba179d9b2b92e8faa761bf31347a`.
+- D8 SecuritySpecification: participant-scoped permission, identity verification, audit and Booker grant boundaries. Commit `32ccfead25a89e008edaa1d44e93a72fe53e0115`.
+- D9 RuntimeOperations: participant assignment H-3 worker and BALANCE scope handling. Commit `3923480f7f7de5bdc9bf8ec2cc00df9648e56057`.
+- D10 TestingAndRelease: acceptance matrix for windows, payment gates, split cohorts, capacity GROUP/PARTICIPANT, callbacks and migration. Commit `c6c7b17d16bc149acd37f6c81e6dd16a631b9031`.
+
+**Status dan langkah berikut**
+- Ini adalah design/documentation sync saja; belum ada Prisma schema/migration, service/controller, worker, frontend code, atau test implementation yang diubah. Tidak ada klaim test/CI baru.
+- Sebelum migration, lakukan source-level preflight lengkap terhadap checkout creation, capacity reserve/release, PaymentAttempt creation/callback/Get Status, PaymentTransaction unique constraints, PaymentAllocationService, H-3 processor, manifest, operator cancellation resolution, refund source/adjustment, serta API/frontend consumers yang masih memakai bookings.departure_id.
+- Migration harus forward-only dan additive: backfill sequence-1 participant assignment + allocation membership dari Booking.departure_id dan allocation ACTIVE; fail closed jika participant/allocation counts atau ownership tidak cocok; pertahankan semua price/payment snapshots dan financial evidence.
+- Implementasi dilakukan bertahap: schema/migration + PostgreSQL tests; backend transaction services/worker/API; Admin + Booker frontend; full integration/concurrency/browser tests. Update tracker pada setiap tahap.
+- PR #177 tetap OPEN/DRAFT, `main` tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
+### 9.287 — Source-level preflight implementasi Booking/Capacity/Payment/H-3 (2026-12-24)
+
+**Evidence dari source branch PR #177**
+- `apps/api/src/modules/booking/create-booking.service.ts`: checkout mengunci satu Departure, membuat Booking dengan `departure_id`, menyimpan BookingParticipant, lalu membuat satu CapacityAllocation. Belum ada insert BookingParticipantDepartureAssignment atau CapacityAllocationParticipant membership.
+- `apps/api/src/modules/scheduling/capacity-allocation.service.ts`: reserve/release bekerja dengan satu bookingId + departureId + allocationSequence; release mengubah satu allocation Booking-level. Belum ada reserve/join/release cohort atau membership participant.
+- `apps/api/src/modules/payment/payment-allocation.service.ts`: sudah menghitung gross share, paid share, remainingAmount, dan collectible balance per peserta dari BookingPriceSnapshot + PaymentTransactionParticipantAllocation. Ini dapat dipertahankan sebagai fondasi participant-scoped BALANCE.
+- `apps/api/src/modules/payment/dto/create-payment-attempt.dto.ts` dan `payment-attempt.service.ts`: DTO hanya menerima paymentStage; create attempt menghitung BALANCE aggregate dan mengunci satu `booking.departure_id`; PaymentAttempt insert belum memiliki participant scope. Settlement/callback juga mengasumsikan Booking departure tunggal dan transaksi unique obligation+stage.
+- `apps/api/src/modules/payment/payment-h3-forfeiture.worker.ts`: candidate, due check, lock/revalidation, dan durable marker masih memakai `bookings.departure_id` + `payment_obligations.balance_due_at`; processor mengambil seluruh active participant rows dalam Booking dan mengubah peserta unpaid. Belum membaca assignment/deadline per peserta atau melepas membership cohort.
+
+**Urutan implementasi yang ditetapkan**
+1. Tambahkan schema Prisma + forward-only migration additive untuk participant departure assignment, allocation membership, reschedule request history, participant scope pada PaymentAttempt/PaymentTransaction, serta partial unique indexes. Backfill sequence-1 assignment/membership dari checkout Departure dan ACTIVE allocation legacy; fail closed pada mismatch.
+2. Perluas checkout agar assignment awal dan membership awal tercipta atomik bersama Booking, peserta, snapshot, obligation, dan allocation.
+3. Perluas Scheduling capacity service menjadi cohort Booking+Departure dan participant membership dengan semantik PARTICIPANT/GROUP; pertahankan API/adapter lama hanya selama migrasi caller selesai.
+4. Perluas PaymentAttempt DTO/service/callback/Get Status untuk participant-scoped BALANCE dan unique transaction scope; serialize semua BALANCE attempt per obligation. Gunakan PaymentAllocationService existing untuk amount/remaining share.
+5. Ubah H-3 processor menjadi assignment-driven dan forfeiture per peserta; capacity release melalui Scheduling command port dalam transaksi yang sama.
+6. Ubah Booking reschedule command/API + operator cancellation path, manifest/read projections, Admin UI, dan Booker payment page; lalu tambahkan PostgreSQL integration, callback race, capacity concurrency, H-3, dan browser tests.
+
+**Status**
+- Belum ada perubahan kode/migration/test dari entry ini. Ini source inspection, bukan test run; tidak ada klaim CI/test lulus.
+- Branch PR #177 tetap terisolasi dan `main` tidak berubah. Implementasi belum dimulai sampai migration/schema preflight dan seluruh callers/constraints terinventarisasi.
+### 9.288 — Koreksi semantik capacity cohort dan H-3 setelah source review (2026-12-24)
+
+- Source review penuh `capacity-allocation.service.ts` menunjukkan reserve membuat satu allocation Booking-level dan release hanya melepas seluruh allocation; belum ada membership join/release per peserta.
+- Source review penuh `payment-h3-forfeiture.worker.ts` menunjukkan H-3 saat ini hanya mengubah BookingParticipant menjadi FORFEITED dan mencatat Audit/Outbox; belum memanggil Scheduling untuk mengembalikan kapasitas. Ini adalah implementation gap terhadap keputusan Owner H-3 capacity return.
+- Desain cohort diperjelas: CapacityAllocation ACTIVE per Booking+Departure; capacity_units adalah unit yang sedang ditahan dan berubah atomik saat participant membership join/release; participant_count adalah snapshot awal; membership table menjadi sumber anggota saat ini. PARTICIPANT unit per membership; GROUP satu unit per cohort selama masih ada peserta ACTIVE.
+- Pembatalan peserta CANCELLED tidak otomatis melepas kapasitas; H-3 FORFEITED otomatis melepas membership peserta sasaran. GROUP unit dilepas hanya saat cohort tidak memiliki peserta ACTIVE. Ini menjaga perbedaan antara participant cancellation dan H-3 forfeiture yang telah disetujui.
+- H-3 reconciliation untuk participant-scoped BALANCE hanya memblokir peserta yang terkait dengan attempt tersebut; aggregate BALANCE memengaruhi seluruh peserta. Attempt scoped milik peserta lain tidak boleh menahan forfeiture peserta ini.
+- D3/D4/D9/D10 dikoreksi untuk live capacity units, H-3 capacity return, dan per-participant operator reschedule. Commit terbaru: D3 `7c8798fc83c4efa20e79d21eb1399522a3b1322f`; D4 `8da88ea650d1f3c3f818aeecc1dc86e282fcb17a`; D9 `b868ede504e63c440edf6c03aad3b44ece806299`; D10 `40e5a37311bfcc6717cbb5d862221880c55eefed`.
+- Tidak ada kode/migration/test yang diubah dan tidak ada test run baru. Berikutnya sebelum schema implementation: audit full PaymentAttempt callback/Get Status/late success and expiry paths, operator DepartureCancellationResolution, manifest/read model, refund source/adjustment constraints, and all capacity reserve/release callers.
+### 9.289 — Preflight schema dan provider settlement scope (2026-12-24)
+
+**Schema baseline yang diperiksa**
+- Prisma `Booking` mempunyai satu `departure_id` FK; `BookingParticipant` mempunyai participant_reference UNIQUE tetapi belum mempunyai relation assignment.
+- `CapacityAllocation` UNIQUE `(booking_id, allocation_sequence)` dan hanya relasi Booking/Departure; belum ada participant membership.
+- `PaymentAttempt` belum memiliki booking_id/participant_id; UNIQUE `(payment_obligation_id,payment_stage,attempt_number)`.
+- `PaymentTransaction` belum memiliki booking_id/participant_id; UNIQUE `(payment_obligation_id,payment_stage)` menegakkan satu transaksi per stage dan perlu diganti dengan partial unique scope aggregate/participant. Composite relation attempt saat ini `(payment_attempt_id,payment_obligation_id,currency)` perlu diperluas agar participant scope tidak dapat mismatch.
+- `PaymentTransactionParticipantAllocation` sudah memiliki FK komposit participant+Booking dan exact per transaction allocation; dapat dipertahankan sebagai ledger dasar.
+- Migration terbaru pada branch sebelum reschedule batch: `20261224130000_trip_participant_address_requirement`; migration reschedule baru harus menjadi forward-only migration sesudahnya dan mempertahankan urutan migration yang ada.
+
+**Source path yang belum tersedia**
+- Tree `apps/api/src/modules/booking` hanya memiliki checkout/create/read/price snapshot; belum ada reschedule controller/service, Booking cancellation workflow, atau participant Departure assignment writer.
+- Scheduling saat ini hanya capacity allocation reserve/release Booking-level; belum ada cohort membership service.
+- Operations module tree saat ini berisi CrewProfile/CrewRoster; manifest participant query dan operator DepartureCancellationResolution workflow belum ditemukan sebagai implementasi pada path module yang diperiksa. Jangan mengklaim endpoint yang hanya tercantum di D5 sudah tersedia.
+- BookingReadService saat ini filter/join satu `booking.departure_id`; setelah split cohort, read list/detail harus menjadi Departure-cohort aware dan menghindari duplikasi Booking/financial totals saat satu Booking muncul di beberapa Departure.
+
+**Konsekuensi provider/payment yang perlu implementasi**
+- PaymentAttempt creation mengunci satu `booking.departure_id`, menghitung satu aggregate BALANCE, dan insert tanpa participant scope; create DTO hanya paymentStage.
+- Settlement callback memeriksa satu transaksi per obligation+stage dan memanggil PaymentAllocationService aggregate. Late success membandingkan provider received time dengan obligation.balance_due_at; setelah split, comparison harus memakai assignment deadline participant scope atau seluruh participant deadlines untuk aggregate attempt.
+- Existing expired initial Booking path memanggil capacity.release sequence 1; perlu diselaraskan dengan allocation cohort + membership supaya checkout expiry tidak meninggalkan capacity counter atau melepas cohort yang salah.
+- PaymentAllocationService sudah memiliki deterministic largest-remainder gross/paid/remaining per peserta, tetapi allocate(BALANCE) hanya mendistribusikan aggregate remaining shares; perlu participant-scoped branch yang menghasilkan satu allocation 100% kepada target participant.
+- H-3 worker saat ini tidak melepas kapasitas; implementation harus memanggil Scheduling membership release atomik untuk participant FORFEITED sesuai policy, dengan GROUP unit hanya saat cohort kosong.
+
+**Belum diimplementasikan**: tidak ada schema, migration, controller/service, worker, UI, atau test code yang diubah. Semua temuan di atas merupakan inspeksi source; test/CI belum dijalankan pada perubahan ini.
+
+### 9.290 — Audit settlement callback, participant allocation, and H-3 source (2026-12-24)
+
+**Evidence dari source pada head branch saat audit**
+- packages/database/prisma/schema.prisma: PaymentAttempt masih hanya memiliki payment_obligation_id, payment_stage, attempt_number, amount/currency/status/provider fields; belum ada booking_id atau booking_participant_id. Unique attempt masih (payment_obligation_id, payment_stage, attempt_number). PaymentTransaction belum memiliki participant scope; relasi Attempt→Transaction masih (payment_attempt_id, payment_obligation_id, currency). Ini belum memenuhi desain participant-scoped BALANCE.
+- apps/api/src/modules/payment/payment-attempt.service.ts: createAttempt menerima hanya paymentStage; request hash tidak memuat participant scope; lock awal mengacu ke satu bookings.departure_id; BALANCE mengambil seluruh remaining share Booking. getInstructions hanya mengembalikan satu aggregate payment stage/amount/deadline untuk Booking.
+- Callback/Get Status applyProviderStatus masih mengambil booking.departure_id, mengunci satu Departure, membandingkan BALANCE provider received time terhadap payment_obligations.balance_due_at, dan melakukan settlement/allocation aggregate. Late success/expiry untuk initial payment juga melepas CapacityAllocation Booking-level sequence 1. Semua ini harus menjadi assignment/participant aware tanpa mengubah fakta provider yang telah diterima.
+- apps/api/src/modules/payment/payment-allocation.service.ts: deterministic gross share, paid share, dan remaining share per peserta sudah tersedia dari immutable BookingPriceSnapshot + PaymentTransactionParticipantAllocation. Namun allocate(BALANCE) hanya menerima bookingId dan mengalokasikan seluruh remaining ACTIVE shares secara aggregate; belum ada participant target input/branch.
+- apps/api/src/modules/payment/payment-h3-forfeiture.worker.ts: reconciliation candidate, deadline, processed marker, dan due check masih berbasis bookings.departure_id + payment_obligations.balance_due_at. Worker memeriksa semua BALANCE attempts dan seluruh unresolved exceptions pada obligation, lalu FORFEITED semua peserta ACTIVE yang memiliki remaining share; belum memfilter assignment/deadline/attempt/exceptions yang relevan per peserta. Worker juga belum memanggil Scheduling untuk release membership/counter.
+- apps/api/src/modules/scheduling/capacity-allocation.service.ts: implementasi tetap reserve/release satu allocation Booking+Departure; belum ada participant membership/cohort join/release.
+- apps/api/src/modules/booking/booking-read.service.ts: projection/list masih harus dialihkan dari satu booking.departure_id ke cohort assignment aktif agar satu Booking dapat muncul pada beberapa Departure tanpa menggandakan total komersial.
+- Refund schema sudah mendukung booking_participant_id nullable dengan FK komposit ke BookingParticipant; RefundPaymentTransactionSource dan participant-level refund snapshot tetap perlu diperiksa saat implementasi agar sumber dana tidak melebihi paid-share peserta. Belum ada perubahan refund source/adjustment pada audit ini.
+
+**Kesimpulan dan batas pekerjaan**
+- D1–D10 telah memuat target desain/kontrak; temuan di atas adalah gap antara target dokumentasi dan source runtime saat ini, bukan implementasi yang sudah selesai.
+- Tidak ada kode, schema, migration, frontend, atau test yang diubah pada audit ini. Tidak ada test/CI baru yang dijalankan atau diklaim.
+- Sebelum migration, lanjutkan audit source untuk seluruh PaymentTransaction unique constraints/indexes, refund payout/source/adjustment constraints, operator DepartureCancellationResolution callers, checkout expiry/capacity release callers, dan seluruh consumer/query yang membaca bookings.departure_id.
+- Setelah audit lengkap, tetapkan migration additive/backfill/fail-closed dan implementasikan dalam batch schema + PostgreSQL tests, lalu service/callback/H-3, Booking/Scheduling/reschedule API, dan Admin/Booker UI.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
+
+
+### 9.291 — Audit payment uniqueness, refund source, and read-model constraints (2026-12-24)
+
+- Prisma PaymentTransaction masih memiliki UNIQUE (payment_obligation_id, payment_stage), sehingga satu BALANCE transaction per Booking saja yang dapat tersimpan. Target perlu partial unique scope: satu aggregate row ketika participant scope NULL dan satu row per participant ketika participant scope terisi; PaymentAttempt attempt-number scope harus sejalan. Implementasi harus tetap menegakkan tidak ada aggregate BALANCE dan participant-scoped BALANCE non-terminal secara bersamaan melalui obligation lock/guard, bukan mengandalkan unique index saja.
+- PaymentTransactionParticipantAllocation sudah menjadi ledger paid-share per peserta dan composite FK participant+Booking; pertahankan ledger ini. Participant-scoped BALANCE harus menghasilkan alokasi 100% ke peserta target, sedangkan aggregate BALANCE memakai deterministic largest-remainder.
+- Refund sudah memiliki booking_participant_id dan RefundPolicyCalculationSnapshot peserta; namun RefundPaymentTransactionSource saat ini hanya menghubungkan refund ke PaymentTransaction+currency dan menyimpan source_amount, tanpa participant/allocation reference. Refund service/constraints harus membuktikan bahwa sumber payout peserta tidak mengambil dana paid-share peserta lain. Jangan mengubah payout/refund historis atau memperkenalkan pembayaran terpisah.
+- DepartureCancellationResolution masih ber-scope satu Booking (UNIQUE departure_cancellation_event_id + booking_id) dengan satu target_departure_id/customer_choice; belum terlihat participant assignment scope. Operator cancellation perlu dipetakan ke peserta yang saat itu benar-benar berada pada Departure yang dibatalkan, dan tidak boleh memindahkan peserta Booking yang sudah berada di Departure lain. Source service path belum ditemukan pada module Booking/Scheduling yang diperiksa; endpoint dokumen tidak dianggap implementasi.
+- BookingReadService saat ini memfilter dan join ke booking.departure_id; setelah split cohort, Admin list/detail harus membaca assignment aktif dan mengelompokkan satu Booking menurut Departure tanpa menggandakan gross Booking total, paid total, atau count peserta.
+- Source fetch untuk apps/api/src/modules/refund/* dan candidate DepartureCancellationResolution service paths yang diperiksa tidak menemukan file pada lokasi tersebut. Lokasi/owner implementasi perlu ditemukan melalui repository tree/source search saat tahap berikutnya; jangan membuat service duplikat sebelum lokasi pemilik domain terkonfirmasi.
+- Ini audit schema/source tambahan saja. Tidak ada kode/migration/test yang diubah dan tidak ada test/CI baru yang dijalankan. PR #177 tetap OPEN/DRAFT; main tidak berubah.
+### 9.292 — Audit Booking departure consumers, capacity release, cancellation, and refund ownership (2026-12-24)
+
+**Evidence dari source pada head `2d1e4deb81036e2a990506affde1f72544838185`**
+- `CreateBookingService` membuat Booking dengan satu `departure_id` dan membuat CapacityAllocation awal pada Departure tersebut. `BookingReadService` masih filter/join langsung ke `booking.departure_id`; keduanya harus dialihkan ke assignment/cohort aktif ketika Booking dapat terbagi lintas Departure.
+- `PaymentAttemptService` masih membaca dan mengunci `booking.departure_id` di jalur create attempt, list/read attempt, callback, Get Status, serta expiry. Dua jalur provider expiry mengubah Booking `PENDING_PAYMENT` menjadi `EXPIRED` dan memanggil `CapacityAllocationService.release` untuk allocation sequence 1. Callback/late-success dan expiry harus menjaga fakta provider serta me-release cohort/membership yang benar setelah model assignment diterapkan.
+- `PaymentH3ForfeitureWorker` masih memilih kandidat berdasarkan `booking.departure_id` + `payment_obligations.balance_due_at`, lalu memproses peserta di tingkat Booking. Jalur ini harus menjadi assignment/deadline/attempt/exception scoped dan melakukan release membership peserta dalam transaksi yang konsisten.
+- `CapacityAllocationService` hanya menyediakan reserve/release pada pasangan Booking+Departure dan memperbarui `departures.capacity_allocated` dari `capacity_units`. `DepartureManagementService` memverifikasi jumlah unit aktif pada allocation terhadap counter Departure. Implementasi membership/cohort harus menjaga invariant counter ini dan tidak boleh menghapus histori allocation.
+- `CheckoutContextService` memvalidasi expiry dan menolak context yang telah kedaluwarsa; tree API tidak menunjukkan worker khusus untuk cleanup checkout/participant PII setelah retention 7 hari. Ini tetap gap terpisah dari pelepasan kapasitas Booking yang telah expired.
+- `DepartureCancellationResolution` saat ini hanya tabel/model Booking-scoped; tree modul Booking/Scheduling tidak memiliki controller/service untuk operator cancellation resolution atau participant assignment movement. Jangan menganggap tabel sebagai workflow yang sudah berjalan dan jangan membuat service duplikat sebelum domain owner ditetapkan.
+- Tree API saat ini tidak memiliki modul refund core/calculation/creation/payout. Yang ditemukan adalah `RefundPayoutExceptionsService`, yang membaca Refund PAID, canonical RefundPayout, dan payout attempt UNKNOWN untuk mencatat exception; service ini bukan owner kalkulasi/refund sumber dana. Karena itu validasi paid-share per participant terhadap `RefundPaymentTransactionSource` belum dapat ditelusuri ke writer/payout service yang aktif.
+- Audit ini mengonfirmasi gap dan jalur consumer utama, tetapi belum merupakan inventaris lengkap semua query `booking.departure_id` di seluruh workspace; perlu lanjutkan pencarian pada modul lain, test SQL, dan migration sebelum menyentuh schema.
+
+**Batas pekerjaan**
+- Tidak ada schema, migration, controller/service, worker, frontend, atau test code yang diubah. Tidak ada test/CI baru yang dijalankan.
+- PR #177 tetap OPEN/DRAFT; `main` tidak diubah. Tidak dilakukan fetch/pull lokal, merge, atau rebase.
+- Langkah berikutnya: lengkapi inventaris semua consumer/query lintas workspace dan telusuri refund source/adjustment model serta migration constraints; setelah itu susun additive/backfill/fail-closed migration plan sebelum implementasi.
+### 9.293 — Audit refund funding links and finance adjustment boundaries (2026-12-24)
+
+- `Refund` already supports optional `booking_participant_id` plus a participant-bound `RefundPolicyCalculationSnapshot`; however `RefundPaymentTransactionSource` only stores `(refund_id, payment_transaction_id, source_amount, currency)`. Its composite FKs validate Refund and PaymentTransaction currency, but it has no participant ID or reference to `PaymentTransactionParticipantAllocation`. Database constraints therefore do not prove that a participant refund draws only from that participant's paid share.
+- `PaymentTransactionParticipantAllocation` is the existing participant paid-share ledger. `PaymentAllocationAdjustment` already points to one exact allocation using a composite FK including allocation, transaction, Booking, participant, and currency; this is a distinct ledger from `FinanceAdjustment` and must be preserved.
+- `FinanceAdjustmentService` supports polymorphic references to `PAYMENT_TRANSACTION`, `REFUND`, and `REFUND_PAYOUT` among others. `assertReferenceContext` only verifies that the referenced row exists; a FinanceAdjustment is a reporting/ledger adjustment and does not establish or repair participant refund-source allocation.
+- `PaymentExceptionsService` contains a separate return-payout workflow for payment exceptions, not the canonical participant Refund payout workflow. `RefundPayoutExceptionsService` is only the UNKNOWN payout exception review path. Neither supplies the missing participant-to-refund-source constraint.
+- Schema continues to enforce one `PaymentTransaction` per `(payment_obligation_id, payment_stage)` and one `PaymentAttempt` attempt-number sequence per `(payment_obligation_id, payment_stage)`. The approved participant-scoped BALANCE design requires scope-aware uniqueness and composite FK alignment, while retaining a single Booking-level PaymentObligation.
+- Migration implication: before writing DDL, inventory existing `refund_payment_transaction_sources` rows and any historical refunds with `booking_participant_id IS NULL`; design a deterministic backfill only where evidence proves the participant source. Ambiguous or unprovable historical rows must remain untouched and fail closed for new participant-scoped payout rather than being guessed.
+
+**Batas pekerjaan**
+- Source/schema audit only; no schema, migration, service, frontend, or test code changed. No tests/CI were run.
+- PR #177 remains OPEN/DRAFT; `main` remains unchanged. Next: inspect migrations and SQL behavior tests for these exact tables/constraints, then produce the additive/backfill/fail-closed migration plan.
+### 9.294 — Correction: refund source attribution is already guarded by M3A database triggers (2026-12-24)
+
+- Koreksi atas catatan 9.293: walaupun `RefundPaymentTransactionSource` tidak menyimpan `booking_participant_id` secara langsung, migration `20261212180000_m3a_participant_payment_allocation` sudah menegakkan atribusi peserta melalui deferred constraint trigger `validate_refund_participant_source_reservations()`.
+- Trigger tersebut mewajibkan Refund baru memiliki participant + immutable policy snapshot; memverifikasi total source sama dengan requested amount; memastikan setiap source transaction mempunyai net `PaymentTransactionParticipantAllocation` untuk BookingParticipant yang sama; dan membatasi seluruh reservation aktif agar tidak melebihi net allocation peserta. `PaymentAllocationAdjustment` juga menolak pengurangan net allocation di bawah komitmen Refund aktif. Jadi jangan menambahkan participant FK/source column hanya karena relasi tidak eksplisit—guard database yang ada harus dipertahankan dan diuji.
+- Refund historis yang participant/snapshot-nya NULL sengaja dipertahankan tanpa atribusi buatan. Preflight `participant_payment_allocation_preflight.sql` secara eksplisit menghitung legacy Refund tanpa snapshot dan active participant Refund tanpa source. Migration baru tidak boleh menebak participant untuk row legacy.
+- `participant_payment_allocation_behavior.sql` memeriksa katalog/function definitions dan keberadaan constraint trigger; preflight SQL menyediakan pemeriksaan data read-only. Ini belum membuktikan seluruh jalur operasional refund/payout karena refund core writer belum ditemukan pada tree API.
+- Kesimpulan yang benar: refund source ledger sudah punya database-level participant backing guard untuk Refund participant-scoped baru. Sisa audit adalah menemukan runtime owner/writer dan memastikan workflow payout memakai Refund/source rows tersebut, bukan mendesain ulang guard yang sudah ada.
+
+**Batas pekerjaan**
+- Audit dan koreksi dokumentasi saja; tidak ada kode/schema/migration/test yang diubah atau dijalankan. PR #177 tetap OPEN/DRAFT; `main` tidak berubah.
+### 9.295 — Cross-workspace consumer, SQL guard, and contract consistency audit (2026-12-24)
+
+**Consumer yang telah diperiksa pada source branch**
+- apps/web/src/modules/booking/booking-management-view.tsx masih menerima satu departureReference, departureStartsAt, participantCount, dan ringkasan payment per Booking. UI ini belum dapat menampilkan Booking yang peserta aktifnya berada pada beberapa Departure.
+- apps/web/src/modules/booking/payment-attempt-management-view.tsx menampilkan Booking/Trip/Departure dan payment stage tanpa identitas participant scope. payment-status-view.tsx hanya mengenal satu paymentStage, satu amount, dan satu balanceDueAt untuk seluruh Booking. Kedua view perlu dikembangkan agar BALANCE participant-scoped dan kebutuhan pelunasan khusus reschedule dapat ditampilkan secara aman; jangan mengekspos data peserta lain.
+- apps/web/src/modules/scheduling/departure-management-view.tsx hanya mengelola Departure dan Meeting Point; belum ada manifest/cohort assignment atau Admin reschedule workflow pada source path yang diperiksa.
+- CreatePaymentAttemptDto dan public PaymentAttemptController hanya menerima paymentStage; belum menerima participantReference untuk BALANCE sebagaimana target API contract. Admin reconcile endpoint hanya melakukan Get Status terhadap attempt yang ada.
+- DeparturePublicService dan CheckoutContextService memakai Departure yang dipilih pada checkout. Perilaku ini tetap valid untuk pembuatan Booking baru; setelah Booking confirmed, manifest/current Departure harus dibaca dari assignment peserta, bukan mengubah fakta checkout.
+- Repository tree pada head audit tidak menunjukkan reschedule controller/service, participant assignment writer, operator DepartureCancellationResolution workflow, atau refund core writer. RefundPayoutExceptionsService bukan refund creation/calculation owner. Jangan menambahkan service duplikat sebelum pemilik domain dan workflow diputuskan.
+- BookingParticipant lifecycle database M2D bersifat terminal satu arah: ACTIVE dapat menjadi CANCELLED/FORFEITED dan tidak dapat diaktifkan kembali. Reschedule harus memindahkan assignment tanpa mengubah status peserta atau membuat participant row baru.
+
+**Migration dan SQL behavior yang telah diperiksa**
+- M1C 20261212120000_m1c_capacity_allocation_history sengaja melepas composite FK CapacityAllocation ke Booking.current Departure agar allocation RELEASED dapat menyimpan Departure historis. FK Booking dan Departure independen tetap ada. Jangan menghidupkan kembali constraint yang menghalangi histori reschedule.
+- M2D 20261212160000_m2d_participant_lifecycle menegakkan status terminal peserta dan scope exclusivity untuk cancellation request. Assignment reschedule harus menjadi lifecycle terpisah; bukan reactivation BookingParticipant.
+- M3A 20261212180000_m3a_participant_payment_allocation menegakkan total transaksi = total alokasi peserta, immutable allocation/adjustment, serta refund source reservation terhadap net paid-share peserta. SQL behavior test saat ini memeriksa trigger/catalog guards; preflight hanya menghitung row tanpa menebak atribusi.
+- PaymentAttempt persistence/lifecycle migrations menegakkan unique provider order/transaction references, attempt sequence per obligation+stage, dan exact Attempt↔Transaction binding. SQL behavior test saat ini mengharapkan constraint sequence lama; harus diubah bersama migration baru untuk aggregate vs participant scope dan tidak boleh melemahkan exact Attempt binding.
+- participant_lifecycle_behavior.sql, participant_payment_allocation_behavior.sql, payment_attempt_behavior.sql, dan participant_payment_allocation_preflight.sql adalah SQL test/preflight yang relevan. Preflight lama yang memeriksa Booking/price snapshot/refund tetap harus dijalankan; tambahkan preflight khusus assignment/membership dan scoped BALANCE tanpa mengubah/menebak histori.
+
+**Kontradiksi dokumen yang perlu dikoreksi sebelum implementation**
+- D3 §Payment sudah menyebut BALANCE dan PaymentTransaction participant-scoped, tetapi paragraf penjelas dan bullet implikasi masih menyatakan provider hanya aggregate dan bukan transaksi provider per peserta. Ini bertentangan dengan keputusan Owner terbaru dan D5 endpoint participantReference untuk BALANCE.
+- D3 tabel batas transaksi reschedule masih menyebut Booking.departure_id sebagai nilai yang diperbarui; kontrak domain yang benar mempertahankan Booking.departure_id sebagai immutable checkout/original Departure dan memakai assignment ACTIVE per peserta.
+- D5 §4.1 masih menyatakan satu nominal provider agregat untuk setiap tahap dan unique (payment_obligation_id,payment_stage), sedangkan D5 endpoint dan D4 target schema sudah mendukung BALANCE participant-scoped. Narasi, uniqueness, dan ledger allocation descriptions harus diselaraskan.
+- D4 target table sudah menguraikan participant assignment, capacity membership, reschedule request, PaymentAttempt scope, PaymentTransaction scope, dan active cohort capacity. Schema Prisma/runtime belum mengimplementasikan target ini. D4 juga harus konsisten bahwa transaction BALANCE scoped hanya dialokasikan kepada participant yang dituju, sementara FULL/DEPOSIT dan aggregate BALANCE tetap deterministic aggregate allocations.
+
+**Batas pekerjaan**
+- Audit source, frontend, schema, migration, SQL behavior tests, dan kontrak dokumen; tidak ada kode/schema/migration/test runtime yang diubah atau dijalankan.
+- PR #177 tetap OPEN/DRAFT; main tidak diubah. Tidak dilakukan local fetch/pull, merge, atau rebase.
+- Berikutnya: koreksi kontradiksi D3/D5 (dan deskripsi alokasi terkait pada D4) sebagai dokumentasi kontrak; lalu buat migration plan additive/backfill/fail-closed berbasis preflight data aktual. Implementasi baru dimulai setelah preflight/DDL plan jelas.
+
+### 9.296 — Correct canonical contract contradictions for cohort reschedule and scoped BALANCE (2026-12-24)
+
+- D3 DomainModel diperbaiki: CapacityAllocation ACTIVE berlaku per cohort Booking+Departure sehingga satu Booking boleh memiliki beberapa cohort ACTIVE; Booking.departure_id tetap Departure asal checkout; manifest memakai participant assignment ACTIVE + capacity membership; reschedule mengubah assignment/membership/counter, bukan Booking.departure_id; payment transaction dibedakan aggregate dan participant-scoped BALANCE.
+- D4 DatabaseSchema diperbaiki agar PaymentTransactionParticipantAllocation menjelaskan dua bentuk alokasi: aggregate transaction didistribusikan deterministik ke peserta, sedangkan participant-scoped BALANCE dialokasikan 100% kepada peserta sasaran.
+- D5 APIContracts diperbaiki: FULL/DEPOSIT aggregate; BALANCE aggregate atau participant-scoped; uniqueness mengikuti scope; aggregate dan participant-scoped BALANCE tidak boleh memiliki attempt payable non-terminal bersamaan untuk satu PaymentObligation; nominal participant-scoped harus tepat sama dengan remainingAmount peserta target.
+- Perubahan hanya menyelaraskan teks terhadap keputusan Owner yang sudah disetujui dan target schema/API yang sudah tercatat; tidak menambahkan keputusan produk baru atau mengubah angka kebijakan.
+- Tidak ada source code, Prisma schema, migration, atau test code yang diubah/dijalankan pada batch ini. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+### 9.297 — Add read-only preflight and complete schema index contract notes (2026-12-24)
+
+- Ditambahkan packages/database/prisma/tests/participant_departure_reschedule_preflight.sql. File hanya menjalankan SELECT untuk melaporkan active allocation vs original Booking Departure, counter capacity vs active allocations, distribusi lifecycle peserta, confirmed Booking tanpa allocation/obligation, mismatch participant_count, deadline DP yang hilang, PaymentTransaction tanpa allocation, inventaris PaymentAttempt/PaymentTransaction, legacy Refund tanpa atribusi, DepartureCancellationResolution, dan state inventory Booking/Obligation.
+- Preflight ini belum dijalankan terhadap database mana pun; output row count masih harus diperoleh dari environment database yang akan dimigrasikan. Script tidak melakukan backfill, UPDATE, DELETE, atau inferensi peserta.
+- D4 index inventory diselaraskan dengan target assignment/membership/reschedule request dan partial unique indexes terpisah untuk PaymentAttempt aggregate vs participant scope serta PaymentTransaction aggregate vs participant scope.
+- Catatan penting untuk backfill: CapacityAllocation saat ini menyimpan counter cohort Booking+Departure, sementara schema belum menyimpan participant membership. Status BookingParticipant saja tidak cukup untuk menyimpulkan apakah seat sudah dilepas karena cancellation dan policy cancellation tidak otomatis release kapasitas. Karena itu preflight melaporkan status ACTIVE/CANCELLED/FORFEITED; aturan backfill membership dan capacity counter harus mengikuti keputusan lifecycle yang sudah disetujui dan diverifikasi terhadap allocation history, bukan sekadar menghitung ACTIVE participants.
+- Tidak ada migration DDL atau runtime test yang dijalankan. Preflight SQL adalah artefak read-only untuk persiapan data, bukan bukti hasil migration. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+### 9.298 — Finalize cohort capacity semantics and exception-scope preflight (2026-12-24)
+
+- D4 capacity_allocation semantics dikoreksi: capacity_units adalah jumlah unit yang masih ditahan dan dapat turun hingga 0; allocation ACTIVE wajib memiliki capacity_units > 0, sedangkan RELEASED wajib capacity_units = 0. participant_count tetap snapshot awal > 0. Ini diperlukan agar cohort terakhir yang dilepas tidak menyimpan unit aktif semu.
+- Read-only preflight diperluas untuk menginventaris PaymentException yang terikat/tidak terikat PaymentAttempt, exception aplikasi yang menunjuk attempt berbeda, serta exception OPEN/UNDER_REVIEW tanpa attempt binding. PaymentException yang terikat attempt dapat memperoleh scope dari attempt; exception tanpa attempt tetap obligation-level dan harus fail-closed untuk H-3 participant processing sampai scope diselesaikan secara sah.
+- PaymentExceptionApplication saat ini menghubungkan receipt dan PaymentTransaction melalui currency/amount guards, bukan participant scope langsung. Preflight melaporkan cross-attempt applications; implementasi scoped BALANCE perlu menjaga agar exception tidak mengalihkan dana antar peserta tanpa bukti/otorisasi yang sesuai. Jangan backfill participant scope pada receipt yang tidak memiliki PaymentAttempt binding.
+- Tidak ada hasil row count dari database karena preflight belum dijalankan. Tidak ada DDL/source runtime/test execution. PR #177 tetap OPEN/DRAFT; main tidak berubah.
+### 9.299 — Additive migration/backfill design draft (gated by live preflight) (2026-12-24)
+
+**No destructive migration. Proposed order:**
+1. Run participant_departure_reschedule_preflight.sql and existing M3A preflight against the target database. Stop if capacity counters do not reconcile to ACTIVE CapacityAllocation units, active allocations do not match original Booking Departure, confirmed Booking participant counts/allocations are inconsistent, or DP obligations lack a usable legacy deadline. Resolve data anomalies explicitly before DDL.
+2. Add BookingParticipantDepartureAssignment, CapacityAllocationParticipant, and BookingRescheduleRequest tables. Keep bookings.departure_id unchanged as immutable checkout/original Departure. Seed sequence-1 assignment from each participant's Booking original Departure; do not create synthetic reschedule history.
+3. Add booking_id and nullable booking_participant_id scope to PaymentAttempt and PaymentTransaction. Backfill booking_id only through the exact PaymentObligation→Booking relation. Existing attempts/transactions remain aggregate with booking_participant_id NULL; never infer participant scope from Booking total or current paid-share allocation.
+4. Replace old stage-only attempt/transaction uniqueness with separate partial aggregate and participant-scoped uniqueness. Preserve provider order/transaction uniqueness and exact Attempt↔Transaction identity. Serialize attempt creation on PaymentObligation: aggregate BALANCE and participant-scoped BALANCE cannot be payable/non-terminal concurrently; participant-scoped attempts for different participants may coexist if their own scopes are valid.
+5. Extend database allocation guards: aggregate transactions retain deterministic exact-total participant allocations; participant-scoped BALANCE must have exactly one allocation for the target participant equal to transaction amount. Preserve M3A append-only and refund reservation triggers. Do not permit a scoped transaction's allocation to be shifted to another participant through PaymentAllocationAdjustment.
+6. Derive PaymentException scope through its immutable payment_attempt_id when present. An unresolved exception without an attempt remains obligation-level and blocks participant H-3 processing fail-closed. New exception application logic must not silently move a participant-scoped receipt to a different participant's transaction; inspect cross-attempt rows from preflight before adding the guard.
+7. Backfill capacity membership from active historical CapacityAllocation rows and reconcile live capacity_units/counters in the same transaction. Participant lifecycle and capacity membership are distinct: CANCELLED does not automatically release a held seat; H-3 FORFEITED participants must have their capacity membership released. PARTICIPANT capacity is the count of held memberships; GROUP capacity is one while the cohort still holds any membership. Do not infer held/released state from participant status alone without the approved cancellation/forfeiture rules and allocation state.
+8. Backfill the initial assignment deadline from the existing PaymentObligation.balance_due_at for DEPOSIT_AND_BALANCE where present; retain balance_due_at as legacy aggregate summary. Missing deadline rows fail preflight rather than being assigned a guessed timestamp. New/replacement assignment deadlines are calculated from the target Departure and policy timezone.
+9. Keep Booking-level PaymentObligation, immutable BookingPriceSnapshot, PaymentTransactionParticipantAllocation, refund source reservations, Refund snapshots, provider facts, and all released CapacityAllocation history. Do not backfill participant IDs into historical aggregate transactions or legacy refunds.
+10. Add PostgreSQL behavior tests for initial assignment backfill, one active assignment per participant, membership/capacity counter invariants, GROUP vs PARTICIPANT units, aggregate/scoped BALANCE uniqueness and concurrency, exact scoped transaction allocation, callback/late-success scope, H-3 attempt/exception filtering, and refund source reservation preservation.
+
+**Open implementation gates**
+- The preflight has been authored but not run; no actual row counts or anomaly results are available. This design is not executable DDL until those results are reviewed.
+- PaymentExceptionApplication cross-attempt rows need preflight review before deciding whether existing rows are legitimate cross-attempt applications or need a stricter new-write guard. Historical rows must not be rewritten.
+- DepartureCancellationResolution remains Booking+event scoped. Its future writer must select only participants whose ACTIVE assignment matches the cancelled Departure event; it must never move participants already assigned elsewhere.
+- No migration, Prisma schema, API/service, worker, or frontend implementation has started in this batch. PR #177 remains OPEN/DRAFT and main remains unchanged.
+
+### 9.300 — Align reschedule policy and cohort-manifest contracts (2026-12-24)
+
+- D1–D10 diselaraskan dengan keputusan Owner terbaru: cutoff normal paling lambat H-7 dari Departure assignment aktif asal; Admin-assisted WhatsApp exception dapat melewati cutoff dengan approval; sisa kewajiban wajib lunas sebelum perpindahan hanya jika Departure target H-3 atau lebih dekat; target lebih jauh mengikuti deadline H-3 target.
+- Booking.departure_id tetap immutable sebagai Departure asal checkout. Manifest dan operasi pasca-checkout memakai BookingParticipantDepartureAssignment ACTIVE serta CapacityAllocationParticipant ACTIVE pada cohort Departure yang sama.
+- D4 tidak diubah karena kontrak skema target sudah menetapkan deadline assignment per peserta dan PaymentObligation.balance_due_at sebagai ringkasan agregat/legacy.
+- Batch ini hanya menyelaraskan dokumen kanonis dan tracker; source code, Prisma schema, migration, dan database belum diubah. Berikutnya audit/implementasi backend + frontend, kemudian additive migration setelah source matang dan preflight data diverifikasi. PR #177 tetap OPEN/DRAFT; main tidak diubah.
+
+### 9.301 — Implement participant reschedule/cohort workflow and scoped BALANCE (2026-12-24)
+
+**Perubahan pada branch PR #177 (belum merge dan belum tervalidasi CI/local):**
+- Backend: menambahkan BookingRescheduleController, DTO, service, serta policy helper H-7/H-3. GET eligibility menilai peserta dan Departure target; POST request mencatat waktu pesan WhatsApp, attestation verifikasi Admin, alasan, klasifikasi backend, approval khusus, serta hasil per peserta; POST execute memindahkan hanya peserta eligible.
+- Security/audit: endpoint memakai session auth, permission booking.reschedule.manage, fresh step-up MFA, CSRF, Idempotency-Key, dan audit per peserta. Audit mencatat requestReceivedAt, recordedAt, requester verification, approval/reason, serta maksimum lima referensi transaksi terakhir per peserta; tidak menyimpan isi chat WhatsApp.
+- Database: menambahkan migration cohort/assignment dan request ledger per peserta; backfill sequence-1 assignment dan membership dari allocation historis; partial unique indexes, composite FKs, status/capacity checks, immutable identity triggers, serta guard yang memastikan assignment sequence-2 cocok dengan Booking/Trip/package/Meeting Point/request target. RELEASED allocation wajib capacity_units=0 dan released_at terisi.
+- Scheduling: CapacityAllocationService sekarang join cohort target dan release membership peserta/seluruh cohort secara atomik bersama counter Departure. GROUP tetap satu unit selama masih ada membership aktif; PARTICIPANT mengikuti jumlah membership aktif.
+- Payment: PaymentAttempt/PaymentTransaction mendapat booking_id dan nullable participant scope; BALANCE aggregate hanya untuk satu active Departure cohort, sedangkan Booking split wajib participantReference. Allocation scoped hanya ke peserta target; callback/Get Status dan expiry memakai Departure assignment yang relevan; H-3 worker hanya memproses membership aktif serta attempt/exception relevan per peserta.
+- Read model/frontend: Admin Booking list mengelompokkan Departure cohort aktif; Admin dapat mencatat dan mengeksekusi reschedule peserta, dengan verifikasi pemohon dan approval khusus; payment status menampilkan Departure cohort dan BALANCE peserta/deadline.
+- Tests/docs: menambahkan unit test batas H-7/H-3, memperbarui capacity release tests, menyelaraskan D3–D10 terkait participant cohort, request verification, manifest, dan scoped BALANCE. D1/D2 sudah sesuai keputusan Owner saat audit.
+
+**Validation yang belum dilakukan:**
+- Belum menjalankan Prisma validate/generate, TypeScript build/typecheck, lint, Vitest, PostgreSQL migration deploy, SQL behavior tests, CI pada head terbaru, atau E2E browser. Tidak ada migration/database yang dijalankan.
+- Preflight SQL yang sebelumnya dijalankan pada local DB menghasilkan nol row, tetapi DB hampir kosong (1 Departure dan 0 Booking/participant/payment/capacity allocation); hasil itu tidak membuktikan integritas data historis atau keberhasilan backfill.
+- H-3/H-7 boundary: implementasi saat ini mengikuti pola timestamp elapsed yang sudah dipakai CreateBookingService (72 jam untuk H-3 dan 168 jam untuk H-7). D9 masih menyebut policy timezone; belum ditemukan keputusan Owner yang menetapkan elapsed-hours vs kalender lokal/timezone. Jangan menganggap semantik timezone telah final sebelum dikonfirmasi.
+- Workflow core Booking cancellation/refund/payout dan operator DepartureCancellationResolution masih perlu audit/implementasi tersendiri; worker cleanup PII abandoned checkout 7 hari juga belum ditemukan.
+- Konflik main yang menyentuh apps/web/src/app/(public)/check-order/page.tsx tetap belum diselesaikan. Tidak ada merge/rebase dan main tidak diubah.
+
+**Status:** PR #177 tetap OPEN/DRAFT. Semua perubahan hanya berada pada branch remediation/audit-findings-2026-12-20; belum ada klaim build/test/CI lulus.
+
+
+### 9.302 — Repair cohort migration DDL, wire preflight CI, and close public Booking lookup drift (2026-12-25)
+
+- CI evidence review: CI #4177 (run ID 50847752050) SUCCESS pada SHA 7dbf64d926514d6596b3d4e93e0f18c135106df1 (2026-12-21). PostgreSQL 18.7, Prisma validate/generate/migrate deploy, schema catalog assertions, pre-existing SQL behavior checks, lint, API/database build, web build, Finance reconciliation importer, encrypted backup runtime, typecheck, dan seluruh Rush tests pada workflow revision saat itu berhasil.
+- Batas bukti: #4177 bukan exact head saat ini dan dibuat sebelum migration 20261224140000_participant_departure_cohorts serta 20261224160000_payment_participant_scope. Run tersebut juga tidak menjalankan langkah browser Backup/Restore dan reschedule preflight yang ada pada workflow branch saat ini. Tidak boleh dipakai sebagai bukti validasi migration cohort/scoped BALANCE terbaru.
+- Audit migration cohort menemukan deklarasi constraint booking_reschedule_request_participants_execution_ck dua kali pada CREATE TABLE yang sama. Duplikasi kedua dihapus pada commit e445c595159b4f1ceee01c15a872631d6f083d08; satu deklarasi tetap dipertahankan.
+- Workflow .github/workflows/ci.yml kini menjalankan participant_departure_reschedule_preflight.sql setelah migration deploy dan preflight legacy allocation pada commit 528c999d221ec579d4ca29d962b1dd1cd57e3ba6. Preflight tetap read-only; pada database CI yang baru dibuat tanpa Booking/Participant, hasil nol hanya membuktikan query dapat dieksekusi, bukan membuktikan backfill historis.
+- Main commit ff4ee2efd802a05a21f4b024871d58338d86c7a2 menghapus OrderLookupDemo dari /check-order karena Booking reference bukan credential. Branch PR #177 masih memakai demo lookup, sehingga halaman diganti dengan pesan akses privat dan tidak lagi mengimpor OrderLookupDemo pada commit 8e3662880f55250df217cf4c94dbb406b65b7ba7.
+- PR #177 tetap OPEN/DRAFT. Pada pemeriksaan terakhir head adalah 8e3662880f55250df217cf4c94dbb406b65b7ba7, ahead 1419 / behind 1 dari main, GitHub melaporkan mergeable=true. Tidak ada merge/rebase dan main tidak diubah.
+
+**Validation status saat pencatatan:**
+- Belum ada workflow run atau combined status untuk exact head 8e3662880f55250df217cf4c94dbb406b65b7ba7. Status CI exact-head adalah NOT RUN / UNKNOWN, bukan SUCCESS atau FAILURE.
+- CI workflow branch sudah memuat reschedule preflight, tetapi belum ada bukti bahwa workflow berjalan setelah commit melalui integrasi GitHub yang tersedia.
+- Belum ada fixture PostgreSQL historis yang menguji backfill assignment/membership, split cohort, GROUP/PARTICIPANT capacity, scoped BALANCE, concurrency, rollback, atau H-3 forfeiture end-to-end. Preflight tidak menggantikan fixture tersebut.
+- Source audit awal menunjukkan Booking Admin dan Payment Status frontend kini sudah memiliki consumer cohort/reschedule dan participant BALANCE. Namun BookingRescheduleService belum memiliki unit/PostgreSQL integration test khusus yang ditemukan pada file test PR; hanya policy unit test tersedia. Ini menjadi gap prioritas sebelum acceptance.
+- Tidak ada database lokal/produksi yang dimutasi. Tidak ada merge, rebase, atau perubahan pada main.
+
+
+### 9.303 — Fix CI Prisma index-name validation failure (2026-12-25)
+
+- CI run #4729 (run ID 51639092227) pada head 94d7203c53fe83de10559dcc7f6b216768ea69c4 gagal di langkah `rush install`, sebelum Prisma validate/migration maupun seluruh test/build. Log menunjukkan Prisma P1012 pada model PaymentTransaction: mapped index name `payment_transactions_payment_obligation_id_payment_stage_received_at_idx` melebihi batas PostgreSQL 63 byte.
+- Nama index dipendekkan menjadi `payment_transactions_obligation_stage_received_idx` (50 karakter) secara konsisten pada `packages/database/prisma/schema.prisma` dan migration `20261224160000_payment_participant_scope/migration.sql`. Kolom, urutan key, dan semantik index tidak berubah.
+- Audit seluruh atribut Prisma `map:` pada schema saat ini tidak menemukan nama lain yang melebihi 63 karakter.
+- Commit perbaikan schema: 40f6e3d4fd5fe52005aca265fd1c024a3ae81c58. Commit penyelarasan migration: 6d5cfb7ce11291d68140bddf2674fbc1278629ba.
+- Migration belum pernah berhasil diterapkan pada CI karena instalasi dependency gagal lebih dahulu pada head sebelumnya; mengubah migration ini belum mengubah database mana pun.
+
+**Validation status:**
+- Root cause terkonfirmasi dari log job; perubahan nama telah diverifikasi pada schema dan migration branch.
+- Belum ada CI run pada exact head setelah perbaikan; Prisma validate, Rush install, migration deploy, SQL assertions, build, typecheck, dan test masih menunggu CI ulang.
+- Tidak ada perubahan pada `main`, tidak ada merge/rebase, dan tidak ada mutasi database lokal/produksi.
+
+### 9.304 — Repair M3C PostgreSQL reconciliation fixture booking scope (2026-12-25)
+
+- CI #4731 (run ID 51639771434) ran on exact head c3d57f8c7a284118da5d75048cbf13d4af77a17b. Rush install, Prisma validate/generate, PostgreSQL 18.7 migration deploy, schema catalog assertions, reschedule preflight, and preceding SQL behavior assertions all passed.
+- CI then failed at `typed_reconciliation_behavior.sql` line 402: the M3C fixture inserted a PaymentTransaction without required `booking_id`, producing PostgreSQL NOT NULL violation. This was a fixture defect, not a production schema or reconciliation guard failure.
+- Corrected the fixture to seed a matching PaymentObligation (booking scope, amount, currency, payment plan/status) and provide the same booking_id on its PaymentTransaction. Existing reconciliation constraints/triggers remain enabled for behavior assertions; no constraints were bypassed or relaxed beyond the fixture's existing FK-ancestry setup.
+- Fix commit: 78b308f60c61015cdf0b99216582b5301cd788e3.
+
+**Validation status:**
+- The failure and root cause are confirmed from CI job logs. The fixture correction is committed to the PR branch.
+- A fresh CI run on the corrected head is still required; no passing result is claimed yet.
+- No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
+
+### 9.305 — Repair M3C concurrency fixture booking scope (2026-12-25)
+
+- CI #4733 (run ID 51640722025) ran automatically on exact head f9494e6b6e29410637b57128334b8d0f1d27e1c8. This confirms the earlier concern about triggering CI was resolved by the PR workflow event; no local PowerShell push was required for this run.
+- The M3C sequential behavior test now passes, including its source ceiling, full reversal, duplicate statement identity, typed-source eligibility, and append-only assertions. CI then failed in the separate `typed_reconciliation_concurrency.sql` fixture at line 36 because its PaymentTransaction omitted required booking_id.
+- Updated the concurrency fixture to generate and persist a booking scope, seed a matching PaymentObligation, and set the same booking_id on PaymentTransaction. The test still exercises two independent PostgreSQL sessions and retains canonical source row-lock/cumulative ceiling assertions.
+- Fix commit: 296e8d2503eb2acf7385c8b21779e7ff80264fde.
+
+**Validation status:**
+- Confirmed from CI #4733 logs that migration deployment and all earlier SQL behavior assertions, including `typed_reconciliation_behavior.sql`, passed; the remaining failure was isolated to the concurrency fixture setup.
+- Fresh CI on the new head is required to verify the concurrency test and later build/typecheck/test stages.
+- No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
+
+
+### 9.306 — Align PaymentAttempt persistence assertion with participant-scoped sequence indexes (2026-12-25)
+
+- CI #4735 (run ID 51644016578) on head 4fde4e6c8cf2fb66cd6f99dae8b2dea2ebe4c074 passed Rush install, Prisma validate/generate, PostgreSQL 18.7 migration deployment, schema catalog assertions, reschedule/media preflights, and preceding SQL behavior checks through M3F/FinanceAdjustment.
+- CI failed at `payment_attempt_behavior.sql` because the assertion still expected the pre-scope `payment_attempt_stage_sequence_uq` constraint. Migration `20261224160000_payment_participant_scope` intentionally replaces that single constraint with two partial unique indexes: `payment_attempts_aggregate_stage_sequence_uq` for aggregate attempts and `payment_attempts_participant_stage_sequence_uq` for participant-scoped attempts.
+- Updated the behavior assertion to verify both index names, uniqueness, key columns, and NULL/non-NULL participant predicates. Production schema/migration semantics are unchanged.
+- Test correction commit: 4ad62b9965f46d59291b057b8481a691c4e93b94.
+
+**Validation status:**
+- CI #4735 exposed the stale assertion from the exact head; all listed preceding steps passed. The corrected assertion has not yet been executed by CI.
+- A fresh CI run on the new branch head is required; no passing status is claimed.
+- No database was mutated; PR #177 remains OPEN/DRAFT; main remains untouched, with no merge/rebase.
+
+
+### 9.307 — Repair PaymentAttempt API TypeScript build (2026-12-25)
+
+- CI #4737 (run ID 51644443816) completed with failure at the API/database dependency build. PostgreSQL migrations, schema catalog assertions, all read-only preflights, SQL behavior checks through PaymentAttempt persistence, and lint had passed.
+- The compiler exposed four source-level defects: participant-scoped notification code read `booking_participant_id` without declaring it in the raw-query result type; `departureCohorts` was declared inside a conditional block but returned outside it; the Admin list controller passed explicit `undefined` values under `exactOptionalPropertyTypes`; and the public-booker audit event used a HUMAN actor with a null user ID, which the audit input union did not allow despite the nullable database column.
+- Corrected the raw-query result type to include the selected nullable participant ID; moved the typed departure-cohort collection to the enclosing method scope; omitted absent Admin query fields using conditional object spreads; and allowed a HUMAN audit actor to have a nullable user ID and optional actor reference, preserving the public-booker reference in the audit row. No database schema or migration behavior changed.
+- Fixes committed on the PR branch; fresh CI on the resulting head is required before claiming validation.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no database was mutated.
+
+
+### 9.308 — Fix exact-optional participant allocation call (2026-12-25)
+
+- CI #4738 on head `18fa473d7552f26a619747b1253811ff4d9a2ce5` passed migrations, read-only preflights, SQL behavior checks through PaymentAttempt persistence, and lint, but failed the API build on one remaining `exactOptionalPropertyTypes` error.
+- The webhook passed `participantId: undefined` for aggregate attempts. The allocation contract intentionally models the property as optional, so the caller now conditionally includes `participantId` only for participant-scoped attempts. Aggregate allocation behavior remains unchanged; participant-scoped allocation continues to pass its participant UUID.
+- No schema, migration, or allocation policy changed. A fresh CI run on the new PR head is required.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no database was mutated.
+
+
+### 9.309 — Serialize public payment-attempt request body (2026-12-25)
+
+- CI #4739 (run ID 51650243231) ran on exact head `13e117cd4cbeab213359ea780414320b47006019`. PostgreSQL migration deployment, schema catalog assertions, read-only preflights, SQL behavior checks through PaymentAttempt persistence, lint, and API/database build all passed.
+- CI then failed in the Next.js production build at `apps/web/src/modules/booking/payment-status-view.tsx:161`: the component supplied a plain object as `RequestInit.body`, whose browser type accepts a BodyInit value rather than a JSON object.
+- Corrected the caller to pass `JSON.stringify({ paymentStage, ...(participantReference ? { participantReference } : {}) })`. This matches `apiRequest`'s existing JSON Content-Type behavior and preserves the aggregate-versus-participant request payload. No API contract or server behavior changed.
+- Fix commit: `645d1ed9387357ccf351e286f87d3887452ab553`.
+
+**Validation status:**
+- Root cause is confirmed from the CI Next.js type-check output. API/database build and preceding SQL/lint checks passed on the prior head; the web build has not yet been rerun on this fix.
+- A fresh CI run on the new PR head is required. No passing status is claimed.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase and no database mutation.
+
+
+### 9.310 — Serialize public checkout context request body (2026-12-25)
+
+- CI #4741 (run ID 51651954980) ran on head `862bc13d56c8df3d381ee4a58f86efd98d783086`. All database migrations, schema/preflight assertions, SQL behavior checks, lint, and API/database build passed. The Next.js web build then failed TypeScript validation at `apps/web/src/modules/booking/public-checkout-flow.tsx:295`: a plain object was supplied to `RequestInit.body`.
+- Corrected the checkout-context request to send `JSON.stringify({ checkoutKind, departureId: selectedDeparture.departureId, participantCount })`, consistent with the JSON request contract and the adjacent payment-attempt fix. No endpoint contract or business behavior changed.
+- Fix commit: `b1cd9102d674fd360dedfd56d527dc928d4c0f6f`.
+- A fresh CI run on the new head is required; no passing status is claimed. PR #177 remains OPEN/DRAFT; `main` untouched; no merge/rebase or database mutation.
+
+
+### 9.311 — Serialize public booking submission request body (2026-12-25)
+
+- CI #4743 (run ID 51654270653) ran on exact head `45ee7a9c92a00f689a73affc963c7f86952235f1`. Database migrations, schema/preflight assertions, SQL behavior checks, lint, and API/database build passed. The Next.js web build failed TypeScript validation at `apps/web/src/modules/booking/public-checkout-flow.tsx:360`: the booking submission passed the plain `payload` object as `RequestInit.body`, which must be a `BodyInit` value.
+- Corrected the submission to pass `JSON.stringify(payload)`, consistent with the existing JSON request contract. The payload fields, idempotency key, endpoint, and booking behavior are unchanged.
+- Source fix commit: `1aa2aa2427ad98d41b6fd3442597d5a0e62be3bc`.
+
+**Validation status:**
+- Root cause is confirmed from the failing CI log. The source correction is committed to the PR branch; a new exact-head CI run is required to verify the web build and later stages. No passing status is claimed.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase and no database mutation.
+
+
+### 9.312 — Restore required Booking ancestry in finance importer fixture (2026-12-25)
+
+- CI #4745 (run ID 51655159721) passed the database/schema/preflight and SQL behavior checks, lint, API/database dependency build, web build, and Owner CMS backup/restore browser E2E. It failed at `Prepare trusted Finance reconciliation importer fixture` while inserting its canonical `PaymentTransaction`: the fixture omitted required non-null `booking_id` (PostgreSQL error 23502 at `finance_reconciliation_import_setup.sql:61`).
+- Corrected the CI-only fixture to seed a matching `PaymentObligation` with a stable fixture Booking ID and supply that same `booking_id` on the PaymentTransaction. Fixture ancestry inserts remain inside the existing `session_replication_role = replica` setup window; the test's application-level permissions and reconciliation behavior are not weakened or changed.
+- Source fix commit: `b5ea787e52f79655cfc4fce5b1bc5e6431010194`.
+
+**Validation status:** The failure is confirmed from the #4745 job log. This fixture correction is committed to PR #177; the new exact-head CI run must validate the importer setup and subsequent finance reconciliation/backup/restore/typecheck/test stages. No passing status is claimed. PR remains OPEN/DRAFT; `main` untouched; no database mutation outside CI fixtures.
+
+
+### 9.313 — Fix PaymentAllocationService unit-test mock typing (2026-12-25)
+
+- CI #4747 (run ID 51658607435) ran on exact head `b2016d79179b7260d15c5e6ae9c6cd454edecdae`. PostgreSQL migrations, schema catalog/preflight checks, all SQL behavior assertions, lint, API/database build, web build, Owner CMS backup/restore browser E2E, Finance reconciliation importer (including idempotent replay/conflict behavior), encrypted backup runtime, and isolated restore/rollback/finalization all passed.
+- The only failing step was `Typecheck all Rush projects`: `payment-allocation.service.spec.ts:88-90` indexed mock call arguments 1, 3, and 5, but the mocked `$queryRawUnsafe` function declared only a single `sql: string` parameter. Vitest therefore inferred a one-element call tuple and TypeScript reported TS2493.
+- Updated both test query mocks to accept variadic `..._values: unknown[]`, accurately reflecting the SQL query plus bound parameter arguments used by the service. This is test typing only; production allocation logic and SQL remain unchanged.
+- Fix commit: `854f24f4964b2dbbca127e755be1fa7f7720e0a0`.
+
+**Validation status:** The root cause is confirmed from the #4747 typecheck log. A fresh exact-head CI run is required to verify typecheck and the full Rush test suite. PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or database mutation.
+
+
+### 9.314 — Fix lint on variadic PaymentAllocation query mock (2026-12-25)
+
+- CI #4749 (run ID 51659408845) ran on exact head `33b5ef8073a043b6c31e1601ba29108ff0e19714`. The migration/schema checks, all SQL behavior assertions, and preceding checks passed. The workflow stopped at `Lint all Rush projects` before build, typecheck, and test steps could run.
+- The sole lint error was `@typescript-eslint/no-unused-vars` for the variadic `_values` parameter introduced to give the mocked raw-query function the correct argument tuple type. The callback now names the rest parameter `values` and explicitly consumes it with `void values`; it remains a test-only typing adjustment.
+- Fix commit: `d7be0eb2ef3ca8ed1cd7054bf13adf01430218eb`.
+
+**Validation status:** CI #4749 had one failing step (lint); subsequent steps were skipped because the workflow is sequential, not separate independent failures. A new exact-head run must validate lint, builds, typecheck, and the complete Rush test suite. PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or database mutation.
+
+
+### 9.315 — CI #4751 API test-suite remediation
+- CI #4751 passed lint, API/database build, web build, Owner CMS browser E2E, Finance reconciliation importer, backup/restore, and typecheck; the only failed workflow step was `Test all Rush projects`.
+- Vitest reported five API test failures: the Booking HMAC fixture used a non-base64 key instead of a canonical 32-byte base64 key; the participant-scoped PaymentAllocation spec used `vi` without importing it; the PaymentAttempt admin-list expectation lagged behind the current exclusion of Midtrans sentinel provider statuses; and the capacity release PostgreSQL integration fixture created an allocation without the participant/assignment membership now required by the release invariant (the fifth failure is the second PaymentAllocation assertion sharing the missing `vi` import).
+- Updated only test fixtures/assertions: valid deterministic HMAC test key, explicit Vitest `vi` import, current SQL predicate expectation, and real BookingParticipant + active Departure assignment + capacity allocation membership for the release scenario, including teardown.
+- Finance importer’s changed-payload idempotency conflict is an expected negative test; its command step completed successfully and is not a CI failure.
+- Validation is pending the new exact-head CI run. PR #177 remains OPEN/DRAFT; `main` is untouched; no production data or migrations were changed.
+
+
+### 9.316 — CI #4754 follow-up test corrections
+- CI #4754 passed lint, builds, browser E2E, importer, backup/restore, and typecheck; the only failing step remained `Test all Rush projects`, now with two failing API tests.
+- Booking access compatibility test compared two independently-created `Buffer` instances with Vitest `toBe` (reference identity). The implementation correctly returns equal HMAC bytes; the assertion now uses `toEqual` (value equality).
+- Capacity release integration fixture created an ACTIVE allocation for three participants but inserted only one active allocation membership. The participant-scope invariant correctly rejected that inconsistent fixture. The release idempotency test now reserves one participant, matching its single seeded participant/assignment membership, and asserts the released allocation has zero held capacity units.
+- These are test assertion/fixture corrections only. No production service logic, schema, migrations, or data were changed. Validation pending CI on the updated exact head.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched.
+
+
+### 9.317 — Replace legacy positive-capacity constraint for released allocations
+
+- CI #4756 (run ID 51664507822) on exact head `34b8277f0452c6ba35299e620ae8d0826aa10248` passed all preceding pipeline stages; the only failing step was `Test all Rush projects`. The PostgreSQL integration test for capacity release failed with SQLSTATE 23514 on legacy constraint `capacity_allocations_units_ck`.
+- Deeper migration audit traced the mismatch across migrations: `20261205090000_integrity_constraints` created `capacity_allocations_units_ck` requiring `capacity_units > 0`; later migration `20261224140000_participant_departure_cohorts` intentionally changed the domain invariant so RELEASED allocations retain historical `participant_count` but hold `capacity_units = 0`. The later migration added the new status-aware checks but forgot to remove the older positive-units constraint. Therefore the test exposed a real migration defect, not merely a fixture/assertion problem.
+- Updated the cohort migration to drop the obsolete `capacity_allocations_units_ck` before adding the replacement checks: participant count remains positive, capacity units remain nonnegative, ACTIVE allocations require positive held units, and RELEASED allocations require zero held units. The release service behavior and historical participant snapshot are unchanged.
+- The Finance importer log also contains an expected negative idempotency-conflict invocation; it is not the failing workflow step. The actual failing workflow step is the Rush test suite.
+- Validation pending fresh CI on the resulting exact head. No production database was modified; PR #177 remains OPEN/DRAFT; `main` remains untouched, with no merge/rebase.
+
+
+### 9.318 — CI #4757 green; audit lintas Payment, Booking, Scheduling, Finance, Identity, dan Operations
+
+- CI #4757 (run ID `51665324129`) SUCCESS pada exact PR HEAD `a92e00dfec620300d65f16c59c082f7996567d7b`; satu job menyelesaikan 60/60 steps, 0 failed, 0 skipped. PR #177 tetap OPEN/DRAFT dan `main` tidak berubah.
+- Read-only review Payment/Midtrans menemukan implementasi boundary yang sudah ada: webhook memverifikasi signature/merchant, mengambil status dari provider, memeriksa order/transaction/amount/currency/stage, memakai idempotency event, mengunci Departure/Booking/Obligation/Attempt, dan menggabungkan pencatatan transaksi, alokasi peserta, perubahan obligation/Booking, audit, serta Outbox dalam transaksi. H-3 worker merekonsiliasi attempt provider sebelum forfeiture dan menahan forfeiture untuk status yang belum pasti.
+- Gap acceptance Payment yang terkonfirmasi: `payment-attempt.service.spec.ts` hanya menguji signature invalid, status provider belum tersedia, late BALANCE, serta penutupan attempt yang belum diinisiasi; `payment-attempt.postgres.integration.spec.ts` menguji constraint/persistence, bukan keberhasilan webhook sampai PaymentTransaction, participant allocation, dan Booking confirmation. D10 juga mensyaratkan duplicate/concurrent callback, late success, dan race aggregate-vs-participant BALANCE.
+- Read-only review Booking/Scheduling menemukan `BookingRescheduleService` menerapkan evaluasi per peserta, request cutoff dan Admin exception, kecocokan Trip/Package/Meeting Point, payment gate H-3 target, lock Departure terurut, join cohort tujuan, serta release membership asal. Namun branch belum memiliki PostgreSQL integration spec untuk alur reschedule end-to-end/partial move dan race callback-vs-reschedule-vs-H-3; yang tersedia baru policy unit test, capacity allocation integration test, dan SQL preflight/migration guards. Ini gap bukti acceptance, bukan klaim bahwa implementasi reschedule sudah sepenuhnya diterima.
+- Read-only review Identity/Operations menemukan Owner permission bypass tetap mensyaratkan MFA; Admin memerlukan grant per-user; step-up memeriksa MFA TOTP baru; private crew contact dibatasi pada profil ACTIVE yang terdaftar di Departure terkait, dengan reason dan AuditEvent. Crew roster mengunci Departure/Profile dan memakai version/idempotency untuk mutation.
+- Read-only review Finance menemukan typed reconciliation DB trigger memeriksa canonical source, currency, batas kumulatif amount, serta hanya mengizinkan sumber RefundPayoutException VERIFIED/PaymentException RETURN_FUNDS yang final. FinanceAdjustment reversal diwajibkan penuh, matching reference/currency, append-only. Refund payout exception adalah jalur exceptional duplicate transfer, bukan implementasi payout canonical.
+- **Gap implementasi V1 yang terkonfirmasi:** kontrak D5 menetapkan BookingCancellationRequest create/list/review dan Refund create/decision/payout-attempt/proof/complete, tetapi branch belum memiliki controller/service untuk Booking cancellation request/decision maupun Refund canonical lifecycle/payout. Schema/model dan migration sudah tersedia; service RefundPayoutException serta PaymentException return-payout tidak menggantikan workflow Refund peserta. Scheduling juga belum memiliki controller/service untuk DepartureCancellationEvent/Resolution operator cancellation.
+- Urutan remediasi yang disarankan dari audit ini: (1) BookingCancellationRequest create/list/review dan lifecycle peserta/Booking/collectibleBalance/instruction invalidation; (2) RefundPolicyCalculationSnapshot, Refund + source reservations, approval, payout attempts, canonical payout, proof, and one-success guard; (3) DepartureCancellationEvent/Resolution orchestration; (4) PostgreSQL concurrency/rollback tests untuk seluruh jalur dan Payment webhook success/race. Ikuti D1–D10 apa adanya; jangan menambah public refund form atau auto-release kapasitas pada participant cancellation.
+- Tidak ada source/schema/data yang diubah dalam audit ini. Temuan dicatat sebagai gap pekerjaan dan bukti acceptance; belum ada klaim domain Cancellation/Refund selesai. PR #177 tetap OPEN/DRAFT; `main` untouched; no merge/rebase.
+
+
+### 9.319 — Fail closed on participant-scoped BALANCE settlement after cancellation
+
+- Cross-domain audit identified a real lifecycle gap in `PaymentAttemptService.applyProviderStatus`: a participant-scoped BALANCE attempt could be created while the participant was ACTIVE, then the participant could become CANCELLED before the provider settlement callback. The webhook revalidated Booking, deadline, amount, currency, and attempt state, but did not revalidate participant lifecycle; because Booking remains CONFIRMED after participant-only cancellation, the receipt could otherwise become a normal PaymentTransaction allocation to a CANCELLED participant.
+- The provider-order context query now includes the attempt's `booking_participant_id`. After locking Departure and Booking, webhook processing locks that BookingParticipant row before locking PaymentObligation/PaymentAttempt, matching the cross-domain aggregate lock order. For a participant-scoped successful BALANCE settlement, any missing or non-ACTIVE participant now routes the verified receipt to PaymentException with code `PAYMENT_FOR_NON_ACTIVE_PARTICIPANT`; no PaymentTransaction, participant allocation, or Booking confirmation is created. Aggregate FULL/DEPOSIT/BALANCE behavior is unchanged.
+- Added a regression test proving a provider settlement received before the balance deadline, with exact amount/currency, is still routed to PaymentException when the targeted participant is CANCELLED; the test also asserts participant locking occurs before PaymentObligation locking.
+- Source fix commit: `6d901ab17e25fd47401ffacc94a907201113b55c`. Regression test commit: `fb548eef00b55e490ca6cb23edb7dd21dff810a5`.
+- Validation pending fresh CI on the resulting exact PR HEAD. This correction does not alter refund policy, participant cancellation policy, capacity release, or Booking aggregate status. No production database was changed; PR #177 remains OPEN/DRAFT; `main` untouched; no merge/rebase.
+
+
+### 9.320 — Preserve idempotent replay for already-settled participant payments
+
+- Follow-up review of §9.319 found an ordering requirement: the inactive-participant guard must not turn a later provider status update for an already-recognized PaymentTransaction into a new PaymentException. Midtrans may send a subsequent successful status for the same transaction (for example, capture followed by settlement).
+- Moved the non-ACTIVE participant check inside the no-existing-stage-transaction branch. The handler first recognizes the same attempt's already-existing PaymentTransaction as `ALREADY_SETTLED`, then checks participant lifecycle before creating a new transaction. A new successful BALANCE settlement for a CANCELLED/FORFEITED/missing participant still becomes PaymentException; a repeated event for a previously settled attempt remains idempotent.
+- Added a regression test for the already-settled callback after the participant later becomes CANCELLED, asserting no duplicate PaymentTransaction or PaymentException.
+- Follow-up source commit: `d1d74cda3e2a28527852420d9ac99c1d0f245837`; regression test commit: `9dd90be047f47479ec94603054fd3e20934eadf4`.
+- Validation pending CI on the final exact PR HEAD. No production database changes; PR #177 remains OPEN/DRAFT; `main` untouched.
+
+
+### 9.321 — Booking Cancellation Request intake and history API
+
+- CI #4764 SUCCESS pada exact HEAD `25ef01601aa2dea28d65f02ff946bbafe597df10`: 60/60 steps, 0 failed, 0 skipped. Ini memvalidasi perbaikan webhook peserta non-ACTIVE dan replay settlement yang telah diakui.
+- Mulai implementasi Booking Cancellation Request sesuai D5/D8: `POST /admin/bookings/{bookingId}/cancellation-requests` dan `GET /admin/bookings/{bookingId}/cancellation-requests`. Scope BOOKING/PARTICIPANT, participantReference wajib dan harus ACTIVE pada Booking yang sama untuk scope PARTICIPANT; Booking harus CONFIRMED dan setiap peserta sasaran harus memiliki active Departure assignment.
+- Create request memakai Idempotency-Key + response snapshot 24 jam, Booking row lock, participant row lock, assignment row lock, pengecekan active-request overlap, DB partial unique indexes/scope trigger yang sudah ada, AuditEvent, dan Outbox dalam satu transaksi. Request dibuat SUBMITTED dengan policy snapshot PENDING_REVIEW; create tidak mengubah Booking/participant lifecycle, capacity, PaymentObligation, atau payout.
+- `requestReceivedAt` wajib dikirim Admin sebagai timestamp saat NUN menerima permintaan di kanal resmi, bukan timestamp saat Admin terlambat menginput. Timestamp tidak boleh di masa depan atau sebelum Booking dibuat. Koreksi kontrak D5 menambahkan field ini karena refund policy dihitung dari tanggal permintaan diterima NUN; DB `requested_at` menyimpan timestamp tersebut.
+- Permission `booking.cancellation.create` dan `booking.cancellation.review` terdaftar lewat migration baru tanpa role-wide grant; Owner tetap mendelegasikan akses Admin per akun. GET history menggunakan permission review; create menggunakan create + session/CSRF.
+- Unit regression test dibuat untuk intake request participant-scoped dan memastikan tidak ada mutasi Booking/participant lifecycle. Fixture timestamp dibuat relatif terhadap waktu test agar tidak bergantung pada tanggal kalender runner.
+- CI #4777 SUCCESS pada exact HEAD `b30ea4fa7b8e407f7c866fd695166bc664b67079`: job Build/lint/typecheck/test, 60/60 steps sukses, 0 failed, 0 skipped.
+- Audit lanjutan menemukan implementasi saat ini baru mencakup POST intake dan GET history; endpoint POST `/review` yang diwajibkan D5 belum tersedia. Approval memerlukan kalkulasi refund snapshot berdasarkan kalender/tanggal kebijakan. Timezone kalender refund masih perlu keputusan NUN; jangan mengasumsikan UTC, Asia/Jakarta, atau timezone Departure. Sampai keputusan tersebut tersedia, policy snapshot tetap PENDING_REVIEW dan tidak ada peserta yang dibatalkan/refund yang disetujui melalui API baru.
+- Sebelum menambahkan review endpoint, audit lanjutan perlu memastikan pemisahan identitas customer requester dan Admin pencatat, serta menerapkan fresh step-up sesuai D5/D8. Penolakan request dapat dipisahkan dari approval bila kontrak dan transisi domain mengizinkan tanpa mengarang policy.
+- File source/migration/test: `booking-cancellation.dto.ts`, `booking-cancellation.controller.ts`, `booking-cancellation.service.ts`, `booking-cancellation.service.spec.ts`, `booking.module.ts`, migration `20261225100000_booking_cancellation_permissions`. PR #177 OPEN/DRAFT; `main` untouched; no merge/rebase; no production DB mutation.
+### 9.322 — Booking Cancellation Request review: rejection path and approval safety gate
+
+- Implemented `POST /admin/bookings/{bookingId}/cancellation-requests/{requestId}/review` with delegated `booking.cancellation.review`, full Admin session, CSRF, fresh same-session TOTP step-up (maximum 300 seconds), and mandatory `Idempotency-Key`.
+- `REJECTED` is now an atomic terminal decision: lock Booking and the scoped cancellation request; accept only SUBMITTED/UNDER_REVIEW; update status, reviewer, timestamp, reason, and server-owned decision snapshot; persist 24-hour response snapshot; write AuditEvent and Outbox in the same transaction. It does not mutate Booking, BookingParticipant, CapacityAllocation, PaymentObligation, or payout.
+- Requester identity remains `requested_by_type=CUSTOMER` with `requested_by_user_id=NULL`; the Admin who records/reviews the case is separately represented by AuditEvent and `reviewed_by_user_id`.
+- Added unit coverage for rejection side-effect boundaries and for the approval gate. `APPROVED` is intentionally rejected with `CANCELLATION_APPROVAL_BLOCKED_POLICY_TIMEZONE_UNCONFIGURED`; no participant/Booking lifecycle transition or refund calculation is permitted until NUN explicitly decides the policy calendar timezone.
+- Corrected D5 wording: `policyEvaluationSnapshot` is generated by the server and is not client-supplied; the review endpoint requires a reason of 8–240 characters and fresh step-up. Rejection records `NOT_EVALUATED_FOR_REJECTION`; it does not invent a refund calculation.
+- Validation: pending CI on the resulting exact PR HEAD. The existing CI #4780 was running on the earlier head `fa6760c04cd2034e9beec1754494917b632dd15d` and does not validate these changes.
+- PR #177 remains OPEN/DRAFT; `main` remains untouched; no merge/rebase or production database mutation.
+
+
+### 9.323 — Owner menetapkan timezone refund Asia/Jakarta
+
+- Owner menyetujui `Asia/Jakarta` (UTC+7) sebagai satu-satunya policy timezone refund untuk seluruh Departure NUN ADVENTURE V1.
+- H-14/H-13/H-7/H-6 ditentukan dari selisih tanggal kalender Jakarta: `DATE(departure_at AT TIME ZONE 'Asia/Jakarta') - DATE(cancellation_effective_at AT TIME ZONE 'Asia/Jakarta')`; bukan elapsed 24-hour duration. Timestamp Departure dan waktu permintaan diterima NUN tetap disimpan sebagai timestamptz absolut.
+- D2 kini menetapkan timezone dan basis kalender; D5 menyelaraskan kontrak review serta tetap fail-closed sampai Refund canonical (policy version/rules, paid-share/source reservation, Refund request) tersedia dan tervalidasi. Tidak ada asumsi timezone lokal destinasi.
+- Audit implementasi menemukan idempotency insert pada cancellation intake merujuk identifier `scope` yang tidak dideklarasikan; diperbaiki menjadi konstanta `CREATE_SCOPE`. Approval gate kini menggunakan kode `CANCELLATION_APPROVAL_BLOCKED_REFUND_WORKFLOW_NOT_READY`, bukan pesan timezone belum diputuskan.
+- Unit test diperbarui untuk mengunci alasan gate yang sebenarnya. Implementasi APPROVED, kalkulasi snapshot, Refund/source reservation, dan PostgreSQL concurrency/rollback tests tetap pekerjaan berikutnya; belum ada participant/Booking mutation atau payout.
+- PR #177 tetap OPEN/DRAFT; `main` untouched; no merge/rebase; no production database mutation. CI harus dijalankan ulang pada exact resulting HEAD.
+
+### 9.324 — Audit Refund canonical prerequisites after Asia/Jakarta decision
+
+- CI run `51673345950` completed SUCCESS for exact PR HEAD `9a969dc93d95f81fbbbebc1576965641664a40fe`; workflow conclusion is success. PR #177 remains OPEN/DRAFT.
+- Confirmed `Asia/Jakarta` policy decision is reflected in D2 §12.2.7, D5 cancellation review contract, and this tracker. Calendar-day evaluation uses the Jakarta-local date of Departure and the recorded NUN request-received timestamp; the timestamps themselves remain absolute instants.
+- Read-only repository-tree audit confirms no canonical Refund controller/service/module exists yet. The existing `RefundPayoutExceptionsService` handles only exceptional duplicate transfers after a canonical Refund is already PAID; it is not the Refund create/decision/payout lifecycle. PaymentException RETURN_FUNDS is also a separate exception workflow.
+- D5 §7 already defines the canonical sequence and constraints: Admin creates Refund for a participant with selected PaymentTransaction source references; backend validates that each source has an allocation for that participant and remaining refundable share; policy calculation snapshot is immutable; requested/eligible amount is calculated server-side; Admin approves the full eligible amount or rejects; payout is a separate one-success operation with proof and idempotency.
+- D5 also defines the calculation: read the versioned policy rules; `days_before_departure = DATE(departure_at AT TIME ZONE 'Asia/Jakarta') - DATE(cancellation_effective_at AT TIME ZONE 'Asia/Jakarta')`; eligible amount is PostgreSQL NUMERIC `ROUND(paid_share_amount * percentage / 100, 2)`. A 0% entitlement creates no zero-value Refund or payout reservation.
+- Therefore cancellation APPROVED remains fail-closed until the canonical Refund create/decision and source-reservation lifecycle exists and is covered by PostgreSQL transaction/concurrency tests. Do not substitute RefundPayoutException or create a payout directly from cancellation review.
+- Next implementation slice: canonical Refund create + immutable policy calculation snapshot + transaction-source reservation; then Refund decision; then payout attempt/proof/one-success; finally wire cancellation review to participant/Booking lifecycle and its policy snapshot. No production database was accessed or mutated; no merge/rebase; `main` untouched.
+
+
+### 9.325 — Refund calculation foundation and exact-head CI validation
+
+- Menambahkan pure helper `refund-calculation.ts` untuk menghitung selisih tanggal kalender IANA timezone (default dan policy tetap `Asia/Jakarta`), memilih tepat satu RefundPolicyRule, serta menghitung nominal menggunakan BigInt/minor units tanpa floating-point. Persentase mendukung presisi maksimum empat desimal dan nominal mengikuti PostgreSQL NUMERIC ROUND untuk nilai non-negatif.
+- Unit tests mencakup rollover tanggal Jakarta (<24 jam tetap dapat menjadi H-1), H-0, timestamp/timezone invalid, H-14/H-13/H-7/H-6, no-match/overlap fail-closed, 0/50/100%, half-cent rounding, dan batas nominal/persentase.
+- CI #4794 (run ID `51675545697`) gagal pada satu regression test: helper sebelumnya hanya membandingkan tanggal kalender sehingga timestamp pembatalan beberapa menit setelah Departure pada tanggal lokal yang sama lolos. Koreksi memvalidasi timestamp absolut terlebih dahulu (cancellation effective time tidak boleh setelah Departure), kemudian menghitung hari kalender Jakarta.
+- CI #4795 (run ID `51676225624`) SUCCESS pada exact HEAD `a36612f2781ab615f5ff1c7f4039b01d3eac72a3`; seluruh job Build, lint, typecheck, dan test berhasil.
+- Audit read-only migration M3A menegaskan constraint DB: Refund baru wajib participant-scoped dan memiliki immutable policy calculation snapshot; snapshot harus cocok dengan Booking's accepted policy/version, Departure timestamp, participant's net allocation ledger, dan perhitungan hari kalender timezone. Source rows wajib positif, terkait transaksi dengan currency sama, berasal dari alokasi peserta/Booking yang sama, dan totalnya tepat sama dengan requested_amount. Reservation aktif mencakup status REQUESTED/APPROVED/PROCESSING/PAID; source ledger/snapshot append-only.
+- D2 §12.2.7 menetapkan cancellation effective timestamp sebagai waktu permintaan diterima NUN (`requestReceivedAt`), bukan waktu Admin memproses atau menyetujui. Implementasi Refund create wajib memakai timestamp tersebut dan mengunci Booking sebelum menghitung serta menyimpan source reservations agar transaksi paralel tidak over-reserve.
+- Batas slice saat ini: hanya helper kalkulasi + unit tests. Belum ada Refund create service/controller, policy snapshot persistence, source reservation, decision, payout, atau PostgreSQL integration/concurrency test. Booking cancellation APPROVED tetap fail-closed. PR #177 OPEN/DRAFT; `main` untouched; no merge/rebase; no production DB mutation.
+
+
+### 9.166 — Refund source allocation V1: automatic FIFO
+
+- Owner mengonfirmasi pendekatan operasional tanpa pemilihan transaksi sumber manual oleh Admin. API Refund create tidak lagi menerima `paymentTransactionReferences[]`; Admin cukup memilih peserta, alasan, dan referensi pembatalan/resolution yang relevan.
+- D5/APIContracts §7 kini menetapkan backend mengambil PaymentTransaction terverifikasi yang memiliki net allocation untuk peserta yang sama, lalu mengalokasikan nominal eligible secara otomatis dengan FIFO `received_at ASC`, UUID transaksi ASC sebagai tie-breaker.
+- D3/DomainModel §Payment kini menegaskan FIFO hanya atribusi sumber dana; hak Refund tetap dihitung dari paid-share net peserta × policy snapshot. Reservasi aktif `REQUESTED`, `APPROVED`, `PROCESSING`, `PAID` mengurangi sisa sumber; source rows harus tepat menutup nominal Refund dan dibuat append-only dalam transaksi yang sama.
+- Ditambahkan helper deterministik `allocateRefundSourcesFifo` dan unit tests untuk DP→pelunasan, sumber yang sudah direservasi, tie-break UUID, sumber habis, insufficient source balance, dan input invalid.
+- Dasar DB yang telah diaudit: migration `20261212180000_m3a_participant_payment_allocation` mewajibkan policy snapshot cocok dengan Booking accepted policy/version, Departure timestamp, Asia/Jakarta calendar days, dan net participant allocation ledger; Refund amount harus sama persis dengan snapshot eligible; source rows harus positif, berasal dari transaksi dengan allocation peserta yang sama, dan totalnya tepat sama dengan requested_amount. Ledger allocation, calculation snapshot, dan source rows append-only.
+- Implementasi Refund creation service/controller, permission wiring, PostgreSQL integration/concurrency tests, serta aktivasi cancellation APPROVED masih BELUM selesai. Approval tetap fail-closed sampai semua dependency tersebut terbukti.
+- CI sebelum batch ini #4796 SUCCESS pada exact SHA `54906f4d44959b9bc69309d8035764f883da178d`. Commit perubahan dokumen/helper memicu CI baru; hasil exact-head wajib diperiksa sebelum menyatakan lulus. PR #177 tetap OPEN/DRAFT; `main` tidak diubah.
+
+### 9.167 — Refund creation vertical slice and concurrency guard
+
+- Implemented `POST /admin/bookings/{bookingId}/refunds` with `payment.refund.create`, SessionAuth, PermissionsGuard, CSRF, Idempotency-Key, AuditEvent, and Outbox in one database transaction.
+- Request is participant-scoped and references the recorded customer `bookingCancellationRequestId`; backend uses `booking_cancellation_requests.requested_at` as the cancellation effective timestamp. The request must belong to the Booking, be SUBMITTED/UNDER_REVIEW, and cover the selected participant. Admin processing/approval time is never substituted.
+- Admin does not send `paymentTransactionReferences[]`. Backend reads the immutable Booking policy snapshot, participant's Departure assignment whose `assigned_at`/`released_at` interval covers the recorded cancellation receipt timestamp; a later reschedule does not rewrite the policy basis, net participant payment allocation ledger, and verified PaymentTransaction sources. Eligibility is calculated from paid-share × policy percentage; 0%/zero entitlement creates no Refund.
+- FIFO source reservation is deterministic: `received_at ASC`, then transaction UUID ASC. Backend subtracts active Refund reservations and requires exact source coverage. Source transactions are locked in UUID order; allocations, existing Refund rows, source rows, and adjustment rows are locked in the documented D3 order; adjustment batch identity remains append-only and Booking locking serializes its writes. Booking and participant's active Departure are locked before financial rows; if the active Departure changes between preflight and locked read, the request fails closed for retry.
+- Added `payment.refund.create` migration with no role-wide grant; Owner delegates per Admin account.
+- Added `RefundCreationService` unit tests and PostgreSQL integration/concurrency test. The integration fixture models a participant rescheduled after the cancellation request was received: the policy snapshot must use the historical assignment covering `requested_at`, not the later active Departure or immutable `bookings.departure_id`; two simultaneous requests with distinct idempotency keys must result in exactly one Refund and one FIFO source reservation.
+- Added migration `20261225140000_refund_cancellation_effective_departure_assignment` so DB snapshot validation uses exactly one participant assignment interval covering `cancellation_effective_at`; added a database behavior assertion for this guard.
+- D2 policy remains unchanged: H-14+ 100%, H-13..H-7 50%, H-6..H-0 0%; all date boundaries use Asia/Jakarta calendar dates. FIFO is source attribution only.
+- Remaining before cancellation approval can be enabled: complete Refund decision/approve/reject, payout attempt/success, and integrate approval atomically with participant/Booking lifecycle and capacity; run and inspect PostgreSQL integration/concurrency CI on exact latest HEAD. Admin frontend integration remains pending until the full decision/payout API lifecycle exists. Cancellation APPROVED remains fail-closed.
+- CI #4817 (run ID `51683313592`) was queued on code head `bf1e7df427766f4902be78be26e5ab1ff770a3b3`; subsequent D4/progress commits trigger a newer run. Only the exact latest HEAD result may be called current validation. PR #177 remains OPEN/DRAFT; `main` untouched.
+
+### 9.168 — Refund approve/reject decision vertical slice
+
+- Implemented `POST /admin/refunds/{refundId}/decision` with `payment.refund.approve`, fresh MFA step-up 300 seconds, CSRF, Idempotency-Key, AuditEvent, and Outbox in the same database transaction.
+- Decision is only accepted from `REQUESTED`; duplicate/late decisions fail closed. Approval always sets `approved_amount = requested_amount` from the immutable policy calculation snapshot. Rejection leaves `approved_amount = NULL`; no client-supplied amount is accepted.
+- Booking row lock serializes decisions with Refund creation and future payout operations; Refund row is then locked before transition.
+- Added a DB transition guard requiring the REQUESTED → APPROVED/REJECTED transition to include actor, timestamp, reason, and exact approved amount; no role-wide permission grant is created.
+- Added unit coverage for approve, reject, and repeat-decision rejection, plus PostgreSQL integration coverage for approval of the actual created Refund and exact approved amount.
+- Remaining: GET Refund list/detail, payout-attempt lifecycle, proof upload/complete, payout success/failure/unknown resolution, Admin UI, and final PostgreSQL CI evidence. Cancellation APPROVED remains fail-closed.
+
+
+### 9.169 — Canonical Refund payout lifecycle vertical slice
+
+- Implemented Admin read APIs for Refund summaries and payout-attempt history, plus create attempt, mark UNKNOWN, proof upload intent/complete, payout complete SUCCEEDED/FAILED, and restricted proof read. Mutations use CSRF, fresh MFA step-up 300 seconds, Idempotency-Key where required, response snapshots, AuditEvent, and Outbox.
+- Backend never accepts a discretionary payout amount: attempt intendedAmount and successful payout amount must exactly equal immutable Refund.approved_amount. Successful payout requires payoutReference, paidAt, and a same-attempt REFUND_PROOF upload intent whose media asset is RESTRICTED, CLEAN, version-pinned, and not under deletion.
+- PENDING→UNKNOWN keeps Refund PROCESSING and blocks retry. UNKNOWN finalization requires an external verificationReference. FAILED records the terminal attempt and returns Refund to APPROVED so retry creates a new attempt. SUCCEEDED creates exactly one RefundPayout and moves Refund to PAID. RefundPayoutException remains a separate path for verified additional external transfer after canonical payout; it is not used to replace this flow.
+- Added PostgreSQL migration `20261225160000_refund_payout_lifecycle`: DB guard for exact amount/currency and clean restricted proof on RefundPayout insert; Refund lifecycle guard for APPROVED→PROCESSING, PROCESSING→APPROVED/PAID, and terminal PAID; no role-wide grants for read/payout/proof-read permissions.
+- Extended MediaRuntime with typed upload/complete handling for `refund_payout_attempt_id`; upload intent creation is idempotent and replays the same intent, while a fresh short-lived storage target is issued only while that intent remains AUTHORIZED.
+- Added Admin frontend workspace `/dashboard/refunds`: masked Refund list, attempt history, exact approved amount, upload/scan state, MFA-gated actions, UNKNOWN warning, and proof access. No public participant refund portal or automated bank transfer was added.
+- Added RefundPayoutService unit tests and PostgreSQL behavior test `refund_payout_lifecycle_behavior.sql`, wired into CI after M3B2 behavior checks. CI #4859 exposed a duplicate proof-claim in the behavior fixture: the existing BEFORE INSERT trigger already claims the upload intent. The service now verifies that database-owned CLAIMED state instead of claiming twice; the behavior test asserts automatic claim and verified UNKNOWN success. Exact-head rerun pending. CI #4863 passed lint, typecheck, both builds, browser E2E, and PostgreSQL behavior tests; one remaining unit assertion still expected the service to issue an explicit CLAIMED update. The test now asserts the database-owned CLAIMED-state read instead. CI #4860 then completed all PostgreSQL behavior scripts, including canonical Refund payout lifecycle, but stopped at `rush lint` because the new RefundPayout unit spec declared an unused `payoutId` fixture constant. That unused constant is removed. CI #4861 passed lint and every PostgreSQL behavior script, then API build found one TS2379 exactOptionalPropertyTypes error: optional Refund list filters were passed as explicit undefined values. The controller now conditionally spreads only present query properties; exact-head validation must rerun. CI #4862 passed lint, typecheck, both application builds, browser E2E, and PostgreSQL behavior tests, then found three unit-test harness assertions: the proof-intent test expected fixed UUIDs although production correctly generates UUIDs, and two payout-success tests did not model the database-owned UPLOADED→CLAIMED trigger result. The harness now accepts generated UUIDs and returns CLAIMED after the simulated payout insert; rerun pending. D3/D4/D5/D7/D10 updated; D8 permission catalog already contained the required identifiers. D1/D2/D6/D9 unchanged because no product/business/architecture/runtime policy decision changed.
+- CI validation for the complete batch is pending on its exact branch HEAD. Booking cancellation APPROVED remains fail-closed until the end-to-end cancellation lifecycle and its participant/Booking/capacity effects are integrated and covered. PR #177 remains OPEN/DRAFT; `main` untouched; no merge/rebase or production DB mutation.
+
+
+- **Validation update:** CI #4864 completed SUCCESS on exact implementation SHA `5202f527530d6bac6e5de786cad241007e22ae1d`. Every workflow step passed: Prisma validation/migrations, all PostgreSQL behavior checks including canonical Refund payout lifecycle, Rush lint, API/database and web builds, Owner CMS browser E2E, trusted finance importer and backup/restore exercises, typecheck, and all Rush tests. PR #177 remains OPEN/DRAFT; `main` untouched.
+
+
+### 9.170 — Admin Booking cancellation request review UI
+
+- Added per-Booking cancellation request panel to `/dashboard/bookings`. It lists request scope/participant, request-received time, reason, status, and prior decision reason using the existing booking-scoped GET API.
+- Admin with `booking.cancellation.review` can reject only `SUBMITTED`/`UNDER_REVIEW` requests with a required 8–240 character reason, fresh MFA step-up 300 seconds, CSRF, and Idempotency-Key. Backend remains the source of truth; rejection changes only the cancellation request and does not mutate Booking, participants, Departure capacity, PaymentObligation, or Refund.
+- No APPROVE action or new cancellation-request creation UI is exposed. Approval remains fail-closed because no approved Owner/NUN decision yet defines cancellation scope and the Booking/participant/capacity/payment/refund lifecycle effects. No policy is inferred by the frontend.
+- Updated D7 only; API contracts and backend are unchanged. CI #4865 succeeded on the documentation-recording HEAD `bd786e3ae3e201a021959667a24eed455cb352de`. Validation for this new UI slice is pending.
+
+
+- **Validation update:** CI #4866 completed SUCCESS on exact Booking cancellation review UI SHA `d114182f007459d21654151679e14dcc2681187c`. Every workflow step passed, including migrations, all PostgreSQL behavior scripts, lint, API/web builds, Owner CMS browser E2E, Finance importer, encrypted backup/restore exercises, typecheck, and all Rush tests. No approval behavior was introduced.
+
+
+### 9.171 — Serialize concurrent Midtrans webhook event idempotency
+
+- Audit menemukan `SELECT ... FOR UPDATE` pada `idempotency_records` tidak mengunci key yang belum memiliki row; dua callback identik dapat sama-sama lolos lookup lalu berebut INSERT.
+- `PaymentAttemptService.applyProviderStatus` sekarang mengambil transaction-scoped advisory lock `midtrans.notification:{eventReference}` dengan scalar integer result sebelum membaca idempotency row. Lock hanya menserialisasi event yang sama dan tidak mengubah aturan validasi/provider status.
+- Added unit assertion for lock-before-lookup and PostgreSQL integration coverage for concurrent duplicate event delivery (one CREATED, one DUPLICATE), same-key payload conflict, and exactly one stored idempotency row.
+- Updated D10 webhook acceptance criterion. Exact-head CI pending.
+
+
+- **Validation update:** CI #4868 completed SUCCESS on exact webhook-idempotency implementation SHA `3aa58bf18c2e54f4168b1cb42367dbd7e4e86de4`. Every workflow step passed, including the new PaymentAttempt unit and PostgreSQL concurrency/idempotency coverage. The expected negative-case Finance importer/constraint errors in logs were handled by their tests; the workflow had zero failed steps.
+
+
+### 9.172 — Booking reschedule PostgreSQL integration coverage
+
+- Added a real PostgreSQL integration test for the existing participant-scoped reschedule flow. It creates a valid Booking/participant/source assignment/capacity cohort, records a WhatsApp request exactly 10 days before the source Departure (inside the normal window before the H-7 cutoff; the canonical rule has no H-14 lower bound), and executes the move to another Departure for the same Trip/package/Meeting Point. Source/target dates are relative to test runtime so the fixture remains valid.
+- The test executes the same request concurrently with the same Idempotency-Key and verifies replay without duplicate assignment; source capacity/membership is released exactly once, target capacity/membership is reserved exactly once, participant remains ACTIVE, and request ends EXECUTED.
+- Uses the real `CapacityAllocationService`; payment remaining-share lookup, AuditEvent, and Outbox are stubbed only because this test targets assignment/capacity transaction behavior. The response request reference is runtime-validated before use by the execute API.
+- CI #4869 exposed two TypeScript errors because the idempotency replay snapshot makes the inferred request reference unknown; the test now explicitly validates that reference as a non-empty string. The same audit corrected the fixture from a hard-coded date to a rolling H-10 source Departure, preventing a false-positive/invalid-window test as the calendar advances. Exact-head CI pending.
+
+### 9.173 — Fix reschedule source-to-target active assignment transition (2026-12-25)
+
+- CI #4873 (run ID 51779691569) failed only in `booking-reschedule.postgres.integration.spec.ts`. PostgreSQL raised unique violation on `booking_participant_departure_assignments_active_participant_uq` while inserting the target ACTIVE assignment.
+- Root cause: execution inserted the target ACTIVE assignment before releasing the source ACTIVE assignment. The database intentionally enforces exactly one ACTIVE departure assignment per participant; the same transition ordering also conflicted with the unique ACTIVE capacity-membership-per-participant index.
+- Corrected the transaction order: release the source capacity membership and source assignment first, then insert the target assignment and join the target cohort. All operations remain in the same database transaction, so any target allocation/join failure rolls the source release back. The service now checks that the source assignment update actually changed one row.
+- The existing PostgreSQL integration test exercises the full move and concurrent same-key replay, and asserts one released source assignment, one active target assignment, and matching source/target capacity membership/counters. The test fixture also creates a real PUBLISHED TravelProductRevision and valid published pointer; the database lifecycle constraints remain enabled.
+- Audit of CI #4873 found no additional failing test suites or failed steps. PostgreSQL ERROR log entries for invalid IP, reconciliation over-allocation, and duplicate-key behavior came from intentional negative-case assertions. A separate restore-test cleanup emitted a role-drop error because an old restored database still owned objects; its workflow step did not fail, but this cleanup path remains a follow-up audit item and is not being misreported as green acceptance evidence.
+- Fix commit: `fc1dbb493f3b4b4c9e49df648347d29a6f77a361`. Exact-head CI result is pending; do not treat earlier CI #4873 as validation of this fix.
+
+
+### 9.174 — Make Backup/Restore CI cleanup fail visibly and remove owned databases first (2026-12-25)
+
+- Audit lanjutan CI #4873 menemukan test cleanup menelan kegagalan `dropdb` (stderr/stdout dibuang dan exit code diabaikan), lalu tetap menjalankan `DROP ROLE`. Log PostgreSQL menunjukkan role test masih memiliki database hasil restore yang di-rename sebagai database lama; ini merupakan cleanup anomaly, bukan failed workflow step.
+- Script `.github/scripts/test-backup-restore.sh` sekarang menggunakan `dropdb --force` untuk setiap database ber-prefix unik milik test, memeriksa bahwa tidak ada database sementara tersisa, dan hanya menghapus role setelah pemeriksaan itu berhasil. Error cleanup ditampilkan; bila skenario test sebenarnya sukses tetapi cleanup gagal, job kini ikut gagal. Bila skenario test sudah gagal, status gagal aslinya tetap dipertahankan sambil melaporkan cleanup failure.
+- Workflow memakai PostgreSQL 18.7, sehingga opsi `dropdb --force` tersedia. Tidak ada perubahan pada runtime Backup/Restore produksi, privilege database, atau kebijakan restore.
+- Script fix commit: `7c3a6f22f73995ef776344b8ea4bb93f13707a90`. Exact-head CI pending; perubahan belum tervalidasi oleh workflow.
+
+
+### 9.175 — Align PostgreSQL reschedule guard with atomic source release (2026-12-25)
+
+- CI #4875 (run ID `51781797283`, code SHA `af9bd886084e5963c6cf88383bf641ec6e41dbe7`) kembali gagal hanya pada `booking-reschedule.postgres.integration.spec.ts`: trigger `validate_reschedule_assignment_target` melempar P0001 saat target assignment dibuat. Finance importer conflict output pada log merupakan skenario negatif yang diharapkan, bukan failed suite.
+- Root cause terkonfirmasi dari trigger dan service: perbaikan urutan yang benar harus melepaskan source membership dan source assignment sebelum target ACTIVE assignment dibuat agar partial unique index tidak dilanggar. Namun trigger lama masih mensyaratkan source assignment berstatus ACTIVE pada saat target dibuat, sehingga kontrak database bertentangan dengan urutan transaksi yang benar.
+- Forward-only migration `20261225170000_reschedule_assignment_guard_source_release` memperbarui trigger agar target assignment hanya dapat dibuat jika source assignment sequence-1 sudah RELEASED dan exact source membership peserta pada request yang sama juga RELEASED. Validasi Booking CONFIRMED, request/target identity, Trip/package/Meeting Point, publication, booking window, dan persetujuan Admin exception tetap dipertahankan. Tidak ada unique constraint atau guard eligibility yang dilonggarkan.
+- Migration commit: `5605ea6a2e3ec51d3c5a2781bcdea6cc0012d0cc`. Exact-head CI pending; belum ada klaim test lulus.
+
+### 9.176 — Correct Backup/Restore CI cleanup ownership discovery (2026-12-25)
+
+- Full failed-step review across CI #4870, #4872, #4873, #4875, and #4879 found one current failing step on exact PR HEAD d8903c28193b1ab9ad3726c9bee843dc6bcd9573: isolated PostgreSQL restore/rollback/finalization cleanup. Earlier failures were separately traced to reschedule integration TypeScript typing, active-assignment transition order, and the database trigger contract; those are already addressed in subsequent branch commits but still require exact-head validation.
+- Confirmed cleanup root cause: restore runtime names the preserved database using targetDatabase.slice(0, 25) + '_old_' + suffix, so the old database name is not guaranteed to begin with the full original DB_NAME. The previous cleanup query searched by the full original database-name prefix and therefore missed a database still owned by the unique CI restore role.
+- Updated .github/scripts/test-backup-restore.sh to enumerate and verify every database by pg_database.datdba matching the exact per-run role OID. This covers original, staging, renamed-old, and other test databases without relying on truncated/generated names; only databases owned by the isolated role are dropped. Role removal remains conditional on successful database cleanup.
+- No production Backup/Restore runtime behavior, restore retention policy, application database ownership, or business policy was changed. The runtime intentionally retains previous database/media after sign-off pending an explicit retention/disposal decision; this audit does not authorize deleting production recovery data.
+- CI #4879 had all steps through encrypted backup runtime, restore browser E2E, Finance importer, lint, API/database build, and web build successful. The restore cleanup step failed; typecheck and full Rush tests were skipped as a consequence, not validated. Exact-head CI for this cleanup fix is pending.
+
+
+### 9.177 — Correct public checkout participant date-of-birth validation (2026-12-25)
+
+- Full PR audit menemukan validator usia minimum peserta di frontend menggunakan regex dengan backslash ganda, sehingga tanggal DOB normal berformat `YYYY-MM-DD` selalu ditolak sebelum submit checkout.
+- Ekstrak validasi ke helper murni `participant-age.ts`, perbaiki pola tanggal, dan tambahkan pemeriksaan kalender nyata agar tanggal seperti 31 Februari tidak dinormalisasi menjadi tanggal lain.
+- Tambahkan Node test pada workspace web untuk usia tepat 17 tahun, peserta di bawah 17 tahun, format malformed, dan tanggal kalender yang tidak valid. Kebijakan usia minimum tidak diubah; validasi backend tetap menjadi otoritas.
+- Exact-head CI untuk perubahan ini masih menunggu.
+
+
+### 9.178 — Cross-module PR audit: frontend production mode and operational workspace coverage (2026-12-25)
+
+- Confirmed frontend adapter selection is fail-open: `apps/web/src/lib/data-provider.ts` chooses localStorage-backed Mock repositories whenever `NEXT_PUBLIC_DATA_MODE !== 'api'`, including a production build with a missing/mistyped mode. CI explicitly supplies `NEXT_PUBLIC_DATA_MODE=api`, so the green CI does not prove production environment configuration is fail-closed. Remediation: add a production-mode guard and an explicit configuration check; do not allow demo/mock adapters in production.
+- Confirmed Admin navigation is still a broad preview-era menu (including demo sections in non-API mode) and does not match the approved operational navigation baseline. The active route implementation is the dynamic `/dashboard/[section]`; D7 still contains older route families such as `/operations`, `/crew`, and `/finance/*`. Reconcile D7 and actual navigation against the approved Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, and Settings structure.
+- Confirmed the current API application module imports Booking, Scheduling, Catalog, CMS, Finance expense/reconciliation, Payment, CrewProfile/CrewRoster, and Backup modules, but no dedicated Participant workspace, Permit tracking, Departure Manifest, or TripExecution/Departure History module is wired in the root module. D5 contains a manifest read contract, while the current UI route list does not expose Participants/Permits/Manifest. Treat these as implementation gaps, not completed features; permit tracking must remain operational recordkeeping and must not block Departure because a permit is missing.
+- Confirmed the current `/dashboard/team` path renders the CMS TeamMember directory manager, not CrewProfile/CrewRoster operations. Keep editorial TeamMemberProfile separate from operational CrewProfile and roster; the two must not be conflated in UI or permissions.
+- This entry is a source/contract reconciliation finding. No new business policy is inferred; no permission or workflow was widened. Further API, schema, UI, and test coverage review is pending. Exact-head CI after the DOB validation fix is CI #4883 (run ID `51788786731`), currently in progress at the time of this entry.
+
+
+### 9.179 — Fail closed when production web data mode is not configured (2026-12-25)
+
+- Remediated the production fallback identified in 9.178: `getDataRepositories()` now rejects production execution unless `NEXT_PUBLIC_DATA_MODE=api`; localStorage-backed Mock repositories remain available only outside production.
+- The Admin Dashboard layout independently rejects production mode without the API adapter, preventing preview/demo navigation and synthetic dashboard rows from appearing if the public build variable is omitted or misspelled.
+- The production web build must set `NEXT_PUBLIC_DATA_MODE=api` at build time and configure `NEXT_PUBLIC_API_BASE_URL`; CI already supplies API mode for its web build. Exact-head CI pending.
+
+
+### 9.180 — Revoke delegated Admin permissions when the ADMIN role is removed (2026-12-25)
+
+- Confirmed authorization gap: `revokeRole()` deleted the `ADMIN` role assignment but left active `user_permission_grants`; `AuthService.authenticateSession()` previously loaded those grants without checking current ADMIN membership. A former Admin could therefore retain effective permissions, and a later ADMIN re-grant could reactivate stale grants.
+- Fix: role revocation now atomically revokes all active per-user grants with Owner actor provenance and one AuditEvent per grant. Session permission resolution also requires current system ADMIN membership before applying per-user grants.
+- Regression coverage: AuthService verifies the query's ADMIN membership boundary; PostgreSQL behavior test covers effective-permission loss and ensures a subsequent ADMIN re-grant does not reactivate old grants.
+- This does not alter the approved Owner-only delegation policy; it closes stale authorization after role revocation. Exact-head CI pending.
+
+
+### 9.181 — Participant communication, PII workspace, and operational module completeness (2026-12-25)
+
+- Confirmed the outbox has one consumer: `IdentityEmailDeliveryWorker`, limited to invitation and password-reset email events. `OutboxService` enqueues Booking/Payment events, but no consumer for Booking confirmation/participant notification is registered in `AppModule`. D9 currently states WhatsApp coordination is manual and provider delivery is not enabled by default; do not invent a WhatsApp provider or silently imply automated delivery.
+- Confirmed `BookingReadService` returns Booking-level data, Booker name, cohort counts, and participant count only. No participant PII read controller/workspace is wired in the current API/UI. The reschedule eligibility projection returns participant references/status, not participant WhatsApp numbers. This is insufficient to complete the agreed per-participant confirmation workflow without an explicitly authorized PII read surface.
+- Confirmed D5 contains a Departure Manifest read contract requiring `operations.manifest.read` and `participant.pii.read`, but no manifest controller/module is present in the current API root. No standalone Participants or Permits UI/API module is wired. Schema has operational tables for TripExecution/checklists/DepartureHistory, but no corresponding runtime module/controller; schema presence is not a completed feature.
+- Confirmed CrewProfile/CrewRoster backend modules exist, but current `/dashboard/team` renders CMS TeamMemberProfile management; operational CrewProfile/Roster UI is not wired.
+- Confirmed the PR description and portions of D7 still describe route families and remaining work from earlier implementation stages; update after route/module inventory is finalized. Finance overview/report/export and broader operational workspaces also remain incomplete relative to the current D7/API contracts.
+- Decisions required before implementation: (1) define the authorized Admin PII access/participant communication workflow and whether WhatsApp delivery remains manual for V1; no provider has been selected; (2) define the minimum Permit tracking record/scope (participant, Booking, or Departure) while preserving the approved rule that missing permit data never blocks Departure. Do not create a new Permit domain model or external WhatsApp integration until these decisions are confirmed.
+
+
+### 9.182 — Production packaging and Hostinger/VPS deployment readiness (2026-12-25)
+
+- Confirmed root `docker-compose.yml` is local-development-only and provisions PostgreSQL alone; it does not build or run the API, Next.js web app, or production worker process.
+- No API or web Dockerfile, production Compose definition, production start/release script, or deployment-specific runbook is present in the repository at this audit point. Existing `apps/api/README` is absent; web README only states that deployment must use API data mode.
+- The project is therefore not yet a one-ZIP-and-start production package for Hostinger VPS. Source can be transferred as one ZIP, but production dependencies/build, PostgreSQL provisioning, persistent media/backup volumes, secrets, migration ordering, API/web process supervision, health checks, reverse proxy/TLS, and rollback still need explicit production artifacts and rehearsal.
+- Keep the user's preferred workflow: one source ZIP uploaded/extracted on VPS; do not require GitHub-connected production deployment. GitHub remains development/CI source only. No Hostinger plan or provider is assumed by this tracker entry.
+
+
+### 9.183 — Restore live Booking and Homepage CMS navigation in API mode (2026-12-25)
+
+- Confirmed `/dashboard/bookings` renders the real `BookingManagementView` in API mode, but its sidebar entry was still marked `demoOnly` and labeled "Booking demo"; it was therefore hidden from production Admin navigation. Changed it to "Bookings" and bound visibility to the actual `booking.read` permission.
+- Confirmed `/dashboard/content` renders the live `CmsLandingPageEditor` but its sidebar entry was also marked `demoOnly`; changed it to use `cms.page.read` so authorized Owner/Admin accounts can reach the live HOME/ABOUT/CONTACT CMS editor in API mode.
+- Renamed the CMS TeamMemberProfile menu from "Tim dan crew" to "Direktori Tim" to avoid conflating editorial TeamMemberProfile with operational CrewProfile/CrewRoster.
+- These are navigation/permission wiring corrections only; no business workflow or role delegation policy changed. Exact-head CI pending.
+
+
+### 9.184 — D7 route map reconciled with actual Next.js paths and approved navigation (2026-12-25)
+
+- Replaced stale public paths `/trips`, `/trip/:slug`, `/booking/success`, `/booking/check`, and old PrivateTrip request paths with the actual Next.js routes `/packages`, `/packages/[slug]`, `/checkout`, `/check-order`, `/booking/[reference]`, and `/private-trip/request`.
+- Clarified that `/private-trip/request` is a local-only WhatsApp message composer; it does not persist a PrivateTripRequest or create a Booking, preserving the agreed custom consultation-outside-system boundary.
+- Reconciled D7 Admin routes to `/admin`, `/login`, `/invite`, `/dashboard`, and `/dashboard/[section]`. Recorded the approved top-level navigation and the current implementation gaps for Participants, Permits, Manifest, operational CrewRoster, and full Finance UI.
+- This is documentation reconciliation against the approved V1 information architecture and current route tree; no new business rule or external provider was selected.
+
+
+### 9.185 — Checkout and failed PaymentAttempt retention cleanup gap (2026-12-25)
+
+- Confirmed `CheckoutContextService` enforces sliding/absolute expiry during access and capacity queries can ignore expired contexts, but no scheduled cleanup worker is registered in `BookingModule`/root `AppModule`.
+- Confirmed the runtime worker inventory contains Payment H-3 forfeiture, identity email, and media workers, but no cleanup worker for abandoned checkout contexts or terminal failed/expired PaymentAttempt records. Therefore the approved 7-day cleanup target is not currently enforced as a background retention lifecycle.
+- Do not delete confirmed Booking, successful PaymentAttempt, PaymentTransaction, PaymentObligation, Refund, PaymentException, AuditEvent, or unresolved provider outcomes. Any cleanup must be narrowly scoped and auditable, and must not release capacity for paid/active participants.
+- Decision needed before implementing destructive cleanup: should the 7-day policy hard-delete only expired unconverted checkout contexts and terminal failed/expired attempts, or should PII be anonymized while minimal technical/audit records remain? Also confirm whether an unpaid unconfirmed Booking created from a checkout context is included in the same 7-day purge scope. No retention cleanup code has been added pending this scope confirmation.
+
+
+### 9.186 — H-3 forfeiture must retain the reserved Departure slot (2026-12-25) — SUPERSEDED BY 9.190
+
+- Confirmed policy violation: `PaymentH3ForfeitureWorker` marked a participant FORFEITED, changed their active Departure assignment to RELEASED, and called `CapacityAllocationService.releaseParticipantMembership()`. For GROUP capacity it also released the group unit when the forfeited participant was the last cohort member. This automatically freed/redistributed capacity, contrary to the approved rule that H-3 forfeiture does not release or transfer a slot without an explicit operational policy.
+- Corrected the worker to change only the participant lifecycle status to FORFEITED. The active assignment, capacity membership, allocation, and Departure capacity counter remain reserved. The worker records `capacityRetained=true` and `releasedCapacityUnits=0` in Outbox/Audit metadata.
+- Removed the now-unneeded CapacityAllocationService/SchedulingModule dependency from PaymentModule and replaced the unit tests that previously asserted auto-release with regression assertions for retained PARTICIPANT and GROUP capacity.
+- No automatic transfer/release path is introduced. A later manual release operation requires an explicit Owner-approved workflow and audit trail. Exact-head CI pending.
+
+
+### 9.187 — Align D2/D9/D10 H-3 capacity policy with the approved no-auto-release rule (2026-12-25) — SUPERSEDED BY 9.190
+
+- Cross-document audit found a contradiction: D6 SystemArchitecture already stated capacity release is not automatically triggered by DP forfeiture, while D2 §12.2.9 and D9 §7.5 incorrectly instructed the worker to release participant/group capacity after H-3 forfeiture.
+- Reconciled D2, D9, and D10 to the approved rule: participant becomes FORFEITED and is excluded from manifest/collectible balance, but the active Departure assignment, capacity membership, allocation, and Departure capacity counter remain reserved. No automatic sale, transfer, or capacity release occurs.
+- This is distinct from verified provider expiry for an unconfirmed initial checkout, where the temporary capacity hold may be released under the provider-expiry workflow.
+- Code and worker regression tests were updated in 9.186. No new manual release workflow was added; any future release/re-sale action requires a separate documented and audited Owner/NUN decision.
+
+
+### 9.188 — Clarify FORFEITED capacity membership semantics in D3/D4 (2026-12-25) — SUPERSEDED BY 9.190
+
+- Added the approved distinction to D3/D4: participant eligibility/manifest/collectible balance becomes terminal at FORFEITED, while the active assignment and capacity membership remain reserved. Active membership is a capacity hold, not proof that a participant remains eligible to attend.
+- This prevents future migration, query, and reschedule work from treating a FORFEITED participant's active capacity membership as an orphan or automatically releasing it.
+
+
+### 9.189 — OWNER DECISION RESOLVED: H-3 forfeiture capacity release policy conflict (2026-12-25)
+
+- The conflict described in this historical entry was resolved by Owner in the 2026-12-25 discussion and superseded by 9.190. Final policy: each participant FORFEITED after the H-3 23:59 WIB cutoff releases exactly one slot back to the original Departure; this is per participant, not per Booking/group.
+- H-3 is the final normal payment day. Existing DP participants may settle through H-3 23:59 Asia/Jakarta; forfeiture processing starts H-2 00:00 after provider status and ambiguous attempts are reconciled. New bookings from H-7 through H-3 must pay FULL; normal booking/payment closes at H-2 00:00.
+- Admin-configured capacity is a maximum slot count only. No minimum participant threshold, automatic departure decision, or automatic cancellation/abort is part of V1. Owner/NUN decides whether and with how many participants a Departure proceeds.
+- See 9.190 for the final Owner decision and current implementation/validation status. PR #177 remains Draft; main untouched; no merge.
+
+
+### 9.190 — Owner decisions: H-7 warning, H-3 payment cutoff, per-participant slot return, and Departure authority (2026-12-25)
+
+- Owner confirmed H-3 is the final normal payment day, not immediate forfeiture at the start of H-3. From H-7, participants with DP and outstanding balance receive a warning and Admin communicates the deadline; participants may settle any time before cutoff.
+- More than H-7 before Departure, new Booking may choose DP 50% or FULL 100%. From H-7 through H-3 inclusive, new Booking must pay FULL 100%; DP is unavailable. Existing DP participants remain eligible to settle through H-3 23:59 Asia/Jakarta. Payment must be verified by that cutoff. From H-2 00:00 Asia/Jakarta, normal payment and booking window are closed.
+- Starting H-2 00:00, an unpaid participant is processed as FORFEITED after provider status and ambiguous attempts are reconciled. A verified provider receipt after cutoff is LATE_SUCCESS/PaymentException and does not reactivate the participant automatically.
+- Owner confirmed capacity is returned per participant, not deferred until an entire Booking/group is forfeited. Each FORFEITED participant releases exactly one slot back to the original Departure; other participants in the same Booking remain allocated. The returned slot is visible in Departure availability but does not reopen booking after H-3.
+- Admin-configured Departure capacity is a maximum slot count, not a minimum departure threshold or promise to depart. There is no minimum-participant configuration, no system decision whether a trip departs, and no automatic cancellation/abort based on participant count. Owner/NUN alone decides whether to depart and how many participants are sufficient.
+- Refund policy remains unchanged: Asia/Jakarta calendar days; H-14+ 100%, H-13..H-7 50%, H-6..H-0 0% of participant net paid share. H-3 forfeiture creates no automatic refund; refund policy and forfeiture are distinct.
+- D2/D3/D4/D6/D9/D10 telah diperbarui. Worker kini memanggil Scheduling untuk melepas satu slot peserta, service checkout/reschedule menyimpan deadline H-2 00.00 WIB, checkout API menolak DP mulai H-7 dan booking mulai H-2, serta UI checkout menyembunyikan DP pada H-7..H-3 dan menutup pilihan setelah cutoff. Helper kalender Jakarta dan unit test batas H-7/H-3 ditambahkan; migrasi forward-only membackfill deadline assignment aktif. Perubahan capacity_unit Private Trip ke PARTICIPANT telah diterapkan pada service Admin. H-7 warning pada workspace Admin belum diimplementasikan; guard database terhadap GROUP untuk Departure baru masih berupa guard pada service API (schema masih mempertahankan enum GROUP untuk kompatibilitas legacy); regression/integration coverage aktual dan exact-head CI masih perlu diverifikasi. PR #177 tetap Draft; main tidak disentuh; tidak ada merge.
+
+
+### 9.191 — Implement H-3 cutoff, per-participant capacity release, and V1 capacity semantics (2026-12-25)
+
+- PaymentH3ForfeitureWorker now calls Scheduling's CapacityAllocationService.releaseParticipantMembership after participant status changes. Scheduling atomically releases the matching participant assignment and membership, decrements exactly one participant capacity unit, and updates the allocation status/counter; failure to release exactly one unit aborts the transaction. Worker unit coverage asserts per-participant release, and Scheduling unit coverage asserts assignment/membership/counter behavior.
+- Added payment-deadline.ts with Asia/Jakarta calendar-day evaluation and an H-3 payment cutoff represented as H-2 00:00 WIB. Booking creation and reschedule use that deadline; booking creation rejects DP for H-7 through H-3 and rejects normal booking from H-2. Checkout-context creation enforces the same H-3 cutoff and participant-based capacity. Public Departure list filters out departures inside H-3.
+- Private Trip V1 Departure capacity is now configured and reserved per participant, same as Open Trip. GROUP remains in the schema/service type only for legacy compatibility; new V1 Departure create/update paths reject it.
+- Added Jakarta deadline unit tests and forward-only migration 20261225180000_h3_payment_deadline_jakarta_cutoff to backfill active participant assignment deadlines from each assigned Departure's Jakarta calendar date.
+- Public checkout UI automatically selects FULL and hides DP from H-7 through H-3, displays the full-payment notice, and blocks normal checkout after H-3. Admin workspace H-7 follow-up indicator is still a confirmed implementation gap; no automated WhatsApp delivery/provider is assumed.
+- D2/D3/D4/D6/D9/D10 now record the Owner policy: H-7 warning; DP/FULL allowed only before H-7; FULL only H-7..H-3; H-3 23:59 WIB final payment cutoff; H-2 00:00 WIB forfeiture processing; exactly one slot returned per FORFEITED participant; no booking reopening after cutoff; no minimum participant threshold or automatic departure decision.
+- CI #4946 (run ID 51805191407) on SHA 4c338b46f7109576f1f233d6e84c09831f8e02b1 was cancelled by subsequent commits before substantive validation. No CI run was returned for the newer branch head at this entry. Exact-head CI, PostgreSQL migration/integration/concurrency, and full regression validation remain pending. PR #177 remains Draft; main untouched; no merge.
+
+
+### 9.192 — Align API and frontend contracts with the finalized payment window (2026-12-25)
+
+- D5 APIContracts now specifies the time-dependent payment plan: more than H-7 permits DP/FULL; H-7 through H-3 requires FULL for new Booking; normal Booking is closed from H-2 00:00 Asia/Jakarta. Existing DP participants may settle through H-3 23:59; authenticated provider settlement timestamps, not callback arrival time, determine whether receipt was timely. H-3 forfeiture returns one participant slot; participant cancellation remains a separate Admin-authorized capacity decision.
+- D7 FrontendSpecification now matches the public checkout UI: DP is shown only while more than H-7 remains; H-7..H-3 shows FULL only; H-2 onward blocks normal booking/payment. Backend remains authoritative if the date window changes before submit.
+- Canonical docs now updated for this decision: D2 BusinessRules, D3 DomainModel, D4 DatabaseSchema, D5 APIContracts, D6 SystemArchitecture, D7 FrontendSpecification, D9 RuntimeOperations, D10 TestingAndRelease, plus this tracker. D1 and D8 do not need policy changes for this decision.
+- Admin H-7 reminder workspace, database-level guard against new GROUP capacity (the API services currently reject it; schema enum remains for legacy compatibility), and exact-head CI/PostgreSQL integration validation remain outstanding. PR #177 remains Draft; main untouched; no merge.
+
+### 9.326 — Remediate exact-head CI failures in reschedule, capacity tests, and public Departure fixtures (2026-12-26)
+
+- CI #4954 (run ID 51805501725) on prior head `b60016c4f68ff2b48ff920de7342497a3a97c2f5` passed dependency installation, Prisma/schema/migration assertions, all database behavior scripts, lint, API/database build, web build, backup/restore browser E2E, backup runtime/restore rehearsal, and typecheck. The test stage failed in five tests plus a teardown deadlock.
+- Reschedule root cause: `CapacityAllocationService.releaseParticipantMembership()` already atomically releases the source assignment, capacity membership, cohort allocation and Departure counter. `BookingRescheduleService.executeRequest()` then issued a second UPDATE against the already-RELEASED source assignment and incorrectly treated the empty RETURNING result as a conflict. Removed the duplicate UPDATE; the encompassing transaction still rolls back the source release if target assignment/cohort creation fails.
+- Reschedule concurrency integration test now awaits both concurrent requests with `Promise.allSettled()` before assertions/teardown. This prevents `afterAll` from racing an outstanding transaction when one request rejects; it does not suppress either request's failure.
+- Corrected stale CapacityAllocationService unit-test query-count expectations to match the actual five-query PARTICIPANT cohort creation path and six-query GROUP membership-release path. No service behavior was changed for these expectation-only failures.
+- Public Departure PostgreSQL fixture now starts ten days ahead (ends eleven days ahead), outside the approved H-3 public booking cutoff; the list-filter date range was shifted to include that fixture. The public service's H-3 guard remains unchanged.
+- Corrected the H-3 forfeiture completion AuditEvent reason, which still claimed the assignment/capacity membership remained reserved despite the approved behavior releasing exactly one participant capacity unit to the original Departure.
+- Changes committed directly to the existing remediation branch. Exact-head CI #51832296776 on commit `512b5ffd7ce504dde63a5e1a9e184a7e01cf1a3d` completed successfully: all 59 workflow steps passed, including PostgreSQL migrations/schema assertions, database behavior/concurrency scripts, lint, API/database build, web build, Owner CMS backup/restore browser E2E, Finance reconciliation import, encrypted backup runtime, isolated PostgreSQL restore/rollback/finalization, typecheck, and all Rush tests. PR #177 remains OPEN/DRAFT; `main` untouched; no merge. Separate production/staging operational rehearsal remains required.
+
+### 9.327 — Add permission-scoped Admin H-7 participant payment reminder workspace (2026-12-26)
+
+- Added `participant.pii.read` as a dedicated permission. The migration deliberately creates no role-wide ADMIN grant; Owner must explicitly grant it per Admin account. The existing MFA-protected Owner bypass remains unchanged.
+- Added `GET /admin/payment-reminders/h3`. It returns only confirmed Bookings on the DP plan, active participants with an active Departure assignment and active capacity membership, and Departures in PUBLISHED state. The reminder window uses Asia/Jakarta calendar dates H-7 through H-3, derived from the stored exclusive H-2 00:00 WIB deadline.
+- Outstanding amounts are calculated from the existing participant-level payment allocation ledger. Participants with no remaining balance are excluded. Participant names and phone numbers are fetched only after the service has identified a positive outstanding participant share.
+- Each participant PII row returned is recorded as an AuditEvent (`PARTICIPANT_PII_REMINDER_LIST_READ`). Audit metadata includes only the operational purpose and Booking/Departure references; it never includes participant names or phone numbers. The endpoint uses private no-store response headers.
+- Added the Admin “Pengingat Pelunasan” workspace. It displays the remaining amount and the actual final deadline H-3 23:59 WIB, and opens a prefilled WhatsApp chat for the Admin to review and send manually. No WhatsApp provider or automatic message delivery is assumed. The workspace reiterates H-2 00:00 WIB forfeiture and the no-reactivation/no-post-forfeiture-payment rule.
+- Added unit coverage for positive remaining balances, exclusion of fully paid participants, per-participant PII read auditing, and non-disclosure of contact details in audit metadata. Added a PostgreSQL behavior script asserting the new permission is never role-wide and requires an explicit per-user grant.
+- Added an explicit CI step to execute `participant_pii_read_permission_behavior.sql`; the behavior script is not left as an unreferenced test artifact. The workflow change triggers a fresh exact-head CI run.
+- CI #4970 (run ID `51837690273`) correctly exposed a stale variable name in the new SQL behavior fixture (`admin_role_id` instead of `v_admin_role_id`); corrected the fixture. Exact-code-head CI #4971 (run ID `51837939274`) on `b9313a7730cd6818a3b2c1a144b05176bb9cf339` completed successfully with all 62 steps passing, including Prisma migrations, the new per-user permission behavior script, lint, API/web builds, typecheck, and all Rush tests. A subsequent tracker-only commit still requires its own exact-head CI confirmation.
+- The first exact-code-head CI exposed a fixture-only stale variable, fixed before subsequent validation. A later tracker-only CI run #4972 (run ID `51838338902`) exposed an order-dependent assertion in the existing reschedule concurrency test: test IDs are random UUIDs, while the query sorts capacity memberships by Departure UUID, but the assertion expected source then target order. Changed the assertion to require exactly two memberships and compare the expected RELEASED/ACTIVE pairs without assuming UUID order; it still fails if either status or membership is wrong.
+- Exact-head CI #4973 (run ID `51838841632`) on `bf1300aaf7f693ceee5ba8658e886d74e90bb052` completed successfully with all 62 workflow steps passing, including the new permission behavior script, reschedule concurrency test, API/web builds, typecheck, and all Rush tests. A subsequent tracker-only commit still requires its own exact-head CI confirmation. PR #177 remains OPEN/DRAFT; `main` untouched; no merge.
+
+
+
+### 9.328 — Owner menyetujui WhatsApp Automation opsional dan Participants workspace; sinkronisasi kontrak D1–D10 (2026-12-26)
+
+- Owner menyetujui modul WhatsApp Automation opsional: default OFF; booking/payment tidak bergantung pada provider; ketika aktif, template transaksional mencakup konfirmasi pembayaran per peserta, reminder H-7/H-3 untuk saldo yang masih ada, pemberitahuan H-2 setelah status FORFEITED final, dan informasi keberangkatan yang disetujui. Setiap peserta menerima pesan ke nomor masing-masing; nomor sama dideduplikasi dengan batas disclosure yang ketat; Booker menerima ringkasan tanpa kode peserta lain. Manual Admin fallback tetap tersedia.
+- Owner menyetujui pendekatan Cloud API langsung + backend NUN sendiri, tanpa BSP sebagai dependency. Backend memiliki scheduler, outbox/queue, provider adapter, webhook, retry/idempotency, template state, delivery history, audit, dan kontrol biaya; Meta hanya menjadi jalur resmi pengiriman.
+- Koreksi penting arsitektur onboarding: NUN adalah satu instalasi untuk satu bisnis sendiri, bukan SaaS/Tech Provider yang meng-onboard bisnis pelanggan. V1 tidak memakai Embedded Signup. Pengembang memprovisikan aplikasi Meta, nomor bisnis, dan System User access token melalui secret store/environment; Owner tidak diminta mencari/menempel token di CMS. Embedded Signup baru relevan jika kelak NUN menjadi Tech Provider/Solution Partner untuk onboarding bisnis lain, dengan persyaratan App Review/Advanced Access.
+- Owner menyetujui Participants workspace dengan permission terpisah: `participant.read` untuk data operasional minimum dan `participant.pii.read` untuk nama/kontak sesuai purpose/scope. NIK/full identity, alamat lengkap, emergency contact, dan data sensitif lain tidak otomatis terbuka melalui workspace umum; permission identitas penuh tetap terpisah. Tidak ada perubahan keputusan no-customer-login/no-public participant portal.
+- Dokumen kanonis D1–D10 diselaraskan untuk kebutuhan, aturan bisnis, kepemilikan domain, schema/security boundary, API, arsitektur, CMS UX, runtime secret handling, dan acceptance. Credential provider tidak disimpan di database, CMS, AuditEvent, Outbox payload, atau log. Default OFF dan OFF tidak boleh menahan event untuk dikirim sebagai blast setelah ON kembali.
+- Belum ada provider production credential, Meta App, nomor bisnis, atau template approved yang dikonfigurasi. Dokumentasi/kontrak tidak menyatakan integrasi sudah aktif. Implementasi backend/frontend, migrasi tambahan jika diperlukan, test PostgreSQL/browser/provider sandbox, dan exact-head CI masih menjadi pekerjaan berikutnya.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.329 — Implement read-only Participants workspace with separated PII permission (2026-12-26)
+
+- Added `participant.read` as a dedicated per-user permission; migration removes any role-wide ADMIN mapping. Added a PostgreSQL behavior script and explicit CI step to verify that Admin access requires an Owner-issued user grant.
+- Added `GET /admin/participants` in BookingModule. It lists only participants belonging to Bookings with a verified `confirmed_at`, supports bounded search/filter/pagination, and reads the latest participant Departure assignment without creating a second participant master.
+- Operational response contains participant reference/status, Booking reference, latest Departure, participant-scoped remaining balance and payment status. It does not expose identity number, address, emergency contact, health notes, or full identity.
+- Name and phone are fetched only when the authenticated Owner (with MFA) or Admin with explicit `participant.pii.read` grant requests the workspace. Each returned PII row produces a purpose-bound AuditEvent; audit metadata excludes the name and phone. Response is private/no-store.
+- Added the initial `/dashboard/participants` UI and navigation entry. It shows operational data to `participant.read` users and reveals name/contact only when the backend confirms PII permission. It has clear loading/empty/error states and pagination.
+- Added unit tests for non-PII response isolation, participant remaining balance projection, PII permission gating, and PII audit redaction.
+- This is a read-only workspace increment. Participant data editing, NIK/full identity, registered address, emergency contact, health notes, permit tracking, and Manifest remain separate scoped work; no customer login or public participant portal is introduced.
+- CI #4986 (run ID `51847829728`) on the pre-fix head failed only at API lint with a parser error in the newly added SQL query array (missing comma). Fixed the syntax in `participant-read.service.ts`; exact-head CI #4987 (run ID `51848067853`) on commit `c92804292d4d5051ae79d0577138af32b9204643` completed successfully. PostgreSQL migration and per-user permission behavior script, lint, API/database build, web build, typecheck, and all Rush tests passed. PR #177 remains OPEN/DRAFT; `main` untouched; no merge.
+
+
+### 9.330 — Fondasi client Meta WhatsApp Cloud API (2026-12-26)
+
+- Menambahkan modul backend `WhatsAppModule` dan `WhatsAppCloudApiClient` sebagai adapter transport awal untuk membaca profil nomor bisnis dan mengirim template message melalui Graph API.
+- Versi Graph API wajib berasal dari `WHATSAPP_API_VERSION` yang dikonfigurasi deployment; token dan Phone Number ID hanya dibaca dari environment/server secret. Tidak ada endpoint CMS yang mengembalikan credential.
+- Client hanya mengirim template message (bukan free-form message), memvalidasi nomor E.164, nama template dan bahasa, memberi timeout, serta membatasi error provider ke HTTP status/kode error yang aman. Provider response body, access token, dan nomor penerima tidak dimasukkan ke log atau exception.
+- Menambahkan unit test untuk profil nomor bisnis, bentuk request template, validasi input, konfigurasi tidak lengkap, dan redaksi error provider.
+- Tahap ini hanya fondasi transport; belum ada scheduler, dispatcher Outbox, delivery persistence, webhook, pengaturan Owner, template approval sync, maupun pengiriman produksi. Otomasi tetap OFF dan belum bisa mengirim pesan sampai tahapan tersebut selesai dan secret/nomor/template Meta dikonfigurasi.
+- CI exact-head untuk implementasi ini belum terkonfirmasi pada saat pencatatan; hasil validasi akan dicatat setelah workflow selesai. CI #4988 pada head dokumentasi sebelumnya lulus seluruh 62 langkah. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.331 — Verifikasi keamanan webhook WhatsApp (2026-12-26)
+
+- Menambahkan `WhatsAppWebhookSecurity` untuk memverifikasi challenge subscription menggunakan `WHATSAPP_VERIFY_TOKEN` dan signature `X-Hub-Signature-256` menggunakan HMAC-SHA256 atas raw request body serta perbandingan constant-time.
+- Verifier gagal tertutup bila secret/token tidak tersedia, signature salah format, body kosong, atau body melebihi 1 MiB. Tidak ada payload, token, maupun signature yang ditulis ke log.
+- Unit test mencakup challenge valid/tidak valid, signature tepat dan body yang telah berubah, konfigurasi secret hilang, signature malformed, dan batas ukuran body.
+- Belum ada route webhook yang dipublikasikan: integrasi route menunggu konfigurasi raw-body parser, pengecualian origin policy yang spesifik, serta penyimpanan status delivery idempotent. Verifier ini tidak boleh dianggap sebagai webhook aktif.
+- CI exact-head belum terkonfirmasi. Otomasi WhatsApp tetap OFF; belum ada pengiriman produksi. PR #177 tetap OPEN/DRAFT, `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.332 — Persiapan raw-body dan origin boundary webhook provider (2026-12-26)
+
+- Nest API mengaktifkan `rawBody: true` agar verifier WhatsApp dapat memeriksa HMAC terhadap byte request asli, bukan hasil serialisasi ulang JSON.
+- Origin policy sekarang memiliki pengecualian provider webhook yang sangat spesifik: hanya POST `/api/v1/public/payments/midtrans/notifications` dan POST `/api/v1/public/whatsapp/webhook`. Route WhatsApp belum dibuat; pengecualian ini tidak membuka route lain atau metode GET.
+- Unit test memastikan route provider WhatsApp hanya dikecualikan pada path dan metode POST yang persis.
+- Route WhatsApp tetap belum aktif sampai controller mengikat raw body, verifier HMAC, payload validation, dan penyimpanan status delivery secara idempotent.
+- CI exact-head belum terkonfirmasi untuk rangkaian commit WhatsApp 9.330–9.332; status check pada SHA terakhir sebelumnya kosong. Periksa workflow PR sebelum menganggap perubahan lolos. Otomasi tetap OFF; PR #177 tetap OPEN/DRAFT dan `main` tidak disentuh.
+
+
+### 9.333 — Proteksi nomor penerima WhatsApp sebelum delivery persistence (2026-12-26)
+
+- Menambahkan `WHATSAPP_RECIPIENT` sebagai purpose terpisah pada enkripsi AES-256-GCM PII peserta yang sudah ada. Associated data mengikat ciphertext ke purpose sehingga ciphertext nomor WhatsApp tidak dapat diperlakukan sebagai NIK/alamat.
+- Menambahkan `WhatsAppRecipientProtectionService`: validasi E.164, enkripsi recipient, keyed HMAC-SHA256 untuk lookup/deduplikasi stabil, masking nomor, dan dekripsi hanya untuk kebutuhan pengiriman.
+- Lookup HMAC memakai secret terpisah `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY` (base64 32 byte); tidak menggunakan nomor mentah sebagai kunci deduplikasi. `.env.example` hanya memuat nama variabel kosong.
+- Unit test mencakup ciphertext tidak mengandung nomor mentah, hash stabil, masking, round-trip dekripsi, purpose separation, invalid E.164, serta secret HMAC hilang/salah ukuran.
+- Proteksi ini belum dihubungkan ke `NotificationDelivery` atau worker. Sebelum delivery persistence diaktifkan, schema/migrasi berikutnya harus menyimpan ciphertext + keyed lookup hash + masked display saja; jangan menulis `recipient`/`recipient_normalized` plaintext ke delivery atau Outbox payload.
+- CI #4994 (run ID `51849332787`) pada head `ee144d13e62d36ea10851eec3fe65557125d2297` selesai SUCCESS; validasi Prisma, migrasi PostgreSQL, lint, API/database build, web build, typecheck, dan seluruh test Rush lulus. CI untuk increment 9.333 menunggu workflow baru.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.334 — Sakelar otomatisasi WhatsApp terpisah dari koneksi Meta (2026-12-26)
+
+- CI #5000 (run ID `51852788549`) pada head `4a13a6eabadd180eb4d32c8feb6c92fdf59b9205` juga dibatalkan setelah pembaruan berikutnya masuk; head terbaru untuk validasi berikutnya adalah `b56c3104762b71f941e3448b2acd5b0f43492053`.
+- Perbaikan pasca-review: registrasi provider Nest module dirapikan dan test default mengisolasi environment secret. Head increment 9.334 saat ini `4a13a6eabadd180eb4d32c8feb6c92fdf59b9205`; CI #4999 pada head lebih awal `0a68724d4edec0e7232942b71ff8899398fa10c5` dibatalkan ketika commit berikutnya masuk, sehingga hasilnya tidak mewakili head saat ini. CI exact-head menunggu workflow berikutnya.
+
+- Menambahkan endpoint Owner-only `GET /api/v1/admin/whatsapp/settings` dan `PUT /api/v1/admin/whatsapp/settings/automation`.
+- Nilai `whatsapp.automation.enabled` disimpan pada `app_settings`; bila belum ada, otomatisasi dibaca OFF. Status konfigurasi Cloud API dibaca terpisah dari environment secret dan tidak pernah mengembalikan token/secret.
+- Toggle ON/OFF tidak mengubah credential, phone number ID, webhook configuration, atau koneksi Meta. ON ditolak bila konfigurasi Cloud API dasar belum tersedia. Route membutuhkan session Owner dengan MFA; perubahan juga dilindungi CSRF dan dicatat sebagai AuditEvent.
+- UI contract didokumentasikan: OFF menghentikan pekerjaan otomatis baru tanpa memutus koneksi; saat ON kembali hanya kejadian baru yang boleh dijadwalkan, tidak ada replay massal pengingat lama.
+- Implementasi UI CMS dan enforcement pada scheduler/Outbox worker belum selesai; sakelar API ini belum dengan sendirinya menghentikan worker sampai gating worker ditambahkan.
+- CI #4998 (run ID `51849933398`) pada head `01f13c02bfae6bca9eeb525014a0e66879386984` selesai SUCCESS. Increment 9.334 memerlukan CI baru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.335 — Batas penyimpanan terenkripsi nomor penerima WhatsApp (2026-12-26)
+
+- Memeriksa model aktual NotificationDelivery: sebelumnya semua channel menyimpan recipient dan recipient_normalized sebagai teks biasa. Pola generik tersebut tidak aman untuk nomor peserta WhatsApp.
+- Menambahkan migration forward-only 20261226130000_whatsapp_recipient_encryption: dua kolom plaintext dibuat nullable; ditambahkan recipient_ciphertext, recipient_lookup_hash, dan recipient_masked; CHECK constraint mewajibkan WhatsApp menyimpan ciphertext + HMAC SHA-256 64 karakter + nomor masked serta melarang kedua kolom plaintext. Channel non-WhatsApp tetap menggunakan kolom penerima lama.
+- Menambahkan partial unique index untuk idempotensi WhatsApp berdasarkan (outbox_message_id, recipient_lookup_hash, channel) tanpa menyimpan nomor mentah. UNIQUE lama atas recipient_normalized tetap tersedia untuk channel lain.
+- Migration sengaja gagal tertutup bila sudah ada baris WHATSAPP legacy: tidak menghapus atau membiarkan plaintext lama secara diam-diam. Jika data seperti itu ditemukan pada lingkungan yang sudah berjalan, diperlukan backfill aplikasi memakai key PII dan HMAC yang benar sebelum migration dijalankan.
+- Prisma schema dan D4 DatabaseSchema.md diselaraskan. WhatsAppRecipientProtectionService sudah menyediakan enkripsi/dekripsi, masking, dan keyed lookup hash, tetapi belum ada repository delivery yang mengikat hasil proteksi tersebut ke operasi tulis database; worker/pengiriman tetap belum aktif.
+- Menambahkan PostgreSQL behavior test untuk menolak nomor WhatsApp plaintext, menolak hash/ciphertext yang tidak lengkap, menerima bentuk encrypted storage, menolak duplikasi HMAC untuk event yang sama, dan memastikan channel EMAIL tetap memakai kontrak penerima lama. CI menjalankan test ini setelah schema catalog assertions.
+- CI #5002 (run ID 51852862121) pada head sebelumnya 988fc3efe8638b36db6ffdbae7da7c4f40c5cdbc SUCCESS. Migration, Prisma validation/generate, PostgreSQL behavior assertion, lint/build/typecheck/test untuk perubahan baru ini masih menunggu exact-head CI.
+- PR #177 tetap OPEN/DRAFT pada branch remediation/audit-findings-2026-12-20; main tidak disentuh dan tidak ada merge.
+
+
+### 9.336 — Repository delivery WhatsApp memakai recipient protection (2026-12-26)
+
+- Menambahkan WhatsAppDeliveryPersistence yang menerima transaction client dari pemanggil agar insert Outbox dan delivery dapat dilakukan dalam transaksi database yang sama.
+- createPending hanya menerima E.164, mengenkripsi nomor, membuat HMAC lookup, dan menyimpan ciphertext/hash/masked; parameter SQL tidak berisi nomor mentah dan kolom recipient/recipient_normalized selalu NULL untuk channel WHATSAPP.
+- Idempotensi memakai partial unique index database dan lookup ulang ID delivery yang sudah ada bila event/penerima yang sama di-enqueue ulang.
+- revealForActiveLease hanya mengambil ciphertext untuk delivery WHATSAPP berstatus PROCESSING ketika Outbox masih PROCESSING, pemilik lease cocok, dan lease belum kedaluwarsa. Nomor baru didekripsi setelah kondisi tersebut lolos.
+- Menambahkan unit test untuk redaksi plaintext pada parameter SQL, idempotensi, lease aktif/kedaluwarsa, dan validasi input. Service terdaftar/terekspor melalui WhatsAppModule; belum ada scheduler atau worker WhatsApp yang memanggilnya.
+- CI #5014 (run ID `51853846492`) pada exact head `4f9926084654a3e4e34ac87fc90be3a42fefa812` selesai SUCCESS. Seluruh 59 langkah utama lulus, termasuk migration PostgreSQL, encrypted WhatsApp recipient storage behavior, lint, API/database build, web build, Owner CMS backup/restore browser E2E, encrypted backup/restore runtime, typecheck, dan seluruh test Rush. Tidak ada failed step.
+- PR #177 tetap OPEN/DRAFT; main tidak disentuh dan tidak ada merge.
+
+
+### 9.337 — Enkripsi nomor kontak utama peserta pada sumber Booking (2026-12-26)
+
+- Audit alur sumber menemukan `booking_participants.phone` masih disimpan plaintext walaupun `notification_deliveries` WhatsApp sudah terenkripsi. Admin Participants workspace dan daftar pengingat pelunasan juga membaca kolom plaintext tersebut.
+- Menambahkan migration forward-only `20261226140000_booking_participant_phone_encryption` yang menolak deployment bila ada nomor peserta historis yang belum di-backfill, menambahkan ciphertext AES-GCM, keyed HMAC lookup, masked display, CHECK anti-plaintext, dan index lookup. Kolom legacy tetap ada nullable untuk kompatibilitas; tidak ada backfill/dekripsi otomatis dalam SQL.
+- Checkout baru mengenkripsi nomor peserta sebelum insert dan menyimpan `phone = NULL`. Admin PII workspace dan daftar pengingat hanya mengembalikan nomor setelah dekripsi melalui recipient-protection service; audit PII existing tetap dipertahankan.
+- Nomor Booker dan nomor kontak darurat tidak diubah dalam increment ini. Tidak ada WhatsApp scheduler/worker atau pengiriman otomatis yang diaktifkan.
+- CI exact-head masih menunggu. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.338 — Pemulihan invariant alamat peserta setelah enkripsi nomor telepon (2026-12-26)
+
+- Audit CI #5019 (run ID `51856542517`, head `9e801caa675207ed81b1c7ee5cb96327b89199ca`) menemukan migrasi 9.337 mengganti `booking_participants_v1_required_fields_ck` tetapi tidak mempertahankan cabang wajib-alamat untuk intake versi 1 dan cabang opsional untuk versi 2. PostgreSQL schema catalog assertion gagal sebelum test berikutnya berjalan; migrasi PostgreSQL sendiri berhasil.
+- Menambahkan migration forward-only `20261226150000_restore_participant_address_check` untuk memulihkan constraint lengkap: V1 tetap wajib memiliki alamat terenkripsi; V2 boleh kosong atau memiliki ciphertext valid, sementara kewajiban per-Trip tetap diperiksa oleh deferred guard berdasarkan snapshot Booking immutable.
+- Menambahkan PostgreSQL behavior test: V1 tanpa alamat harus ditolak dan V2 tanpa alamat tetap diterima. CI menjalankan test setelah encrypted participant phone storage test.
+- CI #5019 bukan hasil validasi perubahan 9.337 yang berhasil; langkah sesudah schema catalog assertion berstatus SKIPPED. Exact-head CI untuk perbaikan ini menunggu.
+- Tidak ada perubahan pada aturan bisnis NUN, tidak ada backfill plaintext otomatis, dan tidak ada worker/pengiriman WhatsApp yang diaktifkan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.339 — Izinkan versi intake peserta V2 pada constraint versi (2026-12-26)
+
+- CI #5022 (run ID `51858483865`, head `6558e09fa6b0812acc9d3bbc1e4d494bd95e1340`) melewati Prisma validation, seluruh migration, schema catalog, WhatsApp encrypted recipient storage, dan participant phone encrypted storage. Test address-version gagal karena constraint terpisah `booking_participants_intake_schema_version_ck` masih membatasi versi intake dan menolak nilai 2 sebelum CHECK alamat versi dijalankan.
+- Menambahkan migration forward-only `20261226151000_allow_participant_intake_v2` yang mempertahankan versi legacy 0 dan versi 1 serta secara eksplisit mengizinkan versi 2. Semantik alamat V1 wajib dan V2 opsional tetap dijaga oleh `booking_participants_v1_required_fields_ck`; kewajiban per-Trip tetap dijaga oleh deferred guard dari snapshot Booking immutable.
+- Test `participant_address_version_behavior.sql` tetap memverifikasi V1 tanpa alamat ditolak dan V2 tanpa alamat diterima. CI exact-head setelah migration ini menunggu.
+- CI #5022 gagal hanya pada test address-version tersebut; langkah sesudahnya berstatus SKIPPED. Tidak ada worker atau pengiriman WhatsApp yang diaktifkan. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+
+### 9.340 — Worker delivery template WhatsApp dengan lease dan maintenance drain (2026-12-26)
+
+- CI #5024 (run ID `51860585981`) selesai SUCCESS pada exact head sebelumnya `dc61ee57173ce8d3926c97b56e7ce30b218ce7a4`. Seluruh 61 langkah utama lulus, termasuk PostgreSQL migration/schema assertions, seluruh behavior SQL, lint, build API/database dan web, Owner CMS backup/restore browser E2E, encrypted backup/restore runtime, typecheck, dan seluruh test Rush.
+- Menambahkan `WhatsAppDeliveryWorker` untuk mengambil Outbox WhatsApp dengan `FOR UPDATE SKIP LOCKED`, lease 45 detik, batch terbatas, status delivery konsisten, attempt log, exponential retry, dan dead-letter setelah batas percobaan.
+- Worker hanya memproses event template WhatsApp yang dikenal. Nomor penerima dibuka melalui `revealForActiveLease`, sehingga dekripsi tetap mensyaratkan delivery dan Outbox berstatus PROCESSING dengan lease milik worker yang belum kedaluwarsa. Tidak ada nomor mentah di log.
+- Event otomatis diperiksa terhadap `whatsapp.automation.enabled` sebelum proses dan tepat sebelum request provider. Saat otomatisasi OFF, pesan otomatis yang masih PENDING/RETRY_WAIT dibatalkan pada delivery dan Outbox ditandai selesai secara terminal; status Outbox memakai nilai yang diizinkan constraint database. Pesan manual tidak ikut dibatalkan oleh toggle.
+- Worker terdaftar pada `WhatsAppModule` dan ikut pause/drain/resume RuntimeWorkloadCoordinator saat backup/restore.
+- Batas increment: scheduler H-7/H-3, pemetaan event forfeiture H-2, jalur enqueue transaksi untuk pesan otomatis/manual, webhook status provider, serta test worker khusus masih belum selesai. Worker ini tidak mengaktifkan pengiriman karena tidak ada scheduler/enqueue aktif dan otomatisasi tetap OFF secara default. Nama template Meta belum dianggap tersedia/approved.
+- CI #5024 hanya memvalidasi exact head sebelum increment ini; perubahan worker baru memerlukan CI berikutnya dan belum boleh dianggap lulus sampai hasilnya selesai.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.341 — Perbaikan kontrak optional template dan test worker WhatsApp (2026-12-26)
+
+- CI #5026 (run ID `51862253220`, head sebelum koreksi worker) berhasil melewati Prisma validation/generate, seluruh migration PostgreSQL 18.7, schema catalog, seluruh behavior SQL, dan lint. Build API gagal dengan dua TypeScript error pada `whatsapp-delivery.worker.ts`: `exactOptionalPropertyTypes` melarang properti `bodyParameters: undefined` ketika tipe mendefinisikan properti optional sebagai array jika hadir.
+- Memperbaiki pembentukan envelope dan pemanggilan Cloud API dengan conditional spread: properti `bodyParameters` hanya disertakan bila payload benar-benar memilikinya. Tidak melonggarkan strict TypeScript atau mengubah kontrak provider.
+- Menambahkan unit test worker untuk pembatalan pesan otomatis ketika toggle OFF, isolasi pesan manual dari toggle, pengungkapan nomor hanya melalui lease, serta pengiriman template tanpa body parameters opsional.
+- Log PostgreSQL pada job yang sama juga memuat error guard rekonsiliasi “exceeds net canonical source amount” dari behavior test concurrency; step SQL terkait tetap SUCCESS karena error tersebut merupakan assertion negatif yang diharapkan, bukan penyebab CI gagal.
+- Exact-head CI setelah perbaikan dan penambahan test wajib dijalankan; belum ada klaim build/typecheck/test lulus.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.342 — CI #5031 lulus dan webhook status WhatsApp (2026-12-26)
+
+- CI #5031 (run ID `51862733583`) pada perbaikan worker WhatsApp SUCCESS; seluruh 65 langkah berhasil, termasuk Prisma validation/generate, migration dan schema catalog PostgreSQL 18.7, seluruh SQL behavior assertions, lint, build API/database, build web, browser E2E backup/restore, typecheck, dan seluruh test Rush.
+- Menambahkan endpoint provider callback `GET/POST /api/v1/public/whatsapp/webhook`. GET challenge memakai constant-time verify token; POST memverifikasi HMAC-SHA256 terhadap raw body sebelum memproses payload.
+- Callback status hanya diproses bila `phone_number_id` cocok dengan sender yang dikonfigurasi. Status `delivered/read` memperbarui delivery menjadi DELIVERED; status `failed` menandai delivery FAILED dan menyimpan kode error provider yang aman pada Outbox. Status `sent`, payload malformed, sender asing, dan referensi pesan yang tidak dikenal diabaikan secara idempotent.
+- Tidak menyimpan payload mentah, nomor penerima, token, atau deskripsi error provider. Endpoint memakai pengecualian Origin yang sudah ada secara exact untuk `POST /api/v1/public/whatsapp/webhook`; autentikasi tetap wajib melalui HMAC.
+- Ditambahkan unit tests untuk delivered/read, sender asing, sent, provider failure, redaksi detail provider, dan konfigurasi sender yang tidak tersedia.
+- Callback tidak mengaktifkan pengiriman, tidak mengubah toggle automation, dan belum membuktikan Meta webhook produksi terdaftar. Kredensial, template Meta yang disetujui, scheduler H-7/H-3, serta pemetaan event FORFEITED ke notifikasi tetap menjadi pekerjaan berikutnya.
+- Exact-head CI untuk implementasi webhook ini wajib dijalankan; belum ada klaim kelulusan atas commit webhook.
+
+
+### 9.343 — Perbaikan strict TypeScript pada webhook WhatsApp (2026-12-26)
+
+- Audit CI #5034 (run ID `51864089650`, head `f1d970c674332b16ff2ddeb1ddeadbd0f0195966`) menemukan satu kegagalan: build API menolak akses langsung `rows[0].outbox_message_id` karena strict indexed access menganggap elemen pertama dapat bernilai `undefined`.
+- Migration PostgreSQL, schema catalog, seluruh SQL behavior assertions, dan lint pada run tersebut lulus. Build API berhenti sebelum build web, browser E2E, typecheck, dan test Rush; langkah-langkah yang dilewati tidak dianggap lulus.
+- Mengubah pembacaan hasil query webhook menjadi optional access dan hanya memperbarui Outbox bila ID benar-benar tersedia. Callback gagal yang tidak lagi memiliki delivery row kini dihitung sebagai ignored, tanpa mengirim parameter undefined ke query lanjutan.
+- Menambahkan unit test untuk kondisi callback gagal tanpa delivery row. Error guard rekonsiliasi yang terlihat pada log server merupakan assertion negatif yang diharapkan dari test konkurensi Finance; langkah test SQL tersebut berstatus SUCCESS dan bukan penyebab CI #5034.
+- Perubahan kode dan test sudah didorong ke branch remediation. Exact-head CI setelah perbaikan masih menunggu; belum ada klaim build/typecheck/test lulus.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.344 — Koreksi fixture pengujian webhook lintas nomor WhatsApp (2026-12-26)
+
+- CI #5037 (run ID `51864400813`, head `3fdb862bd06de783802a799487f8454838c71db7`) telah melewati migration/schema assertions, seluruh SQL behavior checks, lint, build API/web, browser E2E, backup/restore, dan typecheck. Satu-satunya kegagalan adalah unit test `whatsapp-webhook.service.spec.ts`.
+- Akar masalah ada pada fixture test, bukan logika filter sender: empat status sebelumnya ditempatkan dalam satu objek `value`, sehingga semuanya secara benar mewarisi `metadata.phone_number_id` yang sama. Test keliru menganggap satu status di dalam objek tersebut berasal dari nomor lain.
+- Fixture diperbaiki menjadi dua callback `changes` terpisah: tiga status dari nomor yang dikonfigurasi (delivered, read, sent), dan satu status dari nomor berbeda. Ekspektasi dua update dan dua ignored kini sesuai struktur callback Meta.
+- Tidak ada perubahan pada perilaku produksi webhook. Test no-delivery-row dari bagian 9.343 tetap dipertahankan.
+- Perbaikan fixture sudah didorong pada commit `ff7f5f7fa75542baf270ff2c57892eac9ca53d34`; CI exact-head baru masih berjalan/menunggu hasil.
+- Log PostgreSQL yang memuat unique/check constraint errors adalah bagian dari negative assertions pada SQL behavior suite; seluruh langkah SQL terkait berstatus SUCCESS. Bukan penyebab kegagalan CI.
+- PR #177 tetap OPEN/DRAFT, branch remediation yang sama; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.344 — Koreksi mock callback asing pada unit test webhook WhatsApp (2026-12-26)
+
+- CI #5037 (run ID `51864400813`, head `3fdb862`) luluskan migration PostgreSQL 18.7, schema catalog, seluruh SQL behavior assertions, lint, build API/database, build web, Owner CMS browser E2E, backup/restore runtime, dan typecheck. Satu-satunya kegagalan adalah satu unit test webhook pada tahap `rush test`.
+- Penyebabnya bukan perilaku produksi: mock `$executeRawUnsafe` mengembalikan `1` untuk setiap provider reference, termasuk ID pesan asing yang tidak ada pada database. Karena itu test memodelkan baris asing seolah-olah ditemukan dan mengharapkan hasil yang bertentangan dengan mock-nya sendiri.
+- Mengubah mock agar reference asing `wamid.foreign-01` mengembalikan jumlah baris `0`, sedangkan dua reference yang dikenal mengembalikan `1`. Assertion tetap mengharapkan hanya dua update dan dua callback diabaikan; aturan service produksi tidak dilonggarkan.
+- Log PostgreSQL dari test Finance, audit, dan constraint lain berisi pelanggaran yang memang dipicu oleh negative assertions; seluruh step SQL terkait berstatus SUCCESS. Tidak ditemukan kegagalan kedua pada job CI #5037.
+- Perbaikan mock telah dikomit; exact-head CI berikutnya wajib memvalidasi ulang keseluruhan pipeline. Belum mengklaim CI berhasil.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.344 — CI #5041 lulus dan koreksi mock callback webhook (2026-12-26)
+
+- CI #5041 (run ID `51866682681`) selesai SUCCESS pada exact head `72b30789ba5a58fcb675e33b5abc28b3237961b4`. Seluruh 61 langkah lulus: Prisma validation/generate, migration PostgreSQL 18.7, schema catalog, seluruh SQL behavior assertions, lint, build API/database, build web, Owner CMS browser E2E, Finance importer, encrypted backup/restore runtime, typecheck, dan seluruh test Rush.
+- Penyebab kegagalan CI #5037 adalah mock unit test yang mengembalikan satu baris untuk semua provider message ID, termasuk ID asing. Mock diperbaiki agar ID asing menghasilkan nol baris; aturan service produksi tidak dilonggarkan.
+- CI #5041 membuktikan koreksi tersebut lulus pada seluruh pipeline. Ini tidak berarti Meta Cloud API telah dikonfigurasi atau pesan produksi telah dikirim.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.345 — Pemetaan event FORFEITED aktual ke antrean notifikasi WhatsApp (2026-12-26)
+
+- Menghubungkan event Outbox `booking.participant.forfeited.v1` yang sudah dibuat secara transaksional oleh PaymentH3ForfeitureWorker setelah perubahan status peserta benar-benar berhasil menjadi `FORFEITED`.
+- WhatsAppDeliveryWorker kini dapat mengklaim event tersebut. Sebelum membuat notifikasi, worker memeriksa sakelar otomatisasi, memverifikasi peserta masih `FORFEITED`, dan membuka nomor telepon terenkripsi hanya selama lease Outbox sumber masih dimiliki worker dan belum kedaluwarsa.
+- Bila konfigurasi tersedia, worker membuat event template otomatis dan NotificationDelivery terenkripsi dalam transaksi yang sama dengan penyelesaian event forfeiture sumber. Deduplication key stabil per peserta mencegah pembuatan antrean notifikasi ganda.
+- Bila otomatisasi OFF, template belum dikonfigurasi, atau nomor terenkripsi tidak tersedia, event sumber diselesaikan secara terminal dengan kode aman; tidak ada pesan yang ditahan untuk dikirim massal saat toggle kelak dinyalakan. Pesan otomatis yang sudah terbuat tetap melewati pemeriksaan toggle pada worker pengiriman.
+- Nama template dan language code dibaca dari `WHATSAPP_FORFEITURE_TEMPLATE_NAME` dan `WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE`. Keduanya kosong secara default pada `.env.example` dan hanya boleh diisi setelah template statis tanpa body parameter disetujui untuk sender NUN. Tidak ada nama template atau persetujuan Meta yang diasumsikan.
+- Menambahkan test untuk enqueue setelah event forfeiture, isolasi saat automation OFF, konfigurasi template kosong, serta pembukaan nomor peserta hanya di bawah lease aktif dan status FORFEITED.
+- Belum mencakup scheduler pengingat H-7/H-3, template pesan pelunasan, kredensial Meta, atau verifikasi webhook produksi. Tidak ada pengiriman produksi yang diaktifkan.
+- Exact-head CI untuk increment ini wajib dijalankan sebelum dinyatakan selesai.
+- PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.346 — Owner workspace pengaturan otomatisasi WhatsApp (2026-12-26)
+
+- Audit menemukan kontrak D7 untuk `Settings → WhatsApp Integration` dan endpoint Owner-only sudah tersedia, tetapi route Settings API mode masih menampilkan preview generik; Owner belum memiliki UI untuk melihat kesiapan konfigurasi atau mengubah sakelar otomatisasi.
+- Menambahkan `WhatsAppSettingsView` pada `/dashboard/settings` dalam API mode. UI membaca `GET /admin/whatsapp/settings`, menampilkan status konfigurasi tanpa secret, dan mengubah `PUT /admin/whatsapp/settings/automation` dengan CSRF yang dikelola API client.
+- UI membatasi tindakan kepada Owner dengan MFA; backend tetap otoritatif melalui SessionAuthGuard dan OwnerOnlyGuard. Status ON/OFF hanya berubah setelah server mengonfirmasi. UI menjelaskan bahwa sakelar tidak memutus koneksi dan pesan manual tidak terpengaruh.
+- UI tidak mengklaim koneksi provider telah diuji: API saat ini hanya memeriksa kelengkapan konfigurasi server. Nomor pengirim, uji koneksi/pesan, dan alur pergantian nomor dengan verifikasi Meta tetap menjadi gap yang harus diselesaikan sebelum integrasi dianggap siap operasional.
+- Scheduler pengingat H-7/H-3, template pelunasan yang disetujui Meta, kredensial produksi, dan validasi end-to-end dengan provider masih belum tersedia. Otomatisasi tetap OFF secara default; tidak ada klaim pesan produksi terkirim.
+- Perubahan ini memerlukan exact-head CI untuk lint, build web/API, typecheck, dan test. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.347 — Public CMS pages fail closed saat sumber konten tidak tersedia (2026-12-26)
+
+- Audit frontend menemukan halaman HOME, ABOUT, dan CONTACT menangkap seluruh error API dan tetap merender copy/assets bundel. Akibatnya gangguan backend, kegagalan jaringan, atau halaman CMS yang belum terbit dapat terlihat seperti konten publik berhasil dimuat, sementara Owner tidak lagi mengendalikan sumber kebenaran yang ditampilkan.
+- Menghapus fallback catch-all pada ketiga route. Halaman sekarang hanya merender setelah berhasil membaca revision CMS terbit; template yang tidak sesuai masuk `notFound`, sedangkan kegagalan backend diteruskan ke penanganan error Next.js. FAQ sebelumnya sudah mengikuti pola fail-closed.
+- Fallback field-level tetap dipakai hanya untuk field opsional yang tidak diisi pada revision CMS yang berhasil dibaca; tidak ada fallback saat request CMS gagal.
+- Ini perubahan perilaku publik yang perlu diverifikasi pada staging: pastikan starter HOME/ABOUT/CONTACT sudah diprovisikan dan diterbitkan sebelum go-live. Tidak ada perubahan kontrak bisnis atau schema.
+- Frontend automated coverage masih terbatas pada test Node murni dan satu browser E2E Owner Backup/Restore; public page/browser journeys belum memiliki E2E.
+- Exact-head CI wajib memvalidasi build web, lint, typecheck, dan seluruh test. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.348 — Perbaiki test WhatsApp persistence, MFA step-up Owner, dan sinkronisasi Runtime (2026-12-26)
+
+- CI #5052 (`51921716314`) gagal pada `whatsapp-delivery.persistence.spec.ts`: dua `it()` untuk reveal recipient forfeiture secara tidak sengaja berada di dalam callback `afterEach`, sehingga Vitest melaporkan `Calling the test function inside another test function is not allowed`. Dipindahkan ke suite `describe`; `afterEach` kini hanya memulihkan environment.
+- Audit D8 menemukan endpoint perubahan WhatsApp automation hanya memeriksa Owner + MFA aktif, belum memerlukan fresh MFA step-up sebagaimana permission/security contract. PUT sekarang memakai `StepUpGuard` dan `RequireStepUp(300)`; Owner UI meminta kode autentikator dan memanggil `verifyStepUp` sebelum menyimpan. GET tetap Owner-only tanpa step-up.
+- Sinkronisasi D9: RuntimeOperations sebelumnya masih menyatakan pengingat H-7 manual-only dan koordinasi WhatsApp tidak otomatis. Dokumen sekarang menjelaskan scope Automation opsional/default OFF, pengingat H-7/H-3 bila konfigurasi/template siap, manual fallback, dan tidak ada backlog blast saat ON kembali.
+- Menambahkan `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY` pada panduan secret provisioning D9. Key Base64 32-byte ini wajib untuk penyimpanan kontak peserta bahkan saat automation OFF; bukan credential Meta atau key enkripsi PII.
+- Exact-head CI #5052 lulus sampai build web, browser backup/restore, restore runtime, dan typecheck; hanya test step gagal karena struktur test di atas. Commit perbaikan harus diuji ulang secara penuh sebelum dinyatakan lulus.
+
+
+### 9.349 — Audit lintas modul, frontend, dan sinkronisasi kontrak (2026-12-26)
+
+Audit dilakukan terhadap `AppModule`, controller/service runtime, route dan view frontend aktif, D1–D10, serta status CI exact head. Status fondasi di bawah berarti kode runtime telah tersedia, bukan klaim bahwa acceptance UAT/produksi telah selesai.
+
+**Fondasi backend yang sudah nyata di branch:** Identity/Session/MFA/RBAC per akun dan AuditEvent; CMS Page/SiteConfiguration/Navigation/FAQ/Gallery/Media serta TeamMemberProfile; Catalog/Destination/TravelProduct/Pricing/Itinerary revision; Scheduling/Departure/Capacity/Meeting Point; Booking checkout/create/read, participant PII protection, Midtrans PaymentAttempt/webhook, H-3 forfeiture, participant reschedule, cancellation request/review rejection, Refund calculation/decision/payout, Expense/FinanceAdjustment/Reconciliation, CrewProfile/CrewRoster, Backup/Restore, dan WhatsApp Cloud transport/webhook/encrypted delivery persistence.
+
+**Gap implementasi terverifikasi yang masih terbuka:**
+
+1. **Operations:** `AppModule` belum mendaftarkan Permit tracking, Departure Manifest, TripExecution/checklist, atau Departure History controller/module. CrewProfile dan CrewRoster backend sudah terdaftar, tetapi tidak ada UI operasional yang memakainya; `/dashboard/team` adalah CMS TeamMemberProfile dan tidak boleh dipakai sebagai pengganti roster kru. `DepartureManagementView` saat ini hanya mengelola konfigurasi Meeting Point/itinerary.
+2. **Finance:** runtime menyediakan Expense read/create/void, FinanceAdjustment, dan Reconciliation/import. Belum ditemukan Finance overview/report endpoint, report export job/worker/download authorization, atau attachment lifecycle; kategori Expense baru dibaca, belum memiliki CRUD UI/API lengkap. Menu Keuangan saat ini bukan laporan keuangan final.
+3. **WhatsApp:** worker hanya memproses `WHATSAPP_AUTOMATIC_TEMPLATE_V1`, `WHATSAPP_MANUAL_TEMPLATE_V1`, dan event forfeiture `booking.participant.forfeited.v1`. Event `BOOKING_CONFIRMED` memang dibuat oleh PaymentAttemptService tetapi belum diproses untuk konfirmasi per peserta; scheduler pengingat H-7/H-3 dan informasi keberangkatan belum ada. UI Settings yang baru tersedia baru membaca kesiapan konfigurasi dan mengubah toggle; belum menampilkan nomor pengirim, template approval summary, tombol uji koneksi/pesan, atau panduan ganti nomor. D5 APIContracts menargetkan `/admin/notifications/whatsapp/status`, `/automation`, dan `/test`, sedangkan runtime saat ini memakai `/admin/whatsapp/settings`; kontrak status juga mengharapkan masked business number/template summary, dan PUT mengharapkan idempotency/expectedUpdatedAt yang belum tersedia. Jangan menganggap integrasi siap produksi.
+4. **Retention:** target cleanup 7 hari untuk checkout tak terkonversi dan failed/expired PaymentAttempt belum dijalankan worker terjadwal. Scope hard-delete/anonymize dan cakupan Booking unpaid belum diputuskan; tidak menambahkan penghapusan destruktif tanpa keputusan itu.
+5. **Frontend/navigation:** menu Admin aktif masih berupa daftar preview/fitur yang lebih luas dan belum cocok dengan struktur yang disepakati (Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, Settings). UI Permit/Manifest/CrewRoster dan Finance reporting belum tersedia. Frontend automated test hanya satu Node test pada `apps/web`; browser E2E yang ada berfokus pada Owner Backup/Restore, belum mencakup public checkout/payment, Booking/reschedule/refund, Participant, atau workflow operasional.
+6. **Deployment/release:** sesuai audit packaging sebelumnya (§9.182), belum tersedia paket produksi API+web/worker, Dockerfile/Compose produksi, atau runbook ZIP deployment + rollback yang telah direhearsal untuk target VPS/Hostinger. CI restore test bukan pengganti staging/VPS restore drill.
+7. **Data migration/secrets:** migration enkripsi nomor peserta sengaja fail-closed jika masih ada plaintext legacy phone; deployment dengan data lama memerlukan keyed backfill sebelum migration. `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY` Base64 32-byte wajib untuk checkout baru walau Automation OFF. Tidak ada backfill otomatis atau klaim Meta credential/template produksi tersedia.
+8. **Policy boundaries:** approval cancellation penuh tetap tidak tersedia sampai lifecycle dan dampak kapasitas/obligation/refund disetujui; Permit tidak boleh memblokir Departure hanya karena data permit belum lengkap. Tidak ada customer login/portal, attendance, atau public participant mutation route.
+
+**Perbaikan yang dilakukan selama audit ini:** Owner WhatsApp settings UI ditambahkan; perubahan toggle sekarang mensyaratkan fresh MFA step-up 300 detik; test persistence yang sebelumnya salah menempatkan `it()` di dalam `afterEach` telah diperbaiki; HOME/ABOUT/CONTACT tidak lagi menyamarkan kegagalan CMS dengan copy bundel; D2/D7/D9 disinkronkan terhadap cakupan WhatsApp opsional dan default OFF.
+
+**Urutan remediasi berikutnya:** (1) selesaikan kontrak/settings WhatsApp dan handler konfirmasi + scheduler reminder setelah template Meta siap; (2) bangun Permit/Manifest dan integrasi CrewRoster/TripExecution secara terpisah dari CMS TeamMemberProfile; (3) Finance reporting/export; (4) retention worker setelah scope 7 hari dipastikan; (5) konsolidasi navigasi dan frontend E2E public/Admin; (6) paket deployment VPS/Hostinger dan restore drill staging. Setiap slice wajib mencakup backend, frontend, test, dan update tracker.
+
+- CI #5054 run `51922206040` pada head `e8f00915fdf95bc7d1df1950b80580742553650d` SUCCESS; seluruh 61 step lulus termasuk PostgreSQL migrations/schema behavior, lint, API/web build, backup/restore browser/runtime, typecheck, dan Rush tests. Perubahan dokumentasi audit ini memerlukan exact-head CI baru.
+- PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   quality:
     name: Build, lint, typecheck and test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:18.7
@@ -41,6 +41,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+
+      - name: Install PostgreSQL 18 client tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          pg_dump --version
+          pg_restore --version
+          psql --version
 
       - name: Install pinned Rush
         run: npm install --global @microsoft/rush@5.182.1
@@ -71,8 +83,19 @@ jobs:
       - name: Assert PostgreSQL schema catalog
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/schema_catalog_assertions.sql
 
+      - name: Assert encrypted WhatsApp recipient storage boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/whatsapp_recipient_storage_behavior.sql
+      - name: Assert encrypted participant phone source storage boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_phone_storage_behavior.sql
+
+      - name: Assert participant address intake-version boundaries
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_address_version_behavior.sql
+
       - name: Run M3A read-only legacy allocation preflight
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_payment_allocation_preflight.sql
+
+      - name: Run read-only participant Departure reschedule preflight
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_departure_reschedule_preflight.sql
 
       - name: Run SG-008 read-only media data preflight
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/preflight/media_asset_purpose_preflight.sql
@@ -110,6 +133,9 @@ jobs:
       - name: Assert M2G AuditEvent actor provenance behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/audit_actor_provenance_behavior.sql
 
+      - name: Assert AuditEvent append-only UPDATE and DELETE rejection
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/audit_events_append_only_behavior.sql
+
       - name: Assert M2A public access grant behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/public_access_grants_behavior.sql
 
@@ -125,6 +151,9 @@ jobs:
       - name: Assert M3B2 RefundPayoutException behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/refund_payout_exception_behavior.sql
 
+      - name: Assert canonical Refund payout lifecycle behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/refund_payout_lifecycle_behavior.sql
+
       - name: Assert M3C typed Finance reconciliation behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/typed_reconciliation_behavior.sql
 
@@ -132,11 +161,32 @@ jobs:
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/typed_reconciliation_concurrency.sql
 
 
+      - name: Assert D8 Owner/Admin Scheduling Departure permissions
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/scheduling_departure_role_permissions_behavior.sql
+
       - name: Assert M2E Departure crew roster behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/departure_crew_roster_behavior.sql
 
+      - name: Assert D8 Owner/Admin Crew role grants
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/crew_role_permissions_behavior.sql
+
       - name: Assert M2B identity token persistence behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/identity_token_persistence_behavior.sql
+
+      - name: Assert D8 Owner-only identity invitation permission
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/identity_invitation_role_permissions_behavior.sql
+
+      - name: Assert per-user Admin permission grant and revoke behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/user_permission_grants_behavior.sql
+
+      - name: Assert participant PII reminder permission is per-user only
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_pii_read_permission_behavior.sql
+
+      - name: Assert Participants workspace read permission is per-user only
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_read_permission_behavior.sql
+
+      - name: Assert Trip ON/OFF availability behavior
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/travel_product_availability_behavior.sql
 
       - name: Assert M3E Expense void lifecycle behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/expense_void_behavior.sql
@@ -144,11 +194,28 @@ jobs:
       - name: Assert M3F FinanceAdjustment reversal behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_adjustment_behavior.sql
 
+      - name: Assert PaymentAttempt persistence constraints
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/payment_attempt_behavior.sql
+
       - name: Lint all Rush projects
         run: rush lint
 
-      - name: Build dependency graph
-        run: rush build
+      - name: Build API and database dependency graph
+        run: rush build --to @zirocraft/travel-api --verbose
+
+      - name: Build web application
+        env:
+          NEXT_PUBLIC_DATA_MODE: api
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:4180/api/v1
+        run: rush build --to @zirocraft/travel-web --verbose
+
+      - name: Verify preinstalled Google Chrome for Owner CMS browser E2E
+        run: |
+          command -v google-chrome
+          google-chrome --version
+
+      - name: Exercise Owner CMS backup and restore browser flow
+        run: npx --yes --package=playwright@1.58.2 -c 'PLAYWRIGHT_CLI_PATH="$(command -v playwright)" node .github/scripts/test-system-backup-browser.mjs'
 
       - name: Prepare trusted Finance reconciliation importer fixture
         run: |
@@ -200,6 +267,11 @@ jobs:
           BACKUP_OUTPUT="$(node dist/commands/backup-runtime.js create)"
           echo "$BACKUP_OUTPUT"
           BACKUP_SET="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).directory)' "$BACKUP_OUTPUT")"
+          BACKUP_BUNDLE="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).bundlePath)' "$BACKUP_OUTPUT")"
+          if [ ! -s "$BACKUP_BUNDLE" ]; then echo "Portable encrypted recovery bundle must be created." >&2; exit 1; fi
+          node dist/commands/backup-runtime.js verify "$BACKUP_BUNDLE"
+          cp "$BACKUP_BUNDLE" "$RUNNER_TEMP/portable-recovery-copy.zcbak"
+          node dist/commands/backup-runtime.js verify "$RUNNER_TEMP/portable-recovery-copy.zcbak"
           if [ -e "$BACKUP_SET/database.dump" ] || [ -e "$BACKUP_SET/media.tar.gz" ]; then
             echo "Backup recovery set must not retain plaintext database or media artifacts." >&2
             exit 1
@@ -222,6 +294,10 @@ jobs:
             echo "Backup verification must reject a modified encrypted artifact." >&2
             exit 1
           fi
+
+
+      - name: Exercise isolated PostgreSQL restore, rollback and finalization
+        run: bash .github/scripts/test-backup-restore.sh
 
       - name: Typecheck all Rush projects
         run: rush typecheck

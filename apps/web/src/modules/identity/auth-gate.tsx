@@ -1,22 +1,32 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { getCurrentSession } from '@/features/identity/auth';
+import { getCurrentSession, type AuthSession } from '@/features/identity/auth';
+
+const AuthSessionContext = createContext<AuthSession | null>(null);
+
+export function useAuthSession(): AuthSession {
+  const session = useContext(AuthSessionContext);
+  if (!session) throw new Error('AuthSession is unavailable outside AuthGate.');
+  return session;
+}
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [session, setSession] = useState<AuthSession | null>(null);
 
   useEffect(() => {
     let active = true;
     getCurrentSession()
       .then((session) => {
         if (!active) return;
-        if (session.permissions.length === 0) {
+        if (session.permissions.length === 0 && !(session.isOwner && session.mfaEnabled)) {
           router.replace('/admin');
           return;
         }
+        setSession(session);
         setReady(true);
       })
       .catch(() => {
@@ -38,5 +48,5 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return children;
+  return <AuthSessionContext.Provider value={session}>{children}</AuthSessionContext.Provider>;
 }

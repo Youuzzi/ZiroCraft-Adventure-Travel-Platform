@@ -1,11 +1,29 @@
 import { notFound } from 'next/navigation';
 import { DashboardPreviewTable } from '@/features/dashboard/dashboard-preview-table';
 import { getDashboardPreviewRows } from '@/features/dashboard/dashboard-preview-data';
-import { HomepageContentEditor } from '@/features/website-content/homepage-content-editor';
+import { CmsLandingPageEditor } from '@/modules/website-content/cms-landing-page-editor';
+import { CmsMediaLibrary } from '@/modules/website-content/cms-media-library';
 import { PackageManagementView } from '@/features/packages/package-management-view';
 import { DestinationManagementView } from '@/features/destinations/destination-management-view';
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
 import { CatalogSourceManagementView } from '@/modules/catalog/catalog-source-management-view';
+import { DepartureManagementView } from '@/modules/scheduling/departure-management-view';
+import { ExpenseManagementView } from '@/modules/finance/expense-management-view';
+import { AuditLogView } from '@/modules/audit/audit-log-view';
+import { AdminAccessView } from '@/modules/identity/admin-access-view';
+import { TripManagementView } from '@/modules/catalog/trip-management-view';
+import { TripAvailabilityView } from '@/modules/catalog/trip-availability-view';
+import { CmsGalleryManager } from '@/modules/website-content/cms-gallery-manager';
+import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-manager';
+import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manager';
+import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-management-view';
+import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
+import { BookingManagementView } from '@/modules/booking/booking-management-view';
+import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-management-view';
+import { RefundManagementView } from '@/modules/booking/refund-management-view';
+import { ParticipantPaymentReminderView } from '@/modules/booking/participant-payment-reminder-view';
+import { ParticipantManagementView } from '@/modules/booking/participant-management-view';
+import { WhatsAppSettingsView } from '@/modules/whatsapp/whatsapp-settings-view';
 
 const sections = {
   bookings: {
@@ -42,9 +60,44 @@ const sections = {
     emptyMessage: 'Belum ada jadwal demo yang dibuat.',
   },
   trips: {
-    title: 'Operasional perjalanan',
-    description: 'Crew assignments and trip readiness are not simulated as real operations.',
-    emptyMessage: 'Belum ada operasi perjalanan.',
+    title: 'Kelola Trip',
+    description: 'Buat, edit, preview, review, dan publish konten Trip.',
+    emptyMessage: 'Belum ada Trip.',
+  },
+  'trip-availability': {
+    title: 'Trip Availability',
+    description: 'Kelola status operasional Trip ON/OFF.',
+    emptyMessage: 'Belum ada Trip.',
+  },
+  access: {
+    title: 'Hak akses Admin',
+    description: 'Atur permission granular untuk setiap akun Admin.',
+    emptyMessage: 'Belum ada akun Admin.',
+  },
+  audit: {
+    title: 'Audit Log',
+    description: 'Riwayat tindakan akun Owner dan Admin yang terotorisasi.',
+    emptyMessage: 'Belum ada event audit.',
+  },
+  refunds: {
+    title: 'Refund',
+    description: 'Kelola keputusan dan payout Refund peserta dengan bukti transfer restricted.',
+    emptyMessage: 'Belum ada Refund.',
+  },
+  participants: {
+    title: 'Participants',
+    description: 'Daftar dan detail operasional peserta dari Booking terkonfirmasi.',
+    emptyMessage: 'Belum ada peserta terkonfirmasi.',
+  },
+  'payment-reminders': {
+    title: 'Pengingat Pelunasan H-7',
+    description: 'Daftar peserta DP dengan sisa pembayaran pada jendela H-7 sampai H-3.',
+    emptyMessage: 'Tidak ada peserta yang perlu diingatkan.',
+  },
+  payments: {
+    title: 'Pembayaran',
+    description: 'Pantau PaymentAttempt dan rekonsiliasi status Midtrans.',
+    emptyMessage: 'Belum ada PaymentAttempt.',
   },
   finance: {
     title: 'Finance',
@@ -52,15 +105,35 @@ const sections = {
       'No sample payment or finance totals are shown. Values must come from backend records.',
     emptyMessage: 'Data finance belum terhubung.',
   },
+  navigation: {
+    title: 'Navigasi website',
+    description: 'Kelola daftar Header dan Footer yang datar.',
+    emptyMessage: 'Menu navigasi belum tersedia.',
+  },
+  gallery: {
+    title: 'Gallery',
+    description: 'Kelola album dan foto sumber CMS untuk publikasi melalui revisi Page.',
+    emptyMessage: 'Belum ada album Gallery.',
+  },
+  media: {
+    title: 'Media Library',
+    description: 'Kelola aset gambar CMS dan status pemindaian.',
+    emptyMessage: 'Belum ada aset media.',
+  },
   content: {
     title: 'Konten website',
-    description: 'Pengelolaan teks hero beranda.',
-    emptyMessage: 'Belum ada konten homepage.',
+    description: 'Pengelolaan halaman HOME, ABOUT, dan CONTACT melalui revisi CMS.',
+    emptyMessage: 'Halaman CMS belum tersedia.',
   },
   cms: {
     title: 'CMS Website',
     description: 'Pengelolaan FAQ dan halaman kebijakan.',
     emptyMessage: 'Konten CMS belum tersedia.',
+  },
+  'system-backup': {
+    title: 'Backup & Pemulihan',
+    description: 'Buat dan unduh recovery bundle terenkripsi untuk database dan media.',
+    emptyMessage: 'Belum ada backup.',
   },
   settings: {
     title: 'Pengaturan',
@@ -85,17 +158,35 @@ export default async function DashboardSectionPage({
   const { section: sectionKey } = await params;
   if (!(sectionKey in sections)) notFound();
   const apiMode = process.env.NEXT_PUBLIC_DATA_MODE === 'api';
-  if (sectionKey === 'content') return <HomepageContentEditor />;
+  if (sectionKey === 'content') return <CmsLandingPageEditor />;
+  if (apiMode && sectionKey === 'bookings') return <BookingManagementView />;
+  if (apiMode && sectionKey === 'payments') return <PaymentAttemptManagementView />;
+  if (apiMode && sectionKey === 'payment-reminders') return <ParticipantPaymentReminderView />;
+  if (apiMode && sectionKey === 'participants') return <ParticipantManagementView />;
+  if (apiMode && sectionKey === 'refunds') return <RefundManagementView />;
+  if (apiMode && sectionKey === 'media') return <CmsMediaLibrary />;
+  if (apiMode && sectionKey === 'gallery') return <CmsGalleryManager />;
+  if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;
+  if (apiMode && sectionKey === 'team') return <CmsTeamDirectoryManager />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
+  if (apiMode && sectionKey === 'settings') return <WhatsAppSettingsView />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
+  if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
+  if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;
+  if (apiMode && sectionKey === 'audit') return <AuditLogView />;
+  if (apiMode && sectionKey === 'system-backup') return <SystemBackupView />;
+  if (apiMode && sectionKey === 'access') return <AdminAccessView />;
+  if (apiMode && sectionKey === 'trips') return <TripManagementView />;
+  if (apiMode && sectionKey === 'trip-availability') return <TripAvailabilityView />;
+  if (apiMode && sectionKey === 'packages') return <CatalogPricingManagementView />;
   if (!apiMode && sectionKey === 'packages') return <PackageManagementView />;
   if (!apiMode && sectionKey === 'destinations') return <DestinationManagementView />;
-  if (apiMode && (sectionKey === 'packages' || sectionKey === 'destinations')) {
+  if (apiMode && sectionKey === 'destinations') {
     return (
       <DashboardPreviewTable
         section={{
-          title: sectionKey === 'packages' ? 'Paket perjalanan' : 'Destinasi',
-          description: 'API katalog untuk domain ini belum tersedia. Tidak ada fixture yang ditampilkan atau dapat diubah.',
+          title: 'Destinasi',
+          description: 'Kelola sumber destinasi dan kategori pengalaman dari backend.',
           emptyMessage: 'Belum ada data dari backend.',
         }}
         rows={[]}

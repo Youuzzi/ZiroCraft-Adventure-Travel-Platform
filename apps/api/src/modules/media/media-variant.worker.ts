@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import type { SafeImageVariant } from './media-image-processing.gateway.js';
@@ -91,6 +92,7 @@ export class MediaVariantWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
     const databaseUrl = process.env.MEDIA_VARIANT_DATABASE_URL?.trim();
     const localStorage = process.env.MEDIA_STORAGE_ADAPTER?.trim().toLowerCase() === 'local';
     if (!databaseUrl && !localStorage) {
@@ -108,12 +110,19 @@ export class MediaVariantWorker implements OnModuleInit, OnModuleDestroy {
     await this.processPendingBatch();
   }
 
-  async onModuleDestroy(): Promise<void> {
+  async pauseForMaintenance(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
     this.enabled = false;
+    const deadline = Date.now() + 120_000;
+    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    if (this.running) throw new Error('BACKUP_WORKER_DRAIN_TIMEOUT');
     await this.database.disconnect();
   }
 
+  async resumeAfterMaintenance(): Promise<void> { await this.onModuleInit(); }
+
+  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
   async processPendingBatch(): Promise<void> {
     if (!this.enabled || this.running) return;
     this.running = true;

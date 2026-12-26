@@ -3,15 +3,19 @@ import { createHmac } from 'node:crypto';
 import { PublicAccessGrantService } from './public-access-grant.service.js';
 
 const hmacKey = Buffer.alloc(32, 7).toString('base64');
+const originalNodeEnv = process.env.NODE_ENV;
 
 describe('PublicAccessGrantService', () => {
   beforeEach(() => {
+    process.env.NODE_ENV = 'production';
     process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = hmacKey;
     delete process.env.PUBLIC_BOOKING_ACCESS_GRACE_DAYS;
     delete process.env.PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS;
   });
 
   afterEach(() => {
+    if (originalNodeEnv) process.env.NODE_ENV = originalNodeEnv;
+    else delete process.env.NODE_ENV;
     delete process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
     delete process.env.PUBLIC_BOOKING_ACCESS_GRACE_DAYS;
     delete process.env.PUBLIC_PRIVATE_TRIP_ACCESS_TTL_DAYS;
@@ -86,16 +90,22 @@ describe('PublicAccessGrantService', () => {
   it('uses host-only Secure HttpOnly SameSite=Lax cookies', () => {
     const service = new PublicAccessGrantService();
     const response = { cookie: vi.fn(), clearCookie: vi.fn() };
-    const name = service.bookingCookieName('BK-2026-0001');
-    service.setAccessCookie(response as never, name, 'opaque-token', new Date(Date.now() + 60_000));
+    const reference = 'BK-2026-0001';
+    const name = service.bookingCookieName(reference);
+    const path = service.bookingCookiePath(reference);
+    service.setAccessCookie(response as never, name, 'opaque-token', new Date(Date.now() + 60_000), path);
 
-    expect(name).toBe('__Host-zc-booking-access-BK-2026-0001');
+    expect(name).toBe('__Secure-booking-access-BK-2026-0001');
+    expect(path).toBe('/api/v1/public/bookings/BK-2026-0001');
     expect(response.cookie).toHaveBeenCalledWith(name, 'opaque-token', expect.objectContaining({
       httpOnly: true,
       secure: true,
       sameSite: 'lax',
-      path: '/',
+      path,
     }));
+    expect(response.cookie.mock.calls[0]?.[2]).not.toHaveProperty('domain');
+    service.clearAccessCookie(response as never, name, path);
+    expect(response.clearCookie).toHaveBeenCalledWith(name, expect.objectContaining({ path }));
   });
 
   it('rejects malformed tokens without querying persistence', async () => {

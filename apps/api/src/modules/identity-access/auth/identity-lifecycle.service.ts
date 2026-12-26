@@ -163,6 +163,24 @@ export class IdentityLifecycleService {
         RETURNING user_id
       `;
       if (!deleted[0]) throw new ConflictException({ code: 'IDENTITY_ROLE_GRANT_NOT_FOUND' });
+      const revokedPermissionGrants = await tx.$queryRaw<Array<{ id: string; permission_code: string }>>`
+        UPDATE user_permission_grants grant_row
+        SET revoked_at = NOW(), revoked_by_user_id = ${actorId}::uuid
+        FROM permissions permission
+        WHERE grant_row.user_id = ${userId}::uuid
+          AND grant_row.permission_id = permission.id
+          AND grant_row.revoked_at IS NULL
+        RETURNING grant_row.id::text AS id, permission.code AS permission_code
+      `;
+      for (const grant of revokedPermissionGrants) {
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_REVOKED',
+          entityType: 'USER_PERMISSION_GRANT', entityId: grant.id, outcome: 'SUCCESS',
+          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          reason: normalizedReason,
+          metadata: { targetUserId: userId, permissionCode: grant.permission_code, roleCode: code },
+        });
+      }
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_REVOKED',
         entityType: 'USER', entityId: userId, outcome: 'SUCCESS',
@@ -171,6 +189,152 @@ export class IdentityLifecycleService {
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
       return { userId, roleCode: code, revoked: true };
+    });
+  }
+
+  async listAdminUsers() {
+    return this.prisma.$queryRawUnsafe<Array<{
+      id: string; email: string; display_name: string; status: string;
+      created_at: Date; active_permission_count: number;
+    }>>(
+      "SELECT u.id, u.email, u.display_name, u.status, u.created_at, " +
+      "COUNT(g.id) FILTER (WHERE g.revoked_at IS NULL)::int AS active_permission_count " +
+      "FROM users u INNER JOIN user_roles ur ON ur.user_id = u.id " +
+      "INNER JOIN roles r ON r.id = ur.role_id AND r.code = 'ADMIN' AND r.is_system = true " +
+      "LEFT JOIN user_permission_grants g ON g.user_id = u.id " +
+      "GROUP BY u.id, u.email, u.display_name, u.status, u.created_at " +
+      "ORDER BY u.created_at DESC, u.id"
+    ).then(rows => rows.map(row => ({
+      userId: row.id, email: row.email, displayName: row.display_name,
+      status: row.status, createdAt: row.created_at,
+      activePermissionCount: row.active_permission_count,
+    })));
+  }
+
+  async getPermissionCatalog() {
+    return this.prisma.$queryRawUnsafe<Array<{ code: string; description: string | null }>>(
+      "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' AND code NOT LIKE 'system.backup.%' ORDER BY code"
+    );
+  }
+
+  async getUserPermissionAssignments(userId: string) {
+    const users = await this.prisma.$queryRawUnsafe<Array<{ id: string; status: string }>>(
+      "SELECT u.id, u.status FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true)",
+      userId
+    );
+    if (!users[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
+    const permissions = await this.prisma.$queryRawUnsafe<Array<{
+      code: string; description: string | null; grant_id: string | null;
+      granted_at: Date | null; granted_by_user_id: string | null;
+    }>>(
+      "SELECT p.code, p.description, g.id AS grant_id, g.created_at AS granted_at, g.granted_by_user_id FROM permissions p LEFT JOIN user_permission_grants g ON g.permission_id = p.id AND g.user_id = $1::uuid AND g.revoked_at IS NULL WHERE p.code NOT LIKE 'identity.%' AND p.code NOT LIKE 'system.backup.%' ORDER BY p.code",
+      userId
+    );
+    return {
+      userId,
+      status: users[0].status,
+      permissions: permissions.map(row => ({
+        code: row.code, description: row.description, granted: row.grant_id !== null,
+        ...(row.grant_id ? { grantId: row.grant_id, grantedAt: row.granted_at, grantedByUserId: row.granted_by_user_id } : {}),
+      })),
+    };
+  }
+
+  async grantUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    const code = permissionCode.trim();
+    const normalizedReason = reason.trim();
+    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.') || code.startsWith('system.backup.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
+    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = 'identity.permission.grant:' + actorId;
+    const requestHash = digest({ userId, permissionCode: code, reason: normalizedReason });
+
+    return this.prisma.$transaction(async tx => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { userId: replay.response_reference, permissionCode: code, granted: true };
+      const actors = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR SHARE",
+        actorId
+      );
+      if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
+      const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status IN ('ACTIVE','INVITED') AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) FOR UPDATE",
+        userId
+      );
+      if (!targets[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
+      const permission = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT id FROM permissions WHERE code = $1",
+        code
+      );
+      if (!permission[0]) throw new NotFoundException({ code: 'IDENTITY_PERMISSION_NOT_FOUND' });
+      const existing = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT id FROM user_permission_grants WHERE user_id = $1::uuid AND permission_id = $2::uuid AND revoked_at IS NULL FOR UPDATE",
+        userId, permission[0].id
+      );
+      if (existing[0]) {
+        await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+        return { userId, permissionCode: code, granted: true, alreadyGranted: true };
+      }
+      const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "INSERT INTO user_permission_grants (user_id, permission_id, granted_by_user_id, reason, created_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, NOW()) RETURNING id",
+        userId, permission[0].id, actorId, normalizedReason
+      );
+      if (!inserted[0]) throw new ConflictException({ code: 'IDENTITY_PERMISSION_GRANT_FAILED' });
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_GRANTED',
+        entityType: 'USER_PERMISSION_GRANT', entityId: inserted[0].id, outcome: 'SUCCESS',
+        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        reason: normalizedReason, metadata: { targetUserId: userId, permissionCode: code },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+      return { userId, permissionCode: code, grantId: inserted[0].id, granted: true };
+    });
+  }
+
+  async revokeUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+    const code = permissionCode.trim();
+    const normalizedReason = reason.trim();
+    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.') || code.startsWith('system.backup.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
+    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = 'identity.permission.revoke:' + actorId;
+    const requestHash = digest({ userId, permissionCode: code, reason: normalizedReason });
+
+    return this.prisma.$transaction(async tx => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { userId: replay.response_reference, permissionCode: code, revoked: true };
+      const actors = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR SHARE",
+        actorId
+      );
+      if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
+      const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) FOR UPDATE",
+        userId
+      );
+      if (!targets[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
+      const grants = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+        "SELECT g.id FROM user_permission_grants g JOIN permissions p ON p.id = g.permission_id WHERE g.user_id = $1::uuid AND p.code = $2 AND g.revoked_at IS NULL FOR UPDATE",
+        userId, code
+      );
+      const grant = grants[0];
+      if (!grant) throw new ConflictException({ code: 'IDENTITY_PERMISSION_GRANT_NOT_FOUND' });
+      await tx.$executeRawUnsafe(
+        "UPDATE user_permission_grants SET revoked_at = NOW(), revoked_by_user_id = $2::uuid WHERE id = $1::uuid AND revoked_at IS NULL",
+        grant.id, actorId
+      );
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_REVOKED',
+        entityType: 'USER_PERMISSION_GRANT', entityId: grant.id, outcome: 'SUCCESS',
+        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        reason: normalizedReason, metadata: { targetUserId: userId, permissionCode: code },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+      return { userId, permissionCode: code, grantId: grant.id, revoked: true };
     });
   }
 

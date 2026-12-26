@@ -18,7 +18,7 @@ export interface MediaUploadIntentInput {
 }
 type NormalizedMediaUploadInput = MediaUploadIntentInput;
 
-interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; created_by_user_id: string | null; }
+interface UploadIntentRow { id: string; status: string; expires_at: Date; is_expired: boolean; refund_payout_exception_id: string | null; refund_payout_attempt_id: string | null; payment_exception_return_payout_attempt_id: string | null; created_by_user_id: string | null; }
 interface MediaAssetRow {
   id: string; storage_key: string; original_filename: string; mime_type: string;
   size_bytes: bigint; checksum: string; purpose: string; visibility: string;
@@ -81,6 +81,97 @@ export class MediaRuntimeService {
         || current.asset.storage_delete_started_at !== null
         || current.asset.storage_deleted_at !== null) {
         throw new ConflictException({ code: 'REFUND_PROOF_UPLOAD_INTENT_NOT_ISSUABLE' });
+      }
+      return {
+        mediaAssetId: input.mediaAssetId, uploadIntentId: input.uploadIntentId,
+        storageKey: input.storageKey, mimeType: input.mimeType, sizeBytes: input.sizeBytes,
+        checksumSha256: input.checksumSha256.toLowerCase(), expiresAt: current.intent.expires_at, created: true,
+      };
+    });
+
+    try {
+      return await this.storage.createUploadTarget({
+        storageKey: creation.storageKey, mimeType: creation.mimeType,
+        sizeBytes: creation.sizeBytes, checksumSha256: creation.checksumSha256,
+        expiresAt: creation.expiresAt.toISOString(),
+      });
+    } catch (error) {
+      try {
+        await this.revokeFailedUploadTarget(creation, actor, ctx);
+      } catch {
+        throw new ServiceUnavailableException({ code: 'MEDIA_UPLOAD_TARGET_AND_REVOCATION_FAILED' });
+      }
+      throw error;
+    }
+  }
+
+  async issueRefundPayoutAttemptProofUploadTarget(
+    input: {
+      mediaAssetId: string; uploadIntentId: string; attemptId: string; storageKey: string;
+      mimeType: string; sizeBytes: number; checksumSha256: string;
+    },
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<MediaUploadTarget> {
+    const creation = await this.prisma.$transaction(async tx => {
+      const current = await this.loadLockedUpload(tx, input.mediaAssetId);
+      if (current.intent.id !== input.uploadIntentId
+        || current.intent.refund_payout_attempt_id !== input.attemptId
+        || current.intent.status !== 'AUTHORIZED' || current.intent.is_expired
+        || current.asset.purpose !== 'REFUND_PROOF' || current.asset.visibility !== 'RESTRICTED'
+        || current.asset.storage_key !== input.storageKey
+        || current.asset.mime_type !== input.mimeType || !['image/jpeg', 'image/png'].includes(input.mimeType)
+        || Number(current.asset.size_bytes) !== input.sizeBytes
+        || current.asset.checksum !== input.checksumSha256.toLowerCase()
+        || current.asset.storage_object_version !== null
+        || current.asset.storage_delete_reserved_at !== null
+        || current.asset.storage_delete_started_at !== null
+        || current.asset.storage_deleted_at !== null) {
+        throw new ConflictException({ code: 'REFUND_PAYOUT_PROOF_UPLOAD_INTENT_NOT_ISSUABLE' });
+      }
+      return {
+        mediaAssetId: input.mediaAssetId, uploadIntentId: input.uploadIntentId,
+        storageKey: input.storageKey, mimeType: input.mimeType, sizeBytes: input.sizeBytes,
+        checksumSha256: input.checksumSha256.toLowerCase(), expiresAt: current.intent.expires_at,
+      };
+    });
+    try {
+      return await this.storage.createUploadTarget({
+        storageKey: creation.storageKey, mimeType: creation.mimeType,
+        sizeBytes: creation.sizeBytes, checksumSha256: creation.checksumSha256,
+        expiresAt: creation.expiresAt.toISOString(),
+      });
+    } catch (error) {
+      try { await this.revokeFailedUploadTarget({ ...creation, created: true }, actor, ctx); }
+      catch { throw new ServiceUnavailableException({ code: 'MEDIA_UPLOAD_TARGET_AND_REVOCATION_FAILED' }); }
+      throw error;
+    }
+  }
+
+  async issuePaymentExceptionReturnPayoutProofUploadTarget(
+    input: {
+      mediaAssetId: string; uploadIntentId: string; attemptId: string; storageKey: string;
+      mimeType: string; sizeBytes: number; checksumSha256: string;
+    },
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<MediaUploadTarget> {
+    const creation = await this.prisma.$transaction(async tx => {
+      const current = await this.loadLockedUpload(tx, input.mediaAssetId);
+      if (current.intent.id !== input.uploadIntentId
+        || current.intent.payment_exception_return_payout_attempt_id !== input.attemptId
+        || current.intent.status !== 'AUTHORIZED' || current.intent.is_expired
+        || current.asset.purpose !== 'REFUND_PROOF' || current.asset.visibility !== 'RESTRICTED'
+        || current.asset.storage_key !== input.storageKey
+        || current.asset.mime_type !== input.mimeType
+        || !['image/jpeg', 'image/png'].includes(input.mimeType)
+        || Number(current.asset.size_bytes) !== input.sizeBytes
+        || current.asset.checksum !== input.checksumSha256.toLowerCase()
+        || current.asset.storage_object_version !== null
+        || current.asset.storage_delete_reserved_at !== null
+        || current.asset.storage_delete_started_at !== null
+        || current.asset.storage_deleted_at !== null) {
+        throw new ConflictException({ code: 'PAYMENT_EXCEPTION_RETURN_PROOF_UPLOAD_INTENT_NOT_ISSUABLE' });
       }
       return {
         mediaAssetId: input.mediaAssetId, uploadIntentId: input.uploadIntentId,
@@ -340,16 +431,36 @@ export class MediaRuntimeService {
     return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'REFUND_PROOF', exceptionId);
   }
 
+  async completeRefundPayoutAttemptProofUpload(
+    mediaAssetId: string,
+    attemptId: string,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
+    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'REFUND_PAYOUT_ATTEMPT_PROOF', attemptId);
+  }
+
+  async completePaymentExceptionReturnPayoutProofUpload(
+    mediaAssetId: string,
+    attemptId: string,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
+    return this.completeVerifiedUpload(mediaAssetId, actor, ctx, 'PAYMENT_EXCEPTION_RETURN_PROOF', attemptId);
+  }
+
   private async completeVerifiedUpload(
     mediaAssetId: string,
     actor: string,
     ctx: AuditRequestContext,
-    domain: 'CMS_CONTENT' | 'CATALOG_CONTENT' | 'REFUND_PROOF',
+    domain: 'CMS_CONTENT' | 'CATALOG_CONTENT' | 'REFUND_PROOF' | 'REFUND_PAYOUT_ATTEMPT_PROOF' | 'PAYMENT_EXCEPTION_RETURN_PROOF',
     exceptionId?: string,
   ): Promise<{ mediaAssetId: string; uploadStatus: 'UPLOADED'; scanStatus: string; replayed: boolean }> {
     const initial = await this.prisma.$transaction(tx => this.loadLockedUpload(tx, mediaAssetId));
-    if (domain !== 'REFUND_PROOF') this.assertCompletable(initial, domain, actor);
-    else this.assertRefundProofCompletable(initial, exceptionId);
+    if (domain === 'CMS_CONTENT' || domain === 'CATALOG_CONTENT') this.assertCompletable(initial, domain, actor);
+    else if (domain === 'REFUND_PROOF') this.assertRefundProofCompletable(initial, exceptionId);
+    else if (domain === 'REFUND_PAYOUT_ATTEMPT_PROOF') this.assertRefundPayoutAttemptProofCompletable(initial, exceptionId);
+    else this.assertPaymentExceptionReturnProofCompletable(initial, exceptionId);
 
     if (initial.intent.status === 'UPLOADED') {
       return {
@@ -375,8 +486,10 @@ export class MediaRuntimeService {
 
     return this.prisma.$transaction(async tx => {
       const current = await this.loadLockedUpload(tx, mediaAssetId);
-      if (domain !== 'REFUND_PROOF') this.assertCompletable(current, domain, actor);
-      else this.assertRefundProofCompletable(current, exceptionId);
+      if (domain === 'CMS_CONTENT' || domain === 'CATALOG_CONTENT') this.assertCompletable(current, domain, actor);
+      else if (domain === 'REFUND_PROOF') this.assertRefundProofCompletable(current, exceptionId);
+      else if (domain === 'REFUND_PAYOUT_ATTEMPT_PROOF') this.assertRefundPayoutAttemptProofCompletable(current, exceptionId);
+      else this.assertPaymentExceptionReturnProofCompletable(current, exceptionId);
 
       if (current.intent.status === 'UPLOADED') {
         if (current.asset.storage_object_version !== verified.objectVersion) {
@@ -453,7 +566,7 @@ export class MediaRuntimeService {
     // Canonical lock order: UploadIntent, then MediaAsset. No network I/O occurs while locked.
     const intents = await tx.$queryRawUnsafe<UploadIntentRow[]>(
       `SELECT id, status, expires_at, expires_at <= clock_timestamp() AS is_expired,
-              refund_payout_exception_id, created_by_user_id
+              refund_payout_exception_id, refund_payout_attempt_id, payment_exception_return_payout_attempt_id, created_by_user_id
        FROM media_asset_upload_intents
        WHERE media_asset_id = $1::uuid
        FOR UPDATE`,
@@ -496,7 +609,75 @@ export class MediaRuntimeService {
     }
     const sizeBytes = Number(upload.asset.size_bytes);
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024
-      || !['image/jpeg', 'image/png', 'application/pdf'].includes(upload.asset.mime_type)
+      || !['image/jpeg', 'image/png'].includes(upload.asset.mime_type)
+      || !/^[a-f0-9]{64}$/i.test(upload.asset.checksum)) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_METADATA_INVALID' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.scan_status !== 'PENDING_SCAN') {
+      throw new ConflictException({ code: 'MEDIA_ASSET_SCAN_STATE_INVALID' });
+    }
+    if (upload.intent.status === 'UPLOADED' && upload.asset.storage_object_version === null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_PINNED_VERSION_MISSING' });
+    }
+  }
+
+  private assertRefundPayoutAttemptProofCompletable(upload: LockedUpload, attemptId?: string): void {
+    if (!attemptId || upload.asset.purpose !== 'REFUND_PROOF'
+      || upload.asset.visibility !== 'RESTRICTED'
+      || upload.intent.refund_payout_attempt_id !== attemptId) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.intent.is_expired) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_EXPIRED' });
+    }
+    if (upload.intent.status !== 'AUTHORIZED' && upload.intent.status !== 'UPLOADED') {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_NOT_COMPLETABLE' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.storage_object_version !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_OBJECT_VERSION_ALREADY_PINNED' });
+    }
+    if (upload.asset.storage_delete_reserved_at !== null
+      || upload.asset.storage_delete_started_at !== null
+      || upload.asset.storage_deleted_at !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_STORAGE_DELETION_RESERVED' });
+    }
+    const sizeBytes = Number(upload.asset.size_bytes);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024
+      || !['image/jpeg', 'image/png'].includes(upload.asset.mime_type)
+      || !/^[a-f0-9]{64}$/i.test(upload.asset.checksum)) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_METADATA_INVALID' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.scan_status !== 'PENDING_SCAN') {
+      throw new ConflictException({ code: 'MEDIA_ASSET_SCAN_STATE_INVALID' });
+    }
+    if (upload.intent.status === 'UPLOADED' && upload.asset.storage_object_version === null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_PINNED_VERSION_MISSING' });
+    }
+  }
+
+  private assertPaymentExceptionReturnProofCompletable(upload: LockedUpload, attemptId?: string): void {
+    if (!attemptId || upload.asset.purpose !== 'REFUND_PROOF'
+      || upload.asset.visibility !== 'RESTRICTED'
+      || upload.intent.payment_exception_return_payout_attempt_id !== attemptId) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_DOMAIN_MISMATCH' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.intent.is_expired) {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_EXPIRED' });
+    }
+    if (upload.intent.status !== 'AUTHORIZED' && upload.intent.status !== 'UPLOADED') {
+      throw new ConflictException({ code: 'MEDIA_UPLOAD_INTENT_NOT_COMPLETABLE' });
+    }
+    if (upload.intent.status === 'AUTHORIZED' && upload.asset.storage_object_version !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_OBJECT_VERSION_ALREADY_PINNED' });
+    }
+    if (upload.asset.storage_delete_reserved_at !== null
+      || upload.asset.storage_delete_started_at !== null
+      || upload.asset.storage_deleted_at !== null) {
+      throw new ConflictException({ code: 'MEDIA_ASSET_STORAGE_DELETION_RESERVED' });
+    }
+    const sizeBytes = Number(upload.asset.size_bytes);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024
+      || !['image/jpeg', 'image/png'].includes(upload.asset.mime_type)
       || !/^[a-f0-9]{64}$/i.test(upload.asset.checksum)) {
       throw new ConflictException({ code: 'MEDIA_ASSET_METADATA_INVALID' });
     }

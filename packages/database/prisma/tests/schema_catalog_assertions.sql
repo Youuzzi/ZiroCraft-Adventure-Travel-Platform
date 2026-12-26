@@ -113,6 +113,26 @@ BEGIN
   END IF;
 
   IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'destinations'
+      AND column_name = 'registered_address_policy'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'destinations_registered_address_policy_ck'
+  ) THEN
+    RAISE EXCEPTION 'Destination-specific registered-address policy must not exist';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'booking_participants_v1_required_fields_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%intake_schema_version = 2%'
+      AND pg_get_constraintdef(oid) ILIKE '%registered_address_ciphertext IS NULL%'
+  ) OR pg_get_functiondef('enforce_v1_booking_checkout_completeness()'::regprocedure)
+      NOT ILIKE '%participantRequirements%' THEN
+    RAISE EXCEPTION 'Per-Trip participant address completeness guard is missing';
+  END IF;
+
+  IF EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'capacity_allocations_booking_departure_fkey'
   ) OR NOT EXISTS (
@@ -146,6 +166,17 @@ BEGIN
      OR to_regclass('public.password_reset_tokens_token_hash_unique') IS NULL THEN
     RAISE EXCEPTION 'M2B identity token tables and uniqueness guards are missing';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='audit_events' AND column_name='actor_display_name')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='audit_events_actor_display_name_snapshot' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'AuditEvent actor display-name snapshot column or trigger is missing';
+  END IF;
+
+  IF to_regclass('public.user_permission_grants') IS NULL
+     OR to_regclass('public.user_permission_grants_one_active_uq') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'user_permission_grants_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'Per-user permission grant table, uniqueness, or mutation guard is missing';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'user_invitations_guard' AND NOT tgisinternal
@@ -168,28 +199,86 @@ BEGIN
     RAISE EXCEPTION 'M2B delivery cancellation terminal states are not supported';
   END IF;
 
-  IF table_count < 113 THEN
+  IF to_regclass('public.price_package_tiers') IS NULL
+     OR to_regclass('public.product_add_on_eligibilities') IS NULL
+     OR to_regclass('public.price_package_tiers_price_package_id_min_participants_key') IS NULL
+     OR to_regclass('public.price_package_tiers_id_price_package_id_currency_key') IS NULL
+     OR to_regclass('public.product_add_on_eligibilities_unique') IS NULL THEN
+    RAISE EXCEPTION 'Catalog pricing tier or ProductAddOn eligibility schema is missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'package_meeting_point_prices'
+      AND column_name = 'amount' AND is_nullable = 'YES'
+  ) THEN
+    RAISE EXCEPTION 'PackageMeetingPointPrice.amount must be explicit and NOT NULL';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'bookings'
+      AND column_name = 'price_package_tier_id' AND data_type = 'uuid'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'bookings_price_package_tier_package_currency_fkey' AND contype = 'f'
+  ) THEN
+    RAISE EXCEPTION 'Booking selected package tier and package/currency binding are missing';
+  END IF;
+
+  IF to_regclass('public.departure_meeting_points_departure_id_meeting_point_id_key') IS NOT NULL
+     OR to_regclass('public.departure_meeting_points_departure_id_meeting_point_id_price_package_id_key') IS NULL THEN
+    RAISE EXCEPTION 'DepartureMeetingPoint uniqueness must include the selected PricePackage';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'bookings_source_exclusive_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%price_package_tier_id%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'public_checkout_contexts_kind_target_ck' AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%PRIVATE_TRIP_BOOKING%'
+  ) THEN
+    RAISE EXCEPTION 'Direct catalog Private Trip Booking and checkout context invariants are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'price_package_tiers_overlap_guard' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'price_package_tiers_last_row_guard' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'price_package_tiers_sync_package_summary' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'price_packages_create_default_tier' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'price_packages_derived_tier_summary_guard' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'PricePackage tier overlap, summary, or last-tier guards are missing';
+  END IF;
+
+  IF table_count < 122 THEN
     RAISE EXCEPTION 'expected at least 113 application tables after M3B2, found %', table_count;
   END IF;
-  IF primary_key_count < 113 THEN
+  IF primary_key_count < 122 THEN
     RAISE EXCEPTION 'expected at least 113 primary keys after M3B2, found %', primary_key_count;
   END IF;
-  IF foreign_key_count < 232 THEN
+  IF foreign_key_count < 256 THEN
     RAISE EXCEPTION 'expected at least 232 foreign keys after M3B2, found %', foreign_key_count;
   END IF;
-  IF composite_foreign_key_count < 49 THEN
+  IF composite_foreign_key_count < 57 THEN
     RAISE EXCEPTION 'expected at least 49 composite foreign keys after M3B2, found %', composite_foreign_key_count;
   END IF;
-  IF unique_index_count < 151 THEN
+  IF unique_index_count < 175 THEN
     RAISE EXCEPTION 'expected at least 151 non-primary unique indexes after M3B2, found %', unique_index_count;
   END IF;
   IF partial_or_expression_unique_count < 29 THEN
     RAISE EXCEPTION 'expected at least 29 partial/expression unique indexes after M3B2, found %', partial_or_expression_unique_count;
   END IF;
-  IF operational_index_count < 66 THEN
+  IF operational_index_count < 83 THEN
     RAISE EXCEPTION 'expected at least 66 operational indexes after M3B2, found %', operational_index_count;
   END IF;
-  IF check_count < 234 THEN
+  IF check_count < 281 THEN
     RAISE EXCEPTION 'expected at least 234 CHECK constraints after M3B2, found %', check_count;
   END IF;
   IF to_regclass('public.public_checkout_contexts_status_expires_at_absolute_expires_at_idx') IS NULL
@@ -451,6 +540,25 @@ BEGIN
     RAISE EXCEPTION 'one or more critical integrity triggers are missing';
   END IF;
 
+  IF to_regclass('public.travel_product_revision_reviews') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'travel_product_revision_reviews_revision_scope_fk' AND contype = 'f')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'travel_product_revision_reviews_immutable_trg' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'travel_product_revision_reviews_current_draft_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM permissions WHERE code = 'catalog.product.review')
+     OR NOT EXISTS (
+       SELECT 1 FROM role_permissions rp
+       INNER JOIN roles role ON role.id = rp.role_id AND role.code = 'OWNER' AND role.is_system = true
+       INNER JOIN permissions permission ON permission.id = rp.permission_id AND permission.code = 'catalog.product.review'
+     )
+     OR EXISTS (
+       SELECT 1 FROM role_permissions rp
+       INNER JOIN roles role ON role.id = rp.role_id AND role.code = 'ADMIN' AND role.is_system = true
+       INNER JOIN permissions permission ON permission.id = rp.permission_id AND permission.code = 'catalog.product.review'
+     )
+     OR to_regclass('public.user_permission_grants') IS NULL THEN
+    RAISE EXCEPTION 'TravelProduct revision Review evidence schema, immutability, or per-user Admin permission grants are missing';
+  END IF;
+
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_identity_immutable' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_assets_visibility_change_guard' AND NOT tgisinternal)
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'media_asset_upload_intents_lifecycle_guard' AND NOT tgisinternal)
@@ -621,3 +729,16 @@ $dp_boundary$;
 
 DROP TABLE sg001_deposit_constraint_probe;
 
+
+
+DO $trip_availability_catalog$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='travel_products' AND column_name='availability_status')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='travel_products' AND column_name='availability_reason')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='travel_products_availability_status_ck')
+     OR NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='travel_products_public_availability_idx')
+     OR NOT EXISTS (SELECT 1 FROM permissions WHERE code='catalog.product.availability.manage') THEN
+    RAISE EXCEPTION 'Trip operational availability schema, index, or permission is missing';
+  END IF;
+END;
+$trip_availability_catalog$;

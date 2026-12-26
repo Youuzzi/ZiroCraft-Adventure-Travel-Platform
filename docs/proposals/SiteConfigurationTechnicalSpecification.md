@@ -1,7 +1,7 @@
 # SiteConfiguration Technical Specification
 
-> **Status: IMPLEMENTED ON MAIN — keputusan V1 disetujui; catatan ini dipertahankan sebagai rekam teknis.**
-> Kontrak endpoint kanonis tetap berada di `APIContracts.md`; status implementasi dan evidence terbaru berada di `ImplementationProgress.md`. Bagian keputusan lama yang pernah berstatus usulan telah direkonsiliasi pada §11–12 di bawah. Dokumen ini tidak membuka kembali keputusan Owner yang sudah disahkan.
+> **Status: DOKUMEN PENDUKUNG / REKAM TEKNIS HISTORIS — BUKAN DOKUMEN INDUK.**
+> Dokumen ini dipertahankan untuk konteks desain dan implementasi SiteConfiguration. Jika ada perbedaan, D1–D10 yang telah disahkan adalah sumber kontrak; `ImplementationProgress.md` adalah satu-satunya sumber status/evidence implementasi terkini. Pernyataan status `main` dan catatan usulan lama di dokumen ini tidak boleh dipakai untuk menyimpulkan kesiapan atau membuka kembali keputusan Owner.
 
 ## 1. Tujuan dan batas
 
@@ -251,7 +251,7 @@ Legal POLICY starter content sengaja tetap DRAFT selama placeholder `[Tanggal pu
 
 ## 12. Implementasi dan batas verifikasi
 
-Komponen berikut tersedia pada `main` setelah PR #159 merged:
+Catatan historis implementasi pada saat PR #159 digabung ke `main` (bukan status terkini branch audit):
 1. Fixed snapshot registry dan DTO validation.
 2. Explicit one-time starter provisioning dengan transaksi dan collision/no-op behavior.
 3. Draft save, source capture, immutable revision, dan optimistic concurrency.
@@ -260,7 +260,7 @@ Komponen berikut tersedia pada `main` setelah PR #159 merged:
 6. FAQ Page template dan integrasi halaman FAQ/policy frontend dengan public CMS API.
 7. CMS Admin UI untuk FAQ dan halaman kebijakan.
 
-Ketersediaan source dan CI tidak membuktikan seluruh acceptance operasional. Hal berikut tetap memerlukan evidence terpisah:
+Ketersediaan source dan CI pada saat PR #159 tidak membuktikan seluruh acceptance operasional. Hal berikut merupakan daftar verifikasi historis dan harus dibaca bersama D1–D10 serta `ImplementationProgress.md` terkini:
 - Negative authorization tests untuk seluruh route dan role.
 - Fresh MFA step-up untuk SiteConfiguration publish/unpublish (perbaikan keamanan sedang disiapkan pada branch audit; belum tersedia di `main`).
 - Browser acceptance pada Admin dan website publik.
@@ -282,7 +282,7 @@ Owner approved the following V1 technical direction in the conversation on 2026-
 - Reuse an existing media `usageRole` only if it is demonstrably compatible; do not invent a role/enum value.
 - Provisioning is an explicit, one-time, transactional operation; retries are no-op and must not overwrite Owner edits or recreate intentionally deleted records. It must not run automatically on API startup.
 
-This approval confirms the direction above, not every unresolved seed detail in §11. The implementation must still reconcile FAQ page routing, initial Footer items/CTA, starter Page prerequisites, and whether SiteConfiguration needs any media association at all. Resolve those from the signed-off parent contracts and existing CMS capabilities where possible; ask the Owner only if a genuine product decision remains. Do not reopen the approved decisions listed above.
+Keputusan Owner pada 2026-12-20 dan kontrak D1–D10 yang telah diselaraskan menggantikan catatan usulan/pertanyaan terbuka sebelumnya dalam dokumen ini. FAQ routing, Footer starter items, CTA nullable, starter Page prerequisites, dan asosiasi media harus mengikuti kontrak kanonis yang telah disahkan serta implementasi aktual; daftar pertanyaan lama tidak lagi menjadi blocker atau alasan untuk meminta keputusan ulang. Jangan membuka kembali keputusan Owner yang sudah disahkan.
 
 
 ### Owner approval update — FAQ page decision — 2026-12-20
@@ -339,3 +339,12 @@ The draft-save endpoint now follows the source-capture boundary described in §5
 - The expected revision is the current DRAFT pointer, or the last published revision when no draft exists. This permits a new draft after publish/unpublish while retaining optimistic concurrency.
 - A prior draft is marked `SUPERSEDED`; the published pointer and aggregate publication status are unchanged. Media associations are copied forward when omitted, or replaced by the supplied zero-or-one `BRAND_LOGO` association list.
 - Initial provisioning remains separate and is required to create PRIMARY and the two source menus. It is not invoked by this endpoint or API startup.
+
+
+## Owner decision supersession — 2026-12-22
+
+This proposal's earlier Owner-only SiteConfiguration permission baseline and any role-wide identical ADMIN permission assumptions are superseded by the approved per-Admin permission model. Owner may grant CMS permissions to individual Admin accounts. All relevant actions remain audited; AuditEvent is immutable. See canonical D1–D10 documents and ImplementationProgress.md §9.95 for the approved cross-domain contract.
+
+## Supersession Owner — kontrak lintas domain (2026-12-22)
+
+Ketentuan teknis SiteConfiguration yang lebih lama pada dokumen ini yang menyatakan Owner-only permission, mapping ADMIN identik, atau tidak ada grant per akun telah digantikan oleh kontrak kanonis D1–D10: Owner mengelola permission granular per User ADMIN; AuditEvent immutable untuk semua pihak dengan read permission khusus; Finance report hanya view/export; Trip lifecycle dan availability ON/OFF terpisah dari publication revision. Dokumen ini tidak boleh digunakan sebagai sumber aturan paralel. SiteConfiguration mengikuti grant per Admin sesuai permission CMS yang diberikan Owner.

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BadgeCheck, BriefcaseBusiness, Languages, UserRound } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, BriefcaseBusiness, UserRound } from 'lucide-react';
 import { getTeamRepository } from '@/features/team/team-provider';
 
 type TeamMemberPageProps = { params: Promise<{ slug: string }> };
@@ -19,8 +19,7 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
       values: member.organizationalRoles,
     },
     { title: member.status === 'DEMO' ? 'Peran operasional · SAMPLE' : 'Peran operasional', icon: UserRound, values: member.operationalRoles },
-    { title: member.status === 'DEMO' ? 'Keahlian · SAMPLE' : 'Keahlian', icon: BadgeCheck, values: member.skills },
-    { title: member.status === 'DEMO' ? 'Bahasa · SAMPLE' : 'Bahasa', icon: Languages, values: member.languages },
+    { title: member.status === 'DEMO' ? 'Keahlian · SAMPLE' : 'Keahlian dan spesialisasi', icon: BadgeCheck, values: member.skills },
   ];
 
   return (
@@ -72,17 +71,17 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
                   {values.length ? (
                     values.map((value) => <li key={value}>{value}</li>)
                   ) : (
-                    <li>Belum ada data terverifikasi</li>
+                    <li>Belum ada informasi yang ditampilkan</li>
                   )}
                 </ul>
               </div>
             ))}
             <div className="grid gap-3 py-5 sm:grid-cols-[220px_1fr] sm:items-start">
-              <p className="text-sm font-medium text-ink">Sertifikasi dan review</p>
+              <p className="text-sm font-medium text-ink">Kredensial & sertifikasi</p>
               <p className="text-sm leading-6 text-ink-secondary">
                 {member.certifications.length
                   ? member.certifications.join(' · ')
-                  : 'Belum ada sertifikasi, rating, atau review yang terverifikasi.'}
+                  : 'Belum ada kredensial yang ditampilkan.'}
               </p>
             </div>
           </div>

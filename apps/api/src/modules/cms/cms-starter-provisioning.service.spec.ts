@@ -37,7 +37,7 @@ describe('CmsStarterProvisioningService', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it('creates the FAQ, policy pages, FAQ source, menus and initial SiteConfiguration in one transaction', async () => {
+  it('creates all starter pages including TEAM_DIRECTORY, FAQ source, menus and SiteConfiguration in one transaction', async () => {
     const tx = {
       $queryRaw: vi.fn()
         .mockResolvedValueOnce([{ locked: 1 }])
@@ -59,10 +59,10 @@ describe('CmsStarterProvisioningService', () => {
 
     expect(result).toMatchObject({
       provisioned: true,
-      pageSlugs: ['faq', 'refund', 'terms', 'privacy'],
+      pageSlugs: ['home', 'gallery', 'about', 'contact', 'team', 'faq', 'refund', 'terms', 'privacy'],
       faqCount: 8,
     });
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(34);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(49);
     expect(audit.record).toHaveBeenCalledOnce();
     expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
