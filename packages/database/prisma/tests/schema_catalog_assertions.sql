@@ -123,6 +123,22 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'hiking_booking_code_ciphertext' AND data_type = 'text'
+  ) OR EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'booking_participants'
+      AND column_name = 'hiking_booking_code'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'booking_participants_hiking_booking_code_ciphertext_ck'
+      AND contype = 'c' AND pg_get_constraintdef(oid) ILIKE '%^v[12]%'
+  ) THEN
+    RAISE EXCEPTION 'Permit code must use versioned encrypted text storage without a plaintext column';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'booking_participants_v1_required_fields_ck' AND contype = 'c'
       AND pg_get_constraintdef(oid) ILIKE '%intake_schema_version = 2%'

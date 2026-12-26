@@ -21,17 +21,22 @@ function createService(responses: unknown[][] = []) {
     ),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  const pii = {
+    encrypt: vi.fn((value: string) => `encrypted:${value}`),
+    decrypt: vi.fn((value: string) => value.replace(/^encrypted:/, "")),
+  };
   return {
-    service: new ParticipantPermitService(prisma as never, audit as never),
+    service: new ParticipantPermitService(prisma as never, audit as never, pii as never),
     tx,
     audit,
+    pii,
     queries,
   };
 }
 
 describe("ParticipantPermitService", () => {
   it("lists only paid, active participants with matching active assignment and allocation for the requested Departure", async () => {
-    const { service, audit, queries } = createService([
+    const { service, audit, pii, queries } = createService([
       [
         {
           departureId,
@@ -40,7 +45,7 @@ describe("ParticipantPermitService", () => {
           participantId,
           participantReference: "NUN-P-001",
           bookingReference: "NUN-B-001",
-          hikingBookingCode: "IZIN-123",
+          hikingBookingCodeCiphertext: "encrypted:IZIN-123",
           updatedAt,
         },
       ],
@@ -60,6 +65,9 @@ describe("ParticipantPermitService", () => {
       },
     ]);
     expect(result.participants[0]).not.toHaveProperty("participantId");
+    expect(pii.decrypt).toHaveBeenCalledWith("encrypted:IZIN-123", "PERMIT_CODE");
+    expect(queries[0]).toContain("hiking_booking_code_ciphertext");
+    expect(queries[0]).not.toContain("participant.hiking_booking_code AS");
     expect(queries[0]).toContain("booking.status = 'CONFIRMED'");
     expect(queries[0]).toContain("participant.status = 'ACTIVE'");
     expect(queries[0]).toContain("assignment.status = 'ACTIVE'");
@@ -82,7 +90,7 @@ describe("ParticipantPermitService", () => {
           participantId: null,
           participantReference: null,
           bookingReference: null,
-          hikingBookingCode: null,
+          hikingBookingCodeCiphertext: null,
           updatedAt: null,
         },
       ],
@@ -116,7 +124,7 @@ describe("ParticipantPermitService", () => {
   });
 
   it("records a code only for an active participant in the requested Departure and audits no code value", async () => {
-    const { service, audit, queries } = createService([
+    const { service, audit, pii, queries } = createService([
       [
         {
           request_hash: "hash",
@@ -145,6 +153,9 @@ describe("ParticipantPermitService", () => {
       ),
     ).resolves.toMatchObject({ operationId: expect.any(String) });
 
+    expect(pii.encrypt).toHaveBeenCalledWith("IZIN-SECRET-456", "PERMIT_CODE");
+    expect(queries[3]).toContain("hiking_booking_code_ciphertext =");
+    expect(queries[3]).not.toContain("SET hiking_booking_code =");
     expect(queries[2]).toContain("booking.status = 'CONFIRMED'");
     expect(queries[2]).toContain("assignment.status = 'ACTIVE'");
     expect(queries[2]).toContain("participant.participant_reference =");

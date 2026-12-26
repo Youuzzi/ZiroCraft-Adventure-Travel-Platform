@@ -9,6 +9,7 @@ import { PrismaService } from "@zirocraft/database";
 import type { AuditRequestContext } from "../../common/request-context.js";
 import { AuditService } from "../identity-access/audit/audit.service.js";
 import type { RecordParticipantPermitCodeDto } from "./participant-permit.dto.js";
+import { ParticipantPiiEncryptionService } from "./security/participant-pii-encryption.service.js";
 
 type PermitRow = {
   departureId: string;
@@ -17,7 +18,7 @@ type PermitRow = {
   participantId: string | null;
   participantReference: string | null;
   bookingReference: string | null;
-  hikingBookingCode: string | null;
+  hikingBookingCodeCiphertext: string | null;
   updatedAt: string | null;
 };
 
@@ -32,6 +33,7 @@ export class ParticipantPermitService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
   async list(
@@ -45,13 +47,13 @@ export class ParticipantPermitService {
           departure.departure_reference AS "departureReference",
           departure.starts_at AS "departureStartsAt",
           eligible."participantId", eligible."participantReference",
-          eligible."bookingReference", eligible."hikingBookingCode", eligible."updatedAt"
+          eligible."bookingReference", eligible."hikingBookingCodeCiphertext", eligible."updatedAt"
         FROM departures departure
         LEFT JOIN LATERAL (
           SELECT participant.id::text AS "participantId",
             participant.participant_reference AS "participantReference",
             booking.booking_reference AS "bookingReference",
-            participant.hiking_booking_code AS "hikingBookingCode",
+            participant.hiking_booking_code_ciphertext AS "hikingBookingCodeCiphertext",
             to_char(participant.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updatedAt"
           FROM booking_participant_departure_assignments assignment
           INNER JOIN booking_participants participant
@@ -103,7 +105,9 @@ export class ParticipantPermitService {
           participantId: row.participantId,
           participantReference: row.participantReference,
           bookingReference: row.bookingReference,
-          hikingBookingCode: row.hikingBookingCode,
+          hikingBookingCode: row.hikingBookingCodeCiphertext
+            ? this.pii.decrypt(row.hikingBookingCodeCiphertext, "PERMIT_CODE")
+            : null,
           updatedAt: row.updatedAt,
           recorded:
             row.hikingBookingCode !== null &&
@@ -158,6 +162,7 @@ export class ParticipantPermitService {
   ): Promise<{ operationId: string }> {
     const code = input.hikingBookingCode.trim();
     const expectedUpdatedAt = input.expectedUpdatedAt;
+    const encryptedCode = this.pii.encrypt(code, "PERMIT_CODE");
     if (
       !participantReference ||
       participantReference.trim() !== participantReference ||
@@ -256,7 +261,7 @@ export class ParticipantPermitService {
 
       const updated = await tx.$queryRaw<Array<{ updated_at: Date }>>`
         UPDATE booking_participants
-        SET hiking_booking_code = ${code}, updated_at = clock_timestamp()
+        SET hiking_booking_code_ciphertext = ${encryptedCode}, updated_at = clock_timestamp()
         WHERE id = ${current.id}::uuid AND updated_at = ${expectedUpdatedAt}::timestamptz
         RETURNING updated_at
       `;

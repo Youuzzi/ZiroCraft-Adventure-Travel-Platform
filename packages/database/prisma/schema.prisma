@@ -1324,7 +1324,7 @@ model BookingParticipant {
   date_of_birth DateTime? @db.Date
   gender_code String? @db.VarChar(24)
   registered_address_ciphertext Bytes?
-  hiking_booking_code String? @db.VarChar(100)
+  hiking_booking_code_ciphertext String? @db.Text
   emergency_contact_relationship String? @db.VarChar(80)
   health_notes_ciphertext Bytes?
   intake_schema_version Int @default(0) @db.SmallInt
