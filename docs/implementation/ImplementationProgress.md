@@ -2691,3 +2691,15 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Log PostgreSQL `Reconciliation exceeds net canonical source amount` tetap berasal dari skenario M3C concurrent over-match yang memang menguji rejection guard; SQL step terkait sukses.
 - Koreksi: import antar-komponen TSX memakai path tanpa ekstensi, sesuai resolusi Next.js/webpack. Jalankan ulang CI pada exact head baru dan audit semua tahap yang sebelumnya dilewati.
 - **Status:** koreksi import masuk ke perubahan berikutnya; Finance overview belum CI-verified sampai seluruh job exact-head sukses.
+
+
+
+### 9.372 — Finance overview V1 tahap pertama — CI #5075 exact-head SUCCESS (2026-12-26)
+
+- CI #5075 pada exact head `002101e773bc44bc5486419d1e5c2e288564ffbd` **SUCCESS**, 68/68 step selesai tanpa failure maupun skipped step.
+- Bukti exact-head mencakup Prisma schema/client generation, PostgreSQL 18.7 seluruh migration, schema catalog assertions, seluruh SQL behavior assertions termasuk `finance.read` per-user-only, lint seluruh Rush projects, build API/database, build web, Chrome/browser E2E Owner Backup/Restore + CrewRoster + Departure Manifest + Permit, Finance reconciliation importer (import/replay/idempotency conflict), encrypted backup runtime, isolated restore/rollback/finalization, typecheck seluruh project, dan full Rush tests.
+- Full Rush tests berjalan dengan `DATABASE_URL` PostgreSQL CI dan Vitest include `src/**/*.spec.ts`; Finance overview unit spec serta PostgreSQL integration smoke spec ikut dalam test scope. PostgreSQL integration smoke mengeksekusi seluruh query overview pada schema PostgreSQL aktual; tidak ada error SQL/transaction pada job.
+- Finance overview tahap pertama kini **CI-verified**: GET read-only snapshot, per-currency metrics, status Booking, event date basis, effective participant due date, outstanding ACTIVE-only melalui canonical largest-remainder allocation, permission `finance.read` per-user-only, date filter Asia/Jakarta dari UI, dan Expense workspace existing tetap tersedia dengan create form sesuai permission.
+- **Batas tetap terbuka:** Finance report endpoints/export job/worker/private encrypted artifact/download/expiry belum diimplementasikan; Expense category CRUD dan attachment lifecycle belum lengkap. Reconciliation status saat ini hanya mengklasifikasikan source dengan setidaknya satu ReconciliationRecord dalam rentang `reconciled_at`; source yang belum pernah memiliki record belum dihitung sebagai UNMATCHED. Klarifikasi date basis diperlukan sebelum memperluas definisi itu.
+- CI #5073 (unsupported ESLint suppression) dan #5074 (TSX import extension) masing-masing telah diaudit, dikoreksi, dan ditutup oleh CI #5075. Pesan PostgreSQL M3C `Reconciliation exceeds net canonical source amount` tetap merupakan rejection guard yang diharapkan dalam concurrency test, bukan kegagalan job.
+- **Status PR:** PR #177 tetap OPEN/DRAFT/UNMERGED pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh. CI sukses bukan bukti production deployment, UAT database klien, atau go-live.
