@@ -1,9 +1,9 @@
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
-
-config({ path: resolve(import.meta.dirname, '../../../.env') });
 import { createDatabaseClient } from '@zirocraft/database';
 import { ParticipantPiiEncryptionService } from '../modules/booking/security/participant-pii-encryption.service.js';
+
+config({ path: resolve(import.meta.dirname, '../../../.env') });
 
 const BATCH_SIZE = 100;
 
@@ -39,7 +39,7 @@ async function main(): Promise<void> {
           if (updated.length !== 1) throw new Error('PARTICIPANT_PERMIT_CODE_BACKFILL_CONFLICT');
         }
         return rows.length;
-      });
+      }, { maxWait: 10_000, timeout: 30_000 });
       encrypted += processed;
       if (processed === 0) break;
     }
