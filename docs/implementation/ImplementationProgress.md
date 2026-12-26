@@ -2714,3 +2714,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - D5 menambahkan idempotency + optimistic concurrency pada PUT; D3 §14.2 menjelaskan lifecycle category; D8 memperjelas permission per-user. CI workflow mengeksekusi assertion permission baru.
 - Unit tests mencakup normalization, idempotency replay/conflict, duplicate code, validation, stale update, not-found, dan audit. PostgreSQL integration smoke test membuat, replay, update/deactivate, lalu membaca kategori pada schema PostgreSQL nyata.
 - **Status:** implementasi awal disusun pada basis exact head `9c49456155e8ed6aa685f300074b7857d11b64bc`; belum diklaim build/lint/typecheck/test/CI lulus. Perlu audit penuh exact-head CI, termasuk migration PostgreSQL, SQL permission assertions, API/web build, dan Finance integration tests. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.374 — Expense Category CRUD V1 — CI #5077 exact-head SUCCESS (2026-12-27)
+
+- CI #5077 pada exact code head `3bbb7586fe30cb1ac9e4b82f850272eb9c4bc640` **SUCCESS**, seluruh 69/69 step selesai tanpa failed/skipped step.
+- PostgreSQL 18.7 migration deploy dan schema catalog assertions lulus; SQL behavior assertions seluruhnya lulus termasuk permission `finance.expense_category.read` dan `finance.expense_category.manage` yang terbukti tidak memiliki role-wide grant.
+- Lint seluruh Rush projects, build API/database, build web, browser E2E existing, Finance reconciliation importer (import/replay/idempotency conflict), encrypted backup runtime, isolated restore/rollback/finalization, typecheck seluruh Rush projects, dan full `rush test` lulus.
+- Finance ExpenseCategory unit tests serta PostgreSQL integration smoke test berada pada test include `src/**/*.spec.ts` dengan `DATABASE_URL` PostgreSQL CI; keseluruhan test job selesai sukses. PostgreSQL integration smoke menguji create, replay idempotency snapshot, update nama, deactivation, dan list kategori.
+- **Status:** Expense Category CRUD V1 tahap awal kini CI-verified. Ini belum menutup Finance reporting/export, Expense attachment lifecycle, atau UAT browser khusus Finance. PR #177 tetap OPEN/DRAFT/UNMERGED pada branch remediation; `main` tidak disentuh.
