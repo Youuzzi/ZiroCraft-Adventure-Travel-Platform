@@ -39,6 +39,7 @@ function formatMoney(amount: string, currency: string): string {
 export function ExpenseManagementView() {
   const session = useAuthSession();
   const ownerFinanceAccess = session.isOwner && session.mfaEnabled;
+  const canReadExpenses = ownerFinanceAccess || session.permissions.includes('finance.expense.read');
   const canReadCategories = ownerFinanceAccess || session.permissions.includes('finance.expense_category.read');
   const canManageCategories = canReadCategories && (ownerFinanceAccess || session.permissions.includes('finance.expense_category.manage'));
   const canCreateExpense = ((ownerFinanceAccess || session.permissions.includes('finance.expense.create')) && canReadCategories);
@@ -66,6 +67,7 @@ export function ExpenseManagementView() {
   }
 
   async function loadExpenses() {
+    if (!canReadExpenses) return;
     setLoading(true);
     setError('');
     try {
@@ -80,13 +82,17 @@ export function ExpenseManagementView() {
 
   useEffect(() => {
     let active = true;
-    void apiRequest<{ data: Expense[]; meta: { limit: number; offset: number } }>('/admin/finance/expenses?limit=100&offset=0')
-      .then((result) => { if (active) setItems(result.data); })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        setError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_READ_FAILED');
-      })
-      .finally(() => { if (active) setLoading(false); });
+    if (canReadExpenses) {
+      void apiRequest<{ data: Expense[]; meta: { limit: number; offset: number } }>('/admin/finance/expenses?limit=100&offset=0')
+        .then((result) => { if (active) setItems(result.data); })
+        .catch((cause: unknown) => {
+          if (!active) return;
+          setError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_READ_FAILED');
+        })
+        .finally(() => { if (active) setLoading(false); });
+    } else {
+      setLoading(false);
+    }
     if (canReadCategories) {
       void apiRequest<{ data: ExpenseCategory[] }>('/admin/finance/expense-categories')
         .then((result) => {
@@ -102,7 +108,7 @@ export function ExpenseManagementView() {
       setCategoriesLoading(false);
     }
     return () => { active = false; };
-  }, [canReadCategories]);
+  }, [canReadCategories, canReadExpenses]);
 
 
   async function loadCategories() {
@@ -197,7 +203,7 @@ export function ExpenseManagementView() {
     <section className="space-y-6">
       <header className="border-b border-slate-300 pb-6">
         <p className="text-sm font-medium text-forest">Ruang kerja · FINANCE</p>
-        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">{canCreateExpense ? 'Pencatatan pengeluaran' : 'Pengeluaran tercatat'}</h1>
+        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">{canCreateExpense ? 'Pencatatan pengeluaran' : canManageCategories ? 'Pengelolaan kategori pengeluaran' : 'Pengeluaran tercatat'}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
           Metadata Expense tercatat ditampilkan dari backend. Nilai di sini bukan perhitungan pajak atau laba.
         </p>
@@ -281,7 +287,8 @@ export function ExpenseManagementView() {
         </section>
       ) : null}
 
-      {loading ? <p role="status" className="py-8 text-sm text-ink-secondary">Memuat pengeluaran…</p>
+      {canReadExpenses ? (
+      loading ? <p role="status" className="py-8 text-sm text-ink-secondary">Memuat pengeluaran…</p>
         : error ? <div role="alert" className="border-y border-red-300 py-6 text-sm text-red-800">Data pengeluaran tidak dapat dimuat ({error}). Periksa sesi dan permission Finance.</div>
         : items.length === 0 ? <div className="border-y border-slate-300 py-8"><h2 className="font-editorial text-2xl text-ink">Belum ada pengeluaran tercatat</h2><p className="mt-2 text-sm text-ink-secondary">Data akan muncul setelah Expense dicatat melalui workflow Finance.</p></div>
         : <div className="overflow-x-auto border border-slate-300 bg-white">
@@ -301,7 +308,8 @@ export function ExpenseManagementView() {
               </tr>)}
             </tbody>
           </table>
-        </div>}
+        </div>
+      ) : null}
     </section>
   );
 }
