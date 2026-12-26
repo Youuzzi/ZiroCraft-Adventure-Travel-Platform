@@ -2576,3 +2576,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5057: migration PostgreSQL, schema/behavior assertions, lint, build API, build web, dan pemeriksaan Chrome lulus. Satu failed step adalah browser E2E pada alur di atas. Typecheck, full test suite, dan langkah berikutnya dilewati akibat fail-fast; belum ada klaim lulus.
 - Log M3C concurrent source match berisi rejection guard yang memang diharapkan oleh skenario konkurensi; step SQL terkait berstatus sukses.
 - Perlu verifikasi ulang browser E2E dan seluruh langkah CI lanjutan pada exact head commit berikutnya.
+
+
+### 9.361 - Koreksi selector roster pada browser E2E CI #5058 (2026-12-26)
+
+- CI #5058 berhenti pada browser E2E di `.github/scripts/test-system-backup-browser.mjs:524`: `getByText('Kru Browser Test', { exact: true })` menghasilkan dua elemen, yaitu nama kru dalam item roster dan opsi dropdown CrewProfile yang masih tersedia.
+- Playwright strict mode dengan benar menolak selector ambigu. Ini adalah masalah selector test, bukan kegagalan pembuatan CrewProfile/roster: API create berhasil (status sukses diterima sebelum selector gagal).
+- Selector dibatasi ke `getByRole('listitem').getByText(...)`, sesuai elemen roster yang ditampilkan, sehingga opsi dropdown tidak lagi ikut cocok. Assertion keberadaan nama kru tetap dipertahankan.
+- Audit seluruh log #5058: migrasi PostgreSQL, schema catalog dan seluruh SQL behavior assertions lulus; lint, build API, build web, dan pemeriksaan Chrome lulus. Browser E2E adalah satu-satunya failed step. Finance importer, backup runtime, isolated restore/rollback/finalization, typecheck, dan full Rush tests dilewati akibat fail-fast dan belum boleh dianggap lulus.
+- Pesan PostgreSQL `Reconciliation exceeds net canonical source amount` muncul dalam skenario M3C concurrent source match B yang diuji sebagai rejection guard; langkah SQL concurrency terkait sukses, bukan penyebab CI gagal.
+- Perlu jalankan ulang CI pada head berikutnya. Audit selector berikutnya dan seluruh langkah yang sebelumnya dilewati wajib dilanjutkan bila browser E2E lolos.
