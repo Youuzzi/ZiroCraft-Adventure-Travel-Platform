@@ -2614,3 +2614,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Migration expand `20261226170000_permit_code_encryption_expand` menambahkan kolom TEXT. Migration contract `20261226171000_permit_code_encryption_contract` fail-closed bila plaintext tersisa, memvalidasi envelope, lalu menghapus kolom plaintext. Command `participant:permit:backfill` memproses baris ber-lock per batch, mengenkripsi dengan key aktif, mengosongkan plaintext, dan tidak mencetak nilai sensitif.
 - Prisma schema, D4 DatabaseSchema, D8 SecuritySpecification, RuntimeOperations, schema catalog assertion, unit test Permit, dan purpose-encryption test diselaraskan. Deployment existing memerlukan maintenance window, backup teruji, key provisioning, migration expand, backfill, resolve migration contract yang gagal, lalu migrate deploy final sesuai RuntimeOperations.
 - **Status:** implementasi telah masuk branch; exact-head CI belum dijalankan. Tidak ada klaim enkripsi production/legacy database sebelum CI dan rehearsal backfill pada salinan database existing berhasil.
+
+
+### 9.364 — Koreksi regex constraint PostgreSQL untuk ciphertext Permit (2026-12-26)
+
+- CI #5063 pada exact head `036ce3e896a8b1b5669d03e3a988f97a6426734f` gagal hanya pada step `Apply migrations to PostgreSQL 18.7`, saat migration contract Permit menjalankan regex dengan quantifier `{1,256}`. PostgreSQL ARE membatasi repetition count sampai 255 dan mengembalikan SQLSTATE `2201B` (`invalid repetition count(s)`). Prisma schema validation dan client generation sebelum migration lulus; semua step sesudah migration dilewati karena fail-fast.
+- Koreksi: hapus upper-bound quantifier dari base64url ciphertext regex dan pisahkan batas panjang dengan `length(ciphertext) <= 600`. Batas 600 menampung envelope AES-GCM untuk nilai hingga 100 karakter UTF-8, sementara pola tetap mewajibkan versi, IV 12-byte, tag 16-byte, dan ciphertext nonempty.
+- Exact-head CI berikutnya wajib memvalidasi kedua migration Permit, schema catalog assertions, lint/build/typecheck, dan full tests. Tidak ada perubahan kebijakan atau migration history yang sudah diterapkan.
