@@ -2817,3 +2817,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Payload disimpan sebagai AES-256-GCM envelope dengan key version v1/v2, nonce/tag, AAD yang mengikat installation/job/report identity, opaque random storage key, SHA-256 checksum encrypted envelope, create-only temp file + fsync + hard-link, file mode 0600 dan root mode 0700. Read memverifikasi checksum sebelum GCM authentication; delete hanya menerima opaque key dan idempotent.
 - Unit tests mencakup ciphertext-only round-trip, wrong AAD, checksum tamper, missing key, path traversal, root overlap, symlink rejection, dan deletion.
 - **Batas:** adapter belum diregistrasikan ke module atau digunakan worker/API; dedicated DB role, lease/fencing, expiry lifecycle, restore invalidation, dan endpoint belum dibuat. Tidak ada export yang diaktifkan atau klaim production-ready. Exact-head CI increment ini masih pending. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` untouched.
+
+
+### 9.385 — Finance export storage CI typecheck correction (2026-12-27)
+
+- CI #51998994219 pada `95e8003a35804815d26af50b60e55af8aa092911` gagal hanya pada tahap `rush typecheck`: `finance-export-artifact-storage.service.spec.ts(12,228)` TS2532 karena indexed Buffer byte dianggap mungkin `undefined` oleh strict indexed access. Database dan web typecheck berhasil; lint, API/web build, migration/schema assertions, seluruh PostgreSQL behavioral assertions, browser E2E, reconciliation importer, serta backup/restore integration steps sebelumnya sukses. Test suite dilewati karena workflow menghentikan urutan setelah typecheck gagal.
+- Log PostgreSQL juga memuat `Reconciliation exceeds net canonical source amount` dari skenario concurrent settlement negatif; assertion step M3C concurrent source locking tetap SUCCESS, sehingga ini expected rejected transaction, bukan failure tambahan.
+- Perbaikan: assignment byte pada tamper-test menggunakan non-null assertion eksplisit pada indeks Buffer yang sudah diketahui valid. Tidak mengubah production logic atau kontrak.
+- CI ulang diperlukan untuk membuktikan perbaikan dan menjalankan test suite yang sebelumnya dilewati. Belum ada klaim CI sukses.
