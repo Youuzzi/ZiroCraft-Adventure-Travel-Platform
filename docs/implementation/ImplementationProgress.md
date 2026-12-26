@@ -2864,3 +2864,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Perbaikan menggunakan `Number(info.mode)` sebelum permission mask pada pemeriksaan descriptor file dan root descriptor, menjaga semantik mode bit sekaligus kompatibel dengan tipe stat number/bigint.
 - Exact-head CI berikutnya wajib menjalankan ulang build, web/E2E, typecheck, dan seluruh test suite; belum ada klaim sukses.
 - **Status:** adapter belum diregistrasikan/dipakai worker/API. Dedicated DB role/provisioning, atomic lease/fencing, worker/maintenance integration, requester-only API, expiry/cleanup, restore invalidation, dan end-to-end security/concurrency tests tetap terbuka. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.390 — Finance export queue-only database identity and fenced lease functions (2026-12-27)
+
+- Exact-head CI \`2605cbdbda406d2da59fe53bf8d618182bff5ff2\` **SUCCESS**; PR #177 remains OPEN/DRAFT/UNMERGED.
+- Added database-owned \`SECURITY DEFINER\` operations for atomic job claim, lease renewal, completion, and failure/retry. Functions pin \`search_path\` to \`pg_catalog, public\`; PUBLIC execution is revoked. Queue worker login is intended to receive EXECUTE only, never direct table DML.
+- Claim uses \`FOR UPDATE SKIP LOCKED\`, creates a fresh random fencing token per claim, bounds leases to 30–300 seconds, and terminalizes expired jobs that already exhausted the three-attempt cap. Renewal/completion/failure require current worker ID + lease token and an unexpired lease.
+- Added explicit installation provisioning SQL for \`nun_finance_export_worker\`, a NOINHERIT/NOSUPERUSER/NOCREATEDB/NOCREATEROLE/NOREPLICATION login. Password is set interactively using psql \`\\password\`, not embedded in source. Grants are limited to schema usage and four queue functions.
+- PostgreSQL behavior assertions exercise claim, stale-token rejection, renewal, retry/reclaim, old-worker rejection, and completion. CI must verify function security and lifecycle behavior.
+- **Important access boundary:** this identity can only operate the export queue. It does not read Finance source tables. A separate least-privilege report projection/read boundary is still required before CSV generation; do not grant this queue role broad Finance SELECT or reuse the general API database URL. Worker registration, report-reader identity/views, maintenance integration, endpoints, and UI remain unimplemented.

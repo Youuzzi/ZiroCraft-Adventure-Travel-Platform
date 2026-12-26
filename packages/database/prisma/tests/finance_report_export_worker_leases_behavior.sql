@@ -1,0 +1,35 @@
+DO $finance_export_worker_catalog$
+DECLARE v_count integer;
+BEGIN
+ SELECT count(*) INTO v_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job')
+ AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig,ARRAY[]::text[])) cfg WHERE cfg='search_path=pg_catalog, public');
+ IF v_count<>4 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
+END; $finance_export_worker_catalog$;
+
+DO $finance_export_worker_probe$
+DECLARE v_user uuid; v_idem uuid; v_job uuid:=gen_random_uuid(); v_claim finance_report_export_jobs%ROWTYPE;
+BEGIN
+ v_user:=gen_random_uuid();
+ INSERT INTO users(id,email,normalized_email,display_name,password_hash,status)
+ VALUES(v_user,v_user::text||'@ci.invalid',v_user::text||'@ci.invalid','CI Finance Export Worker','ci-placeholder-not-for-auth','ACTIVE');
+ INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference)
+ VALUES('ci.finance.export.worker',gen_random_uuid()::text,repeat('b',64),v_job) RETURNING id INTO v_idem;
+ INSERT INTO finance_report_export_jobs(id,report_key,requested_by_user_id,tenant_scope_snapshot,resource_scope_snapshot,normalized_filters,currency_scope,date_basis_snapshot,metric_definition_version,status,idempotency_record_id)
+ VALUES(v_job,'recorded-expenses',v_user,'{"installation":"ci"}','{}','{"from":null,"to":null}','[]','{"occurred_at":"Expense.occurred_at"}','FINANCE_METRICS_V1','QUEUED',v_idem);
+ SELECT * INTO v_claim FROM claim_finance_report_export_job('ci-worker-a',120);
+ IF v_claim.id<>v_job OR v_claim.status<>'RUNNING' OR v_claim.lease_token IS NULL THEN RAISE EXCEPTION 'Atomic Finance export job claim failed'; END IF;
+ IF renew_finance_report_export_job_lease(v_job,'ci-worker-a',gen_random_uuid(),120) THEN RAISE EXCEPTION 'Stale Finance export lease unexpectedly renewed'; END IF;
+ IF NOT renew_finance_report_export_job_lease(v_job,'ci-worker-a',v_claim.lease_token,120) THEN RAISE EXCEPTION 'Current Finance export lease could not be renewed'; END IF;
+ IF NOT fail_finance_report_export_job(v_job,'ci-worker-a',v_claim.lease_token,'CI_RETRY',1) THEN RAISE EXCEPTION 'Current Finance export lease could not be released'; END IF;
+ UPDATE finance_report_export_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id=v_job;
+ SELECT * INTO v_claim FROM claim_finance_report_export_job('ci-worker-b',120);
+ IF v_claim.id<>v_job OR v_claim.lease_token IS NULL THEN RAISE EXCEPTION 'Finance export retry could not be reclaimed'; END IF;
+ IF renew_finance_report_export_job_lease(v_job,'ci-worker-a',v_claim.lease_token,120) THEN RAISE EXCEPTION 'Previous Finance export worker unexpectedly renewed new lease'; END IF;
+ IF NOT complete_finance_report_export_job(v_job,'ci-worker-b',v_claim.lease_token,clock_timestamp(),1,'private/finance-report-exports/ci-artifact',repeat('a',64)) THEN
+   RAISE EXCEPTION 'Current Finance export lease could not complete';
+ END IF;
+ DELETE FROM finance_report_export_jobs WHERE id=v_job;
+ DELETE FROM idempotency_records WHERE id=v_idem;
+ DELETE FROM users WHERE id=v_user;
+END; $finance_export_worker_probe$;
