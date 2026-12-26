@@ -114,9 +114,9 @@ describe('WhatsAppDeliveryWorker', () => {
       expect(f.deliveries.createPending).toHaveBeenCalledWith(
         expect.anything(), '44444444-4444-4444-8444-444444444444', '+6281234567890',
       );
-      expect(f.execute).toHaveBeenCalledWith(
+      expect(f.txExecute).toHaveBeenCalledWith(
         expect.stringContaining("SET status = 'PROCESSED'"), messageId,
-        'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/), null,
+        'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/),
       );
     } finally {
       if (previousName === undefined) delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME;
