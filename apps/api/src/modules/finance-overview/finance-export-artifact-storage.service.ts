@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEq
 import { constants } from 'node:fs';
 import { lstat, open, unlink, link } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
-import { dirname, isAbsolute, parse, resolve, sep } from 'node:path';
+import { isAbsolute, parse, resolve, sep } from 'node:path';
 
 const VERSIONS = ['v1', 'v2'] as const;
 type KeyVersion = (typeof VERSIONS)[number];
@@ -241,7 +241,7 @@ export class FinanceExportArtifactStorage {
       const uid = process.getuid?.();
       if (
         !info.isDirectory() ||
-        info.mode & 0o777 !== DIRECTORY_MODE ||
+        (info.mode & 0o777) !== DIRECTORY_MODE ||
         (uid !== undefined && info.uid !== uid)
       ) {
         fail('FINANCE_EXPORT_STORAGE_ROOT_INVALID');

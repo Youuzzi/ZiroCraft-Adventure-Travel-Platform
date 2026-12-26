@@ -2844,3 +2844,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - **Status:** perubahan source dan tests dibuat pada commit `4b8ce1e985d524a15e35dd4ab717e05630778b18`; exact-head CI belum tersedia saat catatan ini dibuat. Adapter tetap belum diregistrasikan/dipakai. Dedicated DB role/provisioning, atomic claim + fencing, worker/maintenance integration, API, expiry/cleanup, restore invalidation, dan end-to-end security/concurrency tests masih belum selesai. Tidak ada worker/endpoint export aktif atau klaim production-ready. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
 
 - Follow-up pada `08b8a70a639998aec587a946c1c5d532c57fa2a1`: pembukaan symlink dengan `O_NOFOLLOW` diklasifikasikan sebagai invalid artifact (bukan generic read failure), agar contract test dan observability membedakan objek symlink dari kegagalan I/O biasa. Perubahan ini termasuk dalam validasi exact-head CI berikutnya.
+
+
+### 9.388 — Finance export artifact storage lint correction and mode-check hardening (2026-12-27)
+
+- CI #5095 pada PR merge ref untuk head `fc442c0d352e20040df38a515329b9a462b2de30` gagal pada `rush lint`: satu parsing error akibat literal backslash-`n` yang tertinggal di spec, dan satu unused import `dirname` pada adapter. Seluruh migration, schema catalog, serta SQL behavioral assertions sebelum lint berhasil; job menghentikan urutan sehingga build, browser E2E, typecheck, dan full Rush tests berstatus skipped, bukan gagal.
+- Log PostgreSQL mencatat `Reconciliation exceeds net canonical source amount` dari skenario negatif M3C concurrent source locking; step assertion terkait tetap SUCCESS, sehingga error tersebut merupakan rejection yang memang diuji, bukan kegagalan CI tambahan.
+- Koreksi lint: newline literal pada spec diganti dengan newline aktual dan import `dirname` yang tidak dipakai dihapus.
+- Audit pada source yang sama menemukan pemeriksaan mode di `openVerifiedRoot` masih memiliki precedence bitwise/comparison yang salah. Ekspresi diperbaiki menjadi `(info.mode & 0o777) !== DIRECTORY_MODE`, sehingga mode root 0700 benar-benar diverifikasi.
+- Perubahan ini belum dianggap terverifikasi sampai CI exact-head berikutnya menjalankan kembali lint, build, typecheck, dan full test suite.
+- **Status:** storage adapter tetap belum diregistrasikan/dipakai worker/API. Dedicated DB role/provisioning, atomic lease/fencing, worker/maintenance integration, requester-only API, expiry/cleanup, restore invalidation, dan end-to-end security/concurrency tests masih terbuka. Tidak ada export worker/endpoint aktif atau klaim production-ready. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
