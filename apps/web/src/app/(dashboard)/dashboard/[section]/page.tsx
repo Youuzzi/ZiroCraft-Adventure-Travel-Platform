@@ -23,6 +23,7 @@ import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-
 import { RefundManagementView } from '@/modules/booking/refund-management-view';
 import { ParticipantPaymentReminderView } from '@/modules/booking/participant-payment-reminder-view';
 import { ParticipantManagementView } from '@/modules/booking/participant-management-view';
+import { WhatsAppSettingsView } from '@/modules/whatsapp/whatsapp-settings-view';
 
 const sections = {
   bookings: {
@@ -168,6 +169,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'navigation') return <CmsNavigationManager />;
   if (apiMode && sectionKey === 'team') return <CmsTeamDirectoryManager />;
   if (sectionKey === 'cms') return <CmsContentEditor />;
+  if (apiMode && sectionKey === 'settings') return <WhatsAppSettingsView />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
   if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;

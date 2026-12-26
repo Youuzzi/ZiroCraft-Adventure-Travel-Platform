@@ -2333,3 +2333,13 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Belum mencakup scheduler pengingat H-7/H-3, template pesan pelunasan, kredensial Meta, atau verifikasi webhook produksi. Tidak ada pengiriman produksi yang diaktifkan.
 - Exact-head CI untuk increment ini wajib dijalankan sebelum dinyatakan selesai.
 - PR #177 tetap OPEN/DRAFT pada branch `remediation/audit-findings-2026-12-20`; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.346 — Owner workspace pengaturan otomatisasi WhatsApp (2026-12-26)
+
+- Audit menemukan kontrak D7 untuk `Settings → WhatsApp Integration` dan endpoint Owner-only sudah tersedia, tetapi route Settings API mode masih menampilkan preview generik; Owner belum memiliki UI untuk melihat kesiapan konfigurasi atau mengubah sakelar otomatisasi.
+- Menambahkan `WhatsAppSettingsView` pada `/dashboard/settings` dalam API mode. UI membaca `GET /admin/whatsapp/settings`, menampilkan status konfigurasi tanpa secret, dan mengubah `PUT /admin/whatsapp/settings/automation` dengan CSRF yang dikelola API client.
+- UI membatasi tindakan kepada Owner dengan MFA; backend tetap otoritatif melalui SessionAuthGuard dan OwnerOnlyGuard. Status ON/OFF hanya berubah setelah server mengonfirmasi. UI menjelaskan bahwa sakelar tidak memutus koneksi dan pesan manual tidak terpengaruh.
+- UI tidak mengklaim koneksi provider telah diuji: API saat ini hanya memeriksa kelengkapan konfigurasi server. Nomor pengirim, uji koneksi/pesan, dan alur pergantian nomor dengan verifikasi Meta tetap menjadi gap yang harus diselesaikan sebelum integrasi dianggap siap operasional.
+- Scheduler pengingat H-7/H-3, template pelunasan yang disetujui Meta, kredensial produksi, dan validasi end-to-end dengan provider masih belum tersedia. Otomatisasi tetap OFF secara default; tidak ada klaim pesan produksi terkirim.
+- Perubahan ini memerlukan exact-head CI untuk lint, build web/API, typecheck, dan test. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
