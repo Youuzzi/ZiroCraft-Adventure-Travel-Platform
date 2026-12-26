@@ -476,7 +476,7 @@ try {
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Simpan kode' }).click();
   await page.getByRole('status').filter({ hasText: 'Kode izin peserta berhasil dicatat' }).waitFor();
-  await page.getByDisplayValue('IZIN-E2E-001').waitFor();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some((input) => input.value === 'IZIN-E2E-001'));
   if (participantPermitReadCalls !== 2 || participantPermitWriteCalls !== 1) {
     throw new Error('PARTICIPANT_PERMIT_RECORD_FLOW_INVALID');
   }
