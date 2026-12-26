@@ -2058,3 +2058,19 @@ Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya me
 - BALANCE participant-scoped dibuat dengan amount tepat remainingAmount peserta dari snapshot/ledger. FULL/DEPOSIT tetap aggregate; aggregate BALANCE menghitung SUM remainingAmount seluruh peserta ACTIVE hanya selama Booking memiliki satu active Departure cohort. Setelah split ke beberapa Departure, BALANCE wajib participant-scoped. PaymentObligation row lock menserialisasi semua BALANCE attempt agar attempt aggregate dan scoped tidak overlap. Transaksi scoped membuat PaymentTransactionParticipantAllocation hanya untuk peserta target.
 - Booker tetap memulai pembayaran melalui grant Booking. Tidak ada participant login/portal. Admin dapat mengarahkan Booker/pemohon ke alur pembayaran Booking yang sah; tidak ada bukti transfer manual atau pengakuan berdasarkan screenshot.
 - Admin-assisted WhatsApp exception setelah cutoff normal reschedule H-7 memerlukan approval dan pemeriksaan ulang eligibility/payment sebelum execute. RemainingAmount wajib SETTLED/terverifikasi hanya jika target Departure H-3 atau lebih dekat; untuk target lebih dari H-3, saldo boleh tersisa dan assignment.balance_due_at mengikuti H-3 Departure target. Attempt/exception pembayaran yang relevan dan ambigu harus direkonsiliasi sebelum perpindahan.
+
+## Enkripsi kode izin peserta (Permit)
+
+Kode izin resmi peserta disimpan sebagai ciphertext AES-256-GCM pada `booking_participants.hiking_booking_code_ciphertext`. Kode hanya didekripsi di backend untuk Admin yang lolos permission `participant.permit.read`; AuditEvent tidak boleh memuat nilai kode. Purpose enkripsi `PERMIT_CODE` memakai key ring `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2` dan AAD khusus sehingga ciphertext tidak dapat dipindahkan ke tujuan PII lain.
+
+### Upgrade instalasi yang sudah memiliki kode izin plaintext
+
+Lakukan upgrade pada maintenance window dengan API dan worker dihentikan agar writer versi lama tidak berjalan bersamaan dengan backfill.
+
+1. Pastikan backup database dapat dipulihkan dan provision key enkripsi per instalasi. Key harus base64 dari tepat 32 byte; jangan menaruh nilainya di Git atau log. Pertahankan setiap versi key lama selama ciphertext masih menggunakannya.
+2. Deploy artefak aplikasi yang memuat migration expand dan command backfill. Jalankan Prisma migrate deploy. Migration expand menambahkan kolom ciphertext; migration contract berikutnya sengaja gagal-closed bila masih ada plaintext.
+3. Jika migration contract berhenti dengan `PARTICIPANT_PERMIT_CODE_BACKFILL_REQUIRED`, jalankan build API, lalu `rushx participant:permit:backfill` dari folder `apps/api` dengan `DATABASE_URL` dan key versi aktif tersedia pada environment proses. Command mengunci baris per batch, mengenkripsi kode, menyimpan ciphertext, lalu mengosongkan kolom plaintext dalam transaksi. Output hanya jumlah baris; nilai kode tidak dicetak.
+4. Setelah command sukses dan plaintext tersisa nol, tandai migration contract yang gagal sebagai rolled back menggunakan Prisma `migrate resolve --rolled-back 20261226171000_permit_code_encryption_contract`, lalu jalankan `rushx prisma:migrate:deploy` dari folder `packages/database` untuk menerapkan kontrak final yang menghapus kolom plaintext.
+5. Verifikasi schema assertions dan uji pembacaan/pencatatan Permit dengan akun Admin yang memiliki permission khusus. Baru setelah itu hidupkan kembali API/worker.
+
+Pada database baru tanpa kode izin lama, kedua migration dapat diterapkan langsung dan command backfill menjadi no-op. Jika backfill menemukan nilai kosong/invalid atau keadaan kolom ganda yang tidak konsisten, command berhenti tanpa mencetak PII; jangan memaksa migration contract. Pulihkan dari backup atau investigasi data sebelum melanjutkan.

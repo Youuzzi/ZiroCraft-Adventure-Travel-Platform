@@ -111,7 +111,7 @@ describe("ParticipantPermitService", () => {
           participantId,
           participantReference: "NUN-P-001",
           bookingReference: "NUN-B-001",
-          hikingBookingCode: null,
+          hikingBookingCodeCiphertext: null,
           updatedAt,
         },
       ],

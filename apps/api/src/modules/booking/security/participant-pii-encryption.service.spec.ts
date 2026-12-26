@@ -22,6 +22,9 @@ describe('ParticipantPiiEncryptionService', () => {
     expect(cipher).not.toContain('identity-value');
     expect(service.decrypt(cipher, 'NIK')).toBe('identity-value');
     expect(() => service.decrypt(cipher, 'REGISTERED_ADDRESS')).toThrow();
+    const permitCipher = service.encrypt('IZIN-123', 'PERMIT_CODE');
+    expect(service.decrypt(permitCipher, 'PERMIT_CODE')).toBe('IZIN-123');
+    expect(() => service.decrypt(permitCipher, 'NIK')).toThrow();
     const phoneCipher = service.encrypt('+6281234567890', 'WHATSAPP_RECIPIENT');
     expect(service.decrypt(phoneCipher, 'WHATSAPP_RECIPIENT')).toBe('+6281234567890');
     expect(() => service.decrypt(phoneCipher, 'NIK')).toThrow();

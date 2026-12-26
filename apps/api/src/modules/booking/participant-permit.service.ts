@@ -101,18 +101,19 @@ export class ParticipantPermitService {
               row.updatedAt,
             ),
         )
-        .map((row) => ({
-          participantId: row.participantId,
-          participantReference: row.participantReference,
-          bookingReference: row.bookingReference,
-          hikingBookingCode: row.hikingBookingCodeCiphertext
+        .map((row) => {
+          const hikingBookingCode = row.hikingBookingCodeCiphertext
             ? this.pii.decrypt(row.hikingBookingCodeCiphertext, "PERMIT_CODE")
-            : null,
-          updatedAt: row.updatedAt,
-          recorded:
-            row.hikingBookingCode !== null &&
-            row.hikingBookingCode.trim().length > 0,
-        }));
+            : null;
+          return {
+            participantId: row.participantId,
+            participantReference: row.participantReference,
+            bookingReference: row.bookingReference,
+            hikingBookingCode,
+            updatedAt: row.updatedAt,
+            recorded: hikingBookingCode !== null && hikingBookingCode.trim().length > 0,
+          };
+        });
 
       for (const participant of participants) {
         await this.audit.record(tx, {
