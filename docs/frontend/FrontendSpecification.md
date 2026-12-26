@@ -556,6 +556,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 | `/dashboard/destinations` | Trips / Destinasi | Sumber Destination dan kategori pengalaman |
 | `/dashboard/trip-availability` | Trips | Status operasional Trip ON/OFF |
 | `/dashboard/schedules` | Departures | Departure dan kapasitas |
+| `/dashboard/manifest` | Manifest | Daftar Manifest per Departure; nama dan kontak tersamarkan sesuai permission |
 | `/dashboard/payments` | Bookings / Payments | PaymentAttempt dan rekonsiliasi status provider |
 | `/dashboard/refunds` | Bookings / Refunds | Keputusan Refund, payout, dan bukti restricted |
 | `/dashboard/team` | Pages & Content | Direktori editorial TeamMemberProfile; bukan CrewProfile/Roster |
