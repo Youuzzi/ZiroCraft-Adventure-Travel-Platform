@@ -53,7 +53,7 @@ export function WhatsAppSettingsView() {
 
   async function setAutomation(enabled: boolean) {
     if (!isOwner || !settings || saving || enabled === settings.automationEnabled) return;
-    if (!/^\\d{6}$/.test(mfaCode)) {
+    if (!/^\d{6}$/.test(mfaCode)) {
       setError('Masukkan kode 6 digit dari aplikasi autentikator Owner untuk mengubah pengaturan.');
       return;
     }
@@ -151,19 +151,19 @@ export function WhatsAppSettingsView() {
                 autoComplete="one-time-code"
                 maxLength={6}
                 value={mfaCode}
-                onChange={event => setMfaCode(event.target.value.replace(/\\D/g, '').slice(0, 6))}
+                onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="6 digit"
                 className="mt-1 min-h-11 w-full border border-slate-300 bg-white px-3 text-sm tracking-[0.25em] text-slate-950"
               />
               <span className="mt-1 block font-normal text-slate-500">Masukkan kode dari aplikasi autentikator setiap kali status otomatisasi diubah.</span>
             </label>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" disabled={saving || loading || settings.automationEnabled || !settings.connectionConfigured || !/^\\d{6}$/.test(mfaCode)}
+              <button type="button" disabled={saving || loading || settings.automationEnabled || !settings.connectionConfigured || !/^\d{6}$/.test(mfaCode)}
                 onClick={() => void setAutomation(true)}
                 className="min-h-11 bg-forest px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
                 {saving && !settings.automationEnabled ? 'Menyimpan…' : 'Aktifkan otomatisasi'}
               </button>
-              <button type="button" disabled={saving || loading || !settings.automationEnabled || !/^\\d{6}$/.test(mfaCode)}
+              <button type="button" disabled={saving || loading || !settings.automationEnabled || !/^\d{6}$/.test(mfaCode)}
                 onClick={() => void setAutomation(false)}
                 className="min-h-11 border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
                 {saving && settings.automationEnabled ? 'Menyimpan…' : 'Matikan otomatisasi'}
