@@ -2768,3 +2768,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Artifact: separate persistent private root outside media/backup, AES-256-GCM with versioned 32-byte secret, atomic encrypted file, SHA-256 encrypted artifact checksum, no public/signed URL, no plaintext on disk. expires_at starts after successful completion and TTL is 24 hours; download is authenticated private stream, requester-only, fresh MFA + reason, and expiry is checked against database time before storage access.
 - Worker is registered with RuntimeWorkloadCoordinator and pauses/drains during backup/restore; stale leases recover only after Post-Restore Verification. D4/D5/D8/D10 are synchronized with the runtime lifecycle.
 - **Status:** this is a technical runtime contract and bounded V1 export scope, not production readiness evidence. Implementation still pending: additive schema/migration, dedicated DB role provisioning, worker/database/storage adapter, API job/status/download, export UI, PostgreSQL/concurrency/security/restore tests. PR #177 remains OPEN/DRAFT/UNMERGED; main untouched.
+
+
+### 9.380 — Finance export runtime contract — CI #5083 exact-head SUCCESS (2026-12-27)
+
+- CI #5083 pada exact docs head `84cbe87b1e9728d70caeaa55427927512f584918` **SUCCESS**, 70/70 step tanpa failed/skipped.
+- D4/D5/D8/D9/D10 contract untuk Finance export sudah melewati lint/build/typecheck/full Rush tests dan seluruh migration/schema/SQL assertions yang ada. Commit ini menyempurnakan provisioning role group vs login, serta menegaskan artefak export ephemeral tidak dibackup dan semua job/file diinvalidasi saat restore sebelum worker resume.
+- **Status:** runtime contract telah diselaraskan; export code masih belum ada. Implementasi harus mengikuti expiry 24 jam setelah SUCCEEDED, authenticated requester-only CSV stream, dedicated DB role, AES-256-GCM private artifact, lease/fencing/retry, dan backup/restore invalidation. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` untouched.

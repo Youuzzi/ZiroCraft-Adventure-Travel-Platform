@@ -1865,6 +1865,24 @@ FinanceReportExportJob hanya mengekspor sepuluh reportKey allowlisted dari D5/D3
 
 **Worker identity dan privilege:**
 - Worker memakai principal in-process SYSTEM_WORKER dan dedicated database login melalui FINANCE_REPORT_EXPORT_DATABASE_URL, anggota capability role finance_report_export_worker. Role hanya boleh SELECT source tables yang dipakai FinanceOverviewService, SELECT/UPDATE job rows yang eligible, dan INSERT AuditEvent untuk worker outcome; tidak boleh menulis source finance facts, grant permission, atau mengakses instalasi lain.
+
+Provisioning database role per instalasi (login credential dibuat oleh operator/secret manager, tidak disimpan di repo):
+```sql
+-- Capability group finance_report_export_worker dibuat oleh migration; provisioning hanya membuat login secret.
+CREATE ROLE finance_report_export_worker_login LOGIN;
+GRANT finance_report_export_worker TO finance_report_export_worker_login;
+GRANT USAGE ON SCHEMA public TO finance_report_export_worker;
+GRANT SELECT ON bookings, booking_price_snapshots, payment_transactions,
+  refund_payouts, refunds, refund_payout_exceptions, payment_exception_resolutions,
+  payment_exceptions, payment_exception_return_payout_attempts, expenses,
+  finance_adjustments, reconciliation_records, reconciliation_reversals,
+  payment_obligations, booking_participants, booking_participant_departure_assignments,
+  booking_price_snapshot_lines, payment_transaction_participant_allocations,
+  payment_allocation_adjustments TO finance_report_export_worker;
+GRANT SELECT, UPDATE ON finance_report_export_jobs TO finance_report_export_worker;
+GRANT INSERT ON audit_events TO finance_report_export_worker;
+```
+
 - API requester membuat job menggunakan application DB identity. Worker memakai database client tersendiri; credential tidak dibagikan dengan Media Runtime, importer, Outbox, atau HTTP session.
 - Aktivasi fail-closed: FINANCE_REPORT_EXPORT_DATABASE_URL, FINANCE_REPORT_EXPORT_STORAGE_ROOT, dan FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1 harus tersedia bersama. Partial configuration, key invalid, atau database capability yang tidak sesuai menahan worker OFF dan menghasilkan sanitized readiness failure.
 
@@ -1872,7 +1890,7 @@ FinanceReportExportJob hanya mengekspor sepuluh reportKey allowlisted dari D5/D3
 - Artefak disimpan pada persistent local filesystem khusus FINANCE_REPORT_EXPORT_STORAGE_ROOT, di luar app release, MEDIA_STORAGE_ROOT, dan BACKUP_STORAGE_ROOT; directory 0700, file 0600, no public ACL, no symlink traversal, opaque storage key, atomic temp-write/rename.
 - Setiap artifact dienkripsi AES-256-GCM dengan key 32-byte dari secret store FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1; envelope menyimpan format/version/key-version, nonce, authentication tag, dan metadata AAD (job ID, reportKey, CSV, dataAsOf). Plaintext hanya berada di memory; temp file juga terenkripsi. Checksum SHA-256 disimpan untuk encrypted artifact bytes dan diverifikasi sebelum decrypt.
 - Key tidak pernah disimpan di PostgreSQL, artifact metadata, AuditEvent, Outbox, log, atau response. Rotasi menambah key version baru; key lama tetap tersedia hanya sampai seluruh artifact yang memakai versi itu expired dan terhapus, lalu dicabut melalui runbook.
-- Penyimpanan ini bukan MediaAsset, bukan FinanceEvidenceArchive, tidak melalui media malware scan, dan tidak memiliki URL permanen/bertanda tangan. Backup file artefak mengikuti kebijakan backup lokal; tidak memperpanjang expiry aplikasi.
+- Penyimpanan ini bukan MediaAsset, bukan FinanceEvidenceArchive, tidak melalui media malware scan, dan tidak memiliki URL permanen/bertanda tangan. Finance report export artifacts bersifat ephemeral dan sengaja tidak masuk backup set. Restore wajib menginvalidasi seluruh export job dan menghapus semua file artifact sebelum worker resume.
 
 **Authorization dan download:**
 - GET status hanya requester yang sama dengan permission finance.report.export; response tidak memuat path/storage key/checksum internal.
@@ -1882,7 +1900,7 @@ FinanceReportExportJob hanya mengekspor sepuluh reportKey allowlisted dari D5/D3
 **Expiry, retry, dan maintenance fence:**
 - Cleanup bounded worker mencari SUCCEEDED dengan expires_at <= database time; download sudah ditolak sebelum cleanup. Penghapusan file idempoten (ENOENT dianggap selesai); hanya setelah delete terkonfirmasi job menjadi EXPIRED dan storage_key/checksum/data_as_of/row_count/currency_scope dibersihkan. Bila delete gagal, job tetap expired secara otorisasi tetapi cleanup mencoba ulang; tidak ada akses ulang.
 - Temp/orphan artifacts per job/lease token dibersihkan idempoten setelah lease stale/terminal; worker hanya menghapus prefix milik instalasi dan job yang diverifikasi.
-- Worker terdaftar pada RuntimeWorkloadCoordinator. Sebelum backup/restore, claim baru dihentikan, job aktif didrain atau lease dibiarkan recoverable, storage writes dihentikan, dan worker baru resume setelah maintenance fence dilepas serta Post-Restore Verification selesai. Tidak ada job yang berjalan terhadap DB yang sedang restore/quarantine.
+- Worker terdaftar pada RuntimeWorkloadCoordinator. Sebelum backup/restore, claim baru dihentikan, job aktif didrain atau lease dibiarkan recoverable, storage writes dihentikan. Export artifacts tidak dibackup; setelah restore seluruh job/file diinvalidasi sesuai prosedur di atas. Worker baru resume setelah maintenance fence dilepas serta Post-Restore Verification selesai. Tidak ada job yang berjalan terhadap DB yang sedang restore/quarantine.
 
 **Operational evidence:** queue depth/oldest queued age, attempt/retry, expired lease, terminal failure, storage bytes, expired cleanup backlog, encryption/decryption failure, and download authorization denial dipantau. Alert dan runbook mencakup stuck lease, key missing/rotation, storage full, stale artifact cleanup, requester mismatch, serta backup/restore pause/resume.
 
@@ -1955,7 +1973,7 @@ Kontrak rinci V1 ditetapkan pada [Spesifikasi Backup dan Recovery V1](./RuntimeO
 - Backup database dan media harus memiliki recovery manifest yang mencatat installation reference, waktu/titik backup, versi schema/aplikasi, cakupan, checksum, serta key version reference tanpa menyimpan secret/PII.
 - Backup verification memeriksa artifact, checksum, database readability, media object/version, dan konsistensi recovery set. Restore drill berkala wajib membuktikan artifact dapat dipulihkan.
 - Owner dapat meminta manual database export melalui Admin CMS. Backend membuat artifact yang dilindungi, memverifikasi hasil, dan menyediakan download terbatas/berumur pendek. Export bukan pengganti backup otomatis.
-- Restore dilakukan melalui prosedur operator deployment, bukan tombol restore bebas di CMS. API ingress, autentikasi, public session establishment, dan seluruh worker bisnis termasuk FinanceReportExportWorker dihentikan selama pemulihan; job RUNNING harus recoverable melalui lease fencing setelah verification.
+- Restore dilakukan melalui prosedur operator deployment, bukan tombol restore bebas di CMS. API ingress, autentikasi, public session establishment, dan seluruh worker bisnis termasuk FinanceReportExportWorker dihentikan selama pemulihan; job RUNNING harus recoverable melalui lease fencing setelah verification. Sebelum worker resume, QUEUED/RUNNING job diterminalkan FAILED dengan failure_code RESTORE_INVALIDATED; seluruh SUCCEEDED job diubah EXPIRED, expiry diset ke database time, pointer/checksum/data snapshot dibersihkan, dan seluruh file export dihapus. Requester harus membuat export baru setelah restore.
 - Setelah restore, instalasi tetap quarantine/non-public sampai Post-Restore Verification selesai: installation/schema, secret/key, session invalidation, Owner/Identity/RBAC/MFA, AuditEvent/Outbox, Media object/version, Legal Hold/retention/erasure, serta provider side effects.
 - V1 tidak membangun Recovery Control Journal (RCJ) independen, write-ahead security journal, atau replay otomatis seluruh mutasi pasca-backup. AuditEvent pada database hasil restore bukan sumber independen untuk membuktikan aktivitas setelah snapshot.
 - Jika status Owner/Identity/RBAC, Legal Hold, erasure, Outbox/provider side effect, atau target media tidak dapat diverifikasi dari sumber operasional tepercaya, akses/worker terkait tetap ditahan dan operator melakukan rekonsiliasi manual. Ambiguitas tidak boleh dianggap sebagai status aman.

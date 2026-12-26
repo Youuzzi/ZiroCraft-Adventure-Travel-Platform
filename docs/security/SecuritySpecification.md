@@ -721,7 +721,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `finance.reconciliation.create` | Create immutable statement match/discrepancy | Source and settlement-account scope; typed source validation; idempotency; source/statement locks; net cumulative ceiling; step-up per kebijakan; reason/evidence reference and AuditEvent; cannot mutate source or recognize cash |
 | `finance.reconciliation.reverse` | Full unmatch of one immutable reconciliation match | Same source/account scope; one full reversal only; step-up MFA terbaru; reason + evidence reference; idempotency; source/original-match locks; AuditEvent; no partial reversal, statement-line reuse, or source/cash mutation |
 | `finance.report.read` | Membaca proyeksi laporan | Key/filter laporan yang masuk daftar izin; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
-| `finance.report.export` | Create/read own scoped export job status | Step-up/approval per kebijakan; export idempotency; actor/filter/format/jumlah baris metadata; audit creation; PII minimized |
+| `finance.report.export` | Create/read own scoped export job status | Fresh MFA step-up 300 detik + reason; actor-bound Idempotency-Key; actor/filter/format/row-count metadata; AuditEvent; PII minimized |
 | `finance.report.download` | Download successful export | Fresh step-up per kebijakan; requester/cakupan sumber daya; SUCCEEDED + not expired; authenticated private stream tanpa URL artefak; audit download |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
 | `system.backup.read` | Membaca status dan riwayat backup/restore | Owner-only; metadata disanitasi; tidak ada raw manifest, path, key, credential, atau binary download |
