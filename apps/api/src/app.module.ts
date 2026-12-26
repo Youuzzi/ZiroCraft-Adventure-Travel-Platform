@@ -10,6 +10,7 @@ import { DepartureManifestModule } from './modules/operations/departure-manifest
 import { ParticipantPermitModule } from './modules/booking/participant-permit.module.js';
 import { CrewProfilesModule } from './modules/operations/crew-profiles/crew-profiles.module.js';
 import { ExpenseVoidModule } from './modules/expense-void/expense-void.module.js';
+import { ExpenseCategoryModule } from './modules/expense-category/expense-category.module.js';
 import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-adjustment.module.js';
 import { FinanceOverviewModule } from './modules/finance-overview/finance-overview.module.js';
 import { FinanceReconciliationModule } from './modules/finance-reconciliation/finance-reconciliation.module.js';
@@ -35,6 +36,7 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
     ParticipantPermitModule,
     CrewProfilesModule,
     ExpenseVoidModule,
+    ExpenseCategoryModule,
     FinanceAdjustmentModule,
     FinanceOverviewModule,
     FinanceReconciliationModule,

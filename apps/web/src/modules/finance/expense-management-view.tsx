@@ -17,7 +17,7 @@ type Expense = {
   voidReason: string | null;
   voidedAt: string | null;
 };
-type ExpenseCategory = { id: string; name: string };
+type ExpenseCategory = { id: string; code: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
 type ExpenseDraft = { expenseCategoryId: string; amount: string; currency: string; occurredAt: string; description: string };
 
 function localDateTimeValue() {
@@ -38,7 +38,10 @@ function formatMoney(amount: string, currency: string): string {
 
 export function ExpenseManagementView() {
   const session = useAuthSession();
-  const canCreateExpense = (session.isOwner && session.mfaEnabled) || session.permissions.includes('finance.expense.create');
+  const ownerFinanceAccess = session.isOwner && session.mfaEnabled;
+  const canReadCategories = ownerFinanceAccess || session.permissions.includes('finance.expense_category.read');
+  const canManageCategories = canReadCategories && (ownerFinanceAccess || session.permissions.includes('finance.expense_category.manage'));
+  const canCreateExpense = ((ownerFinanceAccess || session.permissions.includes('finance.expense.create')) && canReadCategories);
   const [items, setItems] = useState<Expense[]>([]);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +51,11 @@ export function ExpenseManagementView() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [success, setSuccess] = useState('');
+  const [categoryDraft, setCategoryDraft] = useState({ code: '', name: '' });
+  const [categorySubmitting, setCategorySubmitting] = useState(false);
+  const [categorySubmitError, setCategorySubmitError] = useState('');
+  const [categorySubmitSuccess, setCategorySubmitSuccess] = useState('');
+  const [categoryEdits, setCategoryEdits] = useState<Record<string, { name: string; isActive: boolean }>>({});
   const [draft, setDraft] = useState<ExpenseDraft>({
     expenseCategoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '',
   });
@@ -79,14 +87,78 @@ export function ExpenseManagementView() {
         setError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_READ_FAILED');
       })
       .finally(() => { if (active) setLoading(false); });
-    void apiRequest<{ data: ExpenseCategory[] }>('/admin/finance/expenses/categories')
-      .then((result) => { if (active) setCategories(result.data); })
-      .catch((cause: unknown) => {
-        if (active) setCategoryError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CATEGORY_READ_FAILED');
-      })
-      .finally(() => { if (active) setCategoriesLoading(false); });
+    if (canReadCategories) {
+      void apiRequest<{ data: ExpenseCategory[] }>('/admin/finance/expense-categories')
+        .then((result) => {
+          if (!active) return;
+          setCategories(result.data);
+          setCategoryEdits(Object.fromEntries(result.data.map((category) => [category.id, { name: category.name, isActive: category.isActive }])));
+        })
+        .catch((cause: unknown) => {
+          if (active) setCategoryError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CATEGORY_READ_FAILED');
+        })
+        .finally(() => { if (active) setCategoriesLoading(false); });
+    } else {
+      setCategoriesLoading(false);
+    }
     return () => { active = false; };
-  }, []);
+  }, [canReadCategories]);
+
+
+  async function loadCategories() {
+    if (!canReadCategories) return;
+    setCategoriesLoading(true);
+    setCategoryError('');
+    try {
+      const result = await apiRequest<{ data: ExpenseCategory[] }>('/admin/finance/expense-categories');
+      setCategories(result.data);
+      setCategoryEdits(Object.fromEntries(result.data.map((category) => [category.id, { name: category.name, isActive: category.isActive }])));
+    } catch (cause: unknown) {
+      setCategoryError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CATEGORY_READ_FAILED');
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }
+
+  async function createCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCategorySubmitting(true);
+    setCategorySubmitError('');
+    setCategorySubmitSuccess('');
+    try {
+      await apiRequest<{ data: ExpenseCategory }>('/admin/finance/expense-categories', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ code: categoryDraft.code.trim().toUpperCase(), name: categoryDraft.name.trim() }),
+      });
+      setCategoryDraft({ code: '', name: '' });
+      setCategorySubmitSuccess('Kategori berhasil dibuat.');
+      await loadCategories();
+    } catch (cause: unknown) {
+      setCategorySubmitError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CATEGORY_CREATE_FAILED');
+    } finally {
+      setCategorySubmitting(false);
+    }
+  }
+
+  async function updateCategory(category: ExpenseCategory) {
+    const edit = categoryEdits[category.id];
+    if (!edit) return;
+    setCategorySubmitError('');
+    setCategorySubmitSuccess('');
+    try {
+      await apiRequest<{ data: ExpenseCategory }>(`/admin/finance/expense-categories/${category.id}`, {
+        method: 'PUT',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ name: edit.name.trim(), isActive: edit.isActive, expectedUpdatedAt: category.updatedAt }),
+      });
+      setCategorySubmitSuccess(`Kategori ${category.code} berhasil diperbarui.`);
+      await loadCategories();
+    } catch (cause: unknown) {
+      setCategorySubmitError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPENSE_CATEGORY_UPDATE_FAILED');
+      if (cause instanceof ApiError && cause.status === 409) await loadCategories();
+    }
+  }
 
   async function createExpense(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +203,40 @@ export function ExpenseManagementView() {
         </p>
       </header>
 
+      {canManageCategories ? (
+        <section className="border border-slate-300 bg-white p-5 sm:p-6">
+          <h2 className="font-editorial text-2xl text-ink">Kategori pengeluaran</h2>
+          <p className="mt-1 text-sm text-ink-secondary">Kode kategori bersifat tetap. Kategori yang sudah dipakai tidak dihapus; nonaktifkan agar tidak dipakai untuk catatan baru.</p>
+          <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_2fr_auto]" onSubmit={createCategory}>
+            <label className="block text-sm text-ink">Kode kategori
+              <input required minLength={2} maxLength={64} pattern="[A-Za-z0-9][A-Za-z0-9_-]*" value={categoryDraft.code} onChange={(event) => setCategoryDraft((current) => ({ ...current, code: event.target.value }))} placeholder="TRANSPORT" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            </label>
+            <label className="block text-sm text-ink">Nama kategori
+              <input required minLength={2} maxLength={160} value={categoryDraft.name} onChange={(event) => setCategoryDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Transportasi" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            </label>
+            <div className="flex items-end"><button type="submit" disabled={categorySubmitting} className="w-full bg-forest px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{categorySubmitting ? 'Menyimpan…' : 'Tambah kategori'}</button></div>
+          </form>
+          {categoriesLoading ? <p role="status" className="mt-4 text-sm text-ink-secondary">Memuat kategori…</p>
+            : categoryError ? <p role="alert" className="mt-4 text-sm text-red-800">Kategori tidak dapat dimuat ({categoryError}).</p>
+            : <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[620px] text-left">
+                <thead className="border-b border-slate-200 text-xs text-ink-secondary"><tr><th className="py-2 pr-3 font-medium">Kode</th><th className="py-2 pr-3 font-medium">Nama</th><th className="py-2 pr-3 font-medium">Status</th><th className="py-2 font-medium">Aksi</th></tr></thead>
+                <tbody className="divide-y divide-slate-200">
+                  {categories.map((category) => <tr key={category.id}>
+                    <td className="py-3 pr-3 text-sm font-medium text-ink">{category.code}</td>
+                    <td className="py-3 pr-3"><input aria-label={`Nama kategori ${category.code}`} value={categoryEdits[category.id]?.name ?? category.name} onChange={(event) => setCategoryEdits((current) => ({ ...current, [category.id]: { ...(current[category.id] ?? { name: category.name, isActive: category.isActive }), name: event.target.value } }))} className="w-full border border-slate-300 px-2 py-2 text-sm text-ink" /></td>
+                    <td className="py-3 pr-3"><label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={categoryEdits[category.id]?.isActive ?? category.isActive} onChange={(event) => setCategoryEdits((current) => ({ ...current, [category.id]: { ...(current[category.id] ?? { name: category.name, isActive: category.isActive }), isActive: event.target.checked } }))} />Aktif</label></td>
+                    <td className="py-3"><button type="button" onClick={() => updateCategory(category)} className="border border-slate-400 px-3 py-2 text-xs font-medium text-ink hover:bg-surface">Simpan</button></td>
+                  </tr>)}
+                  {categories.length === 0 ? <tr><td colSpan={4} className="py-4 text-sm text-ink-secondary">Belum ada kategori.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>}
+          {categorySubmitError ? <p role="alert" className="mt-3 text-sm text-red-800">Perubahan kategori gagal ({categorySubmitError}).</p> : null}
+          {categorySubmitSuccess ? <p role="status" className="mt-3 text-sm text-forest">{categorySubmitSuccess}</p> : null}
+        </section>
+      ) : null}
+
       {canCreateExpense ? (
         <section className="border border-slate-300 bg-white p-5 sm:p-6">
           <h2 className="font-editorial text-2xl text-ink">Catat pengeluaran</h2>
@@ -140,7 +246,7 @@ export function ExpenseManagementView() {
               Kategori
               <select required value={draft.expenseCategoryId} onChange={(event) => updateDraft({ expenseCategoryId: event.target.value })} disabled={categoriesLoading || categories.length === 0} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
                 <option value="">{categoriesLoading ? 'Memuat kategori…' : 'Pilih kategori'}</option>
-                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                {categories.filter((category) => category.isActive).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </label>
             <label className="block text-sm text-ink">
@@ -161,6 +267,7 @@ export function ExpenseManagementView() {
               Keterangan
               <textarea minLength={3} maxLength={1000} rows={3} value={draft.description} onChange={(event) => updateDraft({ description: event.target.value })} placeholder="Jelaskan pengeluaran yang dicatat" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
             </label>
+            {!canReadCategories ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Akses baca kategori belum diberikan oleh Owner.</p> : null}
             {categoryError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Kategori tidak dapat dimuat ({categoryError}). Form tidak dapat dikirim.</p> : null}
             {categories.length === 0 && !categoriesLoading && !categoryError ? <p className="text-sm text-ink-secondary sm:col-span-2">Belum ada kategori pengeluaran aktif. Hubungi Owner untuk menyiapkan kategori.</p> : null}
             {submitError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Pengeluaran gagal dicatat ({submitError}). Periksa data dan permission Finance.</p> : null}

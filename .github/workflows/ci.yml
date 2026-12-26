@@ -201,6 +201,9 @@ jobs:
       - name: Assert Finance overview read permission grants
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_overview_permission_behavior.sql
 
+      - name: Assert Finance expense category permissions are per-user only
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_expense_category_permission_behavior.sql
+
       - name: Assert PaymentAttempt persistence constraints
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/payment_attempt_behavior.sql
 

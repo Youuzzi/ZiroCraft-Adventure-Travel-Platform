@@ -713,8 +713,8 @@ Default deny berlaku pada seluruh boundary di atas.
 | `finance.expense.attachment.upload` | Upload lampiran expense | Finance service menetapkan EXPENSE_ATTACHMENT; tidak menerima purpose dari klien |
 | `finance.expense.create` | Create expense | Amount/currency validation; audit |
 | `finance.expense.void` | One-way RECORDED→VOIDED | Fresh step-up per kebijakan; non-empty reason; actor/time metadata; mandatory idempotency; Expense row lock; immutable facts; AuditEvent; no reactivation |
-| `finance.expense_category.read` | Membaca ExpenseCategory | Kategori aktif untuk input baru |
-| `finance.expense_category.manage` | Mengelola ExpenseCategory | Tidak mengubah expense historis |
+| `finance.expense_category.read` | Membaca ExpenseCategory | Seluruh metadata kategori untuk workspace pengelolaan; pilihan input Expense hanya menampilkan kategori aktif; tidak memberi akses Expense record |
+| `finance.expense_category.manage` | Mengelola ExpenseCategory | Create dengan unique immutable code; update name/status dengan optimistic concurrency, Idempotency-Key, dan AuditEvent; tidak menghapus kategori dan tidak mengubah fakta Expense historis; per-user grant only, tanpa role-wide ADMIN grant |
 | `finance.adjustment.read` | Read adjustment | Finance scope |
 | `finance.adjustment.create` | Append signed reporting-only adjustment/secara tepat reversal | Fresh step-up per kebijakan; reason; mandatory idempotency; source context scope; original-row lock for reversal; server-derived secara tepat opposite amount/same currency/reference; one reversal per original; cannot mutate source or affect cash/expense/Booking/refund totals |
 | `finance.reconciliation.read` | Read reconciliation | Source scope reketated to committed PaymentTransaction, successful RefundPayout, VERIFIED RefundPayoutException, or finalized PaymentExceptionResolution RETURN_FUNDS; statement/account references masked as needed |
