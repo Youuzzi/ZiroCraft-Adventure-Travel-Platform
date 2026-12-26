@@ -73,6 +73,7 @@ model User {
   rel_departure_crew_roster_entries_created_by_user_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_created_by_user_id")
   rel_departure_crew_roster_entries_updated_by_user_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_updated_by_user_id")
   rel_expenses_voided_by_user_id Expense[] @relation("R_expenses_voided_by_user_id")
+  rel_finance_report_export_jobs_requested_by_user_id FinanceReportExportJob[] @relation("R_finance_report_export_jobs_requested_by_user_id")
   @@map("users")
   rel_payment_exception_applications_created_by_user_id PaymentExceptionApplication[] @relation("R_payment_exception_applications_created_by_user_id")
   rel_payment_exception_return_payout_attempts_initiated_by_user_id PaymentExceptionReturnPayoutAttempt[] @relation("R_payment_exception_return_payout_attempts_initiated_by_user_id")
@@ -1517,6 +1518,45 @@ model IdempotencyRecord {
   rel_finance_adjustments_idempotency_record_id FinanceAdjustment[] @relation("R_finance_adjustments_idempotency_record_id")
   @@map("idempotency_records")
   rel_payment_exception_resolutions_idempotency_record_id PaymentExceptionResolution[] @relation("R_payment_exception_resolutions_idempotency_record_id")
+  rel_finance_report_export_jobs_idempotency_record_id FinanceReportExportJob[] @relation("R_finance_report_export_jobs_idempotency_record_id")
+}
+
+
+model FinanceReportExportJob {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  report_key String @db.VarChar(80)
+  requested_by_user_id String @db.Uuid
+  tenant_scope_snapshot Json @db.JsonB
+  resource_scope_snapshot Json @db.JsonB
+  normalized_filters Json @db.JsonB
+  currency_scope Json @db.JsonB
+  date_basis_snapshot Json @db.JsonB
+  metric_definition_version String @db.VarChar(80)
+  output_format String @default("CSV") @db.VarChar(16)
+  status String @default("QUEUED") @db.VarChar(24)
+  lease_owner String? @db.VarChar(120)
+  lease_token String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz(6)
+  attempt_count Int @default(0)
+  next_attempt_at DateTime @default(now()) @db.Timestamptz(6)
+  data_as_of DateTime? @db.Timestamptz(6)
+  row_count BigInt?
+  storage_key String? @db.VarChar(500)
+  checksum String? @db.VarChar(128)
+  failure_code String? @db.VarChar(80)
+  idempotency_record_id String @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  started_at DateTime? @db.Timestamptz(6)
+  completed_at DateTime? @db.Timestamptz(6)
+  expires_at DateTime? @db.Timestamptz(6)
+
+  rel_requested_by_user_id User @relation("R_finance_report_export_jobs_requested_by_user_id", fields: [requested_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rel_idempotency_record_id IdempotencyRecord @relation("R_finance_report_export_jobs_idempotency_record_id", fields: [idempotency_record_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([status, next_attempt_at, created_at], map: "finance_report_export_jobs_claim_idx")
+  @@index([requested_by_user_id, created_at(sort: Desc)], map: "finance_report_export_jobs_requester_idx")
+  @@index([status, expires_at], map: "finance_report_export_jobs_expiry_idx")
+  @@map("finance_report_export_jobs")
 }
 
 model PaymentObligation {

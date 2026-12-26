@@ -2775,3 +2775,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5083 pada exact docs head `84cbe87b1e9728d70caeaa55427927512f584918` **SUCCESS**, 70/70 step tanpa failed/skipped.
 - D4/D5/D8/D9/D10 contract untuk Finance export sudah melewati lint/build/typecheck/full Rush tests dan seluruh migration/schema/SQL assertions yang ada. Commit ini menyempurnakan provisioning role group vs login, serta menegaskan artefak export ephemeral tidak dibackup dan semua job/file diinvalidasi saat restore sebelum worker resume.
 - **Status:** runtime contract telah diselaraskan; export code masih belum ada. Implementasi harus mengikuti expiry 24 jam setelah SUCCEEDED, authenticated requester-only CSV stream, dedicated DB role, AES-256-GCM private artifact, lease/fencing/retry, dan backup/restore invalidation. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` untouched.
+
+
+### 9.381 — FinanceReportExportJob persistence foundation (2026-12-27)
+
+- PR #177 latest head `980ca890168c9f4b9eb1ac1df2dacf0f391a81b1` telah diaudit; exact-head CI #5084 **SUCCESS** (70/70). Finance report projection, category CRUD, category-only permission boundary, dan docs runtime export contract semuanya terverifikasi pada head tersebut.
+- Tahap implementasi berikutnya menambahkan additive PostgreSQL `finance_report_export_jobs` persistence dengan FK requester/idempotency, immutable request/scope/filter/metric snapshots, reportKey/output allowlist, bounded attempt/row count, lease/fencing fields, requester/claim/expiry indexes, private storage-key namespace, dan DB lifecycle/immutability trigger.
+- Migration foundation ini belum mengaktifkan worker, belum membuat API export/download, dan belum memprovisikan dedicated database login/role atau encryption key. Worker tidak boleh dinyalakan sampai DB capability, private encrypted artifact adapter, requester-only download, expiry/cleanup, restore invalidation, serta full concurrency/security tests selesai.
+- **Status:** schema foundation disusun pada basis latest head `980ca890168c9f4b9eb1ac1df2dacf0f391a81b1`; exact-head CI belum dijalankan. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

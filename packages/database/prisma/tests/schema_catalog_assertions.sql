@@ -637,6 +637,17 @@ BEGIN
     RAISE EXCEPTION 'M3B2 RefundPayoutException schema, attempt state, or proof binding objects are missing';
   END IF;
 
+  IF to_regclass('public.finance_report_export_jobs') IS NULL
+     OR to_regclass('public.finance_report_export_jobs_claim_idx') IS NULL
+     OR to_regclass('public.finance_report_export_jobs_requester_idx') IS NULL
+     OR to_regclass('public.finance_report_export_jobs_expiry_idx') IS NULL
+     OR to_regclass('public.finance_report_export_jobs_storage_key_uq') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'finance_report_export_jobs_update_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'finance_report_export_jobs_report_key_ck')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'finance_report_export_jobs_lifecycle_ck') THEN
+    RAISE EXCEPTION 'Finance report export job schema and lifecycle guards are missing';
+  END IF;
+
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'finance_adjustments_append_only' AND NOT tgisinternal)
      OR to_regclass('public.finance_adjustments_one_reversal_per_adjustment_uq') IS NULL
      OR to_regclass('public.finance_adjustments_idempotency_record_uq') IS NULL
