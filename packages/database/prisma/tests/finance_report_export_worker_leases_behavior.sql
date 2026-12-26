@@ -5,6 +5,22 @@ BEGIN
  WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job')
  AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig,ARRAY[]::text[])) cfg WHERE cfg='search_path=pg_catalog, public');
  IF v_count<>4 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='nun_finance_export_worker'
+   AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolinherit) THEN
+   RAISE EXCEPTION 'Finance export worker login role is missing or has unsafe attributes';
+ END IF;
+ IF has_table_privilege('nun_finance_export_worker','finance_report_export_jobs','SELECT')
+    OR has_table_privilege('nun_finance_export_worker','finance_report_export_jobs','INSERT')
+    OR has_table_privilege('nun_finance_export_worker','finance_report_export_jobs','UPDATE')
+    OR has_table_privilege('nun_finance_export_worker','finance_report_export_jobs','DELETE') THEN
+   RAISE EXCEPTION 'Finance export worker must not have direct table privileges';
+ END IF;
+ IF NOT has_function_privilege('nun_finance_export_worker','claim_finance_report_export_job(varchar,integer)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','renew_finance_report_export_job_lease(uuid,varchar,uuid,integer)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer)','EXECUTE') THEN
+   RAISE EXCEPTION 'Finance export worker function grants are incomplete';
+ END IF;
 END; $finance_export_worker_catalog$;
 
 DO $finance_export_worker_probe$
