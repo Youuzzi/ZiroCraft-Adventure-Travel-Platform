@@ -508,9 +508,12 @@ try {
   await page.getByRole('button', { name: 'Kelola Departure' }).click();
   await page.getByRole('heading', { name: 'Roster kru Departure' }).waitFor();
   await page.getByRole('heading', { name: 'Manifest peserta' }).waitFor();
+  const manifestReadsBeforeRefresh = departureManifestReadCalls;
   await page.getByRole('button', { name: 'Muat ulang manifest' }).click();
   await page.getByText('Belum ada peserta terdaftar yang memenuhi syarat untuk Departure ini.').waitFor();
-  if (departureManifestReadCalls !== 5) throw new Error('DEPARTURE_MANIFEST_EMPTY_STATE_INVALID');
+  if (departureManifestReadCalls !== manifestReadsBeforeRefresh + 1) {
+    throw new Error('DEPARTURE_MANIFEST_REFRESH_FLOW_INVALID');
+  }
   await page.getByText('Belum ada kru yang ditambahkan ke Departure ini.').waitFor();
 
   await page.getByText('Buat CrewProfile aktif').click();

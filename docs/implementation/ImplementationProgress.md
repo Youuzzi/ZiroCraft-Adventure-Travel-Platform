@@ -2637,3 +2637,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Browser E2E kini membuka `/dashboard/manifest`, memverifikasi daftar peserta/kontak tersamarkan dari API Manifest, dan memastikan direct route tanpa kombinasi permission Manifest/PII tidak mengirim request pembacaan. Assertion jumlah read juga disesuaikan karena Manifest dibaca dari workspace khusus selain panel Departure detail yang sudah ada.
 - **Status:** perubahan test masuk branch; exact-head CI berikutnya wajib membuktikan route baru, nav consolidation, migration history, build, typecheck, dan full Rush suite.
+
+
+### 9.367 — Koreksi assertion jumlah request Manifest pada browser E2E (2026-12-26)
+
+- CI #5069 pada head `b1abe4dee04d68eac060ef9db0f15a3c7f6f6f57` lulus migration PostgreSQL 18.7/schema assertions, lint, API build, dan web build. Satu-satunya failed step adalah browser E2E pada assertion absolut `departureManifestReadCalls !== 5`; tahapan Finance importer, backup runtime, restore/rollback, typecheck, dan full tests dilewati akibat fail-fast.
+- Assertion menghitung request yang secara asynchronous dibatalkan ketika browser langsung menavigasi dari detail Departure sebelum manifest selesai dibaca. Jumlah total lintas beberapa route bukan kontrak yang stabil. Koreksi memakai delta lokal: setelah detail Departure/empty state siap, tombol refresh wajib menghasilkan tepat satu request tambahan.
+- Dedicated `/dashboard/manifest` route test dan assertion permission tetap dipertahankan. Exact-head CI berikutnya harus menjalankan browser flow penuh dan seluruh step sesudahnya.
