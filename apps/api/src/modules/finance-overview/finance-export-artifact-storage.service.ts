@@ -128,6 +128,7 @@ export class FinanceExportArtifactStorage {
       file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') fail('FINANCE_EXPORT_ARTIFACT_NOT_FOUND');
+      if ((error as NodeJS.ErrnoException)?.code === 'ELOOP') fail('FINANCE_EXPORT_ARTIFACT_INVALID');
       fail('FINANCE_EXPORT_ARTIFACT_READ_FAILED');
     }
 
