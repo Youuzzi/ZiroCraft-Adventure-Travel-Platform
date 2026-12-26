@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { PrismaService } from '@zirocraft/database';
 import { FinanceOverviewService } from './finance-overview.service.js';
 
 const reportSpecs = {
@@ -15,16 +16,29 @@ const reportSpecs = {
 } as const;
 
 export type FinanceReportKey = keyof typeof reportSpecs;
+type FinanceOverviewSnapshot = Awaited<ReturnType<FinanceOverviewService['getOverview']>>;
 
 @Injectable()
 export class FinanceReportService {
   constructor(private readonly overview: FinanceOverviewService) {}
 
   async getReport(reportKey: string, filters: { from?: string; to?: string }) {
+    return this.projectReport(reportKey, () => this.overview.getOverview(filters));
+  }
+
+  async getReportFromReader(
+    reportKey: string,
+    filters: { from?: string; to?: string },
+    reader: Pick<PrismaService, '$transaction'>,
+  ) {
+    return this.projectReport(reportKey, () => this.overview.getOverviewFromDatabase(reader, filters));
+  }
+
+  private async projectReport(reportKey: string, loadSnapshot: () => Promise<FinanceOverviewSnapshot>) {
     const spec = reportSpecs[reportKey as FinanceReportKey];
     if (!spec) throw new NotFoundException({ code: 'FINANCE_REPORT_NOT_FOUND' });
 
-    const snapshot = await this.overview.getOverview(filters);
+    const snapshot = await loadSnapshot();
     return {
       reportKey,
       dataAsOf: snapshot.dataAsOf,

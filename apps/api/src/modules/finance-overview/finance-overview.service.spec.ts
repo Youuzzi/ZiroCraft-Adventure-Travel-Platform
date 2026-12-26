@@ -38,6 +38,14 @@ describe('FinanceOverviewService', () => {
     expect(statements.every(sql => !/\b(INSERT|UPDATE|DELETE|TRUNCATE)\b/i.test(sql))).toBe(true);
   });
 
+  it('runs the same read-only snapshot through an explicitly supplied restricted reader client', async () => {
+    const reader = { $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)) };
+    const result = await service.getOverviewFromDatabase(reader as never, {});
+    expect(reader.$transaction).toHaveBeenCalledOnce();
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledWith('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    expect(result.dataAsOf).toEqual(new Date('2026-12-26T00:00:00.000Z'));
+  });
+
   it('rejects invalid and inverted date ranges before opening a transaction', async () => {
     await expect(service.getOverview({ from: 'not-a-date' })).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.getOverview({ from: '2026-12-26', to: '2026-12-25' })).rejects.toBeInstanceOf(BadRequestException);

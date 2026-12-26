@@ -33,12 +33,13 @@ const snapshot = {
 };
 
 describe('FinanceReportService', () => {
-  const overview = { getOverview: vi.fn() };
+  const overview = { getOverview: vi.fn(), getOverviewFromDatabase: vi.fn() };
   let service: FinanceReportService;
 
   beforeEach(() => {
     vi.resetAllMocks();
     overview.getOverview.mockResolvedValue(snapshot);
+    overview.getOverviewFromDatabase.mockResolvedValue(snapshot);
     service = new FinanceReportService(overview as never);
   });
 
@@ -53,6 +54,16 @@ describe('FinanceReportService', () => {
         rows: snapshot.metrics.recordedExpenses,
       });
     expect(overview.getOverview).toHaveBeenCalledWith({ from: '2026-12-01', to: '2026-12-27' });
+  });
+
+  it('projects a report using the explicitly supplied restricted reader connection', async () => {
+    const reader = { $transaction: vi.fn() };
+    await expect(service.getReportFromReader('recorded-expenses', {}, reader as never)).resolves.toMatchObject({
+      reportKey: 'recorded-expenses',
+      rows: snapshot.metrics.recordedExpenses,
+    });
+    expect(overview.getOverviewFromDatabase).toHaveBeenCalledWith(reader, {});
+    expect(overview.getOverview).not.toHaveBeenCalled();
   });
 
   it('maps every canonical D3 metric to a report key without recomputing figures', async () => {

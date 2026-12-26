@@ -2910,3 +2910,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Service menyediakan akses client yang fail-closed serta pause/disconnect dan resume/reconnect untuk integrasi maintenance berikutnya. Provider diekspor oleh FinanceOverviewModule, tanpa mengubah PrismaService atau endpoint Finance yang berjalan.
 - Unit tests mengunci nama role, pemisahan identitas, dan penolakan role yang salah atau kosong.
 - Batas: koneksi ini belum dipakai worker, belum ada heartbeat/polling/CSV generation, dan belum dimasukkan ke RuntimeWorkloadCoordinator. Restore invalidation, API, expiry/cleanup, dan deployment secret provisioning tetap terbuka. Belum ada klaim export production-ready. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.395 — Finance report projection on dedicated reader connection (2026-12-27)
+
+- FinanceOverviewService kini menerima client database eksplisit untuk menjalankan snapshot Finance read-only yang sama; jalur API lama tetap menggunakan PrismaService dan tidak berubah.
+- FinanceReportService menambahkan jalur `getReportFromReader` yang memakai koneksi reader yang dipasok pemanggil. Allowlist report, date basis, perhitungan, dan bentuk hasil tetap satu implementasi bersama; tidak ada duplikasi SQL atau fallback ke DATABASE_URL.
+- Unit tests memverifikasi snapshot repeatable-read/read-only dapat dijalankan melalui client eksplisit dan report projection benar-benar memilih reader, bukan client API.
+- Ini belum mengaktifkan worker. Perlu integration test PostgreSQL dengan identitas reader terprovisi dan pengaitan worker ke RuntimeWorkloadCoordinator/maintenance fence sebelum CSV generation atau endpoint dibuat.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.

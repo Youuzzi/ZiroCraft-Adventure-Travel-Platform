@@ -155,8 +155,15 @@ export class FinanceOverviewService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getOverview(filters: { from?: string; to?: string }) {
+    return this.getOverviewFromDatabase(this.prisma, filters);
+  }
+
+  async getOverviewFromDatabase(
+    database: Pick<PrismaService, '$transaction'>,
+    filters: { from?: string; to?: string },
+  ) {
     const range = parseDateRange(filters);
-    return this.prisma.$transaction(async tx => {
+    return database.$transaction(async tx => {
       await tx.$executeRawUnsafe('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
       const asOfRows = await tx.$queryRawUnsafe<Array<{ data_as_of: Date }>>(
         'SELECT transaction_timestamp() AS data_as_of',
