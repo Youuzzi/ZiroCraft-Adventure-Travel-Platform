@@ -2854,3 +2854,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit pada source yang sama menemukan pemeriksaan mode di `openVerifiedRoot` masih memiliki precedence bitwise/comparison yang salah. Ekspresi diperbaiki menjadi `(info.mode & 0o777) !== DIRECTORY_MODE`, sehingga mode root 0700 benar-benar diverifikasi.
 - Perubahan ini belum dianggap terverifikasi sampai CI exact-head berikutnya menjalankan kembali lint, build, typecheck, dan full test suite.
 - **Status:** storage adapter tetap belum diregistrasikan/dipakai worker/API. Dedicated DB role/provisioning, atomic lease/fencing, worker/maintenance integration, requester-only API, expiry/cleanup, restore invalidation, dan end-to-end security/concurrency tests masih terbuka. Tidak ada export worker/endpoint aktif atau klaim production-ready. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.389 — Finance export artifact mode typecheck correction (2026-12-27)
+
+- CI #5096 pada exact head `56cf357bad923c121a45680be654031bd362621f` gagal saat `rush build --to @zirocraft/travel-api`, bukan pada lint. `rush lint`, Prisma schema validation, migration, schema catalog, dan seluruh SQL behavioral assertions sampai Finance export job persistence berhasil.
+- Error tunggal: TypeScript TS2365 pada `assertPrivateFile`, karena tipe `FileHandle.stat()` mengekspos `mode` sebagai `number | bigint`, sedangkan bitwise mask menggunakan number. Build API gagal; web build, browser E2E, reconciliation importer, backup/restore integration, typecheck penuh, dan test suite dilewati oleh urutan workflow. Tidak ada bukti failure tambahan dari job yang dilewati.
+- PostgreSQL mencatat `Reconciliation exceeds net canonical source amount` dari skenario negatif concurrent reconciliation; step M3C terkait SUCCESS sehingga ini expected guard rejection, bukan failure tambahan.
+- Perbaikan menggunakan `Number(info.mode)` sebelum permission mask pada pemeriksaan descriptor file dan root descriptor, menjaga semantik mode bit sekaligus kompatibel dengan tipe stat number/bigint.
+- Exact-head CI berikutnya wajib menjalankan ulang build, web/E2E, typecheck, dan seluruh test suite; belum ada klaim sukses.
+- **Status:** adapter belum diregistrasikan/dipakai worker/API. Dedicated DB role/provisioning, atomic lease/fencing, worker/maintenance integration, requester-only API, expiry/cleanup, restore invalidation, dan end-to-end security/concurrency tests tetap terbuka. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
