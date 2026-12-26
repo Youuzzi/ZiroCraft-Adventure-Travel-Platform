@@ -2731,3 +2731,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Perbaikan: workspace kini dirender bila akun memiliki Expense read, atau kombinasi category read + category manage/create yang relevan. `ExpenseManagementView` hanya memanggil GET Expense bila `finance.expense.read` tersedia; category list hanya dipanggil bila `finance.expense_category.read` tersedia. Akun category-only dapat mengelola kategori tanpa request 403 ke Expense endpoint; akun create-only + category-read dapat mencatat Expense tanpa dipaksa membaca daftar Expense.
 - Panel Expense list disembunyikan tanpa permission read; form create tetap memerlukan create + category read agar pemilihan kategori aktif dapat dilakukan. Category manager memerlukan read + manage untuk menampilkan data dan command.
 - **Status:** perbaikan frontend dan audit dicatat pada basis latest docs head `b7c92d7510faba075cc8ef6130456d3a450afc85`; exact-head CI untuk perubahan baru masih pending. Tidak ada perubahan kebijakan bisnis/D1–D10. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.376 — Finance category workspace permission visibility — CI #5079 exact-head SUCCESS (2026-12-27)
+
+- CI #5079 pada exact head `0292b5cd5ca28970cc3f26bc7c348befc14af0bb` **SUCCESS**, 69/69 step selesai tanpa failed/skipped.
+- Migration/schema catalog, seluruh SQL assertions, lint, API/database build, web build, browser E2E existing, Finance importer, encrypted backup, isolated restore/rollback/finalization, typecheck, dan full Rush tests lulus.
+- Frontend kini membuka Expense workspace bila akun memiliki salah satu jalur izin yang relevan: Expense read, atau category read + category manage/create. Expense list GET hanya dijalankan jika `finance.expense.read`; category list GET hanya dijalankan jika `finance.expense_category.read`. Admin kategori-only tidak perlu memiliki izin membaca Expense dan tidak memicu request yang ditolak.
+- **Status:** perbaikan UI permission boundary CI-verified. Tidak ada perubahan D1–D10 atau policy bisnis. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
