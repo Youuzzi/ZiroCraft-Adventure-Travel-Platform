@@ -2556,3 +2556,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Route diselaraskan menjadi `:participantReference` dan HTTP regression test memastikan reference benar diteruskan ke service pada request authorized dengan CSRF valid. Test controller Permit: **4 passed, 0 failed** melalui direct Vitest Node. `rushx.cmd test -- ...` dicoba lebih dulu tetapi berhenti sebelum Vitest karena Rush `uv_os_get_passwd returned ENOMEM`; validasi direct dijalankan berhasil.
 - Hasil full PostgreSQL suite dari §9.357 tetap: **137 files, 752 passed, 0 failed, 0 skipped** baik melalui direct Node maupun `rushx.cmd test:postgres`, dengan database `zirocraft_travel_test`. Regression test route ini bukan PostgreSQL test.
 - Tidak ada perubahan business rule, D1–D10, schema, migration, `.env` lokal, branch, PR state, commit, atau push pada increment review ini.
+
+
+### 9.359 - Koreksi kompatibilitas browser E2E Permit pada CI #5056 (2026-12-26)
+
+- Audit CI #5056 pada commit `b0ffb3e96d6915623999f5e8ecbfb34d356255b6` menemukan satu failed step: browser E2E gabungan Backup/Restore, CrewRoster, Manifest, dan Permit.
+- Akar kegagalan adalah pemanggilan `page.getByDisplayValue()` pada Playwright `Page`, padahal API tersebut tidak tersedia di Playwright. Ini bukan kegagalan API, migration, schema, build, lint, atau typecheck.
+- Diganti dengan `page.waitForFunction()` yang menunggu nilai aktual input Permit menjadi `IZIN-E2E-001`; assertion tetap memverifikasi UI menerima hasil penyimpanan dari server.
+- Seluruh langkah CI sebelum browser E2E lulus: instalasi, Prisma validate/generate, seluruh migration PostgreSQL, schema catalog dan SQL behavior assertions, seluruh lint, build API/dependency graph, build web, serta pemeriksaan Chrome. Langkah setelah browser E2E dilewati karena workflow memakai fail-fast.
+- Log PostgreSQL berisi penolakan `Reconciliation exceeds net canonical source amount` pada skenario M3C concurrent source match B; langkah SQL concurrency terkait selesai sukses, sehingga pesan ini merupakan rejection yang diuji, bukan failed CI step.
+- Validasi ulang browser E2E dan langkah CI sesudahnya masih menunggu run baru pada commit koreksi. Belum ada klaim CI lulus.
