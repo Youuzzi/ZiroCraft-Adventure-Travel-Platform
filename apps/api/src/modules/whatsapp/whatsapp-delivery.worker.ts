@@ -4,12 +4,14 @@ import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from './whatsapp-delivery.persistence.js';
+import { OutboxService } from '../outbox/outbox.service.js';
 
-type ClaimedMessage = { id: string; attempt_count: number };
+type ClaimedMessage = { id: string; attempt_count: number; event_type: string };
 type Envelope = { templateName: string; languageCode: string; bodyParameters?: string[] };
 
 const AUTOMATIC_EVENT = 'WHATSAPP_AUTOMATIC_TEMPLATE_V1';
 const MANUAL_EVENT = 'WHATSAPP_MANUAL_TEMPLATE_V1';
+const FORFEITURE_EVENT = 'booking.participant.forfeited.v1';
 const SETTING_KEY = 'whatsapp.automation.enabled';
 
 function parseEnvelope(value: unknown): Envelope {
@@ -41,6 +43,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly client: WhatsAppCloudApiClient,
     private readonly deliveries: WhatsAppDeliveryPersistence,
+    private readonly outbox: OutboxService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -69,17 +72,27 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       await this.cancelDisabledAutomaticMessages();
       for (let count = 0; count < 10 && !this.paused; count += 1) {
         const claimed = await this.prisma.$queryRawUnsafe<ClaimedMessage[]>(
-          'WITH candidate AS (SELECT id FROM outbox_messages WHERE event_type = ANY($1::varchar[]) ' +
+          'WITH candidate AS (SELECT id, event_type FROM outbox_messages WHERE event_type = ANY($1::varchar[]) ' +
           'AND status IN (\'PENDING\', \'RETRY_WAIT\') AND available_at <= NOW() ' +
           'AND (lease_until IS NULL OR lease_until <= NOW()) ORDER BY available_at, created_at ' +
           'FOR UPDATE SKIP LOCKED LIMIT 1) ' +
           'UPDATE outbox_messages message SET status = \'PROCESSING\', lease_owner = $2, ' +
           'lease_until = NOW() + INTERVAL \'45 seconds\', attempt_count = message.attempt_count + 1 ' +
-          'FROM candidate WHERE message.id = candidate.id RETURNING message.id::text AS id, message.attempt_count',
-          [AUTOMATIC_EVENT, MANUAL_EVENT], this.workerId,
+          'FROM candidate WHERE message.id = candidate.id RETURNING message.id::text AS id, message.attempt_count, message.event_type',
+          [AUTOMATIC_EVENT, MANUAL_EVENT, FORFEITURE_EVENT], this.workerId,
         );
         const message = claimed[0];
         if (!message) break;
+        if (message.event_type === FORFEITURE_EVENT) {
+          try {
+            await this.enqueueForfeitureNotification(message);
+          } catch (error) {
+            const code = error instanceof Error && /^WHATSAPP_[A-Z0-9_]{1,100}$/.test(error.message)
+              ? error.message : 'WHATSAPP_FORFEITURE_ENQUEUE_FAILED';
+            await this.recordFailure(message, undefined, code);
+          }
+          continue;
+        }
         const deliveryClaimed = await this.prisma.$executeRawUnsafe(
           'UPDATE notification_deliveries SET status = \'PROCESSING\', updated_at = NOW() ' +
           'WHERE outbox_message_id = $1::uuid AND channel = \'WHATSAPP\' AND status IN (\'PENDING\', \'RETRY_WAIT\') ' +
@@ -109,6 +122,57 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         rows.map(row => row.id),
       );
     });
+  }
+
+  private async enqueueForfeitureNotification(message: ClaimedMessage): Promise<void> {
+    if (!(await this.automationEnabled())) {
+      await this.finishForfeitureEvent(message.id, 'AUTOMATION_DISABLED');
+      return;
+    }
+    const templateName = process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME?.trim() ?? '';
+    const languageCode = process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE?.trim() ?? '';
+    if (!/^[a-z][a-z0-9_]{0,511}$/.test(templateName)
+      || !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)) {
+      await this.finishForfeitureEvent(message.id, 'WHATSAPP_FORFEITURE_TEMPLATE_NOT_CONFIGURED');
+      return;
+    }
+    const source = await this.deliveries.revealForfeitedParticipantRecipient(this.prisma, message.id, this.workerId);
+    if (!source) {
+      await this.finishForfeitureEvent(message.id, 'WHATSAPP_FORFEITURE_RECIPIENT_UNAVAILABLE');
+      return;
+    }
+    if (!(await this.automationEnabled())) {
+      await this.finishForfeitureEvent(message.id, 'AUTOMATION_DISABLED');
+      return;
+    }
+    await this.prisma.$transaction(async tx => {
+      const created = await this.outbox.enqueue(tx, {
+        deduplicationKey: 'whatsapp:participant-forfeited:' + source.participantId,
+        eventType: AUTOMATIC_EVENT,
+        eventVersion: 1,
+        aggregateType: 'BOOKING_PARTICIPANT',
+        aggregateId: source.participantId,
+        payload: { templateName, languageCode },
+      });
+      await this.deliveries.createPending(tx, created.outboxMessageId, source.recipient);
+      const completed = await tx.$executeRawUnsafe(
+        'UPDATE outbox_messages SET status = \'PROCESSED\', processed_at = NOW(), lease_owner = NULL, ' +
+        'lease_until = NULL, last_error = NULL WHERE id = $1::uuid AND event_type = $2 ' +
+        'AND status = \'PROCESSING\' AND lease_owner = $3 AND lease_until > NOW()',
+        message.id, FORFEITURE_EVENT, this.workerId,
+      );
+      if (completed !== 1) throw new Error('WHATSAPP_FORFEITURE_LEASE_LOST');
+    });
+  }
+
+  private async finishForfeitureEvent(messageId: string, reason: string): Promise<void> {
+    const completed = await this.prisma.$executeRawUnsafe(
+      'UPDATE outbox_messages SET status = \'PROCESSED\', processed_at = NOW(), lease_owner = NULL, ' +
+      'lease_until = NULL, last_error = $4 WHERE id = $1::uuid AND event_type = $2 ' +
+      'AND status = \'PROCESSING\' AND lease_owner = $3 AND lease_until > NOW()',
+      messageId, FORFEITURE_EVENT, this.workerId, reason,
+    );
+    if (completed !== 1) throw new Error('WHATSAPP_FORFEITURE_LEASE_LOST');
   }
 
   private async deliver(message: ClaimedMessage): Promise<void> {
