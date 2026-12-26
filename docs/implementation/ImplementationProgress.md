@@ -2900,3 +2900,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - SQL behavior suite diperkuat agar menjalankan proyeksi sumber untuk seluruh sepuluh report dengan `SET ROLE nun_finance_export_reader` dan `LIMIT 0`. Ini memverifikasi bahwa join/kolom yang dipakai query benar-benar dapat dibaca role tersebut, tanpa mengandalkan data fixture.
 - Assertion juga menolak table-wide SELECT pada tabel sumber penting; akses tetap pada column-level grants. Pemeriksaan kolom sensitif dijalankan lagi setelah query probes.
 - Ini masih pengujian privilege/query compatibility, bukan worker yang sudah terhubung. Worker queue/reader terpisah, pause/drain Backup–Restore, expiry/cleanup, dan restore invalidation belum diimplementasikan.
+
+
+### 9.394 — Finance export dedicated database connection boundary (2026-12-27)
+
+- Ditambahkan FinanceExportDatabaseConnections sebagai pemilik dua Prisma client yang terpisah: FINANCE_EXPORT_WORKER_DATABASE_URL untuk antrean dan FINANCE_EXPORT_READER_DATABASE_URL untuk proyeksi Finance. Tidak ada fallback ke DATABASE_URL.
+- Kedua URL wajib tersedia bersama. Jika keduanya tidak dikonfigurasi, koneksi export tetap nonaktif agar instalasi yang belum memprovisikan worker tidak terganggu; konfigurasi parsial gagal saat startup.
+- Setelah koneksi, service memeriksa current_user dan hanya menerima nun_finance_export_worker untuk queue serta nun_finance_export_reader untuk reader. Identitas yang salah menutup kedua koneksi dan menggagalkan startup.
+- Service menyediakan akses client yang fail-closed serta pause/disconnect dan resume/reconnect untuk integrasi maintenance berikutnya. Provider diekspor oleh FinanceOverviewModule, tanpa mengubah PrismaService atau endpoint Finance yang berjalan.
+- Unit tests mengunci nama role, pemisahan identitas, dan penolakan role yang salah atau kosong.
+- Batas: koneksi ini belum dipakai worker, belum ada heartbeat/polling/CSV generation, dan belum dimasukkan ke RuntimeWorkloadCoordinator. Restore invalidation, API, expiry/cleanup, dan deployment secret provisioning tetap terbuka. Belum ada klaim export production-ready. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
