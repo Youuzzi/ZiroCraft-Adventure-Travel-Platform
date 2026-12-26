@@ -222,7 +222,7 @@ export class FinanceExportArtifactStorage {
       if (
         info.isSymbolicLink() ||
         !info.isDirectory() ||
-        info.mode & 0o777 !== DIRECTORY_MODE ||
+        (info.mode & 0o777) !== DIRECTORY_MODE ||
         (uid !== undefined && info.uid !== uid)
       ) {
         fail('FINANCE_EXPORT_STORAGE_ROOT_INVALID');
@@ -256,7 +256,7 @@ export class FinanceExportArtifactStorage {
     const uid = process.getuid?.();
     if (
       !info.isFile() ||
-      info.mode & 0o777 !== FILE_MODE ||
+      (info.mode & 0o777) !== FILE_MODE ||
       (uid !== undefined && info.uid !== uid)
     ) {
       fail('FINANCE_EXPORT_ARTIFACT_INVALID');
