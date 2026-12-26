@@ -2566,3 +2566,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Seluruh langkah CI sebelum browser E2E lulus: instalasi, Prisma validate/generate, seluruh migration PostgreSQL, schema catalog dan SQL behavior assertions, seluruh lint, build API/dependency graph, build web, serta pemeriksaan Chrome. Langkah setelah browser E2E dilewati karena workflow memakai fail-fast.
 - Log PostgreSQL berisi penolakan `Reconciliation exceeds net canonical source amount` pada skenario M3C concurrent source match B; langkah SQL concurrency terkait selesai sukses, sehingga pesan ini merupakan rejection yang diuji, bukan failed CI step.
 - Validasi ulang browser E2E dan langkah CI sesudahnya masih menunggu run baru pada commit koreksi. Belum ada klaim CI lulus.
+
+
+### 9.360 - Perbaikan alur browser E2E setelah pemeriksaan permission Manifest (2026-12-26)
+
+- Audit CI #5057 menemukan browser E2E berhenti pada selector tombol `Muat ulang manifest` setelah test kembali ke `/dashboard/schedules`.
+- Akar masalah bukan tombol atau permission UI: test telah membuka detail Departure sebelum pengujian permission Permit, lalu menavigasi ke halaman Permit. Ketika kembali ke halaman Jadwal, detail Departure tidak otomatis terbuka kembali, sehingga panel Manifest (beserta tombolnya) memang belum dirender.
+- Test kini membuka kembali Departure setelah navigasi, menunggu panel Roster dan Manifest tampil, lalu menjalankan aksi muat ulang. Assertion jumlah request Manifest disesuaikan menjadi tiga: pemuatan awal, pemuatan otomatis setelah membuka ulang Departure, dan permintaan eksplisit dari tombol muat ulang. Empty-state dan jumlah peserta tetap diverifikasi; tidak ada assertion yang dilonggarkan.
+- CI #5057: migration PostgreSQL, schema/behavior assertions, lint, build API, build web, dan pemeriksaan Chrome lulus. Satu failed step adalah browser E2E pada alur di atas. Typecheck, full test suite, dan langkah berikutnya dilewati akibat fail-fast; belum ada klaim lulus.
+- Log M3C concurrent source match berisi rejection guard yang memang diharapkan oleh skenario konkurensi; step SQL terkait berstatus sukses.
+- Perlu verifikasi ulang browser E2E dan seluruh langkah CI lanjutan pada exact head commit berikutnya.
