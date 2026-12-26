@@ -521,7 +521,7 @@ try {
   await rosterCreateForm.getByLabel(/Catatan operasional/).fill('Bertemu di titik kumpul.');
   await rosterCreateForm.getByRole('button', { name: 'Tambahkan ke roster' }).click();
   await page.getByRole('status').filter({ hasText: 'Kru berhasil ditambahkan ke roster Departure' }).waitFor();
-  await page.getByText('Kru Browser Test', { exact: true }).waitFor();
+  await page.getByRole('listitem').getByText('Kru Browser Test', { exact: true }).waitFor();
   if (crewRosterCreateCalls !== 1) throw new Error('CREW_ROSTER_CREATE_FLOW_INVALID');
 
   await page.getByRole('button', { name: 'Ubah' }).click();
