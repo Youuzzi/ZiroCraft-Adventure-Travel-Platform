@@ -55,7 +55,7 @@ GRANT SELECT (id) ON refunds TO nun_finance_export_reader;
 GRANT SELECT (id,currency,amount,status,transferred_at) ON refund_payout_exceptions TO nun_finance_export_reader;
 GRANT SELECT (id,payment_exception_id,payout_attempt_id,resolution_code,resolved_amount,payout_reference,proof_media_asset_id,resolved_at)
   ON payment_exception_resolutions TO nun_finance_export_reader;
-GRANT SELECT (id,currency,received_at,status) ON payment_exceptions TO nun_finance_export_reader;
+GRANT SELECT (id,currency,received_at,received_amount,status) ON payment_exceptions TO nun_finance_export_reader;
 GRANT SELECT (id,status) ON payment_exception_return_payout_attempts TO nun_finance_export_reader;
 GRANT SELECT (currency,amount,status,occurred_at) ON expenses TO nun_finance_export_reader;
 GRANT SELECT (currency,amount,created_at) ON finance_adjustments TO nun_finance_export_reader;

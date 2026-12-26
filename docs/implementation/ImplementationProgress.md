@@ -2884,3 +2884,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - SQL behavior assertion memeriksa atribut login, tidak adanya role membership dan hak tulis, keberadaan kolom allowlist, serta menolak akses ke kolom bernama email/phone/WhatsApp/name/NIK/address/token/secret/payload/password/ciphertext/recipient.
 - **Batas implementasi:** provisioning dan privilege boundary telah disiapkan, tetapi report-reader belum dihubungkan ke proses worker. Perlu validasi query laporan memakai koneksi reader, termasuk outstanding dan reconciliation. Kredensial reader harus terpisah dari queue worker dan API.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh. Tidak ada export worker/endpoint aktif atau klaim production-ready.
+
+
+### 9.392 — Finance export reader allowlist query cross-check (2026-12-27)
+
+- Audit silang terhadap seluruh sepuluh report projection menemukan satu kolom yang diperlukan queue report, `PaymentException.received_amount`, belum masuk allowlist reader walaupun metrik Payment Exception Queue mengagregasikannya.
+- Provisioning grant diperbaiki menjadi SELECT kolom `received_amount` secara eksplisit; SQL catalog assertion kini memverifikasi grant tersebut. Tidak ada table-wide grant yang ditambahkan.
+- Temuan ini berasal dari pencocokan query source Finance dengan allowlist kolom, bukan kegagalan CI. Exact-head CI setelah koreksi tetap wajib.
+- Report reader masih belum dipakai worker. Query execution dengan identitas reader, worker lifecycle/maintenance, API, expiry/cleanup, dan restore invalidation tetap terbuka.

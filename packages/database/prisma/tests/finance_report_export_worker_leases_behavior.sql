@@ -81,6 +81,7 @@ BEGIN
   IF NOT has_column_privilege('nun_finance_export_reader','bookings','created_at','SELECT')
     OR NOT has_column_privilege('nun_finance_export_reader','booking_price_snapshots','grand_total','SELECT')
     OR NOT has_column_privilege('nun_finance_export_reader','payment_transactions','received_at','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','payment_exceptions','received_amount','SELECT')
     OR NOT has_column_privilege('nun_finance_export_reader','refund_payouts','paid_at','SELECT')
     OR NOT has_column_privilege('nun_finance_export_reader','expenses','occurred_at','SELECT')
     OR NOT has_column_privilege('nun_finance_export_reader','payment_obligations','amount_due','SELECT')
