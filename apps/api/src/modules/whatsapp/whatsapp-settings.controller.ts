@@ -3,6 +3,8 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
+import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
+import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { WhatsAppAutomationSettingsService } from './whatsapp-automation-settings.service.js';
 import { OwnerOnlyGuard } from './whatsapp-owner-only.guard.js';
 
@@ -16,7 +18,8 @@ export class WhatsAppSettingsController {
   async get() { return { data: await this.settings.getSettings() }; }
 
   @Put('automation')
-  @UseGuards(CsrfGuard)
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequireStepUp(300)
   @Header('Cache-Control', 'private, no-store')
   async setAutomation(@Body() body: { enabled?: unknown }, @Req() request: ApiRequest) {
     if (typeof body?.enabled !== 'boolean' || !request.auth?.userId) {

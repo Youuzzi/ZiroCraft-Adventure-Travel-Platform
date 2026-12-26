@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
+import { verifyStepUp } from '@/modules/identity/auth';
 
 type Settings = {
   automationEnabled: boolean;
@@ -14,6 +15,7 @@ type Envelope<T> = { data: T };
 
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === 'MFA_STEP_UP_REQUIRED' || error.code === 'MFA_CODE_INVALID') return 'Kode verifikasi tidak valid atau sudah kedaluwarsa. Masukkan kode baru dari aplikasi autentikator.';
     if (error.status === 403) return 'Pengaturan ini hanya dapat dibuka oleh Owner dengan verifikasi MFA aktif.';
     if (error.code === 'WHATSAPP_PROVIDER_NOT_CONFIGURED') return 'Konfigurasi WhatsApp belum disiapkan. Minta bantuan teknis untuk menyiapkan koneksi bisnis terlebih dahulu.';
     return 'Pengaturan belum berhasil disimpan. Muat ulang halaman dan coba kembali.';
@@ -29,6 +31,7 @@ export function WhatsAppSettingsView() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,10 +53,16 @@ export function WhatsAppSettingsView() {
 
   async function setAutomation(enabled: boolean) {
     if (!isOwner || !settings || saving || enabled === settings.automationEnabled) return;
+    if (!/^\\d{6}$/.test(mfaCode)) {
+      setError('Masukkan kode 6 digit dari aplikasi autentikator Owner untuk mengubah pengaturan.');
+      return;
+    }
     setSaving(true);
     setError('');
     setNotice('');
     try {
+      await verifyStepUp(mfaCode);
+      setMfaCode('');
       const result = await apiRequest<Envelope<Settings>>('/admin/whatsapp/settings/automation', {
         method: 'PUT',
         body: JSON.stringify({ enabled }),
@@ -63,8 +72,9 @@ export function WhatsAppSettingsView() {
         ? 'Otomatisasi diaktifkan. Pengiriman otomatis hanya berjalan untuk kejadian baru yang memenuhi aturan.'
         : 'Otomatisasi dimatikan. Koneksi WhatsApp tetap tersimpan dan pesan manual tidak terpengaruh.');
     } catch (cause) {
-      setError(messageFor(cause));
+      const safeMessage = messageFor(cause);
       await load();
+      setError(safeMessage);
     } finally {
       setSaving(false);
     }
@@ -133,13 +143,27 @@ export function WhatsAppSettingsView() {
                 {settings.automationEnabled ? 'AKTIF' : 'NONAKTIF'}
               </span>
             </div>
+            <label className="mt-5 block max-w-xs text-xs font-medium text-slate-700">
+              Kode verifikasi Owner
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={mfaCode}
+                onChange={event => setMfaCode(event.target.value.replace(/\\D/g, '').slice(0, 6))}
+                placeholder="6 digit"
+                className="mt-1 min-h-11 w-full border border-slate-300 bg-white px-3 text-sm tracking-[0.25em] text-slate-950"
+              />
+              <span className="mt-1 block font-normal text-slate-500">Masukkan kode dari aplikasi autentikator setiap kali status otomatisasi diubah.</span>
+            </label>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" disabled={saving || loading || settings.automationEnabled || !settings.connectionConfigured}
+              <button type="button" disabled={saving || loading || settings.automationEnabled || !settings.connectionConfigured || !/^\\d{6}$/.test(mfaCode)}
                 onClick={() => void setAutomation(true)}
                 className="min-h-11 bg-forest px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
                 {saving && !settings.automationEnabled ? 'Menyimpan…' : 'Aktifkan otomatisasi'}
               </button>
-              <button type="button" disabled={saving || loading || !settings.automationEnabled}
+              <button type="button" disabled={saving || loading || !settings.automationEnabled || !/^\\d{6}$/.test(mfaCode)}
                 onClick={() => void setAutomation(false)}
                 className="min-h-11 border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
                 {saving && settings.automationEnabled ? 'Menyimpan…' : 'Matikan otomatisasi'}

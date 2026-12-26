@@ -2353,3 +2353,12 @@ Modul dapat dikerjakan paralel hanya bila dependency kontrak dan ownership datan
 - Ini perubahan perilaku publik yang perlu diverifikasi pada staging: pastikan starter HOME/ABOUT/CONTACT sudah diprovisikan dan diterbitkan sebelum go-live. Tidak ada perubahan kontrak bisnis atau schema.
 - Frontend automated coverage masih terbatas pada test Node murni dan satu browser E2E Owner Backup/Restore; public page/browser journeys belum memiliki E2E.
 - Exact-head CI wajib memvalidasi build web, lint, typecheck, dan seluruh test. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.348 — Perbaiki test WhatsApp persistence, MFA step-up Owner, dan sinkronisasi Runtime (2026-12-26)
+
+- CI #5052 (`51921716314`) gagal pada `whatsapp-delivery.persistence.spec.ts`: dua `it()` untuk reveal recipient forfeiture secara tidak sengaja berada di dalam callback `afterEach`, sehingga Vitest melaporkan `Calling the test function inside another test function is not allowed`. Dipindahkan ke suite `describe`; `afterEach` kini hanya memulihkan environment.
+- Audit D8 menemukan endpoint perubahan WhatsApp automation hanya memeriksa Owner + MFA aktif, belum memerlukan fresh MFA step-up sebagaimana permission/security contract. PUT sekarang memakai `StepUpGuard` dan `RequireStepUp(300)`; Owner UI meminta kode autentikator dan memanggil `verifyStepUp` sebelum menyimpan. GET tetap Owner-only tanpa step-up.
+- Sinkronisasi D9: RuntimeOperations sebelumnya masih menyatakan pengingat H-7 manual-only dan koordinasi WhatsApp tidak otomatis. Dokumen sekarang menjelaskan scope Automation opsional/default OFF, pengingat H-7/H-3 bila konfigurasi/template siap, manual fallback, dan tidak ada backlog blast saat ON kembali.
+- Menambahkan `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY` pada panduan secret provisioning D9. Key Base64 32-byte ini wajib untuk penyimpanan kontak peserta bahkan saat automation OFF; bukan credential Meta atau key enkripsi PII.
+- Exact-head CI #5052 lulus sampai build web, browser backup/restore, restore runtime, dan typecheck; hanya test step gagal karena struktur test di atas. Commit perbaikan harus diuji ulang secara penuh sebelum dinyatakan lulus.
