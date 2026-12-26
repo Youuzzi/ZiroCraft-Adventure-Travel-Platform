@@ -101,8 +101,6 @@ export function FinanceOverviewView() {
 
   useEffect(() => {
     void load(from, to);
-    // Initial load is intentionally bound to the initial date window.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const metrics = overview?.metrics;

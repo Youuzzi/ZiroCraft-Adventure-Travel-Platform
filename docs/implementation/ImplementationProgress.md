@@ -2671,3 +2671,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Finance workspace sekarang memuat ringkasan overview di atas workflow Expense existing; Expense create/list tidak diganti. Menu tampil bila akun memiliki `finance.read` atau `finance.expense.read`; setiap panel dirender sesuai permission masing-masing, dan form create Expense disembunyikan tanpa `finance.expense.create`. UI menampilkan metrik terpisah dan status per currency, rentang tanggal Asia/Jakarta, serta penjelasan bahwa metrik bukan laba-rugi/ledger.
 - **Batas yang perlu diselesaikan sebelum menyebut reconciliation coverage lengkap:** query status saat ini mengklasifikasikan canonical source yang memiliki setidaknya satu ReconciliationRecord pada rentang `reconciled_at`; source tanpa record sama sekali belum dihitung sebagai UNMATCHED karena D3 menetapkan date basis ReconciliationRecord.reconciled_at. Jangan ubah definisi date basis secara diam-diam; klarifikasi domain diperlukan bila unmatched harus mencakup semua source yang belum pernah direkonsiliasi.
 - **Status:** kode awal dan tests ditambahkan ke branch; belum ada klaim build/lint/test/CI lulus pada exact head baru. Wajib audit seluruh hasil CI dan perbaiki semua kegagalan sebelum tahap berikutnya. PR #177 tetap OPEN/DRAFT; `main` tidak disentuh.
+
+
+
+### 9.370 — Koreksi lint Finance overview pada CI #5073 (2026-12-26)
+
+- CI #5073 pada exact head `b59ff1113a96801a68600838d70a623cbc46f1e9` gagal hanya pada step `Lint all Rush projects`, tepatnya ESLint web `finance-overview-view.tsx:105`: inline suppression menyebut rule `react-hooks/exhaustive-deps` yang tidak terdaftar pada konfigurasi lint repo. Ini bukan lint violation pada implementasi API/Finance; API dan database lint selesai sukses.
+- Migration PostgreSQL 18.7, schema catalog assertions, seluruh SQL behavior assertions termasuk permission `finance.read` per-user-only, dan pemeriksaan sebelum lint berhasil. Step build API/web, browser E2E, Finance importer, backup/restore, typecheck, dan full Rush tests dilewati karena fail-fast; belum ada klaim lulus.
+- Log PostgreSQL `Reconciliation exceeds net canonical source amount` berasal dari skenario M3C yang memang menguji rejection terhadap concurrent over-match; SQL assertion terkait selesai sukses dan bukan penyebab CI gagal.
+- Koreksi: hapus inline suppression yang merujuk rule ESLint yang tidak dipasang. Jalankan ulang CI pada exact head baru; semua tahapan yang sebelumnya dilewati wajib diperiksa.
+- **Status:** koreksi lint masuk ke perubahan berikutnya; Finance overview tetap belum CI-verified sampai seluruh job exact-head sukses.
