@@ -2749,3 +2749,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Permission finance.report.read dipisahkan dari finance.read, finance.report.export, dan finance.report.download; migration hanya mendaftarkan permission tanpa role-wide grant, dan CI assertion akan memastikan per-user only. UI report panel ditampilkan hanya untuk akun dengan permission tersebut.
 - Export endpoints/worker/artifact tetap belum diimplementasikan. FinanceReportExportJob tidak dibuat pada tahap read-only report ini; D9 runtime worker lifecycle tetap prasyarat sebelum export.
 - **Status:** implementasi report API/UI, allowlist, migration permission, tests, dan SQL assertion disiapkan pada basis head 852e1261e5fa7c6ae3d379d7bc655cf430ced402; exact-head CI masih pending. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.378 — Finance report projections V1 — CI #5081 exact-head SUCCESS (2026-12-27)
+
+- CI #5081 pada exact code head `bc402ad5e7e0840bfddece8b2500ac4a753deacc` **SUCCESS**, seluruh 70/70 step selesai tanpa failed/skipped.
+- PostgreSQL 18.7 migrations/schema catalog dan seluruh SQL assertions lulus, termasuk `finance.report.read` per-user-only tanpa role-wide grant. Lint, API/database build, web build, browser E2E existing, Finance reconciliation importer, encrypted backup runtime, isolated restore/rollback/finalization, typecheck, dan full Rush tests lulus.
+- Read-only report controller/service/UI tersedia untuk sepuluh allowlisted D3 §14.1 metric projections. Report mengambil satu canonical FinanceOverviewService REPEATABLE READ READ ONLY snapshot dan hanya memproyeksikan metric + date basis yang diminta; tidak menggandakan perhitungan, tidak menerima SQL/filter bebas, dan tidak menjumlahkan currency berbeda.
+- Unit tests mencakup seluruh allowlist, canonical date basis, filter forwarding, dan invalid reportKey. PostgreSQL integration smoke test menjalankan report projection terhadap PostgreSQL CI schema aktual.
+- **Batas:** report rows adalah agregat metrik per currency/status, bukan row-level ledger. Export job/worker/private encrypted artifact/download/expiry belum diimplementasikan; D9 runtime lifecycle tetap prasyarat. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
