@@ -49,3 +49,54 @@ BEGIN
  DELETE FROM idempotency_records WHERE id=v_idem;
  DELETE FROM users WHERE id=v_user;
 END; $finance_export_worker_probe$;
+
+
+DO $finance_export_reader_catalog$
+DECLARE
+  v_role oid;
+  v_column record;
+BEGIN
+  SELECT oid INTO v_role FROM pg_roles
+  WHERE rolname='nun_finance_export_reader' AND rolcanlogin AND NOT rolsuper
+    AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication
+    AND NOT rolinherit AND NOT rolbypassrls;
+  IF v_role IS NULL THEN
+    RAISE EXCEPTION 'Finance export reader role is missing or has unsafe attributes';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_auth_members membership WHERE membership.member=v_role) THEN
+    RAISE EXCEPTION 'Finance export reader must not be a member of another role';
+  END IF;
+  IF has_table_privilege('nun_finance_export_reader','bookings','INSERT')
+    OR has_table_privilege('nun_finance_export_reader','bookings','UPDATE')
+    OR has_table_privilege('nun_finance_export_reader','bookings','DELETE')
+    OR has_table_privilege('nun_finance_export_reader','bookings','TRUNCATE')
+    OR has_table_privilege('nun_finance_export_reader','payment_transactions','INSERT')
+    OR has_table_privilege('nun_finance_export_reader','payment_transactions','UPDATE')
+    OR has_table_privilege('nun_finance_export_reader','payment_transactions','DELETE')
+    OR has_table_privilege('nun_finance_export_reader','expenses','INSERT')
+    OR has_table_privilege('nun_finance_export_reader','expenses','UPDATE')
+    OR has_table_privilege('nun_finance_export_reader','expenses','DELETE') THEN
+    RAISE EXCEPTION 'Finance export reader unexpectedly has write privileges';
+  END IF;
+  IF NOT has_column_privilege('nun_finance_export_reader','bookings','created_at','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','booking_price_snapshots','grand_total','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','payment_transactions','received_at','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','refund_payouts','paid_at','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','expenses','occurred_at','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','payment_obligations','amount_due','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','payment_transaction_participant_allocations','allocated_amount','SELECT')
+    OR NOT has_column_privilege('nun_finance_export_reader','payment_allocation_adjustments','amount_delta','SELECT') THEN
+    RAISE EXCEPTION 'Finance export reader is missing an allowlisted report column';
+  END IF;
+  FOR v_column IN
+    SELECT table_name,column_name FROM information_schema.columns
+    WHERE table_schema='public'
+      AND column_name ~* '(email|phone|whatsapp|name|nik|address|token|secret|payload|password|ciphertext|recipient)'
+  LOOP
+    IF has_column_privilege('nun_finance_export_reader',
+      format('%I.%I','public',v_column.table_name),v_column.column_name,'SELECT') THEN
+      RAISE EXCEPTION 'Finance export reader can access a sensitive column: %.%',
+        v_column.table_name,v_column.column_name;
+    END IF;
+  END LOOP;
+END; $finance_export_reader_catalog$;

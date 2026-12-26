@@ -2874,3 +2874,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Added explicit installation provisioning SQL for \`nun_finance_export_worker\`, a NOINHERIT/NOSUPERUSER/NOCREATEDB/NOCREATEROLE/NOREPLICATION login. Password is set interactively using psql \`\\password\`, not embedded in source. Grants are limited to schema usage and four queue functions.
 - PostgreSQL behavior assertions exercise claim, stale-token rejection, renewal, retry/reclaim, old-worker rejection, and completion. CI must verify function security and lifecycle behavior.
 - **Important access boundary:** this identity can only operate the export queue. It does not read Finance source tables. A separate least-privilege report projection/read boundary is still required before CSV generation; do not grant this queue role broad Finance SELECT or reuse the general API database URL. Worker registration, report-reader identity/views, maintenance integration, endpoints, and UI remain unimplemented.
+
+
+### 9.391 — Finance export report-reader least-privilege boundary (2026-12-27)
+
+- Exact-head CI #5099 pada commit `5ff2f2bc6cf952cce8c03a2e0bd705ec5b2355a2` **SUCCESS**; job lint, build, typecheck, dan test berhasil.
+- Provisioning kini menyiapkan identitas terpisah `nun_finance_export_reader`; role antrean `nun_finance_export_worker` tetap hanya menerima EXECUTE pada empat fungsi lease/queue.
+- Reader menerima SELECT tingkat kolom saja pada field minimum yang dipakai sepuluh proyeksi Finance: booking/snapshot, payment, refund, expense, adjustment, reconciliation, obligation, participant allocation, dan assignment. Tidak ada grant table-wide SELECT, DML, role membership, BYPASSRLS, atau akses kolom identitas/kontak/secret.
+- SQL behavior assertion memeriksa atribut login, tidak adanya role membership dan hak tulis, keberadaan kolom allowlist, serta menolak akses ke kolom bernama email/phone/WhatsApp/name/NIK/address/token/secret/payload/password/ciphertext/recipient.
+- **Batas implementasi:** provisioning dan privilege boundary telah disiapkan, tetapi report-reader belum dihubungkan ke proses worker. Perlu validasi query laporan memakai koneksi reader, termasuk outstanding dan reconciliation. Kredensial reader harus terpisah dari queue worker dan API.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh. Tidak ada export worker/endpoint aktif atau klaim production-ready.
