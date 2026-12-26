@@ -54,6 +54,29 @@ export class WhatsAppDeliveryPersistence {
     return { notificationDeliveryId: existing[0].id };
   }
 
+  async revealForfeitedParticipantRecipient(
+    tx: WhatsAppDeliveryTransaction,
+    outboxMessageId: string,
+    workerId: string,
+  ): Promise<{ participantId: string; recipient: string } | null> {
+    if (!UUID_PATTERN.test(outboxMessageId) || !workerId.trim() || workerId.length > 120) {
+      throw new BadRequestException({ code: 'WHATSAPP_DELIVERY_LEASE_REFERENCE_INVALID' });
+    }
+    const rows = await tx.$queryRawUnsafe<Array<{ participant_id: string; phone_ciphertext: string | null }>>(
+      'SELECT participant.id::text AS participant_id, participant.phone_ciphertext ' +
+        'FROM outbox_messages message ' +
+        'INNER JOIN booking_participants participant ON participant.id = message.aggregate_id ' +
+        'WHERE message.id = $1::uuid AND message.event_type = \'booking.participant.forfeited.v1\' ' +
+        'AND message.status = \'PROCESSING\' AND message.lease_owner = $2 AND message.lease_until > NOW() ' +
+        'AND participant.status = \'FORFEITED\' LIMIT 1',
+      outboxMessageId,
+      workerId,
+    );
+    const row = rows[0];
+    if (!row?.phone_ciphertext) return null;
+    return { participantId: row.participant_id, recipient: this.recipients.reveal(row.phone_ciphertext) };
+  }
+
   async revealForActiveLease(
     tx: WhatsAppDeliveryTransaction,
     notificationDeliveryId: string,
