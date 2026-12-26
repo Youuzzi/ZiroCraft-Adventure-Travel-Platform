@@ -2892,3 +2892,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Provisioning grant diperbaiki menjadi SELECT kolom `received_amount` secara eksplisit; SQL catalog assertion kini memverifikasi grant tersebut. Tidak ada table-wide grant yang ditambahkan.
 - Temuan ini berasal dari pencocokan query source Finance dengan allowlist kolom, bukan kegagalan CI. Exact-head CI setelah koreksi tetap wajib.
 - Report reader masih belum dipakai worker. Query execution dengan identitas reader, worker lifecycle/maintenance, API, expiry/cleanup, dan restore invalidation tetap terbuka.
+
+
+### 9.393 — Execute Finance report source probes as the restricted reader (2026-12-27)
+
+- Exact-head CI #5101 pada commit `6dc0409f3c0013eca090fd6ba2eddfa10ff4052f` **SUCCESS**.
+- SQL behavior suite diperkuat agar menjalankan proyeksi sumber untuk seluruh sepuluh report dengan `SET ROLE nun_finance_export_reader` dan `LIMIT 0`. Ini memverifikasi bahwa join/kolom yang dipakai query benar-benar dapat dibaca role tersebut, tanpa mengandalkan data fixture.
+- Assertion juga menolak table-wide SELECT pada tabel sumber penting; akses tetap pada column-level grants. Pemeriksaan kolom sensitif dijalankan lagi setelah query probes.
+- Ini masih pengujian privilege/query compatibility, bukan worker yang sudah terhubung. Worker queue/reader terpisah, pause/drain Backup–Restore, expiry/cleanup, dan restore invalidation belum diimplementasikan.

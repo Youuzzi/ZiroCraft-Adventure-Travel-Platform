@@ -101,3 +101,88 @@ BEGIN
     END IF;
   END LOOP;
 END; $finance_export_reader_catalog$;
+
+
+-- Execute representative report source projections under the actual reader identity.
+-- LIMIT 0 validates the complete column/join boundary without depending on fixture data.
+DO $finance_export_reader_query_probe$
+BEGIN
+  IF has_table_privilege('nun_finance_export_reader','bookings','SELECT')
+    OR has_table_privilege('nun_finance_export_reader','booking_price_snapshots','SELECT')
+    OR has_table_privilege('nun_finance_export_reader','payment_transactions','SELECT')
+    OR has_table_privilege('nun_finance_export_reader','payment_exception_resolutions','SELECT')
+    OR has_table_privilege('nun_finance_export_reader','reconciliation_records','SELECT')
+    OR has_table_privilege('nun_finance_export_reader','payment_obligations','SELECT') THEN
+    RAISE EXCEPTION 'Finance export reader unexpectedly has table-wide SELECT';
+  END IF;
+END; $finance_export_reader_query_probe$;
+
+SET ROLE nun_finance_export_reader;
+SELECT booking.id, booking.status, booking.created_at, snapshot.currency, snapshot.grand_total
+FROM bookings booking INNER JOIN booking_price_snapshots snapshot ON snapshot.booking_id=booking.id LIMIT 0;
+SELECT currency, amount, received_at FROM payment_transactions LIMIT 0;
+SELECT payout.currency, payout.amount, payout.paid_at, refund.id
+FROM refund_payouts payout INNER JOIN refunds refund ON refund.id=payout.refund_id LIMIT 0;
+SELECT currency, amount, transferred_at FROM refund_payout_exceptions WHERE status='VERIFIED' LIMIT 0;
+SELECT exception.currency, resolution.resolved_amount, resolution.resolved_at,
+       resolution.resolution_code, resolution.proof_media_asset_id, resolution.payout_reference,
+       attempt.id, attempt.status
+FROM payment_exception_resolutions resolution
+INNER JOIN payment_exceptions exception ON exception.id=resolution.payment_exception_id
+INNER JOIN payment_exception_return_payout_attempts attempt
+  ON attempt.id=resolution.payout_attempt_id AND attempt.status='SUCCEEDED'
+WHERE resolution.resolution_code='RETURN_FUNDS' LIMIT 0;
+SELECT currency, amount, occurred_at FROM expenses WHERE status='RECORDED' LIMIT 0;
+SELECT currency, amount, created_at FROM finance_adjustments LIMIT 0;
+SELECT currency, received_amount, received_at, status FROM payment_exceptions LIMIT 0;
+SELECT rr.id, rr.source_type, rr.currency, rr.reconciled_at, rr.payment_transaction_id,
+       rr.refund_payout_id, rr.refund_payout_exception_id, rr.payment_exception_resolution_id,
+       rr.reconciled_amount, reversal.id, reversal.reconciliation_record_id,
+       pt.amount, payout.amount, payout_exception.amount, resolution.resolved_amount,
+       return_attempt.id, return_attempt.status
+FROM reconciliation_records rr
+LEFT JOIN reconciliation_reversals reversal ON reversal.reconciliation_record_id=rr.id
+LEFT JOIN payment_transactions pt ON rr.source_type='PAYMENT_TRANSACTION' AND pt.id=rr.payment_transaction_id
+LEFT JOIN refund_payouts payout ON rr.source_type='REFUND_PAYOUT' AND payout.id=rr.refund_payout_id
+LEFT JOIN refund_payout_exceptions payout_exception
+  ON rr.source_type='REFUND_PAYOUT_EXCEPTION' AND payout_exception.id=rr.refund_payout_exception_id
+LEFT JOIN payment_exception_resolutions resolution
+  ON rr.source_type='PAYMENT_EXCEPTION_RETURN' AND resolution.id=rr.payment_exception_resolution_id
+LEFT JOIN payment_exception_return_payout_attempts return_attempt
+  ON return_attempt.id=resolution.payout_attempt_id LIMIT 0;
+SELECT obligation.booking_id, obligation.currency, obligation.amount_due, obligation.status,
+       obligation.balance_due_at, obligation.deposit_due_at, obligation.created_at,
+       booking.id, booking.status, snapshot.currency, snapshot.grand_total,
+       participant.id, participant.booking_id, participant.status,
+       assignment.booking_participant_id, assignment.booking_id, assignment.status, assignment.balance_due_at,
+       line.id, line.booking_id, line.participant_id, line.allocation_scope, line.line_total,
+       allocation.id, allocation.booking_id, allocation.booking_participant_id, allocation.allocated_amount,
+       adjustment.allocation_id, adjustment.booking_id, adjustment.amount_delta
+FROM payment_obligations obligation
+INNER JOIN bookings booking ON booking.id=obligation.booking_id
+INNER JOIN booking_price_snapshots snapshot ON snapshot.booking_id=booking.id
+LEFT JOIN booking_participants participant ON participant.booking_id=booking.id
+LEFT JOIN booking_participant_departure_assignments assignment
+  ON assignment.booking_participant_id=participant.id AND assignment.booking_id=participant.booking_id
+LEFT JOIN booking_price_snapshot_lines line ON line.booking_id=booking.id
+LEFT JOIN payment_transaction_participant_allocations allocation ON allocation.booking_id=booking.id
+LEFT JOIN payment_allocation_adjustments adjustment
+  ON adjustment.allocation_id=allocation.id AND adjustment.booking_id=booking.id LIMIT 0;
+RESET ROLE;
+
+-- Reader may not project direct identity/contact/secrets even if future schema adds columns.
+DO $finance_export_reader_sensitive_probe$
+DECLARE v_column record;
+BEGIN
+  FOR v_column IN
+    SELECT table_name,column_name FROM information_schema.columns
+    WHERE table_schema='public'
+      AND column_name ~* '(email|phone|whatsapp|name|nik|address|token|secret|payload|password|ciphertext|recipient)'
+  LOOP
+    IF has_column_privilege('nun_finance_export_reader',
+      format('%I.%I','public',v_column.table_name),v_column.column_name,'SELECT') THEN
+      RAISE EXCEPTION 'Finance export reader can access a sensitive column: %.%',
+        v_column.table_name,v_column.column_name;
+    END IF;
+  END LOOP;
+END; $finance_export_reader_sensitive_probe$;
