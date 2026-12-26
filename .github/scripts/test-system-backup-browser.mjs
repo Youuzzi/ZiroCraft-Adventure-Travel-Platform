@@ -469,6 +469,12 @@ try {
   await page.getByText('••••6789', { exact: true }).waitFor();
   await page.getByText('1 peserta terdaftar').waitFor();
   if (departureManifestReadCalls !== 1) throw new Error('DEPARTURE_MANIFEST_READ_FLOW_INVALID');
+
+  await page.goto(WEB_ORIGIN + '/dashboard/manifest');
+  await page.getByRole('heading', { name: 'Manifest peserta' }).first().waitFor();
+  await page.getByText('Peserta Manifest E2E', { exact: true }).waitFor();
+  await page.getByText('••••6789', { exact: true }).waitFor();
+  if (departureManifestReadCalls !== 2) throw new Error('DEPARTURE_MANIFEST_WORKSPACE_READ_FLOW_INVALID');
   await page.goto(WEB_ORIGIN + '/dashboard/permits');
   await page.getByRole('heading', { name: 'Permits' }).waitFor();
   await page.getByText('Belum dicatat', { exact: true }).waitFor();
@@ -504,7 +510,7 @@ try {
   await page.getByRole('heading', { name: 'Manifest peserta' }).waitFor();
   await page.getByRole('button', { name: 'Muat ulang manifest' }).click();
   await page.getByText('Belum ada peserta terdaftar yang memenuhi syarat untuk Departure ini.').waitFor();
-  if (departureManifestReadCalls !== 3) throw new Error('DEPARTURE_MANIFEST_EMPTY_STATE_INVALID');
+  if (departureManifestReadCalls !== 5) throw new Error('DEPARTURE_MANIFEST_EMPTY_STATE_INVALID');
   await page.getByText('Belum ada kru yang ditambahkan ke Departure ini.').waitFor();
 
   await page.getByText('Buat CrewProfile aktif').click();
@@ -552,6 +558,12 @@ try {
   }
   if (await page.getByRole('button', { name: 'Muat ulang roster' }).count() !== 0) {
     throw new Error('CREW_ROSTER_REFRESH_SHOWN_WITHOUT_READ_PERMISSION');
+  }
+
+  await page.goto(WEB_ORIGIN + '/dashboard/manifest');
+  await page.getByText('Workspace Manifest memerlukan izin scheduling.departure.read, operations.manifest.read, dan participant.pii.read.').waitFor();
+  if (departureManifestReadCalls !== authorizedManifestReadCalls) {
+    throw new Error('DEPARTURE_MANIFEST_REQUEST_SENT_WITHOUT_PERMISSION');
   }
   if (departureManifestReadCalls !== authorizedManifestReadCalls) {
     throw new Error('DEPARTURE_MANIFEST_READ_REQUEST_SENT_WITHOUT_PERMISSION');

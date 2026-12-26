@@ -2631,3 +2631,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ditambahkan route `/dashboard/manifest` yang memuat daftar Departure dan memakai komponen Manifest existing. Pembacaan Manifest tetap memerlukan `scheduling.departure.read`, `operations.manifest.read`, dan `participant.pii.read`; backend tetap otoritatif. Manifest bukan absensi.
 - D7 route table diperbarui. Mobile Admin drawer dipertahankan sementara karena D7 §13.5.1 tidak mengatur Admin dashboard; jangan menyimpulkan desain mobile Admin tanpa keputusan terpisah.
 - **Status:** perubahan UI dan route masuk branch; lint/build/typecheck/full CI masih pending.
+
+
+### 9.366 — Browser E2E route Manifest dan permission boundary — implementasi, CI pending
+
+- Browser E2E kini membuka `/dashboard/manifest`, memverifikasi daftar peserta/kontak tersamarkan dari API Manifest, dan memastikan direct route tanpa kombinasi permission Manifest/PII tidak mengirim request pembacaan. Assertion jumlah read juga disesuaikan karena Manifest dibaca dari workspace khusus selain panel Departure detail yang sudah ada.
+- **Status:** perubahan test masuk branch; exact-head CI berikutnya wajib membuktikan route baru, nav consolidation, migration history, build, typecheck, dan full Rush suite.
