@@ -2808,3 +2808,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - No Finance export storage root/key adapter exists. The next storage milestone must validate a dedicated absolute root outside application release, media root, and backup root; reject symlink/path traversal; enforce 0700 directories/0600 files; write AES-256-GCM authenticated ciphertext atomically; bind AAD to installation/job/report identity; return only opaque storage keys; verify checksum and authentication before streaming; and delete artifacts safely on expiry/restore.
 - **Decision for implementation sequence:** first implement/test private encrypted artifact storage as an isolated adapter; next add dedicated DB-role provisioning + atomic lease/fencing repository; then worker and acyclic maintenance registration; finally create/status/download endpoints and UI. Do not expose export endpoints or start a worker before all four are complete.
 - **Status:** this is a source-level architecture/security audit only; no export runtime code is claimed in this increment. PR #177 remains OPEN/DRAFT/UNMERGED; `main` untouched.
+
+
+### 9.384 — Finance export private encrypted artifact adapter (2026-12-27)
+
+- CI #5086 pada exact head `35206315ab838931a4dca83a59f42a435e7c3bf1` **SUCCESS** sebelum increment ini.
+- Ditambahkan `FinanceExportArtifactStorage`: private absolute root wajib dikonfigurasi dan path-nya harus terpisah dari application release, `MEDIA_STORAGE_ROOT`, dan `BACKUP_STORAGE_ROOT`; tidak ada fallback ke media/public storage.
+- Payload disimpan sebagai AES-256-GCM envelope dengan key version v1/v2, nonce/tag, AAD yang mengikat installation/job/report identity, opaque random storage key, SHA-256 checksum encrypted envelope, create-only temp file + fsync + hard-link, file mode 0600 dan root mode 0700. Read memverifikasi checksum sebelum GCM authentication; delete hanya menerima opaque key dan idempotent.
+- Unit tests mencakup ciphertext-only round-trip, wrong AAD, checksum tamper, missing key, path traversal, root overlap, symlink rejection, dan deletion.
+- **Batas:** adapter belum diregistrasikan ke module atau digunakan worker/API; dedicated DB role, lease/fencing, expiry lifecycle, restore invalidation, dan endpoint belum dibuat. Tidak ada export yang diaktifkan atau klaim production-ready. Exact-head CI increment ini masih pending. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` untouched.
