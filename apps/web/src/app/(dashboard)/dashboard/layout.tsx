@@ -37,6 +37,7 @@ type NavigationItem = {
   icon: LucideIcon;
   permission?: string;
   allPermissions?: string[];
+  anyPermissions?: string[];
   ownerOnly?: boolean;
 };
 
@@ -65,7 +66,7 @@ const navigationGroups: NavigationGroup[] = [
       { label: 'Pembayaran', href: '/dashboard/payments', icon: CreditCard, permission: 'payment.attempt.reconcile' },
       { label: 'Pengingat Pelunasan', href: '/dashboard/payment-reminders', icon: MessageCircle, permission: 'participant.pii.read' },
       { label: 'Refund', href: '/dashboard/refunds', icon: Wallet, permission: 'payment.refund.read' },
-      { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet, permission: 'finance.expense.read' },
+      { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet, anyPermissions: ['finance.read', 'finance.expense.read'] },
     ],
   },
   { label: 'Participants', href: '/dashboard/participants', icon: Users, permission: 'participant.read' },
@@ -133,7 +134,10 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
     (!item.permission || ownerBypass || session.permissions.includes(item.permission)) &&
     (!item.allPermissions ||
       ownerBypass ||
-      item.allPermissions.every((permission) => session.permissions.includes(permission)));
+      item.allPermissions.every((permission) => session.permissions.includes(permission))) &&
+    (!item.anyPermissions ||
+      ownerBypass ||
+      item.anyPermissions.some((permission) => session.permissions.includes(permission)));
   const visibleGroups = navigationGroups
     .map((group) => ({
       ...group,

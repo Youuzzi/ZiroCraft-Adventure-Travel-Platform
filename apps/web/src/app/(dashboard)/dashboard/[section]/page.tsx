@@ -8,7 +8,7 @@ import { DestinationManagementView } from '@/features/destinations/destination-m
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
 import { CatalogSourceManagementView } from '@/modules/catalog/catalog-source-management-view';
 import { DepartureManagementView } from '@/modules/scheduling/departure-management-view';
-import { ExpenseManagementView } from '@/modules/finance/expense-management-view';
+import { FinanceWorkspaceView } from '@/modules/finance/finance-workspace-view';
 import { AuditLogView } from '@/modules/audit/audit-log-view';
 import { AdminAccessView } from '@/modules/identity/admin-access-view';
 import { TripManagementView } from '@/modules/catalog/trip-management-view';
@@ -172,7 +172,7 @@ export default async function DashboardSectionPage({
   if (apiMode && sectionKey === 'settings') return <WhatsAppSettingsView />;
   if (apiMode && sectionKey === 'destinations') return <CatalogSourceManagementView />;
   if (apiMode && sectionKey === 'schedules') return <DepartureManagementView />;
-  if (apiMode && sectionKey === 'finance') return <ExpenseManagementView />;
+  if (apiMode && sectionKey === 'finance') return <FinanceWorkspaceView />;
   if (apiMode && sectionKey === 'audit') return <AuditLogView />;
   if (apiMode && sectionKey === 'system-backup') return <SystemBackupView />;
   if (apiMode && sectionKey === 'access') return <AdminAccessView />;

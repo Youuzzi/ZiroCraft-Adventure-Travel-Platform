@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { useAuthSession } from '@/features/identity/auth-gate';
 
 type Expense = {
   id: string;
@@ -36,6 +37,8 @@ function formatMoney(amount: string, currency: string): string {
 }
 
 export function ExpenseManagementView() {
+  const session = useAuthSession();
+  const canCreateExpense = (session.isOwner && session.mfaEnabled) || session.permissions.includes('finance.expense.create');
   const [items, setItems] = useState<Expense[]>([]);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,52 +125,54 @@ export function ExpenseManagementView() {
     <section className="space-y-6">
       <header className="border-b border-slate-300 pb-6">
         <p className="text-sm font-medium text-forest">Ruang kerja · FINANCE</p>
-        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Pencatatan pengeluaran</h1>
+        <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">{canCreateExpense ? 'Pencatatan pengeluaran' : 'Pengeluaran tercatat'}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
           Metadata Expense tercatat ditampilkan dari backend. Nilai di sini bukan perhitungan pajak atau laba.
         </p>
       </header>
 
-      <section className="border border-slate-300 bg-white p-5 sm:p-6">
-        <h2 className="font-editorial text-2xl text-ink">Catat pengeluaran</h2>
-        <p className="mt-1 text-sm text-ink-secondary">Nominal dicatat sesuai transaksi; tidak ada kalkulasi pajak atau laba.</p>
-        <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={createExpense}>
-          <label className="block text-sm text-ink">
-            Kategori
-            <select required value={draft.expenseCategoryId} onChange={(event) => updateDraft({ expenseCategoryId: event.target.value })} disabled={categoriesLoading || categories.length === 0} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
-              <option value="">{categoriesLoading ? 'Memuat kategori…' : 'Pilih kategori'}</option>
-              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm text-ink">
-            Nominal
-            <input required inputMode="decimal" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="0.01" step="0.01" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
-          </label>
-          <label className="block text-sm text-ink">
-            Mata uang
-            <select value={draft.currency} onChange={(event) => updateDraft({ currency: event.target.value })} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
-              <option value="IDR">IDR</option>
-            </select>
-          </label>
-          <label className="block text-sm text-ink">
-            Tanggal transaksi
-            <input required type="datetime-local" value={draft.occurredAt} onChange={(event) => updateDraft({ occurredAt: event.target.value })} className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
-          </label>
-          <label className="block text-sm text-ink sm:col-span-2">
-            Keterangan
-            <textarea minLength={3} maxLength={1000} rows={3} value={draft.description} onChange={(event) => updateDraft({ description: event.target.value })} placeholder="Jelaskan pengeluaran yang dicatat" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
-          </label>
-          {categoryError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Kategori tidak dapat dimuat ({categoryError}). Form tidak dapat dikirim.</p> : null}
-          {categories.length === 0 && !categoriesLoading && !categoryError ? <p className="text-sm text-ink-secondary sm:col-span-2">Belum ada kategori pengeluaran aktif. Hubungi Owner untuk menyiapkan kategori.</p> : null}
-          {submitError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Pengeluaran gagal dicatat ({submitError}). Periksa data dan permission Finance.</p> : null}
-          {success ? <p role="status" className="text-sm text-forest sm:col-span-2">{success}</p> : null}
-          <div className="sm:col-span-2">
-            <button type="submit" disabled={submitting || categoriesLoading || categories.length === 0} className="inline-flex items-center justify-center bg-forest px-5 py-3 text-sm font-medium text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50">
-              {submitting ? 'Menyimpan…' : 'Simpan pengeluaran'}
-            </button>
-          </div>
-        </form>
-      </section>
+      {canCreateExpense ? (
+        <section className="border border-slate-300 bg-white p-5 sm:p-6">
+          <h2 className="font-editorial text-2xl text-ink">Catat pengeluaran</h2>
+          <p className="mt-1 text-sm text-ink-secondary">Nominal dicatat sesuai transaksi; tidak ada kalkulasi pajak atau laba.</p>
+          <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={createExpense}>
+            <label className="block text-sm text-ink">
+              Kategori
+              <select required value={draft.expenseCategoryId} onChange={(event) => updateDraft({ expenseCategoryId: event.target.value })} disabled={categoriesLoading || categories.length === 0} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
+                <option value="">{categoriesLoading ? 'Memuat kategori…' : 'Pilih kategori'}</option>
+                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm text-ink">
+              Nominal
+              <input required inputMode="decimal" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="0.01" step="0.01" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            </label>
+            <label className="block text-sm text-ink">
+              Mata uang
+              <select value={draft.currency} onChange={(event) => updateDraft({ currency: event.target.value })} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
+                <option value="IDR">IDR</option>
+              </select>
+            </label>
+            <label className="block text-sm text-ink">
+              Tanggal transaksi
+              <input required type="datetime-local" value={draft.occurredAt} onChange={(event) => updateDraft({ occurredAt: event.target.value })} className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            </label>
+            <label className="block text-sm text-ink sm:col-span-2">
+              Keterangan
+              <textarea minLength={3} maxLength={1000} rows={3} value={draft.description} onChange={(event) => updateDraft({ description: event.target.value })} placeholder="Jelaskan pengeluaran yang dicatat" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+            </label>
+            {categoryError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Kategori tidak dapat dimuat ({categoryError}). Form tidak dapat dikirim.</p> : null}
+            {categories.length === 0 && !categoriesLoading && !categoryError ? <p className="text-sm text-ink-secondary sm:col-span-2">Belum ada kategori pengeluaran aktif. Hubungi Owner untuk menyiapkan kategori.</p> : null}
+            {submitError ? <p role="alert" className="text-sm text-red-800 sm:col-span-2">Pengeluaran gagal dicatat ({submitError}). Periksa data dan permission Finance.</p> : null}
+            {success ? <p role="status" className="text-sm text-forest sm:col-span-2">{success}</p> : null}
+            <div className="sm:col-span-2">
+              <button type="submit" disabled={submitting || categoriesLoading || categories.length === 0} className="inline-flex items-center justify-center bg-forest px-5 py-3 text-sm font-medium text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50">
+                {submitting ? 'Menyimpan…' : 'Simpan pengeluaran'}
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
 
       {loading ? <p role="status" className="py-8 text-sm text-ink-secondary">Memuat pengeluaran…</p>
         : error ? <div role="alert" className="border-y border-red-300 py-6 text-sm text-red-800">Data pengeluaran tidak dapat dimuat ({error}). Periksa sesi dan permission Finance.</div>
