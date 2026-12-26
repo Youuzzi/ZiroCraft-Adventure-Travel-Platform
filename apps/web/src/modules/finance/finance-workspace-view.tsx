@@ -1,7 +1,7 @@
 'use client';
 
-import { ExpenseManagementView } from './expense-management-view.js';
-import { FinanceOverviewView } from './finance-overview-view.js';
+import { ExpenseManagementView } from './expense-management-view';
+import { FinanceOverviewView } from './finance-overview-view';
 import { useAuthSession } from '@/features/identity/auth-gate';
 
 export function FinanceWorkspaceView() {

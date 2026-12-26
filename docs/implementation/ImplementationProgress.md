@@ -2681,3 +2681,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Log PostgreSQL `Reconciliation exceeds net canonical source amount` berasal dari skenario M3C yang memang menguji rejection terhadap concurrent over-match; SQL assertion terkait selesai sukses dan bukan penyebab CI gagal.
 - Koreksi: hapus inline suppression yang merujuk rule ESLint yang tidak dipasang. Jalankan ulang CI pada exact head baru; semua tahapan yang sebelumnya dilewati wajib diperiksa.
 - **Status:** koreksi lint masuk ke perubahan berikutnya; Finance overview tetap belum CI-verified sampai seluruh job exact-head sukses.
+
+
+
+### 9.371 — Koreksi resolusi import TSX Finance workspace pada CI #5074 (2026-12-26)
+
+- CI #5074 pada exact head `671fcaaf9b0f3516ee70e387afa895dac4823c9f` lulus lint seluruh Rush projects dan build API/database. Web production build gagal karena `finance-workspace-view.tsx` mengimpor dua file TSX dengan ekstensi `.js`; webpack tidak me-resolve `./expense-management-view.js` maupun `./finance-overview-view.js`.
+- Seluruh migration PostgreSQL 18.7, schema catalog, SQL behavior assertions, dan permission `finance.read` per-user-only berhasil. Browser E2E, Finance importer, backup/restore, typecheck, dan full Rush tests dilewati karena fail-fast; belum ada klaim lulus.
+- Log PostgreSQL `Reconciliation exceeds net canonical source amount` tetap berasal dari skenario M3C concurrent over-match yang memang menguji rejection guard; SQL step terkait sukses.
+- Koreksi: import antar-komponen TSX memakai path tanpa ekstensi, sesuai resolusi Next.js/webpack. Jalankan ulang CI pada exact head baru dan audit semua tahap yang sebelumnya dilewati.
+- **Status:** koreksi import masuk ke perubahan berikutnya; Finance overview belum CI-verified sampai seluruh job exact-head sukses.
