@@ -22,6 +22,34 @@ afterEach(() => {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
   }
+
+  it('reveals a forfeited participant phone only under the active source Outbox lease', async () => {
+    const { protection, persistence } = createPersistence();
+    const ciphertext = protection.protect(PHONE).ciphertext;
+    const participantId = '33333333-3333-4333-8333-333333333333';
+    const query = vi.fn().mockResolvedValue([{ participant_id: participantId, phone_ciphertext: ciphertext }]);
+    const result = await persistence.revealForfeitedParticipantRecipient(
+      { $queryRawUnsafe: query } as never,
+      OUTBOX_ID,
+      'whatsapp-worker:lease-forfeiture',
+    );
+
+    expect(result).toEqual({ participantId, recipient: PHONE });
+    expect(String(query.mock.calls[0]?.[0])).toContain("participant.status = 'FORFEITED'");
+    expect(String(query.mock.calls[0]?.[0])).toContain("message.lease_until > NOW()");
+    expect(query.mock.calls[0]?.slice(1)).toEqual([OUTBOX_ID, 'whatsapp-worker:lease-forfeiture']);
+  });
+
+  it('does not reveal a forfeited participant phone when no encrypted phone is available', async () => {
+    const { persistence } = createPersistence();
+    const query = vi.fn().mockResolvedValue([{ participant_id: '33333333-3333-4333-8333-333333333333', phone_ciphertext: null }]);
+    await expect(persistence.revealForfeitedParticipantRecipient(
+      { $queryRawUnsafe: query } as never,
+      OUTBOX_ID,
+      'whatsapp-worker:lease-forfeiture',
+    )).resolves.toBeNull();
+  });
+
 });
 
 function createPersistence() {
