@@ -574,7 +574,7 @@ Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips
 
 Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
 - Initial read-only Participants list/API sudah tersedia dengan pencarian, filter status, pagination, Departure terakhir, status peserta, dan remaining balance per peserta. `participant.read` menampilkan data operasional minimum; `participant.pii.read` menambahkan nama/kontak sesuai purpose dan setiap pembacaan dicatat AuditEvent. Detail profile/editing, filter Departure UI, NIK/full identity, alamat lengkap, data darurat, permit tracking, dan Manifest tetap tahap terpisah.
-- Permit tracking belum memiliki domain/module UI/API tersendiri; data kode izin opsional tidak boleh menjadi departure gate.
+- Permit workspace `/dashboard/permits` memakai read model per Departure dan mengelola hanya kode izin resmi peserta melalui permission khusus. Kode yang kosong ditampilkan sebagai belum dicatat, bukan sebagai izin tidak terpenuhi; UI tidak menentukan aturan destinasi/dokumen dan tidak memblokir Departure. Pembacaan/perubahan berada dalam scope Departure peserta aktif dan diaudit.
 - Departure Manifest belum memiliki controller/module/UI runtime walaupun kontrak baca manifest sudah tercantum di D5.
 - TripExecution/checklist/DepartureHistory sudah memiliki sebagian model database tetapi belum memiliki workflow API/UI runtime.
 - CrewProfile/CrewRoster backend belum memiliki workspace operasional; `/dashboard/team` hanya mengelola TeamMemberProfile editorial.
@@ -715,6 +715,8 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 ## 12. Data izin peserta pada checkout
 
 `hikingBookingCode` bersifat opsional saat checkout. Form tidak boleh memblokir Booking hanya karena kode izin/registrasi belum diterbitkan atau belum tersedia. NUN mengurus registrasi/perizinan sesuai ketentuan destinasi; Admin melengkapi kode resmi setelah tersedia melalui alur Admin yang memiliki otorisasi dan audit trail. Status kosong tidak boleh ditampilkan sebagai izin terpenuhi, dan UI operasional harus membantu Admin mengidentifikasi data izin yang belum lengkap sebelum keberangkatan.
+
+Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmasi dan assignment/membership/alokasi aktif pada Departure yang dipilih. Kolomnya adalah reference Booking/peserta, kode izin tercatat atau status “Belum dicatat”, serta waktu versi untuk concurrency. Admin yang memiliki `participant.permit.manage` dapat mencatat atau memperbarui kode dengan konfirmasi simpan; data tidak menampilkan nama, kontak, NIK, alamat, kontak darurat, atau catatan peserta. Penjelasan UI menyatakan bahwa kelengkapan aturan resmi tetap ditentukan dan dikomunikasikan Owner NUN.
 
 ## 15. CMS Admin — Booking operational workspace
 

@@ -10,6 +10,7 @@ const API_ORIGIN = `http://localhost:${API_PORT}`;
 const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
 const RESTORE_ID = '55555555-5555-4555-8555-555555555555';
 const BACKUP_ID = 'NUN-E2E-20261223';
+const DEPARTURE_ID = '77777777-7777-4777-8777-777777777777';
 const RECOVERY_COOKIE = '__Host-nun-restore=e2e-recovery';
 
 let uploadCount = 0;
@@ -17,7 +18,49 @@ let recoveryStatusCalls = 0;
 let backupCreateCalls = 0;
 let downloadCalls = 0;
 let signOffCalls = 0;
+let crewProfileCreateCalls = 0;
+let crewRosterCreateCalls = 0;
+let crewRosterUpdateCalls = 0;
+let crewRosterDeleteCalls = 0;
+let crewRosterReadCalls = 0;
+let departureManifestReadCalls = 0;
+let participantPermitReadCalls = 0;
+let participantPermitWriteCalls = 0;
+let authPermissions = [
+  'system.backup.read', 'system.backup.create', 'system.backup.download', 'system.backup.restore',
+  'scheduling.departure.read', 'operations.crew.roster.read', 'operations.crew.roster.manage',
+  'operations.manifest.read', 'participant.pii.read', 'participant.permit.read',
+  'participant.permit.manage', 'crew.read', 'crew.manage',
+];
 let restoreJob = null;
+const crewProfiles = [];
+const crewRoster = [];
+const manifestParticipants = [{
+  bookingReference: 'NUN-B-MANIFEST-E2E', participantReference: 'NUN-P-MANIFEST-E2E',
+  fullName: 'Peserta Manifest E2E', phoneMasked: '••••6789', intakeComplete: true,
+}];
+const permitParticipants = [{
+  participantReference: 'NUN-P-PERMIT-E2E', bookingReference: 'NUN-B-PERMIT-E2E',
+  hikingBookingCode: null, updatedAt: '2026-12-26T10:00:00.123456Z', recorded: false,
+}];
+const departure = {
+  id: DEPARTURE_ID,
+  departureReference: 'DEP-E2E-001',
+  travelProductId: '88888888-8888-4888-8888-888888888888',
+  productTitle: 'Trip E2E',
+  productSlug: 'trip-e2e',
+  pricePackageId: null,
+  packageName: null,
+  startsAt: '2027-01-20T01:00:00.000Z',
+  endsAt: '2027-01-20T08:00:00.000Z',
+  status: 'PUBLISHED',
+  capacityUnit: 'SEAT',
+  capacityTotal: 12,
+  capacityAllocated: 0,
+  capacityAvailable: 12,
+  updatedAt: '2026-12-26T00:00:00.000Z',
+  meetingPoints: [],
+};
 const now = '2026-12-23T10:00:00.000Z';
 const backupJobs = [{
   id: '44444444-4444-4444-8444-444444444444',
@@ -42,7 +85,7 @@ const apiServer = createServer(async (request, response) => {
     response.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN);
     response.setHeader('Access-Control-Allow-Credentials', 'true');
     response.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Idempotency-Key');
-    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     response.setHeader('Vary', 'Origin');
   }
   if (request.method === 'OPTIONS') {
@@ -56,7 +99,8 @@ const apiServer = createServer(async (request, response) => {
   if (request.method === 'GET' && path === '/auth/me') {
     sendJson(response, 200, {
       user: { id: '11111111-1111-4111-8111-111111111111', email: 'owner@nunadventure.test', displayName: 'NUN Owner' },
-      permissions: ['system.backup.read', 'system.backup.create', 'system.backup.download', 'system.backup.restore'],
+      permissions: authPermissions,
+      isOwner: false,
       mfaEnabled: true, csrfToken: 'e2e-csrf-token',
     });
     return;
@@ -64,6 +108,120 @@ const apiServer = createServer(async (request, response) => {
   if (request.method === 'POST' && path === '/auth/mfa/step-up') {
     await readBody(request);
     sendJson(response, 200, { status: 'ok', csrfToken: 'e2e-csrf-token' });
+    return;
+  }
+  if (request.method === 'GET' && path === '/admin/scheduling/departures') {
+    sendJson(response, 200, { data: [departure] });
+    return;
+  }
+  if (request.method === 'GET' && path === `/admin/scheduling/departures/${DEPARTURE_ID}`) {
+    sendJson(response, 200, { data: departure });
+    return;
+  }
+  if (request.method === 'GET' && path === `/admin/operations/departures/${DEPARTURE_ID}/manifest`) {
+    departureManifestReadCalls += 1;
+    sendJson(response, 200, {
+      departure: {
+        id: DEPARTURE_ID, departureReference: departure.departureReference,
+        startsAt: departure.startsAt, status: departure.status,
+      },
+      registeredCount: manifestParticipants.length,
+      participants: manifestParticipants,
+    });
+    return;
+  }
+  if (request.method === 'GET' && path === `/admin/operations/departures/${DEPARTURE_ID}/permits`) {
+    participantPermitReadCalls += 1;
+    sendJson(response, 200, {
+      departure: { id: DEPARTURE_ID, departureReference: departure.departureReference, startsAt: departure.startsAt },
+      participants: permitParticipants,
+    });
+    return;
+  }
+  if (request.method === 'PUT' && path === `/admin/operations/departures/${DEPARTURE_ID}/permits/NUN-P-PERMIT-E2E`) {
+    const body = JSON.parse((await readBody(request)).toString('utf8'));
+    if (body.expectedUpdatedAt !== permitParticipants[0].updatedAt || !body.hikingBookingCode) {
+      sendJson(response, 409, { error: { code: 'PARTICIPANT_PERMIT_VERSION_CONFLICT' } });
+      return;
+    }
+    participantPermitWriteCalls += 1;
+    permitParticipants[0] = { ...permitParticipants[0], hikingBookingCode: body.hikingBookingCode, updatedAt: '2026-12-26T10:01:00.654321Z', recorded: true };
+    sendJson(response, 200, { operationId: '99999999-9999-4999-8999-999999999999' });
+    return;
+  }
+  const rosterPath = path.match(/^\/admin\/operations\/departures\/([0-9a-f-]+)\/crew-roster(?:\/([0-9a-f-]+))?$/);
+  if (rosterPath && rosterPath[1] === DEPARTURE_ID && request.method === 'GET' && !rosterPath[2]) {
+    crewRosterReadCalls += 1;
+    sendJson(response, 200, crewRoster);
+    return;
+  }
+  if (request.method === 'GET' && path === '/admin/crew') {
+    const status = new URL(request.url ?? '/', API_ORIGIN).searchParams.get('status');
+    const items = status === 'ACTIVE' ? crewProfiles.filter(profile => profile.status === 'ACTIVE') : crewProfiles;
+    sendJson(response, 200, items);
+    return;
+  }
+  if (request.method === 'POST' && path === '/admin/crew') {
+    const body = JSON.parse((await readBody(request)).toString('utf8'));
+    if (!request.headers['idempotency-key'] || !body.fullName || body.phonePrivate !== undefined) {
+      sendJson(response, 400, { error: { code: 'E2E_CREW_PROFILE_REQUEST_INVALID' } });
+      return;
+    }
+    crewProfileCreateCalls += 1;
+    const profile = {
+      id: '99999999-9999-4999-8999-999999999999', fullName: body.fullName,
+      publicBio: body.publicBio ?? null, status: 'ACTIVE', version: 1,
+      createdAt: now, updatedAt: now,
+    };
+    crewProfiles.push(profile);
+    sendJson(response, 201, { id: profile.id });
+    return;
+  }
+  if (rosterPath && rosterPath[1] === DEPARTURE_ID && request.method === 'POST' && !rosterPath[2]) {
+    const body = JSON.parse((await readBody(request)).toString('utf8'));
+    const profile = crewProfiles.find(item => item.id === body.crewProfileId && item.status === 'ACTIVE');
+    if (!request.headers['idempotency-key'] || !profile || !body.roleLabel) {
+      sendJson(response, 422, { error: { code: 'E2E_CREW_ROSTER_REQUEST_INVALID' } });
+      return;
+    }
+    crewRosterCreateCalls += 1;
+    const entry = {
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', departureId: DEPARTURE_ID,
+      crewProfileId: profile.id, crewName: profile.fullName, roleLabel: body.roleLabel,
+      notes: body.notes ?? null, version: 1, createdAt: now, updatedAt: now,
+    };
+    crewRoster.push(entry);
+    sendJson(response, 201, { id: entry.id });
+    return;
+  }
+  if (rosterPath && rosterPath[1] === DEPARTURE_ID && rosterPath[2] && request.method === 'PUT') {
+    const body = JSON.parse((await readBody(request)).toString('utf8'));
+    const entry = crewRoster.find(item => item.id === rosterPath[2]);
+    if (!request.headers['idempotency-key'] || !entry || entry.version !== body.expectedVersion) {
+      sendJson(response, 409, { error: { code: 'E2E_CREW_ROSTER_VERSION_CONFLICT' } });
+      return;
+    }
+    crewRosterUpdateCalls += 1;
+    entry.roleLabel = body.roleLabel;
+    entry.notes = body.notes ?? null;
+    entry.version += 1;
+    entry.updatedAt = new Date().toISOString();
+    sendJson(response, 200, { id: entry.id });
+    return;
+  }
+  if (rosterPath && rosterPath[1] === DEPARTURE_ID && rosterPath[2] && request.method === 'DELETE') {
+    if (!request.headers['idempotency-key']) {
+      sendJson(response, 400, { error: { code: 'E2E_IDEMPOTENCY_KEY_REQUIRED' } });
+      return;
+    }
+    const index = crewRoster.findIndex(item => item.id === rosterPath[2]);
+    if (index < 0) {
+      sendJson(response, 404, { error: { code: 'CREW_ROSTER_ENTRY_NOT_FOUND' } });
+      return;
+    }
+    crewRosterDeleteCalls += 1;
+    crewRoster.splice(index, 1);
+    sendJson(response, 200, { deleted: true });
     return;
   }
   if (request.method === 'GET' && path === '/admin/system-backups') {
@@ -302,9 +460,106 @@ try {
     throw new Error('RESTORE_UNAVAILABLE_DEPLOYMENT_EXPOSED_CONFIRM_ACTION');
   }
 
+  await page.goto(WEB_ORIGIN + '/dashboard/schedules');
+  await page.getByRole('heading', { name: 'Jadwal keberangkatan' }).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Kelola Departure' }).click();
+  await page.getByRole('heading', { name: 'Roster kru Departure' }).waitFor();
+  await page.getByRole('heading', { name: 'Manifest peserta' }).waitFor();
+  await page.getByText('Peserta Manifest E2E', { exact: true }).waitFor();
+  await page.getByText('••••6789', { exact: true }).waitFor();
+  await page.getByText('1 peserta terdaftar').waitFor();
+  if (departureManifestReadCalls !== 1) throw new Error('DEPARTURE_MANIFEST_READ_FLOW_INVALID');
+  await page.goto(WEB_ORIGIN + '/dashboard/permits');
+  await page.getByRole('heading', { name: 'Permits' }).waitFor();
+  await page.getByText('Belum dicatat', { exact: true }).waitFor();
+  await page.getByLabel('Kode izin NUN-P-PERMIT-E2E').fill('IZIN-E2E-001');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Simpan kode' }).click();
+  await page.getByRole('status').filter({ hasText: 'Kode izin peserta berhasil dicatat' }).waitFor();
+  await page.getByDisplayValue('IZIN-E2E-001').waitFor();
+  if (participantPermitReadCalls !== 2 || participantPermitWriteCalls !== 1) {
+    throw new Error('PARTICIPANT_PERMIT_RECORD_FLOW_INVALID');
+  }
+  manifestParticipants.length = 0;
+  await page.goto(WEB_ORIGIN + '/dashboard/schedules');
+  await page.getByRole('heading', { name: 'Jadwal keberangkatan' }).waitFor();
+  await page.getByRole('button', { name: 'Kelola Departure' }).click();
+  const authorizedPermitReadCalls = participantPermitReadCalls;
+  authPermissions = ['scheduling.departure.read'];
+  await page.goto(WEB_ORIGIN + '/dashboard/permits');
+  await page.getByText('Workspace Permits memerlukan izin participant.permit.read dan scheduling.departure.read.').waitFor();
+  if (participantPermitReadCalls !== authorizedPermitReadCalls) {
+    throw new Error('PARTICIPANT_PERMIT_READ_REQUEST_SENT_WITHOUT_PERMISSION');
+  }
+  authPermissions = [
+    'system.backup.read', 'system.backup.create', 'system.backup.download', 'system.backup.restore',
+    'scheduling.departure.read', 'operations.crew.roster.read', 'operations.crew.roster.manage',
+    'operations.manifest.read', 'participant.pii.read', 'participant.permit.read', 'participant.permit.manage',
+    'crew.read', 'crew.manage',
+  ];
+  await page.goto(WEB_ORIGIN + '/dashboard/schedules');
+  await page.getByRole('button', { name: 'Muat ulang manifest' }).click();
+  await page.getByText('Belum ada peserta terdaftar yang memenuhi syarat untuk Departure ini.').waitFor();
+  if (departureManifestReadCalls !== 2) throw new Error('DEPARTURE_MANIFEST_EMPTY_STATE_INVALID');
+  await page.getByText('Belum ada kru yang ditambahkan ke Departure ini.').waitFor();
+
+  await page.getByText('Buat CrewProfile aktif').click();
+  const profileForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Buat CrewProfile' }) });
+  await profileForm.getByLabel('Nama kru').fill('Kru Browser Test');
+  await profileForm.getByLabel(/Bio operasional/).fill('Profil operasional untuk pengujian browser.');
+  await profileForm.getByRole('button', { name: 'Buat CrewProfile' }).click();
+  await page.getByRole('status').filter({ hasText: 'CrewProfile aktif berhasil dibuat' }).waitFor();
+  if (crewProfileCreateCalls !== 1) throw new Error('CREW_PROFILE_CREATE_FLOW_INVALID');
+
+  const rosterCreateForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Tambahkan kru' }) });
+  await rosterCreateForm.getByLabel('CrewProfile aktif').selectOption('99999999-9999-4999-8999-999999999999');
+  await rosterCreateForm.getByLabel('Peran (1–80 karakter)').fill('Pemandu');
+  await rosterCreateForm.getByLabel(/Catatan operasional/).fill('Bertemu di titik kumpul.');
+  await rosterCreateForm.getByRole('button', { name: 'Tambahkan ke roster' }).click();
+  await page.getByRole('status').filter({ hasText: 'Kru berhasil ditambahkan ke roster Departure' }).waitFor();
+  await page.getByText('Kru Browser Test', { exact: true }).waitFor();
+  if (crewRosterCreateCalls !== 1) throw new Error('CREW_ROSTER_CREATE_FLOW_INVALID');
+
+  await page.getByRole('button', { name: 'Ubah' }).click();
+  const rosterEditForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Ubah roster: Kru Browser Test' }) });
+  await rosterEditForm.getByLabel('Peran (1–80 karakter)').fill('Pemandu utama');
+  await rosterEditForm.getByLabel(/Catatan operasional/).fill('Catatan diperbarui.');
+  await rosterEditForm.getByRole('button', { name: 'Simpan perubahan' }).click();
+  await page.getByRole('status').filter({ hasText: 'Peran dan catatan roster berhasil diperbarui' }).waitFor();
+  await page.getByText('Pemandu utama', { exact: true }).waitFor();
+  if (crewRosterUpdateCalls !== 1) throw new Error('CREW_ROSTER_UPDATE_FLOW_INVALID');
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Hapus' }).click();
+  await page.getByRole('status').filter({ hasText: 'Kru berhasil dihapus dari roster Departure' }).waitFor();
+  await page.getByText('Belum ada kru yang ditambahkan ke Departure ini.').waitFor();
+  if (crewRosterDeleteCalls !== 1) throw new Error('CREW_ROSTER_DELETE_FLOW_INVALID');
+
+  const authorizedRosterReadCalls = crewRosterReadCalls;
+  const authorizedManifestReadCalls = departureManifestReadCalls;
+  authPermissions = ['scheduling.departure.read'];
+  await page.goto(WEB_ORIGIN + '/dashboard/schedules');
+  await page.getByRole('heading', { name: 'Jadwal keberangkatan' }).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Kelola Departure' }).click();
+  await page.getByText('Membaca roster memerlukan izin operations.crew.roster.read.').waitFor();
+  await page.getByText('Membaca manifest memerlukan izin operations.manifest.read dan participant.pii.read.').waitFor();
+  if (crewRosterReadCalls !== authorizedRosterReadCalls) {
+    throw new Error('CREW_ROSTER_READ_REQUEST_SENT_WITHOUT_PERMISSION');
+  }
+  if (await page.getByRole('button', { name: 'Muat ulang roster' }).count() !== 0) {
+    throw new Error('CREW_ROSTER_REFRESH_SHOWN_WITHOUT_READ_PERMISSION');
+  }
+  if (departureManifestReadCalls !== authorizedManifestReadCalls) {
+    throw new Error('DEPARTURE_MANIFEST_READ_REQUEST_SENT_WITHOUT_PERMISSION');
+  }
+
   console.log(JSON.stringify({
-    result: 'OWNER_CMS_BACKUP_RESTORE_BROWSER_E2E_PASSED',
+    result: 'OWNER_BACKUP_RESTORE_CREW_ROSTER_AND_DEPARTURE_MANIFEST_BROWSER_E2E_PASSED',
     backupCreateCalls, downloadCalls, uploadCount, recoveryStatusCalls, signOffCalls,
+    crewProfileCreateCalls, crewRosterReadCalls, crewRosterCreateCalls, crewRosterUpdateCalls, crewRosterDeleteCalls,
+    departureManifestReadCalls, participantPermitReadCalls, participantPermitWriteCalls,
+    deniedRosterReadSkipped: true,
+    deniedManifestReadSkipped: true,
     recoveryCookieHttpOnly: recoveryCookie.httpOnly,
     recoveryCookieSecure: recoveryCookie.secure,
     recoveryCookieSameSite: recoveryCookie.sameSite,

@@ -89,6 +89,187 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
     });
   });
 
+  it.each([
+    {
+      stage: "DEPOSIT",
+      paymentPlan: "DEPOSIT_AND_BALANCE",
+      amount: "500000.00",
+      paidAmount: "500000.00",
+    },
+    {
+      stage: "FULL",
+      paymentPlan: "FULL",
+      amount: "1000000.00",
+      paidAmount: "1000000.00",
+    },
+  ])(
+    "confirms a Booking after a verified Midtrans $stage settlement",
+    async ({ stage, paymentPlan, amount, paidAmount }) => {
+      const bookingId = "00000000-0000-4000-8000-000000000021";
+      const obligationId = "00000000-0000-4000-8000-000000000022";
+      const attemptId = "00000000-0000-4000-8000-000000000023";
+      const paymentTransactionId = "00000000-0000-4000-8000-000000000024";
+      const queries: Array<{ sql: string; args: unknown[] }> = [];
+      const tx = {
+        $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+          queries.push({ sql, args });
+          if (sql.includes("pg_advisory_xact_lock")) return [{ locked: 1 }];
+          if (
+            sql.includes(
+              "FROM payment_attempts attempt JOIN payment_obligations obligation",
+            )
+          ) {
+            return [
+              {
+                id: attemptId,
+                payment_obligation_id: obligationId,
+                booking_id: bookingId,
+                booking_participant_id: null,
+                departure_id: "00000000-0000-4000-8000-000000000025",
+                balance_due_at: null,
+              },
+            ];
+          }
+          if (sql.includes("FROM bookings WHERE id = $1::uuid FOR UPDATE")) {
+            return [
+              {
+                id: bookingId,
+                status: "PENDING_PAYMENT",
+                departure_id: "00000000-0000-4000-8000-000000000025",
+              },
+            ];
+          }
+          if (
+            sql.includes(
+              "FROM payment_obligations WHERE id = $1::uuid FOR UPDATE",
+            )
+          ) {
+            return [
+              {
+                id: obligationId,
+                booking_id: bookingId,
+                currency: "IDR",
+                amount_due: "1000000.00",
+                payment_plan: paymentPlan,
+                deposit_amount: stage === "DEPOSIT" ? "500000.00" : null,
+                balance_due_at: null,
+                status: "UNPAID",
+              },
+            ];
+          }
+          if (
+            sql.includes("FROM payment_attempts WHERE id = $1::uuid FOR UPDATE")
+          ) {
+            return [
+              {
+                id: attemptId,
+                booking_id: bookingId,
+                booking_participant_id: null,
+                payment_stage: stage,
+                amount,
+                currency: "IDR",
+                status: "PENDING",
+                provider_transaction_reference: null,
+                provider_display_data: null,
+                provider_expires_at: null,
+                attempt_number: 1,
+              },
+            ];
+          }
+          if (sql.includes("provider_transaction_reference = $1 AND id <>"))
+            return [];
+          if (
+            sql.includes(
+              "FROM payment_transactions WHERE payment_obligation_id = $1::uuid AND payment_stage = $2",
+            )
+          )
+            return [];
+          if (sql.includes("INSERT INTO payment_transactions"))
+            return [{ id: paymentTransactionId }];
+          if (
+            sql.includes(
+              "COALESCE(SUM(amount), 0)::numeric(14,2)::text AS paid_amount",
+            )
+          ) {
+            return [{ paid_amount: paidAmount }];
+          }
+          return [];
+        }),
+      };
+      const prisma = {
+        $transaction: vi.fn(
+          async (callback: (transaction: typeof tx) => Promise<unknown>) =>
+            callback(tx),
+        ),
+      };
+      const audit = { record: vi.fn().mockResolvedValue(undefined) };
+      const outbox = {
+        enqueue: vi.fn().mockResolvedValue({ outboxMessageId: "outbox-1" }),
+      };
+      const allocation = { allocate: vi.fn().mockResolvedValue(undefined) };
+      const provider = {
+        verifyNotificationSignature: vi.fn().mockReturnValue(true),
+        getTransactionStatus: vi.fn().mockResolvedValue({
+          order_id: "NUN-INITIAL-" + stage,
+          transaction_id: "MIDTRANS-TX-" + stage,
+          transaction_status: "settlement",
+          status_code: "200",
+          gross_amount: amount,
+          currency: "IDR",
+          transaction_time: "2026-12-26 10:00:00",
+          settlement_time: "2026-12-26 10:01:00",
+        }),
+      };
+      const paymentService = new PaymentAttemptService(
+        prisma as unknown as PrismaService,
+        provider as unknown as MidtransService,
+        allocation as unknown as PaymentAllocationService,
+        {} as PublicAccessGrantService,
+        audit as unknown as AuditService,
+        outbox as unknown as OutboxService,
+        {} as CapacityAllocationService,
+      );
+
+      await expect(
+        paymentService.handleNotification(
+          { order_id: "NUN-INITIAL-" + stage } as never,
+          "request-" + stage,
+        ),
+      ).resolves.toMatchObject({
+        outcome: "PAYMENT_TRANSACTION_RECOGNIZED",
+        status: "SETTLED",
+      });
+
+      const confirmation = queries.find((query) =>
+        query.sql.includes("UPDATE bookings SET status = 'CONFIRMED'"),
+      );
+      expect(confirmation?.args[0]).toBe(bookingId);
+      expect(confirmation?.args[1]).toBeInstanceOf(Date);
+      expect(
+        queries.some((query) =>
+          query.sql.includes("'MIDTRANS_PAYMENT_VERIFIED'"),
+        ),
+      ).toBe(true);
+      expect(allocation.allocate).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({
+          bookingId,
+          paymentStage: stage,
+          amount,
+          currency: "IDR",
+        }),
+      );
+      expect(outbox.enqueue).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({
+          eventType: "BOOKING_CONFIRMED",
+          payload: expect.objectContaining({ paymentStage: stage }),
+        }),
+      );
+    },
+  );
+
+
   it('routes a BALANCE settlement received after the H-3 deadline to PaymentException', async () => {
     const deadline = new Date('2026-12-24T12:00:00+07:00');
     const queries: Array<{ sql: string; args: unknown[] }> = [];

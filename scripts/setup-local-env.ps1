@@ -76,9 +76,11 @@ if ([System.Text.Encoding]::UTF8.GetByteCount($storageSigningKey) -lt 32) {
 }
 
 $dbPassword = Get-EnvValue 'POSTGRES_PASSWORD'
+$databasePasswordGenerated = $false
 if ([string]::IsNullOrWhiteSpace($dbPassword) -or $dbPassword -eq 'change_me_local_only') {
     $dbPassword = New-RandomHex 32
     Set-EnvValue 'POSTGRES_PASSWORD' $dbPassword
+    $databasePasswordGenerated = $true
     $regenerated.Add('POSTGRES_PASSWORD')
 }
 
@@ -88,8 +90,21 @@ if ([string]::IsNullOrWhiteSpace($dbUser)) { $dbUser = 'zirocraft'; Set-EnvValue
 if ([string]::IsNullOrWhiteSpace($dbName)) { $dbName = 'zirocraft_travel'; Set-EnvValue 'POSTGRES_DB' $dbName }
 
 $databaseUrl = Get-EnvValue 'DATABASE_URL'
-if ($databaseUrl -match '^postgres(?:ql)?://[^/]+@(localhost|127\.0\.0\.1)(?::\d+)?/') {
-    Set-EnvValue 'DATABASE_URL' ("postgresql://{0}:{1}@localhost:5432/{2}?schema=public" -f $dbUser, $dbPassword, $dbName)
+if ($databaseUrl -match '^postgres(?:ql)?://[^/]+@(localhost|127\.0\.0\.1)(?::(\d+))?/') {
+    $configuredPort = if ($Matches[2]) { [int]$Matches[2] } else { 5432 }
+    if ($configuredPort -ne 5433) {
+        Write-Warning "DATABASE_URL uses local port $configuredPort, while docker-compose.override.yml exposes PostgreSQL on host port 5433. DATABASE_URL was preserved; update it manually only if you intend to use the Compose PostgreSQL service."
+    }
+    if ($databasePasswordGenerated) {
+        $databaseUri = [UriBuilder]::new($databaseUrl)
+        $urlPassword = [Uri]::UnescapeDataString($databaseUri.Password)
+        if ($urlPassword -eq 'change_me_local_only') {
+            $databaseUri.Password = $dbPassword
+            Set-EnvValue 'DATABASE_URL' $databaseUri.Uri.AbsoluteUri
+        } else {
+            Write-Warning 'POSTGRES_PASSWORD was generated, but DATABASE_URL did not contain the template password. DATABASE_URL was preserved; check the local PostgreSQL credentials before connecting.'
+        }
+    }
 }
 
 $mediaAdapter = Get-EnvValue 'MEDIA_STORAGE_ADAPTER'

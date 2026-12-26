@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/features/identity/auth-gate';
+import { CrewRosterPanel } from '@/modules/operations/crew-roster/crew-roster-panel';
+import { DepartureManifestPanel } from '@/modules/operations/departure-manifest/departure-manifest-panel';
 
 type Departure = {
   id: string;
@@ -177,7 +179,7 @@ export function DepartureManagementView() {
                 <td className="px-4 py-4 text-sm text-ink-secondary">{formatDate(item.startsAt)}</td>
                 <td className="px-4 py-4 text-xs font-medium text-forest">{item.status}</td>
                 <td className="px-4 py-4 text-sm tabular-nums text-ink-secondary">{item.capacityAllocated}/{item.capacityTotal} {item.capacityUnit.toLowerCase()} · sisa {item.capacityAvailable}</td>
-                <td className="px-4 py-4"><button type="button" onClick={() => void openDeparture(item)} className="text-xs font-semibold text-forest underline">Meeting Point</button></td>
+                <td className="px-4 py-4"><button type="button" onClick={() => void openDeparture(item)} className="text-xs font-semibold text-forest underline">Kelola Departure</button></td>
               </tr>)}
             </tbody>
           </table>
@@ -244,6 +246,8 @@ export function DepartureManagementView() {
         </div> : <p className="text-xs text-ink-muted">Akses baca saja. Penyimpanan memerlukan izin scheduling.departure.meeting_point.manage.</p>}
         {notice ? <p role="status" className="text-sm text-forest">{notice}</p> : null}
       </section> : null}
+      {detail ? <CrewRosterPanel key={detail.id} departureId={detail.id} /> : null}
+      {detail ? <DepartureManifestPanel key={'manifest-' + detail.id} departureId={detail.id} /> : null}
     </section>
   );
 }

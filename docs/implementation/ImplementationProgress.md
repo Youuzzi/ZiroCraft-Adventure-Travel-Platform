@@ -2387,3 +2387,172 @@ Audit dilakukan terhadap `AppModule`, controller/service runtime, route dan view
 
 - CI #5054 run `51922206040` pada head `e8f00915fdf95bc7d1df1950b80580742553650d` SUCCESS; seluruh 61 step lulus termasuk PostgreSQL migrations/schema behavior, lint, API/web build, backup/restore browser/runtime, typecheck, dan Rush tests. Perubahan dokumentasi audit ini memerlukan exact-head CI baru.
 - PR #177 tetap OPEN/DRAFT; `main` tidak disentuh dan tidak ada merge.
+
+
+### 9.350 — Pemeriksaan ulang branch, quality gate lokal, dan bukti frontend (2026-12-26)
+
+**Gerbang Git sebelum audit:** branch aktif `remediation/audit-findings-2026-12-20`; working tree bersih sebelum validasi; HEAD `1ddcad9f67828b901e2928cd43bdebbd7d7019fe` (`docs: reconcile WhatsApp scope and record cross-module audit gaps`). `git fetch origin remediation/audit-findings-2026-12-20` mengembalikan SHA yang sama; divergence `0/0`. Tidak ada perubahan ke `main`, merge, push, atau operasi destruktif. `gh pr view 177` mengembalikan HTTP 401 karena sesi GitHub CLI tidak terautentikasi, sehingga status OPEN/DRAFT dan head PR melalui API tidak dapat diklaim ulang pada sesi ini.
+
+**Audit lintas repository:** inventory lokal mencakup aplikasi API dan web, package database, 10 dokumen induk D1–D10, migration PostgreSQL forward-only, SQL schema/behavior/concurrency assertions, unit/integration suites, dan satu workflow CI. `AppModule` mendaftarkan Identity, CMS, Catalog, Scheduling, Booking/Payment, Finance sumber, CrewProfile/CrewRoster, Backup, dan WhatsApp; Permit, Departure Manifest, TripExecution/checklist, serta Departure History belum memiliki runtime module/controller. Temuan domain, Finance, WhatsApp, retention, deployment, migrasi PII, dan batas kebijakan pada §9.349 tetap terbuka.
+
+**Temuan frontend yang dikonfirmasi:**
+
+- `FE-01` — **Medium**, Dashboard/Admin navigation. `apps/web/src/app/(dashboard)/dashboard/layout.tsx` masih menampilkan 22 item navigasi (termasuk menu demo) dan menggunakan tombol Menu serta panel navigasi mobile. D7 `FrontendSpecification.md` §13.5.1 melarang hamburger/drawer mobile; D7 §13 mencatat target sepuluh area navigasi V1 dan menyatakan route belum dikonsolidasikan. Dampak: pola mobile bertentangan dengan spesifikasi dan Admin melihat menu yang tidak mengikuti urutan kerja yang disepakati. Rekomendasi: konsolidasikan menu pada vertical slice UI yang menjaga akses ke subworkflow aktif, lalu buat navigasi mobile datar tanpa drawer; jangan menjadikan Permit/Manifest sebagai workflow aktif sebelum backend tersedia. **Status: confirmed, belum diremediasi.** Belum ada regression test UI untuk perilaku navigasi mobile.
+- `FE-02` — **Low**, Dashboard summary. `dashboard/page.tsx` membaca Trip dan Destination melalui repository API publik pada API mode, tetapi menampilkan detail “API katalog belum tersedia” untuk kedua hitungan. Akar masalahnya adalah copy statis yang tidak membedakan data publik terbit dari workspace source/admin. Dampak: Owner mendapat status yang bertentangan dengan data yang sedang dirender. Copy kini menyebut Trip/destinasi yang sudah tampil publik dan profil tim yang sudah dipublikasikan; label preview tetap menyatakan SAMPLE. **Status: implemented; regression tests ditambahkan pada `dashboard-summary.test.ts`.**
+
+**Validasi yang benar-benar dijalankan:**
+
+- `rush.cmd lint` — SUCCESS untuk API, web, dan database.
+- `rush.cmd build` pertama — API/database SUCCESS; web gagal prerender `/login` saat inherited `NODE_ENV=26` (nilai non-standar yang tidak digunakan CI).
+- Build web ulang dengan `NODE_ENV=production`, `NEXT_PUBLIC_DATA_MODE=api`, dan `NEXT_PUBLIC_API_BASE_URL=http://localhost:4180/api/v1` — SUCCESS; semua route dikompilasi dan halaman statis dihasilkan. Jadi kegagalan pertama terisolasi ke environment lokal, bukan defect `/login`.
+- `rush.cmd typecheck` dengan `NODE_ENV=production` — SUCCESS untuk ketiga project.
+- Web tests setelah FE-02: **5 passed, 0 failed**, termasuk dua assertion baru pada `dashboard-summary.test.ts`.
+- Format check repository-wide gagal pada **649 file**; package web melaporkan **137 file**. Dua file baru FE-02 lulus pemeriksaan Prettier terarah. Tidak dilakukan reformat massal atas file baseline.
+- `rush.cmd test` dengan `NODE_ENV=production` — 668 tests lulus, 61 skip; PostgreSQL suites gagal karena tidak ada server pada port 5433. Satu assertion CSRF menerima 401 karena fixture memakai nama cookie development sementara test dijalankan sebagai production; saat test dijalankan pada `NODE_ENV=test`, assertion tersebut tidak muncul. Tiga kegagalan test yang tersisa berada di suite PostgreSQL/concurrency yang juga tidak dapat tersambung ke DB.
+- PostgreSQL integration, migration, schema catalog, dan browser E2E **belum terverifikasi pada sesi ini**. Docker daemon dan `psql` tidak tersedia; koneksi integration test ke `localhost:5433` ditolak. Exact-head CI untuk `1ddcad9f` juga belum dapat dibaca karena akses GitHub CLI 401.
+
+**Status:** linted, built (dengan environment CI yang sesuai), typechecked, dan 668 unit/integration tests lulus lokal; bukan PostgreSQL-tested, browser-tested pada sesi ini, CI-verified pada exact head, deployment-verified, atau production-verified. Tidak ada migration atau data lokal yang diubah. Risiko rilis dan gap operasional §9.349 tetap berlaku.
+
+
+### 9.351 — Workspace CrewRoster pada detail Departure (2026-12-26)
+
+**Dependency dan root cause:** backend `CrewRosterController`/`CrewRosterService` dan `CrewProfilesController` sudah terdaftar di `AppModule`; D8/D5 sudah menetapkan permission dan kontrak. Frontend Departure hanya membuka konfigurasi Meeting Point sehingga Owner/Admin tidak dapat mengelola roster dari workspace. Tidak diperlukan API atau migration baru.
+
+**Temuan dan remediasi:**
+
+- `OPS-CR-01` — **Medium**, Operations/CrewRoster. `DepartureManagementView` kini membuka panel Roster kru pada detail Departure, dengan list, tambah, ubah peran/catatan, hapus berkonfirmasi, empty/loading/error/success states, refresh, dan filter UI berdasarkan `operations.crew.roster.read`, `operations.crew.roster.manage`, `crew.read`, serta `crew.manage`. Mutasi memakai endpoint existing, `Idempotency-Key`, dan `expectedVersion`; backend tetap menjadi otoritas duplicate, active CrewProfile, optimistic concurrency, dan AuditEvent. **Status: implemented.**
+- Bila belum ada CrewProfile aktif, Owner/Admin yang memiliki izin baca dan manage dapat membuat CrewProfile operasional dasar dari panel, lalu roster-kan kru tersebut. Form tidak meminta atau menampilkan private phone; read/list frontend hanya memakai field yang diizinkan.
+- `fetchAllActiveCrewProfiles` mengambil seluruh halaman endpoint (100 per halaman) agar pilihan kru tidak berhenti pada halaman pertama. Regression tests mengunci pagination dan memastikan tipe data picker tidak memuat private phone.
+- Browser E2E existing diperluas untuk create CrewProfile, add roster, optimistic update peran/catatan, confirm delete, dan memastikan UI tanpa `operations.crew.roster.read` tidak memanggil endpoint roster. Script tetap memakai API test double; ini memverifikasi interaksi browser terhadap kontrak, bukan integration test backend.
+
+**Batas yang masih terbuka:** UI update/deactivate CrewProfile belum dibuat; panel hanya membuat profil dasar dan mengelola roster. Nomor privat tidak ditangani oleh increment ini. Permit, Manifest, TripExecution/checklist, CrewRoster confirmation/attendance, dan handoff otomatis tetap di luar kontrak V1 yang disetujui.
+
+**Validasi increment:**
+
+- `apps/web` official test script: **7 passed, 0 failed**.
+- `CrewRosterService` backend unit test: **10 passed, 0 failed**.
+- `rush.cmd lint`: **3/3 projects SUCCESS**.
+- Production web build pada API mode: **SUCCESS**.
+- `rush.cmd typecheck`: **3/3 projects SUCCESS**.
+- Prettier targeted pada tiga file baru CrewRoster: **SUCCESS**; format check repository-wide tetap gagal pada baseline ratusan file seperti dicatat §9.350. Tidak ada reformat massal.
+- `node --check .github/scripts/test-system-backup-browser.mjs`: **SUCCESS**. Browser E2E belum dijalankan lokal karena Chrome/Playwright browser runtime tidak tersedia; test disiapkan pada workflow CI yang sudah menginstal Playwright dan Chrome.
+- PostgreSQL integration/concurrency untuk backend roster belum dijalankan karena PostgreSQL lokal pada port `5433` dan Docker daemon tidak tersedia. Tidak ada DB yang disentuh atau migration yang dibuat.
+
+Dokumen D1–D10 tidak diubah. Perubahan tetap lokal pada branch remediation; exact-head CI, browser E2E, PostgreSQL-tested, deployment-verified, dan production-verified belum diklaim.
+
+
+### 9.352 — Read model Departure Manifest (2026-12-26)
+
+**Dependency dan root cause:** D5 §2.1 sudah menetapkan endpoint dan allowlist Manifest, tetapi belum ada controller/service runtime atau workspace Admin. Sumber eligibility tersedia melalui Booking, BookingParticipant, BookingParticipantDepartureAssignment, CapacityAllocationParticipant, dan CapacityAllocation. Model reschedule memakai assignment peserta aktif sebagai Departure terkini; `Booking.departure_id` hanya Departure checkout dan bukan sumber cohort aktif.
+
+**Temuan dan remediasi:**
+
+- `OPS-MAN-01` — **Medium**, Operations/Departure Manifest. Menambahkan `GET /admin/operations/departures/{departureId}/manifest`, didaftarkan melalui `DepartureManifestModule` pada `AppModule`. Permission efektif wajib `operations.manifest.read` dan `participant.pii.read`; Owner MFA tetap mengikuti override otorisasi existing. Response memakai `Cache-Control: private, no-store` dan `Vary: Cookie, Origin`. **Status: implemented.**
+- Query single-statement mengagregasi hanya Booking `CONFIRMED` dengan `confirmed_at`, BookingParticipant `ACTIVE`, assignment peserta `ACTIVE`, CapacityAllocationParticipant `ACTIVE`, dan parent CapacityAllocation `ACTIVE` yang Departure-nya sama dengan assignment. Query mengikuti assignment aktif setelah reschedule parsial dan tidak memakai `Booking.departure_id`. Booking pending, peserta FORFEITED/CANCELLED, assignment/allocation/member yang dilepas, atau alokasi lintas Departure tidak dikembalikan. Snapshot satu statement mencegah campuran hasil sebelum/sesudah perubahan lifecycle di antara query count dan detail.
+- Workspace Manifest kini tampil pada detail Departure bersama CrewRoster. Menyediakan refresh, loading, empty, error, permission-denied state, jumlah peserta, Departure summary, Booking/participant reference, nama, kontak tersamarkan empat digit terakhir, dan indikator intake completeness. Tidak ada mutasi, attendance, export, atau tautan placeholder.
+- Field response hanya memuat allowlist D5. Kontak terenkripsi dibuka di backend setelah guard permission dan hanya diproyeksikan sebagai empat digit terakhir; kegagalan decrypt dikembalikan sebagai error aman `MANIFEST_CONTACT_UNAVAILABLE`. NIK, alamat, DOB/gender, kontak darurat, data kesehatan, catatan bebas, ciphertext, hash, dan nomor mentah tidak menjadi field response atau metadata audit. Pembacaan nama/kontak tersamarkan dicatat sebagai AuditEvent per peserta tanpa PII.
+- `intakeComplete` merupakan boolean non-PII yang dihitung sesuai versi intake checkout, required fields dari constraint DB, dan snapshot immutable `registeredAddressRequired`; field sensitif tidak dikembalikan. Tidak ada business rule baru atau migration.
+- Menambahkan service unit tests, HTTP authorization tests (dua permission dan masing-masing permission yang hilang), PostgreSQL fixture integration untuk Booking pending/confirmed, FORFEITED, assignment/member/allocation release, cross-Departure, serta status change, dan memperluas browser E2E existing untuk render Manifest, empty state, serta memastikan request tidak dikirim tanpa permission. CI step labels disinkronkan. D1–D10 tidak diubah.
+
+**Validasi yang dijalankan:**
+
+- API Manifest service + HTTP test: **6 passed, 0 failed**; PostgreSQL integration case ter-skip karena `DATABASE_URL` tidak tersedia. `Test-NetConnection 127.0.0.1:5433` gagal, sehingga assertion PostgreSQL fixture belum dieksekusi.
+- Web official test command (`node --test` sesuai `apps/web/package.json`): **7 passed, 0 failed**.
+- API dan web TypeScript `tsc --noEmit`: **SUCCESS**.
+- ESLint terarah pada API Manifest/AppModule serta web Manifest/Departure workspace: **SUCCESS**.
+- Prettier terarah pada file Manifest baru: **SUCCESS**. Check terhadap Departure workspace existing tetap menandai baseline formatting lama; file tidak diformat ulang massal.
+- Production Next.js build dengan `NEXT_PUBLIC_DATA_MODE=api` dan API base URL lokal: **SUCCESS**.
+- `node --check` browser E2E script: **SUCCESS**. Browser E2E tidak dijalankan lokal karena Chrome tidak terpasang dan script mensyaratkan `channel: 'chrome'`; browser flow hanya ditambahkan ke workflow CI, belum CI-verified pada exact head.
+- Pemanggilan melalui Rush sempat berhenti sebelum test dengan `uv_os_get_passwd returned ENOMEM`; test API/web dan validasi compile kemudian berhasil dijalankan langsung melalui binary package yang tersedia. Tidak ada klaim exact-head CI, PostgreSQL-tested, browser-tested, deployment-verified, atau production-verified.
+
+**Batas dan risiko tersisa:** kesiapan `PARTICIPANT_PII_ENCRYPTION_KEY_V1` untuk decrypt kontak harus dipenuhi pada deployment; bila tidak, Manifest gagal tertutup dan tidak mengembalikan sebagian data. PostgreSQL integration test dan browser E2E masih memerlukan eksekusi CI atau environment pengujian yang tersedia. Permit dan modul Operations lain tetap belum dikerjakan.
+
+Perubahan hanya lokal pada branch remediation; tidak ada commit/push, perubahan `main`, atau perubahan status PR.
+
+
+### 9.353 — Review akhir Departure Manifest (2026-12-26)
+
+**Hasil audit dan remediasi:**
+
+- `OPS-MAN-REV-01` — **Medium**, pembayaran/eligibility Manifest. Satu-satunya writer runtime untuk Booking `CONFIRMED` adalah transaksi Midtrans pada `PaymentAttemptService`: status provider harus sukses/settled atau capture yang diterima, status code, jumlah, mata uang, timestamp, serta referensi transaksi diverifikasi; pembayaran dicatat dan dialokasikan sebelum Booking dikonfirmasi, dengan `booking_status_history` reason `MIDTRANS_PAYMENT_VERIFIED` di transaksi yang sama. Jalur awal yang mengonfirmasi Booking membatasi stage ke `DEPOSIT` atau `FULL`; BALANCE tidak mengonfirmasi ulang. Menambahkan regression test parameterized untuk DP dan FULL. Finance reconciliation tidak ditemukan sebagai writer status Booking atau payment transaction. **Status: implemented; bukti test unit tersedia.**
+- `OPS-MAN-REV-02` — **Medium**, lifecycle/alokasi. Assignment aktif, membership `capacity_allocation_participants` aktif, dan parent `capacity_allocations` aktif adalah tiga record/status berbeda. Semua diwajibkan oleh model dan query karena release dapat mengubah membership saja, menurunkan unit parent, atau melepas parent ketika unit tersisa nol. Reschedule melepas assignment/membership sumber dan membuat target dalam transaksi; satu query Manifest membaca snapshot konsisten dan memfilter Departure melalui assignment saat ini serta Departure parent alokasi yang sama. Peserta reschedule tidak muncul di source setelah commit dan muncul pada target hanya bila assignment, membership, dan allocation target aktif. Fixture PostgreSQL mencakup source/target, alokasi dilepas, cross-Departure, forfeiture, serta perubahan status. Koreksi fixture forfeiture agar melepas satu membership dan menurunkan satu unit, tanpa melepas parent alokasi bersama yang masih aktif. **Status: implemented in query; PostgreSQL execution blocked.**
+- `OPS-MAN-REV-03` — **Low**, boundary keamanan/cache. Controller mewajibkan `operations.manifest.read` dan `participant.pii.read`; SessionAuthGuard dan PermissionsGuard berjalan sebelum handler. Service mencari tepat `departureId` yang diminta dan mengembalikan `DEPARTURE_NOT_FOUND` bila tidak ada. Query memilih field DB eksplisit, response dibangun dari allowlist tanpa nested ORM serialization, nomor dibuka hanya untuk membentuk mask empat digit, dan AuditEvent tidak memuat nomor/ciphertext. Header `private, no-store` dan `Vary: Cookie, Origin` mencegah cache bersama lintas sesi/origin. AuditEvent dicatat dalam transaksi read; kegagalan penyimpanan membuat operasi gagal tertutup dan response manifest tidak dikembalikan. HTTP test kini mengunci kedua header cache.
+
+**Validasi yang dijalankan:**
+
+- API targeted Vitest untuk Manifest service, HTTP authorization, fixture PostgreSQL, dan PaymentAttempt: **17 passed, 0 failed, 1 skipped** (4 test files; PostgreSQL fixture diskip).
+- API TypeScript `tsc --noEmit`: **SUCCESS**.
+- ESLint terarah untuk Manifest, AppModule, dan PaymentAttempt test: **SUCCESS**.
+- Web official test command (`node --test`): **7 passed, 0 failed**.
+- `node --check .github/scripts/test-system-backup-browser.mjs`: **SUCCESS**. Satu pemanggilan awal dari direktori `apps/web` gagal menemukan path relatif; dijalankan ulang dari root repository dan berhasil.
+- PostgreSQL integration belum berjalan: `DATABASE_URL` tidak dikonfigurasi dan koneksi `127.0.0.1:5433` gagal. Fixture SQL tidak dinyatakan lulus.
+- Browser E2E belum berjalan: Chrome kini ditemukan pada `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`, tetapi Playwright CLI/package tidak tersedia lokal dan tidak diunduh. Script E2E memerlukan Playwright untuk membuka browser serta menjalankan Next production server. Tidak ada klaim browser-tested.
+
+Tidak ada D1–D10, schema, migration, atau kebijakan bisnis yang diubah. Tidak ada perubahan `main`, commit, push, atau tindakan pada status PR #177. PostgreSQL-tested, browser-tested, CI-verified exact-head, deployment-verified, dan production-verified tetap belum tercapai.
+
+
+### 9.354 — Permit workspace untuk pencatatan kode peserta (2026-12-26)
+
+**Dependency dan batas scope:** D5/D7/D8 sudah menyatakan `hikingBookingCode` optional saat checkout dan dapat dilengkapi Admin melalui workflow berizin/audit. Field `booking_participants.hiking_booking_code` sudah ada; tidak membuat entitas permit, menentukan dokumen destinasi, menyatakan kepatuhan legal, atau menjadikan Permit sebagai Departure gate.
+
+**Implementasi:**
+
+- `OPS-PER-01` — **Medium**, Permit/Admin workflow. Menambahkan `GET /admin/operations/departures/{departureId}/permits` dan `PUT /admin/operations/departures/{departureId}/permits/{participantReference}`. Read memerlukan `participant.permit.read`; write memerlukan `participant.permit.manage`, session, CSRF, Idempotency-Key, dan `expectedUpdatedAt`. Dua permission dibuat melalui migration forward-only `20261226160000_participant_permit_permissions`; tidak diberikan ke role secara luas. **Status: implemented.**
+- Sumber hanya Booking `CONFIRMED` dengan `confirmed_at`, peserta ACTIVE, assignment ACTIVE, membership CapacityAllocationParticipant ACTIVE, dan parent CapacityAllocation ACTIVE yang cocok dengan assignment Departure. Reschedule mengikuti assignment aktif peserta. Mutation mengunci Departure lebih dahulu, kemudian Booking/participant/assignment/allocation/membership sesuai urutan domain, memeriksa ulang scope dan timestamp, dan menulis kode + AuditEvent dalam satu transaksi. Audit metadata tidak memuat nilai kode; jika audit gagal, transaksi gagal tertutup.
+- Read response hanya berisi reference Booking/peserta, kode izin opsional, dan token timestamp versi berpresisi mikrodetik. Response memakai `private, no-store` dan `Vary: Cookie, Origin`. Tidak membaca/menampilkan nama, kontak, NIK, alamat, kontak darurat, atau catatan peserta.
+- Menambahkan `/dashboard/permits`, pemilih Departure, state loading/empty/error/success, refresh, permission-aware navigation/read/write, validasi kode, konfirmasi simpan, dan optimistic update. Label “Belum dicatat” tidak menyatakan izin tidak terpenuhi. Tidak ada tombol/hint yang memblokir keberangkatan.
+- CI menambahkan SQL behavior assertion bahwa permission Permit tidak boleh diberikan role-wide. Browser E2E test double diperluas untuk baca, simpan kode, dan penolakan request ketika permission Permit tidak tersedia.
+- D3/D5/D6/D7/D8/D10 disinkronkan dengan kontrak/use case. D1/D2/D4/D9 tidak diubah; tidak ada perubahan schema fisik atau migration data.
+
+**Validasi yang dijalankan:**
+
+- Vitest terkait Permit, HTTP authorization/CSRF, Participants read, reschedule policy, capacity allocation, dan Manifest: **33 passed, 0 failed**. Repository tidak memiliki `booking-reschedule.service.spec.ts`; reschedule service PostgreSQL integration tetap belum berjalan.
+- API TypeScript `tsc --noEmit`: **SUCCESS**; ESLint terarah pada API/module baru: **SUCCESS**.
+- Web TypeScript `tsc --noEmit`: **SUCCESS** setelah Next build selesai.
+- Web official `node --test`: **7 passed, 0 failed**.
+- Next production build dengan `NEXT_PUBLIC_DATA_MODE=api`: **SUCCESS**, route `/dashboard/permits` terdaftar.
+- ESLint terarah pada workspace Permit, route page, dan navigation: **SUCCESS**.
+- Prettier targeted pada file API baru dan workspace Permit baru: **SUCCESS**. `layout.tsx` existing masih gagal targeted format check; tidak direformat untuk menghindari churn baseline.
+- `node --check .github/scripts/test-system-backup-browser.mjs`: **SUCCESS**; browser flow tidak dijalankan karena Playwright CLI/package tidak tersedia lokal (Chrome ada). PostgreSQL/SQL behavior test belum dijalankan karena `DATABASE_URL` tidak dikonfigurasi dan `127.0.0.1:5433` tidak menerima koneksi.
+- Percobaan awal HTTP test gagal karena `CsrfTokenService` belum dipasang pada test module; dependency ditambahkan dan test terkait dijalankan ulang hingga lulus. Satu web `tsc` awal berjalan bersamaan dengan build yang mengganti `.next/types`; standalone typecheck dijalankan ulang setelah build dan lulus.
+
+**Gap/risiko tersisa:** kolom kode izin lama tetap plaintext `VARCHAR(100)` sesuai schema existing. Increment ini tidak melakukan backfill/encryption migration karena membutuhkan key provisioning, jalur data lama, urutan deployment, dan recovery yang belum disiapkan. Akses kini dibatasi oleh permission terpisah dan AuditEvent, tetapi perlindungan at-rest untuk kode ini belum diverifikasi. PostgreSQL migration behavior, browser E2E, exact-head CI, deployment, dan production belum terverifikasi. Kode yang belum dicatat tetap bukan klaim status legal atau syarat keberangkatan.
+
+Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan `main`, merge, atau perubahan status PR #177.
+### 9.355 - Local Environment Consistency dan PostgreSQL Test Readiness (2026-12-26)
+
+- Menyamakan default host PostgreSQL lokal ke port `5433` pada `.env.example` dan fallback Prisma, sesuai `docker-compose.override.yml`.
+- `scripts/setup-local-env.ps1` tidak lagi menulis ulang `DATABASE_URL`; untuk localhost selain port Compose `5433`, script memberi peringatan tanpa menampilkan credential atau mengubah URL yang dipilih pengguna.
+- Menambahkan `.env.test.example` dan perintah `apps/api` `test:postgres` yang memuat `.env.test` secara eksplisit. Preload menolak URL yang bukan PostgreSQL atau nama database yang tidak berakhiran `_test`; Vitest menolak mode PostgreSQL wajib tanpa `DATABASE_URL`. CI mengaktifkan guard tersebut pada job yang memiliki service PostgreSQL.
+- CI sudah menerapkan migration sebelum schema/behavior assertions; assertion `participant_permit_permission_behavior.sql` sudah terdaftar setelah migration deploy. Local migration harus diarahkan secara eksplisit ke database test terpisah.
+- README mendokumentasikan database test terpisah, penggunaan URL test untuk migration/test, serta provisioning `PARTICIPANT_PII_ENCRYPTION_KEY_*` dan `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY` tanpa nilai secret.
+- Validasi: Prisma schema `validate` **lulus**. Syntax helper Node, parse PowerShell tanpa eksekusi script, dan validitas JSON package **lulus**. Perintah PostgreSQL test sengaja **gagal tertutup** karena `.env.test` belum tersedia; tidak ada test yang dinyatakan PostgreSQL-tested.
+- `rushx.cmd prisma:validate` dan `rushx.cmd test:postgres` gagal sebelum menjalankan target karena Rush mengembalikan `uv_os_get_passwd returned ENOMEM`; perintah Prisma langsung berhasil. Tidak ada `.env` lokal, database, atau migration yang disentuh.
+- Status pada increment ini diperbarui oleh §9.356: database khusus `_test` sudah dimigrasikan, test Manifest dan seluruh API suite berjalan tanpa skip, serta assertion Permit berhasil.
+
+### 9.356 - Perbaikan fixture PostgreSQL Departure Manifest (2026-12-26)
+
+- `OPS-MAN-PG-01` — **Medium**, PostgreSQL integration fixture. Akar error awal `bookings_source_exclusive_ck` adalah Booking `OPEN_TRIP` tanpa `price_package_id`. Fixture kini membuat PricePackage dan MeetingPoint yang koheren, memasang package pada semua Booking, dan tetap memakai sumber OPEN_TRIP (`private_trip_offer_id` null). Constraint tidak diubah.
+- Penelusuran seluruh setup menemukan invariant fixture lanjutan: assignment dan capacity membership `RELEASED` wajib memiliki `released_at`; allocation `RELEASED` wajib memiliki `capacity_units = 0`; placeholder Booking pada allocation pending salah mengikat departure/booking sehingga menduplikasi `(booking_id, allocation_sequence)`; assignment reschedule sequence 2 wajib merujuk `booking_reschedule_requests`; dan allocation aktif reschedule melanggar index satu active allocation per Booking jika digabung dengan fixture peserta lain. Fixture sekarang memenuhi timestamp/sequence tersebut, memisahkan Booking reschedule dan cross-Departure, memakai target Departure ketiga untuk kasus scope, dan mengikat setiap allocation/membership ke Booking/Departure fixture yang sesuai. Mutation pasca-setup juga mengisi waktu pelepasan membership.
+- `beforeAll` yang gagal membuat Vitest menandai test di dalam suite sebagai skipped sekaligus melaporkan suite gagal. Setelah setup diperbaiki, skenario benar-benar dieksekusi: status Booking, status Participant, assignment aktif, membership aktif, parent allocation aktif, kesesuaian Departure, reschedule source/target, pending/forfeited/released, dan perubahan status setelah setup semuanya tercakup.
+- Test spesifik Departure Manifest: **1 passed, 0 failed, 0 skipped**.
+- Seluruh API Vitest dengan `.env.test` explicit preload: **137 test files passed; 752 tests passed, 0 failed, 0 skipped**.
+- Prisma `migrate status` untuk `zirocraft_travel_test` di `localhost:5433`: **83 migrations ditemukan, schema up to date** (read-only). SQL `participant_permit_permission_behavior.sql`: **passed** terhadap database test. Assertion ini juga sudah terdaftar di CI setelah migration deploy.
+- Tidak ada migration/schema/business rule yang diubah. Tidak ada Owner/Admin nyata dibuat, dan fixture dibersihkan menggunakan ID acak yang dibuat test.
+
+### 9.357 - Guard environment untuk `rushx test:postgres` (2026-12-26)
+
+- `OPS-PG-ENV-01` — **Medium**, local PostgreSQL test invocation. Root cause dikonfirmasi lewat diagnostik: Rush menjalankan script dari `apps/api` dan `.env.test` tersedia, tetapi child process mewarisi `DATABASE_URL` dari parent yang menunjuk database development `zirocraft_travel`. Node `--env-file-if-exists` tidak menimpa environment variable yang sudah diwariskan, sehingga guard menerima database non-test dan menolak run. Pada direct Node invocation parent tidak memiliki variabel tersebut, jadi `.env.test` sebelumnya dipakai.
+- Solusi minimal: `scripts/require-postgres-test-env.mjs` memuat repository-root `.env.test` secara eksplisit melalui dotenv `override: true` sebelum validasi. File harus ada; URL efektif tetap wajib PostgreSQL dan nama DB wajib berakhiran `_test`. Diagnostic hanya mencetak cwd relatif repository, status inherited/effective variable, database name, dan hasil suffix; tidak pernah mencetak URL/credential. `apps/api/package.json` memakai preloader tersebut tanpa bergantung pada override semantik Node `--env-file`.
+- Guard diagnostic direct Node: cwd `apps/api`, env file loaded, effective database `zirocraft_travel_test`, suffix valid. Guard diagnostic lewat Rush mengonfirmasi inherited variable tersedia tetapi nilai efektif setelah preload tetap `zirocraft_travel_test` dan suffix valid.
+- Test spesifik Departure Manifest: **1 passed, 0 failed, 0 skipped**.
+- Full API suite direct Node: **137 files passed; 752 tests passed, 0 failed, 0 skipped**.
+- Full `rushx.cmd test:postgres`: **137 files passed; 752 tests passed, 0 failed, 0 skipped**. Kedua suite memakai database `zirocraft_travel_test`.
+- Branch tetap remediation; tidak ada perubahan `.env`, schema, migration, business rules, main, commit, atau push.
+
+### 9.358 - Handoff review dan koreksi route Permit (2026-12-26)
+
+- Pemeriksaan perubahan lokal menemukan mismatch route pada Permit: UI/API contract mengirim `participantReference`, sedangkan template route sebelumnya memakai `:participantId` dan controller membaca `participantReference`. Request mutasi yang lolos permission/CSRF akan mencapai service tanpa reference peserta.
+- Route diselaraskan menjadi `:participantReference` dan HTTP regression test memastikan reference benar diteruskan ke service pada request authorized dengan CSRF valid. Test controller Permit: **4 passed, 0 failed** melalui direct Vitest Node. `rushx.cmd test -- ...` dicoba lebih dulu tetapi berhenti sebelum Vitest karena Rush `uv_os_get_passwd returned ENOMEM`; validasi direct dijalankan berhasil.
+- Hasil full PostgreSQL suite dari §9.357 tetap: **137 files, 752 passed, 0 failed, 0 skipped** baik melalui direct Node maupun `rushx.cmd test:postgres`, dengan database `zirocraft_travel_test`. Regression test route ini bukan PostgreSQL test.
+- Tidak ada perubahan business rule, D1–D10, schema, migration, `.env` lokal, branch, PR state, commit, atau push pada increment review ini.

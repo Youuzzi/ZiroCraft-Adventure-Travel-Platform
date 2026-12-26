@@ -1578,6 +1578,10 @@ Envelope event Outbox, pengiriman at-least-once, aturan retry/dead-letter, idemp
 | POST `/admin/notifications/whatsapp/test` | `notification.integration.manage` + fresh MFA step-up | `Idempotency-Key`, nomor tujuan milik penguji, template test yang telah disetujui | Hasil uji pengiriman; hanya Owner; menampilkan peringatan bahwa pesan produksi dapat dikenakan biaya |
 | GET `/admin/participants` | `participant.read` | Filter Booking/Departure/status/reference, pagination | Data operasional peserta tanpa NIK, alamat lengkap, kontak darurat, atau PII yang tidak diperlukan |
 | GET `/admin/participants/{participantId}` | `participant.read` dan `participant.pii.read` bila meminta field kontak | Participant ID + Booking/Departure scope | Detail operasional; field nama/kontak hanya bila permission PII terpisah tersedia; NIK/full identity tetap memerlukan `participant.identity.read_full` + step-up |
+| GET `/admin/operations/departures/{departureId}/permits` | `participant.permit.read` | Departure ID | Peserta aktif yang sudah dibayar dan masih memiliki assignment serta alokasi aktif pada Departure; kode izin yang tercatat atau null |
+| PUT `/admin/operations/departures/{departureId}/permits/{participantReference}` | `participant.permit.manage` | `Idempotency-Key`, `hikingBookingCode`, `expectedUpdatedAt`; CSRF | Mencatat/mengganti kode pada peserta aktif dalam scope Departure; stale version ditolak; perubahan diaudit tanpa menyalin nilai kode ke AuditEvent |
+
+Permit workspace hanya mengelola `hikingBookingCode` resmi yang disediakan Admin. Kode kosong diberi label belum dicatat; respons dan UI tidak menyatakan izin terpenuhi/tidak terpenuhi, tidak menentukan dokumen yang berlaku, dan tidak memblokir Departure. Pembacaan dan perubahan memerlukan permission permit khusus; `participant.read`, `participant.pii.read`, dan `booking.read` tidak memberi akses kode ini.
 
 Replay tidak mengubah payload, identitas event, referensi aggregate, atau deduplication key. Replay diaudit dan hanya diizinkan untuk DEAD_LETTER. Jangan menampilkan payload PII mentah, credential, evidence, atau secret provider pada tampilan antrean Admin.
 

@@ -11,6 +11,6 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: process.env.DATABASE_URL ?? 'postgresql://zirocraft:local-only@localhost:5432/zirocraft_travel?schema=public',
+    url: process.env.DATABASE_URL ?? 'postgresql://zirocraft:local-only@localhost:5433/zirocraft_travel?schema=public',
   },
 });

@@ -33,6 +33,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/zirocraft_travel?schema=public
+      NUN_REQUIRE_POSTGRES_TESTS: 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -185,6 +186,9 @@ jobs:
       - name: Assert Participants workspace read permission is per-user only
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_read_permission_behavior.sql
 
+      - name: Assert participant permit permissions are per-user only
+        run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/participant_permit_permission_behavior.sql
+
       - name: Assert Trip ON/OFF availability behavior
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/travel_product_availability_behavior.sql
 
@@ -209,12 +213,12 @@ jobs:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:4180/api/v1
         run: rush build --to @zirocraft/travel-web --verbose
 
-      - name: Verify preinstalled Google Chrome for Owner CMS browser E2E
+      - name: Verify preinstalled Google Chrome for Owner and Departure operations browser E2E
         run: |
           command -v google-chrome
           google-chrome --version
 
-      - name: Exercise Owner CMS backup and restore browser flow
+      - name: Exercise Owner backup, restore, CrewRoster, Departure Manifest, and Permit browser flows
         run: npx --yes --package=playwright@1.58.2 -c 'PLAYWRIGHT_CLI_PATH="$(command -v playwright)" node .github/scripts/test-system-backup-browser.mjs'
 
       - name: Prepare trusted Finance reconciliation importer fixture

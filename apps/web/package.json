@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/modules/booking/participant-age.test.ts"
+    "test": "node --test src/modules/booking/participant-age.test.ts src/modules/dashboard/dashboard-summary.test.ts src/modules/operations/crew-roster/crew-roster-data.test.ts"
   },
   "dependencies": {
     "clsx": "2.1.1",

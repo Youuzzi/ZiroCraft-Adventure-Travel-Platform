@@ -11,6 +11,7 @@
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "test:postgres": "node --import=../../scripts/require-postgres-test-env.mjs ./node_modules/vitest/vitest.mjs run",
     "finance:reconciliation:import": "node dist/commands/finance-reconciliation-import.js",
     "identity:bootstrap:first-owner": "node dist/commands/first-owner-bootstrap.js",
     "backup:runtime": "node dist/commands/backup-runtime.js"

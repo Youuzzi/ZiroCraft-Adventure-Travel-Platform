@@ -31,12 +31,13 @@ import { SkipLink } from '@/components/skip-link';
 import { AuthGate, useAuthSession } from '@/features/identity/auth-gate';
 import { logout } from '@/features/identity/auth';
 
-type NavigationItem = { label: string; href: string; icon: LucideIcon; permission?: string; demoOnly?: boolean };
+type NavigationItem = { label: string; href: string; icon: LucideIcon; permission?: string; allPermissions?: string[]; demoOnly?: boolean };
 
 const navigation: NavigationItem[] = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Bookings', href: '/dashboard/bookings', icon: CalendarDays, permission: 'booking.read' },
   { label: 'Participants', href: '/dashboard/participants', icon: Users, permission: 'participant.read' },
+  { label: 'Permits', href: '/dashboard/permits', icon: FileText, allPermissions: ['participant.permit.read', 'scheduling.departure.read'] },
   { label: 'Paket', href: '/dashboard/packages', icon: Compass, permission: 'catalog.product.read' },
   { label: 'Destinasi & kategori', href: '/dashboard/destinations', icon: MapPinned, permission: 'catalog.destination.read' },
   { label: 'Pelanggan demo', href: '/dashboard/customers', icon: Users, demoOnly: true },
@@ -84,7 +85,9 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
   }
   const ownerBypass = session.isOwner && session.mfaEnabled;
   const visibleNavigation = navigation.filter((item) =>
-    (!item.permission || ownerBypass || session.permissions.includes(item.permission)) && (!item.demoOnly || !apiMode),
+    (!item.permission || ownerBypass || session.permissions.includes(item.permission)) &&
+    (!item.allPermissions || ownerBypass || item.allPermissions.every(permission => session.permissions.includes(permission))) &&
+    (!item.demoOnly || !apiMode),
   );
   const router = useRouter();
   const pathname = usePathname();

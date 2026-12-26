@@ -45,7 +45,7 @@ Tabel ini adalah peta tanggung jawab logis, bukan kewajiban membuat satu package
 | Destination Catalog | Destination, TravelProduct, kategori pengalaman, itinerary, fasilitas, dan persyaratan. |
 | Pricing | Paket, tier harga, inclusions dan exclusions per paket, Meeting Point, add-on, kalkulasi, dan price snapshot. |
 | Scheduling | Departure, availability, capacity, allocation/release, dan cancellation event/resolution. |
-| Booking | Booker, participant, Booking, permintaan pembatalan pelanggan, dan Booking lifecycle. PrivateTripRequest/Offer hanya legacy/deferred persistence, bukan alur kerja V1. |
+| Booking | Booker, participant (termasuk kode izin peserta yang disediakan Admin), Booking, permintaan pembatalan pelanggan, dan Booking lifecycle. Workspace Permit membaca/menulis field BookingParticipant yang sudah ada melalui scope Departure; tidak membuat model izin/legal rules baru. PrivateTripRequest/Offer hanya legacy/deferred persistence, bukan alur kerja V1. |
 | Payment | BookingPriceSnapshot, PaymentObligation, PaymentAttempt, PaymentTransaction yang telah diverifikasi, buku besar alokasi peserta, exception, refund, dan payout. PaymentInstruction hanya legacy persistence. |
 | Operations | Manifest, TripExecution, execution checklist, dan Departure History. |
 | Crew | CrewProfile dan relasi roster administratif Departure; terpisah dari TeamMemberProfile CMS. |

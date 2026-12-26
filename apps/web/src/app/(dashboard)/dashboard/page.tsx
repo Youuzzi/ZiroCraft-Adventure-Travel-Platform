@@ -3,6 +3,7 @@ import { ArrowRight, Compass, FileText, MapPinned, UsersRound } from 'lucide-rea
 import { getDestinationRepository } from '@/features/destinations/destination-provider';
 import { getPackageRepository } from '@/features/packages/package-provider';
 import { getTeamRepository } from '@/features/team/team-provider';
+import { getDashboardSummaryCopy } from '@/modules/dashboard/dashboard-summary';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,33 +14,34 @@ export default async function DashboardPage() {
     getDestinationRepository().getAll(),
     getTeamRepository().getAll(),
   ]);
+  const summaryCopy = getDashboardSummaryCopy(apiMode);
 
   const previewCounts = [
     {
-      label: 'Paket perjalanan',
+      label: summaryCopy.packageLabel,
       value: packages.length,
-      detail: apiMode ? 'API katalog belum tersedia' : 'Semua data berlabel SAMPLE',
+      detail: summaryCopy.packageDetail,
       icon: Compass,
       href: '/dashboard/packages',
     },
     {
-      label: 'Destinasi',
+      label: summaryCopy.destinationLabel,
       value: destinations.length,
-      detail: apiMode ? 'API katalog belum tersedia' : 'Fixture katalog publik',
+      detail: summaryCopy.destinationDetail,
       icon: MapPinned,
       href: '/dashboard/destinations',
     },
     {
       label: 'Profil tim',
       value: profiles.length,
-      detail: apiMode ? 'Profil terpublikasi dari backend' : 'Anggota fiktif · DEMO',
+      detail: summaryCopy.teamDetail,
       icon: UsersRound,
       href: '/dashboard/team',
     },
     {
       label: 'Konten homepage',
       value: apiMode ? 'CMS' : 1,
-      detail: apiMode ? 'Konten dibaca dari halaman HOME' : 'Konten editorial · SAMPLE',
+      detail: summaryCopy.contentDetail,
       icon: FileText,
       href: '/dashboard/content',
     },

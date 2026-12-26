@@ -155,7 +155,7 @@ Kapasitas dimiliki Scheduling, bukan Booking. Kapasitas setiap Departure dikonfi
 | PrivateTripOfferLine | Legacy/deferred persistence; bukan rincian harga Booking Private Trip katalog publik V1. |
 | Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, satu PricePackage, dan satu PricePackageTier untuk checkout katalog V1 |
 | PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
-| BookingParticipant | Data peserta yang terikat pada Booking |
+| BookingParticipant | Data peserta yang terikat pada Booking, termasuk `hiking_booking_code` opsional yang dapat dicatat Admin dalam scope Departure; bukan status legal atau departure gate |
 | BookingAddOn | Add-on untuk satu produk utama pada Booking |
 | BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
 | BookingPriceSnapshotLine | Baris rincian harga pada snapshot Booking |
