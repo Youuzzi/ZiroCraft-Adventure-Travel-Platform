@@ -722,7 +722,7 @@ Default deny berlaku pada seluruh boundary di atas.
 | `finance.reconciliation.reverse` | Full unmatch of one immutable reconciliation match | Same source/account scope; one full reversal only; step-up MFA terbaru; reason + evidence reference; idempotency; source/original-match locks; AuditEvent; no partial reversal, statement-line reuse, or source/cash mutation |
 | `finance.report.read` | Membaca proyeksi laporan | Key/filter laporan yang masuk daftar izin; source scope; currency/date basis disclosed; data minimization; no arbitrary query |
 | `finance.report.export` | Create/read own scoped export job status | Step-up/approval per kebijakan; export idempotency; actor/filter/format/jumlah baris metadata; audit creation; PII minimized |
-| `finance.report.download` | Download successful export | Fresh step-up per kebijakan; requester/cakupan sumber daya; SUCCEEDED + not expired; short-lived private URL; audit download |
+| `finance.report.download` | Download successful export | Fresh step-up per kebijakan; requester/cakupan sumber daya; SUCCEEDED + not expired; authenticated private stream tanpa URL artefak; audit download |
 | `audit.read` | Read AuditEvent | Sanitized metadata only; no secrets/evidence payload |
 | `system.backup.read` | Membaca status dan riwayat backup/restore | Owner-only; metadata disanitasi; tidak ada raw manifest, path, key, credential, atau binary download |
 | `system.backup.create` | Meminta backup manual dan mengunduh recovery set terverifikasi | Owner-only; fresh MFA step-up, reason, Idempotency-Key; private/no-store download; database + local media terenkripsi |
@@ -833,7 +833,7 @@ Step-up masa berlaku verifikasi window dan faktor yang diterima harus ditetapkan
 | Create/reverse FinanceAdjustment (`finance.adjustment.create`) | Fresh MFA step-up + non-empty reason + source-context scope + idempotency + AuditEvent |
 | Create reconciliation (`finance.reconciliation.create`) | Fresh MFA step-up + non-empty reason/evidence reference + source/settlement-account scope + idempotency + AuditEvent |
 | Export Finance report (`finance.report.export`) | Step-up atau approval sesuai klasifikasi; persist actor/filter/format and audit siklus hidup |
-| Download Finance report (`finance.report.download`) | Separate permission + step-up MFA terbaru; requester/cakupan sumber daya; SUCCEEDED and unexpired job; short-lived private URL; audit download |
+| Download Finance report (`finance.report.download`) | Separate permission + step-up MFA terbaru; requester/cakupan sumber daya; SUCCEEDED and unexpired job; authenticated private stream tanpa URL artefak; audit download |
 | Create/download system backup (`system.backup.create` / `system.backup.download`) | OWNER-only; fresh MFA step-up + reason + Idempotency-Key; encrypted DB+media recovery set; private/no-store download; AuditEvent |
 | Upload/confirm system restore (`system.backup.restore`) | OWNER-only, non-delegable; fresh MFA step-up + reason + exact backup ID confirmation; exclusive maintenance fence, verified safety backup, isolated staging, controlled swap/rollback, durable quarantine journal, post-restore Owner sign-off; no direct active DB overwrite |
 | Read full participant identity | Fresh step-up + purpose/reason + audit |

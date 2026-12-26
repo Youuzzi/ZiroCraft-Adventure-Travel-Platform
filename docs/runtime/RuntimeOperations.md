@@ -1810,6 +1810,7 @@ Worker workload identity terpisah dari Admin user session. Setiap worker yang di
 - Media malware scan/quarantine/re-scan dan safe variant generation; cache invalidation hanya diaktifkan pada mode provider yang benar-benar menggunakan external cache.
 - **Expiry transaksi Payment (event-driven, bukan worker):** callback Midtrans tervalidasi memicu rekonsiliasi status provider; bila callback hilang/ambigu, Admin menjalankan Get Status secara terotorisasi dan diaudit. Tidak ada scheduler atau payment-expiry worker khusus V1. Booking/capacity hanya berubah setelah expiry provider terverifikasi; jangan gunakan TTL lokal. Aturan berlaku untuk instruksi awal dan `BALANCE`; H-3 adalah deadline bisnis terpisah. Private Trip Offer tetap mengikuti `valid_until` immutable.
 - Rate-limit bucket cleanup.
+- **Finance report export:** bounded in-process worker untuk allowlisted report projection; tidak ada deployment/service terpisah.
 - **Booking participant H-3 forfeiture processor:** bounded in-process job dalam backend modular monolith untuk menandai peserta ACTIVE dengan remainingAmount > 0 sebagai FORFEITED setelah business deadline [Aturan Bisnis](../business/BusinessRules.md). Dalam transaksi yang sama, lepaskan tepat satu slot per peserta FORFEITED melalui ledger pelepasan parsial append-only. Kapasitas Departure V1 dihitung per peserta; tidak ada pelepasan berbasis seluruh kelompok. Pertahankan snapshot allocation awal, idempotency, counter/ledger consistency, canonical [Model Domain](../domain/DomainModel.md) lock order, AuditEvent, dan Outbox. Pelepasan kapasitas tidak mengubah booking_closes_at atau membuka pendaftaran.
 - **Abandoned checkout PII cleanup:** bounded in-process job pada backend modular monolith, dijalankan terjadwal (target sekali sehari), tanpa scheduler/SaaS berbayar atau service/deployment tambahan. Hanya memproses checkout/Booking yang tidak pernah memiliki pembayaran awal sukses dan seluruh PaymentAttempt-nya telah diverifikasi terminal/expired; due time adalah 7 hari setelah expiry/terminal otoritatif terakhir. Sebelum cleanup, rekonsiliasi status provider dan pastikan tidak ada callback sukses tertunda, status UNKNOWN, atau PaymentException/reconciliation unresolved; kondisi ambigu berarti defer/no-action. Hapus atau irreversibly anonymize PII Booker dan detail personal peserta, tetapi pertahankan tombstone non-PII Booking/PaymentObligation/PaymentAttempt serta referensi provider/amount/stage/timestamp minimum untuk deduplication, late-event handling, audit, dan kewajiban legal/finansial. Job memakai database time, bounded batch, lease/fencing/idempotency, AuditEvent tanpa PII, dan tidak menyentuh Booking yang pernah dikonfirmasi atau PaymentTransaction/bukti finansial. Ini adalah pengecualian sempit V1, bukan generic Booking/Participant retention engine.
 - MediaAsset retention/cleanup mengikuti kontrak dokumen ini dan hanya boleh memproses subject dengan policy, assignment, approval, serta Legal Hold yang tervalidasi. Generic Booking/Participant retention dan Finance evidence archive tetap bukan cakupan V1; hanya abandoned checkout PII cleanup yang dibatasi seperti aturan di atas yang termasuk V1.
@@ -1829,7 +1830,7 @@ Setiap worker memiliki:
 
 Kontrak identitas workload dan capability berada pada dokumen pemilik:
 - Principal in-process `SYSTEM_WORKER`, installation cakupan, dan larangan caller-supplied principal: [Arsitektur Sistem](../architecture/SystemArchitecture.md) §1.1 serta [Spesifikasi Keamanan](../security/SecuritySpecification.md).
-- Database capability roles Media Runtime, hak SQL, dan provisioning login: dokumen ini — Spesifikasi Runtime Media dan [Provisioning dan Konfigurasi Runtime](#provisioning-dan-konfigurasi-runtime).
+- Database capability roles Media Runtime dan Finance Report Export, hak SQL, dan provisioning login: dokumen ini — Spesifikasi Runtime Media, Finance Report Export, dan [Provisioning dan Konfigurasi Runtime](#provisioning-dan-konfigurasi-runtime).
 - Tidak ada service account/deployment worker terpisah per job pada baseline modular monolith, kecuali batas proses independen benar-benar diputuskan melalui perubahan arsitektur.
 
 **Pemeriksaan operasional sebelum aktivasi:** buktikan worker hanya dimulai dari trusted bootstrap; principal dari request/header/body/queue payload ditolak; handler membatasi capability dan resource cakupan; credential DB tidak dibagikan lintas workload; serta negative cross-installation access gagal. Simpan hasil uji pada evidence go-live, bukan menyalin policy identity ke dokumen ini.
@@ -1850,11 +1851,47 @@ Untuk WhatsApp, satu instalasi bisnis NUN memakai aplikasi Meta dan System User 
 
 Jadwal dan worker harus memisahkan expiry transaksi provider dari deadline bisnis H-3. Expiry transaksi mengikuti fakta expiry Midtrans yang terverifikasi dan Get Status/callback reconciliation; tidak ada TTL lokal 15 menit. Pembayaran yang benar-benar terlambat tidak mengaktifkan ulang Booking atau merebut kapasitas secara otomatis; kasus ambigu direkonsiliasi Admin. Instruksi `BALANCE` juga mengikuti expiry provider yang dikonfigurasi/terverifikasi, bukan TTL 15 menit atau H-3. Peserta yang belum melunasi sampai H-3 pukul 23.59 WIB menjadi `FORFEITED` mulai H-2 pukul 00.00 WIB; satu slot peserta dikembalikan ke Departure dan refund tetap mengikuti policy yang berlaku. Pembatalan satu peserta tidak membatalkan peserta lain. Jangan membuat pelepasan atau pengalihan slot peserta secara otomatis yang bertentangan dengan kebijakan tersebut.
 
+#### 6.3 Finance report export worker
+
+FinanceReportExportJob hanya mengekspor sepuluh reportKey allowlisted dari D5/D3 §14.1. V1 hanya CSV UTF-8 (BOM), maksimum 5.000 baris agregat, tanpa row-level participant identity/PII. Worker memanggil proyeksi Finance kanonis pada satu snapshot PostgreSQL REPEATABLE READ READ ONLY; reportKey/filter tidak pernah menjadi SQL/table/column identifier. Worker tidak menulis atau mengubah Booking, Payment, PaymentException, Refund, Expense, FinanceAdjustment, maupun ReconciliationRecord.
+
+**Job lifecycle dan concurrency:**
+- POST create dilakukan dalam transaksi yang menyimpan immutable requester, installation-local tenant scope, report/resource scope, normalized date filters, metric definition version FINANCE_METRICS_V1, output format CSV, IdempotencyRecord, dan AuditEvent. Request wajib finance.report.export, MFA step-up terbaru (300 detik), reason 8–500 karakter, serta actor-bound Idempotency-Key.
+- Status: QUEUED → RUNNING → SUCCEEDED|FAILED; retry transient kembali ke QUEUED; artefak yang kedaluwarsa berubah SUCCEEDED → EXPIRED. FAILED terminal setelah maksimum 3 attempts. Tidak ada manual status override.
+- Worker berjalan di backend modular monolith, concurrency maksimum 1 job per instalasi. Claim memakai database time + FOR UPDATE SKIP LOCKED, lease 120 detik, heartbeat 30 detik, dan UUID fencing token. Semua heartbeat/finalization wajib mencocokkan job ID + lease token + lease owner; stale worker tidak dapat memublikasikan hasil.
+- Retry transient maksimum 3 attempts dengan backoff 30 detik, 2 menit, lalu 10 menit + jitter; error terminal memakai safe allowlisted failure_code, tanpa stack trace/provider/SQL detail pada response. Tidak ada network call eksternal di dalam transaksi.
+- data_as_of, row_count, currency_scope, date_basis_snapshot, dan metric_definition_version diisi dari snapshot yang benar-benar diekspor. currency_scope mencatat currency yang muncul; tidak pernah menjumlahkan/konversi lintas currency.
+- expires_at diisi pada completion sebagai completed_at + 24 jam; QUEUED/RUNNING/FAILED tidak memiliki expiry artifact. Setelah expiry, download ditolak segera berdasarkan database time walaupun cleanup belum berjalan.
+
+**Worker identity dan privilege:**
+- Worker memakai principal in-process SYSTEM_WORKER dan dedicated database login melalui FINANCE_REPORT_EXPORT_DATABASE_URL, anggota capability role finance_report_export_worker. Role hanya boleh SELECT source tables yang dipakai FinanceOverviewService, SELECT/UPDATE job rows yang eligible, dan INSERT AuditEvent untuk worker outcome; tidak boleh menulis source finance facts, grant permission, atau mengakses instalasi lain.
+- API requester membuat job menggunakan application DB identity. Worker memakai database client tersendiri; credential tidak dibagikan dengan Media Runtime, importer, Outbox, atau HTTP session.
+- Aktivasi fail-closed: FINANCE_REPORT_EXPORT_DATABASE_URL, FINANCE_REPORT_EXPORT_STORAGE_ROOT, dan FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1 harus tersedia bersama. Partial configuration, key invalid, atau database capability yang tidak sesuai menahan worker OFF dan menghasilkan sanitized readiness failure.
+
+**Private artifact storage dan cryptography:**
+- Artefak disimpan pada persistent local filesystem khusus FINANCE_REPORT_EXPORT_STORAGE_ROOT, di luar app release, MEDIA_STORAGE_ROOT, dan BACKUP_STORAGE_ROOT; directory 0700, file 0600, no public ACL, no symlink traversal, opaque storage key, atomic temp-write/rename.
+- Setiap artifact dienkripsi AES-256-GCM dengan key 32-byte dari secret store FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1; envelope menyimpan format/version/key-version, nonce, authentication tag, dan metadata AAD (job ID, reportKey, CSV, dataAsOf). Plaintext hanya berada di memory; temp file juga terenkripsi. Checksum SHA-256 disimpan untuk encrypted artifact bytes dan diverifikasi sebelum decrypt.
+- Key tidak pernah disimpan di PostgreSQL, artifact metadata, AuditEvent, Outbox, log, atau response. Rotasi menambah key version baru; key lama tetap tersedia hanya sampai seluruh artifact yang memakai versi itu expired dan terhapus, lalu dicabut melalui runbook.
+- Penyimpanan ini bukan MediaAsset, bukan FinanceEvidenceArchive, tidak melalui media malware scan, dan tidak memiliki URL permanen/bertanda tangan. Backup file artefak mengikuti kebijakan backup lokal; tidak memperpanjang expiry aplikasi.
+
+**Authorization dan download:**
+- GET status hanya requester yang sama dengan permission finance.report.export; response tidak memuat path/storage key/checksum internal.
+- GET download memerlukan finance.report.download, requester yang sama, MFA step-up terbaru 300 detik, reason 8–500 karakter, status SUCCEEDED, expires_at > database time, dan permission/resource scope terkini. Backend stream CSV langsung dengan Content-Disposition, Cache-Control: private, no-store, X-Content-Type-Options: nosniff; tidak pernah mengembalikan storage URL.
+- Setiap download sukses/ditolak karena scope, status, expiry, permission, atau MFA dicatat sesuai audit policy tanpa menyimpan file contents, token, path, atau PII.
+
+**Expiry, retry, dan maintenance fence:**
+- Cleanup bounded worker mencari SUCCEEDED dengan expires_at <= database time; download sudah ditolak sebelum cleanup. Penghapusan file idempoten (ENOENT dianggap selesai); hanya setelah delete terkonfirmasi job menjadi EXPIRED dan storage_key/checksum/data_as_of/row_count/currency_scope dibersihkan. Bila delete gagal, job tetap expired secara otorisasi tetapi cleanup mencoba ulang; tidak ada akses ulang.
+- Temp/orphan artifacts per job/lease token dibersihkan idempoten setelah lease stale/terminal; worker hanya menghapus prefix milik instalasi dan job yang diverifikasi.
+- Worker terdaftar pada RuntimeWorkloadCoordinator. Sebelum backup/restore, claim baru dihentikan, job aktif didrain atau lease dibiarkan recoverable, storage writes dihentikan, dan worker baru resume setelah maintenance fence dilepas serta Post-Restore Verification selesai. Tidak ada job yang berjalan terhadap DB yang sedang restore/quarantine.
+
+**Operational evidence:** queue depth/oldest queued age, attempt/retry, expired lease, terminal failure, storage bytes, expired cleanup backlog, encryption/decryption failure, and download authorization denial dipantau. Alert dan runbook mencakup stuck lease, key missing/rotation, storage full, stale artifact cleanup, requester mismatch, serta backup/restore pause/resume.
+
+
 ### 7. Penyimpanan objek dan keamanan media
 
 Storage class terpisah:
 - PUBLIC: media yang sudah lolos scan dan dipublikasikan.
-- PRIVATE pada NUN V1: hanya bukti payout refund/exception-return (`REFUND_PROOF`) dan lampiran biaya (`EXPENSE_ATTACHMENT`). Tidak ada customer payment receipt upload atau `PAYMENT_PROOF` MediaAsset pada checkout Midtrans NUN V1; `PAYMENT_PROOF` hanya generic manual-payment extension untuk instalasi lain dan tidak boleh dianggap storage purpose aktif NUN.
+- PRIVATE pada NUN V1: bukti payout refund/exception-return (`REFUND_PROOF`), lampiran biaya (`EXPENSE_ATTACHMENT`), dan artefak ekspor Finance terenkripsi (`FINANCE_REPORT_EXPORT`, storage lifecycle terpisah dan bukan MediaAsset). Tidak ada customer payment receipt upload atau `PAYMENT_PROOF` MediaAsset pada checkout Midtrans NUN V1; `PAYMENT_PROOF` hanya generic manual-payment extension untuk instalasi lain dan tidak boleh dianggap storage purpose aktif NUN.
 - RESTRICTED: hanya untuk capability Restricted Evidence generik pada instalasi yang secara eksplisit mengaktifkannya; capability ini tidak aktif pada NUN V1.
 
 Persyaratan:
@@ -1867,6 +1904,7 @@ Persyaratan:
 - Object key tidak dikembalikan sebagai URL publik.
 - Deletion/anonymization/archive harus dipropagasikan per target melalui Outbox idempoten; Legal Hold direcheck sebelum tiap target eksternal; assignment tidak COMPLETED sebelum seluruh target terkonfirmasi.
 - Backup storage mengikuti backup retention; bukan arsip PII permanen.
+- Finance report artifact memakai root privat/enkripsi khusus sesuai §6.3; tidak disimpan di MediaAsset/FinanceEvidenceArchive dan tidak memiliki public/signed URL.
 
 Baseline arsitektur Media NUN V1 menggunakan persistent local filesystem untuk object storage privat, ClamAV lokal untuk malware scanning, local safe-image processing, dan backend penyajian publik tanpa CDN eksternal. Kontrak ini tidak membuktikan provisioning staging/VPS. Provider object storage, scanner gateway, atau CDN hanya diperlukan jika deployment secara eksplisit memilih mode provider; pilihan tersebut bukan prasyarat NUN V1.
 
@@ -1903,6 +1941,7 @@ Metrik dan peringatan minimum:
 - Media upload/scan backlog, quarantine/rejection, storage capacity.
 - Retention job failures, legal hold mismatch, deletion propagation failures.
 - Backup freshness, backup failures, restore test result.
+- Finance export queue depth/oldest job, attempt/lease expiry, terminal failure, encrypted storage capacity, expiry cleanup backlog, key/decrypt failure, dan download authorization denial.
 - MFA encryption/decryption failure and key version distribution.
 
 Ambang alert, jam paging, kontak eskalasi, SLO, dan target uptime tetap menjadi keputusan deployment. Jangan mengarang SLO production sebelum komitmen anggaran/provider/dukungan klien diketahui.
@@ -1916,7 +1955,7 @@ Kontrak rinci V1 ditetapkan pada [Spesifikasi Backup dan Recovery V1](./RuntimeO
 - Backup database dan media harus memiliki recovery manifest yang mencatat installation reference, waktu/titik backup, versi schema/aplikasi, cakupan, checksum, serta key version reference tanpa menyimpan secret/PII.
 - Backup verification memeriksa artifact, checksum, database readability, media object/version, dan konsistensi recovery set. Restore drill berkala wajib membuktikan artifact dapat dipulihkan.
 - Owner dapat meminta manual database export melalui Admin CMS. Backend membuat artifact yang dilindungi, memverifikasi hasil, dan menyediakan download terbatas/berumur pendek. Export bukan pengganti backup otomatis.
-- Restore dilakukan melalui prosedur operator deployment, bukan tombol restore bebas di CMS. API ingress, autentikasi, public session establishment, dan worker bisnis dihentikan selama pemulihan.
+- Restore dilakukan melalui prosedur operator deployment, bukan tombol restore bebas di CMS. API ingress, autentikasi, public session establishment, dan seluruh worker bisnis termasuk FinanceReportExportWorker dihentikan selama pemulihan; job RUNNING harus recoverable melalui lease fencing setelah verification.
 - Setelah restore, instalasi tetap quarantine/non-public sampai Post-Restore Verification selesai: installation/schema, secret/key, session invalidation, Owner/Identity/RBAC/MFA, AuditEvent/Outbox, Media object/version, Legal Hold/retention/erasure, serta provider side effects.
 - V1 tidak membangun Recovery Control Journal (RCJ) independen, write-ahead security journal, atau replay otomatis seluruh mutasi pasca-backup. AuditEvent pada database hasil restore bukan sumber independen untuk membuktikan aktivitas setelah snapshot.
 - Jika status Owner/Identity/RBAC, Legal Hold, erasure, Outbox/provider side effect, atau target media tidak dapat diverifikasi dari sumber operasional tepercaya, akses/worker terkait tetap ditahan dan operator melakukan rekonsiliasi manual. Ambiguitas tidak boleh dianggap sebagai status aman.
@@ -1956,6 +1995,7 @@ Panduan operasi berikut wajib tersedia sebelum production:
 11. Pembukaan/penutupan Legal Hold dan penghapusan berbasis retensi.
 12. Penanganan kebocoran data/insiden keamanan.
 13. Penonaktifan/pemulihan worker dan pemulihan lease yang kedaluwarsa.
+14. Finance report export queue, requester-scoped download, key rotation, expiry, dan cleanup artefak privat.
 
 Setiap panduan operasional menjelaskan prasyarat, permission/identity, perintah/tindakan, hasil yang diharapkan, rollback/recovery, kebutuhan audit, pemilik eskalasi, dan verifikasi.
 
@@ -1971,6 +2011,7 @@ Peluncuran production diblokir sampai seluruh persyaratan berikut diverifikasi d
 - Principal worker in-process dibuat hanya oleh trusted bootstrap per instalasi dan setiap handler/job type dibatasi capability/resource cakupan; tidak ada principal dari caller-controlled input. Jika workload dipisah ke proses/service independen, principal dan credential per batas proses telah diprovisioning serta diuji untuk wrong-audience/expired/revoked/unknown identity.
 - Provider callback terikat pada merchant/lingkungan/secret instalasi; payload tenant/resource selector tidak dipercaya; signature, durable inbox, duplicate, collision, dan cross-installation mismatch telah diuji.
 - Secret telah diprovisioning dan prosedur rotasi/pemulihan telah diuji.
+- FinanceReportExportWorker hanya aktif dengan dedicated database login, private persistent storage root, dan AES-256-GCM key; queue lease/fencing, retry, requester-only status/download, 24-hour expiry, cleanup, serta pause/resume saat backup/restore telah diuji.
 - Policy MFA dan operasi sensitif yang memerlukan step-up telah dikonfigurasi.
 - Durable rate limiting telah diaktifkan.
 - Database migration dan catalog assertion lulus pada PostgreSQL yang menyerupai production.

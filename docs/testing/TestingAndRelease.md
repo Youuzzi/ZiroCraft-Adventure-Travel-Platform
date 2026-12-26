@@ -1100,6 +1100,14 @@ Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route Crew
 
 Suite berikut melengkapi acceptance keputusan bisnis lintas domain pada §15 dengan keterlacakan Payment/Finance, skenario lintas domain, serta negative security/deployment-boundary acceptance.
 
+### Finance report export
+- **Allowlist and consistency:** only the ten canonical D3 metric report keys are exportable; exported rows must equal the selected FinanceReport projection from one REPEATABLE READ READ ONLY snapshot, with explicit date basis, dataAsOf, and separate currency scope.
+- **Output and minimization:** V1 export is CSV UTF-8 with spreadsheet formula neutralization, maximum 5,000 aggregated rows, and no participant PII, identity, provider secrets, storage paths, or raw evidence.
+- **Job lifecycle:** actor-bound Idempotency-Key returns the original job; only QUEUED jobs can be claimed; lease uses database time and fencing token; stale workers cannot finalize; retries are bounded to three; FAILED is terminal; no manual status override.
+- **Artifact security:** encrypted AES-256-GCM private artifact uses a dedicated root and versioned key; missing key fails closed; checksum is verified before decrypt; plaintext is never persisted; public/signed URL is never returned.
+- **Authorization:** status and download are requester-only; download separately requires finance.report.download, fresh MFA step-up, reason, SUCCEEDED, and not expired; wrong requester/permission/MFA/status/expiry is denied and audited.
+- **Expiry/maintenance:** download is denied immediately at database-time expiry; cleanup is idempotent; backup/restore pauses worker and recovers stale leases only after Post-Restore Verification.
+
 ### Rekonsiliasi Pembayaran
 - **Sumber dana masuk kanonis:** hanya `PaymentTransaction` yang telah dikomit/diterima yang boleh menjadi sumber dana masuk; tolak `PaymentSubmission`, raw provider event, receipt/antrean aplikasi PaymentException sebagai sumber mandiri, dan receipt yang belum diaplikasikan. `PaymentExceptionResolution RETURN_FUNDS` yang telah difinalisasi hanya diterima melalui tipe sumber terpisah `PAYMENT_EXCEPTION_RETURN`, bukan sebagai dana masuk.
 - **canonical outgoing sources:** accept successful RefundPayout for normal refund outflow, VERIFIED RefundPayoutException for exceptional refund cash-out, and finalized PaymentExceptionResolution RETURN_FUNDS for exception-return outflow; reject PENDING/FAILED/UNKNOWN/EXTERNAL_DUPLICATE attempts without a VERIFIED exception, PENDING_REVIEW/REJECTED RefundPayoutException, non-return resolutions, and duplicate counting of linked attempt/source facts.
