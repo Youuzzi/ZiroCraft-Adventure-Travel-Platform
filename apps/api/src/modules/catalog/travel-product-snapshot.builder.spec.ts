@@ -124,3 +124,4 @@ describe('TravelProductSnapshotBuilder', () => {
     expect(queryRawUnsafe.mock.calls.some(call => String(call[0]).includes('trunc(pmp.amount)::text'))).toBe(true);
     expect(queryRawUnsafe.mock.calls.some(call => String(call[0]).includes('trunc(COALESCE(pa.price_override, a.base_amount))::text'))).toBe(true);
   });
+});
