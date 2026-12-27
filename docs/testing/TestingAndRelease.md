@@ -2027,3 +2027,11 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 | UI | Semua nominal ditampilkan dalam IDR tanpa digit pecahan; tidak ada pemilih mata uang atau input nominal desimal. Input memakai numeric keyboard dan menolak titik/koma. |
 | Finance | Expense, adjustment, reconciliation, overview, report, dan export memakai satu scope IDR; tidak ada grouping atau filter multi-currency. |
 | Provider | Amount dan currency Midtrans tetap dibandingkan exact dengan fakta lokal; currency internal harus IDR. Provider callback tidak dapat mengubah currency atau nominal. |
+
+
+### 4.2.8 Pelunasan participant-scoped pada satu maupun banyak Departure
+
+- Untuk Booking DP yang sudah CONFIRMED, payment-instructions menampilkan sisa saldo per peserta aktif tanpa bergantung pada jumlah Departure cohort.
+- Participant-scoped BALANCE harus dapat dibuat untuk satu peserta pada cohort tunggal maupun multi-cohort; nominal hanya remainingAmount peserta sasaran.
+- Pembayaran satu peserta tidak mewajibkan peserta lain membayar lebih awal. Opsi aggregate BALANCE satu cohort, bila ditampilkan, harus jelas berlabel seluruh peserta dan terpisah dari aksi participant-scoped.
+- Verifikasi latest attempt, status pending/unknown/exception, deadline, dan idempotency per scope tetap berlaku.

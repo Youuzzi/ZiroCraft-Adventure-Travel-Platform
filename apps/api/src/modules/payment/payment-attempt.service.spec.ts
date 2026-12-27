@@ -553,3 +553,79 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
   });
 
 });
+describe('PaymentAttemptService participant balance instructions', () => {
+  it('exposes participant-scoped balances for a single active Departure cohort', async () => {
+    const future = new Date(Date.now() + 7 * 86_400_000);
+    const participantOne = '11111111-1111-4111-8111-111111111111';
+    const participantTwo = '22222222-2222-4222-8222-222222222222';
+    const prisma = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{
+          id: '33333333-3333-4333-8333-333333333333',
+          status: 'CONFIRMED',
+          payment_plan: 'DEPOSIT_AND_BALANCE',
+          amount_due: '2000',
+          currency: 'IDR',
+          deposit_amount: '1000',
+          balance_due_at: future,
+          obligation_status: 'PARTIALLY_PAID',
+          paid_amount: '1000',
+        }])
+        .mockResolvedValueOnce([{ payment_stage: 'DEPOSIT', booking_participant_id: null }])
+        .mockResolvedValueOnce([{
+          departure_id: '44444444-4444-4444-8444-444444444444',
+          departure_reference: 'NUN-D-TEST',
+          starts_at: future,
+          participant_count: 2,
+        }])
+        .mockResolvedValueOnce([
+          {
+            id: participantOne,
+            participant_reference: 'NUN-P-ONE',
+            departure_reference: 'NUN-D-TEST',
+            starts_at: future,
+            balance_due_at: future,
+          },
+          {
+            id: participantTwo,
+            participant_reference: 'NUN-P-TWO',
+            departure_reference: 'NUN-D-TEST',
+            starts_at: future,
+            balance_due_at: future,
+          },
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ balance_due_at: future }])
+        .mockResolvedValueOnce([]),
+    };
+    const allocation = {
+      getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
+        { participantId: participantOne, amountMinor: 500n },
+        { participantId: participantTwo, amountMinor: 500n },
+      ]),
+      calculateBalanceAmount: vi.fn().mockResolvedValue('1000'),
+    };
+    const paymentService = new PaymentAttemptService(
+      prisma as never,
+      {} as never,
+      allocation as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await paymentService.getInstructions('NUN-B-TEST');
+
+    expect(result['balanceParticipants']).toMatchObject([
+      { participantReference: 'NUN-P-ONE', remainingAmount: '500', deadlinePassed: false },
+      { participantReference: 'NUN-P-TWO', remainingAmount: '500', deadlinePassed: false },
+    ]);
+    expect(result['paymentStage']).toBe('BALANCE');
+    expect(result['amount']).toBe('1000');
+    expect(allocation.getRemainingActiveParticipantShares).toHaveBeenCalledWith(
+      prisma,
+      '33333333-3333-4333-8333-333333333333',
+    );
+  });
+});

@@ -3625,3 +3625,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.489 — Menyesuaikan literal BigInt dengan target build frontend
 
 - CI #5241 menemukan Next.js typecheck menolak literal `0n` dan `1n` karena target TypeScript frontend berada di bawah ES2020. Perhitungan integer tetap memakai BigInt, tetapi literal diganti menjadi pemanggilan `BigInt(0)`/`BigInt(1)` agar kompatibel dengan target build saat ini.
+
+
+### 9.490 — Menambahkan test dan kontrak pelunasan participant-scoped single cohort
+
+- Ditambahkan service test bahwa payment-instructions tetap mengembalikan sisa saldo dan attempt per peserta ketika Booking hanya memiliki satu active Departure cohort.
+- D5 mengubah deskripsi `balanceParticipants[]` dari hanya multi-cohort menjadi seluruh peserta ACTIVE yang masih memiliki sisa saldo. D10 menambahkan acceptance bahwa pembayaran satu peserta tidak mewajibkan peserta lain membayar lebih awal; opsi aggregate satu cohort harus berlabel jelas seluruh peserta.
