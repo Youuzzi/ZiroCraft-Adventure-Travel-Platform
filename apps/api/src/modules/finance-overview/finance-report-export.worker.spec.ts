@@ -9,6 +9,10 @@ describe('Finance report export CSV', () => {
     expect(csv).toContain("\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\"");
     expect(csv).toContain('"-125000.00"');
   });
+  it('rejects malformed numeric report values instead of exporting ambiguous data', () => {
+    expect(() => buildFinanceExportCsv('recognized-inflow', [{ currency: 'IDR', amount: '12x', recordCount: 1 }]))
+      .toThrow('FINANCE_EXPORT_NUMERIC_VALUE_INVALID');
+  });
   it('emits a header-only CSV for an empty report', () => {
     const csv = buildFinanceExportCsv('recognized-inflow', []).toString('utf8');
     expect(csv).toContain('"currency","amount","recordCount"');

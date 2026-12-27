@@ -49,10 +49,10 @@ function csvValue(value: unknown, column: string): string {
   else if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean') raw = String(value);
   else if (value instanceof Date) raw = value.toISOString();
   else raw = JSON.stringify(value) ?? '';
-  if (NUMERIC_COLUMNS.has(column) && raw !== '' && !/^-?\\d+(?:\\.\\d+)?$/.test(raw)) {
+  if (NUMERIC_COLUMNS.has(column) && raw !== '' && !/^-?\d+(?:\.\d+)?$/.test(raw)) {
     throw new Error('FINANCE_EXPORT_NUMERIC_VALUE_INVALID');
   }
-  if (!NUMERIC_COLUMNS.has(column) && /^[\\u0000-\\u0020]*[=+\\-@\\t\\r]/.test(raw)) raw = "'" + raw;
+  if (!NUMERIC_COLUMNS.has(column) && /^[\u0000-\u0020]*[=+\-@\t\r]/.test(raw)) raw = "'" + raw;
   return '"' + raw.replaceAll('"', '""') + '"';
 }
 
@@ -62,7 +62,7 @@ export function buildFinanceExportCsv(reportKey: FinanceReportKey, rows: ReportR
     columns.map(column => csvValue(column, 'header')).join(','),
     ...rows.map(row => columns.map(column => csvValue(row[column], column)).join(',')),
   ];
-  return Buffer.from('\\uFEFF' + lines.join('\\r\\n') + '\\r\\n', 'utf8');
+  return Buffer.from('\uFEFF' + lines.join('\r\n') + '\r\n', 'utf8');
 }
 
 @Injectable()
@@ -79,6 +79,14 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
     private readonly storage: FinanceExportArtifactStorage,
   ) {}
 
+  private installationId(): string {
+    const value = process.env.FINANCE_EXPORT_INSTALLATION_ID?.trim();
+    if (!value || !/^[a-zA-Z0-9_-]{1,80}$/.test(value)) {
+      throw new Error('FINANCE_EXPORT_INSTALLATION_ID_INVALID');
+    }
+    return value;
+  }
+
   async onModuleInit(): Promise<void> {
     if (!this.databases.isConfigured) return;
     if (await isRuntimeMaintenanceActive()) {
@@ -86,6 +94,7 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
       return;
     }
     if (!this.databases.isConnected) throw new Error('FINANCE_EXPORT_DATABASE_CONNECTIONS_UNAVAILABLE');
+    this.installationId();
     await this.storage.assertReady();
     this.startPolling();
     void this.processBatch().catch(() => this.logger.error('Finance export worker initial batch failed'));
@@ -112,6 +121,7 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
     if (!this.databases.isConfigured) return;
     if (await isRuntimeMaintenanceActive()) throw new Error('FINANCE_EXPORT_MAINTENANCE_STILL_ACTIVE');
     if (!this.databases.isConnected) throw new Error('FINANCE_EXPORT_DATABASE_CONNECTIONS_UNAVAILABLE');
+    this.installationId();
     await this.storage.assertReady();
     this.paused = false;
     this.startPolling();
@@ -121,7 +131,8 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
   async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
 
   async processBatch(): Promise<void> {
-    if (this.paused || this.running || !this.databases.isConnected || await isRuntimeMaintenanceActive()) return;
+    if (this.paused || this.running || !this.databases.isConnected) return;
+    if (await isRuntimeMaintenanceActive() || this.paused || this.running || !this.databases.isConnected) return;
     this.running = true;
     try {
       const jobs = await this.databases.queue.$queryRawUnsafe<ClaimedJob[]>(
@@ -134,11 +145,7 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
   }
 
   private async processClaimedJob(job: ClaimedJob): Promise<void> {
-    const installationId = process.env.FINANCE_EXPORT_INSTALLATION_ID?.trim();
-    if (!installationId || !/^[a-zA-Z0-9_-]{1,80}$/.test(installationId)) {
-      await this.failJob(job, 'FINANCE_EXPORT_INSTALLATION_ID_INVALID');
-      return;
-    }
+    const installationId = this.installationId();
 
     let leaseLost = false;
     let heartbeatRunning = false;

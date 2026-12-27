@@ -3036,3 +3036,15 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Unit test ditambahkan untuk header CSV, formula injection, empty export, dan validasi normalized date filter. Perubahan runtime ini belum mendapat exact-head CI.
 - Belum selesai: API create/status/download, expiry cleanup + artifact deletion, restore invalidation/quarantine, integration test dengan login queue/reader terbatas yang sesungguhnya, serta browser E2E Finance export. Worker tidak boleh dianggap production-ready.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+
+### 9.409 — CI #5122: perbaikan encoding CSV dan fail-closed worker startup (2026-12-27)
+
+- CI #5122 pada exact head `7b2a2eda50613827df16fca85ea56c8d3b479044` gagal hanya pada step Build API, dengan TypeScript TS1517 di regex formula-injection CSV. Seluruh migration/schema/SQL assertions (termasuk queue worker role dan lease fencing) serta Rush lint berhasil; step setelah build dilewati karena fail-fast.
+- Audit sumber menemukan masalah lebih luas dari error compiler: escape ganda juga membuat validasi angka tidak mengenali digit desimal, serta BOM dan CRLF ditulis sebagai teks literal, bukan byte/line ending CSV. Ketiganya dikoreksi dan test menambahkan penolakan nilai numerik invalid.
+- Formula-injection guard tetap memeriksa control/whitespace prefix sebelum karakter formula (=, +, -, @, tab, CR), lalu mengutip dan menggandakan quote CSV.
+- Validasi `FINANCE_EXPORT_INSTALLATION_ID` dipindahkan ke startup dan resume sebelum polling; konfigurasi salah kini menahan worker OFF dan tidak menghabiskan attempts job.
+- Pemeriksaan maintenance di `processBatch` diikuti pemeriksaan ulang pause/running/connection setelah await marker, menutup race yang dapat mengklaim job sesudah maintenance pause dimulai.
+- CI exact-head setelah perbaikan ini wajib. Worker belum production-ready; API create/status/download, expiry cleanup, restore invalidation, integration test dengan login terbatas sesungguhnya, dan browser E2E masih terbuka.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
