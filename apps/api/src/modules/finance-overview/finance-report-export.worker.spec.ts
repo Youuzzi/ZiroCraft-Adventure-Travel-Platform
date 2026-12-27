@@ -7,7 +7,8 @@ describe('Finance report export CSV', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain('"currency","bookingStatus","amount","bookingCount"');
     expect(csv).toContain("\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\"");
-    expect(csv).toContain('"-125000.00"');
+    expect(csv).toContain('"-125000"');
+    expect(csv).not.toContain('.00');
   });
   it('rejects malformed numeric report values instead of exporting ambiguous data', () => {
     expect(() => buildFinanceExportCsv('recognized-inflow', [{ currency: 'IDR', amount: '12x', recordCount: 1 }]))

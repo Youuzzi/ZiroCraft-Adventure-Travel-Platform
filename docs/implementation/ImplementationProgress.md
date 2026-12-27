@@ -3225,3 +3225,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Review pasca-commit menemukan dua penggantian tekstual pada increment 9.431 belum mengenai source formatter yang sebenarnya. Koreksi ini memastikan UI Finance Reports menerima hanya integer atau representasi database dengan suffix zero-only .00, lalu menampilkan Rp tanpa desimal.
 - Generator CSV sekarang memakai validasi numeric integer-valued dan menormalisasi .00 menjadi integer tanpa digit desimal; nominal pecahan non-zero ditolak. Test memverifikasi output -125000 dan menolak 125000.50.
 - UUID v4 juga diterapkan pada route download, bukan hanya route status. Exact-head CI masih wajib untuk commit koreksi ini.
+
+### 9.433 — Selaraskan assertion CSV setelah normalisasi Rupiah (2026-12-27)
+
+- CI #5181 pada exact head 11c8eb01bc6f8a54ee974807bb0812256ff23079 gagal hanya pada satu assertion test CSV yang masih mengharapkan string -125000.00.
+- Implementasi sudah menghasilkan -125000 sesuai standar Rupiah bulat. Assertion diperbarui untuk memeriksa integer output dan memastikan tidak ada suffix .00.
+- Semua langkah sebelum Test all Rush projects berhasil: migration/schema/SQL assertions, lint, build API/database, build web, browser E2E, importer Finance, backup/restore, dan typecheck. Log PostgreSQL berisi skenario negatif yang diharapkan; tidak ada failed workflow step lain.
+- Exact-head CI sesudah koreksi wajib sebelum mengklaim seluruh test suite hijau.
