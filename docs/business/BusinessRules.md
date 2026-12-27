@@ -374,3 +374,12 @@ Status operasional Trip terpisah dari status publikasi revision. ON berarti Trip
 
 Owner/Admin dengan permission per akun dapat mengubah availability melalui workspace CMS. Alasan wajib diisi (8–240 karakter), tindakan memerlukan permission catalog.product.availability.manage dan fresh step-up, serta dicatat di Audit Log. Mengaktifkan kembali hanya mengubah availability menjadi ON; tidak memublikasikan draft atau mengubah revision. Draft yang belum dipublish tetap tidak terlihat meskipun availability ON. OFF tidak membatalkan Booking atau pembayaran yang sudah ada dan tidak membuat keputusan keberangkatan otomatis.
 
+
+
+## 12.2.14 Kebijakan mata uang dan nominal Rupiah
+
+- NUN ADVENTURE V1 hanya menggunakan Rupiah Indonesia (IDR). Tidak ada pilihan mata uang untuk Owner/Admin, tidak ada FX, dan tidak ada laporan multi-currency.
+- Semua nominal harga, biaya, Booking, pembayaran, alokasi peserta, refund, payout, pengeluaran, penyesuaian, dan rekonsiliasi adalah bilangan Rupiah bulat tanpa desimal.
+- Jika perhitungan menghasilkan pecahan Rupiah, gunakan pembulatan half-up ke Rupiah terdekat: nilai pecahan tepat 0,5 dibulatkan naik. DP 50% dibulatkan dengan aturan ini; sisa saldo selalu total dikurangi nominal DP yang sudah dibulatkan sehingga jumlahnya tetap sama dengan total.
+- Refund eligible amount dibulatkan half-up ke Rupiah bulat setelah persentase policy diterapkan pada paid-share peserta. Admin tidak dapat mengubah hasil nominal policy.
+- Input yang mengandung pecahan Rupiah ditolak. Data historis pecahan tidak boleh dikonversi diam-diam; migration harus gagal tertutup dan meminta rekonsiliasi eksplisit.

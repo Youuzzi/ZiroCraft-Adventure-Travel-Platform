@@ -16,7 +16,7 @@
 | Waktu absolut | `timestamptz` | Simpan UTC; API mengirim ISO-8601 dengan informasi offset zona waktu |
 | Tanggal kalender bisnis | `date` | Untuk tanggal tanpa jam, misalnya tanggal keberangkatan yang diminta |
 | Waktu lokal berulang | `time` | Hanya jika benar-benar jam lokal tanpa tanggal |
-| Uang | `numeric(14,2)` | Tidak boleh float/double; selalu disertai `char(3)` currency |
+| Uang | `numeric(14,2)` dengan CHECK nilai sama dengan `trunc(value)` | Tidak boleh float/double; nominal NUN V1 selalu Rupiah bulat tanpa pecahan dan currency internal `IDR` |
 | Persentase | `numeric(7,4)` | Rentang divalidasi sesuai konteks; jangan gunakan float |
 | Kuantitas | `integer` | CHECK positif/nonnegatif sesuai konteks |
 | Counter besar | `bigint` | Untuk ukuran byte atau penghitung berpotensi besar |
@@ -1055,3 +1055,7 @@ Persyaratan konseptual berikut harus diwujudkan dalam Prisma schema dan migratio
 - Unique transaction scope menggunakan partial unique index: satu row per (obligation,stage) saat participant_id IS NULL; satu row per (obligation,stage,participant_id) saat participant_id IS NOT NULL. Attempt number memiliki unique scope serupa. PaymentObligation row lock mencegah attempt BALANCE aggregate dan participant-scoped berjalan bersamaan; setiap attempt PENDING/UNKNOWN/CREATING menahan seluruh BALANCE obligation sampai terminal/reconciled.
 - balance_due_at pada PaymentObligation hanya ringkasan legacy/aggregate dan bukan sumber H-3 setelah split; H-3 deadline disimpan pada assignment peserta aktif dan dihitung backend dari Departure pengganti/policy timezone. H-3 worker menilai peserta/assignment satu per satu dan hanya unresolved attempt/exception milik peserta tersebut atau aggregate legacy yang dapat menahan forfeiture peserta.
 - CapacityAllocation dapat ACTIVE per Booking+Departure cohort; membership table menjadi sumber anggota. NUN V1 hanya menggunakan unit PARTICIPANT: satu membership ACTIVE = satu slot. GROUP tetap tercatat hanya untuk kompatibilitas legacy/deferred dan tidak boleh dipakai untuk Departure baru. Semua reserve/release menjaga counter Departure atomik; allocation RELEASED wajib capacity_units=0 dan released_at terisi. Manifest/current schedule wajib memakai ACTIVE assignment + ACTIVE membership, tidak membandingkan allocation Departure dengan Booking.departure_id.
+
+## Kebijakan presisi Rupiah bulat
+
+Seluruh kolom uang fisik numeric(14,2) tetap menggunakan tipe numeric presisi untuk kompatibilitas dan relasi komposit, tetapi migration 20261227090000_nun_whole_rupiah_amounts memasang CHECK integer-valued (column = trunc(column)) untuk setiap kolom uang numeric(14,2). Migration melakukan preflight terhadap seluruh kolom tersebut dan gagal sebelum memasang constraint bila menemukan pecahan Rupiah. Tidak ada pembulatan otomatis terhadap data historis. Validasi API hanya menerima nominal Rupiah bulat; numeric(12,3) untuk quantity dan numeric(7,4) untuk persentase bukan kolom nominal uang dan tidak ikut aturan ini.
