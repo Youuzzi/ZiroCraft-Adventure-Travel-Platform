@@ -26,7 +26,7 @@ type PackageForm = {
 };
 type CreateForm = {
   code: 'A' | 'B' | 'C'; name: string; description: string; terms: string;
-  minParticipants: string; maxParticipants: string; baseAmount: string; currency: string;
+  minParticipants: string; maxParticipants: string; baseAmount: string;
   validFrom: string; validUntil: string; isPublic: boolean;
 };
 type TierForm = { minParticipants: string; maxParticipants: string; baseAmount: string };
@@ -77,7 +77,7 @@ export function CatalogPricingManagementView() {
   const [packageForm, setPackageForm] = useState<PackageForm | null>(null);
   const [createForm, setCreateForm] = useState<CreateForm>({
     code: 'A', name: '', description: '', terms: '', minParticipants: '1', maxParticipants: '',
-    baseAmount: '', currency: 'IDR', validFrom: localDate(), validUntil: '', isPublic: false,
+    baseAmount: '', validFrom: localDate(), validUntil: '', isPublic: false,
   });
   const [tierForm, setTierForm] = useState<TierForm>({ minParticipants: '1', maxParticipants: '', baseAmount: '' });
   const [editingTierId, setEditingTierId] = useState('');
@@ -181,7 +181,7 @@ export function CatalogPricingManagementView() {
       code: createForm.code, name: createForm.name.trim(), description: createForm.description.trim() || null,
       terms: createForm.terms.trim() || null, minParticipants: Number(createForm.minParticipants),
       maxParticipants: createForm.maxParticipants ? Number(createForm.maxParticipants) : null,
-      baseAmount: createForm.baseAmount.trim(), currency: createForm.currency.trim().toUpperCase(),
+      baseAmount: createForm.baseAmount.trim(), currency: 'IDR',
       isPublic: createForm.isPublic, validFrom: toIsoDate(createForm.validFrom),
       validUntil: createForm.validUntil ? toIsoDate(createForm.validUntil) : null,
     };
@@ -248,7 +248,7 @@ export function CatalogPricingManagementView() {
     const payload = {
       minParticipants: Number(tierForm.minParticipants),
       maxParticipants: tierForm.maxParticipants ? Number(tierForm.maxParticipants) : null,
-      baseAmount: tierForm.baseAmount.trim(), currency: selectedPackage.currency,
+      baseAmount: tierForm.baseAmount.trim(), currency: 'IDR',
     };
     try {
       if (editingTierId) {
@@ -342,8 +342,7 @@ export function CatalogPricingManagementView() {
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <label className={labelClass}>Peserta minimum<input className={inputClass} type="number" min="1" required value={createForm.minParticipants} onChange={event => setCreateForm(current => ({ ...current, minParticipants: event.target.value }))} /></label>
                   <label className={labelClass}>Peserta maksimum<input className={inputClass} type="number" min="1" value={createForm.maxParticipants} onChange={event => setCreateForm(current => ({ ...current, maxParticipants: event.target.value }))} placeholder="Tanpa batas" /></label>
-                  <label className={labelClass}>Harga per peserta<input className={inputClass} required inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={createForm.baseAmount} onChange={event => setCreateForm(current => ({ ...current, baseAmount: event.target.value }))} /></label>
-                  <label className={labelClass}>Mata uang<input className={inputClass} required maxLength={3} minLength={3} value={createForm.currency} onChange={event => setCreateForm(current => ({ ...current, currency: event.target.value.toUpperCase() }))} /></label>
+                  <label className={labelClass}>Harga per peserta<input className={inputClass} required inputMode="numeric" pattern="(?:0|[1-9][0-9]{0,11})" min="0" step="1" value={createForm.baseAmount} onChange={event => setCreateForm(current => ({ ...current, baseAmount: event.target.value }))} /></label>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className={labelClass}>Mulai berlaku<input className={inputClass} type="date" required value={createForm.validFrom} onChange={event => setCreateForm(current => ({ ...current, validFrom: event.target.value }))} /></label>
@@ -376,7 +375,7 @@ export function CatalogPricingManagementView() {
                 <section className="space-y-4 border border-slate-200 bg-white p-4 sm:p-5">
                   <div><h2 className="font-semibold text-ink">Tier harga per peserta</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Setiap rentang peserta harus inklusif dan tidak boleh bertumpang tindih. Backend memvalidasi ulang sebelum revision diterbitkan.</p></div>
                   {tiers.length ? <div className="divide-y divide-slate-200 border-y border-slate-200">{tiers.map(tier => <div key={tier.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div><p className="text-sm font-semibold text-ink">{tier.minParticipants}–{tier.maxParticipants === null ? 'seterusnya' : tier.maxParticipants} peserta</p><p className="mt-1 text-sm text-ink-secondary">{tier.baseAmount} {tier.currency} / peserta</p></div>
+                    <div><p className="text-sm font-semibold text-ink">{tier.minParticipants}–{tier.maxParticipants === null ? 'seterusnya' : tier.maxParticipants} peserta</p><p className="mt-1 text-sm text-ink-secondary">Rp{new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(tier.baseAmount))} / peserta</p></div>
                     {canManage ? <div className="flex gap-3"><button type="button" onClick={() => editTier(tier)} className="text-xs font-semibold text-forest underline">Ubah</button><button type="button" onClick={() => deleteTier(tier)} disabled={saving} className="text-xs font-semibold text-red-700 underline">Hapus</button></div> : null}
                   </div>)}</div> : <p className="border-y border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Paket ini belum memiliki tier harga. Tambahkan minimal satu tier sebelum menerbitkan Trip.</p>}
                   {canManage ? <form onSubmit={saveTier} className="space-y-3 border-t border-slate-200 pt-4">
@@ -389,7 +388,7 @@ export function CatalogPricingManagementView() {
                     <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : editingTierId ? 'Simpan perubahan tier' : 'Tambah tier'}</button>{editingTierId ? <button type="button" disabled={saving} onClick={resetTierForm} className="min-h-10 border border-slate-300 px-4 text-sm">Batal ubah</button> : null}</div>
                   </form> : null}
                 </section>
-                <PackageMeetingPointsManagementView packageId={selectedPackage.id} currency={selectedPackage.currency} canRead={canReadMeetingPoints} canManageMaster={canManageMeetingPointMaster} canManagePackage={canManagePackageMeetingPoints} />
+                <PackageMeetingPointsManagementView packageId={selectedPackage.id} canRead={canReadMeetingPoints} canManageMaster={canManageMeetingPointMaster} canManagePackage={canManagePackageMeetingPoints} />
                 <PackageInclusionsExclusionsManagementView
                   packageId={selectedPackage.id}
                   initialUpdatedAt={selectedPackage.updatedAt}

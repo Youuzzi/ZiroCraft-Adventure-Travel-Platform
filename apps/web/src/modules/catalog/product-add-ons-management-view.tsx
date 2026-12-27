@@ -15,14 +15,14 @@ type ProductAddOn = {
   baseAmount: string; currency: string; addOnIsActive: boolean;
   isAvailable: boolean; minQuantity: number; maxQuantity: number | null;
 };
-type Form = { code: string; name: string; description: string; pricingUnit: AddOn['pricingUnit']; baseAmount: string; currency: string; isActive: boolean };
+type Form = { code: string; name: string; description: string; pricingUnit: AddOn['pricingUnit']; baseAmount: string; isActive: boolean };
 const units: Array<{ value: AddOn['pricingUnit']; label: string }> = [
   { value: 'PER_PARTICIPANT', label: 'Per peserta' }, { value: 'PER_BOOKING', label: 'Per Booking' },
   { value: 'PER_UNIT', label: 'Per unit' }, { value: 'PER_GUIDE', label: 'Per guide' },
 ];
 const inputClass = 'min-h-10 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus';
 const labelClass = 'grid gap-1.5 text-xs font-medium text-ink-secondary';
-const blank = (): Form => ({ code: '', name: '', description: '', pricingUnit: 'PER_PARTICIPANT', baseAmount: '', currency: 'IDR', isActive: true });
+const blank = (): Form => ({ code: '', name: '', description: '', pricingUnit: 'PER_PARTICIPANT', baseAmount: '', isActive: true });
 function errorText(error: unknown) {
   if (error instanceof ApiError && error.code === 'REVISION_CONFLICT') return 'Add-on berubah di tempat lain. Muat ulang sebelum menyimpan.';
   if (error instanceof ApiError) return 'Permintaan gagal (' + error.code + ').';
@@ -58,7 +58,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
 
   function edit(item: AddOn) {
     setEditingId(item.id); setCreating(false);
-    setForm({ code: item.code, name: item.name, description: item.description ?? '', pricingUnit: item.pricingUnit, baseAmount: item.baseAmount, currency: item.currency, isActive: item.isActive });
+    setForm({ code: item.code, name: item.name, description: item.description ?? '', pricingUnit: item.pricingUnit, baseAmount: item.baseAmount, isActive: item.isActive });
   }
 
   async function saveMaster(event: FormEvent<HTMLFormElement>) {
@@ -70,14 +70,14 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
         const result = await apiRequest<{ data: AddOn }>('/admin/pricing/add-ons/' + editingId, {
           method: 'PUT', body: JSON.stringify({ expectedUpdatedAt: current.updatedAt, name: form.name.trim(),
             description: form.description.trim() || null, pricingUnit: form.pricingUnit,
-            baseAmount: form.baseAmount.trim(), currency: form.currency.trim().toUpperCase(), isActive: form.isActive }),
+            baseAmount: form.baseAmount.trim(), currency: 'IDR', isActive: form.isActive }),
         });
         setCatalog(items => items.map(item => item.id === editingId ? result.data : item));
       } else {
         const result = await apiRequest<{ data: AddOn }>('/admin/pricing/add-ons', {
           method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() },
           body: JSON.stringify({ ...form, code: form.code.trim().toUpperCase(), name: form.name.trim(),
-            description: form.description.trim() || null, baseAmount: form.baseAmount.trim(), currency: form.currency.trim().toUpperCase() }),
+            description: form.description.trim() || null, baseAmount: form.baseAmount.trim(), currency: 'IDR' }),
         });
         setCatalog(items => [...items, result.data].sort((a,b) => a.name.localeCompare(b.name)));
       }
@@ -128,8 +128,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
           {!editingId ? <label className={labelClass}>Kode<input className={inputClass} required pattern="[A-Z0-9][A-Z0-9_-]{1,39}" maxLength={40} value={form.code} onChange={e => setForm(v => ({...v,code:e.target.value.toUpperCase()}))}/></label> : null}
           <label className={labelClass}>Nama<input className={inputClass} required maxLength={160} value={form.name} onChange={e => setForm(v => ({...v,name:e.target.value}))}/></label>
           <label className={labelClass}>Unit harga<select className={inputClass} value={form.pricingUnit} onChange={e => setForm(v => ({...v,pricingUnit:e.target.value as Form['pricingUnit']}))}>{units.map(u=><option key={u.value} value={u.value}>{u.label}</option>)}</select></label>
-          <label className={labelClass}>Harga dasar<input className={inputClass} required inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={form.baseAmount} onChange={e=>setForm(v=>({...v,baseAmount:e.target.value}))}/></label>
-          <label className={labelClass}>Mata uang<input className={inputClass} required minLength={3} maxLength={3} value={form.currency} onChange={e=>setForm(v=>({...v,currency:e.target.value.toUpperCase()}))}/></label>
+          <label className={labelClass}>Harga dasar<input className={inputClass} required inputMode="numeric" pattern="(?:0|[1-9][0-9]{0,11})" min="0" step="1" value={form.baseAmount} onChange={e=>setForm(v=>({...v,baseAmount:e.target.value}))}/></label>
         </div>
         {editingId ? <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={form.isActive} onChange={e => setForm(v => ({...v,isActive:e.target.checked}))}/>Master Add-on aktif</label> : null}
         <label className={labelClass}>Deskripsi<textarea className={inputClass} rows={2} value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))}/></label>
@@ -139,7 +138,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
         {catalog.map(item => {
           const mapping=mappings.find(m=>m.addOnId===item.id);
           return <div key={item.id} className="space-y-3 border-b border-slate-100 py-3">
-            <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">{item.baseAmount} {item.currency} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
+            <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">Rp{new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(item.baseAmount))} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
             <div className="flex items-center gap-3">
               {canManageProduct ? <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !canManageProduct || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label>

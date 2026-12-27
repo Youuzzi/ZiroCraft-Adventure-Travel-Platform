@@ -18,7 +18,7 @@ type Expense = {
   voidedAt: string | null;
 };
 type ExpenseCategory = { id: string; code: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
-type ExpenseDraft = { expenseCategoryId: string; amount: string; currency: string; occurredAt: string; description: string };
+type ExpenseDraft = { expenseCategoryId: string; amount: string; occurredAt: string; description: string };
 
 function localDateTimeValue() {
   const now = new Date();
@@ -26,13 +26,13 @@ function localDateTimeValue() {
   return local.toISOString().slice(0, 16);
 }
 
-function formatMoney(amount: string, currency: string): string {
+function formatMoney(amount: string): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
   try {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
   } catch {
-    return `${currency} ${amount}`;
+    return `Rp${amount}`;
   }
 }
 
@@ -58,7 +58,7 @@ export function ExpenseManagementView() {
   const [categorySubmitSuccess, setCategorySubmitSuccess] = useState('');
   const [categoryEdits, setCategoryEdits] = useState<Record<string, { name: string; isActive: boolean }>>({});
   const [draft, setDraft] = useState<ExpenseDraft>({
-    expenseCategoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '',
+    expenseCategoryId: '', amount: '', occurredAt: localDateTimeValue(), description: '',
   });
   const idempotencyKeyRef = useRef<string | null>(null);
 
@@ -180,14 +180,13 @@ export function ExpenseManagementView() {
         body: JSON.stringify({
           expenseCategoryId: draft.expenseCategoryId,
           amount: draft.amount,
-          currency: draft.currency,
           occurredAt: new Date(draft.occurredAt).toISOString(),
           ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
         }),
       });
       setSuccess('Pengeluaran berhasil dicatat.');
       idempotencyKeyRef.current = null;
-      setDraft({ expenseCategoryId: '', amount: '', currency: 'IDR', occurredAt: localDateTimeValue(), description: '' });
+      setDraft({ expenseCategoryId: '', amount: '', occurredAt: localDateTimeValue(), description: '' });
       await loadExpenses();
     } catch (cause: unknown) {
       if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 409) {
@@ -257,13 +256,7 @@ export function ExpenseManagementView() {
             </label>
             <label className="block text-sm text-ink">
               Nominal
-              <input required inputMode="decimal" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="0.01" step="0.01" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
-            </label>
-            <label className="block text-sm text-ink">
-              Mata uang
-              <select value={draft.currency} onChange={(event) => updateDraft({ currency: event.target.value })} className="mt-2 w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink">
-                <option value="IDR">IDR</option>
-              </select>
+              <input required inputMode="numeric" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="1" step="1" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
             </label>
             <label className="block text-sm text-ink">
               Tanggal transaksi
@@ -302,7 +295,7 @@ export function ExpenseManagementView() {
               {items.map((item) => <tr key={item.id} className="hover:bg-surface">
                 <td className="px-4 py-4 text-sm text-ink-secondary">{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(item.occurredAt))}</td>
                 <th className="px-4 py-4 text-sm font-medium text-ink">{item.categoryName}<span className="mt-1 block font-normal text-xs text-ink-muted">{item.description ?? '—'}</span></th>
-                <td className="px-4 py-4 text-sm tabular-nums text-ink">{formatMoney(item.amount, item.currency)}</td>
+                <td className="px-4 py-4 text-sm tabular-nums text-ink">{formatMoney(item.amount)}</td>
                 <td className="px-4 py-4 text-xs font-medium text-forest">{item.status}</td>
                 <td className="px-4 py-4 text-sm text-ink-secondary">{item.hasAttachment ? 'Tersedia' : '—'}</td>
               </tr>)}

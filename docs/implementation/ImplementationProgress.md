@@ -3116,3 +3116,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Implementasi service telah mengembalikan kebijakan baru `Seluruh transaksi dan laporan keuangan NUN ADVENTURE menggunakan IDR (Rupiah Indonesia).`; kedua test kini mengunci kontrak IDR tersebut. Tidak ada perubahan perhitungan, query, skema, atau perilaku runtime.
 - Audit log job #5133 tidak menunjukkan failed step lain; migrasi `20261227070000_nun_single_currency_idr` berhasil diterapkan. Baris log importer yang mencatat idempotency conflict adalah skenario negatif yang memang menguji penolakan payload berbeda, bukan failed step workflow.
 - Exact-head CI setelah koreksi wajib; belum menyatakan CI lulus. Perubahan dibatasi pada kontrak test agar sederhana dan sesuai keputusan bisnis.
+
+
+### 9.419 — Standarisasi input dan tampilan nominal Rupiah bulat (2026-12-27)
+
+- Owner menetapkan seluruh nominal NUN menggunakan IDR saja dan tanpa pecahan/desimal Rupiah agar nominal mudah dibaca serta dilacak secara operasional.
+- Form harga paket/tier, Add-on, biaya Meeting Point, dan Expense kini menerima bilangan Rupiah bulat; kontrol mata uang bebas pada katalog dan dropdown IDR tunggal pada Expense dihapus. Payload API tetap mengirim konstanta IDR untuk kompatibilitas kontrak internal yang sedang disederhanakan.
+- Harga tier/Add-on ditampilkan sebagai Rupiah, label biaya Meeting Point menyebut Rupiah, dan daftar Expense memakai format IDR tanpa digit pecahan.
+- Perubahan ini belum mengubah skema numerik atau seluruh validasi backend. Kontrak API, service, seluruh input nominal lain, perhitungan pembagian/DP, dan dokumentasi D1–D10 masih harus diselaraskan. Aturan pembulatan yang akan dipakai untuk hasil pecahan Rupiah harus dinyatakan eksplisit sebelum dianggap selesai.
+- Exact-head CI wajib setelah penyelesaian seluruh lapisan; belum ada klaim bahwa implementasi nominal bulat telah tervalidasi.
