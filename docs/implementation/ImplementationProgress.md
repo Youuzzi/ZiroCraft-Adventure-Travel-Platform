@@ -3382,3 +3382,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Menutup celah interaksi ketika asosiasi media masih dirty: Save Draft, Preview, Review, dan Publish dinonaktifkan; Preview/Review juga memerlukan permission media.read. Refresh data membersihkan object URL preview dan state dirty secara konsisten.
 - UI media manager menampilkan ukuran file, menahan upload/refresh ketika asosiasi lokal belum disimpan, serta menyediakan pembatalan eksplisit agar perubahan lokal tidak hilang tanpa sengaja.
 - Exact-head CI masih wajib.
+
+
+### 9.456 — Koreksi jendela reschedule dan cutoff H-3 berbasis kalender WIB
+
+- Menyelaraskan aturan reschedule dengan keputusan Owner terbaru: NORMAL hanya H-14 sampai H-7 (inklusif), ADMIN_EXCEPTION H-6 sampai H-0 (inklusif) dengan approval Admin, dan REJECTED di luar rentang atau setelah Departure asal dimulai. Seluruh batas dihitung berdasarkan tanggal kalender Asia/Jakarta, bukan durasi 24 jam.
+- Backend eligibility dan create-request kini membedakan permintaan di luar rentang; peserta tetap tercatat BLOCKED/REJECTED agar permintaan rombongan dapat memproses peserta lain yang masih memenuhi syarat.
+- UI Booking menampilkan jendela yang sama, menafsirkan input timestamp WhatsApp sebagai WIB secara eksplisit, dan mencegah submit untuk tanggal di luar rentang. Backend tetap menjadi sumber otoritatif.
+- H-3 atau lebih dekat untuk Departure tujuan juga menggunakan tanggal kalender Asia/Jakarta, konsisten dengan deadline pembayaran peserta.
+- Ditambahkan uji unit batas H-14/H-7/H-6/H-0/H-15 serta uji PostgreSQL untuk penolakan permintaan lebih awal dari H-14. Forward-only migration memperluas request_window REJECTED dan memperbarui database trigger agar memvalidasi jendela kalender.
+- Exact-head CI diperlukan sebelum batch dinyatakan selesai.

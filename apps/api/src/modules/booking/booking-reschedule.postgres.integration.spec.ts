@@ -23,6 +23,7 @@ const ids = {
   balanceTransaction: randomUUID(),
 };
 const reference = (prefix: string) => prefix + '-' + ids.booking.replaceAll('-', '').slice(0, 12);
+const earlyCreateKey = 'reschedule-early-create-integration-' + ids.booking;
 const createKey = 'reschedule-create-integration-' + ids.booking;
 const executeKey = 'reschedule-execute-integration-' + ids.booking;
 const DAY_MS = 86_400_000;
@@ -141,7 +142,7 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
         'DELETE FROM idempotency_records WHERE scope = ANY($1::varchar[]) AND idempotency_key = ANY($2::varchar[])',
-        [CREATE_SCOPE, EXECUTE_SCOPE], [createKey, executeKey],
+        [CREATE_SCOPE, EXECUTE_SCOPE], [earlyCreateKey, createKey, executeKey],
       );
       await tx.$executeRawUnsafe('DELETE FROM booking_reschedule_request_participants WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe('DELETE FROM booking_reschedule_requests WHERE booking_id = $1::uuid', ids.booking);
@@ -161,6 +162,41 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       await tx.$executeRawUnsafe('DELETE FROM users WHERE id = $1::uuid', ids.actor);
     });
     await db.$disconnect();
+  });
+
+  it('records a participant as blocked when the WhatsApp request was received earlier than H-14', async () => {
+    const receivedAt = new Date(Date.now() - 5 * DAY_MS);
+    const created = await service.createRequest(
+      ids.booking,
+      {
+        participantReferences: [reference('NUN-P')],
+        targetDepartureId: ids.targetDeparture,
+        requestReceivedAt: receivedAt.toISOString(),
+        requesterVerified: true,
+        reason: 'Customer request was received outside the approved reschedule window.',
+      },
+      earlyCreateKey,
+      ids.actor,
+      { requestId: 'reschedule-early-window-integration' },
+    );
+
+    expect(created).toMatchObject({
+      status: 'REJECTED',
+      participants: [{
+        participantReference: reference('NUN-P'),
+        status: 'BLOCKED',
+        reason: 'RESCHEDULE_REQUEST_OUTSIDE_ALLOWED_WINDOW',
+      }],
+    });
+    const stored = await db.$queryRawUnsafe<Array<{ request_window: string; status: string; blocked_reason: string }>>(
+      'SELECT request_window, status, blocked_reason FROM booking_reschedule_request_participants WHERE booking_id = $1::uuid',
+      ids.booking,
+    );
+    expect(stored).toEqual([{
+      request_window: 'REJECTED',
+      status: 'BLOCKED',
+      blocked_reason: 'RESCHEDULE_REQUEST_OUTSIDE_ALLOWED_WINDOW',
+    }]);
   });
 
   it('moves the participant and capacity atomically, and replays concurrent execute requests without duplicate assignment', async () => {

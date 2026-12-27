@@ -47,9 +47,37 @@ type RescheduleResult = {
   rescheduleRequestId?: string; rescheduleRequestReference: string; status: string;
   participants: Array<{ participantReference: string; status: string; reason?: string | null; targetDepartureId?: string }>;
 };
+const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
+const DAY_MS = 86_400_000;
+
 function dateTimeInput(value: Date): string {
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
+  const jakarta = new Date(value.getTime() + JAKARTA_OFFSET_MS);
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${jakarta.getUTCFullYear()}-${pad(jakarta.getUTCMonth() + 1)}-${pad(jakarta.getUTCDate())}T${pad(jakarta.getUTCHours())}:${pad(jakarta.getUTCMinutes())}`;
+}
+
+function dateTimeInputToIso(value: string): string {
+  const [datePart, timePart] = value.split('T');
+  const [year, month, day] = (datePart ?? '').split('-').map(Number);
+  const [hour, minute] = (timePart ?? '').split(':').map(Number);
+  if (![year, month, day, hour, minute].every(Number.isFinite)) throw new Error('WAKTU_WIB_INVALID');
+  return new Date(Date.UTC(year, month - 1, day, hour - 7, minute)).toISOString();
+}
+
+function jakartaCalendarDaysBeforeDeparture(requestReceivedAt: Date, departureStartsAt: Date): number {
+  const received = new Date(requestReceivedAt.getTime() + JAKARTA_OFFSET_MS);
+  const departure = new Date(departureStartsAt.getTime() + JAKARTA_OFFSET_MS);
+  const receivedDay = Date.UTC(received.getUTCFullYear(), received.getUTCMonth(), received.getUTCDate());
+  const departureDay = Date.UTC(departure.getUTCFullYear(), departure.getUTCMonth(), departure.getUTCDate());
+  return Math.floor((departureDay - receivedDay) / DAY_MS);
+}
+
+function rescheduleWindowLabel(requestReceivedAt: string, departureStartsAt: string | null): 'NORMAL' | 'ADMIN_EXCEPTION' | 'REJECTED' | null {
+  if (!requestReceivedAt || !departureStartsAt) return null;
+  const days = jakartaCalendarDaysBeforeDeparture(new Date(dateTimeInputToIso(requestReceivedAt)), new Date(departureStartsAt));
+  if (days >= 7 && days <= 14) return 'NORMAL';
+  if (days >= 0 && days <= 6) return 'ADMIN_EXCEPTION';
+  return 'REJECTED';
 }
 
 const PAGE_SIZE = 25;
@@ -150,9 +178,10 @@ export function BookingManagementView() {
 
   const selectedParticipants = rescheduleEligibility?.participants.filter(p =>
     selectedParticipantReferences.includes(p.participantReference)) ?? [];
-  const needsSpecialApproval = Boolean(requestReceivedAt) && selectedParticipants.some(participant =>
-    participant.currentDepartureStartsAt !== null
-      && new Date(requestReceivedAt).getTime() > new Date(participant.currentDepartureStartsAt).getTime() - 7 * 86_400_000);
+  const selectedWindows = selectedParticipants.map(participant =>
+    rescheduleWindowLabel(requestReceivedAt, participant.currentDepartureStartsAt));
+  const needsSpecialApproval = selectedWindows.includes('ADMIN_EXCEPTION');
+  const requestOutsideAllowedWindow = selectedWindows.includes('REJECTED');
 
   async function submitRescheduleRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,7 +192,7 @@ export function BookingManagementView() {
       const body = {
         participantReferences: selectedParticipantReferences,
         targetDepartureId,
-        requestReceivedAt: new Date(requestReceivedAt).toISOString(),
+        requestReceivedAt: dateTimeInputToIso(requestReceivedAt),
         requesterVerified,
         reason: rescheduleReason.trim(),
         ...(needsSpecialApproval ? { specialApproval: { approved: specialApproval, approvalReason: approvalReason.trim() } } : {}),
@@ -286,7 +315,7 @@ export function BookingManagementView() {
                       <input type="checkbox" checked={selectedParticipantReferences.includes(participant.participantReference)} onChange={() => toggleParticipant(participant.participantReference)} disabled={!participant.eligible} className="mt-1" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-slate-900">{participant.participantReference} · {participant.currentDeparture ?? 'Assignment tidak tersedia'}</span>
-                        <span className="mt-1 block text-xs text-slate-500">Sisa {money(participant.remainingAmount)} · {Number(participant.remainingAmount) <= 0 ? 'Lunas' : 'Belum lunas'} · Deadline H-3 {participant.balanceDueAt ? date(participant.balanceDueAt) : '—'} · {!participant.eligible ? 'Tidak eligible' : requestReceivedAt && participant.currentDepartureStartsAt && new Date(requestReceivedAt).getTime() > new Date(participant.currentDepartureStartsAt).getTime() - 7 * 86_400_000 ? 'Perlu persetujuan pengecualian Admin' : 'Jalur normal H-7'}</span>
+                        <span className="mt-1 block text-xs text-slate-500">Sisa {money(participant.remainingAmount)} · {Number(participant.remainingAmount) <= 0 ? 'Lunas' : 'Belum lunas'} · Deadline H-3 {participant.balanceDueAt ? date(participant.balanceDueAt) : '—'} · {rescheduleWindowLabel(requestReceivedAt, participant.currentDepartureStartsAt) === 'ADMIN_EXCEPTION' ? 'Pengecualian Admin H-6 sampai H-0' : rescheduleWindowLabel(requestReceivedAt, participant.currentDepartureStartsAt) === 'NORMAL' ? 'Jalur normal H-14 sampai H-7' : 'Di luar jendela reschedule'}</span>
                         {!participant.eligible ? <span className="mt-1 block text-xs text-red-700">{participant.reasons.join(', ')}</span> : null}
                       </span>
                     </label>
@@ -303,8 +332,9 @@ export function BookingManagementView() {
                       ))}
                     </select>
                   </label>
-                  <label className="block text-sm text-slate-700">Waktu pesan WhatsApp diterima
+                  <label className="block text-sm text-slate-700">Waktu pesan WhatsApp diterima (WIB)
                     <input type="datetime-local" value={requestReceivedAt} onChange={event => setRequestReceivedAt(event.target.value)} required className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                    <span className="mt-1 block text-xs text-slate-500">Jendela normal H-14 sampai H-7; pengecualian Admin H-6 sampai H-0.</span>
                   </label>
                 </div>
                 <label className="block text-sm text-slate-700">Alasan peserta
@@ -314,6 +344,7 @@ export function BookingManagementView() {
                   <input type="checkbox" checked={requesterVerified} onChange={event => setRequesterVerified(event.target.checked)} required className="mt-1" />
                   Saya sudah memverifikasi pemohon melalui nomor WhatsApp terdaftar atau prosedur operasional setara.
                 </label>
+                {requestOutsideAllowedWindow ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">Waktu pesan berada di luar jendela reschedule yang diizinkan (H-14 sampai H-0, kalender WIB). Permintaan tidak dapat dicatat.</p> : null}
                 {needsSpecialApproval ? (
                   <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3">
                     <label className="flex items-center gap-2 text-sm font-medium text-amber-950">
@@ -323,7 +354,7 @@ export function BookingManagementView() {
                     <textarea value={approvalReason} onChange={event => setApprovalReason(event.target.value)} minLength={8} maxLength={500} rows={2} placeholder="Alasan persetujuan Admin" className="block w-full rounded-md border border-amber-300 bg-white px-3 py-2 text-sm" />
                   </div>
                 ) : null}
-                <button type="submit" disabled={rescheduleBusy || rescheduleLoading || selectedParticipantReferences.length === 0 || !targetDepartureId || !requesterVerified || rescheduleReason.trim().length < 5 || (needsSpecialApproval && (!specialApproval || approvalReason.trim().length < 8))} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                <button type="submit" disabled={rescheduleBusy || rescheduleLoading || selectedParticipantReferences.length === 0 || !targetDepartureId || !requesterVerified || rescheduleReason.trim().length < 5 || (needsSpecialApproval && (!specialApproval || approvalReason.trim().length < 8)) || requestOutsideAllowedWindow} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                   {rescheduleBusy ? 'Memproses…' : 'Catat permintaan reschedule'}
                 </button>
               </form>

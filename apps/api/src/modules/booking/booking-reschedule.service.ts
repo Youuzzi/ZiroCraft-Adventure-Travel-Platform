@@ -117,7 +117,8 @@ export class BookingRescheduleService {
         if (row.departure_id && !row.source_membership_active) reasons.push('CAPACITY_MEMBERSHIP_MISSING');
         if (!row.departure_id) reasons.push('ACTIVE_ASSIGNMENT_MISSING');
         if (row.reschedule_used) reasons.push('RESCHEDULE_ALREADY_USED');
-        if (requestWindow === 'REJECTED') reasons.push('SOURCE_DEPARTURE_PASSED');
+        if (!row.starts_at || row.starts_at.getTime() <= now) reasons.push('SOURCE_DEPARTURE_PASSED');
+        else if (requestWindow === 'REJECTED') reasons.push('RESCHEDULE_REQUEST_OUTSIDE_ALLOWED_WINDOW');
         return {
           participantReference: row.participant_reference,
           participantStatus: row.participant_status,
@@ -211,6 +212,7 @@ export class BookingRescheduleService {
         else if (!participant.source_membership_active) blockedReason = 'CAPACITY_MEMBERSHIP_MISSING';
         else if (participant.reschedule_used) blockedReason = 'RESCHEDULE_ALREADY_USED';
         else if (participant.source_starts_at.getTime() <= Date.now()) blockedReason = 'SOURCE_DEPARTURE_PASSED';
+        else if (classifyRescheduleRequestWindow(receivedAt, participant.source_starts_at) === 'REJECTED') blockedReason = 'RESCHEDULE_REQUEST_OUTSIDE_ALLOWED_WINDOW';
         else if (participant.source_departure_id === target.id) blockedReason = 'ALREADY_ON_TARGET_DEPARTURE';
         else if (targetReason) blockedReason = targetReason;
         else if (!capacityAvailable) blockedReason = 'TARGET_CAPACITY_UNAVAILABLE';
