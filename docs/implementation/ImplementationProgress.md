@@ -3429,3 +3429,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CreateDepartureDto sekarang hanya menerima capacityUnit PARTICIPANT; service sebelumnya sudah menolak GROUP untuk OPEN_TRIP dan PRIVATE_TRIP.
 - DeparturePublicService.list/get dan participant-count eligibility kini mengecualikan GROUP legacy, sehingga jadwal yang tidak dapat dipesan V1 tidak tampil di katalog/checkout. Dukungan GROUP pada CapacityAllocation tetap dipertahankan untuk kompatibilitas data legacy dan bukan jalur Departure baru.
 - Ditambahkan unit assertion dan PostgreSQL integration fixture untuk memastikan GROUP legacy tidak dapat dibaca publik, tidak muncul di list, dan tidak lolos participant-count preflight.
+
+
+### 9.462 — Menutup custom Private Trip request publik dan menyelaraskan kapasitas V1
+
+- Halaman /packages/private-trip sekarang hanya menampilkan produk Private Trip katalog yang dapat dipesan melalui checkout standar. Section/form custom request dan pengumpulan nama/email/telepon/preferensi crew di browser dihapus; kebutuhan di luar katalog dibahas langsung melalui kanal resmi NUN.
+- Route lama /private-trip/request menjadi redirect ke katalog Private Trip. Komponen PrivateTripRequestForm yang tidak lagi digunakan dihapus.
+- FrontendSpecification dan APIContracts diselaraskan: Open Trip serta Private Trip katalog V1 memakai capacity unit PARTICIPANT; GROUP hanya legacy/deferred dan tidak diekspos di katalog publik.
+- CreateDepartureDto tetap memiliki tipe union untuk kompatibilitas test/service internal, tetapi class-validator hanya menerima PARTICIPANT pada request V1. Backend service tetap menjadi guard otoritatif.
+- CI perlu memverifikasi typecheck, build, dan browser E2E.

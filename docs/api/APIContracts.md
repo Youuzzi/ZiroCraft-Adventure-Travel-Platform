@@ -1363,7 +1363,7 @@ Public availability hanya mengembalikan Departure PUBLISHED pada booking window 
 
 Pembatalan oleh operator berbeda dari pembatalan yang diminta pelanggan. Event creation membuat satu resolution PENDING per Booking dengan allocation ACTIVE; endpoint decision hanya mengisi pilihan pada resolution tersebut, bukan membuat resolution baru. Booker menyampaikan pilihan melalui kanal NUN dan Admin berwenang mencatatnya; tidak ada customer account, OTP, portal, atau public resolution endpoint. FULL_REFUND membuat satu Refund untuk setiap peserta berdasarkan operator-cancellation policy [Aturan Bisnis](../business/BusinessRules.md) §12.2.6; satu Refund dapat mengacu pada beberapa transaksi sumber (DP dan BALANCE) yang memiliki alokasi untuk peserta yang sama. RESCHEDULE memindahkan Booking tanpa biaya tambahan dan mempertahankan snapshot harga awal, hanya jika belum pernah memakai satu kali reschedule. Status peserta CANCELLED/FORFEITED tidak direaktivasi. Endpoint tidak menerima nominal refund hasil kalkulasi client atau melewati persyaratan bukti payout Payment.
 
-Allowlist kapasitas mengikuti kontrak status/lifecycle: Open Trip menggunakan PARTICIPANT; Private Trip menggunakan GROUP. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
+Open Trip dan Private Trip katalog V1 sama-sama menggunakan capacity unit PARTICIPANT. GROUP adalah legacy/deferred, tidak diterima untuk Departure V1 baru dan tidak diekspos pada katalog publik. Endpoint publik tidak pernah mengekspos baris alokasi internal atau identitas peserta.
 
 ### 8. Permission dan otorisasi
 

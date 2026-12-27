@@ -55,7 +55,7 @@ Workspace boleh memakai tab, navigasi samping, panel yang dapat dibuka/tutup, ka
 
 ## 3. Alur Checkout Publik
 
-> **Cakupan NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route dengan cakupan permintaan di bawah merupakan warisan/ditunda; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem. Pada kode sumber saat ini, formulir Private Trip publik hanya menyusun pesan WhatsApp di peramban; tidak membuat catatan permintaan atau Booking di backend.
+> **Cakupan NUN V1:** Open Trip dan Private Trip katalog publik memakai checkout Booking standar dengan target Departure dan paket publik. Jalur PrivateTripRequest/Offer dan route dengan cakupan permintaan di bawah merupakan warisan/ditunda; jangan tampilkan sebagai alur publik V1. Konsultasi tujuan khusus diarahkan ke kanal resmi NUN di luar sistem. Formulir custom Private Trip publik tidak disediakan; kebutuhan destinasi di luar katalog dibahas langsung melalui kanal resmi NUN di luar sistem.
 
 ### 3.1 Masuk dan membuat konteks checkout
 
@@ -512,8 +512,8 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | `/packages/[slug]` | Detail TravelProduct | Published revision, paket A/B/C, tier, itinerary, Meeting Point, fasilitas, persyaratan, keselamatan, add-on, dan Departure |
 | `/packages/open-trip/camping` | Eksplorasi Open Trip Camping | Katalog yang difilter menurut participationType dan kategori Camping |
 | `/packages/open-trip/one-day-trip` | Eksplorasi Open Trip One Day Trip | Katalog yang difilter menurut participationType dan kategori One Day Trip |
-| `/packages/private-trip` | Eksplorasi Private Trip | Produk Private Trip yang tersedia di katalog dan jalur konsultasi custom |
-| `/private-trip/request` | Penyusun pesan konsultasi custom | Form lokal browser untuk merangkum kebutuhan dan membuka WhatsApp resmi atau menyalin pesan; tidak membuat record PrivateTripRequest atau Booking |
+| `/packages/private-trip` | Eksplorasi Private Trip | Katalog produk Private Trip; checkout mengikuti detail produk/Departure standar |
+| `/private-trip/request` | Legacy redirect | Redirect ke `/packages/private-trip`; tidak ada form atau workflow request |
 | `/destinations` | Daftar destinasi | Katalog Destination publik |
 | `/destinations/[slug]` | Detail destinasi | Destination aktif, cover media publik, dan TravelProduct published + ON terkait |
 | `/team` | Direktori Tim/Pemandu | TeamMemberProfile published |
@@ -529,7 +529,7 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 | `/check-order` | Pemeriksaan status pesanan | Public booking access dan verifikasi status |
 | `/booking/[reference]` | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya penunjuk, bukan kredensial |
 
-Path lama seperti `/trips`, `/trip/[slug]`, `/booking/success`, `/booking/check`, dan `/private-trip/permintaan` bukan route aktual pada frontend saat ini. Route `/private-trip/request` hanya menyusun pesan konsultasi lokal; konsultasi custom tetap di luar sistem Booking dan tidak mengaktifkan alur PrivateTripRequest/Offer legacy.
+Path lama seperti `/trips`, `/trip/[slug]`, `/booking/success`, `/booking/check`, dan `/private-trip/permintaan` bukan route aktual pada frontend saat ini. Route `/private-trip/request` hanya redirect ke `/packages/private-trip`; tidak ada formulir konsultasi custom atau workflow PrivateTripRequest/Offer yang aktif pada V1.
 
 #### 13.2.1 Kerangka konten dan eksplorasi Beranda V1
 
