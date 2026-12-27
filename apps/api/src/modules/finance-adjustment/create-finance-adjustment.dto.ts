@@ -28,7 +28,7 @@ export class CreateFinanceAdjustmentDto {
 
   @IsOptional()
   @IsString()
-  @Length(3, 3)
+  @IsIn(['IDR'])
   currency?: string;
 
   @IsString()

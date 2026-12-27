@@ -21,7 +21,7 @@ export class CreatePricePackageTierDto {
   baseAmount!: string;
 
   @IsString()
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 }
 
@@ -137,7 +137,7 @@ export class CreatePricePackageDto {
   baseAmount!: string;
 
   @IsString()
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 
   @IsOptional()
@@ -281,7 +281,7 @@ export class CreateAddOnDto {
   baseAmount!: string;
 
   @IsString()
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 }
 
@@ -305,7 +305,7 @@ export class UpdateAddOnDto {
   baseAmount!: string;
 
   @IsString()
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 
   @IsBoolean()
@@ -321,7 +321,7 @@ export class ReplacePackageMeetingPointPriceItemDto {
   additionalFeePerParticipant!: string;
 
   @IsString()
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 }
 

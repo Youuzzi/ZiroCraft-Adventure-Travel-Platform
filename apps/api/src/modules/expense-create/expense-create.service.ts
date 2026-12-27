@@ -38,7 +38,7 @@ export class ExpenseCreateService {
     if (amountCents <= 0n) throw new BadRequestException({ code: 'INVALID_EXPENSE_AMOUNT' });
     if (!Number.isFinite(occurredAt.getTime())) throw new BadRequestException({ code: 'INVALID_EXPENSE_DATE' });
     if (description !== null && (description.length < 3 || description.length > 1000)) throw new BadRequestException({ code: 'INVALID_EXPENSE_DESCRIPTION' });
-    if (!/^[A-Z]{3}$/.test(currency)) throw new BadRequestException({ code: 'INVALID_EXPENSE_CURRENCY' });
+    if (currency !== 'IDR') throw new BadRequestException({ code: 'INVALID_EXPENSE_CURRENCY' });
     if (!key?.trim() || key.trim().length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
 
     const normalized = { expenseCategoryId: body.expenseCategoryId, amount: body.amount, currency, occurredAt: occurredAt.toISOString(), description };

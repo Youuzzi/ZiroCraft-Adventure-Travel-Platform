@@ -79,7 +79,7 @@ export class FinanceAdjustmentService {
     }
     if (filters.currency !== undefined) {
       const currency = filters.currency.trim().toUpperCase();
-      if (!/^[A-Z]{3}$/.test(currency)) throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
+      if (currency !== 'IDR') throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_FILTER' });
       add('currency', currency);
     }
     if (filters.createdFrom !== undefined) {
@@ -127,6 +127,9 @@ export class FinanceAdjustmentService {
       reason,
       reversalOfAdjustmentId: body.reversalOfAdjustmentId ?? null,
     };
+    if (request.currency !== null && request.currency !== 'IDR') {
+      throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_CURRENCY' });
+    }
     const requestHash = digest(request);
     const scope = `finance.adjustment.create:${actor}`;
 
