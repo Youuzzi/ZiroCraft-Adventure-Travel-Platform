@@ -57,6 +57,7 @@ export function isAdminDelegatablePermissionCode(permissionCode: string): boolea
   const code = permissionCode.trim();
   if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code)) return false;
   if (code.startsWith('identity.') || code.startsWith('system.backup.')) return false;
+  if (code === 'notification.integration.manage') return false;
   if (code.startsWith('finance.')) return ADMIN_FINANCE_READ_EXPORT_PERMISSIONS.has(code);
   return true;
 }

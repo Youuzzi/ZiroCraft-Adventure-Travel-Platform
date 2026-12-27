@@ -3690,6 +3690,16 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit path setelah pemindahan test menemukan import `ExpenseCategoryService` masih menunjuk ke path lama. Import diperbaiki menjadi relatif terhadap folder `expense/category` (`./category.service.js`). Build, typecheck, unit test, dan PostgreSQL integration tetap menunggu CI exact-head berikutnya.
 
 
+### 9.501 — Menegakkan permission integrasi WhatsApp Owner-only
+
+- Audit silang D8/D5 dengan runtime menemukan `notification.integration.manage` sudah ditetapkan Owner-only dan seluruh route WhatsApp settings memakai `OwnerOnlyGuard`, tetapi allowlist `isAdminDelegatablePermissionCode()` masih mengizinkan Owner memberikan permission tersebut kepada akun ADMIN. Permission catalog UI mengambil flag `grantable` dari fungsi backend, sehingga UI juga berpotensi menampilkan aksi grant.
+- Backend kini menolak delegasi `notification.integration.manage`; katalog permission otomatis menandainya tidak tersedia. Guard runtime tetap menjadi enforcement kedua dan tidak diubah.
+- Forward-only migration mencabut grant aktif `notification.integration.manage` pada akun ADMIN yang sudah ada dengan mengisi `revoked_at` dan mempertahankan row histori; tidak menghapus grant atau permission catalog. Owner bypass dan koneksi/automation WhatsApp tidak berubah.
+- SQL behavior assertion kini memastikan tidak ada grant aktif WhatsApp Owner-only pada ADMIN. Audit Finance delegation juga menyelaraskan allowlist SQL dengan runtime: `finance.report.export` dan `finance.report.download` memang capability Admin per-user yang disetujui, sedangkan source-record/write tetap dilarang.
+- Unit test menambahkan penolakan eksplisit permission WhatsApp Owner-only. D5 dan D8 sudah konsisten dengan perilaku yang benar sehingga tidak perlu mengubah keputusan/dokumen desain.
+- Exact-head CI penuh menunggu selesainya audit dan perubahan dalam tujuan pekerjaan ini.
+
+
 ### 9.500 — Memperbaiki import integration test setelah konsolidasi Expense
 
 - CI #5274 pada head `ccf6831e680a385812bec903d9954ca3d9884b14` lulus pada migrasi/schema/SQL assertions, lint, build API dan web, browser E2E Owner/Departure, Finance reconciliation importer, serta backup/restore.

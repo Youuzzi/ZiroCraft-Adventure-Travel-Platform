@@ -134,6 +134,10 @@ describe('Admin permission delegation policy', () => {
     }
   });
 
+  it('denies the Owner-only WhatsApp integration permission', () => {
+    expect(isAdminDelegatablePermissionCode('notification.integration.manage')).toBe(false);
+  });
+
   it('denies identity, backup, malformed, and unknown Finance permissions', () => {
     for (const code of ['identity.permission.manage', 'system.backup.restore', 'finance.future.superpower', 'Bad Code']) {
       expect(isAdminDelegatablePermissionCode(code)).toBe(false);
