@@ -3168,3 +3168,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5169 pada exact head af7af1e9fe1556c06b5c3061cd54afe71fe01a50: migration dan seluruh SQL assertions berhasil; lint, build API/database, build web, browser E2E, trusted reconciliation importer, encrypted backup, serta isolated restore/rollback/finalization berhasil. Typecheck gagal pada tiga error yang saling terkait: satu integration fixture masih mengirim currency ke CreateFinanceAdjustmentDto yang sudah tidak menerima currency; satu unit test melakukan hal sama; dan mock executeRawUnsafe tidak bertipe menerima argumen sehingga assertion currency parameter tidak valid. Full unit test belum berjalan karena typecheck gate.
 - Commit 2a48614b6e9d7318e311a49608c41ea92366282d menghapus currency dari FinanceAdjustment integration fixture, memakai amount integer Rupiah, menghapus currency tambahan pada unit test, dan mengetik mock execute agar assertion bahwa service mengirim IDR internal dapat diuji.
 - CI exact-head untuk commit ini harus memvalidasi typecheck dan melanjutkan ke seluruh Rush tests. Tidak ada perubahan ke main; PR #177 tetap Draft.
+
+
+### 9.426 — Perbaikan lint mock FinanceAdjustment (2026-12-27)
+
+- CI #5171 pada exact head 41f07194d3677a1146bf312bcbc7a54c271e1bf0: migration PostgreSQL, seluruh SQL assertions, dan validasi schema berhasil; lint gagal hanya karena rest parameter _args pada mock execute tidak digunakan. Typecheck/test belum dijalankan karena lint gate.
+- Commit b552098f9d0806122d602a40af2717442fad5156 mengganti mock menjadi typed Vitest mock dengan signature variadic dan mockResolvedValue, sehingga calls tetap bertipe menerima argumen tanpa parameter implementasi yang tidak digunakan. Assertion bahwa currency yang disimpan adalah IDR tetap dipertahankan.
+- CI exact-head commit ini harus memvalidasi lint, typecheck, dan seluruh Rush tests sebelum dianggap stabil.
