@@ -43,7 +43,7 @@ export class ExpenseController {
   }
 
   @Post(':expenseId/void')
-  @UseGuards(CsrfGuard, StepUpGuard)
+  @UseGuards(StepUpGuard, CsrfGuard)
   @RequirePermissions('finance.expense.void')
   @RequireStepUp(300)
   voidExpense(@Param('expenseId', ParseUUIDPipe) expenseId: string, @Body() body: VoidExpenseDto,
