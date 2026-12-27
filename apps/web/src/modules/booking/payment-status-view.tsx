@@ -1,5 +1,6 @@
 'use client';
 
+import { formatIdr } from '@/lib/money';
 import { useCallback, useEffect, useState } from 'react';
 import Script from 'next/script';
 import { ApiError, apiRequest } from '@/lib/api/client';
@@ -65,13 +66,7 @@ declare global {
 }
 
 function formatMoney(amount: string): string {
-  const value = Number(amount);
-  if (!Number.isFinite(value)) return amount;
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatIdr(amount) ?? amount;
 }
 
 function formatDate(value: string | null): string {

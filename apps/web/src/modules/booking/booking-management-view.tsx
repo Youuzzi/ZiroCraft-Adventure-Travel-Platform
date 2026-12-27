@@ -1,5 +1,6 @@
 'use client';
 
+import { formatIdr } from '@/lib/money';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
@@ -83,10 +84,7 @@ function rescheduleWindowLabel(requestReceivedAt: string, departureStartsAt: str
 const PAGE_SIZE = 25;
 
 function money(value: string): string {
-  const amount = Number(value);
-  return Number.isFinite(amount)
-    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount)
-    : '—';
+  return formatIdr(value) ?? '—';
 }
 
 function date(value: string): string {

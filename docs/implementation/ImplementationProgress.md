@@ -3570,3 +3570,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Menambahkan formatter IDR bersama yang menggunakan `BigInt`, menerima string desimal hanya bila pecahannya nol, dan menolak pecahan non-nol tanpa pembulatan/pemotongan diam-diam. Overview dan Reports kini memakai formatter yang sama.
 - Menambahkan unit test untuk grouping, angka negatif, representasi desimal nol, penolakan pecahan, dan numeric input tidak aman.
 - Komponen pembayaran, pengingat pembayaran, Refund, Expense, dan tier Catalog yang diperiksa sudah menggunakan `maximumFractionDigits: 0` atau `step="1"`; tidak diubah karena sudah sesuai.
+
+
+### 9.481 — Menyatukan formatter Rupiah pada alur operasional
+
+- Formatter `formatIdr` yang memakai `BigInt` kini dipakai juga oleh Expense, Payment Status, pengingat pembayaran, Refund, Payment Attempt, Booking, dan tier harga Catalog.
+- Menghapus konversi nominal melalui `Number` pada komponen-komponen tersebut agar nilai Rupiah besar tidak kehilangan presisi. Pecahan non-nol tidak dibulatkan atau dipotong diam-diam; fallback tampilan mengikuti konteks layar.
+- Finance Overview/Reports sudah memakai formatter bersama. Unit test formatter bersama tetap menjadi sumber pengujian untuk grouping, nilai negatif, decimal nol, dan penolakan pecahan.

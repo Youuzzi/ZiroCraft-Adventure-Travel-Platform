@@ -1,5 +1,6 @@
 'use client';
 
+import { formatIdr } from '@/lib/money';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Save, X } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
@@ -375,7 +376,7 @@ export function CatalogPricingManagementView() {
                 <section className="space-y-4 border border-slate-200 bg-white p-4 sm:p-5">
                   <div><h2 className="font-semibold text-ink">Tier harga per peserta</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Setiap rentang peserta harus inklusif dan tidak boleh bertumpang tindih. Backend memvalidasi ulang sebelum revision diterbitkan.</p></div>
                   {tiers.length ? <div className="divide-y divide-slate-200 border-y border-slate-200">{tiers.map(tier => <div key={tier.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div><p className="text-sm font-semibold text-ink">{tier.minParticipants}–{tier.maxParticipants === null ? 'seterusnya' : tier.maxParticipants} peserta</p><p className="mt-1 text-sm text-ink-secondary">Rp{new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(tier.baseAmount))} / peserta</p></div>
+                    <div><p className="text-sm font-semibold text-ink">{tier.minParticipants}–{tier.maxParticipants === null ? 'seterusnya' : tier.maxParticipants} peserta</p><p className="mt-1 text-sm text-ink-secondary">{formatIdr(tier.baseAmount) ?? 'Nominal tidak valid'} / peserta</p></div>
                     {canManage ? <div className="flex gap-3"><button type="button" onClick={() => editTier(tier)} className="text-xs font-semibold text-forest underline">Ubah</button><button type="button" onClick={() => deleteTier(tier)} disabled={saving} className="text-xs font-semibold text-red-700 underline">Hapus</button></div> : null}
                   </div>)}</div> : <p className="border-y border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Paket ini belum memiliki tier harga. Tambahkan minimal satu tier sebelum menerbitkan Trip.</p>}
                   {canManage ? <form onSubmit={saveTier} className="space-y-3 border-t border-slate-200 pt-4">

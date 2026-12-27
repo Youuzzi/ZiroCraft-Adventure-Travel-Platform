@@ -1,5 +1,6 @@
 'use client';
 
+import { formatIdr } from '@/lib/money';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/features/identity/auth-gate';
@@ -27,13 +28,7 @@ function localDateTimeValue() {
 }
 
 function formatMoney(amount: string): string {
-  const value = Number(amount);
-  if (!Number.isFinite(value)) return amount;
-  try {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
-  } catch {
-    return `Rp${amount}`;
-  }
+  return formatIdr(amount) ?? 'Nominal tidak valid';
 }
 
 export function ExpenseManagementView() {
