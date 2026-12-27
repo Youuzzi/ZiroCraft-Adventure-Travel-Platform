@@ -3260,3 +3260,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Coordinator test kini memodelkan dedicated DB sebagai configured dan memverifikasi urutan reconnect → artifact invalidation.
 - Actual PostgreSQL login test kini juga memverifikasi hanya worker dapat menjalankan fungsi invalidasi restore; reader ditolak.
+
+### 9.438 — Fail-closed restore bila dedicated Finance worker tidak dikonfigurasi
+
+- Restore invalidation tidak lagi diam-diam dilewati ketika dedicated Finance DB credentials tidak tersedia. Coordinator memeriksa jumlah job QUEUED/RUNNING/SUCCEEDED melalui koneksi utama; jika ada, restore tetap quarantined sampai koneksi worker dipulihkan.
+- Jika tidak ada job aktif, orphan artifact/temporary file tetap dibersihkan sebelum workload dilanjutkan.
+- FinanceOverviewModule mengekspor storage service untuk koordinasi restore. Duplikasi langkah aktivasi integration test di CI juga dibersihkan.

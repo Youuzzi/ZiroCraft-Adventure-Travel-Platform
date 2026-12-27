@@ -21,6 +21,6 @@ import { FinanceReportExportWorker } from './finance-report-export.worker.js';
     FinanceExportArtifactStorage,
     FinanceReportExportWorker,
   ],
-  exports: [FinanceExportDatabaseConnections, FinanceReportExportWorker],
+  exports: [FinanceExportDatabaseConnections, FinanceExportArtifactStorage, FinanceReportExportWorker],
 })
 export class FinanceOverviewModule {}
