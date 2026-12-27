@@ -650,12 +650,18 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     }
 
     const publishedSnapshots = await db.$queryRaw<Array<{
-      id: string; meeting_point_name: string; add_on_name: string; add_on_amount: string;
+      id: string; meeting_point_name: string; meeting_point_fee: string; tier_amount: string; add_on_name: string; add_on_amount: string;
     }>>`
       SELECT p.id,
         (SELECT item->'meetingPoints'->0->>'name'
          FROM jsonb_array_elements(r.content_snapshot->'packages') item
          WHERE item->>'id'=masterPackageIds.id::text) AS meeting_point_name,
+        (SELECT item->'meetingPoints'->0->>'additionalFeePerParticipant'
+         FROM jsonb_array_elements(r.content_snapshot->'packages') item
+         WHERE item->>'id'=masterPackageIds.id::text) AS meeting_point_fee,
+        (SELECT item->'tiers'->0->>'unitAmount'
+         FROM jsonb_array_elements(r.content_snapshot->'packages') item
+         WHERE item->>'id'=masterPackageIds.id::text) AS tier_amount,
         (SELECT item->'addOns'->0->>'name'
          FROM jsonb_array_elements(r.content_snapshot->'packages') item
          WHERE item->>'id'=masterPackageIds.id::text) AS add_on_name,
@@ -671,8 +677,10 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     expect(publishedSnapshots).toEqual(productIds.map(id => ({
       id,
       meeting_point_name: 'Shared Meeting Point Concurrent',
+      meeting_point_fee: '0',
+      tier_amount: '100000',
       add_on_name: 'Shared Add-on Concurrent',
-      add_on_amount: '12500.00',
+      add_on_amount: '12500',
     })));
     const masterAudit = await db.$queryRaw<Array<{ entity_type: string; action_count: number }>>`
       SELECT entity_type,count(*)::int AS action_count FROM audit_events

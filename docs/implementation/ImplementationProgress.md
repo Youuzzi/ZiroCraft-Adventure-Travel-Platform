@@ -3346,3 +3346,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Review source pasca-CI menemukan escape regex pada parser Destination terlalu ketat untuk representasi lama `.00`; nilai integer tetap terbaca, tetapi semua nominal legacy `.00` akan diabaikan bila tidak ada nilai integer lain. Escape diperbaiki dan test khusus ditambahkan agar parser menerima integer maupun legacy `.00`, tetapi tetap menolak pecahan nonnol.
 - Exact-head CI masih wajib.
+
+
+### 9.450 — Perbarui integration assertion untuk nominal snapshot integer
+
+- Integration test koordinasi update Meeting Point/Add-on sebelumnya masih mengharapkan `unitAmount='12500.00'`. Setelah SnapshotBuilder menormalisasi nominal baru, assertion diperbarui untuk memeriksa seluruh tiga jenis nominal snapshot: tier `100000`, Meeting Point `0`, dan Add-on `12500` sebagai string integer.
+- Ini mengunci perilaku normalisasi di jalur update master bersama, bukan hanya pada unit test builder.
+- Exact-head CI masih wajib.
