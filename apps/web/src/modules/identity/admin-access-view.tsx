@@ -191,7 +191,7 @@ export function AdminAccessView() {
               <textarea required minLength={8} maxLength={240} rows={2} value={inviteReason} onChange={event => setInviteReason(event.target.value)} className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink" placeholder="Contoh: Penambahan staf operasional." />
             </label>
             <label className="block text-xs font-medium text-ink-secondary">Konfirmasi MFA Owner
-              <input required inputMode="numeric" autoComplete="one-time-code" value={inviteStepUpCode} onChange={event => setInviteStepUpCode(event.target.value)} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" placeholder="Kode authenticator" />
+              <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={inviteStepUpCode} onChange={event => setInviteStepUpCode(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" placeholder="Kode authenticator" />
             </label>
             <div className="flex items-end">
               <button type="submit" disabled={inviteSaving || inviteReason.trim().length < 8 || !inviteStepUpCode.trim()} className="min-h-10 bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{inviteSaving ? 'Mengirim…' : 'Kirim undangan'}</button>
@@ -207,22 +207,20 @@ export function AdminAccessView() {
             {admins.length === 0 ? <p className="py-6 text-sm text-ink-secondary">Belum ada akun Admin.</p> : null}
             <ul className="divide-y divide-slate-200">
               {admins.map(admin => (
-                <li key={admin.userId}>
+                <li key={admin.userId} className="py-1">
                   <button type="button" onClick={() => { setSelectedUserId(admin.userId); setPending(null); setError(null); }}
                     aria-current={selectedUserId === admin.userId ? 'true' : undefined}
-                    className={'w-full px-3 py-3 text-left ' + (selectedUserId === admin.userId ? 'bg-brand-50' : 'hover:bg-slate-50')}>
+                    className={'w-full px-3 py-2 text-left ' + (selectedUserId === admin.userId ? 'bg-brand-50' : 'hover:bg-slate-50')}>
                     <span className="block text-sm font-semibold text-ink">{admin.displayName}</span>
                     <span className="mt-1 block truncate text-xs text-ink-muted">{admin.email}</span>
                     <span className="mt-1 block text-[11px] text-ink-secondary">{admin.status} · {admin.activePermissionCount} permission aktif</span>
-                    {admin.status === 'INVITED' ? (
-                      <span className="mt-2 flex flex-wrap gap-2">
-                        <span role="group" aria-label="Tindakan undangan">
-                          <button type="button" onClick={() => { setPendingInvitationAction({ userId: admin.userId, action: 'resend' }); setInvitationActionReason(''); setInvitationActionStepUpCode(''); setError(null); }} className="mr-2 text-[11px] font-semibold text-forest underline underline-offset-2">Kirim ulang</button>
-                          <button type="button" onClick={() => { setPendingInvitationAction({ userId: admin.userId, action: 'revoke' }); setInvitationActionReason(''); setInvitationActionStepUpCode(''); setError(null); }} className="text-[11px] font-semibold text-red-700 underline underline-offset-2">Batalkan</button>
-                        </span>
-                      </span>
-                    ) : null}
                   </button>
+                  {admin.status === 'INVITED' ? (
+                    <div className="flex gap-3 px-3 pb-2">
+                      <button type="button" onClick={() => { setPendingInvitationAction({ userId: admin.userId, action: 'resend' }); setInvitationActionReason(''); setInvitationActionStepUpCode(''); setError(null); }} className="text-[11px] font-semibold text-forest underline underline-offset-2">Kirim ulang</button>
+                      <button type="button" onClick={() => { setPendingInvitationAction({ userId: admin.userId, action: 'revoke' }); setInvitationActionReason(''); setInvitationActionStepUpCode(''); setError(null); }} className="text-[11px] font-semibold text-red-700 underline underline-offset-2">Batalkan</button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -233,7 +231,7 @@ export function AdminAccessView() {
                   <textarea required minLength={8} maxLength={240} rows={2} value={invitationActionReason} onChange={event => setInvitationActionReason(event.target.value)} className="mt-1.5 w-full border border-slate-300 bg-white px-2 py-2 text-xs text-ink" />
                 </label>
                 <label className="block text-xs font-medium text-ink-secondary">Kode MFA Owner
-                  <input required inputMode="numeric" autoComplete="one-time-code" value={invitationActionStepUpCode} onChange={event => setInvitationActionStepUpCode(event.target.value)} className="mt-1.5 min-h-9 w-full border border-slate-300 bg-white px-2 text-xs text-ink" />
+                  <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={invitationActionStepUpCode} onChange={event => setInvitationActionStepUpCode(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1.5 min-h-9 w-full border border-slate-300 bg-white px-2 text-xs text-ink" />
                 </label>
                 <div className="flex gap-2">
                   <button type="submit" disabled={invitationActionSaving || invitationActionReason.trim().length < 8 || !invitationActionStepUpCode.trim()} className="min-h-9 bg-brand-700 px-3 text-xs font-semibold text-white disabled:opacity-50">{invitationActionSaving ? 'Memproses…' : 'Konfirmasi'}</button>

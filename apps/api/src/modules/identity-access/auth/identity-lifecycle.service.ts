@@ -550,6 +550,22 @@ export class IdentityLifecycleService {
       const user = users[0];
       if (!user) throw new ConflictException({ code: 'IDENTITY_INVITATION_CREATE_FAILED' });
 
+      const adminAuthority = await this.assertRoleDelegationAuthority(tx, actorId, user.id, 'ADMIN');
+      const roleGrant = await tx.$queryRaw<Array<{ user_id: string }>>`
+        INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
+        VALUES (${user.id}::uuid, ${adminAuthority.roleId}::uuid, ${actorId}::uuid, NOW())
+        ON CONFLICT (user_id, role_id) DO NOTHING
+        RETURNING user_id
+      `;
+      if (roleGrant[0]) {
+        await this.audit.record(tx, {
+          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_GRANTED',
+          entityType: 'USER', entityId: user.id, outcome: 'SUCCESS',
+          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          reason, metadata: { roleCode: 'ADMIN', source: 'STAFF_INVITATION' },
+        });
+      }
+
       const issued = await this.issueInvitation(tx, user, actorId);
       await this.audit.record(tx, {
         actorType: 'HUMAN',

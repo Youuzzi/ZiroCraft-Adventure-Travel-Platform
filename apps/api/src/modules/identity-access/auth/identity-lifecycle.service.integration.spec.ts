@@ -159,6 +159,8 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       context(),
     );
     expect(replay.id).toBe(created.id);
+    expect((await first.getUserRoleAssignments(created.id)).roles.map((role) => role.code)).toContain('ADMIN');
+    expect((await first.listAdminUsers()).some((user) => user.id === created.id)).toBe(true);
 
     const deliveries = await firstDb.$queryRaw<Array<{ payload: IdentityDeliveryEnvelope }>>`
       SELECT payload FROM outbox_messages

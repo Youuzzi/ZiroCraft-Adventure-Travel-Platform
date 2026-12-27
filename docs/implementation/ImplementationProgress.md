@@ -3308,3 +3308,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Halaman login kini memiliki tautan Lupa kata sandi. Ditambahkan halaman permintaan reset dengan respons generik agar tidak membocorkan keberadaan akun, serta halaman penggantian kata sandi yang memvalidasi token, kecocokan konfirmasi, dan batas 12–128 karakter. Token dibuang dari address bar setelah halaman dimuat.
 - UI memakai endpoint reset password yang sudah tersedia; backend tetap mengendalikan rate limit, token sekali pakai/kedaluwarsa, dan pencabutan seluruh sesi setelah reset. Pengiriman email tetap bergantung pada konfigurasi layanan email deployment.
 - Exact-head lint/build/typecheck/test CI masih wajib.
+
+
+### 9.445 — Penyelesaian lifecycle undangan staf dan aksesibilitas kontrol
+
+- Review pasca-build menemukan bahwa endpoint create invitation membuat user dan token aktivasi, tetapi belum memasangkan role ADMIN. Akibatnya, undangan tidak muncul pada daftar Admin dan akun yang diaktifkan tidak memiliki role operasional. Service kini memasangkan role ADMIN secara atomik dalam transaksi undangan menggunakan pemeriksaan delegasi Owner yang sama dengan role-management, lalu mencatat AuditEvent role grant. Kegagalan assignment membatalkan seluruh transaksi undangan.
+- PostgreSQL integration test kini memverifikasi akun undangan langsung memiliki role ADMIN dan muncul pada daftar Admin sebelum token aktivasi digunakan.
+- Koreksi UI menghapus nested button pada daftar akun: pemilihan akun dan tindakan kirim ulang/batalkan menjadi kontrol saudara yang terpisah. Input MFA undangan dibatasi enam digit.
+- Exact-head CI masih wajib.
