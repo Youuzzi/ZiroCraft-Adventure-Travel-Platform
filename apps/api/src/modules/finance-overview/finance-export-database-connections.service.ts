@@ -54,6 +54,7 @@ export class FinanceExportDatabaseConnections implements OnModuleInit, OnModuleD
 
   async connect(): Promise<void> {
     if (!this.configured || this.connected) return;
+    if (this.queueClient || this.readerClient) throw new Error('FINANCE_EXPORT_DATABASE_DISCONNECT_UNCONFIRMED');
     if (this.paused) throw new Error('FINANCE_EXPORT_DATABASE_CONNECTIONS_PAUSED');
     const queueUrl = process.env.FINANCE_EXPORT_WORKER_DATABASE_URL?.trim();
     const readerUrl = process.env.FINANCE_EXPORT_READER_DATABASE_URL?.trim();
@@ -74,9 +75,11 @@ export class FinanceExportDatabaseConnections implements OnModuleInit, OnModuleD
       assertFinanceExportDatabaseRole(readerIdentity[0]?.current_user, FINANCE_EXPORT_READER_ROLE);
       this.connected = true;
     } catch (error) {
-      this.queueClient = undefined;
-      this.readerClient = undefined;
-      await Promise.allSettled([queue.$disconnect(), reader.$disconnect()]);
+      const cleanup = await Promise.allSettled([queue.$disconnect(), reader.$disconnect()]);
+      if (cleanup.every(result => result.status === 'fulfilled')) {
+        this.queueClient = undefined;
+        this.readerClient = undefined;
+      }
       throw error;
     }
   }
@@ -86,9 +89,13 @@ export class FinanceExportDatabaseConnections implements OnModuleInit, OnModuleD
       (client): client is FinanceExportDatabaseClient => client !== undefined,
     );
     this.connected = false;
+    const results = await Promise.allSettled(clients.map(client => client.$disconnect()));
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed?.status === 'rejected') {
+      throw new Error('FINANCE_EXPORT_DATABASE_DISCONNECT_FAILED');
+    }
     this.queueClient = undefined;
     this.readerClient = undefined;
-    await Promise.allSettled(clients.map(client => client.$disconnect()));
   }
 
   async pauseForMaintenance(): Promise<void> {

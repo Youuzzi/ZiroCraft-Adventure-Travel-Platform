@@ -2939,3 +2939,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Unit tests mencakup startup saat maintenance aktif dan reconnect hanya melalui coordinator. Ini mencegah koneksi Finance reader/queue melintasi jendela Restore yang masih dikarantina.
 - Exact-head CI wajib memvalidasi perubahan ini beserta integrasi coordinator. Restore invalidation untuk job/artifact Finance export masih belum diimplementasikan.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.398 — Finance export maintenance disconnect must be confirmed (2026-12-27)
+
+- Audit siklus maintenance menemukan `disconnect()` sebelumnya menelan rejection dari kedua Prisma client melalui `Promise.allSettled`. Hal ini dapat membuat Backup/Restore melanjutkan operasi walaupun salah satu koneksi belum terkonfirmasi tertutup.
+- Disconnect kini mencoba menutup kedua client, tetapi melempar error bila salah satu gagal. Referensi client dipertahankan untuk retry; koneksi baru ditolak selama status disconnect lama belum terkonfirmasi.
+- Kegagalan saat startup/validasi role juga hanya membersihkan referensi setelah kedua client berhasil ditutup. Maintenance coordinator akan menghentikan proses bila disconnect tidak dapat dipastikan, sehingga tidak melanjutkan restore dengan koneksi export yang mungkin masih aktif.
+- Unit test mencakup kegagalan disconnect, akses fail-closed, pencegahan reconnect sebelum cleanup terkonfirmasi, dan retry disconnect.
+- Exact-head CI masih diperlukan untuk validasi. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
