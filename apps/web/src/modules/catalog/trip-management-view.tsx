@@ -135,8 +135,8 @@ export function TripManagementView() {
   }
 
   async function refreshData() {
-    setPreview(null);
-    setReviewMode(false);
+    clearPreview();
+    setMediaDirty(false);
     setRefresh(value => value + 1);
     if (selectedId) {
       const result = await apiRequest<{ data: Product }>('/admin/catalog/travel-products/' + selectedId);
@@ -147,6 +147,7 @@ export function TripManagementView() {
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mediaDirty) return;
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -370,10 +371,10 @@ export function TripManagementView() {
                 <label className="text-xs font-medium text-ink-secondary">SEO description<input disabled={mediaDirty} value={form.seoDescription} onChange={event => updateForm({ seoDescription: event.target.value })} maxLength={300} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" /></label>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-                {canSave ? <button type="submit" disabled={saving} className="min-h-10 bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan Draft'}</button> : null}
-                {!creating && detail?.currentDraftRevision ? <button type="button" disabled={saving || isDraftDirty || mediaDirty} onClick={previewDraft} className="min-h-10 border border-slate-300 px-4 text-sm text-ink disabled:opacity-40">Preview</button> : null}
-                {!creating && detail?.currentDraftRevision && canReview ? <button type="button" disabled={saving || isDraftDirty} onClick={openReviewPreview} className="min-h-10 border border-slate-300 px-4 text-sm text-ink disabled:opacity-40">Review &amp; Periksa</button> : null}
-                {!creating && detail?.currentDraftRevision && canPublish ? <button type="button" disabled={saving || !reviewed || isDraftDirty} onClick={publishDraft} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Publish</button> : null}
+                {canSave ? <button type="submit" disabled={saving || mediaDirty} className="min-h-10 bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan Draft'}</button> : null}
+                {!creating && detail?.currentDraftRevision ? <button type="button" disabled={!canReadMedia || saving || isDraftDirty || mediaDirty} onClick={previewDraft} className="min-h-10 border border-slate-300 px-4 text-sm text-ink disabled:opacity-40">Preview</button> : null}
+                {!creating && detail?.currentDraftRevision && canReview ? <button type="button" disabled={!canReadMedia || saving || isDraftDirty || mediaDirty} onClick={openReviewPreview} className="min-h-10 border border-slate-300 px-4 text-sm text-ink disabled:opacity-40">Review &amp; Periksa</button> : null}
+                {!creating && detail?.currentDraftRevision && canPublish ? <button type="button" disabled={saving || !reviewed || isDraftDirty || mediaDirty} onClick={publishDraft} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Publish</button> : null}
               </div>
               {isDraftDirty ? <p role="status" className="text-xs text-amber-800">Ada perubahan yang belum disimpan. Simpan Draft sebelum Preview, Review, atau Publish.</p> : null}
             </form>
@@ -486,7 +487,7 @@ export function TripManagementView() {
               {reviewMode ? <div className="mx-auto mt-8 max-w-4xl border-t border-slate-300 pt-5">
                 <p className="text-sm leading-6 text-ink-secondary">Periksa isi revisi ini sampai selesai. Konfirmasi hanya akan mencatat Review untuk revision yang sedang ditampilkan; tidak menerbitkan Trip.</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" disabled={saving || isDraftDirty || preview.revisionId !== detail?.currentDraftRevision?.id} onClick={confirmReview} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Saya telah memeriksa revisi ini</button>
+                  <button type="button" disabled={saving || isDraftDirty || mediaDirty || preview.revisionId !== detail?.currentDraftRevision?.id} onClick={confirmReview} className="min-h-10 bg-forest px-4 text-sm font-semibold text-white disabled:opacity-40">Saya telah memeriksa revisi ini</button>
                   <button type="button" disabled={saving} onClick={clearPreview} className="min-h-10 border border-slate-300 px-4 text-sm text-ink">Kembali ke editor</button>
                 </div>
               </div> : null}

@@ -3375,3 +3375,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Perubahan asosiasi memblokir Save Draft/Preview/Review/Publish sampai disimpan atau dibatalkan; editor konten dinonaktifkan saat media masih dirty agar tidak terjadi kehilangan perubahan akibat refresh revision.
 - Preview mengambil safe variant melalui authenticated private stream, membuat object URL sementara, mencabutnya saat preview berubah/ditutup, dan menampilkan gambar serta metadata. Harga preview katalog diformat sebagai Rupiah bulat, bukan angka mentah/kode currency.
 - Exact-head CI dan browser coverage untuk interaksi media masih wajib.
+
+
+### 9.455 — Guard state editor saat Product Media belum disimpan
+
+- Menutup celah interaksi ketika asosiasi media masih dirty: Save Draft, Preview, Review, dan Publish dinonaktifkan; Preview/Review juga memerlukan permission media.read. Refresh data membersihkan object URL preview dan state dirty secara konsisten.
+- UI media manager menampilkan ukuran file, menahan upload/refresh ketika asosiasi lokal belum disimpan, serta menyediakan pembatalan eksplisit agar perubahan lokal tidak hilang tanpa sengaja.
+- Exact-head CI masih wajib.
