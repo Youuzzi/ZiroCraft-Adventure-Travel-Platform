@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CreateBookingService } from './create-booking.service.js';
+import { CreateBookingService } from './create.service.js';
 
 describe('CreateBookingService whole-Rupiah deposit rounding', () => {
   const service = Object.create(CreateBookingService.prototype) as CreateBookingService;

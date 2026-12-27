@@ -20,8 +20,8 @@ import {
   checkoutContextCookieName,
   readCheckoutContextToken,
 } from './checkout-context.dto.js';
-import { CreateBookingDto } from './create-booking.dto.js';
-import { CreateBookingService } from './create-booking.service.js';
+import { CreateBookingDto } from './create.dto.js';
+import { CreateBookingService } from './create.service.js';
 
 @Controller('public/bookings')
 export class CreateBookingController {

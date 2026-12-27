@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CreateBookingService } from './create-booking.service.js';
+import { CreateBookingService } from './create.service.js';
 
 const service = Object.create(CreateBookingService.prototype) as CreateBookingService;
 const assertParticipantEligibility = Reflect.get(service, 'assertParticipantEligibility') as (

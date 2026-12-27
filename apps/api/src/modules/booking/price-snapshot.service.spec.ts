@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { BookingPriceCalculator } from './booking-price-calculator.js';
-import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
+import { BookingPriceCalculator } from './price-calculator.js';
+import { BookingPriceSnapshotService } from './price-snapshot.service.js';
 
 const BOOKING_ID = '11111111-1111-4111-8111-111111111111';
 const PARTICIPANTS = [

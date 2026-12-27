@@ -16,7 +16,7 @@ import { FinanceReconciliationModule } from './modules/finance-reconciliation/mo
 import { CmsModule } from './modules/cms/cms.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
-import { BookingModule } from './modules/booking/booking.module.js';
+import { BookingModule } from './modules/booking/module.js';
 import { SystemBackupModule } from './modules/system-backup/system-backup.module.js';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
 

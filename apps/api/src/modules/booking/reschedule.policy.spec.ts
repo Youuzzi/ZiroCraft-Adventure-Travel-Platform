@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyRescheduleRequestWindow, isRescheduleTargetAtOrWithinH3 } from './booking-reschedule.policy.js';
+import { classifyRescheduleRequestWindow, isRescheduleTargetAtOrWithinH3 } from './reschedule.policy.js';
 
 describe('Booking reschedule Jakarta calendar policy', () => {
   const departureStartsAt = new Date('2027-01-20T08:00:00.000Z'); // 15:00 WIB

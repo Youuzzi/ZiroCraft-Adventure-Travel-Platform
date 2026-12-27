@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { BookingPriceCalculator } from './booking-price-calculator.js';
-import { BookingPriceSnapshotService } from './booking-price-snapshot.service.js';
+import { BookingPriceCalculator } from './price-calculator.js';
+import { BookingPriceSnapshotService } from './price-snapshot.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const productId = randomUUID();

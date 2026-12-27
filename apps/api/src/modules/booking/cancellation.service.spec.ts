@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import { BookingCancellationService } from './booking-cancellation.service.js';
+import { BookingCancellationService } from './cancellation.service.js';
 
 describe('BookingCancellationService', () => {
   it('records a participant-scoped customer request without changing Booking or participant lifecycle', async () => {

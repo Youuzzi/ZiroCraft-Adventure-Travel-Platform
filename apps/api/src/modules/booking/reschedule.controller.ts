@@ -20,8 +20,8 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateBookingRescheduleDto } from './booking-reschedule.dto.js';
-import { BookingRescheduleService } from './booking-reschedule.service.js';
+import { CreateBookingRescheduleDto } from './reschedule.dto.js';
+import { BookingRescheduleService } from './reschedule.service.js';
 
 @Controller('admin/bookings/:bookingId')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

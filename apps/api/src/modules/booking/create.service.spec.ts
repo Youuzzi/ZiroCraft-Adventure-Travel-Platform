@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
-import { CreateBookingService } from './create-booking.service.js';
+import { CreateBookingService } from './create.service.js';
 
 describe('Booking public access grant compatibility', () => {
   const bookingService = Object.create(CreateBookingService.prototype) as CreateBookingService;

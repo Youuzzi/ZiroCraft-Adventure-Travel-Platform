@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import type { BookingPriceCalculation } from './booking-price-calculator.js';
+import type { BookingPriceCalculation } from './price-calculator.js';
 
 type BookingSnapshotTransaction = Pick<PrismaService, '$queryRawUnsafe'>;
 type CreatedSnapshotRow = { id: string };

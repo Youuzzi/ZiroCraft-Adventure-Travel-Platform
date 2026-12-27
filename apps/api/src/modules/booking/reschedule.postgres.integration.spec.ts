@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { BookingRescheduleService } from './booking-reschedule.service.js';
+import { BookingRescheduleService } from './reschedule.service.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);

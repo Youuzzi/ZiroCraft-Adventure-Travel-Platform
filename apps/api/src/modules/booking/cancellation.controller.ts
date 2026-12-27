@@ -21,8 +21,8 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
-import { BookingCancellationService } from './booking-cancellation.service.js';
-import { CreateBookingCancellationRequestDto, ReviewBookingCancellationRequestDto } from './booking-cancellation.dto.js';
+import { BookingCancellationService } from './cancellation.service.js';
+import { CreateBookingCancellationRequestDto, ReviewBookingCancellationRequestDto } from './cancellation.dto.js';
 
 @Controller('admin/bookings/:bookingId')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
