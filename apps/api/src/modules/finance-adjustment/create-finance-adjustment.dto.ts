@@ -23,7 +23,7 @@ export class CreateFinanceAdjustmentDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^-?\d{1,12}(\.\d{1,2})?$/)
+  @Matches(/^-?\d{1,12}$/)
   amount?: string;
 
   @IsOptional()

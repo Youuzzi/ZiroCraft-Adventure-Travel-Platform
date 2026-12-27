@@ -33,15 +33,15 @@ function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 }
 function cents(value: string): bigint {
-  const m = /^(-?)(\d{1,12})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  const m = /^(-?)(\d{1,12})$/.exec(value.trim());
   if (!m) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
-  const n = BigInt(m[2] ?? '0') * 100n + BigInt((m[3] ?? '').padEnd(2, '0') || '0');
+  const n = BigInt(m[2] ?? '0');
   return m[1] === '-' ? -n : n;
 }
 function money(value: bigint): string {
   const sign = value < 0n ? '-' : '';
   const n = value < 0n ? -value : value;
-  return `${sign}${n / 100n}.${(n % 100n).toString().padStart(2, '0')}`;
+  return `${sign}${n}`;
 }
 
 @Injectable()
